@@ -2853,6 +2853,35 @@ class Banner(unittest.TestCase):
     def test_banner_svg_unchanged(self):
         self.assertEqual(banner.svg(), (ROOT / "docs" / "assets" / "banner.svg").read_text(encoding="utf-8"))
 
+    def test_readme_ride_is_baked(self):
+        import readme_ride
+        meta = json.loads((ROOT / "tools" / "knight" / "readme.json").read_text(encoding="utf-8"))
+        frames = readme_ride.timeline()
+        self.assertEqual({readme_ride.pose_key(f.pose) for f in frames} - set(meta["poses"]), set())
+        self.assertEqual(len(meta["poses"]), len(meta["hooves"]))
+        self.assertEqual(len(meta["poses"]), len(meta["eyes"]))
+        self.assertEqual(readme_ride.ROUTE[-1][1], readme_ride.BLADE_Y)
+        trail = [f for f in frames if f.on_trail]
+        self.assertAlmostEqual(trail[0].size, 0.45)
+        self.assertAlmostEqual(trail[-1].size, 1.0, places=2)
+        self.assertEqual([f.size for f in trail], sorted(f.size for f in trail))
+        self.assertTrue(all(f.label == "0%" and f.fill == 0 for f in trail))
+        fills = [f.fill for f in frames]
+        self.assertEqual(fills, sorted(fills))
+        self.assertEqual(fills[-1], 1.0)
+        ready = [i for i, f in enumerate(frames) if f.label == "RASD READY ✓"]
+        self.assertEqual(ready, list(range(ready[0], len(frames))))
+        self.assertEqual(frames[ready[0] - 1].label, "100%")
+
+    def test_readme_banner_gif(self):
+        import readme_ride
+        data = (ROOT / "docs" / "assets" / "banner.gif").read_bytes()
+        self.assertEqual(data[:6], b"GIF89a")
+        self.assertEqual(struct.unpack("<HH", data[6:10]), (readme_ride.ART_W * readme_ride.SCALE, readme_ride.ART_H * readme_ride.SCALE))
+        self.assertIn(b"NETSCAPE2.0\x03\x01\x00\x00\x00", data)
+        self.assertLess(len(data), 3_000_000)
+        self.assertIn('src="docs/assets/banner.gif"', (ROOT / "README.md").read_text(encoding="utf-8"))
+
 
 class FakeModel(agent_model.Model):
     """A model that answers from a queue of JSON documents, so the gates can be tested without a server."""

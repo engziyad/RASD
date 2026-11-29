@@ -2,7 +2,7 @@
 
 # RASD: Continuous Detection Assurance Framework
 
-<img src="docs/assets/banner.svg" alt="RASD - Continuous Detection Assurance Framework" width="760">
+<img src="docs/assets/banner.gif" alt="RASD - Continuous Detection Assurance Framework: a rider comes down Tuwaiq and rides the sword that serves as the loading bar" width="760">
 
 **RASD // Offensive Validation • Detection Logic • Operational Evidence**
 

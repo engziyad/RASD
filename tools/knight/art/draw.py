@@ -22,6 +22,8 @@ HOOF = [(-6.0, 0), (5.6, 0), (1.8, 7.6), (-4.6, 6.0)]
 CORONET = (-1.5, 6.8)
 PASTERN = (-5.0, 8.0)
 SWORD = 84.0
+EYE = (9.2, 1.6)
+HEAD_PIXEL = 1.32
 
 
 def path(d, fill, opacity=1.0, extra=""):
@@ -173,11 +175,12 @@ def rifle_shapes(butt, muzzle, outer, ink, small):
     return out, upper, lower
 
 
-def draw(ps, coat="chestnut", lod="big", uid="k", veil=False):
-    c, ink = COATS[coat], INK
+def draw(ps, coat="chestnut", lod="big", uid="k", veil=False, ink=None):
+    c, ink = COATS[coat], ink or INK
     body, legs, g, wind, phi = ps["body"], ps["legs"], ps["g"], ps["wind"], ps["phi"]
     w = body.w
-    small = lod == "sprite"
+    small = lod in ("sprite", "pixel")
+    pixel = lod == "pixel"
     out = []
     defs = [f'<filter id="{uid}b1" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.2"/></filter>',
             f'<filter id="{uid}b2" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.2"/></filter>',
@@ -197,7 +200,7 @@ def draw(ps, coat="chestnut", lod="big", uid="k", veil=False):
     head_d = spline([hw(p) for p in HEAD], closed=True, t=0.55)
 
     # sand kicked up behind the hooves
-    if g > 0.4:
+    if g > 0.4 and not pixel:
         for leg, base in (("nh", HIP[0]), ("fh", HIP[0]), ("nf", PF[0])):
             age = (phi - FOOTFALL[leg] - DUTY[leg[1]]) % 1.0
             if age < 0.26:
@@ -456,7 +459,7 @@ def draw(ps, coat="chestnut", lod="big", uid="k", veil=False):
     out.append(path(ribbon(tsp, [12, 13.5, 14, 12], fr, t=0.5), ink["bisht"]))
     front = [sub(p, mul(back_n, fr[i])) for i, p in enumerate(tsp)]
     inner_f = [sub(p, mul(back_n, fr[i] - 10.0)) for i, p in enumerate(tsp)]
-    out.append(path(spline(front + inner_f[::-1], closed=True, t=0.4), ink["thobe"]))
+    out.append(path(spline(front + inner_f[::-1], closed=True, t=0.4), ink.get("coat", ink["thobe"])))
     out.append(line(inner_f, ink["gold"], 2.8 if not small else 3.6))
     out.append(line([add(p, mul(back_n, 12.4)) for p in tsp[1:]], ink["bisht_hi"], 1.4, 0.9))
     # the belt with its cartridges, the rifle's strap from the shoulder, the sword's from the collar
@@ -488,8 +491,8 @@ def draw(ps, coat="chestnut", lod="big", uid="k", veil=False):
     rein_hand = add(left_hand, (-4, 2))
     high = add(sj, (16, 55))
     stops = [(sub(rein_hand, sj), 0.0), (sub(grip0, sj), 0.0), (sub(high, sj), angle(sub(mouth, high))), ((14, 33), 108.0),
-             ((6, 31), 142.0), ((57, -3), 5.0), ((17, 30), 56.0)]
-    i0 = int(clamp(math.floor(stage), 0, 5))
+             ((6, 31), 142.0), ((57, -3), 5.0), ((17, 30), 56.0), ((24, 44), 78.0)]
+    i0 = int(clamp(math.floor(stage), 0, len(stops) - 2))
     k = smooth(stage - i0)
     target, ang = add(sj, mix(stops[i0][0], stops[i0 + 1][0], k)), lerp(stops[i0][1], stops[i0 + 1][1], k)
     visible = SWORD
@@ -506,8 +509,10 @@ def draw(ps, coat="chestnut", lod="big", uid="k", veil=False):
     tilt = lean * 0.35 + nod - 4.0 * g
     hc = add(sh, polar(90 - lean - 0.4 * nod, 21.5))
 
+    hs = HEAD_PIXEL if pixel else 1.08
+
     def hl(q):
-        return add(hc, rot(mul(q, 1.08), -tilt))
+        return add(hc, rot(mul(q, hs), -tilt))
 
     if small:
         cell, bar = 3 / PX, 1 / PX
@@ -519,7 +524,7 @@ def draw(ps, coat="chestnut", lod="big", uid="k", veil=False):
                 f'<rect width="{cell:.4f}" height="{cell:.4f}" fill="{ink["white"]}"/>'
                 f'<rect width="{bar:.4f}" height="{cell:.4f}" fill="{ink["red"]}"/>'
                 f'<rect width="{cell:.4f}" height="{bar:.4f}" fill="{ink["red"]}"/></pattern>')
-    chk = f"url(#{uid}chk)"
+    chk = ink["red"] if pixel else f"url(#{uid}chk)"
     hang_d = [(-10.5, 7.0), (-14.5, -3), (-16.5, -15), (-17.0, -27), (-12.5, -37.5), (-7.0, -30), (-4.0, -20), (-3.5, -12), (-6, -4)]
     fly_d = [(-10.5, 7.0), (-16.5, -1), (-21.5, -10), (-25.5, -20), (-24.0, -31), (-14.0, -27), (-7.5, -19), (-4.5, -12), (-6, -4)]
     hold = [1.0, 0.6, 0.25, 0.0, 0.0, 0.0, 0.25, 0.6, 1.0]
@@ -528,7 +533,7 @@ def draw(ps, coat="chestnut", lod="big", uid="k", veil=False):
         q = mix(a, b, wind)
         if 2 <= i <= 6:
             q = add(q, (0, 2.0 * wind * math.sin(2 * math.pi * (phi * 2 + i * 0.23))))
-        drape.append(add(hc, rot(mul(q, 1.08), -tilt * hold[i])))
+        drape.append(add(hc, rot(mul(q, hs), -tilt * hold[i])))
     drape_d = spline(drape, closed=True, t=0.5)
     sway = 5.0 * wind
     front = (7.5, -11.5) if veil else (3.6, -10.5)
@@ -539,8 +544,12 @@ def draw(ps, coat="chestnut", lod="big", uid="k", veil=False):
              (-9, -10), (-4, -12.6), (2, -9), (4.6, 1.0), (5.0, 5.4)]
     crown_d = spline([hl(q) for q in crown], closed=True, t=0.5)
     brim = (-3.0, -3.2, 0.8) if small else (0.5, -0.1, 2.6)
-    mask = [(12.9, brim[0]), (14.8, -3.8), (13.2, -6.6), (12.4, -9.4), (9.6, -12.6), (4, -14.8), (-3, -13.6), (-8.5, -9.5),
-            (-10.8, -3), (-9.4, 3.4), (-2, brim[2]), (5.2, brim[1]), (11.3, brim[0] - 1.1)]
+    if pixel:
+        mask = [(13.8, -0.8), (16.8, -2.4), (16.2, -6.2), (14.2, -10.2), (10.0, -13.8), (4, -15.2), (-3, -13.8), (-8.5, -9.5),
+                (-10.8, -3), (-9.4, 3.4), (-2, -0.4), (5.2, -0.6), (11.2, -0.6)]
+    else:
+        mask = [(12.9, brim[0]), (14.8, -3.8), (13.2, -6.6), (12.4, -9.4), (9.6, -12.6), (4, -14.8), (-3, -13.6), (-8.5, -9.5),
+                (-10.8, -3), (-9.4, 3.4), (-2, brim[2]), (5.2, brim[1]), (11.3, brim[0] - 1.1)]
     mask_d = spline([hl(q) for q in mask], closed=True, t=0.5)
     peak_d = spline([hl(q) for q in ((7.6, 8.2), (11.4, 8.0), (13.5, 6.3), (12.7, 4.5), (9.0, 4.9))], closed=True, t=0.4)
     for name, d in (("drape", drape_d), ("panel", panel_d), ("crown", crown_d), ("mask", mask_d)):
@@ -568,7 +577,9 @@ def draw(ps, coat="chestnut", lod="big", uid="k", veil=False):
         out.append(path(spline([hl(q) for q in beard], closed=True, t=0.4), ink["beard"]))
         out.append(path(spline([hl(q) for q in ((9.8, -3.9), (12.9, -4.0), (13.3, -5.4), (10.6, -6.0))], closed=True, t=0.4),
                         ink["beard"]))
-    if small:
+    if pixel:
+        out.append(oval(hl(EYE), 2.5, 1.8, -tilt, ink["agal"]))
+    elif small:
         out.append(oval(hl((8.8, 2.3)), 1.6, 1.3, -tilt, ink["agal"]))
     else:
         out.append(blur(line([hl((3.6, -1.6)), hl((7.0, -4.2)), hl((9.4, -4.0))], ink["skin_lo"], 1.8, 0.7), 1))
@@ -580,7 +591,13 @@ def draw(ps, coat="chestnut", lod="big", uid="k", veil=False):
     out.append(f'<g clip-path="url(#{uid}crown)">'
                + blur(line([hl((-10.5, 10)), hl((-14, -2)), hl((-10.5, -10))], ink["fold"], 4.6, 0.3)
                       + line([hl((3.6, 5.6)), hl((2.8, 0)), hl((0, -8))], ink["fold"], 2.6, 0.3), 1) + "</g>")
-    if veil:
+    if veil and pixel:
+        out.append(path(mask_d, chk))
+        out.append(f'<g clip-path="url(#{uid}mask)">'
+                   + line([hl((13.6, -7.2)), hl((3, -9.0)), hl((-9, -4.2))], ink["red_lo"], 2.2, 0.9)
+                   + line([hl((14.6, -1.2)), hl((11.2, -0.6)), hl((5.2, -0.6)), hl((-2, -0.4)), hl((-9.4, 3.4))], ink["white"], 1.6, 0.95)
+                   + "</g>")
+    elif veil:
         out.append(path(mask_d, chk))
         out.append(f'<g clip-path="url(#{uid}mask)">'
                    + blur(line([hl((12.4, -9.6)), hl((6, -14.4)), hl((-4, -13.4))], ink["white_lo"], 4.0, 0.9)
@@ -591,7 +608,8 @@ def draw(ps, coat="chestnut", lod="big", uid="k", veil=False):
                    + "</g>")
     out.append(path(panel_d, chk))
     edge = [panel[2], panel[3], panel[4], panel[5]]
-    out.append(f'<g clip-path="url(#{uid}panel)">' + line(edge, ink["white"], 5.5) + line(edge, ink["red"], 1.5 if not small else 2.6)
+    rim = "" if pixel else line(edge, ink["white"], 5.5) + line(edge, ink["red"], 1.5 if not small else 2.6)
+    out.append(f'<g clip-path="url(#{uid}panel)">' + rim
                + blur(line([panel[0], mix(panel[1], panel[6], 0.5), mix(panel[3], panel[5], 0.5)], ink["fold"], 2.6, 0.28), 1)
                + "</g>")
     if not small:
@@ -599,8 +617,8 @@ def draw(ps, coat="chestnut", lod="big", uid="k", veil=False):
     # the agal: two black rings round the crown, with the top of the head showing above them
     if small:
         dome = [(10.6, 10.4), (9.4, 13.4), (4, 16.2), (-2.5, 16.6), (-8.6, 14.2), (-12.0, 8.0), (-3, 11.4), (5, 11.8)]
-        out.append(path(spline([hl(q) for q in dome], closed=True, t=0.4), ink["white"]))
-    for dy, width in (((1.3, 5.4),) if small else ((0.0, 2.4), (2.6, 2.4))):
+        out.append(path(spline([hl(q) for q in dome], closed=True, t=0.4), ink["red"] if pixel else ink["white"]))
+    for dy, width in (((1.0, 7.0),) if pixel else ((1.3, 5.4),) if small else ((0.0, 2.4), (2.6, 2.4))):
         band = [hl((10.4, 8.4 + dy)), hl((5, 9.7 + dy)), hl((-3, 9.3 + dy)), hl((-11.9, 5.4 + dy))]
         out.append(line(band, ink["agal"], width))
         if not small:
@@ -627,9 +645,19 @@ def draw(ps, coat="chestnut", lod="big", uid="k", veil=False):
     return "<defs>" + "".join(defs) + "</defs>" + "".join(out)
 
 
-def svg(ps, box, coat="chestnut", lod="big", uid="k", ground=None, size=None, veil=False):
+def eye_point(ps):
+    """Where the rider's eye is in the pixel drawing, worked out as draw() places his head."""
+    lean, nod = ps["lean"], ps["nod"]
+    hip = ps["body"].w((6, 157))
+    sh = add(hip, mul(polar(90 - lean, 1), 55))
+    tilt = lean * 0.35 + nod - 4.0 * ps["g"]
+    hc = add(sh, polar(90 - lean - 0.4 * nod, 21.5))
+    return add(hc, rot(mul(EYE, HEAD_PIXEL), -tilt))
+
+
+def svg(ps, box, coat="chestnut", lod="big", uid="k", ground=None, size=None, veil=False, ink=None):
     x, top, wdt, hgt = box
-    body = draw(ps, coat, lod, uid, veil)
+    body = draw(ps, coat, lod, uid, veil, ink)
     floor = f'<rect x="{x}" y="0" width="{wdt}" height="1.6" fill="{ground}"/>' if ground else ""
     dims = f' width="{size[0]}" height="{size[1]}"' if size else ""
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x} {-top} {wdt} {hgt}"{dims}>{floor}{body}</svg>'
