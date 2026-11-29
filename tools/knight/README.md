@@ -34,8 +34,8 @@ Tuwaiq, comes down the escarpment along its layers of rock and the rough steps b
 crosses the fallen rock at its foot and rides onto the sword that serves as the loading bar: the blade turns green
 behind him and the count under it climbs. At the end of the blade he reins in, the horse rears, he raises his sword
 and the count gives way to RASD READY; then the scene clears and the ride begins again. `docs/assets/banner.png` is
-that last moment as a still picture, and `docs/assets/rider-sprites.png` holds every drawing of the rider the ride
-uses, at full size.
+the rear as a still picture, which is also the GIF's first frame, and `docs/assets/rider-sprites.png` holds every
+drawing of the rider the ride uses, at full size.
 
 He is the same horse and rider as in the terminal, dressed for the Najd of the past: the shemagh drawn across his
 nose and mouth with his eyes showing above it, a beige thobe, a brown bisht over a dark green coat, and a green

@@ -6,15 +6,17 @@ readme_banner.py - the animated banner at the top of the README.
   python tools/readme_banner.py --frames DIR     also keep every frame as a PNG, to look them over one by one
 
 A rider waits on the rim of Tuwaiq, comes down the escarpment along its layers of rock and the rough steps
-between them, growing as he nears, and rides onto the sword that serves as the loading bar. The blade turns green behind him, the count
-under it climbs, and at the end of the blade he reins in, the horse rears, he raises his sword and the
-count gives way to RASD READY. The scene then clears and the ride begins again.
+between them, growing as he nears, and rides onto the sword that serves as the loading bar. The blade turns
+green behind him, the count under it climbs, and at the end of the blade he reins in, the horse rears, he
+raises his sword and the count gives way to RASD READY. The scene then clears and the ride begins again. The
+GIF opens on the rear, so a viewer whose browser holds animations still sees the whole idea in its first
+frame.
 
 The picture is built from five layers, back to front: the background panel, the mountain with its way down,
 the typography, the sword, and the horseman with the dust he raises. Where the rider is in each frame,
 how large he is and how he holds himself come from tools/readme_ride.py; this file draws.
 
-Every art pixel is drawn as a square of SCALE screen pixels with no smoothing. The rider is not one
+Every art pixel is drawn as a square of SCALE screen pixels with no smoothing, the lines of text included. The rider is not one
 picture enlarged: each frame is scaled down from a drawing at twice his full size and mapped back onto
 the rider's own palette, so he keeps clean pixels at every size, and once he is near enough his head is
 set pixel by pixel so the eyes above the end of the shemagh across his face still show.
@@ -36,8 +38,8 @@ from typing import Any, cast
 from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from readme_ride import (ART_H, ART_W, BENCH1, BENCH2, BLADE_X0, BLADE_X1, BLADE_Y, FOOT, FPS, PX_CM, REAR_DOWN,
-                         REAR_HOLD, REAR_UP, RIM, ROUTE, SCALE, STEPS, TRACK_FROM, pose_key, timeline)
+from readme_ride import (ART_H, ART_W, BENCH1, BENCH2, BLADE_X0, BLADE_X1, BLADE_Y, FOOT, FPS, PX_CM, REAR_HOLD,
+                         REAR_UP, RIM, ROUTE, SCALE, STEPS, TRACK_FROM, pose_key, timeline)
 from common import VERSION
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -64,7 +66,7 @@ PILLARS = ("Foundation", "Assurance", "Decision")
 CREDIT = "By: @ZiyadSOC"
 WORDMARK = (254, 40)
 CELL = (10, 20)
-TEXT_CELL = 9.6
+TEXT_CELL = 9
 TEXT_TOP = 168
 FONT_SIZE = 15
 FONTS = ("DejaVuSansMono.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", "/usr/share/fonts/dejavu/DejaVuSansMono.ttf",
@@ -341,24 +343,27 @@ def typography(fontpath: str | None = None) -> Image.Image:
                     y = (wy + r * ch + dy * ch / 2) * SCALE
                     d.rectangle([round(x), round(y), round(x + cw / 2 * SCALE) - 1, round(y + ch / 2 * SCALE) - 1],
                                 fill=hexrgb(IVORY) + (255,))
-    f = font(FONT_SIZE * SCALE, fontpath)
+    words = Image.new("RGBA", (ART_W, ART_H), (0, 0, 0, 0))
+    wd = ImageDraw.Draw(words)
+    wd.fontmode = "1"
+    f = font(FONT_SIZE, fontpath)
 
-    def text(col: float, base: float, s: str, colour: str) -> None:
+    def text(col: int, base: int, s: str, colour: str, x0: int = wx) -> None:
         for i, char in enumerate(s):
             if char != " ":
-                d.text(((wx + (col + i) * TEXT_CELL) * SCALE, base * SCALE), char, font=f, fill=hexrgb(colour) + (255,),
-                       anchor="ls")
+                wd.text((x0 + (col + i) * TEXT_CELL, base), char, font=f, fill=(*hexrgb(colour), 255), anchor="ls")
 
-    text(len(NAME[0]) + 3, wy + 14.5, f"v{VERSION.rsplit('.', 1)[0]}", SAND)
-    text(0, TEXT_TOP + 14.5, TAGLINE, IVORY)
+    text(0, wy + 15, f"v{VERSION.rsplit('.', 1)[0]}", SAND, wx + len(NAME[0]) * cw + 20)
+    text(0, TEXT_TOP + 15, TAGLINE, IVORY)
     col = 0
     for i, name in enumerate(PILLARS):
         if i:
-            text(col, TEXT_TOP + 34.5, " → ", SAND)
+            text(col, TEXT_TOP + 35, " → ", SAND)
             col += 3
-        text(col, TEXT_TOP + 34.5, name, GRAY)
+        text(col, TEXT_TOP + 35, name, GRAY)
         col += len(name)
-    text(0, TEXT_TOP + 54.5, CREDIT, GRAY)
+    text(0, TEXT_TOP + 55, CREDIT, GRAY)
+    img.alpha_composite(words.resize(img.size, Image.Resampling.NEAREST))
     return img
 
 
@@ -568,7 +573,7 @@ class Scene:
         self.panel = background()
         self.hill = mountain()
         self.words = typography(fontpath)
-        self.font = font(FONT_SIZE * SCALE, fontpath)
+        self.font = font(FONT_SIZE, fontpath)
         self.rider = rider or Rider()
         self.frames = timeline()
         self.puffs: list[Puff] = []
@@ -605,10 +610,12 @@ class Scene:
         out = self.panel.copy()
         out.alpha_composite(art.resize((ART_W * SCALE, ART_H * SCALE), Image.Resampling.NEAREST))
         out.alpha_composite(self.words)
-        label = Image.new("RGBA", out.size, (0, 0, 0, 0))
+        label = Image.new("RGBA", (ART_W, ART_H), (0, 0, 0, 0))
+        ld = ImageDraw.Draw(label)
+        ld.fontmode = "1"
         colour = READY_GREEN if f.label.startswith("RASD") else GOLD
-        ImageDraw.Draw(label).text((LABEL_X * SCALE, LABEL_Y * SCALE), f.label, font=self.font, fill=hexrgb(colour) + (255,),
-                                   anchor="ms")
+        ld.text((LABEL_X, LABEL_Y), f.label, font=self.font, fill=(*hexrgb(colour), 255), anchor="ms")
+        label = label.resize(out.size, Image.Resampling.NEAREST)
         out.alpha_composite(dissolve(label, f.label_show, SCALE))
         return out
 
@@ -683,10 +690,10 @@ def main() -> None:
         for i, im in enumerate(images):
             im.save(folder / f"{i:03d}.png")
     ready = next(i for i, f in enumerate(scene.frames) if "ready" in f.events)
-    still = images[ready + round((REAR_UP + REAR_HOLD + REAR_DOWN + 0.3) * FPS)]
-    still.save(out / "banner.png", optimize=True)
+    hero = ready + round((REAR_UP + REAR_HOLD / 2) * FPS)
+    images[hero].save(out / "banner.png", optimize=True)
     palette = gif_palette(images, scene.exact_colours())
-    gif = [to_gif_frame(im, palette) for im in images]
+    gif = [to_gif_frame(im, palette) for im in images[hero:] + images[:hero]]
     gif[0].save(out / "banner.gif", save_all=True, append_images=gif[1:], duration=round(1000 / FPS), loop=0,
                 transparency=255, disposal=1, optimize=False)
     sprite_sheet(scene, out / "rider-sprites.png")
