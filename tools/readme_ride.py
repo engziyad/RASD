@@ -2,17 +2,19 @@
 readme_ride.py - where the rider of the README banner is in every frame, and how he holds himself.
 
 The banner (tools/readme_banner.py) draws the scene; this file only plans the ride, so it needs nothing
-but the standard library. The rider waits on the edge of Tuwaiq, canters down the trail, quickens into a
-gallop where it meets the sword, rides the blade while it fills behind him, reins in at its end, rears and
-raises his sword. timeline() returns one Frame for every frame of that: his position in art pixels, how
-large he is, which way he faces, the pose of horse and rider, how far the blade is filled and what is
-written under it.
+but the standard library. The rider waits on the rim of Tuwaiq, comes down the escarpment by its benches
+and the rough steps that join them, crosses the fallen rock at its foot, quickens into a gallop where the
+track meets the sword, rides the blade while it fills behind him, reins in at its end, rears and raises
+his sword. timeline() returns one Frame for every frame of that: his position in art pixels, how large he
+is, which way he faces, the pose of horse and rider, how far the blade is filled and what is written
+under it.
 
-ROUTE is the trail from the summit to the tip of the blade and SIZES how large he is along it, as shares
-of the trail's length: position and size are read off the same line, so he grows as he comes down and
-his hooves stay on the trail. He moves exactly one stride of his gait every `cycle` frames, so his hooves
-never slide, and the slope of the ground under him goes into the pose, so his body tips with it while his
-legs stay under him.
+The escarpment is three layers of rock, RIM, BENCH1 and BENCH2 the tops of them and FOOT where the fallen
+rock begins. ROUTE runs from the rim along the benches and down STEPS to the tip of the blade, and
+ROUTE_SIZES says how large he is at each of its points: position and size are read off the same line, so
+he grows as he comes down and his hooves stay on the rock. He moves exactly one stride of his gait every
+`cycle` frames, so his hooves never slide, and the slope of the ground under him goes into the pose, so
+his body tips with it while his legs stay under him.
 
 Every pose the timeline asks for has to be baked first (tools/knight/art/bake_readme.py), since the banner
 only scales the baked drawings. A test checks that none is missing.
@@ -29,9 +31,12 @@ ART_W, ART_H = 760, 366
 SCALE = 2
 BLADE_X0, BLADE_X1, BLADE_Y = 246, 690, 316
 
-ROUTE = [(40, 96), (66, 97), (122, 134), (176, 170), (181, 175), (176, 180), (130, 211), (84, 241), (80, 246), (86, 251),
-         (170, 286), (234, 309), (254, 316)]
-SIZES = [(0.0, 0.45), (0.05, 0.55), (0.45, 0.70), (0.75, 0.85), (1.0, 1.0)]
+RIM, BENCH1, BENCH2, FOOT = 226, 243, 260, 276
+STEPS = (((182, RIM), (160, BENCH1)), ((116, BENCH1), (94, BENCH2)), ((150, BENCH2), (172, FOOT)))
+ROUTE = [(186, RIM), STEPS[0][0], STEPS[0][1], STEPS[1][0], STEPS[1][1], (90, BENCH2 + 1), (96, BENCH2), STEPS[2][0],
+         STEPS[2][1], (210, 298), (236, 311), (254, BLADE_Y)]
+ROUTE_SIZES = [0.30, 0.30, 0.33, 0.38, 0.42, 0.42, 0.43, 0.50, 0.55, 0.74, 0.89, 1.0]
+TRACK_FROM = 8
 SLOPE_STEP, SLOPE_MAX = 7.0, 35.0
 
 PX_CM = 0.237
@@ -63,7 +68,7 @@ def lerp(a: float, b: float, t: float) -> float:
 # The route: where the rider is, which way he faces, how large he is.
 # --------------------------------------------------------------------------- #
 class Route:
-    def __init__(self, points: Sequence[tuple[float, float]], sizes: Sequence[tuple[float, float]]):
+    def __init__(self, points: Sequence[tuple[float, float]], sizes: Sequence[float]):
         self.points = points
         self.sizes = sizes
         self.cum = [0.0]
@@ -83,12 +88,12 @@ class Route:
         raise ValueError(d)
 
     def size(self, d: float) -> float:
-        u = max(0.0, min(1.0, d / self.length))
-        for (u0, s0), (u1, s1) in itertools.pairwise(self.sizes):
-            if u <= u1:
-                k = (u - u0) / ((u1 - u0) or 1.0)
-                return lerp(s0, s1, k * k * (3 - 2 * k) * 0.35 + k * 0.65)
-        return self.sizes[-1][1]
+        d = max(0.0, min(self.length, d))
+        for i in range(len(self.points) - 1):
+            if d <= self.cum[i + 1]:
+                k = (d - self.cum[i]) / ((self.cum[i + 1] - self.cum[i]) or 1.0)
+                return lerp(self.sizes[i], self.sizes[i + 1], k)
+        return self.sizes[-1]
 
 
 def stride_speed(size: float, amp: float, cycle: float) -> float:
@@ -145,14 +150,15 @@ def phase(phi: float, cycle: float) -> float:
 
 
 def timeline() -> list[Frame]:
-    route = Route(ROUTE, SIZES)
+    route = Route(ROUTE, ROUTE_SIZES)
     frames: list[Frame] = []
     n_arrive, n_idle, n_start = round(ARRIVE * FPS), round(IDLE * FPS), round(START * FPS)
-    x0, y0, _, _ = route.at(0.0)
+    x0, y0, dx0, _ = route.at(0.0)
     s0 = route.size(0.0)
+    face0 = 1 if dx0 >= 0 else -1
     for i in range(n_arrive + n_idle):
         j = (i // 2) % len(IDLE_TOSS)
-        f = Frame(x0, y0, s0, 1, pose(phi=j / len(IDLE_TOSS), toss=IDLE_TOSS[j], paw=IDLE_PAW[j]))
+        f = Frame(x0, y0, s0, face0, pose(phi=j / len(IDLE_TOSS), toss=IDLE_TOSS[j], paw=IDLE_PAW[j]))
         if i < n_arrive:
             f.show = f.label_show = (i + 1) / (n_arrive + 1)
         frames.append(f)
@@ -164,7 +170,7 @@ def timeline() -> list[Frame]:
         d += g * stride_speed(size, CANTER["amp"], CANTER["cycle"])
         phi += g / CANTER["cycle"]
         x, y, dx, dy = route.at(d)
-        frames.append(Frame(x, y, size, 1 if dx >= 0 else -1,
+        frames.append(Frame(x, y, route.size(d), 1 if dx >= 0 else -1,
                             pose(phi=quant(phi, 0.025), g=quant(g, 0.05), amp=CANTER["amp"], lean=CANTER["lean"] * g,
                                  wind=lerp(0.15, CANTER["wind"], g), slope=ground_slope(dx, dy))))
     slope = frames[-1].pose["slope"]
@@ -177,7 +183,7 @@ def timeline() -> list[Frame]:
         x, y, dx, dy = route.at(d)
         target = ground_slope(dx, dy)
         slope += max(-SLOPE_STEP, min(SLOPE_STEP, target - slope))
-        frames.append(Frame(x, y, size, 1 if dx >= 0 else -1,
+        frames.append(Frame(x, y, route.size(d), 1 if dx >= 0 else -1,
                             pose(phi=phase(phi, step["cycle"]), g=1.0, amp=step["amp"], lean=step["lean"], wind=step["wind"],
                                  slope=slope)))
 

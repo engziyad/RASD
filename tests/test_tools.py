@@ -2862,7 +2862,7 @@ class Banner(unittest.TestCase):
         self.assertEqual(len(meta["poses"]), len(meta["eyes"]))
         self.assertEqual(readme_ride.ROUTE[-1][1], readme_ride.BLADE_Y)
         trail = [f for f in frames if f.on_trail]
-        self.assertAlmostEqual(trail[0].size, 0.45)
+        self.assertAlmostEqual(trail[0].size, readme_ride.ROUTE_SIZES[0])
         self.assertAlmostEqual(trail[-1].size, 1.0, places=2)
         self.assertEqual([f.size for f in trail], sorted(f.size for f in trail))
         self.assertTrue(all(f.label == "0%" and f.fill == 0 for f in trail))

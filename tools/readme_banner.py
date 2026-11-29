@@ -5,12 +5,12 @@ readme_banner.py - the animated banner at the top of the README.
   python tools/readme_banner.py                  write docs/assets/banner.gif, banner.png and rider-sprites.png
   python tools/readme_banner.py --frames DIR     also keep every frame as a PNG, to look them over one by one
 
-A rider waits on the edge of Tuwaiq, comes down the trail cut into the escarpment, growing as he nears,
-and rides onto the sword that serves as the loading bar. The blade turns green behind him, the count
+A rider waits on the rim of Tuwaiq, comes down the escarpment along its layers of rock and the rough steps
+between them, growing as he nears, and rides onto the sword that serves as the loading bar. The blade turns green behind him, the count
 under it climbs, and at the end of the blade he reins in, the horse rears, he raises his sword and the
 count gives way to RASD READY. The scene then clears and the ride begins again.
 
-The picture is built from five layers, back to front: the background panel, the mountain with its trail,
+The picture is built from five layers, back to front: the background panel, the mountain with its way down,
 the typography, the sword, and the horseman with the dust he raises. Where the rider is in each frame,
 how large he is and how he holds himself come from tools/readme_ride.py; this file draws.
 
@@ -36,8 +36,8 @@ from typing import Any, cast
 from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from readme_ride import (ART_H, ART_W, BLADE_X0, BLADE_X1, BLADE_Y, FPS, PX_CM, REAR_DOWN, REAR_HOLD, REAR_UP, ROUTE,
-                         SCALE, pose_key, timeline)
+from readme_ride import (ART_H, ART_W, BENCH1, BENCH2, BLADE_X0, BLADE_X1, BLADE_Y, FOOT, FPS, PX_CM, REAR_DOWN,
+                         REAR_HOLD, REAR_UP, RIM, ROUTE, SCALE, STEPS, TRACK_FROM, pose_key, timeline)
 from common import VERSION
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -77,20 +77,17 @@ GREEN = ("#9fd3a2", "#5a9a62", "#3f7a49", "#2c5434")
 FILL_HEAD = "#d8f5d2"
 HILT, HILT_LO, GRIP = "#c9a25e", "#8a6a34", "#3b2618"
 
-ROCK = ("#261f1a", "#352c24", "#4a3d2f", "#5f4e3b", "#786349", "#937b5a", "#b0966f", "#d2b78e")
-TRAIL, TRAIL_LO, TRAIL_EDGE = "#c4aa80", "#a08762", "#18130f"
+ROCK = ("#1f1813", "#2b211a", "#3a2c21", "#4b392a", "#5e4734", "#73583f", "#8a6a4b", "#a17d58", "#b99368", "#cfab7c")
 SHRUB, SHRUB_LO = "#3f5a3a", "#2b3f29"
 DUST = ("#d3b88f", "#b39770", "#8f7656")
 OUTLINE = "#17110d"
 HEAD_INK = {"R": "cloth", "D": "cloth_lo", "K": "agal", "W": "white", "S": "skin", "E": "eye"}
 BAYER = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
 
-PLATEAU_Y = 96
-CLIFF_BASE = 146
-PROFILE = [(150, 96), (151, 108), (150, 116), (153, 124), (160, 132), (172, 142), (186, 153), (198, 163), (208, 172),
-           (214, 188), (220, 206), (226, 228), (232, 252), (239, 278), (246, 302), (252, 316)]
-LEDGE = 206
-TRAIL_ROUTE = ROUTE[1:]
+CORNER = 192
+FADE = 104
+GULLIES = (21, 48, 76, 104, 133, 159)
+TREAD = 5
 
 FACE_FROM = 0.58
 HEADS = [
@@ -155,114 +152,167 @@ def background() -> Image.Image:
     return img
 
 
-def profile_x(y: float) -> float:
-    for (x0, y0), (x1, y1) in itertools.pairwise(PROFILE):
-        if y0 <= y <= y1:
-            return x0 + (x1 - x0) * ((y - y0) / ((y1 - y0) or 1))
-    return PROFILE[-1][0]
+def vnoise(x: float, scale: float, seed: int) -> float:
+    """Smooth noise in [-1, 1] along x, with features about `scale` pixels wide."""
+    t = x / scale
+    i = math.floor(t)
+    f = t - i
+    a, b = noise(i, 0, seed) * 2 - 1, noise(i + 1, 0, seed) * 2 - 1
+    f = f * f * (3 - 2 * f)
+    return a + (b - a) * f
 
 
-def rock(x: int, y: int, v: float) -> tuple[int, int, int]:
-    v = max(0.0, min(0.999, v))
+def relief(x: float, seed: int) -> float:
+    return 1.2 * vnoise(x, 10, seed) + 0.5 * vnoise(x, 4.0, seed + 2) + 0.2 * vnoise(x, 1.8, seed + 4)
+
+
+def lit(x: float, seed: int) -> float:
+    """How much the face turns to the light at x, from the slope of its relief."""
+    return max(-1.0, min(1.0, (relief(x - 0.5, seed) - relief(x + 0.5, seed)) * 2.4))
+
+
+def rock(x: int, y: int, v: float) -> tuple[int, int, int, int]:
+    v = max(0.0, min(0.999, v - 0.42 * max(0.0, 1 - x / FADE) ** 1.5))
     pos = v * (len(ROCK) - 1)
     k = int(pos)
     if (pos - k) * 16 > BAYER[y % 4][x % 4] + 0.5 and k + 1 < len(ROCK):
         k += 1
-    return hexrgb(ROCK[k])
+    return (*hexrgb(ROCK[k]), 255)
+
+
+def bench_line(x: int, level: int, seed: int) -> int:
+    """The top of a layer: a pixel up or down here and there, but level wherever the rider walks it."""
+    for (x0, y0), (x1, y1) in itertools.pairwise(ROUTE):
+        if y0 == y1 == level and min(x0, x1) - 4 <= x <= max(x0, x1) + 4:
+            return level
+    return level + round(0.8 * vnoise(x, 9, seed) + 0.4 * vnoise(x, 3.5, seed + 1))
+
+
+def edge_x(y: int) -> float:
+    """Right-hand end of the escarpment: each layer stands a little further out than the one above it, then
+    the fallen rock spreads towards the plain."""
+    if y < BENCH1:
+        return CORNER - (1 if y - RIM < 2 else 0)
+    if y < BENCH2:
+        return CORNER + 3
+    if y < FOOT:
+        return CORNER + 7 + (y - BENCH2) * 0.3
+    k = (y - FOOT) / max(1, BLADE_Y - FOOT)
+    return CORNER + 12 + 40 * k ** 0.75
+
+
+def layer(x: int, y: int, top: int, bottom: int, seed: int, base: float) -> float:
+    t = y - top
+    if t == 0:
+        return base + 0.20
+    if t == 1:
+        return base + 0.10
+    if bottom - y <= 1:
+        return 0.12
+    v = base - 0.004 * t + 0.10 * lit(x, seed)
+    if bottom - y <= 2:
+        v -= 0.10
+    if t + round(0.5 * vnoise(x, 9, seed + 9)) == (bottom - top) // 2:
+        v -= 0.08
+    return v
+
+
+def face(x: int, y: int) -> float:
+    b1, b2, b3 = bench_line(x, BENCH1, 31), bench_line(x, BENCH2, 37), FOOT + round(1.2 * vnoise(x, 9, 41))
+    if y == RIM:
+        return 0.86 if noise(x, 1, 9) > 0.1 else 0.74
+    if y < b1:
+        return layer(x, y, RIM, b1, 11, 0.64)
+    if y < b2:
+        return layer(x, y, b1, b2, 13, 0.52)
+    if y < b3:
+        v = layer(x, y, b2, b3, 17, 0.42)
+        for g in GULLIES:
+            d = abs(x - g - 1.1 * math.sin(y * 0.37 + g))
+            if d < 0.7:
+                v = 0.18
+            elif d < 1.8:
+                v -= 0.06
+        return v
+    d = y - b3
+    span = BLADE_Y - FOOT
+    v = 0.48 - 0.15 * d / span + 0.04 * (noise(x // 3, y // 2, 21) - 0.5)
+    for g in GULLIES:
+        fan = 2.0 + d * 0.6
+        if abs(x - g) < fan:
+            v += 0.08 * (1 - abs(x - g) / fan) * max(0.0, 1 - d / span)
+    if d < 1.2:
+        v -= 0.14
+    if noise(x, y, 23) < 0.03:
+        v += 0.10
+    elif noise(x, y, 29) < 0.04:
+        v -= 0.12
+    return v
+
+
+def steps(px: Any, a: tuple[int, int], b: tuple[int, int]) -> None:
+    """Rough steps down from one layer to the next: each tread lit, each riser and the cut above them in shade."""
+    (xa, ya), (xb, yb) = a, b
+    n = abs(xb - xa)
+    sx = 1 if xb > xa else -1
+    count = max(1, n // TREAD)
+    rise = (yb - ya) / count
+    for i in range(n + 1):
+        x = xa + sx * i
+        y = round(ya + rise * (min(count - 1, i // TREAD) + 1))
+        cells = [(y - 4, 0.22), (y - 3, 0.16), (y - 2, 0.16), (y - 1, 0.68), (y, 0.58), (y + 1, 0.34)]
+        if i % TREAD == 0 and i > 0:
+            cells += [(yy, 0.24) for yy in range(round(y - rise) - 1, y - 1)]
+        for yy, v in cells:
+            if px[x, yy][3]:
+                px[x, yy] = rock(x, yy, v)
+
+
+def track(px: Any, pts: list[tuple[int, int]]) -> None:
+    """The way worn across the fallen rock, widening as it comes near, down to the plain and the blade."""
+    for (xa, ya), (xb, yb) in itertools.pairwise(pts):
+        for x in range(xa, xb + 1):
+            y = round(ya + (yb - ya) * (x - xa) / ((xb - xa) or 1))
+            w = round(3 + 2 * (x - pts[0][0]) / (pts[-1][0] - pts[0][0]))
+            for yy in range(y - w + 1, y + 1):
+                v = (0.58 if yy == y - w + 1 else 0.53) + (0.06 if BAYER[yy % 4][x % 4] < 3 else 0.0)
+                if noise(x, yy, 73) < 0.08:
+                    v -= 0.14
+                if px[x, yy][3]:
+                    px[x, yy] = rock(x, yy, v)
 
 
 def mountain() -> Image.Image:
-    """Tuwaiq: a flat top, a cliff of layered limestone under it with the road cut across its face, then the slope
-    of fallen rock down to the plain, dark where it runs off the left edge."""
-    top = [(0, PLATEAU_Y + 1), (24, PLATEAU_Y), (60, PLATEAU_Y - 1), (100, PLATEAU_Y), (128, PLATEAU_Y - 1), (146, PLATEAU_Y)]
-    mask = Image.new("L", (ART_W, ART_H), 0)
-    ImageDraw.Draw(mask).polygon(top + PROFILE + [(0, BLADE_Y)], fill=255)
-    mk = pixels(mask)
+    """Tuwaiq: a long flat rim and three layers of rock, each standing a little further out than the one above,
+    the fallen rock at their foot, and the way down: along the top of a layer, rough steps to the next, and a
+    worn track across the fallen rock to the plain where the blade lies. It runs off the left edge into the dark."""
     img = Image.new("RGBA", (ART_W, ART_H), (0, 0, 0, 0))
     px = pixels(img)
-    bands: list[tuple[int, int, bool]] = []
-    y, hard, n = PLATEAU_Y + 2, True, 0
-    while y < CLIFF_BASE + 6:
-        h = (8, 9, 11)[n % 3] if hard else (4, 6, 5)[n % 3]
-        bands.append((y, h, hard))
-        y += h
-        hard = not hard
-        n += 1
-    for yy in range(PLATEAU_Y - 2, BLADE_Y + 1):
-        for xx in range(260):
-            if not mk[xx, yy]:
-                continue
-            edge = profile_x(yy) - xx
-            base_line = CLIFF_BASE + 5 * math.sin(xx * 0.07 + 1.3) + 2.5 * math.sin(xx * 0.19)
-            if yy <= PLATEAU_Y + 1:
-                v = 0.97
-            elif yy < base_line:
-                v = 0.50 + 0.0012 * xx
-                wy = yy + 1.2 * math.sin(xx * 0.06 + 6.28 * noise(0, yy // 6, 3))
-                for b0, h, is_hard in bands:
-                    if b0 <= wy < b0 + h:
-                        rel = wy - b0
-                        if is_hard:
-                            v += 0.05
-                            if rel < 1.0:
-                                v += 0.13
-                            elif rel > h - 1.4:
-                                v -= 0.14
-                            if noise(xx, 0, 7) < 0.2 and 1.2 < rel < h - 1.8:
-                                v -= 0.12
-                        else:
-                            v -= 0.12
-                        break
-                if yy - PLATEAU_Y < 4:
-                    v += 0.12
-            else:
-                d = yy - base_line
-                v = 0.42 + 0.0009 * xx - 0.0013 * d
-                v += 0.05 * (noise(xx // 9, yy // 7, 5) - 0.5) + 0.015 * math.sin(xx * 0.31 - yy * 0.52)
-                if d < 3:
-                    v -= 0.10
-                if LEDGE - 1 <= yy <= LEDGE + 6 and xx > 60:
-                    v += 0.11 if yy - LEDGE < 1 else (0.03 if yy - LEDGE < 5 else -0.11)
-            if 0 <= edge < 1.5:
-                v += 0.10
-            if xx < 96:
-                v -= 0.30 * (1 - xx / 96) ** 1.4
-            px[xx, yy] = rock(xx, yy, v) + (255,)
-    for i in range(30):
-        bx = 70 + int(noise(i, 1, 11) * 172)
-        by = 176 + int(noise(i, 2, 11) * 134)
-        if mk[bx, by] and mk[bx + 2, by + 1] and profile_x(by) - bx > 4:
-            for dx, dy, c in ((0, 0, ROCK[6]), (1, 0, ROCK[5]), (0, 1, ROCK[4]), (1, 1, ROCK[2]), (2, 1, ROCK[1])):
-                px[bx + dx, by + dy] = hexrgb(c) + (255,)
-    for sx, sy in ((118, 222), (184, 256), (96, 270), (206, 298), (150, 300)):
-        if mk[sx, sy]:
-            for dx, dy, c in ((0, 0, SHRUB), (1, 0, SHRUB), (-1, 1, SHRUB_LO), (0, 1, SHRUB), (1, 1, SHRUB), (2, 1, SHRUB_LO),
-                              (0, 2, ROCK[0]), (1, 2, ROCK[0])):
-                px[sx + dx, sy + dy] = hexrgb(c) + (255,)
-    trail(img)
+    for y in range(RIM, BLADE_Y + 1):
+        for x in range(int(edge_x(y)) + 1):
+            v = face(x, y)
+            if x > edge_x(y) - 1.2 and y < FOOT:
+                v -= 0.14
+            px[x, y] = rock(x, y, v)
+    for x in range(CORNER):
+        if noise(x, 2, 41) < 0.05:
+            px[x, RIM - 1] = rock(x, RIM - 1, 0.6)
+    for i in range(16):
+        bx = 6 + int(noise(i, 3, 31) * 236)
+        by = int(FOOT + 8 + noise(i, 4, 31) * (BLADE_Y - FOOT - 12))
+        if bx + 3 < edge_x(by) - 2:
+            for dx, dy, c in ((0, 0, 7), (1, 0, 6), (0, 1, 5), (1, 1, 3), (2, 1, 2), (1, 2, 1)):
+                px[bx + dx, by + dy] = rock(bx + dx, by + dy, c / 9)
+    for x in range(BLADE_X0 + 1):
+        for i, y in enumerate(range(BLADE_Y + 1, BLADE_Y + 4)):
+            px[x, y] = rock(x, y, (0.40, 0.26, 0.14)[i])
+    for a, b in STEPS:
+        steps(px, a, b)
+    track(px, ROUTE[TRACK_FROM:])
+    for sx, sy in ((84, 302), (216, 312), (140, 304)):
+        for dx, dy, ink in ((0, 0, SHRUB), (1, 0, SHRUB), (-1, 1, SHRUB_LO), (0, 1, SHRUB), (1, 1, SHRUB), (2, 1, SHRUB_LO)):
+            px[sx + dx, sy + dy] = (*hexrgb(ink), 255)
     return img
-
-
-def trail(img: Image.Image) -> None:
-    """The trail, narrow up on the summit and wider down where it comes near, with a dark lip under it."""
-    out = pixels(img)
-    marks: dict[tuple[int, int], str] = {}
-    for (x0, y0), (x1, y1) in itertools.pairwise(TRAIL_ROUTE):
-        n = int(max(abs(x1 - x0), abs(y1 - y0)) * 3) + 1
-        for s in range(n + 1):
-            x, y = x0 + (x1 - x0) * s / n, y0 + (y1 - y0) * s / n
-            half = (1.2 + 3.4 * max(0.0, (y - 82) / 234)) / 2
-            xx = round(x)
-            for dy in range(-3, 6):
-                yy = round(y) + dy
-                off = yy + 0.5 - y
-                if -half <= off <= half:
-                    marks[(xx, yy)] = TRAIL if off < half - 0.9 else TRAIL_LO
-                elif half < off <= half + 1.1 and marks.get((xx, yy)) not in (TRAIL, TRAIL_LO):
-                    marks[(xx, yy)] = TRAIL_EDGE
-    for (x, y), c in marks.items():
-        if 0 <= x < ART_W and 0 <= y < ART_H and out[x, y][3]:
-            out[x, y] = hexrgb(c) + (255,)
 
 
 def font(size: int, path: str | None = None) -> ImageFont.FreeTypeFont:
@@ -525,8 +575,8 @@ class Scene:
 
     def exact_colours(self) -> set[tuple[int, int, int]]:
         """Every colour the pixel art itself uses, which the GIF must keep exactly."""
-        named = [BG, IVORY, GOLD, SAND, GRAY, SAGE, READY_GREEN, TRAIL, TRAIL_LO, TRAIL_EDGE, SHRUB, SHRUB_LO, OUTLINE, HILT,
-                 HILT_LO, GRIP, FILL_HEAD, *ROCK, *DUST, *STEEL, *GREEN]
+        named = [BG, IVORY, GOLD, SAND, GRAY, SAGE, READY_GREEN, SHRUB, SHRUB_LO, OUTLINE, HILT, HILT_LO, GRIP, FILL_HEAD,
+                 *ROCK, *DUST, *STEEL, *GREEN]
         out = {hexrgb(c) for c in named}
         pal = self.rider.palette_img.getpalette() or []
         out |= {(pal[i], pal[i + 1], pal[i + 2]) for i in range(3, min(len(pal), 3 * 256), 3)}
