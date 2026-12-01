@@ -50,7 +50,7 @@ Together these say that a rule and its shadows divide the gap's events among the
 - **Not a measure of noise.** The proofs say where a shadow fires. How often that happens in a given environment is a question for `rasd tune` ([writing detections](WRITING_DETECTIONS.md)) and a lab run. The `variant` shadows read ordinary administration that the rule left out for a reason; expect to tune them.
 - **As good as its gap.** A shadow closes the gap its spec wrote down, from the sources the spec cites. A way round the rule that nobody documented has no shadow, and a name joined from three strings instead of two is outside the pattern that reads two.
 - **Single events only.** The four correlation rules have known gaps of their own, in what a base rule counts (NTLM validations beside Kerberos failures, HEAD beside GET). A shadow subtracts one condition from another on one event; it cannot subtract a count. Those gaps stay with [RASD-Blindpath](BLINDPATH.md) and the roadmap.
-- **Not counted by Blindpath.** `rasd blindpath` walks its routes through the rules of the library. A route it proves unseen through a gap is still listed when a shadow closes that gap.
+- **Not counted by Blindpath.** `rasd blindpath` walks its routes through the rules of the library. A route it proves unseen through a gap is still listed when a shadow closes that gap; [`rasd infer`](INFERENCE.md) is where the two meet, at the time of an alert.
 - **Not a reason to keep a rule narrow.** Several of these gaps have a planned fix in the rule itself ([roadmap](RELEASE_ROADMAP.md)). Merging a shadow into its rule is a small edit, and `rasd certify --equiv` shows exactly which events change verdict with it; what is lost is the separate alert for the shaped command.
 
 ## Deploying
