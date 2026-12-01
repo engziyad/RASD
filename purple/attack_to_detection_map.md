@@ -131,7 +131,7 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 | Detection | Maturity | KQL | SPL | Triage | Response |
 |---|---|---|---|---|---|
-| [T1078.002_honey_account_authentication](../detect/detections/T1078.002_honey_account_authentication/) | SIEM-Ready | [kql](../queries/kql/T1078.002_honey_account_authentication.kql) | [spl](../queries/spl/T1078.002_honey_account_authentication.spl) | [triage](../detect/detections/T1078.002_honey_account_authentication/triage.md) | [response](../detect/detections/T1078.002_honey_account_authentication/response.md) |
+| [T1078.002_honey_account_authentication](../detect/detections/T1078.002_honey_account_authentication/) | Reference | [kql](../queries/kql/T1078.002_honey_account_authentication.kql) | [spl](../queries/spl/T1078.002_honey_account_authentication.spl) | [triage](../detect/detections/T1078.002_honey_account_authentication/triage.md) | [response](../detect/detections/T1078.002_honey_account_authentication/response.md) |
 
 **DFIR:** [honey_account_use](../dfir/playbooks/honey_account_use.md) · **DFIR:** [honey_file_access](../dfir/playbooks/honey_file_access.md) · **Purple:** [T1078.002_honey_account](scenarios/T1078.002_honey_account.md) · **Intel:** OilRig, Wizard Spider, Volt Typhoon
 
@@ -147,7 +147,7 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 | Detection | Maturity | KQL | SPL | Triage | Response |
 |---|---|---|---|---|---|
-| [T1110.002_crackable_decoy_correct_password](../detect/detections/T1110.002_crackable_decoy_correct_password/) | SIEM-Ready | [kql](../queries/kql/T1110.002_crackable_decoy_correct_password.kql) | [spl](../queries/spl/T1110.002_crackable_decoy_correct_password.spl) | [triage](../detect/detections/T1110.002_crackable_decoy_correct_password/triage.md) | [response](../detect/detections/T1110.002_crackable_decoy_correct_password/response.md) |
+| [T1110.002_crackable_decoy_correct_password](../detect/detections/T1110.002_crackable_decoy_correct_password/) | Reference | [kql](../queries/kql/T1110.002_crackable_decoy_correct_password.kql) | [spl](../queries/spl/T1110.002_crackable_decoy_correct_password.spl) | [triage](../detect/detections/T1110.002_crackable_decoy_correct_password/triage.md) | [response](../detect/detections/T1110.002_crackable_decoy_correct_password/response.md) |
 
 **DFIR:** [crackable_decoy_use](../dfir/playbooks/crackable_decoy_use.md) · **DFIR:** [kerberoasting](../dfir/playbooks/kerberoasting.md) · **Purple:** [T1110.002_crackable_decoy](scenarios/T1110.002_crackable_decoy.md) · **Intel:** FIN6
 
@@ -163,7 +163,7 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 | Detection | Maturity | KQL | SPL | Triage | Response |
 |---|---|---|---|---|---|
-| [T1110.003_password_spray_burst](../detect/correlations/T1110.003_password_spray_burst/) (correlation) | SIEM-Ready | [kql](../queries/kql/correlations/T1110.003_password_spray_burst.kql) | [spl](../queries/spl/correlations/T1110.003_password_spray_burst.spl) | [triage](../detect/correlations/T1110.003_password_spray_burst/triage.md) | [response](../detect/correlations/T1110.003_password_spray_burst/response.md) |
+| [T1110.003_password_spray_burst](../detect/correlations/T1110.003_password_spray_burst/) (correlation) | Validated | [kql](../queries/kql/correlations/T1110.003_password_spray_burst.kql) | [spl](../queries/spl/correlations/T1110.003_password_spray_burst.spl) | [triage](../detect/correlations/T1110.003_password_spray_burst/triage.md) | [response](../detect/correlations/T1110.003_password_spray_burst/response.md) |
 
 **DFIR:** [honey_account_use](../dfir/playbooks/honey_account_use.md) · **DFIR:** [password_spray](../dfir/playbooks/password_spray.md) · **Purple:** [T1110.003_password_spray](scenarios/T1110.003_password_spray.md) · **Intel:** APT33, APT28
 
@@ -227,17 +227,18 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 ## [T1558.003](https://attack.mitre.org/techniques/T1558/003/) Steal or Forge Kerberos Tickets: Kerberoasting
 
-**Red:** [Kerberoasting - request an RC4 service ticket for a lab SPN](../red/active_directory/kerberoasting/)
+**Red:** [Kerberoasting - request service tickets for lab SPNs](../red/active_directory/kerberoasting/)
 
 | Telemetry | Event | What it shows | Used by |
 |---|---|---|---|
 | Security (domain controller) | 4769 · A Kerberos service ticket was requested | Service ticket issued for the SPN's account, logged on the DC | `T1558.003_kerberoasting_rc4_tgs` |
+| Security (domain controller) | 4769 · A Kerberos service ticket was requested | One per service account of the list, seconds apart, all with this host as the client; any encryption type counts | `T1558.003_kerberoasting_volume` |
 
 | Detection | Maturity | KQL | SPL | Triage | Response |
 |---|---|---|---|---|---|
-| [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/) | SIEM-Ready | [kql](../queries/kql/T1558.003_honey_spn_ticket_request.kql) | [spl](../queries/spl/T1558.003_honey_spn_ticket_request.spl) | [triage](../detect/detections/T1558.003_honey_spn_ticket_request/triage.md) | [response](../detect/detections/T1558.003_honey_spn_ticket_request/response.md) |
-| [T1558.003_kerberoasting_rc4_tgs](../detect/detections/T1558.003_kerberoasting_rc4_tgs/) | SIEM-Ready | [kql](../queries/kql/T1558.003_kerberoasting_rc4_tgs.kql) | [spl](../queries/spl/T1558.003_kerberoasting_rc4_tgs.spl) | [triage](../detect/detections/T1558.003_kerberoasting_rc4_tgs/triage.md) | [response](../detect/detections/T1558.003_kerberoasting_rc4_tgs/response.md) |
-| [T1558.003_kerberoasting_volume](../detect/correlations/T1558.003_kerberoasting_volume/) (correlation) | SIEM-Ready | [kql](../queries/kql/correlations/T1558.003_kerberoasting_volume.kql) | [spl](../queries/spl/correlations/T1558.003_kerberoasting_volume.spl) | [triage](../detect/correlations/T1558.003_kerberoasting_volume/triage.md) | [response](../detect/correlations/T1558.003_kerberoasting_volume/response.md) |
+| [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/) | Reference | [kql](../queries/kql/T1558.003_honey_spn_ticket_request.kql) | [spl](../queries/spl/T1558.003_honey_spn_ticket_request.spl) | [triage](../detect/detections/T1558.003_honey_spn_ticket_request/triage.md) | [response](../detect/detections/T1558.003_honey_spn_ticket_request/response.md) |
+| [T1558.003_kerberoasting_rc4_tgs](../detect/detections/T1558.003_kerberoasting_rc4_tgs/) | Reference | [kql](../queries/kql/T1558.003_kerberoasting_rc4_tgs.kql) | [spl](../queries/spl/T1558.003_kerberoasting_rc4_tgs.spl) | [triage](../detect/detections/T1558.003_kerberoasting_rc4_tgs/triage.md) | [response](../detect/detections/T1558.003_kerberoasting_rc4_tgs/response.md) |
+| [T1558.003_kerberoasting_volume](../detect/correlations/T1558.003_kerberoasting_volume/) (correlation) | Reference | [kql](../queries/kql/correlations/T1558.003_kerberoasting_volume.kql) | [spl](../queries/spl/correlations/T1558.003_kerberoasting_volume.spl) | [triage](../detect/correlations/T1558.003_kerberoasting_volume/triage.md) | [response](../detect/correlations/T1558.003_kerberoasting_volume/response.md) |
 
 **DFIR:** [crackable_decoy_use](../dfir/playbooks/crackable_decoy_use.md) · **DFIR:** [honey_account_use](../dfir/playbooks/honey_account_use.md) · **DFIR:** [kerberoasting](../dfir/playbooks/kerberoasting.md) · **Purple:** [T1558.003_honey_spn](scenarios/T1558.003_honey_spn.md) · **Purple:** [T1558.003_kerberoasting](scenarios/T1558.003_kerberoasting.md) · **Intel:** Wizard Spider
 

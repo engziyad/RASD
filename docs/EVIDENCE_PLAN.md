@@ -4,9 +4,9 @@
 
 How every detection moves from SIEM-Ready to Validated: the lab machine, the offensive step that produces the attack, the logs to export and how `rasd evidence` binds them to the run. A status changes only when the detection's `evidence.md` is committed; nothing here is estimated.
 
-**Progress:** 15/23 detections Validated (lab evidence) · Operational Score 86/100.
+**Progress:** 21/23 detections Validated (lab evidence) · Operational Score 86/100.
 
-**A lab you do not have to build.** The Windows default run with the WinRM step, the Linux host with its decoy and the lab web application run on hosted runners that exist for one run: [`lab-run.yml`](../.github/workflows/lab-run.yml) ([how](../red/lab/README.md#a-lab-you-do-not-have-to-build)). 15 of 15 evidence files are recomputed from the raw lab runs kept in the repository on every build (3 parts of 1 run): a rule edited until it no longer fires on its run loses its evidence ([lab runs](../purple/lab_runs/README.md)). The opt-in steps and the domain controller need a lab that is yours: those runners have no domain, and the steps that dump LSASS memory or clear the Security log never run on a machine that is not ours. A live Splunk stands beside each of them when the person who starts the run accepts its terms, and its alerts come back with the run.
+**A lab you do not have to build.** The Windows default run with the WinRM step, the Linux host with its decoy and the lab web application run on hosted runners that exist for one run: [`lab-run.yml`](../.github/workflows/lab-run.yml) ([how](../red/lab/README.md#a-lab-you-do-not-have-to-build)). 15 of 21 evidence files are recomputed from the raw lab runs kept in the repository on every build (3 parts of 1 run): a rule edited until it no longer fires on its run loses its evidence ([lab runs](../purple/lab_runs/README.md)). The opt-in steps and the domain controller need a lab that is yours: those runners have no domain, and the steps that dump LSASS memory or clear the Security log never run on a machine that is not ours. A live Splunk stands beside each of them when the person who starts the run accepts its terms, and its alerts come back with the run.
 
 ## 1 · Windows lab VM, default run
 
@@ -16,10 +16,10 @@ A Windows VM with Sysmon ([`sysmon-rasd.xml`](../red/lab/sysmon-rasd.xml)) and t
 
 | Detection | Red test · step | Bound to the run by | Status |
 |---|---|---|---|
-| [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/) | [crackable_decoy_use](../red/active_directory/crackable_decoy_use/) · `request_crackable_decoy_ticket` | client address is the lab host | pending |
-| [T1110.002_crackable_decoy_correct_password](../detect/detections/T1110.002_crackable_decoy_correct_password/) | [crackable_decoy_use](../red/active_directory/crackable_decoy_use/) · `present_crackable_decoy_password` | client address is the lab host | pending |
-| [T1078.002_honey_account_authentication](../detect/detections/T1078.002_honey_account_authentication/) | [honey_account_use](../red/active_directory/honey_account_use/) · `bind_as_honey_account` | logged on the lab host | pending |
-| [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/) | [honey_account_use](../red/active_directory/honey_account_use/) · `request_honey_spn_ticket` | client address is the lab host | pending |
+| [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/) | [crackable_decoy_use](../red/active_directory/crackable_decoy_use/) · `request_crackable_decoy_ticket` | client address is the lab host | FIRED · 2026-12-01 |
+| [T1110.002_crackable_decoy_correct_password](../detect/detections/T1110.002_crackable_decoy_correct_password/) | [crackable_decoy_use](../red/active_directory/crackable_decoy_use/) · `present_crackable_decoy_password` | client address is the lab host | FIRED · 2026-12-01 |
+| [T1078.002_honey_account_authentication](../detect/detections/T1078.002_honey_account_authentication/) | [honey_account_use](../red/active_directory/honey_account_use/) · `bind_as_honey_account` | logged on the lab host | FIRED · 2026-12-01 |
+| [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/) | [honey_account_use](../red/active_directory/honey_account_use/) · `request_honey_spn_ticket` | client address is the lab host | FIRED · 2026-12-01 |
 | [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_test_log` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
 | [T1685.005_system_log_cleared](../detect/detections/T1685.005_system_log_cleared/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_test_log` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
 | [T1552.001_honey_file_access](../detect/detections/T1552.001_honey_file_access/) | [honey_file_access](../red/windows/honey_file_access/) · `read_honey_file` | logged on the lab host | FIRED · 2026-11-24 |
@@ -47,13 +47,14 @@ The same VM, from a snapshot: these steps dump LSASS memory or clear the Securit
 
 The lab DC with the audit policy `Test-LabReadiness.ps1 -Fix` sets. The events are logged on the DC about the VM, so they bind through the VM's own address.
 
-- Add `-Spn <lab SPN>` and `-UserList <file of lab accounts>` to the lab run.
-- On the DC: `.\red\Export-LabTelemetry.ps1 -LogName Security -EventId 4768,4769,4771,4776,4625 -Since '<start>' -OutFile dc-export.jsonl`
+- Add `-Spn <lab SPN>`, `-SpnList <file of lab SPNs>` and `-UserList <file of lab accounts>` to the lab run.
+- On the DC: `.\red\Export-LabTelemetry.ps1 -LogName Security -EventId 4768,4769,4771,4776,4624,4625 -Since '<start>' -OutFile dc-export.jsonl`
 
 | Detection | Red test · step | Bound to the run by | Status |
 |---|---|---|---|
-| [T1558.003_kerberoasting_rc4_tgs](../detect/detections/T1558.003_kerberoasting_rc4_tgs/) | [kerberoasting](../red/active_directory/kerberoasting/) · `request_tgs` | client address is the lab host | pending |
-| [T1110.003_password_spray_burst](../detect/correlations/T1110.003_password_spray_burst/) (correlation) | [password_spray_simulation](../red/active_directory/password_spray_simulation/) · `spray` | enough base events from the lab host's address in one window | pending |
+| [T1558.003_kerberoasting_rc4_tgs](../detect/detections/T1558.003_kerberoasting_rc4_tgs/) | [kerberoasting](../red/active_directory/kerberoasting/) · `request_tgs` | client address is the lab host | FIRED · 2026-12-01 |
+| [T1558.003_kerberoasting_volume](../detect/correlations/T1558.003_kerberoasting_volume/) (correlation) | [kerberoasting](../red/active_directory/kerberoasting/) · `request_tgs_burst` | enough base events from the lab host's address in one window | FIRED · 2026-12-01 |
+| [T1110.003_password_spray_burst](../detect/correlations/T1110.003_password_spray_burst/) (correlation) | [password_spray_simulation](../red/active_directory/password_spray_simulation/) · `spray` | enough base events from the lab host's address in one window | FIRED · 2026-12-01 |
 
 ## 4 · WinRM target
 
@@ -92,14 +93,6 @@ A lab copy of a web application (for example OWASP Juice Shop) on localhost, wit
 |---|---|---|---|
 | [T1595.003_api_auth_probing](../detect/correlations/T1595.003_api_auth_probing/) (correlation) | [api_auth_testing](../red/web/api_auth_testing/) · `unauthenticated_calls` | enough base events from the lab host's address in one window | FIRED · 2026-11-24 |
 | [T1190_object_id_enumeration](../detect/correlations/T1190_object_id_enumeration/) (correlation) | [idor_testing](../red/web/idor_testing/) · `walk_object_ids` | enough base events from the lab host's address in one window | FIRED · 2026-11-24 |
-
-## Not reachable by an offensive step yet
-
-No red step names these detections, so no lab run can produce their evidence until one does.
-
-| Detection | What it needs |
-|---|---|
-| [T1558.003_kerberoasting_volume](../detect/correlations/T1558.003_kerberoasting_volume/) | a burst that reaches its threshold (>= 5 distinct ServiceName per IpAddress in 10m windows) from the lab host |
 
 ## Turn the run into evidence
 

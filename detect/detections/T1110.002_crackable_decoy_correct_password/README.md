@@ -5,12 +5,12 @@
 |---|---|
 | **ATT&CK** | [T1110.002](https://attack.mitre.org/techniques/T1110/002/) Brute Force: Password Cracking (credential-access) · related: [T1558.003](https://attack.mitre.org/techniques/T1558/003/) Steal or Forge Kerberos Tickets: Kerberoasting (credential-access) |
 | **Severity** | `critical` |
-| **Maturity** | **SIEM-Ready** ([model](../../../docs/RASD_MATURITY_MODEL.md)) |
-| **Engineering Score** | 100/100 · operational pending - [run the lab](../../../docs/OPERATIONAL_VALIDATION.md) |
+| **Maturity** | **Reference** ([model](../../../docs/RASD_MATURITY_MODEL.md)) |
+| **Engineering Score** | 100/100 · operational 90/100 |
 | **Tests** | 9 true positive · 14 true negative · 16 technique mutations |
 | **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 17 variants |
 | **Behaviour proof** | 5 of 12 variants proven for every event · 2 known gaps, each with an engine-confirmed event · 5 exclusions proven quiet ([certificate](../../../docs/CERTIFICATES.md#t1110002-deception---correct-password-presented-for-the-crackable-decoy-account)) |
-| **Parity** | KQL and SPL identical to the rule on 695 events (RASD's offline KQL / SPL model, not yet a live SIEM) |
+| **Parity** | KQL and SPL identical to the rule on 695 events (RASD's offline KQL / SPL model) · the Splunk alert was raised by a live Splunk's own scheduler in the lab ([evidence](evidence.md)) |
 | **Public data** | no public dataset records it yet · [why](public_evidence.md) |
 | **Rule** | [`rule.yml`](rule.yml) · [KQL](../../../queries/kql/T1110.002_crackable_decoy_correct_password.kql) · [SPL](../../../queries/spl/T1110.002_crackable_decoy_correct_password.spl) |
 | **Operations** | [triage](triage.md) · [response](response.md) · [closure](closure.md) · [tuning](tuning.yml) · [contract](contract.yml) |

@@ -140,6 +140,7 @@ The telemetry each technique leaves, from the offensive tests' expected telemetr
 | Source | Event | What it shows | Rule uses it |
 |---|---|---|---|
 | Security (domain controller) | 4769 · A Kerberos service ticket was requested | Service ticket issued for the SPN's account, logged on the DC | yes |
+| Security (domain controller) | 4769 · A Kerberos service ticket was requested | One per service account of the list, seconds apart, all with this host as the client; any encryption type counts | yes |
 
 ## [T1569.002](https://attack.mitre.org/techniques/T1569/002/)
 

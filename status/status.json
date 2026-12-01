@@ -1,14 +1,14 @@
 {
  "rasd_status": 1,
- "as_of": "2026-11-24",
+ "as_of": "2026-12-01",
  "fresh_days": 90,
  "production_health": null,
  "counts": {
-  "Verified": 15,
+  "Verified": 21,
   "Partially Verified": 0,
-  "Unverified": 1,
+  "Unverified": 0,
   "Failed": 0,
-  "Blocked": 7,
+  "Blocked": 2,
   "Degraded": 0,
   "Stale": 0,
   "Unknown": 0
@@ -975,14 +975,20 @@
    "title": "Deception - Authentication Attempt With a Honey Account",
    "level": "high",
    "folder": "detect/detections/T1078.002_honey_account_authentication",
-   "verdict": "Blocked",
-   "why": "Its step needs a lab domain: a lab host joined to it, and its domain controller; the run hosted-45453509158/lab-windows recorded for honey_account_use/bind_as_honey_account: error, \"The specified domain either does not exist or could not be contacted\".",
-   "critical": true,
-   "blocker": "domain",
-   "next": "On a lab domain of your own: join the lab VM to it, set the DC's audit policy (`red/lab/Test-LabReadiness.ps1 -Fix`), add `-Spn <lab SPN> -UserList <file of lab accounts>` to `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed`, then give the run and the DC's Security export (`red/Export-LabTelemetry.ps1 -LogName Security`) to `rasd evidence --run`",
-   "next_key": "domain",
+   "verdict": "Verified",
+   "why": "Fired on its step in the lab on 2026-12-01; Splunk Enterprise 10.6.2.5 raised `RASD - T1078.002_honey_account_authentication` 9 min after the step.",
+   "critical": false,
+   "blocker": null,
+   "next": null,
+   "next_key": null,
    "also": [],
-   "evidence": null,
+   "evidence": {
+    "file": "detect/detections/T1078.002_honey_account_authentication/evidence.md",
+    "run_utc": "2026-12-01T22:40:51.462356Z",
+    "kept": null,
+    "fresh_until": "2027-03-01",
+    "operational_score": 90
+   },
    "foundation": {
     "rule": "detect/detections/T1078.002_honey_account_authentication/rule.yml",
     "contract": [
@@ -1046,16 +1052,23 @@
     {
      "stage": "Lab run",
      "layer": "lab",
-     "state": "blocked",
-     "detail": "its step needs a lab domain: a lab host joined to it, and its domain controller; the run hosted-45453509158/lab-windows recorded for honey_account_use/bind_as_honey_account: error, \"The specified domain either does not exist or could not be contacted\"",
-     "proof": "purple/lab_runs/hosted-45453509158/lab-windows"
+     "state": "passed",
+     "detail": "fired on FS01 at 2026-12-01 22:40 UTC, step honey_account_use/bind_as_honey_account, bound by host and time window",
+     "proof": "detect/detections/T1078.002_honey_account_authentication/evidence.md"
     },
     {
      "stage": "Live SIEM",
      "layer": "siem",
-     "state": "blocked",
-     "detail": "needs the lab step first",
-     "proof": null
+     "state": "passed",
+     "detail": "Splunk Enterprise 10.6.2.5 raised `RASD - T1078.002_honey_account_authentication` 9 min after the step",
+     "proof": "detect/detections/T1078.002_honey_account_authentication/evidence.md"
+    },
+    {
+     "stage": "Cleanup",
+     "layer": "lab",
+     "state": "passed",
+     "detail": "the step undid what it did, and the run checked it",
+     "proof": "detect/detections/T1078.002_honey_account_authentication/evidence.md"
     },
     {
      "stage": "Telemetry health",
@@ -1082,14 +1095,20 @@
    "title": "Deception - Correct Password Presented for the Crackable Decoy Account",
    "level": "critical",
    "folder": "detect/detections/T1110.002_crackable_decoy_correct_password",
-   "verdict": "Unverified",
-   "why": "Passes every code check; no lab run has fired it on its attack step yet.",
-   "critical": true,
+   "verdict": "Verified",
+   "why": "Fired on its step in the lab on 2026-12-01; Splunk Enterprise 10.6.2.5 raised `RASD - T1110.002_crackable_decoy_correct_password` 9 min after the step.",
+   "critical": false,
    "blocker": null,
-   "next": "Run the lab: the `lab-run.yml` workflow (hosted runners, a live Splunk when its terms are accepted), or `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed` on a lab of your own, then `rasd evidence --run`",
-   "next_key": "lab",
+   "next": null,
+   "next_key": null,
    "also": [],
-   "evidence": null,
+   "evidence": {
+    "file": "detect/detections/T1110.002_crackable_decoy_correct_password/evidence.md",
+    "run_utc": "2026-12-01T22:40:48.857648Z",
+    "kept": null,
+    "fresh_until": "2027-03-01",
+    "operational_score": 90
+   },
    "foundation": {
     "rule": "detect/detections/T1110.002_crackable_decoy_correct_password/rule.yml",
     "contract": [
@@ -1152,16 +1171,23 @@
     {
      "stage": "Lab run",
      "layer": "lab",
-     "state": "pending",
-     "detail": "no kept lab run has run its step yet",
-     "proof": "docs/EVIDENCE_PLAN.md"
+     "state": "passed",
+     "detail": "fired on FS01 at 2026-12-01 22:40 UTC, step crackable_decoy_use/present_crackable_decoy_password, bound by host and time window",
+     "proof": "detect/detections/T1110.002_crackable_decoy_correct_password/evidence.md"
     },
     {
      "stage": "Live SIEM",
      "layer": "siem",
-     "state": "pending",
-     "detail": "needs the lab step first",
-     "proof": null
+     "state": "passed",
+     "detail": "Splunk Enterprise 10.6.2.5 raised `RASD - T1110.002_crackable_decoy_correct_password` 9 min after the step",
+     "proof": "detect/detections/T1110.002_crackable_decoy_correct_password/evidence.md"
+    },
+    {
+     "stage": "Cleanup",
+     "layer": "lab",
+     "state": "passed",
+     "detail": "the step undid what it did, and the run checked it",
+     "proof": "detect/detections/T1110.002_crackable_decoy_correct_password/evidence.md"
     },
     {
      "stage": "Telemetry health",
@@ -1545,14 +1571,20 @@
    "title": "Deception - Service Ticket Requested for a Honey SPN Account",
    "level": "high",
    "folder": "detect/detections/T1558.003_honey_spn_ticket_request",
-   "verdict": "Blocked",
-   "why": "Its step needs a lab domain: a lab host joined to it, and its domain controller; the run hosted-45453509158/lab-windows recorded for honey_account_use/request_honey_spn_ticket: error, \"The specified domain either does not exist or could not be contacted\".",
-   "critical": true,
-   "blocker": "domain",
-   "next": "On a lab domain of your own: join the lab VM to it, set the DC's audit policy (`red/lab/Test-LabReadiness.ps1 -Fix`), add `-Spn <lab SPN> -UserList <file of lab accounts>` to `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed`, then give the run and the DC's Security export (`red/Export-LabTelemetry.ps1 -LogName Security`) to `rasd evidence --run`",
-   "next_key": "domain",
+   "verdict": "Verified",
+   "why": "Fired on its step in the lab on 2026-12-01; Splunk Enterprise 10.6.2.5 raised `RASD - T1558.003_honey_spn_ticket_request` 9 min after the step.",
+   "critical": false,
+   "blocker": null,
+   "next": null,
+   "next_key": null,
    "also": [],
-   "evidence": null,
+   "evidence": {
+    "file": "detect/detections/T1558.003_honey_spn_ticket_request/evidence.md",
+    "run_utc": "2026-12-01T22:40:46.474520Z",
+    "kept": null,
+    "fresh_until": "2027-03-01",
+    "operational_score": 90
+   },
    "foundation": {
     "rule": "detect/detections/T1558.003_honey_spn_ticket_request/rule.yml",
     "contract": [
@@ -1615,16 +1647,23 @@
     {
      "stage": "Lab run",
      "layer": "lab",
-     "state": "blocked",
-     "detail": "its step needs a lab domain: a lab host joined to it, and its domain controller; the run hosted-45453509158/lab-windows recorded for honey_account_use/request_honey_spn_ticket: error, \"The specified domain either does not exist or could not be contacted\"",
-     "proof": "purple/lab_runs/hosted-45453509158/lab-windows"
+     "state": "passed",
+     "detail": "fired on FS01 at 2026-12-01 22:40 UTC, step crackable_decoy_use/request_crackable_decoy_ticket, bound by host and time window; client address",
+     "proof": "detect/detections/T1558.003_honey_spn_ticket_request/evidence.md"
     },
     {
      "stage": "Live SIEM",
      "layer": "siem",
-     "state": "blocked",
-     "detail": "needs the lab step first",
-     "proof": null
+     "state": "passed",
+     "detail": "Splunk Enterprise 10.6.2.5 raised `RASD - T1558.003_honey_spn_ticket_request` 9 min after the step",
+     "proof": "detect/detections/T1558.003_honey_spn_ticket_request/evidence.md"
+    },
+    {
+     "stage": "Cleanup",
+     "layer": "lab",
+     "state": "passed",
+     "detail": "the step undid what it did, and the run checked it",
+     "proof": "detect/detections/T1558.003_honey_spn_ticket_request/evidence.md"
     },
     {
      "stage": "Telemetry health",
@@ -1651,14 +1690,20 @@
    "title": "Kerberoasting - RC4 Service Ticket Requested for User Account",
    "level": "medium",
    "folder": "detect/detections/T1558.003_kerberoasting_rc4_tgs",
-   "verdict": "Blocked",
-   "why": "Its step needs a lab domain: a lab host joined to it, and its domain controller; the run hosted-45453509158/lab-windows recorded for kerberoasting/request_tgs: skipped, \"missing parameter: -Spn\".",
+   "verdict": "Verified",
+   "why": "Fired on its step in the lab on 2026-12-01; Splunk Enterprise 10.6.2.5 raised `RASD - T1558.003_kerberoasting_rc4_tgs` 9 min after the step.",
    "critical": false,
-   "blocker": "domain",
-   "next": "On a lab domain of your own: join the lab VM to it, set the DC's audit policy (`red/lab/Test-LabReadiness.ps1 -Fix`), add `-Spn <lab SPN> -UserList <file of lab accounts>` to `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed`, then give the run and the DC's Security export (`red/Export-LabTelemetry.ps1 -LogName Security`) to `rasd evidence --run`",
-   "next_key": "domain",
+   "blocker": null,
+   "next": null,
+   "next_key": null,
    "also": [],
-   "evidence": null,
+   "evidence": {
+    "file": "detect/detections/T1558.003_kerberoasting_rc4_tgs/evidence.md",
+    "run_utc": "2026-12-01T22:40:55.783961Z",
+    "kept": null,
+    "fresh_until": "2027-03-01",
+    "operational_score": 90
+   },
    "foundation": {
     "rule": "detect/detections/T1558.003_kerberoasting_rc4_tgs/rule.yml",
     "contract": [
@@ -1720,16 +1765,23 @@
     {
      "stage": "Lab run",
      "layer": "lab",
-     "state": "blocked",
-     "detail": "its step needs a lab domain: a lab host joined to it, and its domain controller; the run hosted-45453509158/lab-windows recorded for kerberoasting/request_tgs: skipped, \"missing parameter: -Spn\"",
-     "proof": "purple/lab_runs/hosted-45453509158/lab-windows"
+     "state": "passed",
+     "detail": "fired on FS01 at 2026-12-01 22:40 UTC, step kerberoasting/request_tgs, bound by host and time window; client address",
+     "proof": "detect/detections/T1558.003_kerberoasting_rc4_tgs/evidence.md"
     },
     {
      "stage": "Live SIEM",
      "layer": "siem",
-     "state": "blocked",
-     "detail": "needs the lab step first",
-     "proof": null
+     "state": "passed",
+     "detail": "Splunk Enterprise 10.6.2.5 raised `RASD - T1558.003_kerberoasting_rc4_tgs` 9 min after the step",
+     "proof": "detect/detections/T1558.003_kerberoasting_rc4_tgs/evidence.md"
+    },
+    {
+     "stage": "Cleanup",
+     "layer": "lab",
+     "state": "passed",
+     "detail": "the step undid what it did, and the run checked it",
+     "proof": "detect/detections/T1558.003_kerberoasting_rc4_tgs/evidence.md"
     },
     {
      "stage": "Telemetry health",
@@ -2219,14 +2271,20 @@
    "title": "Password Spray - One Source Failing Authentication for Many Accounts",
    "level": "high",
    "folder": "detect/correlations/T1110.003_password_spray_burst",
-   "verdict": "Blocked",
-   "why": "Its step needs a lab domain: a lab host joined to it, and its domain controller; the run hosted-45453509158/lab-windows recorded for password_spray_simulation/spray: skipped, \"missing parameter: -UserList\".",
-   "critical": true,
-   "blocker": "domain",
-   "next": "On a lab domain of your own: join the lab VM to it, set the DC's audit policy (`red/lab/Test-LabReadiness.ps1 -Fix`), add `-Spn <lab SPN> -UserList <file of lab accounts>` to `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed`, then give the run and the DC's Security export (`red/Export-LabTelemetry.ps1 -LogName Security`) to `rasd evidence --run`",
-   "next_key": "domain",
+   "verdict": "Verified",
+   "why": "Fired on its step in the lab on 2026-12-01; Splunk Enterprise 10.6.2.5 raised `RASD - T1110.003_password_spray_burst` 19 min after the step.",
+   "critical": false,
+   "blocker": null,
+   "next": "Collect the artifacts its closure note names at the next lab run: the evidence holds none for the investigation",
+   "next_key": "dfir",
    "also": [],
-   "evidence": null,
+   "evidence": {
+    "file": "detect/correlations/T1110.003_password_spray_burst/evidence.md",
+    "run_utc": "2026-12-01T22:41:02.662782Z",
+    "kept": null,
+    "fresh_until": "2027-03-01",
+    "operational_score": 70
+   },
    "foundation": {
     "rule": "detect/correlations/T1110.003_password_spray_burst/correlation.yml",
     "contract": [
@@ -2290,16 +2348,23 @@
     {
      "stage": "Lab run",
      "layer": "lab",
-     "state": "blocked",
-     "detail": "its step needs a lab domain: a lab host joined to it, and its domain controller; the run hosted-45453509158/lab-windows recorded for password_spray_simulation/spray: skipped, \"missing parameter: -UserList\"",
-     "proof": "purple/lab_runs/hosted-45453509158/lab-windows"
+     "state": "passed",
+     "detail": "fired on FS01 at 2026-12-01 22:41 UTC, step password_spray_simulation/spray, bound by host and time window; client address",
+     "proof": "detect/correlations/T1110.003_password_spray_burst/evidence.md"
     },
     {
      "stage": "Live SIEM",
      "layer": "siem",
-     "state": "blocked",
-     "detail": "needs the lab step first",
-     "proof": null
+     "state": "passed",
+     "detail": "Splunk Enterprise 10.6.2.5 raised `RASD - T1110.003_password_spray_burst` 19 min after the step",
+     "proof": "detect/correlations/T1110.003_password_spray_burst/evidence.md"
+    },
+    {
+     "stage": "Cleanup",
+     "layer": "lab",
+     "state": "passed",
+     "detail": "the step undid what it did, and the run checked it",
+     "proof": "detect/correlations/T1110.003_password_spray_burst/evidence.md"
     },
     {
      "stage": "Telemetry health",
@@ -2316,7 +2381,9 @@
      "proof": "detect/correlations/T1110.003_password_spray_burst/tuning.yml"
     }
    ],
-   "gaps": [],
+   "gaps": [
+    "DFIR evidence: the lab run collected no artifact for the investigation (its closure note names what to collect)"
+   ],
    "conflicts": []
   },
   {
@@ -2444,14 +2511,20 @@
    "title": "Kerberoasting - One Client Requesting Tickets for Many Service Accounts",
    "level": "high",
    "folder": "detect/correlations/T1558.003_kerberoasting_volume",
-   "verdict": "Blocked",
-   "why": "No offensive step reaches it yet: a burst that reaches its threshold (>= 5 distinct ServiceName per IpAddress in 10m windows) from one lab host.",
-   "critical": true,
-   "blocker": "no step",
-   "next": "Add a red test step that names it (`red/<platform>/<test>/test.yml`, then `rasd red`)",
-   "next_key": "no step",
+   "verdict": "Verified",
+   "why": "Fired on its step in the lab on 2026-12-01; Splunk Enterprise 10.6.2.5 raised `RASD - T1558.003_kerberoasting_volume` 19 min after the step.",
+   "critical": false,
+   "blocker": null,
+   "next": null,
+   "next_key": null,
    "also": [],
-   "evidence": null,
+   "evidence": {
+    "file": "detect/correlations/T1558.003_kerberoasting_volume/evidence.md",
+    "run_utc": "2026-12-01T22:40:57.899577Z",
+    "kept": null,
+    "fresh_until": "2027-03-01",
+    "operational_score": 85
+   },
    "foundation": {
     "rule": "detect/correlations/T1558.003_kerberoasting_volume/correlation.yml",
     "contract": [
@@ -2463,7 +2536,9 @@
      "response.md",
      "closure.md"
     ],
-    "steps": []
+    "steps": [
+     "kerberoasting/request_tgs_burst"
+    ]
    },
    "checks": [
     {
@@ -2484,7 +2559,7 @@
      "stage": "Scenarios",
      "layer": "code",
      "state": "passed",
-     "detail": "10 scenarios (5 that must fire, 1 documented limit); burst guarantee: 9",
+     "detail": "11 scenarios (6 that must fire, 1 documented limit); burst guarantee: 9",
      "proof": "detect/correlations/T1558.003_kerberoasting_volume/tests/scenarios.yml"
     },
     {
@@ -2511,16 +2586,23 @@
     {
      "stage": "Lab run",
      "layer": "lab",
-     "state": "blocked",
-     "detail": "no offensive step reaches it yet: a burst that reaches its threshold (>= 5 distinct ServiceName per IpAddress in 10m windows) from one lab host",
-     "proof": "docs/EVIDENCE_PLAN.md"
+     "state": "passed",
+     "detail": "fired on FS01 at 2026-12-01 22:40 UTC, step kerberoasting/request_tgs_burst, bound by host and time window; client address",
+     "proof": "detect/correlations/T1558.003_kerberoasting_volume/evidence.md"
     },
     {
      "stage": "Live SIEM",
      "layer": "siem",
-     "state": "blocked",
-     "detail": "needs the lab step first",
-     "proof": null
+     "state": "passed",
+     "detail": "Splunk Enterprise 10.6.2.5 raised `RASD - T1558.003_kerberoasting_volume` 19 min after the step",
+     "proof": "detect/correlations/T1558.003_kerberoasting_volume/evidence.md"
+    },
+    {
+     "stage": "Cleanup",
+     "layer": "lab",
+     "state": "passed",
+     "detail": "the step undid what it did, and the run checked it",
+     "proof": "detect/correlations/T1558.003_kerberoasting_volume/evidence.md"
     },
     {
      "stage": "Telemetry health",
