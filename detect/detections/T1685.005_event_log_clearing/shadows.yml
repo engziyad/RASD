@@ -1,0 +1,84 @@
+# Shadow rules of T1685.005_event_log_clearing: one for each known gap of behavior.yml that a second rule can
+# close. Each entry holds the widened selections only; rasd shadow composes the deployed rule as
+# (the widened condition) and not (the rule's own condition), and proves it closes the gap, never repeats the
+# rule's alert and stays quiet on the rule's exclusions (docs/SHADOWS.md).
+shadows:
+  - name: quote_inside_wevtutil_verb
+    id: e8dc7a28-2fcf-464f-8208-054b72a0167a
+    closes: wevtutil cl, quoted part inside the command word
+    kind: evasion
+    title: Evasion - wevtutil Clear-Log Verb Broken by Quotes
+    description: >-
+      wevtutil started with its cl or clear-log verb written with quotes inside it, as in c"l" Security.
+      Windows removes the quotes before wevtutil reads its arguments, so the log is cleared, while a rule
+      that expects the verb as one unbroken word, at most wrapped in quotes, finds nothing. Nothing
+      writes a two-letter verb this way by accident.
+    date: 2026-12-01
+    level: high
+    tags:
+      - attack.t1027.010
+    detection:
+      quoted_verb:
+        CommandLine|re: '(?i)\s"*(?:c"*l|c"*l"*e"*a"*r"*\-"*l"*o"*g)"*(\s|$)'
+      condition: selection_wevtutil_img and quoted_verb
+    falsepositives:
+      - None known; a verb with quotes inside it was written to defeat text matching
+  - name: quote_inside_cmdlet_name
+    id: b969555e-f2cf-4510-8ccd-b02247a25b85
+    closes: Quoted part inside the cmdlet name
+    kind: evasion
+    title: Evasion - Event Log Cmdlet Name Broken by Quotes on a PowerShell Command Line
+    description: >-
+      A PowerShell command line that names Clear-EventLog, Remove-EventLog or Limit-EventLog with quotes
+      inside the name, as in Clear-Ev"entLog". Windows removes the quotes before PowerShell reads its
+      arguments, so the cmdlet runs, while a rule that looks for the name as unbroken text finds nothing.
+    date: 2026-12-01
+    level: high
+    tags:
+      - attack.t1027.010
+    detection:
+      quoted_cmdlet:
+        CommandLine|re: '(?i)(?:C"*l"*e"*a"*r|R"*e"*m"*o"*v"*e|L"*i"*m"*i"*t)"*\-"*E"*v"*e"*n"*t"*L"*o"*g'
+      condition: selection_ps_img and quoted_cmdlet
+    falsepositives:
+      - None known; a cmdlet name with quotes inside it was written to defeat text matching
+  - name: eventlog_objects_cleared
+    id: cb3c3620-0905-4066-9c7a-748c772fbb20
+    closes: EventLog.Clear on the objects of Get-EventLog -List
+    kind: variant
+    title: Variant - Event Logs Cleared Through the Clear Method of Get-EventLog -List
+    description: >-
+      A PowerShell command line that lists the classic event logs with Get-EventLog -List and calls
+      .Clear() on the objects, which empties each log without any of the cmdlet or method names the rule
+      reads.
+    date: 2026-12-01
+    level: high
+    detection:
+      eventlog_clear:
+        CommandLine|contains|all:
+          - 'Get-EventLog'
+          - '-List'
+          - '.Clear()'
+      condition: selection_ps_img and eventlog_clear
+    falsepositives:
+      - A maintenance script that empties the classic logs on test machines
+  - name: cmdlet_name_concatenated
+    id: 75520c01-1ad9-4095-825f-b4c4629c30e0
+    closes: Cmdlet name built at run time
+    kind: evasion
+    title: Evasion - Event Log Cmdlet Name Joined From Two Strings at Run Time
+    description: >-
+      A PowerShell command line that calls, with the call operator, a string joined from two pieces that
+      together spell Clear-EventLog, Remove-EventLog or Limit-EventLog, as in & ('Clear-Event' + 'Log').
+      The name never appears whole on the command line. A name built from three or more pieces, or from
+      variables, is outside this pattern and belongs to script block logging.
+    date: 2026-12-01
+    level: high
+    tags:
+      - attack.t1027.010
+    detection:
+      joined_name:
+        CommandLine|re: '(?i)&[ \t]*\(?[ \t]*''(?:C''[ \t]*\+[ \t]*''lear\-EventLog|Cl''[ \t]*\+[ \t]*''ear\-EventLog|Cle''[ \t]*\+[ \t]*''ar\-EventLog|Clea''[ \t]*\+[ \t]*''r\-EventLog|Clear''[ \t]*\+[ \t]*''\-EventLog|Clear\-''[ \t]*\+[ \t]*''EventLog|Clear\-E''[ \t]*\+[ \t]*''ventLog|Clear\-Ev''[ \t]*\+[ \t]*''entLog|Clear\-Eve''[ \t]*\+[ \t]*''ntLog|Clear\-Even''[ \t]*\+[ \t]*''tLog|Clear\-Event''[ \t]*\+[ \t]*''Log|Clear\-EventL''[ \t]*\+[ \t]*''og|Clear\-EventLo''[ \t]*\+[ \t]*''g|R''[ \t]*\+[ \t]*''emove\-EventLog|Re''[ \t]*\+[ \t]*''move\-EventLog|Rem''[ \t]*\+[ \t]*''ove\-EventLog|Remo''[ \t]*\+[ \t]*''ve\-EventLog|Remov''[ \t]*\+[ \t]*''e\-EventLog|Remove''[ \t]*\+[ \t]*''\-EventLog|Remove\-''[ \t]*\+[ \t]*''EventLog|Remove\-E''[ \t]*\+[ \t]*''ventLog|Remove\-Ev''[ \t]*\+[ \t]*''entLog|Remove\-Eve''[ \t]*\+[ \t]*''ntLog|Remove\-Even''[ \t]*\+[ \t]*''tLog|Remove\-Event''[ \t]*\+[ \t]*''Log|Remove\-EventL''[ \t]*\+[ \t]*''og|Remove\-EventLo''[ \t]*\+[ \t]*''g|L''[ \t]*\+[ \t]*''imit\-EventLog|Li''[ \t]*\+[ \t]*''mit\-EventLog|Lim''[ \t]*\+[ \t]*''it\-EventLog|Limi''[ \t]*\+[ \t]*''t\-EventLog|Limit''[ \t]*\+[ \t]*''\-EventLog|Limit\-''[ \t]*\+[ \t]*''EventLog|Limit\-E''[ \t]*\+[ \t]*''ventLog|Limit\-Ev''[ \t]*\+[ \t]*''entLog|Limit\-Eve''[ \t]*\+[ \t]*''ntLog|Limit\-Even''[ \t]*\+[ \t]*''tLog|Limit\-Event''[ \t]*\+[ \t]*''Log|Limit\-EventL''[ \t]*\+[ \t]*''og|Limit\-EventLo''[ \t]*\+[ \t]*''g)'''
+      condition: selection_ps_img and joined_name
+    falsepositives:
+      - None known; a cmdlet name split in two and joined on the command line was written to defeat text matching

@@ -43,6 +43,7 @@ Rules of the house: [maturity model](RASD_MATURITY_MODEL.md) · [quality model](
 | 🧾 | **RASD-Trace** | Can an intruder erase the evidence, and is the attempt seen? | [TRACE](TRACE.md) |
 | 🤫 | **RASD-Silence** | When a rule stayed quiet, does that prove nothing happened? | [SILENCE](SILENCE.md) |
 | 🕳️ | **RASD-Blindpath** | Can an intruder cross from host to host with no alert? | [BLINDPATH](BLINDPATH.md) |
+| 🌒 | **RASD-Shadow** | Is the spelling that slips past a rule itself an alert? | [SHADOWS](SHADOWS.md) · [rules](../detect/shadows/) · [queries](../queries/shadows/) |
 
 ## 🧭 Decision: what is true, and what to do next
 

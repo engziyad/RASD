@@ -1,0 +1,4 @@
+// Evasion - PowerShell Encoded Command With Quotes Inside the Switch or the Base64 Text | ab6aba05-66c6-45bd-8a8f-61f09a3c74e3
+Sysmon
+| where EventID == 1
+| where ((((Image endswith @"\powershell.exe" or Image endswith @"\pwsh.exe") or (OriginalFileName =~ @"PowerShell.EXE" or OriginalFileName =~ @"pwsh.dll")) and CommandLine matches regex @"(?i)\s""*[-/–—―]""*[-–—―]?""*e""*(c""*|n""*(c""*(o""*(d""*(e""*(d""*(c""*(o""*(m""*(m""*(a""*(n""*(d""*)?)?)?)?)?)?)?)?)?)?)?)?)?\s+""*(?:[A-Za-z0-9+/]""*){16,}" and not(ParentImage =~ @"C:\Windows\CCM\CcmExec.exe")) and not((((Image endswith @"\powershell.exe" or Image endswith @"\pwsh.exe") or (OriginalFileName =~ @"PowerShell.EXE" or OriginalFileName =~ @"pwsh.dll")) and CommandLine matches regex @"(?i)\s""*[-/–—―][-–—―]?""*e(c|n(c(o(d(e(d(c(o(m(m(a(n(d)?)?)?)?)?)?)?)?)?)?)?)?)?""*\s+""*[A-Za-z0-9+/]{16,}={0,2}" and not(ParentImage =~ @"C:\Windows\CCM\CcmExec.exe"))))

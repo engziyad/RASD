@@ -1,0 +1,31 @@
+# Shadow rules of T1003.001_lsass_memory_access: one for each known gap of behavior.yml that a second rule can
+# close. Each entry holds the widened selections only; rasd shadow composes the deployed rule as
+# (the widened condition) and not (the rule's own condition), and proves it closes the gap, never repeats the
+# rule's alert and stays quiet on the rule's exclusions (docs/SHADOWS.md).
+shadows:
+  - name: engine_in_platform_root
+    id: b4084636-ce7a-4e54-8a9e-6595c55b585a
+    closes: MsMpEng.exe directly in the Platform folder
+    kind: evasion
+    title: Evasion - LSASS Memory Read by an MsMpEng.exe Placed Directly in the Defender Platform Folder
+    description: >-
+      A process named MsMpEng.exe that sits directly in the Defender Platform folder, not in one of its
+      version folders, reads LSASS memory. Defender's engine never runs from there. The path is the one
+      place where a file passes the rule's Defender exclusion without being Defender, so a binary found
+      there was put there to use the exclusion.
+    date: 2026-12-01
+    level: critical
+    tags:
+      - attack.t1036.005
+    detection:
+      engine_in_root:
+        SourceImage: 'C:\ProgramData\Microsoft\Windows Defender\Platform\MsMpEng.exe'
+      condition: selection_target and 1 of selection_access_* and engine_in_root
+    falsepositives:
+      - None known; Defender installs its engine in a version folder below Platform
+open:
+  - gap: Memory read access written in decimal
+    reason: >-
+      Testing one bit of a decimal number is beyond a pattern a SIEM can run, and the form is chosen by
+      the pipeline, not by the attacker. The fix is to keep GrantedAccess in hexadecimal, as Sysmon writes
+      it.

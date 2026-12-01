@@ -1,0 +1,12 @@
+# Shadow rules of T1110.002_crackable_decoy_correct_password. Neither known gap of behavior.yml can be closed
+# by a second rule on the same events today; each is listed with the reason (docs/SHADOWS.md).
+shadows: []
+open:
+  - gap: Right password presented over Kerberos while the lock is in place
+    reason: >-
+      The event carries nothing to read: the domain controller writes the same 4768 with result 0x12 for
+      a right and a wrong password. The honey account rule already alerts on the request.
+  - gap: Ticket-granting ticket issued after the lock is lost
+    reason: >-
+      The event exists only on a decoy whose logon hours were reopened, which no lab run has recorded.
+      Until one has, the honey account rule alerts on the request and the rule reads the logon that follows.
