@@ -1,0 +1,2 @@
+index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
+| where (((match('Image', "(?i)\\\\7z\\.exe$") OR match('Image', "(?i)\\\\7za\\.exe$") OR match('Image', "(?i)\\\\rar\\.exe$") OR match('Image', "(?i)\\\\winrar\\.exe$")) OR (lower('OriginalFileName')="7z.exe" OR lower('OriginalFileName')="7za.exe")) AND match('CommandLine', "(?i)^(\"[^\"]+\"|\\S+)\\s+a\\s") AND match('CommandLine', "(?i)\\s-h?p[^\\s-]"))

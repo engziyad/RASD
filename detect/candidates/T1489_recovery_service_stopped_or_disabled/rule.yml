@@ -1,0 +1,36 @@
+title: Shadow Copy or Windows Backup Service Stopped or Disabled
+id: e44a4a9d-de96-5938-9b9c-d197c1d6da4b
+status: experimental
+description: Net or sc stopping, deleting or disabling the Volume Shadow Copy service, its software provider or the Windows backup services. Ransomware stops them so that nothing can take or serve a copy of the files it is about to encrypt. Services stopped through PowerShell, WMI or the services console, and the services of other backup products, are not seen.
+references:
+- https://attack.mitre.org/techniques/T1489/
+author: RASD-Agent (github.com/engziyad/RASD)
+date: '2026-12-01'
+tags:
+- attack.impact
+- attack.t1489
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_net_img:
+  - Image|endswith:
+    - \net.exe
+    - \net1.exe
+  - OriginalFileName:
+    - net.exe
+    - net1.exe
+  selection_net_stop:
+    CommandLine|re: (?i)\sstop\s
+  selection_sc_img:
+  - Image|endswith: \sc.exe
+  - OriginalFileName: sc.exe
+  selection_sc_verb:
+    CommandLine|re: (?i)(\s(stop|delete)\s|\sstart=\s*"?disabled)
+  selection_service:
+    CommandLine|re: (?i)[\s"](vss|swprv|wbengine|sdrsvc|volume shadow copy)("|\s|$)
+  condition: ((selection_net_img and selection_net_stop) or (selection_sc_img and selection_sc_verb)) and selection_service
+falsepositives:
+- Backup software or its installer stopping the shadow copy service while it replaces its own provider
+- Administrators restarting a shadow copy service that stopped responding
+level: high

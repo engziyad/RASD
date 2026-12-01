@@ -1,0 +1,27 @@
+title: Windows Firewall Turned Off With Netsh
+id: 9c6ce8f1-11d3-5f28-83e5-bbd4423c4dce
+status: experimental
+description: Netsh setting the state of a firewall profile to off, or the older firewall context setting its operating mode to disable. Either leaves the host without its packet filter, which intruders do before they bring in tools or reach services the firewall would have blocked. A firewall turned off through PowerShell, the registry or a policy starts no netsh process and is not seen.
+references:
+- https://attack.mitre.org/techniques/T1686/003/
+author: RASD-Agent (github.com/engziyad/RASD)
+date: '2026-12-01'
+tags:
+- attack.defense-impairment
+- attack.t1686.003
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith: \netsh.exe
+  - OriginalFileName: netsh.exe
+  selection_state:
+    CommandLine|re: (?i)\sstate\s+"?off(\s|"|$)
+  selection_opmode:
+    CommandLine|re: (?i)\sopmode\s+(mode\s*=\s*)?"?disable
+  condition: selection_img and (selection_state or selection_opmode)
+falsepositives:
+- Administrators turning the firewall off while they troubleshoot a connection problem
+- Installers of older software that turn the firewall off during setup
+level: medium

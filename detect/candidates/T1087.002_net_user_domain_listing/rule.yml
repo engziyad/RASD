@@ -1,0 +1,29 @@
+title: Domain Accounts Listed With Net User
+id: 56bffbe9-115d-500a-bd99-3f8062031120
+status: experimental
+description: Net started with the user command and the domain switch and no account name, which asks a domain controller for every account of the domain. Intruders run it soon after they get a foothold to choose the accounts worth taking. Accounts listed through PowerShell, LDAP tools or the directory consoles start no net process and are not seen.
+references:
+- https://attack.mitre.org/techniques/T1087/002/
+author: RASD-Agent (github.com/engziyad/RASD)
+date: '2026-12-01'
+tags:
+- attack.discovery
+- attack.t1087.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith:
+    - \net.exe
+    - \net1.exe
+  - OriginalFileName:
+    - net.exe
+    - net1.exe
+  selection_cmd:
+    CommandLine|re: (?i)\susers?\s+/do[a-z]*(\s|$)
+  condition: selection_img and selection_cmd
+falsepositives:
+- Help desk staff and administrators listing the accounts of the domain from a command prompt
+- Inventory scripts that list domain accounts on a schedule
+level: medium

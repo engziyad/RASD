@@ -1,0 +1,32 @@
+candidate: T1560.001_archive_created_with_password
+technique: T1560.001
+name: 'Archive Collected Data: Archive via Utility'
+tactics:
+- collection
+logsource: process_creation
+fields:
+- CommandLine
+- Image
+- OriginalFileName
+false_positives:
+- Backup and export scripts that protect their archives with a password
+- Staff packing files with a password before they send them to a partner
+blind_spots:
+- Archives made through a graphical interface or with the compression built into Windows
+- An archiver without a version resource that runs under another file name
+- A password typed at a prompt is not on the command line
+first_checks:
+- Read which folders were packed and where the archive was written
+- Look for a transfer tool or an upload from the same host after the archive was made
+- Check whether the account normally works with those files
+proof:
+  true_positives: 6
+  true_negatives: 7
+  rule_mutants_killed: 11
+  variations_matched: 46
+  parity_events: 136
+computed:
+  tests: 0
+  parts_removed: 0
+drafted: '2026-12-01'
+rasd: 2.0.0

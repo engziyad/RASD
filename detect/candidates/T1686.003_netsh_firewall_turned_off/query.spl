@@ -1,0 +1,2 @@
+index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
+| where ((match('Image', "(?i)\\\\netsh\\.exe$") OR lower('OriginalFileName')="netsh.exe") AND (match('CommandLine', "(?i)\\sstate\\s+\"?off(\\s|\"|$)") OR match('CommandLine', "(?i)\\sopmode\\s+(mode\\s*=\\s*)?\"?disable")))

@@ -1,0 +1,2 @@
+index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
+| where ((match('Image', "(?i)\\\\rclone\\.exe$") OR lower('OriginalFileName')="rclone.exe") AND match('CommandLine', "(?i)\\s(copy|copyto|move|moveto|sync)\\s"))

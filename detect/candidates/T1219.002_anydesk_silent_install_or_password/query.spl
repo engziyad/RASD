@@ -1,0 +1,2 @@
+index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
+| where ((match('CommandLine', "(?i)\\-\\-start\\-with\\-win") AND match('CommandLine', "(?i)\\-\\-silent")) OR ((match('Image', "(?i)\\\\anydesk\\.exe$") OR lower('Product')="anydesk") AND match('CommandLine', "(?i)\\-\\-set\\-password")))

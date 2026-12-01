@@ -20,10 +20,18 @@ techniques:
     status: accepted
     candidate: T1047_wmic_process_call_create
     date: '2026-11-17'
+  T1069.002:
+    status: accepted
+    candidate: T1069.002_net_group_domain_listing
+    date: '2026-12-01'
   T1070.003:
     status: accepted
     candidate: T1070.003_shell_history_cleared
     date: '2026-11-17'
+  T1087.002:
+    status: accepted
+    candidate: T1087.002_net_user_domain_listing
+    date: '2026-12-01'
   T1098.004:
     status: accepted
     candidate: T1098.004_ssh_authorized_keys_appended
@@ -60,10 +68,22 @@ techniques:
     status: accepted
     candidate: T1218.010_regsvr32_scriptlet_or_remote
     date: '2026-11-17'
+  T1219.002:
+    status: accepted
+    candidate: T1219.002_anydesk_silent_install_or_password
+    date: '2026-12-01'
+  T1222.001:
+    status: accepted
+    candidate: T1222.001_icacls_everyone_full_control_tree
+    date: '2026-12-01'
   T1482:
     status: accepted
     candidate: T1482_nltest_domain_trust_enumeration
     date: '2026-11-17'
+  T1489:
+    status: accepted
+    candidate: T1489_recovery_service_stopped_or_disabled
+    date: '2026-12-01'
   T1490:
     status: accepted
     candidate: T1490_shadow_copy_or_recovery_removed
@@ -80,3 +100,19 @@ techniques:
     status: accepted
     candidate: T1548.002_uac_bypass_shell_open_command
     date: '2026-11-17'
+  T1560.001:
+    status: accepted
+    candidate: T1560.001_archive_created_with_password
+    date: '2026-12-01'
+  T1567.002:
+    status: accepted
+    candidate: T1567.002_rclone_file_transfer
+    date: '2026-12-01'
+  T1686.003:
+    status: accepted
+    candidate: T1686.003_netsh_firewall_turned_off
+    date: '2026-12-01'
+  T1688:
+    status: accepted
+    candidate: T1688_bcdedit_safe_mode_boot_set
+    date: '2026-12-01'

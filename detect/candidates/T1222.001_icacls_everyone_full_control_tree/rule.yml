@@ -1,0 +1,28 @@
+title: Icacls Granting Everyone Full Control Over a Folder Tree
+id: fe348f81-8c7e-5055-b008-2b9d52fa129c
+status: experimental
+description: Icacls granting full control to the Everyone group together with the switch that walks every subfolder. Ransomware runs it on whole drives so that no file permission stops the encryption, and it removes whatever protection the files had. Permissions changed with PowerShell, takeown, cacls or the security dialog are not seen.
+references:
+- https://attack.mitre.org/techniques/T1222/001/
+author: RASD-Agent (github.com/engziyad/RASD)
+date: '2026-12-01'
+tags:
+- attack.defense-impairment
+- attack.t1222.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith: \icacls.exe
+  - OriginalFileName: iCACLS.EXE
+  selection_grant:
+    CommandLine|re: (?i)\s/grant(:r)?\s
+  selection_everyone:
+    CommandLine|re: (?i)(everyone|\*s-1-1-0):(\(oi\)|\(ci\)|\(io\)|\(np\))*\(?f\)?(\s|"|$)
+  selection_tree:
+    CommandLine|re: (?i)\s/t(\s|$)
+  condition: all of selection_*
+falsepositives:
+- Administrators or installers that open a shared or temporary folder tree to everyone
+level: high

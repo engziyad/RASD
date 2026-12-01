@@ -1,0 +1,4 @@
+// AnyDesk Installed Silently or Given an Unattended Password | d67bd3f0-c214-5280-8fc1-559dfdd64cb3
+Sysmon
+| where EventID == 1
+| where ((CommandLine contains @"--start-with-win" and CommandLine contains @"--silent") or ((Image endswith @"\anydesk.exe" or Product =~ @"AnyDesk") and CommandLine contains @"--set-password"))

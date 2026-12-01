@@ -1,0 +1,31 @@
+candidate: T1219.002_anydesk_silent_install_or_password
+technique: T1219.002
+name: 'Remote Access Tools: Remote Desktop Software'
+tactics:
+- command-and-control
+logsource: process_creation
+fields:
+- CommandLine
+- Image
+- Product
+false_positives:
+- Support teams that roll out AnyDesk as the remote support tool of the organisation
+blind_spots:
+- Other remote access tools have their own switches and are not read
+- AnyDesk installed through its window, or run as a portable program with no installation
+- A password written into the configuration file of the tool starts no process
+first_checks:
+- Check whether AnyDesk is an approved tool and whether this host should have it
+- Find where the installer came from and which process started it
+- Look for inbound sessions of the tool on the host after the installation
+proof:
+  true_positives: 6
+  true_negatives: 7
+  rule_mutants_killed: 8
+  variations_matched: 39
+  parity_events: 136
+computed:
+  tests: 0
+  parts_removed: 0
+drafted: '2026-12-01'
+rasd: 2.0.0

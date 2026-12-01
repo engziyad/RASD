@@ -1,0 +1,4 @@
+// Password Protected Archive Created With 7-Zip or WinRAR | 7a6c315d-fd45-5e01-a2f1-3c14692c0169
+Sysmon
+| where EventID == 1
+| where (((Image endswith @"\7z.exe" or Image endswith @"\7za.exe" or Image endswith @"\rar.exe" or Image endswith @"\winrar.exe") or (OriginalFileName =~ @"7z.exe" or OriginalFileName =~ @"7za.exe")) and CommandLine matches regex @"(?i)^(""[^""]+""|\S+)\s+a\s" and CommandLine matches regex @"(?i)\s-h?p[^\s-]")

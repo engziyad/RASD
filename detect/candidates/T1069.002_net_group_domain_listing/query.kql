@@ -1,0 +1,4 @@
+// Domain Groups or Their Members Listed With Net Group | 2110fc25-72a3-5fb2-8609-77fe8e214629
+Sysmon
+| where EventID == 1
+| where ((((Image endswith @"\net.exe" or Image endswith @"\net1.exe") or (OriginalFileName =~ @"net.exe" or OriginalFileName =~ @"net1.exe")) and CommandLine matches regex @"(?i)\sgroups?(\s|$)" and CommandLine matches regex @"(?i)\s/do[a-z]*(\s|$)") and not(CommandLine matches regex @"(?i)\s/(add|delete)(\s|$)"))
