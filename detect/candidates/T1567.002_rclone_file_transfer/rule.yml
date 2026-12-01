@@ -1,0 +1,24 @@
+title: Rclone Copying, Moving or Synchronising Files
+id: 64b4f1e8-4472-523f-9e17-5d5cf2ce8d81
+status: experimental
+description: Rclone started with a copy, move or sync command. Rclone sends whole folder trees to cloud storage and other remote systems in one command, and intruders use it to take data out before they encrypt it, often under another file name. Transfers made with other tools, or with an rclone build that carries no version resource and another name, are not seen.
+references:
+- https://attack.mitre.org/techniques/T1567/002/
+author: RASD-Agent (github.com/engziyad/RASD)
+date: '2026-12-01'
+tags:
+- attack.exfiltration
+- attack.t1567.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith: \rclone.exe
+  - OriginalFileName: rclone.exe
+  selection_verb:
+    CommandLine|re: (?i)\s(copy|copyto|move|moveto|sync)\s
+  condition: selection_img and selection_verb
+falsepositives:
+- Backup or migration jobs that use rclone to copy data to storage the organisation owns
+level: high

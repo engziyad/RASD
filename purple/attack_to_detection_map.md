@@ -135,6 +135,22 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 **DFIR:** [honey_account_use](../dfir/playbooks/honey_account_use.md) · **DFIR:** [honey_file_access](../dfir/playbooks/honey_file_access.md) · **Purple:** [T1078.002_honey_account](scenarios/T1078.002_honey_account.md) · **Intel:** OilRig, Wizard Spider, Volt Typhoon
 
+## [T1110.002](https://attack.mitre.org/techniques/T1110/002/) Brute Force: Password Cracking
+
+**Red:** [Crackable decoy use - request the decoy's service ticket, then present its password](../red/active_directory/crackable_decoy_use/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Security (domain controller) | 4769 · A Kerberos service ticket was requested | The ticket request for the crackable decoy, issued (0x0) with RC4 (0x17) because the account allows nothing else; the time of this event starts the clock on the cracking | `T1558.003_honey_spn_ticket_request` |
+| Security (domain controller) | 4776 · The computer attempted to validate the credentials | NTLM validation of the decoy with its right password, refused by the logon hours (Error Code 0xC000006F; a wrong password is 0xC000006A) | `T1110.002_crackable_decoy_correct_password` |
+| Security (domain controller) | 4625 · An account failed to log on | The refused network logon of the same bind, with the client address (Status 0xC000006E, Sub Status 0xC000006F, package NTLM) | `T1110.002_crackable_decoy_correct_password` |
+
+| Detection | Maturity | KQL | SPL | Triage | Response |
+|---|---|---|---|---|---|
+| [T1110.002_crackable_decoy_correct_password](../detect/detections/T1110.002_crackable_decoy_correct_password/) | SIEM-Ready | [kql](../queries/kql/T1110.002_crackable_decoy_correct_password.kql) | [spl](../queries/spl/T1110.002_crackable_decoy_correct_password.spl) | [triage](../detect/detections/T1110.002_crackable_decoy_correct_password/triage.md) | [response](../detect/detections/T1110.002_crackable_decoy_correct_password/response.md) |
+
+**DFIR:** [crackable_decoy_use](../dfir/playbooks/crackable_decoy_use.md) · **DFIR:** [kerberoasting](../dfir/playbooks/kerberoasting.md) · **Purple:** [T1110.002_crackable_decoy](scenarios/T1110.002_crackable_decoy.md) · **Intel:** FIN6
+
 ## [T1110.003](https://attack.mitre.org/techniques/T1110/003/) Brute Force: Password Spraying
 
 **Red:** [Password spray simulation with a password that cannot be right](../red/active_directory/password_spray_simulation/)
@@ -223,7 +239,7 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 | [T1558.003_kerberoasting_rc4_tgs](../detect/detections/T1558.003_kerberoasting_rc4_tgs/) | SIEM-Ready | [kql](../queries/kql/T1558.003_kerberoasting_rc4_tgs.kql) | [spl](../queries/spl/T1558.003_kerberoasting_rc4_tgs.spl) | [triage](../detect/detections/T1558.003_kerberoasting_rc4_tgs/triage.md) | [response](../detect/detections/T1558.003_kerberoasting_rc4_tgs/response.md) |
 | [T1558.003_kerberoasting_volume](../detect/correlations/T1558.003_kerberoasting_volume/) (correlation) | SIEM-Ready | [kql](../queries/kql/correlations/T1558.003_kerberoasting_volume.kql) | [spl](../queries/spl/correlations/T1558.003_kerberoasting_volume.spl) | [triage](../detect/correlations/T1558.003_kerberoasting_volume/triage.md) | [response](../detect/correlations/T1558.003_kerberoasting_volume/response.md) |
 
-**DFIR:** [honey_account_use](../dfir/playbooks/honey_account_use.md) · **DFIR:** [kerberoasting](../dfir/playbooks/kerberoasting.md) · **Purple:** [T1558.003_honey_spn](scenarios/T1558.003_honey_spn.md) · **Purple:** [T1558.003_kerberoasting](scenarios/T1558.003_kerberoasting.md) · **Intel:** Wizard Spider
+**DFIR:** [crackable_decoy_use](../dfir/playbooks/crackable_decoy_use.md) · **DFIR:** [honey_account_use](../dfir/playbooks/honey_account_use.md) · **DFIR:** [kerberoasting](../dfir/playbooks/kerberoasting.md) · **Purple:** [T1558.003_honey_spn](scenarios/T1558.003_honey_spn.md) · **Purple:** [T1558.003_kerberoasting](scenarios/T1558.003_kerberoasting.md) · **Intel:** Wizard Spider
 
 ## [T1569.002](https://attack.mitre.org/techniques/T1569/002/) System Services: Service Execution
 

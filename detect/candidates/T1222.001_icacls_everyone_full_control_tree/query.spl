@@ -1,0 +1,2 @@
+index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
+| where ((match('Image', "(?i)\\\\icacls\\.exe$") OR lower('OriginalFileName')="icacls.exe") AND match('CommandLine', "(?i)\\s/grant(:r)?\\s") AND match('CommandLine', "(?i)(everyone|\\*s-1-1-0):(\\(oi\\)|\\(ci\\)|\\(io\\)|\\(np\\))*\\(?f\\)?(\\s|\"|$)") AND match('CommandLine', "(?i)\\s/t(\\s|$)"))

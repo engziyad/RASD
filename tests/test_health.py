@@ -371,7 +371,7 @@ class Sample(unittest.TestCase):
         tally = {}
         for v in self.verdicts.values():
             tally[v.verdict] = tally.get(v.verdict, 0) + 1
-        self.assertEqual(tally, {"blind": 4, "degraded": 13, "healthy": 4, "unknown": 1})
+        self.assertEqual(tally, {"blind": 4, "degraded": 14, "healthy": 4, "unknown": 1})
         self.assertEqual(self.verdicts["T1003.001_lsass_memory_access"].verdict, "blind")
         self.assertIn("process_access: every host that sent it is silent", self.verdicts["T1003.001_lsass_memory_access"].findings[0].text)
         for linux in ("T1053.003_crontab_noninteractive_install", "T1059.004_linux_suspicious_shell_execution"):
@@ -380,9 +380,9 @@ class Sample(unittest.TestCase):
         self.assertEqual(self.by("truncation"), sorted(n.detection for n in health.needs() if n.source == "process_creation"))
         self.assertIn("ws03 still sends other events, and none of this kind since 2026-11-06 10:",
                       self.verdicts["T1059.001_powershell_encoded_command"].findings[0].text)
-        self.assertEqual(self.by("delay"), ["T1078.002_honey_account_authentication", "T1110.003_password_spray_burst",
-                                            "T1558.003_honey_spn_ticket_request", "T1558.003_kerberoasting_rc4_tgs",
-                                            "T1558.003_kerberoasting_volume"])
+        self.assertEqual(self.by("delay"), ["T1078.002_honey_account_authentication", "T1110.002_crackable_decoy_correct_password",
+                                            "T1110.003_password_spray_burst", "T1558.003_honey_spn_ticket_request",
+                                            "T1558.003_kerberoasting_rc4_tgs", "T1558.003_kerberoasting_volume"])
         self.assertTrue(all("security from dc01" in f.text for d in self.by("delay") for f in self.verdicts[d].findings
                             if f.check == "delay"))
         self.assertEqual(self.by("schedule"), ["T1190_object_id_enumeration", "T1552.001_honey_file_access"])
@@ -392,7 +392,7 @@ class Sample(unittest.TestCase):
 
     def test_the_numbers_the_pages_quote(self):
         counts = health.sample_counts()
-        self.assertEqual((counts["blind"], counts["degraded"], counts["healthy"], counts["unknown"]), (4, 13, 4, 1))
+        self.assertEqual((counts["blind"], counts["degraded"], counts["healthy"], counts["unknown"]), (4, 14, 4, 1))
         self.assertEqual(counts["checks"], ["silent", "fields", "truncation", "delay", "schedule"])
         self.assertEqual((counts["watchdogs"], counts["detections"]), (5, len(health.needs())))
 
@@ -577,7 +577,7 @@ class Watchdogs(unittest.TestCase):
             self.assertNotIn("Not yet run on a live SIEM", text)
         else:
             self.assertIn("**Not yet run on a live SIEM.**", text)
-        self.assertIn("**4 detections are blind and 13 degraded**", text)
+        self.assertIn("**4 detections are blind and 14 degraded**", text)
         for check in health.WATCHDOGS:
             self.assertIn(f"[`{check}.spl`](spl/{check}.spl)", text)
 
@@ -591,7 +591,7 @@ class CommandLine(unittest.TestCase):
         r = self.run_rasd("--sample")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("What broke, and what it takes with it", r.stdout)
-        self.assertIn("4 blind · 13 degraded · 4 healthy · 1 unknown", r.stdout)
+        self.assertIn("4 blind · 14 degraded · 4 healthy · 1 unknown", r.stdout)
         self.assertIn("BLIND T1003.001_lsass_memory_access", r.stdout)
         self.assertEqual(self.run_rasd("--sample", "--strict").returncode, 1)
         self.assertIn("too rare to judge by its own volume", self.run_rasd("--sample", "--detail").stdout)

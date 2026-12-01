@@ -171,6 +171,19 @@
       ]
     },
     {
+      "techniqueID": "T1110.002",
+      "score": 60,
+      "comment": "Deception - Correct Password Presented for the Crackable Decoy Account (T1110.002_crackable_decoy_correct_password) - depth partial - tests pass",
+      "enabled": true,
+      "showSubtechniques": true,
+      "metadata": [
+        {
+          "name": "rules",
+          "value": "1"
+        }
+      ]
+    },
+    {
       "techniqueID": "T1110.003",
       "score": 64,
       "comment": "Deception - Authentication Attempt With a Honey Account (T1078.002_honey_account_authentication) - depth high (related) - tests pass\nPassword Spray - One Source Failing Authentication for Many Accounts (T1110.003_password_spray_burst, correlation) - depth medium - tests pass",
@@ -238,13 +251,13 @@
     {
       "techniqueID": "T1558.003",
       "score": 80,
-      "comment": "Deception - Service Ticket Requested for a Honey SPN Account (T1558.003_honey_spn_ticket_request) - depth high - tests pass\nKerberoasting - RC4 Service Ticket Requested for User Account (T1558.003_kerberoasting_rc4_tgs) - depth medium - tests pass\nKerberoasting - One Client Requesting Tickets for Many Service Accounts (T1558.003_kerberoasting_volume, correlation) - depth high - tests pass",
+      "comment": "Deception - Correct Password Presented for the Crackable Decoy Account (T1110.002_crackable_decoy_correct_password) - depth partial (related) - tests pass\nDeception - Service Ticket Requested for a Honey SPN Account (T1558.003_honey_spn_ticket_request) - depth high - tests pass\nKerberoasting - RC4 Service Ticket Requested for User Account (T1558.003_kerberoasting_rc4_tgs) - depth medium - tests pass\nKerberoasting - One Client Requesting Tickets for Many Service Accounts (T1558.003_kerberoasting_volume, correlation) - depth high - tests pass",
       "enabled": true,
       "showSubtechniques": true,
       "metadata": [
         {
           "name": "rules",
-          "value": "3"
+          "value": "4"
         }
       ]
     },

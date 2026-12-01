@@ -1,0 +1,111 @@
+id: crackable_decoy_use
+name: Crackable decoy use - request the decoy's service ticket, then present its password
+platform: active_directory
+mitre:
+  technique: T1110.002
+  technique_name: "Brute Force: Password Cracking"
+  related: [T1558.003, T1078.002]
+  tactics: [credential-access]
+objective: >
+  Produce the two events that stand on either side of an offline crack: the service ticket request
+  for the crackable decoy (svc_intranet_app, as every Kerberoasting tool does for each SPN it
+  enumerates) and, afterwards, one authentication with the decoy's correct password. The cracking in
+  between happens on the attacker's own hardware and is not part of this test: the operator supplies
+  the password, the one chosen at deployment or one recovered in a lab exercise. The decoy has no
+  permitted logon hours, so the right password is refused and opens no session; the domain controller
+  records that it was right, which is the crackable decoy rule's event.
+prerequisites:
+  - Domain-joined lab workstation and a lab domain controller
+  - "The decoys deployed in the lab domain: deceive\\Deploy-RasdDecoys.ps1 -LabConfirmed -Accounts (svc_intranet_app with its SPN, a weak password and no logon hours)"
+  - "For the second step, the decoy's password: deploy it with -CrackableSecret, or recover it in a lab exercise of your own; without -DecoyCredential the step is skipped"
+  - "DC audit policy: Account Logon > Audit Kerberos Service Ticket Operations = Success and Failure (4769), Audit Credential Validation = Success and Failure (4776); Logon/Logoff > Audit Logon = Failure (4625)"
+  - A lockout threshold that leaves the decoy one failure of room, or none; the second step refuses otherwise
+safety:
+  - Runs only with -LabConfirmed on a machine its owner marked as a lab (red/lab/README.md, Lab guard)
+  - One ticket request; the ticket is not exported, saved or cracked, and klist purge runs first so the DC really logs it
+  - The second step presents a password only for the decoy, and refuses unless the account carries the decoy's description from deceive/decoys.yml and has every logon hour closed, so the bind can never open a session
+  - The second step refuses when one more failure could lock the decoy, in case the password supplied is wrong
+execution:
+  - "Invoke-RasdEmulation.ps1 -Test crackable_decoy_use -LabConfirmed -DecoyCredential (Get-Credential svc_intranet_app)"
+  - The first step reads the decoy's servicePrincipalName, purges the session's ticket cache and requests one service ticket (System.IdentityModel KerberosRequestorSecurityToken)
+  - The second step checks the decoy's description and logon hours and binds once to LDAP over NTLM with the supplied password (System.DirectoryServices.Protocols); the domain controller answers that the password is right and the hours are closed
+  - collect_artifacts.ps1 saves klist output and the decoy's AD attributes at run time
+  - "Export the domain controller's Security log (Export-LabTelemetry.ps1 -LogName Security -EventId 4769,4776,4625,4624,4768) and pass it to evidence: the events are logged on the DC about this workstation"
+steps:
+  - id: request_crackable_decoy_ticket
+    name: Request a service ticket for the crackable decoy (no export, no cracking)
+    script: emulate_crackable_ticket_request.ps1
+    detections: [T1558.003_honey_spn_ticket_request]
+  - id: present_crackable_decoy_password
+    name: Present the crackable decoy's password once over NTLM (supplied by the operator)
+    script: emulate_crackable_decoy_use.ps1
+    parameters: [DecoyCredential]
+    detections: [T1110.002_crackable_decoy_correct_password]
+scripts:
+  cleanup: cleanup.ps1
+  collect: collect_artifacts.ps1
+telemetry:
+  - source: Security (domain controller)
+    event: "4769 · A Kerberos service ticket was requested"
+    description: The ticket request for the crackable decoy, issued (0x0) with RC4 (0x17) because the account allows nothing else; the time of this event starts the clock on the cracking
+    fields:
+      ServiceName: 'svc_intranet_app'
+      TicketEncryptionType: '0x17'
+      IpAddress: '::ffff:<workstation IP>'
+      TargetUserName: '<user>@<DOMAIN>'
+    used_by: [T1558.003_honey_spn_ticket_request]
+  - source: Security (domain controller)
+    event: "4776 · The computer attempted to validate the credentials"
+    description: NTLM validation of the decoy with its right password, refused by the logon hours (Error Code 0xC000006F; a wrong password is 0xC000006A)
+    fields:
+      TargetUserName: 'svc_intranet_app'
+      Status: '0xc000006f'
+      Workstation: '<workstation name>'
+    used_by: [T1110.002_crackable_decoy_correct_password]
+  - source: Security (domain controller)
+    event: "4625 · An account failed to log on"
+    description: The refused network logon of the same bind, with the client address (Status 0xC000006E, Sub Status 0xC000006F, package NTLM)
+    fields:
+      TargetUserName: 'svc_intranet_app'
+      SubStatus: '0xc000006f'
+      AuthenticationPackageName: 'NTLM'
+      IpAddress: '<workstation IP>'
+    used_by: [T1110.002_crackable_decoy_correct_password]
+logging:
+  - "DC: Audit Kerberos Service Ticket Operations = Success and Failure; Audit Credential Validation = Success and Failure; Audit Logon = Failure"
+  - "DC Security log forwarded to the SIEM"
+dfir_artifacts:
+  - artifact: Decoy attributes at run time
+    location: Active Directory (badPwdCount, lastLogon, servicePrincipalName, description, logonHours)
+    collect: collect_artifacts.ps1 saves crackable-decoy.json
+    purpose: Shows the decoy was in place as the inventory describes it, with its logon hours closed, when the events were produced
+  - artifact: Ticket cache
+    location: Workstation logon session
+    collect: klist
+    purpose: Shows the decoy's ticket and its encryption type on the client
+  - artifact: 4769 for the decoy
+    location: DC Security log
+    collect: "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4769} on the DC, filtered on ServiceName"
+    purpose: Who requested the decoy's ticket, from where and when - the start of the time the cracking can have taken
+  - artifact: 4776 and 4625 for the decoy
+    location: DC Security log
+    collect: "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4776,4625} on the DC, filtered on the decoy's name"
+    purpose: The status code tells a right password (0xC000006F) from a wrong one (0xC000006A), with the workstation name and client address
+cleanup:
+  actions:
+    - Nothing persists on disk or in the registry; the bind is refused and opens no session, a right password adds no badPwdCount, and the ticket lives in the session cache until it expires
+  verify: No files or registry values are created; klist purge drops the ticket early; the decoy's lastLogon stays empty
+sample_output:
+  console: |
+    [T1110.002] Request a service ticket for the crackable decoy (no export, no cracking)
+    requested a service ticket for HTTP/intranet01.lab.local (svc_intranet_app)
+    [T1110.002] Present the crackable decoy's password once over NTLM (supplied by the operator)
+    the domain controller LAB-DC01.lab.local found the password of svc_intranet_app right and refused the logon by its logon hours (4776 with 0xC000006F logged); no session was created
+    [cleanup] verified: nothing persisted (the bind was refused and opened no session; the ticket cache expires with the session)
+  events:
+    - detection: T1558.003_honey_spn_ticket_request
+      case: "red: crackable decoy ticket request emulation"
+    - detection: T1110.002_crackable_decoy_correct_password
+      case: "red: crackable decoy use emulation"
+dfir_playbook: dfir/playbooks/crackable_decoy_use.md
+purple_scenario: purple/scenarios/T1110.002_crackable_decoy.md

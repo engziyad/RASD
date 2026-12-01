@@ -1,0 +1,64 @@
+# Shadow rules of T1059.001_powershell_encoded_command: one for each known gap of behavior.yml that a second
+# rule can close. Each entry holds the widened selections only; rasd shadow composes the deployed rule as
+# (the widened condition) and not (the rule's own condition), and proves it closes the gap, never repeats the
+# rule's alert and stays quiet on the rule's exclusions (docs/SHADOWS.md).
+#
+# The two patterns are the rule's own, loosened in one place each: quotes between the characters of the
+# switch and of the Base64 text; white space and quotes after the switch and between the Base64 characters.
+# The second leaves out what the first already reads, so a command line raises the alert that describes it.
+shadows:
+  - name: quote_inside_switch_or_payload
+    id: ab6aba05-66c6-45bd-8a8f-61f09a3c74e3
+    closes: Quoted parts inside an argument
+    kind: evasion
+    title: Evasion - PowerShell Encoded Command With Quotes Inside the Switch or the Base64 Text
+    description: >-
+      PowerShell started with an encoded command whose switch or Base64 text is broken by quotes, as in
+      -e"n"c. Windows removes the quotes before PowerShell reads its arguments, so the command runs as
+      -enc, while a rule that allows quotes only around the switch and before the Base64 text finds
+      nothing. Nothing writes a switch this way by accident.
+    date: 2026-12-01
+    level: high
+    tags:
+      - attack.t1027.010
+    detection:
+      quoted_inside:
+        CommandLine|re: '(?i)\s"*[-/–—―]"*[-–—―]?"*e"*(c"*|n"*(c"*(o"*(d"*(e"*(d"*(c"*(o"*(m"*(m"*(a"*(n"*(d"*)?)?)?)?)?)?)?)?)?)?)?)?)?\s+"*(?:[A-Za-z0-9+/]"*){16,}'
+      condition: selection_img and quoted_inside and not filter_sccm
+    falsepositives:
+      - None known; a switch or a Base64 text with quotes inside it was written to defeat text matching
+  - name: white_space_inside_quotes
+    id: 71fb9831-41cf-47fc-a8e3-6fa0ccb2b49a
+    closes:
+      - White space inside the Base64 text
+      - Blanks around the switch inside its quotes (pwsh)
+    kind: evasion
+    title: Evasion - PowerShell Encoded Command With White Space Quoted Into the Switch or the Base64 Text
+    description: >-
+      PowerShell started with an encoded command in which blanks, tabs or line breaks sit inside the
+      Base64 text, or a blank is quoted together with the switch as in "-enc ". The Base64 decoder
+      ignores white space and pwsh trims a switch before reading it, so the command runs, while a rule
+      that needs the switch, one run of blanks and sixteen unbroken Base64 characters finds nothing. On
+      the command line the two spellings differ only in which quote opens and which closes, so one
+      pattern reads both. Blanks and tabs inside an argument need quotes and line breaks do not, so the
+      pattern also asks for a quote or a line break.
+    date: 2026-12-01
+    level: high
+    tags:
+      - attack.t1027.010
+    detection:
+      spaced_payload:
+        CommandLine|re: '(?i)\s"*[-/–—―]"*[-–—―]?"*e"*(c"*|n"*(c"*(o"*(d"*(e"*(d"*(c"*(o"*(m"*(m"*(a"*(n"*(d"*)?)?)?)?)?)?)?)?)?)?)?)?)?\s+(?:[\s"]*[A-Za-z0-9+/]){16,}'
+      quote_or_line_break:
+        CommandLine|re: '["\r\n]'
+      unbroken_text:            # sixteen Base64 characters with nothing but quotes between them: the first shadow's reading
+        CommandLine|re: '(?i)\s"*[-/–—―]"*[-–—―]?"*e"*(c"*|n"*(c"*(o"*(d"*(e"*(d"*(c"*(o"*(m"*(m"*(a"*(n"*(d"*)?)?)?)?)?)?)?)?)?)?)?)?)?\s+"*(?:[A-Za-z0-9+/]"*){16,}'
+      condition: selection_img and spaced_payload and quote_or_line_break and not unbroken_text and not filter_sccm
+    falsepositives:
+      - A script started after -File with a parameter named -e, followed by several plain words and a quoted argument
+open:
+  - gap: Base64 text shorter than 16 characters
+    reason: >-
+      A shadow would fire on any word of 4, 8 or 12 letters and digits after the switch. The gap is closed
+      by lowering the floor in the rule itself, where the cost in false positives can be measured with
+      rasd tune, and not by a second alert.

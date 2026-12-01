@@ -7,14 +7,14 @@
 | **Severity** | `high` |
 | **Maturity** | **SIEM-Ready** ([model](../../../docs/RASD_MATURITY_MODEL.md)) |
 | **Engineering Score** | 100/100 · operational pending - [run the lab](../../../docs/OPERATIONAL_VALIDATION.md) |
-| **Tests** | 7 true positive · 7 true negative · 9 technique mutations |
-| **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 32 variants |
+| **Tests** | 10 true positive · 7 true negative · 12 technique mutations |
+| **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 46 variants |
 | **Behaviour proof** | 2 of 4 variants proven for every event · no known gap · 2 exclusions proven quiet ([certificate](../../../docs/CERTIFICATES.md#t1558003-deception---service-ticket-requested-for-a-honey-spn-account)) |
-| **Parity** | KQL and SPL identical to the rule on 571 events (RASD's offline KQL / SPL model, not yet a live SIEM) |
+| **Parity** | KQL and SPL identical to the rule on 634 events (RASD's offline KQL / SPL model, not yet a live SIEM) |
 | **Public data** | no public dataset records it yet · [why](public_evidence.md) |
 | **Rule** | [`rule.yml`](rule.yml) · [KQL](../../../queries/kql/T1558.003_honey_spn_ticket_request.kql) · [SPL](../../../queries/spl/T1558.003_honey_spn_ticket_request.spl) |
 | **Operations** | [triage](triage.md) · [response](response.md) · [closure](closure.md) · [tuning](tuning.yml) · [contract](contract.yml) |
-| **Chain** | red: [honey_account_use](../../../red/active_directory/honey_account_use/) · DFIR: [honey_account_use](../../../dfir/playbooks/honey_account_use.md) · DFIR: [kerberoasting](../../../dfir/playbooks/kerberoasting.md) · purple: [T1558.003_honey_spn](../../../purple/scenarios/T1558.003_honey_spn.md) · purple: [T1558.003_kerberoasting](../../../purple/scenarios/T1558.003_kerberoasting.md) |
+| **Chain** | red: [crackable_decoy_use](../../../red/active_directory/crackable_decoy_use/) · red: [honey_account_use](../../../red/active_directory/honey_account_use/) · DFIR: [crackable_decoy_use](../../../dfir/playbooks/crackable_decoy_use.md) · DFIR: [honey_account_use](../../../dfir/playbooks/honey_account_use.md) · DFIR: [kerberoasting](../../../dfir/playbooks/kerberoasting.md) · purple: [T1558.003_honey_spn](../../../purple/scenarios/T1558.003_honey_spn.md) · purple: [T1558.003_kerberoasting](../../../purple/scenarios/T1558.003_kerberoasting.md) |
 <!-- rasd:facts:end -->
 
 Part of [RASD-Deceive](../../../deceive/): the decoy this rule watches is defined once in [`deceive/decoys.yml`](../../../deceive/decoys.yml), planted by [`Deploy-RasdDecoys.ps1`](../../../deceive/Deploy-RasdDecoys.ps1), and `rasd deceive --check` fails the build when the inventory, this rule and its tests disagree.

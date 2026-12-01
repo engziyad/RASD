@@ -1,0 +1,31 @@
+candidate: T1222.001_icacls_everyone_full_control_tree
+technique: T1222.001
+name: 'File and Directory Permissions Modification: Windows Permissions'
+tactics:
+- defense-impairment
+logsource: process_creation
+fields:
+- CommandLine
+- Image
+- OriginalFileName
+false_positives:
+- Administrators or installers that open a shared or temporary folder tree to everyone
+blind_spots:
+- On a system installed in another language the group has another name unless its identifier is used
+- Permissions changed with PowerShell, takeown, cacls or the security dialog
+- Process creation events recorded without the command line
+first_checks:
+- Read the path on the command line and how much of the host it covers
+- Look for the removal of shadow copies or the stopping of services on the same host around that time
+- Check which process started the command and whether that program is known
+proof:
+  true_positives: 5
+  true_negatives: 7
+  rule_mutants_killed: 6
+  variations_matched: 39
+  parity_events: 130
+computed:
+  tests: 0
+  parts_removed: 0
+drafted: '2026-12-01'
+rasd: 2.0.0

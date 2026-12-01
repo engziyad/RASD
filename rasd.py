@@ -22,6 +22,8 @@ next action. Code checks can fail a detection; only a lab run with a live SIEM c
               parity     the generated KQL / SPL return exactly what the tested rule returns (modelled semantics, not a live SIEM)
               certify    every rule as exact automata over every character: a firing event and its nearest quiet event, built and
                          replayed; each behaviour spec proven for every event, or its gaps shown
+              shadow     RASD-Shadow: a second rule for each known gap a rule can close, composed to fire only where
+                         the rule is blind; proven to close the gap, stay apart from the rule and quiet on its exclusions
               correlate  Sigma correlations: scenarios, parameter mutants, aggregation parity, burst guarantee
               nearmiss   traffic one field edit away from an alert, and how close quiet windows come to a threshold
               tune       security cost vs noise benefit of every tuning
@@ -50,6 +52,9 @@ next action. Code checks can fail a detection; only a lab run with a live SIEM c
                          behaviours the rules claim to detect with no alert; every unseen step proven by a witness
                          the engine replays or by a sensor the export does not hold, and the fewest changes that
                          end it; with no export, on Windows, this host's own logs
+              infer      RASD-Infer: for every alert of an export, the steps the route puts before it; each one that
+                         raised no alert answered with what is proven there: a break in the record, a dark sensor,
+                         a way past the rules and whether its shadow fires, or no way known
               benchmark  events/s, memory, slowest rule and regex - on an export or N synthetic events
               chain      the 20-point attack-to-defense map, maturity, matrices, metrics
 
@@ -101,6 +106,7 @@ Examples
   rasd prove --filter T1218 --suggest
   rasd parity --filter T1558 -v
   rasd certify -v
+  rasd shadow --filter T1059.001 -v
   rasd deceive --check
   rasd deceive --rename svc_backup_adm <your account name>
   rasd trace
@@ -110,6 +116,7 @@ Examples
   rasd blindpath
   rasd blindpath my-export.jsonl --assets assets.csv --certificate blindpath.md --html blindpath.html
   rasd blindpath my-export.jsonl --baseline last.json --witnesses witnesses.jsonl
+  rasd infer my-export.jsonl --assets assets.csv
   rasd correlate -v
   rasd correlate --logs dc-export.jsonl
   rasd nearmiss my-export.jsonl --profile auto --suggest
@@ -151,15 +158,15 @@ COMMANDS = {
     "nearmiss": ["nearmiss.py"], "sigma": ["sigma_support.py"], "datasets": ["datasets.py"], "certify": ["certify.py"],
     "deceive": ["deceive.py"], "advise": ["advise.py"], "trace": ["survivability.py"], "silence": ["silence.py"],
     "blindpath": ["blindpath.py"], "grow": ["grow.py"], "health": ["health.py"],
-    "review": ["review.py"], "status": ["status.py"],
+    "review": ["review.py"], "status": ["status.py"], "shadow": ["shadow.py"], "infer": ["infer.py"],
 }
 BUILD = [["convert.py", "--all", "--out", "queries"], ["correlate.py", "--write"], ["generate_views.py"], ["coverage.py"], ["score.py"],
          ["sigma_support.py"],
          ["banner.py", "--svg", "docs/assets/banner.svg"], ["red.py"], ["deceive.py"], ["splunk_app.py"], ["profiles.py", "--readme"],
-         ["datasets.py", "render"], ["certify.py", "--write"], ["survivability.py", "--write"], ["silence.py", "--write"], ["blindpath.py", "--write"], ["grow.py", "--write"], ["evidence.py", "--page"], ["health.py", "--write"], ["chain.py"],
+         ["datasets.py", "render"], ["certify.py", "--write"], ["shadow.py", "--write"], ["survivability.py", "--write"], ["silence.py", "--write"], ["blindpath.py", "--write"], ["infer.py", "--write"], ["grow.py", "--write"], ["evidence.py", "--page"], ["health.py", "--write"], ["chain.py"],
          ["status.py", "--write"], ["advise.py", "--write"]]
 CI = [["validate.py"], ["sigma_support.py", "--check"], ["-m", "unittest", "discover", "-s", "tests"], ["run_tests.py"], ["mutation_test.py"],
-      ["fuzz.py", "--check"], ["prove.py"], ["parity.py"], ["certify.py", "--check"], ["correlate.py", "--check"], ["nearmiss.py", "--check"], ["tune.py", "--check"], ["red.py", "--check"], ["deceive.py", "--check"], ["survivability.py", "--check"], ["silence.py", "--check"], ["blindpath.py", "--check"], ["grow.py", "--check"], ["splunk_app.py", "--check"], ["profiles.py", "--check"],
+      ["fuzz.py", "--check"], ["prove.py"], ["parity.py"], ["certify.py", "--check"], ["shadow.py", "--check"], ["correlate.py", "--check"], ["nearmiss.py", "--check"], ["tune.py", "--check"], ["red.py", "--check"], ["deceive.py", "--check"], ["survivability.py", "--check"], ["silence.py", "--check"], ["blindpath.py", "--check"], ["infer.py", "--check"], ["grow.py", "--check"], ["splunk_app.py", "--check"], ["profiles.py", "--check"],
       ["datasets.py", "check"], ["evidence.py", "--check"], ["health.py", "--check"], ["review.py", "--check"],
       *BUILD, ["chain.py", "--check"], ["status.py", "--check"], ["advise.py", "--check"], ["links.py"]]
 

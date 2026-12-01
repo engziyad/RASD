@@ -1,0 +1,4 @@
+// Shadow Copy or Windows Backup Service Stopped or Disabled | e44a4a9d-de96-5938-9b9c-d197c1d6da4b
+Sysmon
+| where EventID == 1
+| where (((((Image endswith @"\net.exe" or Image endswith @"\net1.exe") or (OriginalFileName =~ @"net.exe" or OriginalFileName =~ @"net1.exe")) and CommandLine matches regex @"(?i)\sstop\s") or ((Image endswith @"\sc.exe" or OriginalFileName =~ @"sc.exe") and CommandLine matches regex @"(?i)(\s(stop|delete)\s|\sstart=\s*""?disabled)")) and CommandLine matches regex @"(?i)[\s""](vss|swprv|wbengine|sdrsvc|volume shadow copy)(""|\s|$)")

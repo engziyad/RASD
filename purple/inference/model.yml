@@ -1,0 +1,30 @@
+# RASD-Infer model: what an alert says about the steps before it.
+#
+# The stages, the route and its legs, the rules that watch each step and the decoys are those of
+# purple/blindpath/model.yml; nothing is repeated here. This file adds the one thing an inference needs
+# beyond the route: which leg a stage that is not on the route stands on, and how far back an earlier
+# alert still counts as sight of an earlier step.
+version: 1
+
+claim: >-
+  An alert for one step of an intrusion means the steps the route puts before it were taken too. For each
+  of those that raised no alert in the export, on every host it could have been taken from, the answer
+  states what is proven about it there: a break in that host's record, a sensor the export does not hold, a
+  documented variant whose replayed witness raises no alert, or that no way past the rules is known
+
+# A stage that is not a leg of the route, and the leg it cannot happen without, on the same host.
+after:
+  persistence: execution      # staying on a host needs code run on it
+  cover: execution            # erasing a host's record needs code run on it
+
+# An earlier alert counts as sight of an implied step when it fired within this many hours before.
+window_hours: 24
+
+limits:
+  - Everything here is conditional on the alert being a real step of an intrusion. A false positive implies nothing, and the answer does not judge the alert.
+  - The route is a model. A step may have been taken before the window, from a host outside the export, or by a technique no rule of this set watches; the last is listed as unwatched, the first two are not known.
+  - Seen means an alert for a step of that stage fired on that host inside the window. It is not shown to be the same intruder.
+  - When the alert is on a target, the origin is not known from the alert, so a step taken on the origin is looked for on every origin of the export and is seen when any of them raised it.
+  - A way listed is proven able to pass unseen there. It is not shown to have been used; a shadow rule that fires on the export in the window is the evidence that one was.
+  - No way known means that every documented variant an intruder can choose is caught and the sensor records. It is not proof that the record was tampered with, and not proof that no way exists.
+  - A shadow is replayed over the records the export holds. A record that was cleared, or a sensor that is dark, leaves it quiet for that reason alone.

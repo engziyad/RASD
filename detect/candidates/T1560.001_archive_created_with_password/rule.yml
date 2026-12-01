@@ -1,0 +1,33 @@
+title: Password Protected Archive Created With 7-Zip or WinRAR
+id: 7a6c315d-fd45-5e01-a2f1-3c14692c0169
+status: experimental
+description: 7-Zip or WinRAR adding files to an archive with a password given on the command line. Intruders pack what they collected this way before they take it out, so that neither the transfer nor a later scan shows what was taken. Archives made through a graphical interface, with other tools, or by an archiver that runs under another name without a version resource are not seen.
+references:
+- https://attack.mitre.org/techniques/T1560/001/
+author: RASD-Agent (github.com/engziyad/RASD)
+date: '2026-12-01'
+tags:
+- attack.collection
+- attack.t1560.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith:
+    - \7z.exe
+    - \7za.exe
+    - \rar.exe
+    - \winrar.exe
+  - OriginalFileName:
+    - 7z.exe
+    - 7za.exe
+  selection_add:
+    CommandLine|re: (?i)^("[^"]+"|\S+)\s+a\s
+  selection_password:
+    CommandLine|re: (?i)\s-h?p[^\s-]
+  condition: all of selection_*
+falsepositives:
+- Backup and export scripts that protect their archives with a password
+- Staff packing files with a password before they send them to a partner
+level: medium

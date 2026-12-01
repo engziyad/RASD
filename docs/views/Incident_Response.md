@@ -201,6 +201,29 @@ Preserve evidence **before** containment actions that destroy it (deleting tasks
 
 ---
 
+## Deception - Correct Password Presented for the Crackable Decoy Account
+
+**Technique:** [T1110.002](https://attack.mitre.org/techniques/T1110/002/) · **Rule:** [`T1110.002_crackable_decoy_correct_password`](../../detect/detections/T1110.002_crackable_decoy_correct_password/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | Pull every 4769 for the decoy and every other SPN from the requesting host before the alert, the logons of the requesting account, and every authentication from the source of the attempt; list the real service accounts roasted in the same burst |
+| Incident response | Treat every service account roasted in the same burst as cracked - rotate their passwords to long random values, isolate the requesting host and the source of the attempt, and reset the decoy's password |
+
+### Evidence to collect
+- The 4776 or 4625 for the decoy, with the workstation name and client address
+- The 4769 events for the decoy before it, with the requesting account, address and encryption type
+- All 4769 events from the same requester in the surrounding hours (the roasting burst)
+- Authentication events of the requesting account and from the source address after the alert
+- The decoy's attributes at alert time (logonHours, lastLogon, badPwdCount)
+
+### Containment
+1. Rotate the passwords of the real service accounts requested in the same burst
+2. Isolate the host that requested the tickets and the host the password was tried from
+3. Reset the decoy's password and confirm the logon-hours lock with Test-RasdDecoys.ps1
+
+---
+
 ## Rundll32 Proxy Execution From Suspicious Context
 
 **Technique:** [T1218.011](https://attack.mitre.org/techniques/T1218/011/) · **Rule:** [`T1218.011_rundll32_suspicious_execution`](../../detect/detections/T1218.011_rundll32_suspicious_execution/)

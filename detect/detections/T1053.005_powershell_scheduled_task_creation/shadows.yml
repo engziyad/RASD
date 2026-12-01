@@ -1,0 +1,70 @@
+# Shadow rules of T1053.005_powershell_scheduled_task_creation: one for each known gap of behavior.yml that a
+# second rule can close. Each entry holds the widened selections only; rasd shadow composes the deployed rule
+# as (the widened condition) and not (the rule's own condition), and proves it closes the gap, never repeats
+# the rule's alert and stays quiet on the rule's exclusions (docs/SHADOWS.md).
+shadows:
+  - name: env_variable_in_braces
+    id: 4908d3e6-895f-45d5-aa0d-e54538208d42
+    closes: Environment variable in braces
+    kind: variant
+    title: Variant - Scheduled Task Registered With a Payload Under a Braced Environment Variable
+    description: >-
+      A task registered or changed from a PowerShell command line whose payload path is written as
+      ${env:TEMP} or ${env:APPDATA}. PowerShell reads the braced form exactly as $env:TEMP, and the rule
+      looks for the unbraced text.
+    date: 2026-12-01
+    level: high
+    detection:
+      braced_env:
+        CommandLine|re: '(?i)\$\{env:(TEMP|APPDATA)\}'
+      condition: selection_img and selection_register and braced_env
+    falsepositives:
+      - A deployment script that writes its temporary path in the braced form
+  - name: scheduler_com_object
+    id: 82ff5327-e1de-4e15-a295-833b894fae5a
+    closes: Task Scheduler COM object
+    kind: variant
+    title: Variant - Scheduled Task Registered Through the Task Scheduler COM Object in PowerShell
+    description: >-
+      A PowerShell command line that creates the Schedule.Service COM object and calls
+      RegisterTaskDefinition, which registers a task without any of the ScheduledTasks cmdlets the rule
+      reads.
+    date: 2026-12-01
+    level: medium
+    detection:
+      com_object:
+        CommandLine|contains|all:
+          - 'Schedule.Service'
+          - 'RegisterTaskDefinition'
+      condition: selection_img and com_object
+    falsepositives:
+      - Older administration scripts written for PowerShell 2.0, before the ScheduledTasks module existed
+  - name: quote_inside_cmdlet_name
+    id: 98212059-cec8-4ec9-8119-b20b9f6a9cac
+    closes: Quoted part inside the cmdlet name
+    kind: evasion
+    title: Evasion - Scheduled Task Cmdlet Name Broken by Quotes on a PowerShell Command Line
+    description: >-
+      A PowerShell command line that registers a task with an inline action and writes one of the two
+      cmdlet names with quotes inside it, as in Regis"ter"-ScheduledTask. Windows removes the quotes
+      before PowerShell reads its arguments, so the command runs as if they were not there, while a rule
+      that looks for the name as unbroken text finds nothing. Nothing writes a cmdlet name this way by
+      accident.
+    date: 2026-12-01
+    level: high
+    tags:
+      - attack.t1027.010
+    detection:
+      quoted_register:
+        CommandLine|re: '(?i)(?:R"*e"*g"*i"*s"*t"*e"*r|S"*e"*t)"*\-"*S"*c"*h"*e"*d"*u"*l"*e"*d"*T"*a"*s"*k'
+      quoted_action:
+        CommandLine|re: '(?i)N"*e"*w"*\-"*S"*c"*h"*e"*d"*u"*l"*e"*d"*T"*a"*s"*k"*A"*c"*t"*i"*o"*n'
+      condition: selection_img and quoted_register and quoted_action
+    falsepositives:
+      - None known; a command line with quotes inside a cmdlet name was written to defeat text matching
+open:
+  - gap: Register-ScheduledJob
+    reason: >-
+      A shadow would have to alert on every Register-ScheduledJob command line, with or without a
+      suspicious payload, which is a hunting query and not an alert. The planned fix adds the cmdlet to
+      the rule's own selection, where the payload conditions apply to it.

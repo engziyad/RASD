@@ -1,0 +1,4 @@
+// Icacls Granting Everyone Full Control Over a Folder Tree | fe348f81-8c7e-5055-b008-2b9d52fa129c
+Sysmon
+| where EventID == 1
+| where ((Image endswith @"\icacls.exe" or OriginalFileName =~ @"iCACLS.EXE") and CommandLine matches regex @"(?i)\s/grant(:r)?\s" and CommandLine matches regex @"(?i)(everyone|\*s-1-1-0):(\(oi\)|\(ci\)|\(io\)|\(np\))*\(?f\)?(\s|""|$)" and CommandLine matches regex @"(?i)\s/t(\s|$)")

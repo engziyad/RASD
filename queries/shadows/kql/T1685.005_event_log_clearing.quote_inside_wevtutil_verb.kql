@@ -1,0 +1,4 @@
+// Evasion - wevtutil Clear-Log Verb Broken by Quotes | e8dc7a28-2fcf-464f-8208-054b72a0167a | ATT&CK v19.2 T1685.005, v18 T1070.001
+Sysmon
+| where EventID == 1
+| where (((Image endswith @"\wevtutil.exe" or OriginalFileName =~ @"wevtutil.exe") and CommandLine matches regex @"(?i)\s""*(?:c""*l|c""*l""*e""*a""*r""*\-""*l""*o""*g)""*(\s|$)") and not((((Image endswith @"\wevtutil.exe" or OriginalFileName =~ @"wevtutil.exe") and CommandLine matches regex @"(?i)\s""?(cl|clear-log)""?(\s|$)") or (((Image endswith @"\powershell.exe" or Image endswith @"\pwsh.exe") or (OriginalFileName =~ @"PowerShell.EXE" or OriginalFileName =~ @"pwsh.dll")) and (CommandLine contains @"Clear-EventLog" or CommandLine contains @"Remove-EventLog" or CommandLine contains @"Limit-EventLog" or CommandLine contains @".ClearLog(")) or CommandLine contains @"cleareventlog")))

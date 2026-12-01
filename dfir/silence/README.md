@@ -19,7 +19,7 @@ The entries of the model are documented behaviour, each with its basis; none is 
 <!-- rasd:silence:start -->
 **Sample fleet:** `samples/silence/fleet.jsonl`, 2221 records from 8 hosts over 23 h 59 min (2026-11-02 06:00:05 to 2026-11-03 05:59:15 UTC).
 
-99 detection-host pairs: 80 attested (76 by record sequence, 4 by rhythm), 5 fired, 14 unattested · 87.6% of the watched time attested · 3 breaks in the record (3 high).
+100 detection-host pairs: 80 attested (76 by record sequence, 4 by rhythm), 5 fired, 15 unattested · 86.6% of the watched time attested · 3 breaks in the record (3 high).
 
 | Detection | Reads | Hosts | Attested | Fired | Unattested | Watched time attested |
 |---|---|---|---|---|---|---|
@@ -32,6 +32,7 @@ The entries of the model are documented behaviour, each with its basis; none is 
 | `T1059.001_powershell_encoded_command` | Sysmon 1 (ProcessCreate) | 8 | 6 | 1 | 1 | 84.2% |
 | `T1059.004_linux_suspicious_shell_execution` | linux/process_creation records | 0 | 0 | 0 | 1 |  |
 | `T1078.002_honey_account_authentication` | Security 4768, 4771 and 4776 on the domain controller (authentication) | 1 | 1 | 0 | 0 | 100% |
+| `T1110.002_crackable_decoy_correct_password` | Security 4768, 4771 and 4776 on the domain controller (authentication) | 1 | 0 | 0 | 1 | 0.0% |
 | `T1218.011_rundll32_suspicious_execution` | Sysmon 1 (ProcessCreate) | 8 | 6 | 1 | 1 | 84.2% |
 | `T1547.001_registry_run_key_persistence` | Sysmon 13 (registry value set) | 8 | 6 | 1 | 1 | 84.2% |
 | `T1552.001_honey_file_access` | Security 4663 on the file server (object access) | 1 | 1 | 0 | 0 | 100% |
@@ -73,6 +74,7 @@ Not counted for or against any detection: WS01.corp.lab shut down for 11 h 53 mi
 | `T1053.005_schtasks_suspicious_creation` | SRV-FS01.corp.lab | no Sysmon 1 (ProcessCreate) from this host is in the export | Install Sysmon with a configuration that records process creation, and forward its channel |
 | `T1059.001_powershell_encoded_command` | SRV-FS01.corp.lab | no Sysmon 1 (ProcessCreate) from this host is in the export | Install Sysmon with a configuration that records process creation, and forward its channel |
 | `T1059.004_linux_suspicious_shell_execution` | none | no host in the export writes what this rule reads: linux/process_creation records | Export the linux/process_creation records |
+| `T1110.002_crackable_decoy_correct_password` | DC01.corp.lab | the sensor writes the record and the rule cannot read it: required field 'AuthenticationPackageName' missing | Turn on Audit Kerberos Authentication Service and Audit Credential Validation (success and failure) on the domain controllers |
 | `T1218.011_rundll32_suspicious_execution` | SRV-FS01.corp.lab | no Sysmon 1 (ProcessCreate) from this host is in the export | Install Sysmon with a configuration that records process creation, and forward its channel |
 | `T1547.001_registry_run_key_persistence` | SRV-FS01.corp.lab | no Sysmon 13 (registry value set) from this host is in the export | Add a RegistryEvent rule for the Run keys to the Sysmon configuration |
 | `T1685.005_event_log_clearing` | SRV-FS01.corp.lab | no Sysmon 1 (ProcessCreate) from this host is in the export | Install Sysmon with a configuration that records process creation, and forward its channel |

@@ -692,7 +692,7 @@ class Reports(unittest.TestCase):
 
     def test_the_result_is_json(self):
         doc = json.loads(json.dumps(self.res))
-        self.assertEqual((doc["format"], doc["rules"], doc["correlations"]), (1, 18, 4))
+        self.assertEqual((doc["format"], doc["rules"], doc["correlations"]), (1, 19, 4))
         self.assertEqual([w["id"] for w in doc["ways"]], list(range(1, len(doc["ways"]) + 1)))
 
 

@@ -1,0 +1,28 @@
+title: AnyDesk Installed Silently or Given an Unattended Password
+id: d67bd3f0-c214-5280-8fc1-559dfdd64cb3
+status: experimental
+description: AnyDesk started with the switches that install it without a window and start it with Windows, or with the switch that sets a password for unattended access. Together they turn a remote support tool into a standing way into the host, which intruders set up so that they can return without their own tools. Other remote access tools, and AnyDesk installed by hand through its window, are not seen.
+references:
+- https://attack.mitre.org/techniques/T1219/002/
+author: RASD-Agent (github.com/engziyad/RASD)
+date: '2026-12-01'
+tags:
+- attack.command-and-control
+- attack.t1219.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_install:
+    CommandLine|contains|all:
+    - --start-with-win
+    - --silent
+  selection_img:
+  - Image|endswith: \anydesk.exe
+  - Product: AnyDesk
+  selection_password:
+    CommandLine|contains: --set-password
+  condition: selection_install or (selection_img and selection_password)
+falsepositives:
+- Support teams that roll out AnyDesk as the remote support tool of the organisation
+level: high

@@ -8,7 +8,9 @@
     inventory and prints one line per decoy:
 
       accounts   exists, description, pre-authentication flag, service principal name, enabled,
-                 not a member of any group, badPwdCount (a recent failure is a touch to look at)
+                 not a member of any group, badPwdCount (a recent failure is a touch to look at);
+                 for the crackable decoy also that every logon hour is closed and that it never
+                 logged on - its weak password must open nothing
       files      exists, audit entry (Everyone, success, the data accesses the rule reads),
                  File System audit subcategory enabled on this host
       host       the decoy's address answers on the ports of the enabled modules
@@ -33,9 +35,10 @@ $ErrorActionPreference = 'Stop'
 
 # deceive/decoys.yml is the source; rasd deceive --rename rewrites these literals with it.
 $HoneyAccounts = @(
-    [pscustomobject]@{ Name = 'svc_backup_adm';     Description = 'Backup service account - pw reset 2024-03, temp pw in \\LAB-FS01\IT\Passwords\service_accounts.xlsx'; PreAuth = $true;  Spn = $null }
-    [pscustomobject]@{ Name = 'adm_helpdesk_tier2'; Description = 'Helpdesk tier 2 - legacy admin, do not remove (ticket 48112)';                                          PreAuth = $false; Spn = $null }
-    [pscustomobject]@{ Name = 'svc_sqlreport';      Description = 'SQL Server Reporting (SQLRPT01) service account';                                                      PreAuth = $true;  Spn = 'MSSQLSvc/sqlrpt01.lab.local:1433' }
+    [pscustomobject]@{ Name = 'svc_backup_adm';     Description = 'Backup service account - pw reset 2024-03, temp pw in \\LAB-FS01\IT\Passwords\service_accounts.xlsx'; PreAuth = $true;  Spn = $null;                               Crackable = $false }
+    [pscustomobject]@{ Name = 'adm_helpdesk_tier2'; Description = 'Helpdesk tier 2 - legacy admin, do not remove (ticket 48112)';                                          PreAuth = $false; Spn = $null;                               Crackable = $false }
+    [pscustomobject]@{ Name = 'svc_sqlreport';      Description = 'SQL Server Reporting (SQLRPT01) service account';                                                      PreAuth = $true;  Spn = 'MSSQLSvc/sqlrpt01.lab.local:1433'; Crackable = $false }
+    [pscustomobject]@{ Name = 'svc_intranet_app';   Description = 'Intranet portal application pool identity (INTRANET01)';                                               PreAuth = $true;  Spn = 'HTTP/intranet01.lab.local';        Crackable = $true }
 )
 $HoneyFiles = @('\IT\Passwords\service_accounts.xlsx', '\IT\Tools\credentials_backup.kdbx', '\Public\Onboarding\vpn_and_wifi_codes.txt')
 $DecoyPorts = @(21, 22, 23, 80, 445, 1433, 3389, 5900)     # ftp, ssh, telnet, http, smb, mssql, rdp, vnc of deceive/opencanary/settings.json
@@ -49,7 +52,7 @@ if (-not $SkipAccounts) {
     try {
         Import-Module ActiveDirectory -ErrorAction Stop
         foreach ($a in $HoneyAccounts) {
-            $u = Get-ADUser -Filter "sAMAccountName -eq '$($a.Name)'" -Properties Description, DoesNotRequirePreAuth, ServicePrincipalNames, Enabled, MemberOf, badPwdCount, LastLogonDate -ErrorAction SilentlyContinue
+            $u = Get-ADUser -Filter "sAMAccountName -eq '$($a.Name)'" -Properties Description, DoesNotRequirePreAuth, ServicePrincipalNames, Enabled, MemberOf, badPwdCount, LastLogonDate, logonHours -ErrorAction SilentlyContinue
             if (-not $u) { Add-Result 'account' $a.Name $false 'missing: deploy with Deploy-RasdDecoys.ps1 -Accounts'; continue }
             $problems = @()
             if ($u.Description -ne $a.Description) { $problems += 'description changed (the lure is gone)' }
@@ -57,6 +60,11 @@ if (-not $SkipAccounts) {
             if ($a.Spn -and ($u.ServicePrincipalNames -notcontains $a.Spn)) { $problems += "service principal name $($a.Spn) missing" }
             if (-not $u.Enabled) { $problems += 'disabled (a disabled decoy is skipped by most tools)' }
             if ($u.MemberOf.Count -gt 0) { $problems += 'member of a group: a decoy must hold no rights' }
+            if ($a.Crackable) {
+                $hours = $u.logonHours
+                if (-not $hours -or $hours.Length -ne 21 -or @($hours | Where-Object { $_ -ne 0 }).Count) { $problems += 'logon hours are open: the weak password now grants a logon (run Deploy-RasdDecoys.ps1 -Accounts to close them)' }
+                if ($u.LastLogonDate) { $problems += "it logged on ($($u.LastLogonDate.ToString('yyyy-MM-dd'))): the lock was open and the password was used" }
+            }
             $touch = if ($u.badPwdCount -gt 0) { " · badPwdCount $($u.badPwdCount): someone tried it" } else { '' }
             Add-Result 'account' $a.Name ($problems.Count -eq 0) $(if ($problems.Count) { ($problems -join '; ') + $touch } else { 'in place' + $touch })
         }

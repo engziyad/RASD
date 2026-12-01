@@ -1,0 +1,41 @@
+{
+  "id": "crackable_decoy_use",
+  "name": "Crackable decoy use - request the decoy's service ticket, then present its password",
+  "platform": "active_directory",
+  "technique": "T1110.002",
+  "runner": "powershell",
+  "steps": [
+    {
+      "id": "request_crackable_decoy_ticket",
+      "name": "Request a service ticket for the crackable decoy (no export, no cracking)",
+      "script": "emulate_crackable_ticket_request.ps1",
+      "detections": [
+        "T1558.003_honey_spn_ticket_request"
+      ],
+      "needs_admin": null,
+      "opt_in": null,
+      "parameters": null,
+      "correlations": [],
+      "bind": {}
+    },
+    {
+      "id": "present_crackable_decoy_password",
+      "name": "Present the crackable decoy's password once over NTLM (supplied by the operator)",
+      "script": "emulate_crackable_decoy_use.ps1",
+      "detections": [
+        "T1110.002_crackable_decoy_correct_password"
+      ],
+      "needs_admin": null,
+      "opt_in": null,
+      "parameters": [
+        "DecoyCredential"
+      ],
+      "correlations": [],
+      "bind": {}
+    }
+  ],
+  "scripts": {
+    "cleanup": "cleanup.ps1",
+    "collect": "collect_artifacts.ps1"
+  }
+}

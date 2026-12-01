@@ -8,10 +8,18 @@
                   ActiveDirectory module and a lab domain admin): svc_backup_adm with the lure in its
                   description, adm_helpdesk_tier2 with Kerberos pre-authentication disabled,
                   svc_sqlreport with its service principal name and RC4-only encryption so that
-                  opsec-aware roasting tools still select it. Every decoy gets a random 40-character
+                  opsec-aware roasting tools still select it. Each of these gets a random 40-character
                   password that is written nowhere - the "password" in the lures is a plausible wrong
                   one - and belongs to no group, so a decoy credential never grants access: every
                   attempt to use one fails, and every attempt is the alert.
+                  svc_intranet_app is the crackable decoy: an SPN, RC4-only encryption, and a password
+                  that is weak on purpose (a dictionary word and four digits picked here and written
+                  nowhere, or your own with -CrackableSecret), so its roasted ticket gives up the
+                  password. Its logon hours are closed for the whole week before the account is
+                  enabled, so the password opens nothing; over NTLM the domain controller answers a
+                  right password (0xC000006F) differently from a wrong one (0xC000006A), and that
+                  answer is the alert. Running -Accounts again closes the hours again and, with
+                  -CrackableSecret, sets the password you give.
       -Files      the three honey files under -DecoyRoot (C:\Shares by default): a real spreadsheet
                   of decoy service accounts, a password-manager database that carries the KDBX
                   signature and random content, and an onboarding note; each with an audit entry that
@@ -27,6 +35,7 @@
     the script is the specification, not the tool.
 .EXAMPLE
     .\Deploy-RasdDecoys.ps1 -LabConfirmed -Accounts -Files -Shares
+    .\Deploy-RasdDecoys.ps1 -LabConfirmed -Accounts -CrackableSecret (Read-Host -AsSecureString 'decoy password')
     .\Deploy-RasdDecoys.ps1 -LabConfirmed -Files -DecoyRoot D:\Shares -WhatIf
     .\Deploy-RasdDecoys.ps1 -LabConfirmed -Remove -Accounts -Files
 #>
@@ -37,7 +46,8 @@ param(
     [switch] $Files,
     [switch] $Shares,
     [switch] $Remove,
-    [string] $DecoyRoot = 'C:\Shares'
+    [string] $DecoyRoot = 'C:\Shares',
+    [securestring] $CrackableSecret
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -49,9 +59,10 @@ if (-not ($Accounts -or $Files -or $Shares)) { throw 'Choose what to deploy: -Ac
 # ---------------------------------------------------------------- the inventory, as the rules read it
 # deceive/decoys.yml is the source; rasd deceive --rename rewrites these literals with it.
 $HoneyAccounts = @(
-    [pscustomobject]@{ Name = 'svc_backup_adm';     Description = 'Backup service account - pw reset 2024-03, temp pw in \\LAB-FS01\IT\Passwords\service_accounts.xlsx'; PreAuth = $true;  Spn = $null }
-    [pscustomobject]@{ Name = 'adm_helpdesk_tier2'; Description = 'Helpdesk tier 2 - legacy admin, do not remove (ticket 48112)';                                          PreAuth = $false; Spn = $null }
-    [pscustomobject]@{ Name = 'svc_sqlreport';      Description = 'SQL Server Reporting (SQLRPT01) service account';                                                      PreAuth = $true;  Spn = 'MSSQLSvc/sqlrpt01.lab.local:1433' }
+    [pscustomobject]@{ Name = 'svc_backup_adm';     Description = 'Backup service account - pw reset 2024-03, temp pw in \\LAB-FS01\IT\Passwords\service_accounts.xlsx'; PreAuth = $true;  Spn = $null;                               Crackable = $false }
+    [pscustomobject]@{ Name = 'adm_helpdesk_tier2'; Description = 'Helpdesk tier 2 - legacy admin, do not remove (ticket 48112)';                                          PreAuth = $false; Spn = $null;                               Crackable = $false }
+    [pscustomobject]@{ Name = 'svc_sqlreport';      Description = 'SQL Server Reporting (SQLRPT01) service account';                                                      PreAuth = $true;  Spn = 'MSSQLSvc/sqlrpt01.lab.local:1433'; Crackable = $false }
+    [pscustomobject]@{ Name = 'svc_intranet_app';   Description = 'Intranet portal application pool identity (INTRANET01)';                                               PreAuth = $true;  Spn = 'HTTP/intranet01.lab.local';        Crackable = $true }
 )
 $HoneyFiles = @(
     [pscustomobject]@{ Path = '\IT\Passwords\service_accounts.xlsx';     Kind = 'xlsx' }
@@ -68,6 +79,37 @@ function New-RandomPassword {
     $bytes = New-Object byte[] 30
     [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
     ConvertTo-SecureString -String ([Convert]::ToBase64String($bytes)) -AsPlainText -Force   # 40 characters, kept nowhere
+}
+
+function Get-RandomIndex([int] $Below) {
+    # uniform in [0, $Below) from the system generator; Get-Random is not meant for secrets
+    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    $buffer = New-Object byte[] 4
+    $limit = [uint32]::MaxValue - ([uint32]::MaxValue % [uint32]$Below)
+    do { $rng.GetBytes($buffer); $value = [System.BitConverter]::ToUInt32($buffer, 0) } while ($value -ge $limit)
+    [int]($value % [uint32]$Below)
+}
+
+function New-CrackablePassword {
+    # Weak on purpose: a capitalised dictionary word and four digits, about 600,000 candidates. An offline
+    # attack on the roasted ticket covers that at once; an online guesser cannot, because the lockout policy
+    # stops it and every wrong guess is a honey account alert. Seasons, months and year-like digits are left
+    # out so that a password spray does not land on it by pattern. Kept nowhere, like the random ones.
+    $words = 'Anchor', 'Basket', 'Bridge', 'Butter', 'Candle', 'Carpet', 'Castle', 'Cherry', 'Circle', 'Coffee', 'Copper', 'Cotton',
+             'Dragon', 'Engine', 'Falcon', 'Finger', 'Flower', 'Forest', 'Garden', 'Ginger', 'Guitar', 'Hammer', 'Harbor', 'Island',
+             'Jacket', 'Jungle', 'Kitten', 'Ladder', 'Lizard', 'Magnet', 'Marble', 'Market', 'Meadow', 'Mirror', 'Monkey', 'Museum',
+             'Needle', 'Orange', 'Oyster', 'Parrot', 'Pencil', 'Pepper', 'Pillow', 'Planet', 'Pocket', 'Rabbit', 'Ribbon', 'Rocket',
+             'Saddle', 'Shadow', 'Silver', 'Spider', 'Stream', 'Thunder', 'Ticket', 'Tunnel', 'Turtle', 'Valley', 'Velvet', 'Violet',
+             'Walnut', 'Window', 'Wizard', 'Zipper'
+    do { $digits = Get-RandomIndex 10000 } while ($digits -ge 1900 -and $digits -le 2099)
+    ConvertTo-SecureString -String ($words[(Get-RandomIndex $words.Count)] + $digits.ToString('0000')) -AsPlainText -Force
+}
+
+function Close-LogonHours([string] $Name) {
+    # logonHours is 21 bytes, one bit per hour of the week; all zero permits no hour. Read back before trusting it.
+    Set-ADUser -Identity $Name -Replace @{ logonHours = (New-Object byte[] 21) }
+    $hours = (Get-ADUser -Identity $Name -Properties logonHours).logonHours
+    if (-not $hours -or $hours.Length -ne 21 -or @($hours | Where-Object { $_ -ne 0 }).Count) { throw "could not close the logon hours of $Name" }
 }
 
 function Test-Elevated {
@@ -90,17 +132,31 @@ function Deploy-Accounts {
         }
         if ($existing) {
             if ($existing.Description -ne $a.Description) { throw "$($a.Name) already exists without the decoy's description; refusing to turn an account that may be real into a decoy" }
+            if ($a.Crackable -and $PSCmdlet.ShouldProcess($a.Name, 'close the logon hours of the crackable decoy again')) {
+                # the lock first, then the password: the weak password must never meet an open hour
+                Close-LogonHours $a.Name
+                if ($CrackableSecret) { Set-ADAccountPassword -Identity $a.Name -Reset -NewPassword $CrackableSecret; Write-Host "$($a.Name) already deployed: logon hours closed, password set to the one supplied" }
+                else { Write-Host "$($a.Name) already deployed: logon hours closed" }
+                continue
+            }
             Write-Host "$($a.Name) already deployed"
             continue
         }
         if (-not $PSCmdlet.ShouldProcess($a.Name, 'create decoy account')) { continue }
+        $password = if (-not $a.Crackable) { New-RandomPassword } elseif ($CrackableSecret) { $CrackableSecret } else { New-CrackablePassword }
         $params = @{
             Name = $a.Name; SamAccountName = $a.Name; UserPrincipalName = "$($a.Name)@$($domain.DNSRoot)"
-            Description = $a.Description; AccountPassword = (New-RandomPassword); Enabled = $true
+            Description = $a.Description; AccountPassword = $password; Enabled = (-not $a.Crackable)
             PasswordNeverExpires = $true; CannotChangePassword = $true
         }
         if ($a.Spn) { $params['ServicePrincipalNames'] = @($a.Spn) }
         New-ADUser @params
+        if ($a.Crackable) {
+            # created disabled; enabled only once the hours are closed and read back, so the weak password
+            # never exists on an account that can log on
+            try { Close-LogonHours $a.Name; Enable-ADAccount -Identity $a.Name }
+            catch { Remove-ADUser -Identity $a.Name -Confirm:$false; throw "$($a.Name) was removed again: $($_.Exception.Message)" }
+        }
         if (-not $a.PreAuth) {
             # the AS-REP roasting lure: a TGT without pre-authentication (4768, PreAuthType 0). The password
             # is 40 random characters, so the roasted hash is worth nothing
@@ -111,11 +167,11 @@ function Deploy-Accounts {
             # downgrade signature still select the decoy
             Set-ADUser -Identity $a.Name -Replace @{ 'msDS-SupportedEncryptionTypes' = 4 }
         }
-        $detail = if ($a.Spn) { " with SPN $($a.Spn), RC4 only" } elseif (-not $a.PreAuth) { ' with pre-authentication disabled' } else { ' with the lure in its description' }
+        $detail = if ($a.Crackable) { " with SPN $($a.Spn), RC4 only, a crackable password and no logon hours" } elseif ($a.Spn) { " with SPN $($a.Spn), RC4 only" } elseif (-not $a.PreAuth) { ' with pre-authentication disabled' } else { ' with the lure in its description' }
         Write-Host "created $($a.Name)$detail"
     }
     if (-not $Remove) {
-        Write-Host 'the honey SPN host must resolve: add sqlrpt01 (and nas01) to the lab DNS, pointing at the decoy host (10.0.0.40)' -ForegroundColor DarkGray
+        Write-Host 'the honey SPN hosts must resolve: add sqlrpt01, intranet01 (and nas01) to the lab DNS, pointing at the decoy host (10.0.0.40)' -ForegroundColor DarkGray
     }
 }
 

@@ -15,6 +15,7 @@ Measured from the start of the emulation step. *Telemetry* is the time until the
 | T1059.001_powershell_encoded_command | 0.028 s | 355.566 s | 355.537 s | 5/15 |
 | T1059.004_linux_suspicious_shell_execution | 0.015 s | 366.834 s | 366.819 s | 5/15 |
 | T1078.002_honey_account_authentication | pending | pending | - | - |
+| T1110.002_crackable_decoy_correct_password | pending | pending | - | - |
 | T1218.011_rundll32_suspicious_execution | 0.027 s | 348.89 s | 348.863 s | 5/15 |
 | T1547.001_registry_run_key_persistence | 0.022 s | 350.938 s | 350.916 s | 5/15 |
 | T1552.001_honey_file_access | 0.114 s | 355.722 s | 355.608 s | 5/15 |

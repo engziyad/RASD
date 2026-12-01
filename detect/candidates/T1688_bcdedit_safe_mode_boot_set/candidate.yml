@@ -1,0 +1,31 @@
+candidate: T1688_bcdedit_safe_mode_boot_set
+technique: T1688
+name: Safe Mode Boot
+tactics:
+- defense-impairment
+logsource: process_creation
+fields:
+- CommandLine
+- Image
+- OriginalFileName
+false_positives:
+- Administrators restarting a host in safe mode to remove a faulty driver or a failed update
+blind_spots:
+- Safe mode chosen in the system configuration utility or through the boot configuration interface starts no bcdedit process
+- A service registered under the safe mode keys of the registry so that it loads in safe mode is a registry change this rule does not read
+- Process creation events recorded without the command line
+first_checks:
+- Check whether a restart or shutdown command follows from the same session
+- Look on the same host for a new service or a new value under the safe mode registry keys shortly before
+- Ask the owner of the host whether maintenance in safe mode was planned
+proof:
+  true_positives: 5
+  true_negatives: 5
+  rule_mutants_killed: 4
+  variations_matched: 35
+  parity_events: 112
+computed:
+  tests: 0
+  parts_removed: 0
+drafted: '2026-12-01'
+rasd: 2.0.0

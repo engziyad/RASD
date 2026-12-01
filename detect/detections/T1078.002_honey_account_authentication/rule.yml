@@ -45,6 +45,8 @@ detection:
       - 'svc_backup_adm@*'
       - 'adm_helpdesk_tier2'
       - 'adm_helpdesk_tier2@*'
+      - 'svc_intranet_app'    # the crackable decoy: every attempt alerts here, a right password also in T1110.002
+      - 'svc_intranet_app@*'
   condition: selection
 falsepositives:
   - A password audit or account-discovery tool run by the security team that authenticates as every account it finds

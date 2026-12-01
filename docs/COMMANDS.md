@@ -11,6 +11,8 @@ One command, one sub-command per question, grouped by the layer it belongs to: t
 |  | `prove` | Rule mutation testing: is every value, field and branch proven by a test? |
 |  | `parity` | The generated KQL and SPL return exactly what the tested rule returns |
 |  | `certify` | Every rule as exact automata over every Unicode character: the shortest event that fires it and the nearest one that does not, built from the automata and replayed through the engine; every behaviour spec proven, or its gaps shown with replayed events. `--equiv REF` proves an edit kept each rule's meaning or shows the event that changed |
+|  | `shadow` | A second rule for each known gap of a behaviour spec that a rule can close, composed as the widened condition minus the rule's own: proven to leave no event of the gap uncaught, never to fire with its rule, and to stay quiet on the rule's exclusions; every gap closed or listed open with the reason ([SHADOWS](SHADOWS.md)) |
+|  | `infer` | For every alert of an export, the steps the route puts before it; each one that raised no alert answered with what is proven about it there: a break in the host's record, a dark sensor, a documented way past the rules and whether its shadow fires on the export, or no way known ([INFERENCE](INFERENCE.md)) |
 |  | `correlate` | Sigma correlations: scenarios, parameter mutants, aggregation parity, burst guarantee; `--logs` finds correlation alerts in an export |
 |  | `nearmiss` | Events one field edit away from an alert, the condition holding them back and the true negative pinning it; correlation threshold headroom |
 |  | `sigma` | The Sigma subset RASD supports, each construct checked to give the same verdict in the engine and the generated SPL and KQL; everything else, including values Sigma reads differently, refused with an error |
@@ -54,6 +56,7 @@ rasd chain
 rasd correlate -v
 rasd certify -v
 rasd certify --equiv HEAD~1
+rasd shadow
 rasd nearmiss
 rasd trace
 rasd silence samples/silence/fleet.jsonl --assets samples/silence/assets.csv
@@ -75,6 +78,8 @@ On Windows, create the environment with `py -m venv .venv` and activate it with 
 | `rasd correlate -v` | the correlation proofs, scenario by scenario and mutant by mutant |
 | `rasd certify -v` | every rule as exact automata: the shortest event that fires it, the nearest that does not |
 | `rasd certify --equiv HEAD~1` | proves an edit preserved what each rule catches, or shows the event that changed |
+| `rasd shadow -v` | the shadow rules: the gap each closes, its proofs and the event it fires on |
+| `rasd infer my-export.jsonl --assets assets.csv` | what each alert implies happened before it, and how each unseen step could pass |
 | `rasd nearmiss` | traffic one field edit away from an alert; correlation headroom |
 | `rasd trace` | can the evidence be erased, at what cost, and does a rule see the attempt |
 | `rasd silence <fleet> --assets <assets>` | is each rule's quiet evidence: fired, attested or unattested, and every break in the record; with no export, on Windows, the same for this host from its own event logs (read only) |

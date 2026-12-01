@@ -4,19 +4,19 @@
 
 The detections below were drafted by a language model working for RASD-Agent, and kept because every gate of `rasd grow` accepted them: the engine, the field vocabulary of the log source, every attacker variation of the fuzzer, the events the repository records as benign, KQL and SPL parity, and a complete rule mutation proof. What the gates cannot know is whether a rule means what its technique means: that is a person's judgement, recorded in the Review column below, and no lab run has validated any of them. So they are a second library beside the core, never counted in the core's scores, proofs or certificates. [How the lane works, and its limits](../../docs/GROW.md).
 
-**Reviewed by a person: 0 of 19** (0 approved, 0 to revise; 19 not reviewed). A candidate reaches the core only through `rasd review --promote`, which needs a person's approval of the exact rule text; the agent can do neither ([governance](../../docs/GOVERNANCE.md)).
+**Reviewed by a person: 0 of 28** (0 approved, 0 to revise; 28 not reviewed). A candidate reaches the core only through `rasd review --promote`, which needs a person's approval of the exact rule text; the agent can do neither ([governance](../../docs/GOVERNANCE.md)).
 
 **ATT&CK v20.1** (2026-11-05): 706 techniques and sub-techniques, 604 of them drafted on their own (a technique with sub-techniques is drafted through them).
 
 | Where the 604 stand | Techniques |
 |---|---|
-| Core detection, written and reviewed by a person | 17 |
-| Candidate of this lane | 19 |
-| In the queue | 397 |
+| Core detection, written and reviewed by a person | 18 |
+| Candidate of this lane | 28 |
+| In the queue | 387 |
 | Declined: no log source RASD reads records it (reasons in [the ledger](../../agent/growth.yml)) | 0 |
 | Parked: a gate refused its drafts 4 times; tried again with the next RASD version | 0 |
 | Out of reach: its platforms are neither Windows nor Linux | 171 |
-| **With a rule: 36 of 604** | **6.0%** |
+| **With a rule: 46 of 604** | **7.6%** |
 
 ## By tactic
 
@@ -29,14 +29,14 @@ The detections below were drafted by a language model working for RASD-Agent, an
 | persistence | 99 | 4 | 6 | 67 | 0 | 22 |
 | privilege-escalation | 85 | 4 | 4 | 60 | 0 | 17 |
 | stealth | 134 | 2 | 6 | 117 | 0 | 9 |
-| defense-impairment | 47 | 1 | 0 | 28 | 0 | 18 |
-| credential-access | 59 | 4 | 2 | 43 | 0 | 10 |
-| discovery | 43 | 1 | 1 | 34 | 0 | 7 |
+| defense-impairment | 47 | 1 | 3 | 25 | 0 | 18 |
+| credential-access | 59 | 5 | 2 | 42 | 0 | 10 |
+| discovery | 43 | 1 | 3 | 32 | 0 | 7 |
 | lateral-movement | 20 | 1 | 0 | 15 | 0 | 4 |
-| collection | 34 | 0 | 0 | 26 | 0 | 8 |
-| command-and-control | 36 | 0 | 1 | 35 | 0 | 0 |
-| exfiltration | 15 | 0 | 0 | 13 | 0 | 2 |
-| impact | 26 | 0 | 1 | 22 | 0 | 3 |
+| collection | 34 | 0 | 1 | 25 | 0 | 8 |
+| command-and-control | 36 | 0 | 2 | 34 | 0 | 0 |
+| exfiltration | 15 | 0 | 1 | 12 | 0 | 2 |
+| impact | 26 | 0 | 2 | 21 | 0 | 3 |
 
 ## Candidates
 
@@ -46,7 +46,9 @@ The detections below were drafted by a language model working for RASD-Agent, an
 | [T1003.003](https://attack.mitre.org/techniques/T1003/003/) OS Credential Dumping: NTDS | [Ntdsutil Creating Install-From-Media Files of the Directory](T1003.003_ntdsutil_install_from_media/README.md) | Windows process creation (Sysmon 1, Security 4688) | `high` | 4 TP · 4 TN | 4 | 31 | 2026-11-17 | not reviewed |
 | [T1036.003](https://attack.mitre.org/techniques/T1036/003/) Masquerading: Rename Legitimate Utilities | [Windows Utility Running Under Another File Name](T1036.003_system_utility_renamed/README.md) | Windows process creation (Sysmon 1, Security 4688) | `high` | 8 TP · 9 TN | 18 | 74 | 2026-11-17 | not reviewed |
 | [T1047](https://attack.mitre.org/techniques/T1047/) Windows Management Instrumentation | [WMIC Used to Create a Process](T1047_wmic_process_call_create/README.md) | Windows process creation (Sysmon 1, Security 4688) | `medium` | 4 TP · 5 TN | 7 | 31 | 2026-11-17 | not reviewed |
+| [T1069.002](https://attack.mitre.org/techniques/T1069/002/) Permission Groups Discovery: Domain Groups | [Domain Groups or Their Members Listed With Net Group](T1069.002_net_group_domain_listing/README.md) | Windows process creation (Sysmon 1, Security 4688) | `medium` | 6 TP · 6 TN | 11 | 38 | 2026-12-01 | not reviewed |
 | [T1070.003](https://attack.mitre.org/techniques/T1070/003/) Indicator Removal: Clear Command History | [Shell History File Removed, Emptied or Redirected](T1070.003_shell_history_cleared/README.md) | Linux process creation (Sysmon for Linux 1) | `medium` | 6 TP · 8 TN | 14 | 36 | 2026-11-17 | not reviewed |
+| [T1087.002](https://attack.mitre.org/techniques/T1087/002/) Account Discovery: Domain Account | [Domain Accounts Listed With Net User](T1087.002_net_user_domain_listing/README.md) | Windows process creation (Sysmon 1, Security 4688) | `medium` | 6 TP · 5 TN | 8 | 39 | 2026-12-01 | not reviewed |
 | [T1098.004](https://attack.mitre.org/techniques/T1098/004/) Account Manipulation: SSH Authorized Keys | [SSH Authorized Keys File Appended To](T1098.004_ssh_authorized_keys_appended/README.md) | Linux process creation (Sysmon for Linux 1) | `medium` | 5 TP · 6 TN | 10 | 30 | 2026-11-17 | not reviewed |
 | [T1098.007](https://attack.mitre.org/techniques/T1098/007/) Account Manipulation: Additional Local or Domain Groups | [Member Added to a Privileged Windows Group](T1098.007_member_added_to_privileged_group/README.md) | Windows Security log | `high` | 7 TP · 5 TN | 12 | 7 | 2026-11-17 | not reviewed |
 | [T1105](https://attack.mitre.org/techniques/T1105/) Ingress Tool Transfer | [Certutil Used to Download a File From a Remote Address](T1105_certutil_remote_download/README.md) | Windows process creation (Sysmon 1, Security 4688) | `high` | 4 TP · 4 TN | 10 | 32 | 2026-11-17 | not reviewed |
@@ -56,11 +58,18 @@ The detections below were drafted by a language model working for RASD-Agent, an
 | [T1204.002](https://attack.mitre.org/techniques/T1204/002/) User Execution: Malicious File | [Office Application Starting a Shell or Script Host](T1204.002_office_app_starts_script_host/README.md) | Windows process creation (Sysmon 1, Security 4688) | `high` | 10 TP · 5 TN | 18 | 93 | 2026-11-17 | not reviewed |
 | [T1218.005](https://attack.mitre.org/techniques/T1218/005/) System Binary Proxy Execution: Mshta | [Mshta Running Inline Script or a Remote HTML Application](T1218.005_mshta_inline_script_or_remote/README.md) | Windows process creation (Sysmon 1, Security 4688) | `high` | 4 TP · 4 TN | 8 | 29 | 2026-11-17 | not reviewed |
 | [T1218.010](https://attack.mitre.org/techniques/T1218/010/) System Binary Proxy Execution: Regsvr32 | [Regsvr32 Loading a Scriptlet or a Remote Object](T1218.010_regsvr32_scriptlet_or_remote/README.md) | Windows process creation (Sysmon 1, Security 4688) | `high` | 4 TP · 4 TN | 7 | 31 | 2026-11-17 | not reviewed |
+| [T1219.002](https://attack.mitre.org/techniques/T1219/002/) Remote Access Tools: Remote Desktop Software | [AnyDesk Installed Silently or Given an Unattended Password](T1219.002_anydesk_silent_install_or_password/README.md) | Windows process creation (Sysmon 1, Security 4688) | `high` | 6 TP · 7 TN | 8 | 39 | 2026-12-01 | not reviewed |
+| [T1222.001](https://attack.mitre.org/techniques/T1222/001/) File and Directory Permissions Modification: Windows Permissions | [Icacls Granting Everyone Full Control Over a Folder Tree](T1222.001_icacls_everyone_full_control_tree/README.md) | Windows process creation (Sysmon 1, Security 4688) | `high` | 5 TP · 7 TN | 6 | 39 | 2026-12-01 | not reviewed |
 | [T1482](https://attack.mitre.org/techniques/T1482/) Domain Trust Discovery | [Nltest Enumerating Domain Trusts](T1482_nltest_domain_trust_enumeration/README.md) | Windows process creation (Sysmon 1, Security 4688) | `medium` | 4 TP · 4 TN | 6 | 28 | 2026-11-17 | not reviewed |
+| [T1489](https://attack.mitre.org/techniques/T1489/) Service Stop | [Shadow Copy or Windows Backup Service Stopped or Disabled](T1489_recovery_service_stopped_or_disabled/README.md) | Windows process creation (Sysmon 1, Security 4688) | `high` | 9 TP · 7 TN | 16 | 58 | 2026-12-01 | not reviewed |
 | [T1490](https://attack.mitre.org/techniques/T1490/) Inhibit System Recovery | [Shadow Copies, Backup Catalog or Boot Recovery Removed](T1490_shadow_copy_or_recovery_removed/README.md) | Windows process creation (Sysmon 1, Security 4688) | `high` | 6 TP · 7 TN | 17 | 42 | 2026-11-17 | not reviewed |
 | [T1505.003](https://attack.mitre.org/techniques/T1505/003/) Server Software Component: Web Shell | [Web Server Process Starting a Shell or Script Host](T1505.003_web_server_starts_shell/README.md) | Windows process creation (Sysmon 1, Security 4688) | `high` | 10 TP · 5 TN | 19 | 97 | 2026-11-17 | not reviewed |
 | [T1546.008](https://attack.mitre.org/techniques/T1546/008/) Event Triggered Execution: Accessibility Features | [Debugger Set for an Accessibility Program of the Logon Screen](T1546.008_accessibility_program_debugger_set/README.md) | Windows registry value set (Sysmon 13) | `high` | 7 TP · 4 TN | 7 | 35 | 2026-11-17 | not reviewed |
 | [T1548.002](https://attack.mitre.org/techniques/T1548/002/) Abuse Elevation Control Mechanism: Bypass User Account Control | [Auto-Elevating Program's Shell Command Hijacked in the User Hive](T1548.002_uac_bypass_shell_open_command/README.md) | Windows registry value set (Sysmon 13) | `high` | 4 TP · 4 TN | 8 | 19 | 2026-11-17 | not reviewed |
+| [T1560.001](https://attack.mitre.org/techniques/T1560/001/) Archive Collected Data: Archive via Utility | [Password Protected Archive Created With 7-Zip or WinRAR](T1560.001_archive_created_with_password/README.md) | Windows process creation (Sysmon 1, Security 4688) | `medium` | 6 TP · 7 TN | 11 | 46 | 2026-12-01 | not reviewed |
+| [T1567.002](https://attack.mitre.org/techniques/T1567/002/) Exfiltration Over Web Service: Exfiltration to Cloud Storage | [Rclone Copying, Moving or Synchronising Files](T1567.002_rclone_file_transfer/README.md) | Windows process creation (Sysmon 1, Security 4688) | `high` | 5 TP · 6 TN | 4 | 39 | 2026-12-01 | not reviewed |
+| [T1686.003](https://attack.mitre.org/techniques/T1686/003/) Disable or Modify System Firewall: Windows Host Firewall | [Windows Firewall Turned Off With Netsh](T1686.003_netsh_firewall_turned_off/README.md) | Windows process creation (Sysmon 1, Security 4688) | `medium` | 6 TP · 6 TN | 6 | 42 | 2026-12-01 | not reviewed |
+| [T1688](https://attack.mitre.org/techniques/T1688/) Safe Mode Boot | [Bcdedit Setting the Next Boot to Safe Mode](T1688_bcdedit_safe_mode_boot_set/README.md) | Windows process creation (Sysmon 1, Security 4688) | `high` | 5 TP · 5 TN | 4 | 35 | 2026-12-01 | not reviewed |
 
 ## Next in the queue
 
@@ -82,11 +91,11 @@ The detections below were drafted by a language model working for RASD-Agent, an
 | 14 | [T1203](https://attack.mitre.org/techniques/T1203/) Exploitation for Client Execution | execution | 42 | 0 |
 | 15 | [T1027.013](https://attack.mitre.org/techniques/T1027/013/) Obfuscated Files or Information: Encrypted/Encoded File | stealth | 40 | 0 |
 | 16 | [T1033](https://attack.mitre.org/techniques/T1033/) System Owner/User Discovery | discovery | 40 | 0 |
-| 17 | [T1560.001](https://attack.mitre.org/techniques/T1560/001/) Archive Collected Data: Archive via Utility | collection | 40 | 0 |
-| 18 | [T1021.001](https://attack.mitre.org/techniques/T1021/001/) Remote Services: Remote Desktop Protocol | lateral-movement | 39 | 0 |
-| 19 | [T1574.001](https://attack.mitre.org/techniques/T1574/001/) Hijack Execution Flow: DLL | execution, stealth | 36 | 0 |
-| 20 | [T1049](https://attack.mitre.org/techniques/T1049/) System Network Connections Discovery | discovery | 33 | 0 |
+| 17 | [T1021.001](https://attack.mitre.org/techniques/T1021/001/) Remote Services: Remote Desktop Protocol | lateral-movement | 39 | 0 |
+| 18 | [T1574.001](https://attack.mitre.org/techniques/T1574/001/) Hijack Execution Flow: DLL | execution, stealth | 36 | 0 |
+| 19 | [T1049](https://attack.mitre.org/techniques/T1049/) System Network Connections Discovery | discovery | 33 | 0 |
+| 20 | [T1027.010](https://attack.mitre.org/techniques/T1027/010/) Obfuscated Files or Information: Command Obfuscation | stealth | 31 | 0 |
 
-377 more follow in the same order: `rasd grow --json`.
+367 more follow in the same order: `rasd grow --json`.
 
 <sub>Generated by tools/grow.py · RASD-Agent · ATT&CK® is a registered trademark of The MITRE Corporation; technique names and identifiers are reproduced under the ATT&CK terms of use ([licence](../../intel/mappings/ATTACK_LICENSE.txt)).</sub>

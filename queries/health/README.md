@@ -26,7 +26,7 @@ The Splunk app schedules the five SPL searches as `RASD Health - <name>` and wri
 
 ## What is watched
 
-16 kinds of event, read by 22 detections. A watchdog row for one of them means the detections beside it cannot be trusted until it clears.
+16 kinds of event, read by 23 detections. A watchdog row for one of them means the detections beside it cannot be trusted until it clears.
 
 | Events | Fields the rules read on them | Detections they feed |
 |---|---|---|
@@ -37,13 +37,13 @@ The Splunk app schedules the five SPL searches as `RASD Health - <name>` and wri
 | `registry_set` | `TargetObject`, `Details` | `T1547.001_registry_run_key_persistence` |
 | `webserver` | `c-ip`, `cs-method`, `cs-uri-stem`, `sc-status` | `T1190_object_id_enumeration`, `T1595.003_api_auth_probing` |
 | `windows/security#1102` | `EventID` | `T1685.005_security_log_cleared` |
-| `windows/security#4624` | `EventID`, `TargetUserName` | `T1078.002_honey_account_authentication` |
-| `windows/security#4625` | `EventID`, `TargetUserName`, `SubStatus`, `IpAddress` | `T1078.002_honey_account_authentication`, `T1110.003_password_spray_burst` |
+| `windows/security#4624` | `EventID`, `TargetUserName` | `T1078.002_honey_account_authentication`, `T1110.002_crackable_decoy_correct_password` |
+| `windows/security#4625` | `EventID`, `TargetUserName`, `SubStatus`, `AuthenticationPackageName`, `IpAddress` | `T1078.002_honey_account_authentication`, `T1110.002_crackable_decoy_correct_password`, `T1110.003_password_spray_burst` |
 | `windows/security#4663` | `EventID`, `ObjectType`, `ObjectName`, `AccessList`, `SubjectUserName`, `ProcessName` | `T1552.001_honey_file_access` |
 | `windows/security#4768` | `EventID`, `TargetUserName`, `Status`, `IpAddress` | `T1078.002_honey_account_authentication`, `T1110.003_password_spray_burst` |
 | `windows/security#4769` | `EventID`, `ServiceName`, `TicketEncryptionType`, `Status`, `IpAddress` | `T1558.003_honey_spn_ticket_request`, `T1558.003_kerberoasting_rc4_tgs`, `T1558.003_kerberoasting_volume` |
 | `windows/security#4771` | `EventID`, `TargetUserName`, `Status`, `IpAddress` | `T1078.002_honey_account_authentication`, `T1110.003_password_spray_burst` |
-| `windows/security#4776` | `EventID`, `TargetUserName` | `T1078.002_honey_account_authentication` |
+| `windows/security#4776` | `EventID`, `TargetUserName`, `Status` | `T1078.002_honey_account_authentication`, `T1110.002_crackable_decoy_correct_password` |
 | `windows/system#104` | `EventID`, `Provider_Name` | `T1685.005_system_log_cleared` |
 | `windows/system#7045` | `EventID`, `Provider_Name`, `ServiceName`, `ImagePath` | `T1569.002_suspicious_service_installation` |
 
@@ -57,7 +57,7 @@ rasd health last-week.jsonl --save-baseline health-baseline.json
 rasd health today.jsonl --baseline health-baseline.json --scheduler scheduler.jsonl
 ```
 
-On the bundled sample (`samples/health`: a baseline of 3.0 d from 8 hosts, then a day in which the pipeline breaks in several places without a sound), **4 detections are blind and 13 degraded**, 4 healthy, 1 with nothing to compare:
+On the bundled sample (`samples/health`: a baseline of 3.0 d from 8 hosts, then a day in which the pipeline breaks in several places without a sound), **4 detections are blind and 14 degraded**, 4 healthy, 1 with nothing to compare:
 
 | Check | What broke | Blind | Degraded |
 |---|---|---|---|
@@ -68,7 +68,7 @@ On the bundled sample (`samples/health`: a baseline of 3.0 d from 8 hosts, then 
 | **silent** | registry_set: 1 of 4 hosts silent (ws03 still sends other events, and none of this kind since 2026-11-06 10:11); the baseline saw about 57 events over the same hours | - | `T1547.001_registry_run_key_persistence` |
 | **truncation** | process_creation: command lines are cut at 1024 characters, which the baseline's were not: whatever the rule matches after that length is gone | - | `T1021.006_wsmprovhost_suspicious_child`<br>`T1053.005_powershell_scheduled_task_creation`<br>`T1053.005_schtasks_suspicious_creation`<br>`T1059.001_powershell_encoded_command`<br>`T1218.011_rundll32_suspicious_execution`<br>`T1685.005_event_log_clearing` |
 | **delay** | security from dc01: 15% of its events reach the index more than 3 min after they happen (95% within 31 min; the baseline: 19 s): the scheduled search reads each slice 3 min after it closes and never sees them | - | `T1110.003_password_spray_burst`<br>`T1558.003_kerberoasting_volume` |
-| **delay** | security from dc01: 15% of its events reach the index more than 5 min after they happen (95% within 31 min; the baseline: 19 s): the scheduled search reads each slice 5 min after it closes and never sees them | - | `T1078.002_honey_account_authentication`<br>`T1558.003_honey_spn_ticket_request`<br>`T1558.003_kerberoasting_rc4_tgs` |
+| **delay** | security from dc01: 15% of its events reach the index more than 5 min after they happen (95% within 31 min; the baseline: 19 s): the scheduled search reads each slice 5 min after it closes and never sees them | - | `T1078.002_honey_account_authentication`<br>`T1110.002_crackable_decoy_correct_password`<br>`T1558.003_honey_spn_ticket_request`<br>`T1558.003_kerberoasting_rc4_tgs` |
 | **schedule** | 10 of 24 scheduled runs did not complete (The maximum number of concurrent historical scheduled searches on this instance has been reached): the slices they were to read were never searched | - | `T1552.001_honey_file_access` |
 
 <sub>Generated by RASD · Continuous Detection Assurance Framework</sub>

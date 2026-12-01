@@ -1,0 +1,80 @@
+# yaml-language-server: $schema=../../../../schemas/mutation.schema.json
+# Variants of true_positive.jsonl line 1 (NTLM validation of the decoy, right password, refused by the lock)
+# and line 2 (the 4625 of the same check on the host logged on to).
+mutations:
+  - name: upn_form_of_the_decoy
+    description: The account typed as a UPN
+    base: 1
+    set: {TargetUserName: "svc_intranet_app@LAB.LOCAL"}
+    should_match: true
+  - name: upper_case_status_code
+    description: A pipeline that renders the status in upper case
+    base: 1
+    set: {Status: "0xC000006F"}
+    should_match: true
+  - name: status_logged_in_decimal
+    description: A pipeline that converts the status code to a number
+    base: 1
+    set: {Status: "3221225583"}
+    should_match: true
+  - name: accepted_status_logged_in_decimal
+    base: 1
+    set: {Status: "0"}
+    should_match: true
+  - name: sub_status_logged_in_decimal
+    base: 2
+    set: {Status: "3221225582", SubStatus: "3221225583"}
+    should_match: true
+  - name: validation_accepted_without_the_lock
+    base: 1
+    set: {Status: "0x0"}
+    should_match: true
+  - name: simple_bind_package_on_the_logon_event
+    base: 2
+    set: {LogonProcessName: "Advapi  ", AuthenticationPackageName: "MICROSOFT_AUTHENTICATION_PACKAGE_V1_0"}
+    should_match: true
+  - name: logon_granted_instead_of_refused
+    base: 2
+    set: {EventID: 4624}
+    should_match: true
+  - name: wrong_password_is_not_proof
+    description: The same validation with a wrong password
+    base: 1
+    set: {Status: "0xc000006a"}
+    should_match: false
+  - name: locked_out_decoy_is_not_proof
+    base: 1
+    set: {Status: "0xc0000234"}
+    should_match: false
+  - name: kerberos_logon_refusal_is_not_proof
+    description: Over Kerberos the logon hours are refused before the password is read
+    base: 2
+    set: {AuthenticationPackageName: "Kerberos", LogonProcessName: "Kerberos"}
+    should_match: false
+  - name: wrong_password_on_the_logon_event
+    base: 2
+    set: {Status: "0xc000006d", SubStatus: "0xc000006a"}
+    should_match: false
+  - name: tgt_refused_by_the_lock_is_not_proof
+    base: 1
+    set: {EventID: 4768, Status: "0x12", PreAuthType: "-"}
+    should_match: false
+  - name: tgt_issued_is_the_honey_account_rule
+    description: Without the lock a ticket could be issued; that request is read by the rule that reads every attempt
+    base: 1
+    set: {EventID: 4768, Status: "0x0", PreAuthType: "2"}
+    should_match: false
+  - name: ordinary_account_outside_its_hours
+    base: 1
+    set: {TargetUserName: "lab.user09"}
+    should_match: false
+  - name: service_ticket_for_the_decoy_is_the_roasting_rule
+    base: 1
+    set: {EventID: 4769, Status: "0x0"}
+    should_match: false
+accepted_rule_mutants:
+  - id: field:proof_logon_refused:EventID
+    reason: >-
+      SubStatus and AuthenticationPackageName are written together only by event 4625, so no Security event
+      tells the selection with the event code from the one without it; the code keeps the generated queries
+      on one event.

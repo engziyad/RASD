@@ -1,0 +1,32 @@
+candidate: T1489_recovery_service_stopped_or_disabled
+technique: T1489
+name: Service Stop
+tactics:
+- impact
+logsource: process_creation
+fields:
+- CommandLine
+- Image
+- OriginalFileName
+false_positives:
+- Backup software or its installer stopping the shadow copy service while it replaces its own provider
+- Administrators restarting a shadow copy service that stopped responding
+blind_spots:
+- Services stopped through PowerShell, WMI or the services console start neither net nor sc
+- The services of other backup products and of database and mail servers are not on the list
+- A process ended with taskkill is not a service stop this rule reads
+first_checks:
+- Look for the removal of shadow copies or of the backup catalog on the same host
+- Check whether the service was started again and what ran in between
+- Find the script or the session the command came from
+proof:
+  true_positives: 9
+  true_negatives: 7
+  rule_mutants_killed: 16
+  variations_matched: 58
+  parity_events: 181
+computed:
+  tests: 0
+  parts_removed: 0
+drafted: '2026-12-01'
+rasd: 2.0.0

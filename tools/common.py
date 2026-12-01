@@ -46,6 +46,7 @@ TECHNIQUES = {       # ID: (name, the tactics ATT&CK lists for it, in matrix ord
     "T1083": ("File and Directory Discovery", ("discovery",)),
     "T1087.002": ("Account Discovery: Domain Account", ("discovery",)),
     "T1110.001": ("Brute Force: Password Guessing", ("credential-access",)),
+    "T1110.002": ("Brute Force: Password Cracking", ("credential-access",)),
     "T1110.003": ("Brute Force: Password Spraying", ("credential-access",)),
     "T1190": ("Exploit Public-Facing Application", ("initial-access",)),
     "T1218.011": ("System Binary Proxy Execution: Rundll32", ("stealth",)),

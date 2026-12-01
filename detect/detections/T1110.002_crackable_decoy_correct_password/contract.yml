@@ -1,0 +1,92 @@
+# yaml-language-server: $schema=../../../schemas/contract.schema.json
+detection_id: T1110.002_crackable_decoy_correct_password
+name: Deception - Correct Password Presented for the Crackable Decoy Account
+maturity: siem-ready
+owner: detection-engineering
+primary_technique: attack.t1110.002
+related_techniques:
+- attack.t1558.003
+data_contract:
+  required_logsource:
+    product: windows
+    service: security
+  required_events:
+  - Security Event ID 4776 on domain controllers (Audit Credential Validation, success and failure)
+  - Security Event ID 4625 and 4624 on domain controllers and member servers (Audit Logon, success and failure)
+  required_fields:
+  - EventID
+  - TargetUserName
+  - Status
+  - SubStatus
+  - AuthenticationPackageName
+  optional_fields:
+  - Workstation
+  - WorkstationName
+  - IpAddress
+  - LogonType
+  - LogonProcessName
+  telemetry_risk:
+    dc_security_log_not_forwarded: critical
+    credential_validation_auditing_disabled: critical
+    crackable_decoy_not_deployed: critical
+    logon_hours_lock_removed: high
+detection_logic:
+  type: single-event
+  confidence: high
+  severity: critical
+  expected_noise: low
+  blind_spots:
+  - The right password presented over Kerberos while the lock is in place - the KDC refuses the account by its logon hours (0x12) before it reads a password, so a right and a wrong one write the same 4768; the honey account rule alerts on the request and this rule cannot call it a crack
+  - A ticket-granting ticket issued to the decoy after the lock was removed (4768, result 0x0) is left to the honey account rule until a lab run records it; the logon that follows is read here as 4624
+  - An attacker who cracks the ticket and never tries the password, or who recognises the decoy by its closed logon hours and leaves it alone; the ticket request still fires the honey SPN rule
+  - A password recovered from the directory database (a replica dump, DCSync) instead of a cracked ticket writes the same events - the alert says the secret is known, the 4769 before it says how
+  - A domain controller whose Security log is not forwarded or Credential Validation auditing off, and a decoy that drifted from the inventory (`rasd deceive --check` and Test-RasdDecoys.ps1 compare them)
+coverage_depth:
+  level: partial
+  reason: Every NTLM and simple-bind use of the recovered password is read at the domain controller, whatever the service or tool; a Kerberos-only client is refused before the password is checked and is not covered
+risk_model:
+  base_score: 95
+  increase_if:
+  - condition: outside_business_hours
+    add: 5
+  decrease_if:
+  - condition: approved_admin_activity
+    subtract: 50
+validation:
+  mutation_tests_required: true
+  lab_emulation_available: true
+  siem_backends:
+  - splunk
+  - kql
+triage:
+  first_checks:
+  - Confirm the account is the crackable decoy in deceive/decoys.yml and that no deception test was declared for the time
+  - Find the service ticket requests (4769) for the decoy before the alert - the requesting account and address are the compromised foothold, and the time between the first request and this alert is the longest the cracking can have taken
+  - Read the source of the attempt - Workstation on 4776, IpAddress and WorkstationName on the 4625 of the same second
+  - Check the decoy with Test-RasdDecoys.ps1 - a 4624 or a 4776 with status 0x0 means the logon-hours lock is gone and the password now grants a session
+  escalate_if:
+  - Always - a decoy password that is right means a service ticket was cracked or the directory database was read
+  - The event is a granted logon (4624) or an accepted validation (0x0)
+  - Real service accounts were requested in the same burst as the decoy - their tickets are being cracked with the same wordlist
+response:
+  l1_action: Confirm the decoy is in the inventory and no deception test was declared; open an incident - this alert is not closed at L1
+  l2_action: Pull every 4769 for the decoy and every other SPN from the requesting host before the alert, the logons of the requesting account, and every authentication from the source of the attempt; list the real service accounts roasted in the same burst
+  ir_action: Treat every service account roasted in the same burst as cracked - rotate their passwords to long random values, isolate the requesting host and the source of the attempt, and reset the decoy's password
+  evidence:
+  - The 4776 or 4625 for the decoy, with the workstation name and client address
+  - The 4769 events for the decoy before it, with the requesting account, address and encryption type
+  - All 4769 events from the same requester in the surrounding hours (the roasting burst)
+  - Authentication events of the requesting account and from the source address after the alert
+  - The decoy's attributes at alert time (logonHours, lastLogon, badPwdCount)
+  containment:
+  - Rotate the passwords of the real service accounts requested in the same burst
+  - Isolate the host that requested the tickets and the host the password was tried from
+  - Reset the decoy's password and confirm the logon-hours lock with Test-RasdDecoys.ps1
+governance:
+  evidence_type:
+  - detection rule
+  - test results
+  - generated SIEM query
+  - ATT&CK mapping
+  - response playbook
+  - decoy inventory

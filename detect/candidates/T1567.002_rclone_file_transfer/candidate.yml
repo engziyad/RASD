@@ -1,0 +1,31 @@
+candidate: T1567.002_rclone_file_transfer
+technique: T1567.002
+name: 'Exfiltration Over Web Service: Exfiltration to Cloud Storage'
+tactics:
+- exfiltration
+logsource: process_creation
+fields:
+- CommandLine
+- Image
+- OriginalFileName
+false_positives:
+- Backup or migration jobs that use rclone to copy data to storage the organisation owns
+blind_spots:
+- An rclone build without its version resource that runs under another file name
+- Data taken out with a browser, a sync client or the command line tool of a cloud provider
+- Rclone driven through its remote control interface after it was started without a transfer command
+first_checks:
+- Read the source path and the remote name on the command line and find out who owns that remote
+- Check how the rclone program and its configuration file arrived on the host
+- Look at the volume of outbound traffic from the host around the time of the command
+proof:
+  true_positives: 5
+  true_negatives: 6
+  rule_mutants_killed: 4
+  variations_matched: 39
+  parity_events: 123
+computed:
+  tests: 0
+  parts_removed: 0
+drafted: '2026-12-01'
+rasd: 2.0.0

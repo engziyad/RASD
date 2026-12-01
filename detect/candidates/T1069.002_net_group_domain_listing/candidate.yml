@@ -1,0 +1,32 @@
+candidate: T1069.002_net_group_domain_listing
+technique: T1069.002
+name: 'Permission Groups Discovery: Domain Groups'
+tactics:
+- discovery
+logsource: process_creation
+fields:
+- CommandLine
+- Image
+- OriginalFileName
+false_positives:
+- Help desk staff and administrators checking who is in a group from a command prompt
+- Logon and inventory scripts that read group membership
+blind_spots:
+- Groups read with PowerShell, an LDAP query tool or the directory consoles
+- Local groups, and domain groups read on a domain controller without the domain switch
+- Process creation events recorded without the command line
+first_checks:
+- Check whether the account is an administrator working from an administration host
+- Look for other discovery commands from the same session, such as account or trust listings
+- Find out how the session on the host began
+proof:
+  true_positives: 6
+  true_negatives: 6
+  rule_mutants_killed: 11
+  variations_matched: 38
+  parity_events: 130
+computed:
+  tests: 0
+  parts_removed: 0
+drafted: '2026-12-01'
+rasd: 2.0.0

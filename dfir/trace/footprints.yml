@@ -117,6 +117,11 @@ footprints:
     reads: dc_auth
     writes: []
 
+  T1110.002_crackable_decoy_correct_password:
+    reads: dc_auth
+    writes: []
+    note: The cracking writes nothing anywhere. The use of its result has one witness on the domain controller, the validation record; a member server that was logged on to adds its own refusal, which this model does not count
+
   T1110.003_password_spray_burst:
     reads: dc_auth
     writes: []

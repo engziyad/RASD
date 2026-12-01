@@ -2618,7 +2618,7 @@ class Deceive(unittest.TestCase):
     def test_inventory_agrees_with_rules_tests_red_tests_and_configuration(self):
         doc = deceive.load_inventory()
         self.assertEqual(deceive.check(doc), [])
-        self.assertEqual(len(doc["decoys"]), 7)
+        self.assertEqual(len(doc["decoys"]), 9)
         self.assertEqual({d["kind"] for d in doc["decoys"]}, set(deceive.KINDS))
 
     def test_check_catches_a_decoy_missing_from_its_rule_and_from_its_tests(self):
@@ -2633,6 +2633,36 @@ class Deceive(unittest.TestCase):
         errs = deceive.check(doc)
         self.assertTrue(any("lacks the event codes ['17001']" in e for e in errs), errs)
         self.assertTrue(any("settings.json: enables" in e for e in errs), errs)
+
+    def test_a_crackable_decoy_must_be_roastable_locked_and_watched_on_every_attempt(self):
+        doc = copy.deepcopy(deceive.load_inventory())
+        crackable = next(d for d in doc["decoys"] if d["kind"] == "crackable")
+        lure = next(d for d in doc["decoys"] if d["kind"] == "spn" and d["name"] == crackable["name"])
+        self.assertIn(crackable["id"], lure["credentials_for"])
+        self.assertEqual(deceive.identity(crackable), lure["name"])
+        lure["credentials_for"] = []                                    # nobody can request its ticket
+        crackable["attributes"]["logon_hours"] = "business"            # the password would open a session
+        crackable["attributes"]["preauth_required"] = False            # a ticket would prove no password
+        errs = deceive.check(doc)
+        self.assertTrue(any("no spn decoy with the same name lists it under credentials_for" in e for e in errs), errs)
+        self.assertTrue(any("attributes.logon_hours must be 'none'" in e for e in errs), errs)
+        self.assertTrue(any("attributes.preauth_required must be true" in e for e in errs), errs)
+        doc = copy.deepcopy(deceive.load_inventory())
+        crackable = next(d for d in doc["decoys"] if d["kind"] == "crackable")
+        crackable["also_detected_by"] = []                              # wrong guesses would be unseen
+        self.assertTrue(any("also_detected_by must name the rule that reads every attempt" in e for e in deceive.check(doc)))
+        crackable["also_detected_by"] = ["T1552.001_honey_file_access", "T0000_no_such_rule"]
+        errs = deceive.check(doc)
+        self.assertTrue(any("T1552.001_honey_file_access: rule.yml does not list the decoy crackable" in e for e in errs), errs)
+        self.assertTrue(any("also_detected_by names 'T0000_no_such_rule', which does not exist" in e for e in errs), errs)
+        # the rule fires on the right password and stays quiet on a wrong one, for the same account
+        det = find_detection("T1110.002")
+        right = {"EventID": 4776, "TargetUserName": crackable["name"], "Status": "0xc000006f"}
+        self.assertTrue(matches(det.rule, right))
+        self.assertFalse(matches(det.rule, {**right, "Status": "0xc000006a"}))
+        self.assertFalse(matches(det.rule, {"EventID": 4768, "TargetUserName": crackable["name"], "Status": "0x12"}))
+        attempts = find_detection("T1078.002")
+        self.assertTrue(matches(attempts.rule, right) and matches(attempts.rule, {**right, "Status": "0xc000006a"}))
 
     def test_opencanary_records_are_routed_and_bound_through_the_client(self):
         det = find_detection("T1046")
@@ -2654,7 +2684,7 @@ class Deceive(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             for rel in ("deceive", "dfir/playbooks", "purple/scenarios", "docs", "red/active_directory/honey_account_use",
-                        "red/windows/honey_file_access", "red/linux/decoy_service_probe", "red/lab",
+                        "red/active_directory/crackable_decoy_use", "red/windows/honey_file_access", "red/linux/decoy_service_probe", "red/lab",
                         *sorted({f"detect/detections/{d['detection']}" for d in doc["decoys"]})):
                 shutil.copytree(ROOT / rel, root / rel, ignore=shutil.ignore_patterns("*.png", "*.svg"))
             patched = {"ROOT": root, "DECEIVE": root / "deceive", "INVENTORY": root / "deceive" / "decoys.yml",
@@ -2688,6 +2718,13 @@ class Deceive(unittest.TestCase):
                 hrule = yaml.safe_load((hf / "rule.yml").read_text(encoding="utf-8"))
                 self.assertIn("\\Finance\\Admin\\logins.xlsx", hrule["detection"]["selection"]["ObjectName|endswith"])
                 self.assertTrue(all(matches(hrule, ev) for ev in load_jsonl(hf / "tests" / "true_positive.jsonl")))
+                self.assertEqual(deceive.check(deceive.load_inventory()), [])
+                # the crackable decoy is one account under two inventory entries and three rules
+                changed = deceive.rename(deceive.load_inventory(), "svc_intranet_app", "svc_portal_pool")
+                for rule_id in ("T1110.002_crackable_decoy_correct_password", "T1558.003_honey_spn_ticket_request",
+                                "T1078.002_honey_account_authentication"):
+                    self.assertTrue(any(rule_id in c and c.endswith("rule.yml") for c in changed), (rule_id, changed))
+                self.assertTrue(any("crackable_decoy_use" in c and c.endswith(".ps1") for c in changed), changed)
                 self.assertEqual(deceive.check(deceive.load_inventory()), [])
         self.assertEqual(deceive.check(deceive.load_inventory()), [])      # the repository itself is untouched
 
@@ -3022,7 +3059,7 @@ class Advise(unittest.TestCase):
         self.assertIn("OpenCanary", blind.action)
         self.assertIn("replay.storylines", ids)
         self.assertEqual(summary["events"], 393)
-        self.assertEqual(summary["telemetry"]["blind"], 7)
+        self.assertEqual(summary["telemetry"]["blind"], 8)
         self.assertTrue(all(f.id.startswith(("telemetry.", "noise.", "replay.", "nearmiss.env.", "headroom.env.", "profile."))
                             for f in findings), ids)
 

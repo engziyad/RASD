@@ -208,6 +208,10 @@ tripwires:
     stage: credentials
     catches: A spray or a guess that includes a decoy account, at any pace
     misses: A list of accounts that leaves the decoys out
+  - detection: T1110.002_crackable_decoy_correct_password
+    stage: credentials
+    catches: A cracked service ticket of the crackable decoy, once its password is tried over NTLM or a simple bind
+    misses: A password that is cracked and never tried, or tried only with a Kerberos client, which the domain controller refuses before it reads a password
   - detection: T1552.001_honey_file_access
     catches: Reading, changing or deleting a decoy credentials file on a file share
     misses: An intruder who opens no decoy file

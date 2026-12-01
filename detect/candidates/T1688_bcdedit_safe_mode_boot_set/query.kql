@@ -1,0 +1,4 @@
+// Bcdedit Setting the Next Boot to Safe Mode | 8c9dd415-19c1-5b27-8ab8-9a64a5d15576
+Sysmon
+| where EventID == 1
+| where ((Image endswith @"\bcdedit.exe" or OriginalFileName =~ @"bcdedit.exe") and CommandLine matches regex @"(?i)safeboot\s+""?(minimal|network)")

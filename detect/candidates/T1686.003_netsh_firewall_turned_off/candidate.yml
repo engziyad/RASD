@@ -1,0 +1,32 @@
+candidate: T1686.003_netsh_firewall_turned_off
+technique: T1686.003
+name: 'Disable or Modify System Firewall: Windows Host Firewall'
+tactics:
+- defense-impairment
+logsource: process_creation
+fields:
+- CommandLine
+- Image
+- OriginalFileName
+false_positives:
+- Administrators turning the firewall off while they troubleshoot a connection problem
+- Installers of older software that turn the firewall off during setup
+blind_spots:
+- A firewall turned off with the PowerShell firewall cmdlets or by writing the registry starts no netsh process
+- A rule added that allows everything leaves the firewall on and passes this rule
+- Process creation events recorded without the command line
+first_checks:
+- Check whether the firewall was turned on again shortly after, and by whom
+- Look for remote logons or new listening services on the host after the change
+- Compare the time of the command with the change records for the host
+proof:
+  true_positives: 6
+  true_negatives: 6
+  rule_mutants_killed: 6
+  variations_matched: 42
+  parity_events: 135
+computed:
+  tests: 0
+  parts_removed: 0
+drafted: '2026-12-01'
+rasd: 2.0.0
