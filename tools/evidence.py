@@ -109,6 +109,7 @@ from validate import rule_fields
 
 FORMAT_VERSION = 1
 EARLY_SECONDS = 5                 # clock skew allowance before a step starts
+DEFAULT_GRACE, DEFAULT_SIEM_GRACE = 120, 900      # seconds after a step: for its events, and for the SIEM's alert
 SIEM_TIME = ("_time", "TimeGenerated", "time", "timestamp", "StartTime", "trigger_time", "@timestamp")
 SIEM_NAME = ("search_name", "savedsearch_name", "ss_name", "AlertName", "alert_name", "rule", "rule_name",
              "title", "name", "DisplayName")
@@ -246,6 +247,15 @@ def from_host(ev: dict, step: dict) -> bool:
     return not names or short(first(ev, HOST_FIELDS)) in names
 
 
+def own(t: datetime, start: datetime) -> bool:
+    """The event is not from before the step began. Steps of one run are seconds apart, and the
+    allowance for two clocks (EARLY_SECONDS) reaches back into the step before: an event from there
+    is this step's only when the step has none of its own. A log that keeps whole seconds (a web
+    access log) writes 46 for what happened at 46.9, so its events are held against the second the
+    step began in."""
+    return t >= (start if t.microsecond else start.replace(microsecond=0))
+
+
 def correlation_hits(corr, step: dict, events: list[dict], grace: int) -> tuple[list[dict], list[dict]]:
     """The correlation's alerts that belong to this run, and the base events each one counted.
 
@@ -267,9 +277,16 @@ def correlation_hits(corr, step: dict, events: list[dict], grace: int) -> tuple[
     clients = [g for g in p.group_by if g in CLIENT_FIELDS + WORKSTATION_FIELDS]
     if not clients:
         window = [ev for ev in window if from_host(ev, step)]
-    fired = [a for a in evaluate_correlation(corr, window, base_fn=base)
-             if all(is_host(a["group"][g], step) for g in clients)]
-    return window, sorted(fired, key=lambda a: a["crossed_at"])
+
+    def alerts(counted: list[dict]) -> list[dict]:
+        fired = [a for a in evaluate_correlation(corr, counted, base_fn=base)
+                 if all(is_host(a["group"][g], step) for g in clients)]
+        return sorted(fired, key=lambda a: a["crossed_at"])
+
+    # what the step before did counts towards this step's threshold only when the step's own events do not reach it
+    mine = [ev for ev in window if (t := parse_time(ev)) and own(t, start)]
+    fired = alerts(mine)
+    return (mine, fired) if fired else (window, alerts(window))
 
 
 def counted_events(corr, alert: dict, events: list[dict]) -> list[dict]:
@@ -283,7 +300,19 @@ def counted_events(corr, alert: dict, events: list[dict]) -> list[dict]:
             and tuple(read(ev, g) for g in p.group_by) == group and (not p.counted or read(ev, p.counted))]
 
 
-def find_correlation_alerts(corr, step: dict, alerts: list[dict], grace: int) -> list[tuple[datetime, dict]]:
+def other_events(alert: dict, step: dict, event_grace: int) -> bool:
+    """The alert says which events it summarised (first_event to last_event, RASD Splunk app) and none
+    of them is this step's: they ended before it began, or began after the time its own telemetry is
+    read to. However long the SIEM then took to raise it, that is another run's alert."""
+    start, end = step_time(step, "utc_start"), step_time(step, "utc_end")
+    span = [siem_time(alert.get(f)) if alert.get(f) not in (None, "") else None for f in SIEM_EVENT_SPAN]
+    if not (start and span[0] and span[1]):
+        return False
+    return span[1] < start - timedelta(seconds=EARLY_SECONDS) or span[0] > (end or start) + timedelta(seconds=event_grace)
+
+
+def find_correlation_alerts(corr, step: dict, alerts: list[dict], grace: int,
+                            event_grace: int = DEFAULT_GRACE) -> list[tuple[datetime, dict]]:
     """SIEM alerts of the correlation inside the window whose group is the emulation host
     (the RASD Splunk app writes the client address as alert_host)."""
     start, end = step_time(step, "utc_start"), step_time(step, "utc_end")
@@ -303,8 +332,7 @@ def find_correlation_alerts(corr, step: dict, alerts: list[dict], grace: int) ->
         host = first(a, SIEM_HOST)
         if host != "-" and (ips or host_names(step)) and not is_host(host, step):
             continue                    # another client's spray in the same window
-        span = [siem_time(a.get(f)) if a.get(f) not in (None, "") else None for f in SIEM_EVENT_SPAN]
-        if span[0] and span[1] and (span[0] > hi or span[1] < lo):
+        if other_events(a, step, event_grace):
             continue
         out.append((t, a))
     return sorted(out, key=lambda x: x[0])
@@ -345,10 +373,11 @@ def find_hits(det, step: dict, events: list[dict], grace: int) -> list[tuple[dat
         if token:
             note = "; ".join(x for x in (note, f"carries this run's token {expand_token(token, step.get('marker', ''))}") if x)
         hits.append((t, ev, note))
-    return sorted(hits, key=lambda h: h[0])
+    hits.sort(key=lambda h: h[0])
+    return [h for h in hits if own(h[0], start)] or hits
 
 
-def find_alerts(det, step: dict, alerts: list[dict], grace: int) -> list[tuple[datetime, dict]]:
+def find_alerts(det, step: dict, alerts: list[dict], grace: int, event_grace: int = DEFAULT_GRACE) -> list[tuple[datetime, dict]]:
     """SIEM alerts whose name carries the detection id, title or rule UUID, inside the window."""
     start, end = step_time(step, "utc_start"), step_time(step, "utc_end")
     if not start:
@@ -367,9 +396,8 @@ def find_alerts(det, step: dict, alerts: list[dict], grace: int) -> list[tuple[d
         dc_logged = logsource_key(det.rule) == "windows/security"       # 4769 alerts name the DC, not the client
         if host != "-" and host_names(step) and not dc_logged and short(host) not in host_names(step) | target_names(step):
             continue
-        span = [siem_time(a.get(f)) if a.get(f) not in (None, "") else None for f in SIEM_EVENT_SPAN]
-        if span[0] and span[1] and (span[0] > hi or span[1] < lo):
-            continue                    # the alert summarised events from outside this step: another run
+        if other_events(a, step, event_grace):
+            continue
         out.append((t, a))
     return sorted(out, key=lambda x: x[0])
 
@@ -1011,7 +1039,7 @@ def evaluate(results_path: Path, log_paths: list[Path], siem_paths: list[Path], 
             expected.setdefault(det.id, []).append(label)
             hits = find_hits(det, step, events, grace)
             if hits and (det.id not in best or hits[0][0] < best[det.id][2][0][0]):
-                best[det.id] = (det, step, hits, find_alerts(det, step, alerts, siem_grace))
+                best[det.id] = (det, step, hits, find_alerts(det, step, alerts, siem_grace, grace))
         for corr in expected_correlations(step, corrs):
             expected.setdefault(corr.id, []).append(label)
             bound, fired = correlation_hits(corr, step, events, grace)
@@ -1019,7 +1047,7 @@ def evaluate(results_path: Path, log_paths: list[Path], siem_paths: list[Path], 
                 # a correlation alert comes after its window closes: up to two windows plus the schedule lag
                 corr_grace = max(siem_grace, 2 * corr.params.timespan + 600)
                 best_corr[corr.id] = (corr, step, bound, fired[0],
-                                      find_correlation_alerts(corr, step, alerts, corr_grace))
+                                      find_correlation_alerts(corr, step, alerts, corr_grace, grace))
 
     missed = sorted(set(expected) - set(best) - set(best_corr))
     for det_id in sorted(expected):
@@ -1073,7 +1101,6 @@ STORE_FORMAT = 1
 RUN_FILE = "run.yml"
 STORE_PAGE = "README.md"
 KEEP_NAME = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}")
-DEFAULT_GRACE, DEFAULT_SIEM_GRACE = 120, 900
 
 
 @dataclass
