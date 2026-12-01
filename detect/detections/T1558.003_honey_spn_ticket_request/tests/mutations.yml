@@ -39,3 +39,16 @@ mutations:
     base: 1
     set: {EventID: 4770}
     should_match: false
+  - name: second_decoy_spn_account
+    description: The crackable decoy's ticket, requested in the same enumeration
+    base: 1
+    set: {ServiceName: "svc_intranet_app"}
+    should_match: true
+  - name: second_decoy_with_its_realm
+    base: 1
+    set: {ServiceName: "SVC_INTRANET_APP@lab.local"}
+    should_match: true
+  - name: name_that_only_starts_like_the_second_decoy
+    base: 1
+    set: {ServiceName: "svc_intranet_app01"}
+    should_match: false

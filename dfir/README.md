@@ -19,6 +19,7 @@ Each playbook starts with a small front matter block (`techniques`, `detections`
 | Playbook | Techniques | Detections | Red tests |
 |---|---|---|---|
 | [ad_reconnaissance](playbooks/ad_reconnaissance.md) | T1087.002, T1069.002, T1018 | none yet | ldap_enumeration |
+| [crackable_decoy_use](playbooks/crackable_decoy_use.md) | T1110.002, T1558.003 | `T1110.002_crackable_decoy_correct_password`, `T1558.003_honey_spn_ticket_request` | crackable_decoy_use, kerberoasting |
 | [decoy_service_interaction](playbooks/decoy_service_interaction.md) | T1046, T1110.001, T1021.004 | `T1046_decoy_service_interaction` | decoy_service_probe |
 | [event_log_clearing](playbooks/event_log_clearing.md) | T1685.005 | `T1685.005_event_log_clearing`, `T1685.005_security_log_cleared`, `T1685.005_system_log_cleared` | event_log_clearing |
 | [honey_account_use](playbooks/honey_account_use.md) | T1078.002, T1558.003, T1558.004, T1110.003 | `T1078.002_honey_account_authentication`, `T1558.003_honey_spn_ticket_request` | honey_account_use, kerberoasting, password_spray_simulation |

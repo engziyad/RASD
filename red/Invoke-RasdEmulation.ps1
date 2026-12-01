@@ -48,6 +48,11 @@
 .PARAMETER UserList
     File of lab test accounts (one per line) for password_spray_simulation.
 
+.PARAMETER DecoyCredential
+    The crackable decoy's name and password for crackable_decoy_use (for example
+    Get-Credential svc_intranet_app). The step presents it once and is refused by the decoy's
+    logon hours; without it the step is skipped.
+
 .PARAMETER OutDir
     Folder for emulation-results.json and collected artifacts. Default: red\results\<timestamp>.
 
@@ -76,6 +81,7 @@ param(
     [Parameter(ParameterSetName = 'Run')] [string] $Spn,
     [Parameter(ParameterSetName = 'Run')] [string] $Target,
     [Parameter(ParameterSetName = 'Run')] [string] $UserList,
+    [Parameter(ParameterSetName = 'Run')] [pscredential] $DecoyCredential,
     [Parameter(ParameterSetName = 'Run')] [string] $OutDir,
     [Parameter(ParameterSetName = 'Run')] [switch] $DryRun,
     [Parameter(ParameterSetName = 'List', Mandatory)] [switch] $List
@@ -125,7 +131,7 @@ $HostIps = @(foreach ($nic in [System.Net.NetworkInformation.NetworkInterface]::
         if (-not [System.Net.IPAddress]::IsLoopback($a.Address)) { ($a.Address.IPAddressToString -split '%')[0] }
     }
 })
-$Available = @{ Spn = $Spn; Target = $Target; UserList = $UserList }
+$Available = @{ Spn = $Spn; Target = $Target; UserList = $UserList; DecoyCredential = $DecoyCredential }
 $OptIn = @{ IncludeCredentialAccess = [bool]$IncludeCredentialAccess; IncludeSecurityLogClear = [bool]$IncludeSecurityLogClear }
 $RunStart = (Get-Date)
 

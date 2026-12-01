@@ -23,9 +23,11 @@ logsource:
 detection:
   selection:
     EventID: 4769
-    ServiceName:              # the honey SPN account of deceive/decoys.yml, any encryption type, any status
+    ServiceName:              # the honey SPN accounts of deceive/decoys.yml, any encryption type, any status
       - 'svc_sqlreport'
       - 'svc_sqlreport@*'
+      - 'svc_intranet_app'    # the crackable decoy: this request is the step before T1110.002_crackable_decoy_correct_password
+      - 'svc_intranet_app@*'
   condition: selection
 falsepositives:
   - A vulnerability scanner or Active Directory assessment tool that requests a ticket for every SPN it finds

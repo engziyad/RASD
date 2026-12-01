@@ -4016,6 +4016,9 @@ gaps:
   T1558.003_honey_spn_ticket_request: The decoy service account exists in no public dataset; the public Kerberoasting captures
     (T1558.003 files in this catalog) request tickets for the labs' own service accounts, so by design the rule stays quiet on them.
     The lab run (red/active_directory/honey_account_use) is the evidence path.
+  T1110.002_crackable_decoy_correct_password: The crackable decoy exists in no public dataset, and the events the rule reads carry its
+    name; public captures of refused logons (0xC000006F for real accounts outside their hours) stay quiet by design. The lab run
+    (red/active_directory/crackable_decoy_use, against the deployed decoy) is the evidence path.
   T1552.001_honey_file_access: No public dataset holds 4663 object-access events for the decoy file paths of deceive/decoys.yml,
     which exist only where the decoys are deployed. The lab run (red/windows/honey_file_access) is the evidence path.
   T1046_decoy_service_interaction: No public dataset holds OpenCanary records, and the rule reads the inventory's decoy host only.

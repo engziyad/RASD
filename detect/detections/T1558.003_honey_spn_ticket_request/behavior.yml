@@ -16,7 +16,7 @@ sources:
     url: https://attack.mitre.org/techniques/T1558/003/
 
 define:
-  decoy: '{l:svc_sqlreport}'
+  decoy: '{l:svc_sqlreport}|{l:svc_intranet_app}'
   decoy_any_form: '(?:{decoy})(?:@[\s\S]*)?'
 
 variants:

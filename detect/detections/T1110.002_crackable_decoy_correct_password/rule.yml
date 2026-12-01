@@ -1,0 +1,51 @@
+title: Deception - Correct Password Presented for the Crackable Decoy Account
+id: 1e230a52-0a3b-4baa-a612-29b9e6738d90
+status: test
+description: |
+  Detects an authentication that presents the correct password of the crackable decoy account. RASD-Deceive
+  registers the account with a service principal name and a password that is weak on purpose, written
+  nowhere, and denies it every logon hour. Outside the directory database the password can only be learned
+  by requesting the account's service ticket and cracking it offline, so a correct password is the visible
+  result of work that leaves no event anywhere. A domain controller checks an NTLM password before the
+  logon hours: it refuses a wrong one with 0xC000006A and the right one with 0xC000006F, and no session is
+  created either way. A granted logon for the account means the lock was removed.
+references:
+  - https://attack.mitre.org/techniques/T1110/002/
+  - https://attack.mitre.org/techniques/T1558/003/
+  - https://learn.microsoft.com/windows/security/threat-protection/auditing/event-4776
+  - https://learn.microsoft.com/windows/security/threat-protection/auditing/event-4625
+author: Ziyad (github.com/engziyad)
+date: 2026-12-01
+tags:
+  - attack.credential-access
+  - attack.t1110.002
+  - attack.t1558.003
+logsource:
+  product: windows
+  service: security
+detection:
+  selection_decoy:
+    TargetUserName:           # the crackable decoy of deceive/decoys.yml, as a name or a UPN
+      - 'svc_intranet_app'
+      - 'svc_intranet_app@*'
+  proof_ntlm_validation:      # a domain controller checked the password over NTLM
+    EventID: 4776
+    Status:                   # hex or decimal depending on the pipeline
+      - '0xc000006f'          # right password, refused by the logon-hours lock (a wrong one is 0xc000006a)
+      - '3221225583'
+      - '0x0'                 # right password, accepted: the lock is gone
+      - '0'
+  proof_logon_refused:        # the host that was logged on to, after the same NTLM check
+    EventID: 4625
+    SubStatus:
+      - '0xc000006f'
+      - '3221225583'
+    AuthenticationPackageName:
+      - 'NTLM'
+      - 'MICROSOFT_AUTHENTICATION_PACKAGE_V1_0'
+  proof_logon_granted:        # only possible without the lock
+    EventID: 4624
+  condition: selection_decoy and 1 of proof_*
+falsepositives:
+  - The deception operator presenting the decoy's password in a declared test (the red test of this rule does exactly that)
+level: critical

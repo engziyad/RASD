@@ -30,6 +30,7 @@ Each alert runs every 5 minutes over one 5-minute slice that closed 5 minutes ea
 | `RASD - T1059.001_powershell_encoded_command` | PowerShell Execution With Encoded Command | 4 |
 | `RASD - T1059.004_linux_suspicious_shell_execution` | Linux Shell Executing Decoded Base64 or Code From a Temporary Directory | 5 |
 | `RASD - T1078.002_honey_account_authentication` | Deception - Authentication Attempt With a Honey Account | 5 |
+| `RASD - T1110.002_crackable_decoy_correct_password` | Deception - Correct Password Presented for the Crackable Decoy Account | 6 |
 | `RASD - T1218.011_rundll32_suspicious_execution` | Rundll32 Proxy Execution From Suspicious Context | 5 |
 | `RASD - T1547.001_registry_run_key_persistence` | Run Key Persistence Pointing to Suspicious Location | 4 |
 | `RASD - T1552.001_honey_file_access` | Deception - Honey Credentials File Opened | 5 |

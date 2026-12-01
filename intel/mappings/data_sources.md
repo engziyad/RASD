@@ -86,6 +86,14 @@ The telemetry each technique leaves, from the offensive tests' expected telemetr
 | Directory Service (domain controller) | 1644 · LDAP search statistics | Filter, base, scope and client IP of each search (only with Field Engineering logging) | no |
 | Security (domain controller) | 4662 · An operation was performed on an object | Object reads, only where a SACL audits them (for example a honeypot account) | no |
 
+## [T1110.002](https://attack.mitre.org/techniques/T1110/002/)
+
+| Source | Event | What it shows | Rule uses it |
+|---|---|---|---|
+| Security (domain controller) | 4769 · A Kerberos service ticket was requested | The ticket request for the crackable decoy, issued (0x0) with RC4 (0x17) because the account allows nothing else; the time of this event starts the clock on the cracking | yes |
+| Security (domain controller) | 4776 · The computer attempted to validate the credentials | NTLM validation of the decoy with its right password, refused by the logon hours (Error Code 0xC000006F; a wrong password is 0xC000006A) | yes |
+| Security (domain controller) | 4625 · An account failed to log on | The refused network logon of the same bind, with the client address (Status 0xC000006E, Sub Status 0xC000006F, package NTLM) | yes |
+
 ## [T1110.003](https://attack.mitre.org/techniques/T1110/003/)
 
 | Source | Event | What it shows | Rule uses it |

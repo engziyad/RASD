@@ -10,7 +10,7 @@
 | **Tests** | 9 true positive · 9 true negative · 13 technique mutations |
 | **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 9 variants |
 | **Behaviour proof** | 1 of 5 variants proven for every event · no known gap · 4 exclusions proven quiet ([certificate](../../../docs/CERTIFICATES.md#t1552001-deception---honey-credentials-file-opened)) |
-| **Parity** | KQL and SPL identical to the rule on 717 events (RASD's offline KQL / SPL model) · the Splunk alert was raised by a live Splunk's own scheduler in the lab ([evidence](evidence.md)) |
+| **Parity** | KQL and SPL identical to the rule on 745 events (RASD's offline KQL / SPL model) · the Splunk alert was raised by a live Splunk's own scheduler in the lab ([evidence](evidence.md)) |
 | **Public data** | no public dataset records it yet · [why](public_evidence.md) |
 | **Rule** | [`rule.yml`](rule.yml) · [KQL](../../../queries/kql/T1552.001_honey_file_access.kql) · [SPL](../../../queries/spl/T1552.001_honey_file_access.spl) |
 | **Operations** | [triage](triage.md) · [response](response.md) · [closure](closure.md) · [tuning](tuning.yml) · [contract](contract.yml) |

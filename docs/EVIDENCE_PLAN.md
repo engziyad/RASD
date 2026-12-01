@@ -4,7 +4,7 @@
 
 How every detection moves from SIEM-Ready to Validated: the lab machine, the offensive step that produces the attack, the logs to export and how `rasd evidence` binds them to the run. A status changes only when the detection's `evidence.md` is committed; nothing here is estimated.
 
-**Progress:** 15/22 detections Validated (lab evidence) · Operational Score 86/100.
+**Progress:** 15/23 detections Validated (lab evidence) · Operational Score 86/100.
 
 **A lab you do not have to build.** The Windows default run with the WinRM step, the Linux host with its decoy and the lab web application run on hosted runners that exist for one run: [`lab-run.yml`](../.github/workflows/lab-run.yml) ([how](../red/lab/README.md#a-lab-you-do-not-have-to-build)). 15 of 15 evidence files are recomputed from the raw lab runs kept in the repository on every build (3 parts of 1 run): a rule edited until it no longer fires on its run loses its evidence ([lab runs](../purple/lab_runs/README.md)). The opt-in steps and the domain controller need a lab that is yours: those runners have no domain, and the steps that dump LSASS memory or clear the Security log never run on a machine that is not ours. A live Splunk stands beside each of them when the person who starts the run accepts its terms, and its alerts come back with the run.
 
@@ -16,6 +16,8 @@ A Windows VM with Sysmon ([`sysmon-rasd.xml`](../red/lab/sysmon-rasd.xml)) and t
 
 | Detection | Red test · step | Bound to the run by | Status |
 |---|---|---|---|
+| [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/) | [crackable_decoy_use](../red/active_directory/crackable_decoy_use/) · `request_crackable_decoy_ticket` | client address is the lab host | pending |
+| [T1110.002_crackable_decoy_correct_password](../detect/detections/T1110.002_crackable_decoy_correct_password/) | [crackable_decoy_use](../red/active_directory/crackable_decoy_use/) · `present_crackable_decoy_password` | client address is the lab host | pending |
 | [T1078.002_honey_account_authentication](../detect/detections/T1078.002_honey_account_authentication/) | [honey_account_use](../red/active_directory/honey_account_use/) · `bind_as_honey_account` | logged on the lab host | pending |
 | [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/) | [honey_account_use](../red/active_directory/honey_account_use/) · `request_honey_spn_ticket` | client address is the lab host | pending |
 | [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_test_log` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |

@@ -57,6 +57,38 @@ decoys:
     telemetry: Security 4769 on domain controllers (ServiceName), any encryption type, any status
     fires_when: Anyone requests a service ticket for the account
 
+  - id: honey_spn_intranet
+    kind: spn
+    name: svc_intranet_app
+    spn: HTTP/intranet01.lab.local
+    detection: T1558.003_honey_spn_ticket_request
+    red_test: crackable_decoy_use
+    looks_like: The application pool identity of an old intranet portal, a service account nobody rotates
+    lure: A registered service principal name, requested with every other one by (servicePrincipalName=*) enumeration; unlike the reporting decoy's, this ticket is worth the offline work, because the account's password is weak on purpose (the crackable decoy below)
+    credentials_for: [crackable_account_intranet]
+    attributes:
+      description: "Intranet portal application pool identity (INTRANET01)"
+      dns: {intranet01.lab.local: 10.0.0.40}
+      allow_rc4: true
+    telemetry: Security 4769 on domain controllers (ServiceName), any encryption type, any status
+    fires_when: Anyone requests a service ticket for the account
+  - id: crackable_account_intranet
+    kind: crackable
+    name: svc_intranet_app
+    detection: T1110.002_crackable_decoy_correct_password
+    also_detected_by: [T1078.002_honey_account_authentication]
+    red_test: crackable_decoy_use
+    looks_like: The same account from the other side - a service account whose roasted ticket gives up its password
+    lure: The password is weak on purpose and written nowhere, so the only way to learn it from outside the directory database is to request the ticket above and crack it offline; the account is denied every logon hour, so the recovered password opens nothing, and the domain controller answers a right NTLM password (0xC000006F) differently from a wrong one (0xC000006A)
+    attributes:
+      description: "Intranet portal application pool identity (INTRANET01)"
+      preauth_required: true
+      password_never_expires: true
+      password: crackable          # a dictionary word and four digits picked at deployment, or the operator's own; kept nowhere
+      logon_hours: none            # the lock: no logon of any type at any hour, for a right password too
+      claimed_groups: []           # a member of no group
+    telemetry: Security 4776 on domain controllers (Status 0xC000006F, or 0x0 if the lock is lost), 4625 on the host logged on to (SubStatus 0xC000006F over NTLM), 4624 and 4768 success if the lock is lost
+    fires_when: Someone presents the account's correct password - its ticket was cracked offline
   - id: honey_file_service_accounts
     kind: file
     path: '\IT\Passwords\service_accounts.xlsx'
@@ -100,7 +132,7 @@ decoys:
     kind: service
     node_id: lab-canary-01
     address: 10.0.0.40
-    dns: [nas01.lab.local, sqlrpt01.lab.local]
+    dns: [nas01.lab.local, sqlrpt01.lab.local, intranet01.lab.local]
     modules: [ftp, ssh, telnet, http, smb, mssql, rdp, vnc, portscan]
     config: deceive/opencanary/settings.json
     detection: T1046_decoy_service_interaction
@@ -127,6 +159,12 @@ classes:
     status: built
     techniques: [T1558.003]
     telemetry: Security 4769
+  - kind: crackable
+    d3fend: D3-DUC
+    name: Crackable decoy credential
+    status: built
+    techniques: [T1110.002, T1558.003]
+    telemetry: Security 4776 (Status 0xC000006F or 0x0), 4625 (SubStatus 0xC000006F over NTLM), 4624, 4768 success
   - kind: file
     d3fend: D3-DF
     name: Honey credentials file

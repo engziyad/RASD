@@ -2,8 +2,8 @@
 """
 deceive.py - RASD-Deceive: one inventory of decoys, held in step with everything that depends on it.
 
-deceive/decoys.yml names every decoy RASD plants: honey accounts, the honey SPN account, the honey
-credential files, the decoy network host. Each one is read by a detection rule, proven by that
+deceive/decoys.yml names every decoy RASD plants: honey accounts, the honey SPN accounts, the crackable
+decoy whose correct password proves an offline crack, the honey credential files, the decoy network host. Each one is read by a detection rule, proven by that
 rule's tests and behaviour spec, touched by a red test and created by a deployment script. This
 tool keeps them from drifting apart:
 
@@ -11,8 +11,9 @@ tool keeps them from drifting apart:
              every identity (account name, SPN account, file path, node_id) is a value of its rule
              and appears in one of its true positives; the decoy host's rule lists exactly the event
              codes of the modules the inventory enables, and the OpenCanary configuration enables
-             exactly those modules under that node_id; the lures point at decoys that exist; the
-             catalogue in deceive/README.md is current
+             exactly those modules under that node_id; the lures point at decoys that exist; a
+             crackable decoy has an SPN decoy that leads to it, declares its logon-hours lock and is
+             named by the rule that reads every attempt; the catalogue in deceive/README.md is current
   --rename   OLD NEW: adopt your own identity for a decoy. Rewrites the inventory, the rule, its
              tests, mutations and behaviour spec, the red test, the deployment scripts, the
              playbooks, scenarios and docs that name it - then `rasd build` regenerates the rest
@@ -43,7 +44,7 @@ DECEIVE = ROOT / "deceive"
 INVENTORY = DECEIVE / "decoys.yml"
 README = DECEIVE / "README.md"
 CATALOG_START, CATALOG_END = "<!-- rasd:deceive-catalog:start -->", "<!-- rasd:deceive-catalog:end -->"
-KINDS = ("account", "spn", "file", "service")
+KINDS = ("account", "spn", "crackable", "file", "service")
 # The event codes each OpenCanary module writes (opencanary/logger.py, LOG_* constants; the https module
 # reuses the http codes). The decoy host's rule must list exactly the codes of the modules the inventory enables.
 MODULE_CODES = {
@@ -78,7 +79,7 @@ def load_inventory() -> dict:
 def identity(decoy: dict) -> str:
     """The value the detection rule reads for this decoy."""
     kind = decoy.get("kind")
-    if kind in ("account", "spn"):
+    if kind in ("account", "spn", "crackable"):
         return str(decoy.get("name", ""))
     if kind == "file":
         return str(decoy.get("path", ""))
@@ -154,12 +155,27 @@ def check(doc: dict) -> list[str]:
             continue
         det_id = str(d["detection"])
         values = rule_values(rule)
-        if d["kind"] in ("account", "spn"):
-            field = "TargetUserName" if d["kind"] == "account" else "ServiceName"
+        if d["kind"] in ("account", "spn", "crackable"):
+            field = "ServiceName" if d["kind"] == "spn" else "TargetUserName"
             named = rule_values(rule, field)
             for form in (ident, f"{ident}@*"):
                 if form.lower() not in named:
                     errs.append(f"{det_id}: rule.yml does not list the decoy {d['kind']} '{form}' under {field}")
+            # a second rule that must name the same identity (the crackable decoy's attempts are the honey
+            # account rule's events; only a correct password is its own rule's)
+            for other in d.get("also_detected_by") or []:
+                other_rule = rule_of(str(other))
+                if other_rule is None:
+                    errs.append(f"{where}: {did}: also_detected_by names '{other}', which does not exist")
+                    continue
+                other_named = rule_values(other_rule, field)
+                for form in (ident, f"{ident}@*"):
+                    if form.lower() not in other_named:
+                        errs.append(f"{other}: rule.yml does not list the decoy {d['kind']} '{form}' under {field}, which {did} needs")
+                if not any(event_mentions(ev, ident) for ev in tp_events(str(other))):
+                    errs.append(f"{other}: no true positive carries the decoy '{ident}' ({did})")
+            if d["kind"] == "crackable":
+                errs += crackable_errors(d, decoys)
         elif d["kind"] == "file":
             if ident.lower() not in rule_values(rule, "ObjectName"):
                 errs.append(f"{det_id}: rule.yml does not list the decoy file '{ident}' under ObjectName")
@@ -189,6 +205,31 @@ def check(doc: dict) -> list[str]:
                 errs.append(f"{where}: {did}: credentials_for names '{ref}', which is not a decoy")
         _ = values
     errs += class_errors(doc)
+    return errs
+
+
+def crackable_errors(decoy: dict, decoys: list[dict]) -> list[str]:
+    """A crackable decoy proves a crack only when its ticket can be requested, its password can never grant a
+    logon and its wrong guesses are seen: an SPN decoy of the same account must lead to it, the inventory
+    must declare the logon-hours lock, and the rule that reads every attempt must name it too."""
+    where = INVENTORY.relative_to(ROOT)
+    did = decoy.get("id")
+    errs: list[str] = []
+    lures = [o for o in decoys if o.get("kind") == "spn" and o.get("name") == decoy.get("name")
+             and did in (o.get("credentials_for") or [])]
+    if not lures:
+        errs.append(f"{where}: {did}: no spn decoy with the same name lists it under credentials_for; "
+                    "a crackable password nobody can request a ticket for proves nothing")
+    attributes = decoy.get("attributes") or {}
+    if attributes.get("logon_hours") != "none":
+        errs.append(f"{where}: {did}: attributes.logon_hours must be 'none'; the lock is what keeps a cracked "
+                    "password from granting a logon")
+    if attributes.get("preauth_required") is not True:
+        errs.append(f"{where}: {did}: attributes.preauth_required must be true; without pre-authentication a "
+                    "ticket is issued to anyone and proves no password")
+    if not decoy.get("also_detected_by"):
+        errs.append(f"{where}: {did}: also_detected_by must name the rule that reads every attempt; "
+                    "online guessing at the decoy would otherwise be unseen")
     return errs
 
 
@@ -336,8 +377,9 @@ def rename_targets(doc: dict) -> list[Path]:
     paths: list[Path] = [p for p in DECEIVE.rglob("*") if p.is_file() and p.suffix in TEXT_SUFFIXES]
     tests = {t["id"]: t for t in load_tests() if "_yaml_error" not in t}
     for d in doc.get("decoys") or []:
-        folder = DETECTIONS / str(d.get("detection"))
-        paths += [p for p in folder.rglob("*") if p.is_file() and p.suffix in TEXT_SUFFIXES]
+        for det in [d.get("detection"), *(d.get("also_detected_by") or [])]:
+            folder = DETECTIONS / str(det)
+            paths += [p for p in folder.rglob("*") if p.is_file() and p.suffix in TEXT_SUFFIXES]
         t = tests.get(str(d.get("red_test")))
         if t:
             paths += [p for p in t["_folder"].rglob("*") if p.is_file() and p.suffix in TEXT_SUFFIXES]

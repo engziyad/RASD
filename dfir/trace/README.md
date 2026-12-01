@@ -16,7 +16,7 @@ The entries are documented behaviour, each with its source and its basis; none i
 <!-- rasd:trace:start -->
 **Position:** An administrator on the host where the technique ran, with no reach to the domain controller, the file server, the decoy host or the SIEM.
 
-18 detections modelled (4 not yet), 31 artifacts, 16 anti-forensic actions. Of 94 detection-question pairs: **38 out of reach**, **0 evident**, **56 exposed**.
+19 detections modelled (4 not yet), 31 artifacts, 16 anti-forensic actions. Of 99 detection-question pairs: **43 out of reach**, **0 evident**, **56 exposed**.
 
 | Detection | Alert | Ran | When | Who | How | Origin |
 |---|---|---|---|---|---|---|
@@ -35,6 +35,7 @@ The entries are documented behaviour, each with its source and its basis; none i
 | `T1558.003_kerberoasting_volume` | out of reach | out of reach | out of reach | out of reach | out of reach | out of reach |
 | `T1558.003_honey_spn_ticket_request` | out of reach | out of reach | out of reach | out of reach | out of reach | out of reach |
 | `T1078.002_honey_account_authentication` | out of reach | out of reach | out of reach | out of reach |  | out of reach |
+| `T1110.002_crackable_decoy_correct_password` | out of reach | out of reach | out of reach | out of reach |  | out of reach |
 | `T1110.003_password_spray_burst` | out of reach | out of reach | out of reach | out of reach |  | out of reach |
 | `T1552.001_honey_file_access` | out of reach | out of reach | out of reach | out of reach | out of reach |  |
 | `T1046_decoy_service_interaction` | out of reach | out of reach | out of reach |  | out of reach | out of reach |

@@ -18,6 +18,9 @@
     -IncludeCredentialAccess / -IncludeSecurityLogClear (a full validation run).
     Lab use only: an elevated Windows PowerShell 5.1 on a disposable VM, never a
     production or work machine. Take a VM snapshot first and revert it afterwards.
+.PARAMETER DecoyCredential
+    The crackable decoy's name and password for crackable_decoy_use (Get-Credential svc_intranet_app).
+    Without it that step is skipped and its detection stays unexercised.
 .PARAMETER SiemWaitMinutes
     Minutes to wait after the tests before exporting (default 15, or 25 when a correlation step
     ran; 0 without a SIEM).
@@ -40,6 +43,7 @@ param(
     [string] $Spn,
     [string] $UserList,
     [string] $Target,
+    [pscredential] $DecoyCredential,
     [switch] $IncludeCredentialAccess,
     [switch] $IncludeSecurityLogClear,
     [ValidateRange(0, 120)] [int] $SiemWaitMinutes = 15,
@@ -63,6 +67,7 @@ $emulation = @{ Technique = 'All'; LabConfirmed = $true }
 if ($Spn) { $emulation.Spn = $Spn }
 if ($UserList) { $emulation.UserList = $UserList }
 if ($Target) { $emulation.Target = $Target }
+if ($DecoyCredential) { $emulation.DecoyCredential = $DecoyCredential }
 if ($IncludeCredentialAccess) { $emulation.IncludeCredentialAccess = $true }
 if ($IncludeSecurityLogClear) { $emulation.IncludeSecurityLogClear = $true }
 

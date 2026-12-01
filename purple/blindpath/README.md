@@ -17,7 +17,7 @@ The fleet is the one RASD-Silence reads: [`samples/silence/fleet.jsonl`](../../s
 <!-- rasd:blindpath:start -->
 **Sample fleet:** `samples/silence/fleet.jsonl`, 2221 records from 8 hosts over 23 h 59 min (2026-11-02 06:00:05 to 2026-11-03 05:59:15 UTC); origins and targets: the roles of the assets file.
 
-**12 routes from 6 origins to 2 targets: 6 unseen end to end, 6 first seen at leg 3 (Move into the target, on rules with no behaviour spec).** 16 behaviours over 6 stages were walked on every host: 96 have a sensor in the export, 44 of them unseen (36 by a witness the engine replays, 8 for want of a sensor) and 52 seen. 23 ways around were replayed through 18 rules and 4 correlations; 22 raise no alert.
+**12 routes from 6 origins to 2 targets: 6 unseen end to end, 6 first seen at leg 3 (Move into the target, on rules with no behaviour spec).** 16 behaviours over 6 stages were walked on every host: 96 have a sensor in the export, 44 of them unseen (36 by a witness the engine replays, 8 for want of a sensor) and 52 seen. 23 ways around were replayed through 19 rules and 4 correlations; 22 raise no alert.
 
 ### The map
 
@@ -47,11 +47,11 @@ The fleet is the one RASD-Silence reads: [`samples/silence/fleet.jsonl`](../../s
 
 | Behaviour | Stage | Hosts | Proof |
 |---|---|---|---|
-| Run PowerShell with an encoded command | Run code | DC01.corp.lab, WS01.corp.lab, WS02.corp.lab and 4 more | witness W4 of `T1059.001_powershell_encoded_command`: Quoted parts inside an argument · 1 event replayed through 18 rules and 4 correlations, no alert · 3 more ways |
-| Register a scheduled task from PowerShell | Stay | DC01.corp.lab, WS01.corp.lab, WS02.corp.lab and 4 more | witness W8 of `T1053.005_powershell_scheduled_task_creation`: Environment variable in braces · 1 event replayed through 18 rules and 4 correlations, no alert · 3 more ways |
-| Read the memory of LSASS | Take credentials | DC01.corp.lab, WS01.corp.lab, WS02.corp.lab and 3 more | witness W12 of `T1003.001_lsass_memory_access`: MsMpEng.exe directly in the Platform folder · 1 event replayed through 18 rules and 4 correlations, no alert · needs: Defender's tamper protection off on the host |
-| Request service tickets to crack (Kerberoasting) | Take credentials | DC01.corp.lab, SRV-FS01.corp.lab, WS01.corp.lab and 5 more | witness W13 of `T1558.003_kerberoasting_volume`: paced under its threshold: 4 distinct ServiceName in each 10 min window, where the rule counts 5 · 12 events replayed through 18 rules and 4 correlations, no alert · inside the exclusion T1558.003_kerberoasting_rc4_tgs: AES tickets |
-| Try one password on many accounts | Take credentials | DC01.corp.lab, SRV-FS01.corp.lab, WS01.corp.lab and 5 more | witness W15 of `T1110.003_password_spray_burst`: paced under its threshold: 4 distinct TargetUserName in each 10 min window, where the rule counts 5 · 12 events replayed through 18 rules and 4 correlations, no alert |
+| Run PowerShell with an encoded command | Run code | DC01.corp.lab, WS01.corp.lab, WS02.corp.lab and 4 more | witness W4 of `T1059.001_powershell_encoded_command`: Quoted parts inside an argument · 1 event replayed through 19 rules and 4 correlations, no alert · 3 more ways |
+| Register a scheduled task from PowerShell | Stay | DC01.corp.lab, WS01.corp.lab, WS02.corp.lab and 4 more | witness W8 of `T1053.005_powershell_scheduled_task_creation`: Environment variable in braces · 1 event replayed through 19 rules and 4 correlations, no alert · 3 more ways |
+| Read the memory of LSASS | Take credentials | DC01.corp.lab, WS01.corp.lab, WS02.corp.lab and 3 more | witness W12 of `T1003.001_lsass_memory_access`: MsMpEng.exe directly in the Platform folder · 1 event replayed through 19 rules and 4 correlations, no alert · needs: Defender's tamper protection off on the host |
+| Request service tickets to crack (Kerberoasting) | Take credentials | DC01.corp.lab, SRV-FS01.corp.lab, WS01.corp.lab and 5 more | witness W13 of `T1558.003_kerberoasting_volume`: paced under its threshold: 4 distinct ServiceName in each 10 min window, where the rule counts 5 · 12 events replayed through 19 rules and 4 correlations, no alert · inside the exclusion T1558.003_kerberoasting_rc4_tgs: AES tickets |
+| Try one password on many accounts | Take credentials | DC01.corp.lab, SRV-FS01.corp.lab, WS01.corp.lab and 5 more | witness W15 of `T1110.003_password_spray_burst`: paced under its threshold: 4 distinct TargetUserName in each 10 min window, where the rule counts 5 · 12 events replayed through 19 rules and 4 correlations, no alert |
 | Run PowerShell with an encoded command | Run code | SRV-FS01.corp.lab | dark: `T1059.001_powershell_encoded_command`: no Sysmon 1 (ProcessCreate) from this host is in the export |
 | Run code through rundll32 from a script handler or a user-writable folder | Run code | SRV-FS01.corp.lab | dark: `T1218.011_rundll32_suspicious_execution`: no Sysmon 1 (ProcessCreate) from this host is in the export |
 | Create a scheduled task with schtasks.exe that runs an interpreter or a user-writable file | Stay | SRV-FS01.corp.lab | dark: `T1053.005_schtasks_suspicious_creation`: no Sysmon 1 (ProcessCreate) from this host is in the export |
@@ -104,6 +104,7 @@ Not counted for or against a route: a tripwire sees the intruder who touches it 
 |---|---|---|---|---|
 | `T1558.003_honey_spn_ticket_request` | Take credentials | armed on DC01.corp.lab | A roaster that requests a ticket for every account with a service principal name, at any pace and with any encryption type | A roaster that names its accounts and leaves the decoy out |
 | `T1078.002_honey_account_authentication` | Take credentials | armed on DC01.corp.lab | A spray or a guess that includes a decoy account, at any pace | A list of accounts that leaves the decoys out |
+| `T1110.002_crackable_decoy_correct_password` | Take credentials | dark | A cracked service ticket of the crackable decoy, once its password is tried over NTLM or a simple bind | A password that is cracked and never tried, or tried only with a Kerberos client, which the domain controller refuses before it reads a password |
 | `T1552.001_honey_file_access` |  | armed on SRV-FS01.corp.lab | Reading, changing or deleting a decoy credentials file on a file share | An intruder who opens no decoy file |
 | `T1046_decoy_service_interaction` |  | not in this export | A scan or a connection that touches the decoy host | An intruder who goes straight to the hosts it already knows |
 

@@ -424,6 +424,50 @@ Base score **85**.
 
 ---
 
+## Deception - Correct Password Presented for the Crackable Decoy Account
+
+| | |
+|---|---|
+| **Technique** | [T1110.002](https://attack.mitre.org/techniques/T1110/002/) |
+| **Severity** | `critical` · confidence `high` · expected noise `low` |
+| **Rule** | [`T1110.002_crackable_decoy_correct_password`](../../detect/detections/T1110.002_crackable_decoy_correct_password/) |
+
+### What triggered
+Detects an authentication that presents the correct password of the crackable decoy account.
+
+### L1 action
+Confirm the decoy is in the inventory and no deception test was declared; open an incident - this alert is not closed at L1
+
+### First checks
+1. Confirm the account is the crackable decoy in deceive/decoys.yml and that no deception test was declared for the time
+2. Find the service ticket requests (4769) for the decoy before the alert - the requesting account and address are the compromised foothold, and the time between the first request and this alert is the longest the cracking can have taken
+3. Read the source of the attempt - Workstation on 4776, IpAddress and WorkstationName on the 4625 of the same second
+4. Check the decoy with Test-RasdDecoys.ps1 - a 4624 or a 4776 with status 0x0 means the logon-hours lock is gone and the password now grants a session
+
+### Escalate if
+- Always - a decoy password that is right means a service ticket was cracked or the directory database was read
+- The event is a granted logon (4624) or an accepted validation (0x0)
+- Real service accounts were requested in the same burst as the decoy - their tickets are being cracked with the same wordlist
+
+### Risk
+Base score **95**.
+- +5 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- -50 if approved admin activity *(ask: The action is documented, expected administration by a known administrator)*
+
+### Known benign sources
+- The deception operator presenting the decoy's password in a declared test of the decoy
+
+### Never tune
+- Never filter by source: the workstation name is chosen by the client, and the decoy is meant to catch any host.
+- Never add the wrong-password codes to this rule: the claim is that the password was right; attempts belong to the honey account rule.
+- Never read the Kerberos refusal 0x12 as proof: the domain controller writes it for a right and a wrong password alike.
+- Never drop the decoy from the rule without removing it from deceive/decoys.yml; rasd deceive --check fails on the difference.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1110.002_crackable_decoy_correct_password/closure.md) for this detection.
+
+---
+
 ## Rundll32 Proxy Execution From Suspicious Context
 
 | | |

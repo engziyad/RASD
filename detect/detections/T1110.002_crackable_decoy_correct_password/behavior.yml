@@ -1,0 +1,246 @@
+# Behaviour spec: the correct password of the crackable decoy presented, as domain controllers and servers record it.
+# rasd certify proves the rule fires on every event of each variant, or prints one that slips past
+# (docs/CERTIFY.md). Patterns are Python regular expressions matched in full; {l:text} is every spelling
+# the rule's case-insensitive comparison treats as text (where the spec mirrors one of the rule's values).
+behaviour: >-
+  Someone authenticates as the crackable decoy account with its correct password. The password is weak on
+  purpose and written nowhere, and the account is denied every logon hour, so the password came from a
+  cracked service ticket and opens nothing. Over NTLM the domain controller checks the password first and
+  the logon hours second, which makes a right password visible as its own status code; over Kerberos the
+  domain controller refuses the account before it reads a password.
+
+sources:
+  - id: event-4776
+    title: 'Microsoft Learn, 4776(S, F) The computer attempted to validate the credentials for an account (Error Code 0xC000006A bad password, 0xC000006F logon outside authorized hours, 0x0 success)'
+    url: https://learn.microsoft.com/windows/security/threat-protection/auditing/event-4776
+  - id: event-4625
+    title: 'Microsoft Learn, 4625(F) An account failed to log on (Status and Sub Status codes, Authentication Package)'
+    url: https://learn.microsoft.com/windows/security/threat-protection/auditing/event-4625
+  - id: event-4624
+    title: 'Microsoft Learn, 4624(S) An account was successfully logged on (Target Account: Account Name)'
+    url: https://learn.microsoft.com/windows/security/threat-protection/auditing/event-4624
+  - id: event-4768
+    title: Microsoft Learn, 4768(S, F) A Kerberos authentication ticket (TGT) was requested (Result Code 0x12 for a revoked or restricted client; Pre-Authentication Type 2 is an encrypted timestamp)
+    url: https://learn.microsoft.com/windows/security/threat-protection/auditing/event-4768
+  - id: apds-logon-hours
+    title: 'Microsoft Open Specifications, MS-APDS 3.1.5: the domain controller verifies the account access status for an NTLM logon and returns STATUS_INVALID_LOGON_HOURS outside logonHours'
+    url: https://learn.microsoft.com/openspecs/windows_protocols/ms-apds/f47e40e1-b9ca-47e2-b139-15a1e96b0e72
+  - id: kile-account-policy
+    title: 'Microsoft Open Specifications, MS-KILE 3.3.5.7.1: outside LogonHours the KDC returns KDC_ERR_CLIENT_REVOKED'
+    url: https://learn.microsoft.com/openspecs/windows_protocols/ms-kile/e19be8b8-9130-40a4-9cd1-92d0cbd46a51
+  - id: attack-password-cracking
+    title: 'MITRE ATT&CK, T1110.002 Brute Force: Password Cracking (done offline, outside the reach of the target network)'
+    url: https://attack.mitre.org/techniques/T1110/002/
+  - id: attack-kerberoasting
+    title: MITRE ATT&CK, T1558.003 Kerberoasting (a service ticket is requested and cracked offline for the service account's password)
+    url: https://attack.mitre.org/techniques/T1558/003/
+
+define:
+  decoy: '{l:svc_intranet_app}'
+  decoy_any_form: '(?:{decoy})(?:@[\s\S]*)?'
+  right_refused: '{l:0xc000006f}|3221225583'      # hex, or decimal where the pipeline converts it
+  accepted: '{l:0x0}|0'
+  ntlm_packages: '{l:NTLM}|{l:MICROSOFT_AUTHENTICATION_PACKAGE_V1_0}'
+
+variants:
+  - name: NTLM validation of the decoy, right password, refused by the logon-hours lock
+    why: >-
+      A cracked password is tried over SMB, LDAP or any other NTLM service; a domain controller validates
+      it [event-4776], finds the password right and the logon hours closed, and answers
+      STATUS_INVALID_LOGON_HOURS [apds-logon-hours]. A wrong password is answered 0xC000006A instead, so
+      this code is only written for the right one. The password itself came from a cracked service ticket
+      [attack-kerberoasting], [attack-password-cracking].
+    sources: [event-4776, apds-logon-hours, attack-kerberoasting, attack-password-cracking]
+    event:
+      EventID: '4776'
+      TargetUserName: '{decoy}'
+      Status: '{right_refused}'
+    examples:
+      - EventID: 4776
+        TargetUserName: svc_intranet_app
+        Workstation: KALI
+        Status: '0xc000006f'
+
+  - name: NTLM validation of the decoy accepted
+    why: The password was right and nothing refused it [event-4776]; the lock the deployment sets is gone, so the cracked password now grants a session.
+    sources: [event-4776]
+    event:
+      EventID: '4776'
+      TargetUserName: '{decoy}'
+      Status: '{accepted}'
+    examples:
+      - EventID: 4776
+        TargetUserName: svc_intranet_app
+        Workstation: LAB-WS01
+        Status: '0x0'
+
+  - name: Logon refused on the host after the NTLM password check
+    why: >-
+      The host that was logged on to, a member server or the domain controller itself, records the same
+      refusal with the sub status of the validation and the client's address [event-4625]; an LDAP simple
+      bind is recorded with the MSV1_0 package name instead of NTLM.
+    sources: [event-4625, apds-logon-hours]
+    event:
+      EventID: '4625'
+      TargetUserName: '{decoy}'
+      SubStatus: '{right_refused}'
+      AuthenticationPackageName: '{ntlm_packages}'
+    examples:
+      - EventID: 4625
+        TargetUserName: svc_intranet_app
+        Status: '0xc000006e'
+        SubStatus: '0xc000006f'
+        LogonType: '3'
+        AuthenticationPackageName: NTLM
+      - EventID: 4625
+        TargetUserName: svc_intranet_app
+        Status: '0xc000006e'
+        SubStatus: '0xc000006f'
+        LogonType: '3'
+        AuthenticationPackageName: MICROSOFT_AUTHENTICATION_PACKAGE_V1_0
+
+  - name: Logon granted to the decoy
+    why: A logon of any type succeeded [event-4624], so the password was right and the lock was not in place.
+    sources: [event-4624]
+    event:
+      EventID: '4624'
+      TargetUserName: '{decoy}'
+    examples:
+      - EventID: 4624
+        TargetUserName: svc_intranet_app
+        LogonType: '3'
+
+  - name: Decoy written as a user principal name
+    why: Clients may send user@realm, and the events record the name as it was sent [event-4776], [event-4625]; any realm may follow the @.
+    sources: [event-4776, event-4625]
+    event:
+      EventID: '4776'
+      TargetUserName: '(?:{decoy})@[\s\S]*'
+      Status: '{right_refused}|{accepted}'
+    examples:
+      - EventID: 4776
+        TargetUserName: svc_intranet_app@lab.local
+        Status: '0xc000006f'
+
+  - name: Right password presented over Kerberos while the lock is in place
+    expect: bypass
+    why: >-
+      A cracked password tried with a Kerberos client asks the KDC for a TGT; outside the account's logon
+      hours the KDC answers KDC_ERR_CLIENT_REVOKED [kile-account-policy], recorded as result 0x12
+      [event-4768]. In the lab domain the answer came before any pre-authentication data was read, so a
+      right password and a wrong one write the same event.
+    reason: >-
+      The rule reads only events that show the password was checked and found right; a 4768 with result
+      0x12 shows a request for the decoy and nothing about the password.
+    fix: >-
+      None in this event. The honey account rule T1078.002_honey_account_authentication alerts on the
+      request itself, and the client is refused before it learns whether the password works, so the next
+      attempt is usually over NTLM. A second crackable decoy locked by an expired password instead of the
+      logon hours would be refused after pre-authentication (0x17); it needs its own lab run first.
+    sources: [event-4768, kile-account-policy]
+    event:
+      EventID: '4768'
+      TargetUserName: '{decoy_any_form}'
+      Status: '{l:0x12}'
+    examples:
+      - EventID: 4768
+        TargetUserName: svc_intranet_app
+        Status: '0x12'
+        PreAuthType: '-'
+
+  - name: Wrong password for the decoy over NTLM
+    expect: quiet
+    why: A guess at the decoy fails the password check before the logon hours are looked at [event-4776], [apds-logon-hours].
+    reason: >-
+      Status must be 0xC000006F or 0x0. A wrong password (0xC000006A), a locked decoy (0xC0000234) and every
+      other code say nothing about the password; the honey account rule reads those attempts.
+    sources: [event-4776, apds-logon-hours]
+    event:
+      EventID: '4776'
+      TargetUserName: '{decoy_any_form}'
+      Status: {not: '{right_refused}|{accepted}', missing: true}
+    examples:
+      - EventID: 4776
+        TargetUserName: svc_intranet_app
+        Status: '0xc000006a'
+
+  - name: Logon refused by the logon hours through another package
+    expect: quiet
+    why: >-
+      A Kerberos or Negotiate logon is refused by the KDC before the password is read [kile-account-policy],
+      and the host records the refusal with the same sub status [event-4625].
+    reason: The 4625 selection needs the NTLM or MSV1_0 package, the only ones that check the password first.
+    sources: [event-4625, kile-account-policy]
+    event:
+      EventID: '4625'
+      TargetUserName: '{decoy_any_form}'
+      AuthenticationPackageName: {not: '{ntlm_packages}', missing: true}
+    examples:
+      - EventID: 4625
+        TargetUserName: svc_intranet_app
+        SubStatus: '0xc000006f'
+        AuthenticationPackageName: Kerberos
+
+  - name: Logon refused for the decoy for another reason
+    expect: quiet
+    why: A wrong password over NTLM is refused with sub status 0xC000006A [event-4625].
+    reason: SubStatus must be 0xC000006F.
+    sources: [event-4625]
+    event:
+      EventID: '4625'
+      TargetUserName: '{decoy_any_form}'
+      SubStatus: {not: '{right_refused}', missing: true}
+    examples:
+      - EventID: 4625
+        TargetUserName: svc_intranet_app
+        Status: '0xc000006d'
+        SubStatus: '0xc000006a'
+        AuthenticationPackageName: NTLM
+
+  - name: Ticket-granting ticket issued after the lock is lost
+    expect: bypass
+    why: >-
+      Were the logon-hours lock removed, a right password over Kerberos would be answered with a TGT, result
+      0x0 after pre-authentication type 2 [event-4768]; with the lock in place the KDC never gets this far.
+    reason: >-
+      The rule does not read 4768. A result of 0x0 proves a password only when a timestamp was checked, and
+      that event could not be recorded in the lab without taking the lock off the decoy.
+    fix: >-
+      Read 4768 with result 0x0 and pre-authentication type 2 once a lab run without the lock has recorded
+      it. Until then the honey account rule alerts on the request, and the logon that follows is 4624.
+    sources: [event-4768]
+    event:
+      EventID: '4768'
+      TargetUserName: '{decoy_any_form}'
+      Status: '{accepted}'
+    examples:
+      - EventID: 4768
+        TargetUserName: svc_intranet_app
+        Status: '0x0'
+        PreAuthType: '2'
+
+  - name: The same events for any other account
+    expect: quiet
+    why: Real accounts are refused outside their logon hours and log on all day [event-4776], [event-4624]; names that merely start or end like the decoy's are ordinary too.
+    reason: TargetUserName must equal the decoy name, or the decoy name followed by @ and a realm.
+    sources: [event-4776, event-4624]
+    event:
+      EventID: '4624|4625|4776'
+      TargetUserName: {not: '{decoy_any_form}', missing: true}
+    examples:
+      - EventID: 4776
+        TargetUserName: lab.user07
+        Status: '0xc000006f'
+
+  - name: Events about the decoy that present no password
+    expect: quiet
+    why: A service ticket requested for the decoy (the honey SPN rule's event), a pre-authentication failure, an account change and a lockout name the account without showing a right password.
+    reason: Only 4624, 4625 and 4776 are selected.
+    sources: [event-4624]
+    event:
+      EventID: '4634|4647|4648|4738|4740|4769|4771'
+      TargetUserName: '{decoy_any_form}'
+    examples:
+      - EventID: 4771
+        TargetUserName: svc_intranet_app
+        Status: '0x18'

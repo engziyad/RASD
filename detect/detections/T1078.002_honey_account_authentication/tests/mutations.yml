@@ -48,3 +48,12 @@ mutations:
     base: 1
     set: {EventID: 4634}
     should_match: false
+  - name: crackable_decoy_account
+    description: Any attempt at the crackable decoy, here a wrong password
+    base: 1
+    set: {TargetUserName: "svc_intranet_app"}
+    should_match: true
+  - name: crackable_decoy_as_a_upn
+    base: 1
+    set: {TargetUserName: "svc_intranet_app@lab.local"}
+    should_match: true

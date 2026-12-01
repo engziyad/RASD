@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../../schemas/tuning.schema.json
+detection_id: T1110.002_crackable_decoy_correct_password
+expected_noise: low
+noise_sources:
+- The deception operator presenting the decoy's password in a declared test of the decoy
+tunings:
+- id: declared_deception_test_host
+  status: proposed
+  scope: environment
+  residual_risk: high
+  reason: The operator's workstation runs the red test of this rule after each password rotation and would alert once per run.
+  filter:
+    Workstation: SEC-DECEIVE01
+  alternative: Do not filter the host. Register the test in the deception log and close the alert as the declared test; the workstation name on 4776 is sent by the client, so a filter on it is a way in.
+never_tune:
+- 'Never filter by source: the workstation name is chosen by the client, and the decoy is meant to catch any host.'
+- 'Never add the wrong-password codes to this rule: the claim is that the password was right; attempts belong to the honey account rule.'
+- 'Never read the Kerberos refusal 0x12 as proof: the domain controller writes it for a right and a wrong password alike.'
+- 'Never drop the decoy from the rule without removing it from deceive/decoys.yml; rasd deceive --check fails on the difference.'
+review:
+  owner: detection-engineering
+  cadence_days: 90

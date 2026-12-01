@@ -6,7 +6,7 @@ Every rule in `detect/` answers one question: can this attacker behaviour be tol
 
 That makes a decoy the cheapest high-confidence detection a SOC can own, and the easiest one to get wrong: decoys drift (a helpful administrator cleans up the "unused" account), lose their audit entries, fall out of step with the rule that reads them, or are so obviously planted that nobody touches them. Deception products hide those failure modes behind a console. RASD puts them under the same proofs as every other rule.
 
-RASD-Deceive therefore adds nothing new to the pipeline. It adds one new *source*, the inventory [`deceive/decoys.yml`](../deceive/decoys.yml), and one tool, `rasd deceive`, that proves the inventory and everything built on it agree. The four deception rules are ordinary Sigma rules in `detect/detections/`: they pass `rasd lint`, `test`, `mutate`, `fuzz`, `prove`, `parity` and `certify`, carry contracts, tuning guides and behaviour specs, generate KQL and SPL, triage, response and closure cards, are touched by red tests whose expected events are their own true positives, and have DFIR playbooks and purple scenarios. Their maturity is computed like everyone else's: **SIEM-Ready** today, **Validated** only when a lab run is committed.
+RASD-Deceive therefore adds nothing new to the pipeline. It adds one new *source*, the inventory [`deceive/decoys.yml`](../deceive/decoys.yml), and one tool, `rasd deceive`, that proves the inventory and everything built on it agree. The five deception rules are ordinary Sigma rules in `detect/detections/`: they pass `rasd lint`, `test`, `mutate`, `fuzz`, `prove`, `parity` and `certify`, carry contracts, tuning guides and behaviour specs, generate KQL and SPL, triage, response and closure cards, are touched by red tests whose expected events are their own true positives, and have DFIR playbooks and purple scenarios. Their maturity is computed like everyone else's: **SIEM-Ready** today, **Validated** only when a lab run is committed.
 
 ## The decoys
 
@@ -15,6 +15,7 @@ RASD-Deceive therefore adds nothing new to the pipeline. It adds one new *source
 | `svc_backup_adm` | honey account | A backup service account whose description says its temporary password is in `\\LAB-FS01\IT\Passwords\service_accounts.xlsx` | Security 4624 / 4625 / 4768 / 4771 / 4776 | [T1078.002_honey_account_authentication](../detect/detections/T1078.002_honey_account_authentication/) |
 | `adm_helpdesk_tier2` | honey account | A legacy helpdesk administrator with Kerberos pre-authentication disabled: AS-REP roasting tools select it | Security 4768 (`PreAuthType` 0), 4624 / 4625 / 4771 / 4776 | [T1078.002_honey_account_authentication](../detect/detections/T1078.002_honey_account_authentication/) |
 | `svc_sqlreport` | honey SPN account | A reporting SQL Server's service account with a registered SPN whose host resolves to the decoy host: Kerberoasting tools request its ticket with every other SPN | Security 4769, any encryption type, any status | [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/) |
+| `svc_intranet_app` | honey SPN account and crackable decoy | An intranet portal's service account with a registered SPN. Its password is weak on purpose, so the roasted ticket cracks; its logon hours are closed, so the password opens nothing | Security 4769 for the request; 4776 `0xC000006F` and 4625 sub status `0xC000006F` for the right password | [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/) · [T1110.002_crackable_decoy_correct_password](../detect/detections/T1110.002_crackable_decoy_correct_password/) |
 | `\IT\Passwords\service_accounts.xlsx`, `\IT\Tools\credentials_backup.kdbx`, `\Public\Onboarding\vpn_and_wifi_codes.txt` | honey files | A spreadsheet of service accounts and passwords, a password-manager database, an onboarding note with VPN and Wi-Fi codes, each with an audit entry | Security 4663 (ReadData, WriteData, AppendData, Delete) on the file server | [T1552.001_honey_file_access](../detect/detections/T1552.001_honey_file_access/) |
 | `lab-canary-01` | decoy host | A NAS and SQL Server host (OpenCanary): NAS login page, SSH, FTP, Telnet, a Backups share, SQL Server, RDP, VNC, on an address nothing uses | OpenCanary JSON records (`logtype`, `node_id`, `src_host`) | [T1046_decoy_service_interaction](../detect/detections/T1046_decoy_service_interaction/) |
 
@@ -26,7 +27,33 @@ The decoys point at each other. The description of `svc_backup_adm` names the sp
 
 ### Decoys never grant anything
 
-The passwords written in the lures are plausible and wrong. Every decoy account's real password is 40 random characters written nowhere, and no decoy belongs to any group. A credential taken from a lure fails every time it is tried, and every attempt is logged on the domain controller as the alert. A decoy account that *succeeds* in logging on (a 4624) therefore means its real password leaked some other way, and the playbooks treat it as the most serious case. The honey SPN account allows RC4 only, so tools that skip AES-enabled accounts to avoid the RC4 signature still select it; its 40-character password makes the ticket worthless to crack. The password-manager decoy carries the KDBX signature and random content: it cannot be opened, which does not matter, because taking it is a read.
+The passwords written in the lures are plausible and wrong. Every decoy account's real password is written nowhere, and no decoy belongs to any group. All but one of those passwords are 40 random characters; the exception is the crackable decoy below, whose password is weak and whose logon hours are closed. A credential taken from a lure fails every time it is tried, and every attempt is logged on the domain controller as the alert. A decoy account that *succeeds* in logging on (a 4624) therefore means its real password leaked some other way, and the playbooks treat it as the most serious case. The honey SPN account allows RC4 only, so tools that skip AES-enabled accounts to avoid the RC4 signature still select it; its 40-character password makes the ticket worthless to crack. The password-manager decoy carries the KDBX signature and random content: it cannot be opened, which does not matter, because taking it is a read.
+
+### The crackable decoy: a password that reports its own cracking
+
+Password cracking ([T1110.002](https://attack.mitre.org/techniques/T1110/002/)) is done on the attacker's own hardware, outside the network. It writes no event, and a honey SPN account with a 40-character password only ever shows the request for its ticket. Whether the tickets taken in the same run were cracked, and how fast, stays unknown until a real service account is used from the wrong place.
+
+`svc_intranet_app` answers that question with three properties that only work together:
+
+| Property | What it does |
+|---|---|
+| A service principal name, RC4 only | The ticket is requested with every other one, and that request fires the honey SPN rule |
+| A password that is weak on purpose and written nowhere | The offline work succeeds. Outside the directory database, the cracked ticket is the only source of the password |
+| No permitted logon hours | No logon of any type is granted, with any password. The lock is set before the account is enabled |
+
+A domain controller validating an NTLM logon checks the password before the logon hours. It refuses a wrong password with `0xC000006A` and the right one with `0xC000006F`, and creates no session in either case. The second code, on 4776, is therefore a statement by the domain controller that somebody holds the decoy's password. The rule [T1110.002_crackable_decoy_correct_password](../detect/detections/T1110.002_crackable_decoy_correct_password/) reads it, together with the 4625 of the host that was logged on to.
+
+Two alerts now bracket the offline work. The 4769 names the account and address that took the ticket. The 4776 names the workstation the password came back from. The time between them is the longest the cracking can have taken, measured on the organisation's own domain against a password of known strength. Every real service account requested in the same run, with a password no stronger than the decoy's, should be treated as cracked by the time the second alert fires.
+
+The limits are part of the design and are proven with it:
+
+- Over **Kerberos** the domain controller refuses the account by its logon hours (`0x12`) before it reads a password. A right and a wrong password write the same 4768, so the rule does not call it a crack; the honey account rule alerts on the request. The behaviour spec lists this as a known gap, with the event.
+- The alert says the secret is known. A password read from the directory database (a replica dump, DCSync) passes the same check; the missing 4769 before the alert tells the two apart.
+- The lock is one attribute. If someone reopens the logon hours, a weak password guards a live account. `Deploy-RasdDecoys.ps1` creates the account disabled, closes the hours, reads them back and only then enables it; `Test-RasdDecoys.ps1` reports the lock, and `rasd deceive --check` refuses an inventory entry that does not declare it.
+- Online guessing cannot stay quiet. Every wrong guess at the decoy is a honey account alert, and where a lockout policy is set the default password (a dictionary word and four digits, about 600,000 candidates) is outside what it lets a guesser cover.
+- A domain that refuses NTLM was not tested. Where NTLM is denied for domain accounts, the validation the rule reads may never take place, and only a simple bind would still reach the password check. The decoy then still raises the ticket request alert and can no longer prove the crack.
+
+The status codes were read from the Security log of the lab domain controller before the rule was written ([what was observed](../detect/detections/T1110.002_crackable_decoy_correct_password/README.md#observed-in-the-lab)). The published practice for honey SPN accounts is the opposite choice, a password too strong to crack, which detects the request and nothing after it. The closest published idea is honeywords (Juels and Rivest, *Honeywords: Making Password-Cracking Detectable*, ACM CCS 2013), which plants decoy passwords beside the real one in a password database so that the use of a cracked decoy is noticed; it needs a change to the authentication system. This decoy needs an account, an attribute and a status code the domain controller already writes.
 
 ## What `rasd deceive --check` proves, on every build
 
@@ -38,10 +65,11 @@ The passwords written in the lures are plausible and wrong. Every decoy account'
 | The red test touches the decoy and the rule catches it | `red_test` names a test in `red/` whose steps trigger the detection; `rasd red --check` proves its sample event is a true positive that matches |
 | The decoy host's rule and configuration agree with the inventory | the rule's `logtype` values are exactly the event codes (from `opencanary/logger.py`) of the modules the inventory enables; `deceive/opencanary/settings.json` enables exactly those modules under the inventory's `node_id` |
 | Lures point at real decoys | every `credentials_for` entry is a decoy id |
+| A crackable decoy can be roasted, opens nothing and is watched on every attempt | an SPN decoy of the same account names it under `credentials_for`; its attributes declare `logon_hours: none` and required pre-authentication; the rule named in `also_detected_by` lists the account and holds a true positive for it |
 | The classes are honest | a `built` class has decoys, a `planned` class says what telemetry it needs, whether RASD maps it, whether a red test can produce it, what is missing and what comes next; each names its D3FEND technique |
 | The catalogue is current | `deceive/README.md` equals what the inventory renders (drift check, like every generated page) |
 
-The rules themselves are proven by the rest of the pipeline. For the four deception rules today: every rule mutant killed (`rasd prove`), every behaviour variant proven for every possible event or proven quiet (`rasd certify`, 24 variants: 12 ways of touching a decoy caught, 12 exclusions quiet, no known gap), KQL and SPL identical to the engine on every test event and variant (`rasd parity`), Engineering Score 100.
+The rules themselves are proven by the rest of the pipeline. For the five deception rules today: every rule mutant killed or accepted as equivalent with its reason (`rasd prove`), every behaviour variant proven for every possible event, proven quiet or listed as a known gap with its event (`rasd certify`, 36 variants: 17 ways of touching a decoy caught, 17 exclusions quiet, 2 known gaps, both on the crackable decoy), KQL and SPL identical to the engine on every test event and variant (`rasd parity`), Engineering Score 100.
 
 ## Adopting your own decoys
 
@@ -59,7 +87,7 @@ The telemetry each decoy needs is listed in its contract and in [DATA_SOURCE_COV
 
 ## What is pending
 
-The same thing that is pending for every RASD detection: lab evidence. The three red tests ([honey_account_use](../red/active_directory/honey_account_use/), [honey_file_access](../red/windows/honey_file_access/), [decoy_service_probe](../red/linux/decoy_service_probe/)) are the lab steps; `rasd evidence` turns their runs and the exported logs into `evidence.md`, and only then do the four detections become **Validated** and their Operational Scores stop being pending. Operational deception metrics - time from first touch to alert, decoys touched per intrusion, how far an intruder gets before the first decoy fires - come from those runs and from real incidents, and are never estimated.
+The same thing that is pending for every RASD detection: lab evidence. The four red tests ([honey_account_use](../red/active_directory/honey_account_use/), [crackable_decoy_use](../red/active_directory/crackable_decoy_use/), [honey_file_access](../red/windows/honey_file_access/), [decoy_service_probe](../red/linux/decoy_service_probe/)) are the lab steps; `rasd evidence` turns their runs and the exported logs into `evidence.md`, and only then do the five detections become **Validated** and their Operational Scores stop being pending. Operational deception metrics - time from first touch to alert, decoys touched per intrusion, how far an intruder gets before the first decoy fires - come from those runs and from real incidents, and are never estimated.
 
 ## Planned decoy classes
 

@@ -6,6 +6,7 @@
 # last_checked: the date someone opened every source page and confirmed the rows (null = not yet).
 # The T1046, T1078.002 and T1552.001 rows (the deception detections' techniques) were confirmed on
 # 2026-10-28 against the procedure examples of the technique pages, not the group pages.
+# The T1110.002 row was confirmed on 2026-12-01 against the procedure examples of the technique page.
 # Technique IDs follow ATT&CK v19.2, like the rules; the v18 aliases are in attack_v18_aliases.yml.
 last_checked: 2026-10-13
 actors:
@@ -183,3 +184,10 @@ actors:
         note: Compromised domain accounts to authenticate to devices on compromised networks
       - id: T1046
         note: Commercial tools, LOTL utilities and appliances already present on the system for network service discovery
+  - group: FIN6
+    id: G0037
+    source: https://attack.mitre.org/groups/G0037/
+    context: Financially motivated group that has stolen payment card data from point-of-sale systems
+    techniques:
+      - id: T1110.002
+        note: Password hashes extracted from ntds.dit and cracked offline
