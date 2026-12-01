@@ -657,6 +657,25 @@ class DomainSteps(unittest.TestCase):
 
     AD = ROOT / "red" / "active_directory"
 
+    def test_a_refused_bind_is_one_attempt(self):
+        """PowerShell's ADSI adapter binds to look a member up. On an entry built with a user name and a password,
+        $entry.Dispose() after the refused bind was a second attempt on the account (the DC logged two 4776 for
+        one step), and it threw, so the honey account step and the spray ended in an error on a real domain.
+        Reading .psbase.NativeObject instead bound once, but PowerShell swallows what a property getter throws:
+        the spray then reported ten binds as successes while the DC had refused all ten. A method throws."""
+        built = re.compile(r"(\$\w+)\s*=\s*New-Object System\.DirectoryServices\.DirectoryEntry\([^)]*,[^)]*,[^)]*\)")
+        seen = 0
+        for script in sorted(self.AD.glob("*/*.ps1")):
+            text = script.read_text(encoding="utf-8")
+            for name in set(built.findall(text)):
+                seen += 1
+                adapted = re.findall(re.escape(name) + r"\.(?!psbase\b)\w+", text)
+                self.assertEqual(adapted, [], f"{script.name}: {name} carries credentials, reach it through .psbase only")
+                self.assertIn(f"{name}.psbase.RefreshCache()", text)
+                self.assertIn(f"{name}.psbase.Dispose()", text)
+                self.assertNotIn(f"{name}.psbase.NativeObject", text, "a getter's exception never reaches the script")
+        self.assertEqual(seen, 2, "the honey account bind and the spray")
+
     def test_the_volume_step_counts_what_the_correlation_counts(self):
         from correlation import guaranteed_burst, load_correlations
         corr = next(c for c in load_correlations() if c.id == "T1558.003_kerberoasting_volume")
