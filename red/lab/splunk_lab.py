@@ -9,7 +9,8 @@ person would do in its UI after a run:
   inputs    write the lab's inputs app: which files of this host Splunk reads, into which index
   ready     wait until a probe written on the lab host can be found in Splunk (the feed works)
   wait      wait until every detection the run expects has raised its alert, or the time is up;
-            for an alert that did not come, say why as far as Splunk can tell
+            for an alert that did not come, say why as far as Splunk can tell. An alert over the
+            events of an earlier run is named and not counted
   export    save the alerts of the run as siem-alerts.csv, the --siem-alerts input of rasd evidence
   searches  run every saved search of the RASD app once and record what Splunk said of each
   feeds     for every feed the alerts read: how many records Splunk holds and which fields it reads
@@ -56,7 +57,10 @@ EXPORT_REPORT = "RASD - alert export"
 EXPORT_COLUMNS = ("_time", "ss_name", "host", "alert_hosts", "result_count", "first_event", "last_event")
 VENDOR_ADDONS = ("Splunk_TA_windows", "Splunk_TA_microsoft_sysmon", "Splunk_TA_sysmon-for-linux", "Splunk_TA_nix")
 EARLY = 120             # seconds before the first step a search of the run starts from
-DEFAULT_WAIT = 840      # seconds after the last step: two 5-minute slices, the longest wait of a correlation, and a margin
+SKEW = 5                # seconds before the first step an alert of the run may carry: two hosts, two clocks (EARLY_SECONDS of rasd evidence)
+LATE = 120              # seconds after the last step an event of the run may carry (the --grace of rasd evidence)
+MARGIN = 240            # seconds on top of the longest a scheduled search can take: the scheduler's own delay, a slow search
+DEFAULT_WAIT = 840      # seconds after the last step when Splunk does not say how its searches are scheduled: two 5-minute slices and the margin
 
 
 class LabError(Exception):
@@ -222,10 +226,84 @@ def held_line(row: dict) -> str:
     return f"index={row['index']} source={row['source']} sourcetype={row['sourcetype']} host={row['host']}: {row['records']} record(s)"
 
 
-def fired(splunk: Splunk, since: datetime) -> dict[str, dict]:
-    rows = splunk.search(f'index={ALERT_INDEX} sourcetype="rasd:alert" | stats count min(_time) as first values(alert_host) as hosts by detection',
-                         iso(since))
-    return {r["detection"]: r for r in rows if r.get("detection")}
+def number(raw) -> float | None:
+    try:
+        return float(raw)
+    except (TypeError, ValueError):
+        return None
+
+
+def clock(epoch: float) -> str:
+    return f"{datetime.fromtimestamp(epoch, timezone.utc):%H:%M:%S}"
+
+
+def fired(splunk: Splunk, since: datetime, start: datetime, end: datetime) -> tuple[dict[str, dict], list[str]]:
+    """The alerts of the run by detection, and a line for each alert since `since` that is not the run's.
+
+    A scheduled search that runs a moment after the first step reports the slice before it. On a lab
+    that ran the same steps some minutes earlier that is the earlier run's alert, and a correlation
+    over a ten-minute slice raises it up to ten minutes into this run. So an alert counts when it was
+    raised after the first step began and the events it summarised (first_event to last_event, which
+    the app writes into the alert) are not all from before or all from after the steps: the rule
+    `rasd evidence` reads the export by. Counting less here would leave `wait` done before the run's
+    own alert exists, and the export taken then would not hold it."""
+    rows = splunk.search(f'index={ALERT_INDEX} sourcetype="rasd:alert" | eval raised=_time '
+                         "| table raised detection alert_host first_event last_event | sort 0 raised", iso(since))
+    lo, hi = start.timestamp() - SKEW, end.timestamp() + LATE
+    mine: dict[str, dict] = {}
+    other: list[str] = []
+    for r in rows:
+        det, at = str(r.get("detection") or ""), number(r.get("raised"))
+        if not det or at is None:
+            continue
+        first, last = number(r.get("first_event")), number(r.get("last_event"))
+        over = f" over events of {clock(first)} to {clock(last)} UTC" if first is not None and last is not None else ""
+        if at < lo:
+            other.append(f"earlier {det}  raised at {clock(at)} UTC{over}: before the first step, not an alert of this run")
+        elif over and last < lo:
+            other.append(f"earlier {det}  raised at {clock(at)} UTC{over}: events from before the first step, not an alert of this run")
+        elif over and first > hi:
+            other.append(f"later   {det}  raised at {clock(at)} UTC{over}: events from after the last step, not an alert of this run")
+        else:
+            row = mine.setdefault(det, {"count": 0, "first": at, "hosts": []})
+            row["count"], row["first"] = row["count"] + 1, min(row["first"], at)
+            host = str(r.get("alert_host") or "")
+            if host and host not in row["hosts"]:
+                row["hosts"].append(host)
+    for row in mine.values():
+        row["hosts"] = ", ".join(row["hosts"]) or None
+    return mine, other
+
+
+def longest(saved: dict) -> int | None:
+    """The longest a scheduled search of the app can take to raise its alert after the event, in seconds.
+
+    A search of the app runs once per period over a slice that closed `lag` minutes before: an event
+    waits for its slice to close, then for the first run that comes after the lag. A detection on
+    five-minute slices read five minutes late takes up to ten minutes, a correlation over a ten-minute
+    window up to twenty. None when the schedule is not one the app writes."""
+    cron = str(saved.get("cron_schedule") or "").split()
+    lag = re.fullmatch(r"-(\d+)m@m", str(saved.get("dispatch.latest_time") or ""))
+    if len(cron) != 5 or not lag or cron[2:] != ["*", "*", "*"]:
+        return None
+    every = re.fullmatch(r"\*/(\d+)", cron[0])
+    if every and cron[1] == "*" and int(every.group(1)):
+        period = int(every.group(1)) * 60
+    elif cron[0] == "0" and cron[1] == "*":
+        period = 3600
+    else:
+        return None
+    return period + period * -(-int(lag.group(1)) * 60 // period)
+
+
+def patience(splunk: Splunk, want: list[str]) -> int:
+    """Seconds after the last step by which every alert the run expects has been raised, if it is going to be."""
+    try:
+        saved = {s["name"]: s for s in splunk.saved()}
+    except LabError:
+        return DEFAULT_WAIT
+    slow = [longest(saved.get(f"{ALERT_PREFIX}{det}", {})) for det in want]
+    return max([DEFAULT_WAIT, *[s + MARGIN for s in slow if s]])
 
 
 # --------------------------------------------------------------------------- #
@@ -342,12 +420,13 @@ def cmd_wait(args: argparse.Namespace) -> int:
     want = expected(steps)
     start, end = window(steps)
     since = start - timedelta(seconds=EARLY)
-    deadline = end + timedelta(seconds=args.timeout)
+    deadline = end + timedelta(seconds=args.timeout if args.timeout is not None else patience(splunk, want))
     print(f"the run expects {len(want)} alert(s): {', '.join(want) or 'none'}")
     print(f"steps {start:%H:%M:%S} to {end:%H:%M:%S} UTC; waiting until {deadline:%H:%M:%S} UTC at the latest")
     have: dict[str, dict] = {}
+    other: list[str] = []
     while True:
-        have = fired(splunk, since)
+        have, other = fired(splunk, since, start, end)
         missing = [d for d in want if d not in have]
         print(f"  {datetime.now(timezone.utc):%H:%M:%S}  {len(want) - len(missing)}/{len(want)} raised" + (f"; waiting for {', '.join(missing)}" if missing else ""))
         if not missing or datetime.now(timezone.utc) >= deadline:
@@ -365,6 +444,7 @@ def cmd_wait(args: argparse.Namespace) -> int:
     for det in sorted(set(have) - set(want)):
         report.append(f"also    {det}  ({have[det].get('count')} alert(s)): not expected by a step of this run")
         report += ["        " + line for line in behind(splunk, det, since)]
+    report += other
     print("\n".join(report))
     if args.out:
         Path(args.out).write_text("\n".join(report) + "\n", encoding="utf-8", newline="\n")
@@ -497,7 +577,8 @@ def main() -> int:
 
     p = online("wait", "wait for the alerts the run expects")
     p.add_argument("--results", required=True, help="the run's emulation-results.json")
-    p.add_argument("--timeout", type=int, default=DEFAULT_WAIT, help=f"seconds to wait after the last step (default {DEFAULT_WAIT})")
+    p.add_argument("--timeout", type=int, help="seconds to wait after the last step (default: as long as the slowest search "
+                                               f"the run expects an alert of can take by its schedule, and {DEFAULT_WAIT} at least)")
     p.add_argument("--out", help="also write the report to this file")
     p.set_defaults(run=cmd_wait)
 
