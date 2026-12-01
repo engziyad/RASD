@@ -49,7 +49,7 @@ Safety is part of each test, not an afterthought: `-LabConfirmed` is mandatory a
 |---|---|---|---|---|
 | [Crackable decoy use - request the decoy's service ticket, then present its password](active_directory/crackable_decoy_use/) | active directory | [T1110.002](https://attack.mitre.org/techniques/T1110/002/) | covered | powershell |
 | [Honey account use - try the decoy credential, request the decoy's service ticket](active_directory/honey_account_use/) | active directory | [T1078.002](https://attack.mitre.org/techniques/T1078/002/) | covered | powershell |
-| [Kerberoasting - request an RC4 service ticket for a lab SPN](active_directory/kerberoasting/) | active directory | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | covered | powershell |
+| [Kerberoasting - request service tickets for lab SPNs](active_directory/kerberoasting/) | active directory | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | covered | powershell |
 | [LDAP enumeration of users, groups and SPNs](active_directory/ldap_enumeration/) | active directory | [T1087.002](https://attack.mitre.org/techniques/T1087/002/) | gap | powershell |
 | [Password spray simulation with a password that cannot be right](active_directory/password_spray_simulation/) | active directory | [T1110.003](https://attack.mitre.org/techniques/T1110/003/) | covered | powershell |
 | [WinRM remote command on a lab host](active_directory/winrm_access_validation/) | active directory | [T1021.006](https://attack.mitre.org/techniques/T1021/006/) | covered | powershell |

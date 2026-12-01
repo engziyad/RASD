@@ -1,10 +1,11 @@
-# Expected telemetry · Kerberoasting - request an RC4 service ticket for a lab SPN
+# Expected telemetry · Kerberoasting - request service tickets for lab SPNs
 
 None of this test's events carries the run marker: they are bound to the run by host and time window ([detection links](detection_links.md)).
 
 | Source | Event | What it shows | Key fields | Used by |
 |---|---|---|---|---|
 | Security (domain controller) | 4769 · A Kerberos service ticket was requested | Service ticket issued for the SPN's account, logged on the DC | `ServiceName`: `<service account>`<br>`TicketEncryptionType`: `0x17 (RC4-HMAC)`<br>`Status`: `0x0`<br>`IpAddress`: `::ffff:<workstation IP>`<br>`TargetUserName`: `<user>@<DOMAIN>` | [`T1558.003_kerberoasting_rc4_tgs`](../../../detect/detections/T1558.003_kerberoasting_rc4_tgs/) |
+| Security (domain controller) | 4769 · A Kerberos service ticket was requested | One per service account of the list, seconds apart, all with this host as the client; any encryption type counts | `ServiceName`: `<service account>`<br>`Status`: `0x0`<br>`IpAddress`: `::ffff:<workstation IP>` | [`T1558.003_kerberoasting_volume`](../../../detect/correlations/T1558.003_kerberoasting_volume/) |
 
 ## Logging that must be enabled
 

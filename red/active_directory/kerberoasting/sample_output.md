@@ -1,4 +1,4 @@
-# Sample output · Kerberoasting - request an RC4 service ticket for a lab SPN
+# Sample output · Kerberoasting - request service tickets for lab SPNs
 
 Expected output, not a capture from a real host. The run marker is random on every run.
 
@@ -7,6 +7,10 @@ Expected output, not a capture from a real host. The run marker is random on eve
 ```text
 [T1558.003] Request a service ticket for the lab SPN (no export, no cracking)
 requested a service ticket for MSSQLSvc/sql01.lab.local:1433
+[T1558.003] Request a service ticket for each lab SPN of a list (no export, no cracking)
+requested a service ticket for HTTP/app01.lab.local:8443 (svc_app01)
+...
+service tickets requested for 9 of 9 service accounts
 [cleanup] verified: nothing persisted (ticket cache expires with the session)
 ```
 
@@ -25,6 +29,25 @@ This is true positive *red: kerberoasting emulation* in [`tests/true_positive.js
   "TicketOptions": "0x40810000",
   "Status": "0x0",
   "IpAddress": "::ffff:10.0.0.21"
+}
+```
+
+## Expected sequence → T1558.003_kerberoasting_volume
+
+Scenario *lab emulation - nine service accounts in four seconds* in [`tests/scenarios.yml`](../../../detect/correlations/T1558.003_kerberoasting_volume/tests/scenarios.yml): 9 events from one source. CI proves on every change that the correlation fires on it, and that the generated SPL and KQL return the same alert. First event of the sequence:
+
+```json
+{
+  "Channel": "Security",
+  "Computer": "LAB-DC01.lab.local",
+  "EventID": 4769,
+  "TargetUserName": "lab.user01@LAB.LOCAL",
+  "TicketOptions": "0x40810000",
+  "TicketEncryptionType": "0x17",
+  "Status": "0x0",
+  "IpAddress": "::ffff:10.0.0.21",
+  "ServiceName": "svc_app01",
+  "TimeCreated": "2026-10-12T10:02:00.000Z"
 }
 ```
 

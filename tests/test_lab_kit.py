@@ -622,7 +622,7 @@ class WhatTheFirstRunsFound(unittest.TestCase):
         asked = re.search(r"On the lab DC: \.\\red\\Export-LabTelemetry\.ps1 -LogName Security -EventId ([\d,]+)", runner)
         self.assertTrue(asked)
         on_dc = {int(x) for x in asked.group(1).split(",")}
-        kerberos_and_logon = {4625, 4768, 4769, 4771, 4776}
+        kerberos_and_logon = {4624, 4625, 4768, 4769, 4771, 4776}      # 4624: the decoy rules read a logon that was granted
         read = {int(eid) for need in health.needs(None) if need.source == "windows/security" for eid in need.ids}
         self.assertEqual(on_dc, kerberos_and_logon & read)
 
@@ -650,6 +650,37 @@ class WhatTheFirstRunsFound(unittest.TestCase):
         self.assertTrue(any(h.get("filename") == DECOY_LOG for h in handlers.values()),
                         "the lab copies the decoy's records out of the file the decoy writes")
         self.assertIn(f"rasd-decoy:{DECOY_LOG}", WORKFLOW.read_text(encoding="utf-8"))
+
+
+class DomainSteps(unittest.TestCase):
+    """What the first run on a lab domain found in the Active Directory steps, and what was added for it."""
+
+    AD = ROOT / "red" / "active_directory"
+
+    def test_the_volume_step_counts_what_the_correlation_counts(self):
+        from correlation import guaranteed_burst, load_correlations
+        corr = next(c for c in load_correlations() if c.id == "T1558.003_kerberoasting_volume")
+        text = (self.AD / "kerberoasting" / "emulate_kerberoast_burst.ps1").read_text(encoding="utf-8")
+        self.assertIn(f"$Threshold = {corr.params.threshold} ", text)
+        self.assertIn(f"$Guaranteed = {guaranteed_burst(corr.params)} ", text)
+        self.assertIn("% 600", text, "below the guaranteed burst it starts inside a window of the correlation")
+        self.assertEqual(corr.params.timespan, 600)
+        self.assertIn("EndsWith('$')", text, "machine accounts are not counted by the base rule, so not by the step")
+        self.assertNotRegex(text, r"(?i)Out-File|Set-Content|WriteAll|kirbi|GetRequest\(", "nothing is exported or saved")
+        step = next(s for s in yaml.safe_load((self.AD / "kerberoasting" / "test.yml").read_text(encoding="utf-8"))["steps"]
+                    if s["id"] == "request_tgs_burst")
+        self.assertEqual((step["parameters"], step["correlations"]), (["SpnList"], [corr.id]))
+
+    def test_a_lab_run_can_be_some_of_the_tests_and_names_the_dc_export_for_all_of_the_domain_ones(self):
+        text = (ROOT / "red" / "lab" / "Invoke-RasdLabRun.ps1").read_text(encoding="utf-8")
+        self.assertIn("if ($Test.Count) { $emulation.Test = $Test } else { $emulation.Technique = 'All' }", text)
+        for name in sorted(p.name for p in self.AD.iterdir() if (p / "test.yml").exists()):
+            test = yaml.safe_load((self.AD / name / "test.yml").read_text(encoding="utf-8"))
+            on_dc = any("domain controller" in str(t.get("source", "")).lower() and t.get("used_by")
+                        for t in test.get("telemetry") or [])
+            if on_dc:
+                self.assertIn(f"'{name}'", text, f"{name} logs on the DC: the run must ask for the DC export")
+        self.assertIn("-EventId 4768,4769,4771,4776,4624,4625", text)
 
 
 if __name__ == "__main__":

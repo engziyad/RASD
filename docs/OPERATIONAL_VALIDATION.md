@@ -38,7 +38,7 @@ Web and Linux tests run with `python3 red/run_red.py` and write the same results
 ```powershell
 .\red\Export-LabTelemetry.ps1 -Since '<start time printed by the runner>' -OutFile .\lab-export.jsonl
 ```
-On the domain controller, for Kerberoasting and the password spray: `.\red\Export-LabTelemetry.ps1 -LogName Security -EventId 4768,4769,4771,4776,4625 -Since '<start time printed by the runner>' -OutFile .\dc-export.jsonl`.
+On the domain controller, for the Active Directory tests (Kerberoasting, the password spray, the honey account, the crackable decoy): `.\red\Export-LabTelemetry.ps1 -LogName Security -EventId 4768,4769,4771,4776,4624,4625 -Since '<start time printed by the runner>' -OutFile .\dc-export.jsonl`.
 
 On a Linux lab host with Sysmon for Linux, after `run_red.py`:
 

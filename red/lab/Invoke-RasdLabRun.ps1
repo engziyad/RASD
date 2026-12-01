@@ -11,13 +11,20 @@
          plus 3 minutes later, so the default wait is 25 minutes when a correlation step ran
       4. Export-LabTelemetry.ps1 for the run window
       5. zips the workstation side: results, collected artifacts, telemetry export, readiness report
-    and prints what is left: the DC export (when Kerberoasting or the password spray ran), the
+    and prints what is left: the DC export (when an Active Directory test ran), the
     WinRM target's export (when the WinRM test ran), the Splunk alert export, and the
     rasd evidence --run command that turns the zip and those exports into evidence.md.
     Safe by default: credential access and the Security-log clear run only with
     -IncludeCredentialAccess / -IncludeSecurityLogClear (a full validation run).
     Lab use only: an elevated Windows PowerShell 5.1 on a disposable VM, never a
     production or work machine. Take a VM snapshot first and revert it afterwards.
+.PARAMETER Test
+    Run only these tests (their folder names, as Invoke-RasdEmulation.ps1 -List prints them) instead of
+    every test: a second run for the domain steps, or for one detection after its rule changed.
+.PARAMETER SpnList
+    File of lab SPNs (one per line, 9 to 12, each held by a different lab service account) for the
+    volume step of kerberoasting. Without it that step is skipped and the volume correlation stays
+    unexercised.
 .PARAMETER DecoyCredential
     The crackable decoy's name and password for crackable_decoy_use (Get-Credential svc_intranet_app).
     Without it that step is skipped and its detection stays unexercised.
@@ -33,14 +40,18 @@
 .EXAMPLE
     .\red\lab\Invoke-RasdLabRun.ps1 -LabConfirmed -DryRun
 .EXAMPLE
-    .\red\lab\Invoke-RasdLabRun.ps1 -LabConfirmed -Spn MSSQLSvc/sql01.lab.local:1433 -UserList .\lab-users.txt
+    .\red\lab\Invoke-RasdLabRun.ps1 -LabConfirmed -Spn MSSQLSvc/sql01.lab.local:1433 -SpnList .\lab-spns.txt -UserList .\lab-users.txt
 .EXAMPLE
     .\red\lab\Invoke-RasdLabRun.ps1 -LabConfirmed -IncludeCredentialAccess -IncludeSecurityLogClear
+.EXAMPLE
+    .\red\lab\Invoke-RasdLabRun.ps1 -LabConfirmed -Test kerberoasting, password_spray_simulation -Spn MSSQLSvc/sql01.lab.local:1433 -SpnList .\lab-spns.txt -UserList .\lab-users.txt
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [switch] $LabConfirmed,
+    [string[]] $Test = @(),
     [string] $Spn,
+    [string] $SpnList,
     [string] $UserList,
     [string] $Target,
     [pscredential] $DecoyCredential,
@@ -63,8 +74,10 @@ $runner = Join-Path $red 'Invoke-RasdEmulation.ps1'
 $exporter = Join-Path $red 'Export-LabTelemetry.ps1'
 $readinessScript = Join-Path $PSScriptRoot 'Test-LabReadiness.ps1'
 
-$emulation = @{ Technique = 'All'; LabConfirmed = $true }
+$emulation = @{ LabConfirmed = $true }
+if ($Test.Count) { $emulation.Test = $Test } else { $emulation.Technique = 'All' }
 if ($Spn) { $emulation.Spn = $Spn }
+if ($SpnList) { $emulation.SpnList = $SpnList }
 if ($UserList) { $emulation.UserList = $UserList }
 if ($Target) { $emulation.Target = $Target }
 if ($DecoyCredential) { $emulation.DecoyCredential = $DecoyCredential }
@@ -141,9 +154,9 @@ $zipHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLower()
 # sha256sum format beside the zip (a zip cannot hold its own hash): sha256sum -c <zip>.sha256
 [System.IO.File]::WriteAllText("$zip.sha256", "$zipHash  $(Split-Path -Leaf $zip)`n")
 
-# Kerberos tickets (4769) and pre-authentication failures (4771) are logged on the DC, and what a
-# WinRM session starts on its target, not here
-$needsDc = [bool]@($executed | Where-Object { $_.test -in @('kerberoasting', 'password_spray_simulation') }).Count
+# Kerberos tickets (4769), pre-authentication failures (4771) and credential validations (4776) are
+# logged on the DC, and what a WinRM session starts on its target, not here
+$needsDc = [bool]@($executed | Where-Object { $_.test -in @('kerberoasting', 'password_spray_simulation', 'honey_account_use', 'crackable_decoy_use') }).Count
 $needsTarget = [bool]@($executed | Where-Object { $_.test -eq 'winrm_access_validation' }).Count
 $since = $start.ToString('yyyy-MM-dd HH:mm:ss')
 Write-Host ''
@@ -152,7 +165,7 @@ Write-Host "    sha256: $zipHash (also in $(Split-Path -Leaf $zip).sha256)" -For
 Write-Host 'Left to do:'
 $n = 1
 if ($needsDc) {
-    Write-Host "  $n. On the lab DC: .\red\Export-LabTelemetry.ps1 -LogName Security -EventId 4768,4769,4771,4776,4625 -Since '$since' -OutFile .\dc-export.jsonl"
+    Write-Host "  $n. On the lab DC: .\red\Export-LabTelemetry.ps1 -LogName Security -EventId 4768,4769,4771,4776,4624,4625 -Since '$since' -OutFile .\dc-export.jsonl"
     $n++
 }
 if ($needsTarget) {

@@ -73,7 +73,7 @@ CRITICAL_LEVELS = ("high", "critical")
 # What stops a step on a lab, read from the reason or error its run recorded: (pattern, blocker kind).
 BLOCKERS = [
     (r"^opt-in", "opt-in"),
-    (r"missing parameter: -(Spn|UserList)", "domain"),
+    (r"missing parameter: -(SpnList|Spn|UserList)", "domain"),
     (r"domain either does not exist|could not be contacted|not joined to a domain|no domain", "domain"),
     (r"missing parameter: -Target", "target"),
 ]
@@ -88,7 +88,8 @@ NEXT = {
     "opt-in": ("On a lab VM of your own, from a snapshot: add `-IncludeCredentialAccess -IncludeSecurityLogClear` to "
                "`red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed`, then give the run and its SIEM alert export to `rasd evidence --run`"),
     "domain": ("On a lab domain of your own: join the lab VM to it, set the DC's audit policy (`red/lab/Test-LabReadiness.ps1 "
-               "-Fix`), add `-Spn <lab SPN> -UserList <file of lab accounts>` to `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed`, "
+               "-Fix`), add `-Spn <lab SPN> -SpnList <file of lab SPNs> -UserList <file of lab accounts>` to "
+               "`red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed`, "
                "then give the run and the DC's Security export (`red/Export-LabTelemetry.ps1 -LogName Security`) to "
                "`rasd evidence --run`"),
     "target": "Add `-Target <second lab VM>` to `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed`, and give the target's export to "

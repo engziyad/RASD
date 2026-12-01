@@ -1,4 +1,4 @@
-# Kerberoasting - request an RC4 service ticket for a lab SPN
+# Kerberoasting - request service tickets for lab SPNs
 
 | | |
 |---|---|
@@ -11,7 +11,7 @@
 
 ## Objective
 
-Request a Kerberos service ticket for a service account's SPN from an ordinary domain user, as Kerberoasting tools do before cracking the ticket offline, and prove the domain controller's 4769 event fires the RC4 Kerberoasting detection. The ticket stays in the session's cache; nothing is exported and nothing is cracked.
+Request a Kerberos service ticket for a service account's SPN from an ordinary domain user, as Kerberoasting tools do before cracking the ticket offline, and prove the domain controller's 4769 event fires the RC4 Kerberoasting detection. A second step requests one ticket for each SPN of a list, the volume a roasting tool leaves whatever the encryption type, and proves the volume correlation fires on it. The tickets stay in the session's cache; nothing is exported and nothing is cracked.
 
 ## Prerequisites
 
@@ -19,25 +19,31 @@ Request a Kerberos service ticket for a service account's SPN from an ordinary d
 - A lab service account with an SPN set to RC4 only: Set-ADUser &lt;account&gt; -Replace @{'msDS-SupportedEncryptionTypes'=4}. Unset or with AES bits, current DCs issue an AES ticket (0x12) and the rule correctly stays silent; the step reads the attribute and refuses to run when it is not RC4-only, when no account holds the SPN, or when AD cannot be read
 - Restore the account's msDS-SupportedEncryptionTypes after the lab
 - DC audit policy: Account Logon &gt; Audit Kerberos Service Ticket Operations = Success
+- For the volume step: a text file of 9 to 12 lab SPNs, one per line, each held by a different lab service account - never a production service. The correlation alerts at 5 distinct service accounts per client in a 10-minute window, and 9 or more always alert whatever the window alignment; with 5 to 8 the step starts well inside a window
 
 ## Safety notes
 
 - Runs only with -LabConfirmed and an explicit -Spn from your lab domain
 - One ticket request; the ticket is not exported, saved or cracked
+- The volume step runs only with an explicit -SpnList of lab SPNs, at most 12, one request for each service account
+- It resolves every SPN to its account first and refuses a list that cannot reach the correlation's threshold, so it never requests tickets for nothing
 - The step runs klist purge in its own logon session first; the new ticket expires with the session
 
 ## Execution
 
 1. Invoke-RasdEmulation.ps1 -Test kerberoasting -LabConfirmed -Spn MSSQLSvc/sql01.lab.local:1433
 2. The step purges the session's Kerberos ticket cache (a cached ticket would be reused and the DC would log nothing), then requests the ticket with System.IdentityModel KerberosRequestorSecurityToken
-3. collect\_artifacts.ps1 saves klist output, which shows the ticket's encryption type
-4. Export the domain controller's Security log too (Export-LabTelemetry.ps1 -LogName Security -EventId 4769) and pass both exports to evidence
+3. Invoke-RasdEmulation.ps1 -Test kerberoasting -LabConfirmed -Spn MSSQLSvc/sql01.lab.local:1433 -SpnList .\\lab-spns.txt
+4. The volume step purges the cache again and requests one ticket for each service account of the list, less than a second apart
+5. collect\_artifacts.ps1 saves klist output, which shows each ticket's encryption type
+6. Export the domain controller's Security log too (Export-LabTelemetry.ps1 -LogName Security -EventId 4769) and pass both exports to evidence
 
 ### Steps and the detections they must trigger
 
 | Step | Script | Needs | Expected detections |
 |---|---|---|---|
 | Request a service ticket for the lab SPN (no export, no cracking) | [`emulate_kerberoast.ps1`](emulate_kerberoast.ps1) | `Spn` | [`T1558.003_kerberoasting_rc4_tgs`](../../../detect/detections/T1558.003_kerberoasting_rc4_tgs/) |
+| Request a service ticket for each lab SPN of a list (no export, no cracking) | [`emulate_kerberoast_burst.ps1`](emulate_kerberoast_burst.ps1) | `SpnList` | [`T1558.003_kerberoasting_volume`](../../../detect/correlations/T1558.003_kerberoasting_volume/) (correlation) |
 
 ## Links
 
@@ -61,7 +67,7 @@ Script: [`cleanup.ps1`](cleanup.ps1) (exit code 0 only when the host is verified
 ## Run
 
 ```powershell
-.\red\Invoke-RasdEmulation.ps1 -Test kerberoasting -LabConfirmed -Spn <spn>
+.\red\Invoke-RasdEmulation.ps1 -Test kerberoasting -LabConfirmed -Spn <spn> -SpnList <spnlist>
 ```
 
 ---

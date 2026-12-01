@@ -1,8 +1,9 @@
-# Detection links · Kerberoasting - request an RC4 service ticket for a lab SPN
+# Detection links · Kerberoasting - request service tickets for lab SPNs
 
 | Step | Detection | Rule | KQL | SPL | Evidence bound by |
 |---|---|---|---|---|---|
 | Request a service ticket for the lab SPN (no export, no cracking) | [`T1558.003_kerberoasting_rc4_tgs`](../../../detect/detections/T1558.003_kerberoasting_rc4_tgs/) | [rule.yml](../../../detect/detections/T1558.003_kerberoasting_rc4_tgs/rule.yml) | [KQL](../../../queries/kql/T1558.003_kerberoasting_rc4_tgs.kql) | [SPL](../../../queries/spl/T1558.003_kerberoasting_rc4_tgs.spl) | host, time window and client address |
+| Request a service ticket for each lab SPN of a list (no export, no cracking) | [`T1558.003_kerberoasting_volume`](../../../detect/correlations/T1558.003_kerberoasting_volume/) | [correlation.yml](../../../detect/correlations/T1558.003_kerberoasting_volume/correlation.yml) · [base.yml](../../../detect/correlations/T1558.003_kerberoasting_volume/base.yml) | [KQL](../../../queries/kql/correlations/T1558.003_kerberoasting_volume.kql) | [SPL](../../../queries/spl/correlations/T1558.003_kerberoasting_volume.spl) | host, time window and client address |
 
 Turn a lab run into evidence (the exports this test's events are logged in):
 
