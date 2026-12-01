@@ -161,6 +161,15 @@ class Record(unittest.TestCase):
                 if c["proof"]:
                     self.assertTrue((ROOT / c["proof"]).exists(), f"{rec['id']} · {c['stage']}: {c['proof']}")
 
+    def test_a_run_that_stayed_with_its_lab_is_proved_by_its_page(self):
+        """The alert export of a kept run is in the repository. Of a run that stayed with its lab only the hash is,
+        on the evidence page: that page is the proof, not a file beside it that was never here."""
+        for rec in self.doc["detections"]:
+            for c in rec["checks"]:
+                if c["stage"] == "Live SIEM" and c["state"] == "passed" and not c["proof"].startswith("purple/lab_runs/"):
+                    self.assertTrue(c["proof"].endswith(f"{rec['id']}/evidence.md"), f"{rec['id']}: {c['proof']}")
+                    self.assertIn("siem-alerts.csv", (ROOT / c["proof"]).read_text(encoding="utf-8"), rec["id"])
+
     def test_a_blocker_is_what_the_kept_run_recorded(self):
         ctx = status.context()
         for rec in self.doc["detections"]:

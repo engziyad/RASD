@@ -307,6 +307,8 @@ def lab_checks(repo, d, ev: dict | None, ctx: Context) -> tuple[list[Check], str
         part = ctx.by_digest.get(((ev.get("inputs") or {}).get("results") or {}).get("sha256", ""))
         label = getattr(part, "label", None)
         where = f"purple/lab_runs/{label}" if label else f"{det}/evidence.md"
+        # a run that stayed with its lab: its page lists the hash of the alert export, the file is not here
+        export = f"{where}/siem-alerts.csv" if label else where
         lab = Check("Lab run", "lab", "passed" if ev.get("result") == "fired" else "failed",
                     f"{'fired' if ev.get('result') == 'fired' else ev.get('result')} on {ev.get('host')} at "
                     f"{str(ev.get('run_utc', ''))[:16].replace('T', ' ')} UTC, step {ev.get('test')}/{ev.get('step')}, "
@@ -316,10 +318,10 @@ def lab_checks(repo, d, ev: dict | None, ctx: Context) -> tuple[list[Check], str
         if int(siem.get("alerts") or 0) >= 1:
             platform = str(siem.get("platform") or "the SIEM").split(" (build")[0]
             siem_check = Check("Live SIEM", "siem", "passed", f"{platform} raised `{siem.get('alert_name')}` "
-                               f"{_minutes(siem.get('latency_seconds'))} after the step", f"{where}/siem-alerts.csv")
+                               f"{_minutes(siem.get('latency_seconds'))} after the step", export)
         elif about:
             siem_check = Check("Live SIEM", "siem", "failed", f"{about.get('product')} {about.get('version')} stood beside the "
-                               "lab host and raised no alert for it", f"{where}/siem-alerts.csv")
+                               "lab host and raised no alert for it", export)
         else:
             siem_check = Check("Live SIEM", "siem", "missing", "the run that fired it had no SIEM beside it", where)
         cleanup = Check("Cleanup", "lab", "passed" if ev.get("cleanup") == "verified" else "missing",
