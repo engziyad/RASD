@@ -3,7 +3,7 @@
 deceive.py - RASD-Deceive: one inventory of decoys, held in step with everything that depends on it.
 
 deceive/decoys.yml names every decoy RASD plants: honey accounts, the honey SPN accounts, the crackable
-decoy whose correct password proves an offline crack, the honey credential files, the decoy network host. Each one is read by a detection rule, proven by that
+decoy whose correct password, once presented, proves the password is known, the honey credential files, the decoy network host. Each one is read by a detection rule, proven by that
 rule's tests and behaviour spec, touched by a red test and created by a deployment script. This
 tool keeps them from drifting apart:
 
@@ -209,7 +209,7 @@ def check(doc: dict) -> list[str]:
 
 
 def crackable_errors(decoy: dict, decoys: list[dict]) -> list[str]:
-    """A crackable decoy proves a crack only when its ticket can be requested, its password can never grant a
+    """A crackable decoy points to a crack only when its ticket can be requested, its password can never grant a
     logon and its wrong guesses are seen: an SPN decoy of the same account must lead to it, the inventory
     must declare the logon-hours lock, and the rule that reads every attempt must name it too."""
     where = INVENTORY.relative_to(ROOT)

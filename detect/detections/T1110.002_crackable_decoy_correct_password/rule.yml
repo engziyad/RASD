@@ -4,9 +4,10 @@ status: test
 description: |
   Detects an authentication that presents the correct password of the crackable decoy account. RASD-Deceive
   registers the account with a service principal name and a password that is weak on purpose, written
-  nowhere, and denies it every logon hour. Outside the directory database the password can only be learned
-  by requesting the account's service ticket and cracking it offline, so a correct password is the visible
-  result of work that leaves no event anywhere. A domain controller checks an NTLM password before the
+  nowhere, and denies it every logon hour. Nobody uses the account, so its correct password, presented by
+  anyone, means the password is known. The alert does not say how it was obtained: a service ticket
+  cracked offline is the expected way, and a read of the directory database writes the same event. A
+  domain controller checks an NTLM password before the
   logon hours: it refuses a wrong one with 0xC000006A and the right one with 0xC000006F, and no session is
   created either way. A granted logon for the account means the lock was removed.
 references:

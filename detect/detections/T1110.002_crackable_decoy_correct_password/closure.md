@@ -61,7 +61,7 @@ Recommended:  Treat every service account roasted in the same burst as cracked -
 ```
 
 Escalate when any of these holds:
-1. Always - a decoy password that is right means a service ticket was cracked or the directory database was read
+1. Always - a decoy password that is right means the password is known; a cracked service ticket or a read of the directory database are the ways to it, and the alert alone does not say which
 2. The event is a granted logon (4624) or an accepted validation (0x0)
 3. Real service accounts were requested in the same burst as the decoy - their tickets are being cracked with the same wordlist
 

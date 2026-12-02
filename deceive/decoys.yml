@@ -79,7 +79,7 @@ decoys:
     also_detected_by: [T1078.002_honey_account_authentication]
     red_test: crackable_decoy_use
     looks_like: The same account from the other side - a service account whose roasted ticket gives up its password
-    lure: The password is weak on purpose and written nowhere, so the only way to learn it from outside the directory database is to request the ticket above and crack it offline; the account is denied every logon hour, so the recovered password opens nothing, and the domain controller answers a right NTLM password (0xC000006F) differently from a wrong one (0xC000006A)
+    lure: The password is weak on purpose and written nowhere, so the expected way to learn it is to request the ticket above and crack it offline (a read of the directory database gives it too); the account is denied every logon hour, so the recovered password opens nothing, and the domain controller answers a right NTLM password (0xC000006F) differently from a wrong one (0xC000006A)
     attributes:
       description: "Intranet portal application pool identity (INTRANET01)"
       preauth_required: true
@@ -88,7 +88,7 @@ decoys:
       logon_hours: none            # the lock: no logon of any type at any hour, for a right password too
       claimed_groups: []           # a member of no group
     telemetry: Security 4776 on domain controllers (Status 0xC000006F, or 0x0 if the lock is lost), 4625 on the host logged on to (SubStatus 0xC000006F over NTLM), 4624 and 4768 success if the lock is lost
-    fires_when: Someone presents the account's correct password - its ticket was cracked offline
+    fires_when: Someone presents the correct password of an account nobody uses - the password is known; the alert does not say how it was obtained
   - id: honey_file_service_accounts
     kind: file
     path: '\IT\Passwords\service_accounts.xlsx'
