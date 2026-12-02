@@ -25,7 +25,7 @@ data_contract:
     processaccess_not_collected: critical
     lsass_excluded_in_sysmon_config: critical
     missing_calltrace: low          # without it PowerShell process listing and Splunk's own service are not filtered: more alerts, never fewer
-    missing_sourceuser: low         # Sysmon before 13.30 has no SourceUser: Splunk's own service is then not filtered, more alerts, never fewer
+    missing_sourceuser: low         # Sysmon before 13.30 has no SourceUser: Splunk's own service and the Azure agent's collectors are then not filtered, more alerts, never fewer
 detection_logic:
   type: single-event
   confidence: high
@@ -37,6 +37,8 @@ detection_logic:
   - Code injected into a named Windows component (csrss, wininit, WmiPrvSE) - its CallTrace shows a frame with no module (UNKNOWN)
   - Code that runs as Splunk Enterprise's own service with that service's own call stack (its binary replaced, or the stack
     forged inside it) - the exception for its resource usage sampling covers it
+  - A dumper run as Local System from inside the Azure VM agent's version folder under the name of one of its two log
+    collectors, asking for 0x1410 - the exception for the collectors covers it
   - Credential Guard / RunAsPPL environments where the real control is prevention
   - ProcessAccess telemetry disabled or filtered for volume
 coverage_depth:

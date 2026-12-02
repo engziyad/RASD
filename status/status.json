@@ -13,6 +13,10 @@
   "Stale": 0,
   "Unknown": 0
  },
+ "verified": {
+  "reproducible": 15,
+  "attested": 7
+ },
  "library": {
   "detections": 23,
   "rules": 19,
@@ -45,7 +49,7 @@
     "contract": [
      "Sysmon Event ID 10 (ProcessAccess) with an include rule for TargetImage lsass.exe"
     ],
-    "tests": 47,
+    "tests": 56,
     "response": [
      "triage.md",
      "response.md",
@@ -60,7 +64,7 @@
      "stage": "Tests",
      "layer": "code",
      "state": "passed",
-     "detail": "32 true positives and 15 true negatives, all pass",
+     "detail": "39 true positives and 17 true negatives, all pass",
      "proof": "detect/detections/T1003.001_lsass_memory_access/tests/"
     },
     {
@@ -74,21 +78,21 @@
      "stage": "Evasion fuzzer",
      "layer": "code",
      "state": "passed",
-     "detail": "121 generated evasions, resistance 100%",
+     "detail": "149 generated evasions, resistance 100%",
      "proof": "docs/PROOFS.md"
     },
     {
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 790 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 915 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1003.001_lsass_memory_access.spl"
     },
     {
      "stage": "Exact automaton",
      "layer": "code",
      "state": "passed",
-     "detail": "compiled to 551 states over 5 fields; a firing event and its nearest quiet event built and replayed",
+     "detail": "compiled to 666 states over 5 fields; a firing event and its nearest quiet event built and replayed",
      "proof": "docs/CERTIFICATES.md"
     },
     {
@@ -123,12 +127,12 @@
      "stage": "False positives",
      "layer": "noise",
      "state": "attention",
-     "detail": "15 true-negative tests quiet; 1 labelled false positive in the public lab captures; tuning proposed, not applied: edr_agent_by_full_path, defender_program_files, azure_guest_agent",
+     "detail": "17 true-negative tests quiet; 1 labelled false positive in the public lab captures; tuning proposed, not applied: edr_agent_by_full_path, defender_program_files",
      "proof": "detect/detections/T1003.001_lsass_memory_access/tuning.yml"
     }
    ],
    "gaps": [
-    "False positives: 15 true-negative tests quiet; 1 labelled false positive in the public lab captures; tuning proposed, not applied: edr_agent_by_full_path, defender_program_files, azure_guest_agent"
+    "False positives: 17 true-negative tests quiet; 1 labelled false positive in the public lab captures; tuning proposed, not applied: edr_agent_by_full_path, defender_program_files"
    ],
    "conflicts": []
   },
@@ -150,6 +154,7 @@
     "file": "detect/detections/T1021.006_wsmprovhost_suspicious_child/evidence.md",
     "run_utc": "2026-11-24T18:04:01.508640Z",
     "kept": "purple/lab_runs/hosted-45453509158/lab-windows",
+    "proof": "reproducible",
     "fresh_until": "2027-02-22",
     "operational_score": 75
    },
@@ -270,6 +275,7 @@
     "file": "detect/detections/T1046_decoy_service_interaction/evidence.md",
     "run_utc": "2026-11-24T17:56:54.395000Z",
     "kept": "purple/lab_runs/hosted-45453509158/lab-linux",
+    "proof": "reproducible",
     "fresh_until": "2027-02-22",
     "operational_score": 75
    },
@@ -390,6 +396,7 @@
     "file": "detect/detections/T1053.003_crontab_noninteractive_install/evidence.md",
     "run_utc": "2026-11-24T17:56:54.354000Z",
     "kept": "purple/lab_runs/hosted-45453509158/lab-linux",
+    "proof": "reproducible",
     "fresh_until": "2027-02-22",
     "operational_score": 90
    },
@@ -508,6 +515,7 @@
     "file": "detect/detections/T1053.005_powershell_scheduled_task_creation/evidence.md",
     "run_utc": "2026-11-24T18:04:32.309265Z",
     "kept": "purple/lab_runs/hosted-45453509158/lab-windows",
+    "proof": "reproducible",
     "fresh_until": "2027-02-22",
     "operational_score": 90
    },
@@ -628,6 +636,7 @@
     "file": "detect/detections/T1053.005_schtasks_suspicious_creation/evidence.md",
     "run_utc": "2026-11-24T18:04:30.208812Z",
     "kept": "purple/lab_runs/hosted-45453509158/lab-windows",
+    "proof": "reproducible",
     "fresh_until": "2027-02-22",
     "operational_score": 90
    },
@@ -747,6 +756,7 @@
     "file": "detect/detections/T1059.001_powershell_encoded_command/evidence.md",
     "run_utc": "2026-11-24T18:04:08.434467Z",
     "kept": "purple/lab_runs/hosted-45453509158/lab-windows",
+    "proof": "reproducible",
     "fresh_until": "2027-02-22",
     "operational_score": 90
    },
@@ -866,6 +876,7 @@
     "file": "detect/detections/T1059.004_linux_suspicious_shell_execution/evidence.md",
     "run_utc": "2026-11-24T17:58:53.166000Z",
     "kept": "purple/lab_runs/hosted-45453509158/lab-linux",
+    "proof": "reproducible",
     "fresh_until": "2027-02-22",
     "operational_score": 75
    },
@@ -986,6 +997,7 @@
     "file": "detect/detections/T1078.002_honey_account_authentication/evidence.md",
     "run_utc": "2026-12-01T22:40:51.462356Z",
     "kept": null,
+    "proof": "attested",
     "fresh_until": "2027-03-01",
     "operational_score": 90
    },
@@ -1106,6 +1118,7 @@
     "file": "detect/detections/T1110.002_crackable_decoy_correct_password/evidence.md",
     "run_utc": "2026-12-01T22:40:48.857648Z",
     "kept": null,
+    "proof": "attested",
     "fresh_until": "2027-03-01",
     "operational_score": 90
    },
@@ -1225,6 +1238,7 @@
     "file": "detect/detections/T1218.011_rundll32_suspicious_execution/evidence.md",
     "run_utc": "2026-11-24T18:04:13.110369Z",
     "kept": "purple/lab_runs/hosted-45453509158/lab-windows",
+    "proof": "reproducible",
     "fresh_until": "2027-02-22",
     "operational_score": 75
    },
@@ -1346,6 +1360,7 @@
     "file": "detect/detections/T1547.001_registry_run_key_persistence/evidence.md",
     "run_utc": "2026-11-24T18:04:11.062099Z",
     "kept": "purple/lab_runs/hosted-45453509158/lab-windows",
+    "proof": "reproducible",
     "fresh_until": "2027-02-22",
     "operational_score": 90
    },
@@ -1464,6 +1479,7 @@
     "file": "detect/detections/T1552.001_honey_file_access/evidence.md",
     "run_utc": "2026-11-24T18:04:06.277906Z",
     "kept": "purple/lab_runs/hosted-45453509158/lab-windows",
+    "proof": "reproducible",
     "fresh_until": "2027-02-22",
     "operational_score": 90
    },
@@ -1582,6 +1598,7 @@
     "file": "detect/detections/T1558.003_honey_spn_ticket_request/evidence.md",
     "run_utc": "2026-12-01T22:40:46.474520Z",
     "kept": null,
+    "proof": "attested",
     "fresh_until": "2027-03-01",
     "operational_score": 90
    },
@@ -1701,6 +1718,7 @@
     "file": "detect/detections/T1558.003_kerberoasting_rc4_tgs/evidence.md",
     "run_utc": "2026-12-01T22:40:55.783961Z",
     "kept": null,
+    "proof": "attested",
     "fresh_until": "2027-03-01",
     "operational_score": 90
    },
@@ -1821,6 +1839,7 @@
     "file": "detect/detections/T1569.002_suspicious_service_installation/evidence.md",
     "run_utc": "2026-11-24T18:04:36.984429Z",
     "kept": "purple/lab_runs/hosted-45453509158/lab-windows",
+    "proof": "reproducible",
     "fresh_until": "2027-02-22",
     "operational_score": 90
    },
@@ -1940,6 +1959,7 @@
     "file": "detect/detections/T1685.005_event_log_clearing/evidence.md",
     "run_utc": "2026-11-24T18:04:04.030839Z",
     "kept": "purple/lab_runs/hosted-45453509158/lab-windows",
+    "proof": "reproducible",
     "fresh_until": "2027-02-22",
     "operational_score": 90
    },
@@ -2059,6 +2079,7 @@
     "file": "detect/detections/T1685.005_security_log_cleared/evidence.md",
     "run_utc": "2026-12-02T09:22:06.045364Z",
     "kept": null,
+    "proof": "attested",
     "fresh_until": "2027-03-02",
     "operational_score": 90
    },
@@ -2177,6 +2198,7 @@
     "file": "detect/detections/T1685.005_system_log_cleared/evidence.md",
     "run_utc": "2026-11-24T18:04:04.030839Z",
     "kept": "purple/lab_runs/hosted-45453509158/lab-windows",
+    "proof": "reproducible",
     "fresh_until": "2027-02-22",
     "operational_score": 90
    },
@@ -2295,6 +2317,7 @@
     "file": "detect/correlations/T1110.003_password_spray_burst/evidence.md",
     "run_utc": "2026-12-01T22:41:02.662782Z",
     "kept": null,
+    "proof": "attested",
     "fresh_until": "2027-03-01",
     "operational_score": 70
    },
@@ -2417,6 +2440,7 @@
     "file": "detect/correlations/T1190_object_id_enumeration/evidence.md",
     "run_utc": "2026-11-24T17:55:50.747000Z",
     "kept": "purple/lab_runs/hosted-45453509158/lab-web",
+    "proof": "reproducible",
     "fresh_until": "2027-02-22",
     "operational_score": 95
    },
@@ -2535,6 +2559,7 @@
     "file": "detect/correlations/T1558.003_kerberoasting_volume/evidence.md",
     "run_utc": "2026-12-01T22:40:57.899577Z",
     "kept": null,
+    "proof": "attested",
     "fresh_until": "2027-03-01",
     "operational_score": 85
    },
@@ -2653,6 +2678,7 @@
     "file": "detect/correlations/T1595.003_api_auth_probing/evidence.md",
     "run_utc": "2026-11-24T17:55:46.148000Z",
     "kept": "purple/lab_runs/hosted-45453509158/lab-web",
+    "proof": "reproducible",
     "fresh_until": "2027-02-22",
     "operational_score": 90
    },

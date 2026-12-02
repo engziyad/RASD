@@ -49,6 +49,12 @@ detection:
   filter_defender:
     SourceImage|startswith: C:\ProgramData\Microsoft\Windows Defender\Platform\
     SourceImage|endswith: \MsMpEng.exe
+  filter_azure_guest_agent:
+    SourceImage|re: (?i)^C:\\WindowsAzure\\GuestAgent_[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+_[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{6}\\(?:CollectGuestLogs|OpenHandleCollector)\.exe$
+    SourceUser: NT AUTHORITY\SYSTEM
+    GrantedAccess:
+    - '0x1410'
+    - '5136'
   filter_splunk_service:
     SourceImage: C:\Program Files\Splunk\bin\splunkd.exe
     SourceUser: NT SERVICE\Splunkd

@@ -161,6 +161,26 @@ class Record(unittest.TestCase):
                 if c["proof"]:
                     self.assertTrue((ROOT / c["proof"]).exists(), f"{rec['id']} · {c['stage']}: {c['proof']}")
 
+    def test_verified_says_what_a_reader_can_check(self):
+        """A Verified detection is reproducible only when its raw run is kept in the repository; otherwise it is
+        attested. The record, the page and the command give the same two numbers, and they add up to Verified."""
+        levels = self.doc["verified"]
+        self.assertEqual(sum(levels.values()), self.doc["counts"]["Verified"])
+        for rec in self.doc["detections"]:
+            ev = rec["evidence"]
+            if rec["verdict"] != "Verified":
+                continue
+            self.assertEqual(ev["proof"], "reproducible" if ev["kept"] else "attested", rec["id"])
+            if ev["kept"]:
+                self.assertTrue((ROOT / ev["kept"]).is_dir(), rec["id"])
+        page = status.page(self.doc)
+        for level, (name, _meaning) in status.PROOF.items():
+            self.assertIn(f"| **{name}** | {levels[level]} |", page)
+            self.assertEqual(page.count(f"Verified · {name.lower()}"), levels[level])
+        printed = status.render_text(self.doc, "summary")
+        for level, (name, _meaning) in status.PROOF.items():
+            self.assertRegex(printed, rf"{name.lower()}\s+{levels[level]}\b")
+
     def test_a_run_that_stayed_with_its_lab_is_proved_by_its_page(self):
         """The alert export of a kept run is in the repository. Of a run that stayed with its lab only the hash is,
         on the evidence page: that page is the proof, not a file beside it that was never here."""

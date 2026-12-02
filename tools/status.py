@@ -543,6 +543,7 @@ def record(repo, d, ctx: Context, as_of: date | None) -> Record:
         part = ctx.by_digest.get(((ev.get("inputs") or {}).get("results") or {}).get("sha256", ""))
         rec.evidence = {"file": f"{rec.folder}/evidence.md", "run_utc": str(ev.get("run_utc")),
                         "kept": f"purple/lab_runs/{part.label}" if part else None,
+                        "proof": "reproducible" if part else "attested",
                         "fresh_until": str(fresh + timedelta(days=FRESH_DAYS)) if fresh else None,
                         "operational_score": ev.get("operational_score"),
                         "operational_parts": evidence.operational_score(ev)}
@@ -573,6 +574,7 @@ def build(repo=None, store: Path | None = None, entries: list | None = None, hea
         "fresh_days": FRESH_DAYS,
         "production_health": next((v["file"] for v in ctx.health.values()), None),
         "counts": counts,
+        "verified": proof_levels([_plain(r) for r in records]),
         "library": {"detections": len(repo.items), "rules": len(repo.dets), "correlations": len(repo.corrs),
                     "techniques": len(repo.techniques())},
         "detections": [_plain(r) for r in records],
@@ -648,6 +650,20 @@ def next_actions(doc: dict) -> list[tuple[str, list[str]]]:
         return (tier(key), -sum(1 for i in ids if i in critical), -len(ids), key)
     return [(text, ids) for (_k, text), ids in sorted(groups.items(), key=order)]
 
+PROOF = {
+    "reproducible": ("Publicly reproducible", "the raw run is kept in the repository, and every build computes the evidence "
+                                              "again from it: a reader can do the same"),
+    "attested": ("Lab attested", "the raw run stayed with its lab; the evidence page lists the hashes of what it was computed "
+                                 "from and is taken as written: a reader cannot compute it again"),
+}
+
+
+def proof_levels(records: list[dict]) -> dict[str, int]:
+    """How many Verified detections a reader can compute again from the repository, and how many are taken as written."""
+    levels = [(r.get("evidence") or {}).get("proof") for r in records if r["verdict"] == "Verified"]
+    return {level: levels.count(level) for level in PROOF}
+
+
 def answers(doc: dict, up: str = "../", page_link: str = "") -> list[tuple[str, str, str]]:
     """The five questions a head of cyber defence asks, answered from the record: (question, answer, where the proof is).
     up leads from the page that shows them to the repository root; page_link to the status page ('' on the page itself)."""
@@ -655,7 +671,8 @@ def answers(doc: dict, up: str = "../", page_link: str = "") -> list[tuple[str, 
     lib = doc["library"]
     counts = doc["counts"]
     verified = [r for r in recs if r["verdict"] == "Verified"]
-    kept = sum(1 for r in verified if (r.get("evidence") or {}).get("kept"))
+    kept = doc["verified"]["reproducible"]
+    written = doc["verified"]["attested"]
     code_ok = sum(1 for r in recs if not any(c["state"] == "failed" for c in r["checks"] if c["layer"] in CODE_LAYERS))
     platforms = sorted({c["detail"].split(" raised ")[0] for r in recs for c in r["checks"]
                         if c["stage"] == "Live SIEM" and c["state"] == "passed"})
@@ -664,6 +681,7 @@ def answers(doc: dict, up: str = "../", page_link: str = "") -> list[tuple[str, 
     q2 = (f"{len(verified)} Verified: each fired on a real attack step in a lab and {' and '.join(platforms) or 'a live SIEM'} "
           f"raised its alert" + (f"; {kept} of them are recomputed from the raw run kept in the repository on every build"
                                  if kept else "")
+          + (f", {written} are taken as written from a run whose raw files stayed with its lab" if written else "")
           + f". The code checks ({code_ok} of {lib['detections']} pass) can fail a detection, never verify one")
     prod = doc.get("production_health")
     health = [c for r in recs for c in r["checks"] if c["stage"] == "Telemetry health"]
@@ -714,6 +732,11 @@ def _kind_short(kind: str, n: int) -> str:
                              "target": "a second lab host",
                              "no step": "an offensive step that reaches " + ("them" if n != 1 else "it")}.get(kind, kind)
 
+def _proof_short(rec: dict) -> str:
+    level = (rec.get("evidence") or {}).get("proof") if rec["verdict"] == "Verified" else None
+    return f" · {PROOF[level][0].lower()}" if level else ""
+
+
 def _cell(text: str) -> str:
     return text.replace("|", "\\|").replace("\n", " ")
 
@@ -737,6 +760,9 @@ def page(doc: dict) -> str:
     out += ["", "## Where the library stands", "", "| | Verdict | Detections | Meaning |", "|:-:|---|---:|---|"]
     for s in DISPLAY:
         out.append(f"| {MARK[s]} | **{s}** | {doc['counts'].get(s, 0)} | {STATES[s]} |")
+    out += ["", "### Verified, by what a reader can check", "", "| Evidence | Detections | Meaning |", "|---|---:|---|"]
+    for level, (name, meaning) in PROOF.items():
+        out.append(f"| **{name}** | {doc['verified'][level]} | {meaning} |")
     out += ["", "## Every detection", "",
             "Code checks are what the build proves without a lab: tests, mutations, the fuzzer, query parity, and the exact "
             "automaton of a rule or the scenarios of a correlation. Live checks are what a lab and its SIEM showed.", "",
@@ -752,7 +778,7 @@ def page(doc: dict) -> str:
         lab_cell = (f"blocked: {SHORT_BLOCKER.get(r['blocker'] or '', r['blocker'])}" if lab.get("state") == "blocked"
                     else _short_state(lab))
         out.append(f"| {_link(r, up)}{' · correlation' if r['kind'] == 'correlation' else ''} | {MARK[r['verdict']]} "
-                   f"{r['verdict']}{' · **critical**' if r['critical'] else ''} | {ok} of {len(code)} passed | "
+                   f"{r['verdict']}{_proof_short(r)}{' · **critical**' if r['critical'] else ''} | {ok} of {len(code)} passed | "
                    f"{_short_state(pub)} | {lab_cell} | {_short_state(siem)} | {_short_state(health)} | "
                    f"{_short_state(noise)} | {_cell(_next_short(r))} |")
     out += ["", "## Gaps, and why", ""]
@@ -858,6 +884,8 @@ def render_text(doc: dict, mode: str = "summary", det: str | None = None) -> str
             n = doc["counts"].get(s, 0)
             if n:
                 lines.append(f"  {s:<19}{n:>3}  {STATES[s]}")
+            if n and s == "Verified":
+                lines += [f"    {PROOF[level][0].lower():<23}{doc['verified'][level]:>3}" for level in PROOF]
         lines.append("")
         for i, (q, a, _w) in enumerate(answers(doc), 1):
             lines.append(f"{i}. {q}")

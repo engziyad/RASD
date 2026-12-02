@@ -65,7 +65,7 @@ triage:
   - Read the source of the attempt - Workstation on 4776, IpAddress and WorkstationName on the 4625 of the same second
   - Check the decoy with Test-RasdDecoys.ps1 - a 4624 or a 4776 with status 0x0 means the logon-hours lock is gone and the password now grants a session
   escalate_if:
-  - Always - a decoy password that is right means a service ticket was cracked or the directory database was read
+  - Always - a decoy password that is right means the password is known; a cracked service ticket or a read of the directory database are the ways to it, and the alert alone does not say which
   - The event is a granted logon (4624) or an accepted validation (0x0)
   - Real service accounts were requested in the same burst as the decoy - their tickets are being cracked with the same wordlist
 response:

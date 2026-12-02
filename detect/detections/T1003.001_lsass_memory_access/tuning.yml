@@ -46,15 +46,29 @@ tunings:
     SourceImage: C:\Program Files\Windows Defender\MsMpEng.exe
   alternative: Keep the exact path; prefer installing the platform update, which moves the engine under the filter applied.
 - id: azure_guest_agent
-  status: proposed
+  status: applied
+  selection: filter_azure_guest_agent
   scope: environment
   residual_risk: low
-  reason: On Azure virtual machines the guest agent's log collector reads LSASS with 0x1410 (public data, OTRF
-    empire_smbexec_dcerpc_smb_svcctl). Only for estates on Azure.
+  reason: On Azure virtual machines the guest agent's log collectors read every process a few minutes after a boot, LSASS
+    among them. The lab's Splunk raised this alert after each start of its two Windows hosts with no credential step run,
+    and the file server's event monitor on 2 December showed the sources as CollectGuestLogs.exe and
+    OpenHandleCollector.exe under NT AUTHORITY\SYSTEM. The same collector reads LSASS with 0x1410 in public data (OTRF
+    empire_smbexec_dcerpc_smb_svcctl). The filter needs three things together, the collector by its full path in the
+    agent's version folder (C:\WindowsAzure\GuestAgent_<version>_<date>_<time>\, nothing above or below it and no other
+    file in it), the account Local System and the mask 0x1410 (5136 in decimal). A file of the same name anywhere else,
+    another account or another mask alerts. The lab's monitor recorded the file names and the account, not the folder,
+    so the folder is the one the public recording shows; a lab boot whose events carry another folder would still alert.
+    What stays open is an intruder who is already Local System and puts a dumper under one of the two names inside the
+    agent's own folder, asking for exactly this mask.
   filter:
-    SourceImage|startswith: C:\WindowsAzure\GuestAgent_
-    SourceImage|endswith: \CollectGuestLogs.exe
-  alternative: Pin the agent's version folder once it is known, and review it when the agent updates.
+    SourceImage|re: (?i)^C:\\WindowsAzure\\GuestAgent_[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+_[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{6}\\(?:CollectGuestLogs|OpenHandleCollector)\.exe$
+    SourceUser: NT AUTHORITY\SYSTEM
+    GrantedAccess:
+    - '0x1410'
+    - '5136'
+  alternative: An estate that is not on Azure should delete the filter, since it excludes nothing there. Where the agent's
+    folder can be watched, alert on a file written into it by anything but the agent's installer.
 - id: splunk_service_on_the_host
   status: applied
   selection: filter_splunk_service

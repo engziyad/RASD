@@ -18,7 +18,7 @@ Checked:      1. Identify SourceImage, its signer, parent and user -> <result>
               3. Check whether SourceImage is a known EDR, AV or backup agent in your environment -> <result>
 Benign:       <which known source below> - confirmed by <change record, owner or ticket>
 Disposition:  Benign Positive
-Tuning:       none | windows_components (applied) | powershell_process_listing (applied) | defender_engine (applied) | edr_agent_by_full_path (proposed) | defender_program_files (proposed) | azure_guest_agent (proposed) | splunk_service_on_the_host (applied)
+Tuning:       none | windows_components (applied) | powershell_process_listing (applied) | defender_engine (applied) | edr_agent_by_full_path (proposed) | defender_program_files (proposed) | azure_guest_agent (applied) | splunk_service_on_the_host (applied)
 ```
 
 Known benign sources for this detection:
