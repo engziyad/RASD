@@ -23,7 +23,7 @@ Measured from the start of the emulation step. *Telemetry* is the time until the
 | T1558.003_kerberoasting_rc4_tgs | 0.111 s | 549.216 s | 549.105 s | 5/15 |
 | T1569.002_suspicious_service_installation | 0.029 s | 327.016 s | 326.987 s | 5/15 |
 | T1685.005_event_log_clearing | 0.079 s | 356.969 s | 356.89 s | 5/15 |
-| T1685.005_security_log_cleared | pending | pending | - | - |
+| T1685.005_security_log_cleared | 0.203 s | 475.955 s | 475.752 s | 5/15 |
 | T1685.005_system_log_cleared | 0.1 s | 359.969 s | 359.869 s | 5/15 |
 | T1110.003_password_spray_burst | 0.614 s | 1142.337 s | 1141.723 s | 0/15 |
 | T1190_object_id_enumeration | 0.253 s | 190.253 s | 190.0 s | 10/15 |

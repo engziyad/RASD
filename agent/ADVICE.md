@@ -4,7 +4,7 @@
 
 What to do next, computed by RASD-Agent from what the repository proves on this build and ranked: **now** blocks a proof or the next maturity level, **next** is a measured gap with a known step, **planned** is ranked work, **awareness** changes nothing today. `rasd advise` prints the same counsel; `--for <role>` narrows it to one of analyst, engineer, purple, executive; `--logs <export>` adds what your own telemetry says, which is never written here because this page describes the repository, not an environment. Every finding has a stable id; `rasd advise --decide <id> accept|reject|defer` records what you decided and the agent ranks accordingly ([AGENT](../docs/AGENT.md)).
 
-**On this build:** 23 detections · 18 techniques · 21 with lab evidence · 97 open findings (1 now, 26 next, 64 planned, 6 awareness).
+**On this build:** 23 detections · 18 techniques · 22 with lab evidence · 97 open findings (1 now, 26 next, 64 planned, 6 awareness).
 
 ## Ledger
 
@@ -14,7 +14,7 @@ No decision recorded yet. `rasd advise --decide <id> accept|reject|defer --note 
 
 | # | For | Finding | Evidence | Next step | Id |
 |---:|---|---|---|---|---|
-| 1 | purple, executive | Lab run · the opt-in steps, on a lab VM of your own: validates 2 detections without evidence yet | Its step is opt-in, so it runs only on a lab VM of your own, from a snapshot, as the kept lab runs recorded ([status](../status/README.md)). Detections it moves on: T1003.001_lsass_memory_access, T1685.005_security_log_cleared. | On a lab VM of your own, from a snapshot: add `-IncludeCredentialAccess -IncludeSecurityLogClear` to `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed`, then give the run and its SIEM alert export to `rasd evidence --run`<br>Then: rasd build | `evidence.wave.opt-in` |
+| 1 | purple, executive | Lab run · the opt-in steps, on a lab VM of your own: validates 1 detection without evidence yet | Its step is opt-in, so it runs only on a lab VM of your own, from a snapshot, as the kept lab runs recorded ([status](../status/README.md)). Detections it moves on: T1003.001_lsass_memory_access. | On a lab VM of your own, from a snapshot: add `-IncludeCredentialAccess -IncludeSecurityLogClear` to `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed`, then give the run and its SIEM alert export to `rasd evidence --run`<br>Then: rasd build | `evidence.wave.opt-in` |
 
 ## Next · a measured gap with a known next step
 
