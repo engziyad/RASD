@@ -1,6 +1,6 @@
 {
   "id": "kerberoasting",
-  "name": "Kerberoasting - request an RC4 service ticket for a lab SPN",
+  "name": "Kerberoasting - request service tickets for lab SPNs",
   "platform": "active_directory",
   "technique": "T1558.003",
   "runner": "powershell",
@@ -18,6 +18,21 @@
         "Spn"
       ],
       "correlations": [],
+      "bind": {}
+    },
+    {
+      "id": "request_tgs_burst",
+      "name": "Request a service ticket for each lab SPN of a list (no export, no cracking)",
+      "script": "emulate_kerberoast_burst.ps1",
+      "detections": [],
+      "needs_admin": null,
+      "opt_in": null,
+      "parameters": [
+        "SpnList"
+      ],
+      "correlations": [
+        "T1558.003_kerberoasting_volume"
+      ],
       "bind": {}
     }
   ],

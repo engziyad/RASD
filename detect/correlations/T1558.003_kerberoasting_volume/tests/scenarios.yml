@@ -16,6 +16,14 @@ defaults:
   IpAddress: '::ffff:10.0.0.21'
 
 scenarios:
+  - name: lab emulation - nine service accounts in four seconds
+    expect: fire
+    groups: ['10.0.0.21']
+    alerts: 1
+    start: '2026-10-12T10:02:00Z'
+    events:
+      - {at: 0, every: 0.45, count: 9, set: {ServiceName: 'svc_app{n:02d}'}}
+
   - name: roasting tool requesting every SPN - six service accounts in two seconds
     expect: fire
     groups: ['10.0.0.21']

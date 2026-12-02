@@ -73,7 +73,7 @@ CRITICAL_LEVELS = ("high", "critical")
 # What stops a step on a lab, read from the reason or error its run recorded: (pattern, blocker kind).
 BLOCKERS = [
     (r"^opt-in", "opt-in"),
-    (r"missing parameter: -(Spn|UserList)", "domain"),
+    (r"missing parameter: -(SpnList|Spn|UserList)", "domain"),
     (r"domain either does not exist|could not be contacted|not joined to a domain|no domain", "domain"),
     (r"missing parameter: -Target", "target"),
 ]
@@ -88,7 +88,8 @@ NEXT = {
     "opt-in": ("On a lab VM of your own, from a snapshot: add `-IncludeCredentialAccess -IncludeSecurityLogClear` to "
                "`red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed`, then give the run and its SIEM alert export to `rasd evidence --run`"),
     "domain": ("On a lab domain of your own: join the lab VM to it, set the DC's audit policy (`red/lab/Test-LabReadiness.ps1 "
-               "-Fix`), add `-Spn <lab SPN> -UserList <file of lab accounts>` to `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed`, "
+               "-Fix`), add `-Spn <lab SPN> -SpnList <file of lab SPNs> -UserList <file of lab accounts>` to "
+               "`red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed`, "
                "then give the run and the DC's Security export (`red/Export-LabTelemetry.ps1 -LogName Security`) to "
                "`rasd evidence --run`"),
     "target": "Add `-Target <second lab VM>` to `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed`, and give the target's export to "
@@ -306,6 +307,8 @@ def lab_checks(repo, d, ev: dict | None, ctx: Context) -> tuple[list[Check], str
         part = ctx.by_digest.get(((ev.get("inputs") or {}).get("results") or {}).get("sha256", ""))
         label = getattr(part, "label", None)
         where = f"purple/lab_runs/{label}" if label else f"{det}/evidence.md"
+        # a run that stayed with its lab: its page lists the hash of the alert export, the file is not here
+        export = f"{where}/siem-alerts.csv" if label else where
         lab = Check("Lab run", "lab", "passed" if ev.get("result") == "fired" else "failed",
                     f"{'fired' if ev.get('result') == 'fired' else ev.get('result')} on {ev.get('host')} at "
                     f"{str(ev.get('run_utc', ''))[:16].replace('T', ' ')} UTC, step {ev.get('test')}/{ev.get('step')}, "
@@ -315,10 +318,10 @@ def lab_checks(repo, d, ev: dict | None, ctx: Context) -> tuple[list[Check], str
         if int(siem.get("alerts") or 0) >= 1:
             platform = str(siem.get("platform") or "the SIEM").split(" (build")[0]
             siem_check = Check("Live SIEM", "siem", "passed", f"{platform} raised `{siem.get('alert_name')}` "
-                               f"{_minutes(siem.get('latency_seconds'))} after the step", f"{where}/siem-alerts.csv")
+                               f"{_minutes(siem.get('latency_seconds'))} after the step", export)
         elif about:
             siem_check = Check("Live SIEM", "siem", "failed", f"{about.get('product')} {about.get('version')} stood beside the "
-                               "lab host and raised no alert for it", f"{where}/siem-alerts.csv")
+                               "lab host and raised no alert for it", export)
         else:
             siem_check = Check("Live SIEM", "siem", "missing", "the run that fired it had no SIEM beside it", where)
         cleanup = Check("Cleanup", "lab", "passed" if ev.get("cleanup") == "verified" else "missing",

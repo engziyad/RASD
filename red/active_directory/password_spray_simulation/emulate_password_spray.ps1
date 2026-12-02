@@ -73,8 +73,12 @@ $password = [Convert]::ToBase64String($bytes)                     # 40 character
 $path = $domain.Path
 $ok = 0; $wrong = 0; $other = @()
 foreach ($u in $targets) {
+    # A method on .psbase, on purpose. PowerShell's ADSI adapter binds to look a member up, so Dispose()
+    # called on the adapted entry after a refused bind is a second attempt on the account, and it throws.
+    # And PowerShell swallows what a property getter throws, so reading NativeObject after a refused bind
+    # looks like a success. RefreshCache() binds once and throws what the domain controller answered.
     $entry = New-Object System.DirectoryServices.DirectoryEntry($path, $u, $password)
-    try { $null = $entry.NativeObject; $ok++ }
+    try { $entry.psbase.RefreshCache(); $ok++ }
     catch {
         $ex = $_.Exception
         while ($ex.InnerException) { $ex = $ex.InnerException }
@@ -82,7 +86,7 @@ foreach ($u in $targets) {
         if ($ex -is [System.Runtime.InteropServices.COMException] -and $ex.ErrorCode -eq -2147023570) { $wrong++ }
         else { $other += "${u}: $($ex.Message.Trim())" }
     }
-    finally { $entry.Dispose() }
+    finally { $entry.psbase.Dispose() }
 }
 Write-Host "attempted $($targets.Count) account(s): $wrong rejected as wrong password, $ok succeeded (expected: 0)"
 if ($other.Count) {

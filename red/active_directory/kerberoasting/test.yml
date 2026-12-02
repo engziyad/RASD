@@ -1,5 +1,5 @@
 id: kerberoasting
-name: Kerberoasting - request an RC4 service ticket for a lab SPN
+name: Kerberoasting - request service tickets for lab SPNs
 platform: active_directory
 mitre:
   technique: T1558.003
@@ -9,21 +9,28 @@ mitre:
 objective: >
   Request a Kerberos service ticket for a service account's SPN from an ordinary domain
   user, as Kerberoasting tools do before cracking the ticket offline, and prove the domain
-  controller's 4769 event fires the RC4 Kerberoasting detection. The ticket stays in the
-  session's cache; nothing is exported and nothing is cracked.
+  controller's 4769 event fires the RC4 Kerberoasting detection. A second step requests one
+  ticket for each SPN of a list, the volume a roasting tool leaves whatever the encryption
+  type, and proves the volume correlation fires on it. The tickets stay in the session's
+  cache; nothing is exported and nothing is cracked.
 prerequisites:
   - Domain-joined lab workstation and a lab domain controller
   - "A lab service account with an SPN set to RC4 only: Set-ADUser <account> -Replace @{'msDS-SupportedEncryptionTypes'=4}. Unset or with AES bits, current DCs issue an AES ticket (0x12) and the rule correctly stays silent; the step reads the attribute and refuses to run when it is not RC4-only, when no account holds the SPN, or when AD cannot be read"
   - "Restore the account's msDS-SupportedEncryptionTypes after the lab"
   - "DC audit policy: Account Logon > Audit Kerberos Service Ticket Operations = Success"
+  - "For the volume step: a text file of 9 to 12 lab SPNs, one per line, each held by a different lab service account - never a production service. The correlation alerts at 5 distinct service accounts per client in a 10-minute window, and 9 or more always alert whatever the window alignment; with 5 to 8 the step starts well inside a window"
 safety:
   - Runs only with -LabConfirmed and an explicit -Spn from your lab domain
   - One ticket request; the ticket is not exported, saved or cracked
+  - The volume step runs only with an explicit -SpnList of lab SPNs, at most 12, one request for each service account
+  - "It resolves every SPN to its account first and refuses a list that cannot reach the correlation's threshold, so it never requests tickets for nothing"
   - The step runs klist purge in its own logon session first; the new ticket expires with the session
 execution:
   - "Invoke-RasdEmulation.ps1 -Test kerberoasting -LabConfirmed -Spn MSSQLSvc/sql01.lab.local:1433"
   - The step purges the session's Kerberos ticket cache (a cached ticket would be reused and the DC would log nothing), then requests the ticket with System.IdentityModel KerberosRequestorSecurityToken
-  - collect_artifacts.ps1 saves klist output, which shows the ticket's encryption type
+  - "Invoke-RasdEmulation.ps1 -Test kerberoasting -LabConfirmed -Spn MSSQLSvc/sql01.lab.local:1433 -SpnList .\\lab-spns.txt"
+  - The volume step purges the cache again and requests one ticket for each service account of the list, less than a second apart
+  - collect_artifacts.ps1 saves klist output, which shows each ticket's encryption type
   - Export the domain controller's Security log too (Export-LabTelemetry.ps1 -LogName Security -EventId 4769) and pass both exports to evidence
 steps:
   - id: request_tgs
@@ -31,6 +38,12 @@ steps:
     script: emulate_kerberoast.ps1
     parameters: [Spn]
     detections: [T1558.003_kerberoasting_rc4_tgs]
+  - id: request_tgs_burst
+    name: Request a service ticket for each lab SPN of a list (no export, no cracking)
+    script: emulate_kerberoast_burst.ps1
+    parameters: [SpnList]
+    detections: []
+    correlations: [T1558.003_kerberoasting_volume]
 scripts:
   cleanup: cleanup.ps1
   collect: collect_artifacts.ps1
@@ -45,6 +58,14 @@ telemetry:
       IpAddress: '::ffff:<workstation IP>'
       TargetUserName: '<user>@<DOMAIN>'
     used_by: [T1558.003_kerberoasting_rc4_tgs]
+  - source: Security (domain controller)
+    event: "4769 · A Kerberos service ticket was requested"
+    description: One per service account of the list, seconds apart, all with this host as the client; any encryption type counts
+    fields:
+      ServiceName: '<service account>'
+      Status: '0x0'
+      IpAddress: '::ffff:<workstation IP>'
+    used_by: [T1558.003_kerberoasting_volume]
 logging:
   - "DC: Audit Kerberos Service Ticket Operations = Success"
   - "DC Security log forwarded to the SIEM"
@@ -69,9 +90,16 @@ sample_output:
   console: |
     [T1558.003] Request a service ticket for the lab SPN (no export, no cracking)
     requested a service ticket for MSSQLSvc/sql01.lab.local:1433
+    [T1558.003] Request a service ticket for each lab SPN of a list (no export, no cracking)
+    requested a service ticket for HTTP/app01.lab.local:8443 (svc_app01)
+    ...
+    service tickets requested for 9 of 9 service accounts
     [cleanup] verified: nothing persisted (ticket cache expires with the session)
   events:
     - detection: T1558.003_kerberoasting_rc4_tgs
       case: "red: kerberoasting emulation"
+  scenarios:
+    - correlation: T1558.003_kerberoasting_volume
+      scenario: lab emulation - nine service accounts in four seconds
 dfir_playbook: dfir/playbooks/kerberoasting.md
 purple_scenario: purple/scenarios/T1558.003_kerberoasting.md

@@ -42,6 +42,10 @@
 .PARAMETER Spn
     Service principal name for kerberoasting (for example MSSQLSvc/sql01.lab.local:1433).
 
+.PARAMETER SpnList
+    File of lab SPNs (one per line, 9 to 12, each held by a different lab service account) for
+    the volume step of kerberoasting.
+
 .PARAMETER Target
     Lab host for winrm_access_validation.
 
@@ -79,6 +83,7 @@ param(
     [Parameter(ParameterSetName = 'Run')] [switch] $IncludeCredentialAccess,
     [Parameter(ParameterSetName = 'Run')] [switch] $IncludeSecurityLogClear,
     [Parameter(ParameterSetName = 'Run')] [string] $Spn,
+    [Parameter(ParameterSetName = 'Run')] [string] $SpnList,
     [Parameter(ParameterSetName = 'Run')] [string] $Target,
     [Parameter(ParameterSetName = 'Run')] [string] $UserList,
     [Parameter(ParameterSetName = 'Run')] [pscredential] $DecoyCredential,
@@ -131,7 +136,7 @@ $HostIps = @(foreach ($nic in [System.Net.NetworkInformation.NetworkInterface]::
         if (-not [System.Net.IPAddress]::IsLoopback($a.Address)) { ($a.Address.IPAddressToString -split '%')[0] }
     }
 })
-$Available = @{ Spn = $Spn; Target = $Target; UserList = $UserList; DecoyCredential = $DecoyCredential }
+$Available = @{ Spn = $Spn; SpnList = $SpnList; Target = $Target; UserList = $UserList; DecoyCredential = $DecoyCredential }
 $OptIn = @{ IncludeCredentialAccess = [bool]$IncludeCredentialAccess; IncludeSecurityLogClear = [bool]$IncludeSecurityLogClear }
 $RunStart = (Get-Date)
 

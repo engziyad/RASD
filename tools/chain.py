@@ -1295,8 +1295,8 @@ WAVES = [
     ("dc", "Domain controller",
      "The lab DC with the audit policy `Test-LabReadiness.ps1 -Fix` sets. The events are logged on the DC about the VM, "
      "so they bind through the VM's own address.",
-     ["Add `-Spn <lab SPN>` and `-UserList <file of lab accounts>` to the lab run.",
-      "On the DC: `.\\red\\Export-LabTelemetry.ps1 -LogName Security -EventId 4768,4769,4771,4776,4625 -Since '<start>' "
+     ["Add `-Spn <lab SPN>`, `-SpnList <file of lab SPNs>` and `-UserList <file of lab accounts>` to the lab run.",
+      "On the DC: `.\\red\\Export-LabTelemetry.ps1 -LogName Security -EventId 4768,4769,4771,4776,4624,4625 -Since '<start>' "
       "-OutFile dc-export.jsonl`"]),
     ("target", "WinRM target",
      "A second Windows VM with WinRM enabled and Sysmon. The target logs what the remote session starts. The lab host can be "
@@ -1325,7 +1325,7 @@ def wave_of(test: dict, step: dict) -> str:
         return test["platform"]
     if "Target" in params:
         return "target"
-    if params & {"Spn", "UserList"}:
+    if params & {"Spn", "SpnList", "UserList"}:
         return "dc"
     return "opt_in" if step.get("opt_in") else "windows"
 

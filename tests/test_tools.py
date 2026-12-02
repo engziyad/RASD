@@ -505,6 +505,43 @@ class EvidenceBinding(unittest.TestCase):
         local_service = {"EventID": 7045, "Computer": "FS01"}                  # 7045 is logged where it happens
         self.assertFalse(evidence.on_host(local_service, step)[0])
 
+    def test_a_step_shows_its_own_event_not_the_one_of_the_step_before(self):
+        # a domain run on the lab: the decoy step presented its password 2.2 s before the honey bind began, and the
+        # honey rule reads both accounts. The allowance for two clocks reached back, and the page of the bind
+        # showed the decoy account's event as its first, with a latency of 0.0 s
+        det = find_detection("T1078.002_honey_account_authentication")
+        logged = {"Channel": "Security", "Provider_Name": "Microsoft-Windows-Security-Auditing", "EventID": 4776,
+                  "Computer": "LAB-DC01.lab.local", "Workstation": "FS01"}
+        before = {**logged, "TimeCreated": "2026-12-01T22:40:49.2571750Z", "TargetUserName": "svc_intranet_app", "Status": "0xc000006f"}
+        mine = {**logged, "TimeCreated": "2026-12-01T22:40:51.5880837Z", "TargetUserName": "svc_backup_adm", "Status": "0xc000006a"}
+        step = {"host": "FS01", "host_ips": ["192.168.56.132"], "detections": [det.id],
+                "utc_start": "2026-12-01T22:40:51.4623567Z", "utc_end": "2026-12-01T22:40:51.5873590Z"}
+        self.assertEqual([h[1]["TargetUserName"] for h in evidence.find_hits(det, step, [before, mine], grace=120)], ["svc_backup_adm"])
+        self.assertEqual([h[1]["TargetUserName"] for h in evidence.find_hits(det, step, [before], grace=120)], ["svc_intranet_app"],
+                         "the allowance still stands: a step with no event of its own takes the one from inside it")
+        whole = {**mine, "TimeCreated": "2026-12-01T22:40:51Z"}
+        self.assertEqual([h[1]["TimeCreated"] for h in evidence.find_hits(det, step, [before, whole], grace=120)], ["2026-12-01T22:40:51Z"],
+                         "a log that keeps whole seconds writes the step's event into the second the step began in")
+
+    def test_a_correlation_step_reaches_its_threshold_on_its_own_events_first(self):
+        corr = next(c for c in evidence.load_correlations() if c.id == "T1558.003_kerberoasting_volume")
+
+        def ticket(at: str, account: str) -> dict:
+            return {"Channel": "Security", "Provider_Name": "Microsoft-Windows-Security-Auditing", "EventID": 4769,
+                    "Computer": "LAB-DC01.lab.local", "TimeCreated": at, "TargetUserName": "FS01$@LAB.LOCAL", "ServiceName": account,
+                    "TicketEncryptionType": "0x17", "IpAddress": "::ffff:192.168.56.132", "Status": "0x0"}
+
+        step = {"host": "FS01", "host_ips": ["192.168.56.132"], "correlations": [corr.id],
+                "utc_start": "2026-12-01T22:40:57.8995777Z", "utc_end": "2026-12-01T22:41:00.5968357Z"}
+        before = [ticket("2026-12-01T22:40:53.6742019Z", "svc_sqlreport"), ticket("2026-12-01T22:40:55.8953622Z", "svc_sql01")]
+        burst = [ticket(f"2026-12-01T22:40:58.{n}000000Z", account)
+                 for n, account in enumerate(["svc_app01", "svc_intranet_app", "svc_sql01", "svc_sql02", "svc_sqlreport", "svc_web01"], 1)]
+        counted, fired = evidence.correlation_hits(corr, step, before + burst, grace=120)
+        self.assertEqual((len(counted), fired[0]["event_count"]), (6, 6), "the two requests of the steps before are not this step's")
+        self.assertEqual(evidence.iso(fired[0]["crossed_at"]), "2026-12-01T22:40:58.500Z", "the fifth account of the burst itself")
+        counted, fired = evidence.correlation_hits(corr, step, before + [burst[0], burst[3], burst[5]], grace=120)
+        self.assertEqual((len(counted), len(fired)), (5, 1), "three accounts of its own do not reach five: the allowance still counts")
+
     def test_bind_token_rejects_events_this_run_did_not_create(self):
         det = find_detection("T1059.001")
         tp = next(e for e in det.tests("true_positive") if e["_case"] == "red: powershell_encoded_command emulation")
@@ -1075,6 +1112,24 @@ class SplunkApp(unittest.TestCase):
         older = {**mine, "first_event": "1791777600", "last_event": "1791778200"}   # 04:00 - 04:10 UTC
         self.assertEqual(len(evidence.find_alerts(det, step, [mine], grace=900)), 1)
         self.assertEqual(evidence.find_alerts(det, step, [older], grace=900), [])
+
+    def test_an_alert_over_events_from_after_the_step_is_another_runs(self):
+        det = find_detection("T1059.001")
+        step = {"host": "LAB-WS01", "utc_start": "2026-10-12T06:00:00Z", "utc_end": "2026-10-12T06:00:02Z"}
+        mine = {"_time": "2026-10-12T06:10:00Z", "ss_name": f"RASD - {det.id}", "alert_host": "LAB-WS01",
+                "first_event": "1791784801", "last_event": "1791784801"}          # 2026-10-12 06:00:01 UTC
+        later = {**mine, "first_event": "1791785100", "last_event": "1791785101"}   # 06:05:00: the same steps, run again
+        self.assertEqual(len(evidence.find_alerts(det, step, [mine], grace=900)), 1)
+        self.assertEqual(evidence.find_alerts(det, step, [later], grace=900), [],
+                         "raised within the time the SIEM is given, over events the step's own telemetry is never read to")
+        self.assertEqual(len(evidence.find_alerts(det, step, [later], grace=900, event_grace=600)), 1, "a longer --grace reads that far")
+        corr = next(c for c in evidence.load_correlations() if c.id == "T1558.003_kerberoasting_volume")
+        burst = {"host": "LAB-WS01", "host_ips": ["10.10.10.21"], "utc_start": "2026-10-12T06:00:00Z", "utc_end": "2026-10-12T06:00:03Z"}
+        raised = {"_time": "2026-10-12T06:20:05Z", "ss_name": f"RASD - {corr.id}", "alert_host": "10.10.10.21",
+                  "first_event": "1791784801", "last_event": "1791784803"}
+        self.assertEqual(len(evidence.find_correlation_alerts(corr, burst, [raised], grace=1800)), 1)
+        self.assertEqual(evidence.find_correlation_alerts(corr, burst, [{**raised, "first_event": "1791785400", "last_event": "1791785403"}],
+                                                          grace=1800), [], "the next ten-minute window, raised inside this run's wait")
 
     def test_manifest_refuses_inputs_from_another_run(self):
         tmp = Path(tempfile.mkdtemp())

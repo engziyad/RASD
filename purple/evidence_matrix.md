@@ -14,22 +14,22 @@ Operational evidence per detection, read from `detect/detections/<id>/evidence.m
 | [T1053.005_schtasks_suspicious_creation](../detect/detections/T1053.005_schtasks_suspicious_creation/evidence.md) | 2026-11-24T18:04:30.208812Z | runnervmhh3zg | verified | RASD - T1053.005_schtasks_suspicious_creation | 35 | 25 | 5 | 15 | 10 | **90** |
 | [T1059.001_powershell_encoded_command](../detect/detections/T1059.001_powershell_encoded_command/evidence.md) | 2026-11-24T18:04:08.434467Z | runnervmhh3zg | verified | RASD - T1059.001_powershell_encoded_command | 35 | 25 | 5 | 15 | 10 | **90** |
 | [T1059.004_linux_suspicious_shell_execution](../detect/detections/T1059.004_linux_suspicious_shell_execution/evidence.md) | 2026-11-24T17:58:53.166000Z | runnervmeozm8 | verified | RASD - T1059.004_linux_suspicious_shell_execution | 35 | 25 | 5 | 0 | 10 | **75** |
-| [T1078.002_honey_account_authentication](../detect/detections/T1078.002_honey_account_authentication/) | pending | - | - | - | - | - | - | - | - | pending |
-| [T1110.002_crackable_decoy_correct_password](../detect/detections/T1110.002_crackable_decoy_correct_password/) | pending | - | - | - | - | - | - | - | - | pending |
+| [T1078.002_honey_account_authentication](../detect/detections/T1078.002_honey_account_authentication/evidence.md) | 2026-12-01T22:40:51.462356Z | FS01 | verified | RASD - T1078.002_honey_account_authentication | 35 | 25 | 5 | 15 | 10 | **90** |
+| [T1110.002_crackable_decoy_correct_password](../detect/detections/T1110.002_crackable_decoy_correct_password/evidence.md) | 2026-12-01T22:40:48.857648Z | FS01 | verified | RASD - T1110.002_crackable_decoy_correct_password | 35 | 25 | 5 | 15 | 10 | **90** |
 | [T1218.011_rundll32_suspicious_execution](../detect/detections/T1218.011_rundll32_suspicious_execution/evidence.md) | 2026-11-24T18:04:13.110369Z | runnervmhh3zg | verified | RASD - T1218.011_rundll32_suspicious_execution | 35 | 25 | 5 | 0 | 10 | **75** |
 | [T1547.001_registry_run_key_persistence](../detect/detections/T1547.001_registry_run_key_persistence/evidence.md) | 2026-11-24T18:04:11.062099Z | runnervmhh3zg | verified | RASD - T1547.001_registry_run_key_persistence | 35 | 25 | 5 | 15 | 10 | **90** |
 | [T1552.001_honey_file_access](../detect/detections/T1552.001_honey_file_access/evidence.md) | 2026-11-24T18:04:06.277906Z | runnervmhh3zg | verified | RASD - T1552.001_honey_file_access | 35 | 25 | 5 | 15 | 10 | **90** |
-| [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/) | pending | - | - | - | - | - | - | - | - | pending |
-| [T1558.003_kerberoasting_rc4_tgs](../detect/detections/T1558.003_kerberoasting_rc4_tgs/) | pending | - | - | - | - | - | - | - | - | pending |
+| [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/evidence.md) | 2026-12-01T22:40:46.474520Z | FS01 | verified | RASD - T1558.003_honey_spn_ticket_request | 35 | 25 | 5 | 15 | 10 | **90** |
+| [T1558.003_kerberoasting_rc4_tgs](../detect/detections/T1558.003_kerberoasting_rc4_tgs/evidence.md) | 2026-12-01T22:40:55.783961Z | FS01 | verified | RASD - T1558.003_kerberoasting_rc4_tgs | 35 | 25 | 5 | 15 | 10 | **90** |
 | [T1569.002_suspicious_service_installation](../detect/detections/T1569.002_suspicious_service_installation/evidence.md) | 2026-11-24T18:04:36.984429Z | runnervmhh3zg | verified | RASD - T1569.002_suspicious_service_installation | 35 | 25 | 5 | 15 | 10 | **90** |
 | [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/evidence.md) | 2026-11-24T18:04:04.030839Z | runnervmhh3zg | verified | RASD - T1685.005_event_log_clearing | 35 | 25 | 5 | 15 | 10 | **90** |
 | [T1685.005_security_log_cleared](../detect/detections/T1685.005_security_log_cleared/) | pending | - | - | - | - | - | - | - | - | pending |
 | [T1685.005_system_log_cleared](../detect/detections/T1685.005_system_log_cleared/evidence.md) | 2026-11-24T18:04:04.030839Z | runnervmhh3zg | verified | RASD - T1685.005_system_log_cleared | 35 | 25 | 5 | 15 | 10 | **90** |
-| [T1110.003_password_spray_burst](../detect/correlations/T1110.003_password_spray_burst/) | pending | - | - | - | - | - | - | - | - | pending |
+| [T1110.003_password_spray_burst](../detect/correlations/T1110.003_password_spray_burst/evidence.md) | 2026-12-01T22:41:02.662782Z | FS01 | verified | RASD - T1110.003_password_spray_burst | 35 | 25 | 0 | 0 | 10 | **70** |
 | [T1190_object_id_enumeration](../detect/correlations/T1190_object_id_enumeration/evidence.md) | 2026-11-24T17:55:50.747000Z | ip-10-0-135-98 | verified | RASD - T1190_object_id_enumeration | 35 | 25 | 10 | 15 | 10 | **95** |
-| [T1558.003_kerberoasting_volume](../detect/correlations/T1558.003_kerberoasting_volume/) | pending | - | - | - | - | - | - | - | - | pending |
+| [T1558.003_kerberoasting_volume](../detect/correlations/T1558.003_kerberoasting_volume/evidence.md) | 2026-12-01T22:40:57.899577Z | FS01 | verified | RASD - T1558.003_kerberoasting_volume | 35 | 25 | 0 | 15 | 10 | **85** |
 | [T1595.003_api_auth_probing](../detect/correlations/T1595.003_api_auth_probing/evidence.md) | 2026-11-24T17:55:46.148000Z | ip-10-0-135-98 | verified | RASD - T1595.003_api_auth_probing | 35 | 25 | 5 | 15 | 10 | **90** |
 
-15/23 detections have lab evidence.
+21/23 detections have lab evidence.
 
 <sub>Generated by tools/chain.py · RASD · Continuous Detection Assurance Framework</sub>

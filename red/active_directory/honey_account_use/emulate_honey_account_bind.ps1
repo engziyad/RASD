@@ -44,9 +44,13 @@ if ($threshold -gt 0 -and $bad + 1 -ge $threshold) {
 $bytes = New-Object byte[] 30
 [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
 $password = [Convert]::ToBase64String($bytes)                     # 40 characters, never the lure's password
+# A method on .psbase, on purpose. PowerShell's ADSI adapter binds to look a member up, so Dispose() called
+# on the adapted entry after the refused bind is a second attempt on the honey account, and it throws. And
+# PowerShell swallows what a property getter throws, so reading NativeObject after a refused bind looks like
+# a success. RefreshCache() binds once and throws what the domain controller answered.
 $entry = New-Object System.DirectoryServices.DirectoryEntry($domain.Path, $account, $password)
 try {
-    $null = $entry.NativeObject
+    $entry.psbase.RefreshCache()
     throw "the bind as $account SUCCEEDED with a random password - this is not a decoy as deployed; stop and check the account"
 } catch [System.Runtime.InteropServices.COMException] {
     $ex = $_.Exception
@@ -57,4 +61,4 @@ try {
     } else {
         throw "the bind did not reach the DC as a password check ($($ex.Message.Trim())); nothing was logged"
     }
-} finally { $entry.Dispose() }
+} finally { $entry.psbase.Dispose() }

@@ -1,4 +1,4 @@
-# DFIR artifacts · Kerberoasting - request an RC4 service ticket for a lab SPN
+# DFIR artifacts · Kerberoasting - request service tickets for lab SPNs
 
 | Artifact | Location | How to collect | Why it matters |
 |---|---|---|---|

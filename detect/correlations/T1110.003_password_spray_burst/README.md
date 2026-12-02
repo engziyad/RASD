@@ -6,8 +6,8 @@
 | **ATT&CK** | [T1110.003](https://attack.mitre.org/techniques/T1110/003/) Brute Force: Password Spraying (credential-access) |
 | **Severity** | `high` |
 | **Type** | Sigma correlation · >= 5 distinct TargetUserName per IpAddress in 10m windows · base rule [`auth_failure`](base.yml) |
-| **Maturity** | **SIEM-Ready** ([model](../../../docs/RASD_MATURITY_MODEL.md)) |
-| **Engineering Score** | 100/100 · operational pending - [run the lab](../../../docs/OPERATIONAL_VALIDATION.md) |
+| **Maturity** | **Validated** ([model](../../../docs/RASD_MATURITY_MODEL.md)) |
+| **Engineering Score** | 100/100 · operational 70/100 |
 | **Tests** | base rule: 11 true positive · 8 true negative · 8 technique mutations · 12 scenarios (6 fire, 6 silent) |
 | **Proof** | base rule: 100% of 27 mutants killed · fuzzer resistance 100% over 35 variants · correlation: 7/7 parameter mutants killed |
 | **Behaviour proof** | base rule: 3 of 6 variants proven for every event · 1 known gap, each with an engine-confirmed event · 2 exclusions proven quiet ([certificate](../../../docs/CERTIFICATES.md#t1110003-authentication-failure-for-an-account---wrong-password-unknown-or-disabled)) |

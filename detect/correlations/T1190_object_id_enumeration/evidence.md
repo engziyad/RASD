@@ -10,15 +10,15 @@ step: walk_object_ids
 marker: rasd_08bf2b09
 bound_by: host and time window; client address
 latency_seconds: 0.253
-matched_events: 11
+matched_events: 8
 correlation:
   condition: '>= 3 distinct cs-uri-stem per c-ip in 1m windows'
   window_start: '2026-11-24T17:55:00.000Z'
   group:
     c-ip: ::ffff:127.0.0.1
   value_count: 6
-  event_count: 11
-  first_event: '2026-11-24T17:55:46.000Z'
+  event_count: 8
+  first_event: '2026-11-24T17:55:51.000Z'
   last_event: '2026-11-24T17:55:52.000Z'
   threshold_reached: '2026-11-24T17:55:51.000Z'
   values:
@@ -65,7 +65,7 @@ operational_score: 95
 | Step window (UTC) | 2026-11-24T17:55:50.747Z → 2026-11-24T17:55:52.102Z |
 | Correlation | >= 3 distinct cs-uri-stem per c-ip in 1m windows |
 | Alert | 6 distinct cs-uri-stem from ::ffff:127.0.0.1 in the window from 2026-11-24T17:55:00.000Z |
-| Events counted | 11 (2026-11-24T17:55:46.000Z → 2026-11-24T17:55:52.000Z) |
+| Events counted | 8 (2026-11-24T17:55:51.000Z → 2026-11-24T17:55:52.000Z) |
 | Threshold reached (UTC) | 2026-11-24T17:55:51.000Z |
 | SIEM alert | RASD - T1190_object_id_enumeration at 2026-11-24T17:59:01Z |
 | SIEM | Splunk Enterprise 10.4.5 (build de9225ad9740), Trial licence; apps: rasd 2.0.0, rasd_fields 2.0.0, rasd_lab_inputs 2026.11.24; vendor add-ons: none |
@@ -86,25 +86,10 @@ operational_score: 95
 | Cleanup | 10 / 10 |
 | **Total** | **95 / 100** |
 
-## Events counted (first 10 of 11, fields the correlation reads)
+## Events counted (first 8 of 8, fields the correlation reads)
 
 ```json
 [
-  {
-    "TimeCreated": "2026-11-24T17:55:46Z",
-    "c-ip": "::ffff:127.0.0.1",
-    "cs-uri-stem": "/rest/basket/1"
-  },
-  {
-    "TimeCreated": "2026-11-24T17:55:46Z",
-    "c-ip": "::ffff:127.0.0.1",
-    "cs-uri-stem": "/rest/basket/1"
-  },
-  {
-    "TimeCreated": "2026-11-24T17:55:46Z",
-    "c-ip": "::ffff:127.0.0.1",
-    "cs-uri-stem": "/rest/basket/1"
-  },
   {
     "TimeCreated": "2026-11-24T17:55:51Z",
     "c-ip": "::ffff:127.0.0.1",
@@ -129,6 +114,11 @@ operational_score: 95
     "TimeCreated": "2026-11-24T17:55:51Z",
     "c-ip": "::ffff:127.0.0.1",
     "cs-uri-stem": "/rest/basket/5"
+  },
+  {
+    "TimeCreated": "2026-11-24T17:55:52Z",
+    "c-ip": "::ffff:127.0.0.1",
+    "cs-uri-stem": "/rest/basket/6"
   },
   {
     "TimeCreated": "2026-11-24T17:55:52Z",

@@ -357,9 +357,10 @@ class FakeSplunk:
 
     def search(self, spl, earliest, latest="now", timeout=300):
         self.asked.append(spl)
-        if spl.startswith(f"index={splunk_lab.ALERT_INDEX} ") and "by detection" in spl:
+        if spl.startswith(f"index={splunk_lab.ALERT_INDEX} ") and "table raised detection" in spl:
             rows = self.polls.pop(0) if len(self.polls) > 1 else (self.polls[0] if self.polls else [])
-            return [{"detection": d, "count": "1", "first": str(t), "hosts": "lab-linux01"} for d, t in rows]
+            return [{"detection": d, "raised": str(t), "alert_host": "lab-linux01",
+                     "first_event": str(span[0]) if span else "", "last_event": str(span[1]) if span else ""} for d, t, *span in rows]
         if spl.startswith("| savedsearch"):
             return [dict(r) for r in self.export]
         return [dict(r) for r in next((v for k, v in self.found.items() if k in spl), [])]
@@ -482,6 +483,68 @@ class SplunkLab(unittest.TestCase):
         self.assertIn('        an event behind it: {"logtype": 3001, "src_host": "10.0.0.9"}', text,
                       "and shown: on a host where nobody ran its attack, a person has to read what the detection saw")
         self.assertFalse(any("rasd_detection" in q and "head 3" in q for q in fake.asked), "the events are read before the summary is made")
+
+    def test_wait_does_not_count_an_alert_over_the_events_of_another_run(self):
+        # a domain run on a lab that had run the same steps eight minutes earlier: the ten-minute correlation was
+        # raised a moment before the first step and again ten minutes into the run, both times over the earlier
+        # run's events. `wait` called the run done, and the export taken then did not hold the run's own alert
+        t = self.t0.timestamp()
+        corr, cron = "T1190_object_id_enumeration", "T1053.003_crontab_noninteractive_install"
+        before = (corr, t - 42, t - 992, t - 978)
+        stale = (corr, t + 558, t - 511, t - 497)
+        after = (cron, t + 900, t + 700, t + 702)
+        own = [(cron, t + 300, t, t + 2), (corr, t + 1158, t + 5, t + 9)]
+        fake = FakeSplunk(polls=[[before], [before, own[0]], [before, own[0], stale, after], [before, own[0], stale, after, own[1]]])
+        report = self.tmp / "siem-wait.txt"
+        code, out = self.run_command(splunk_lab.cmd_wait, fake, results=str(self.results()), timeout=3000, out=str(report))
+        self.assertEqual(code, 0, out)
+        self.assertIn("0/2 raised", out, "an alert raised before the first step is not the run's")
+        self.assertEqual(out.count(f"1/2 raised; waiting for {corr}"), 2, "nor is one raised into the run over events from before it")
+        text = report.read_text(encoding="utf-8")
+        self.assertIn(f"raised  {corr}  at ", text)
+        self.assertIn("1158 s after the first step", text)
+        self.assertIn("300 s after the first step", text)
+        self.assertNotIn("-42 s after", text)
+        named = [line for line in text.splitlines() if line.startswith(("earlier ", "later   "))]
+        self.assertEqual(len(named), 3, "each alert set aside is named with its reason, so a person can check the call")
+        self.assertIn("before the first step, not an alert of this run", named[0])
+        self.assertIn("events from before the first step, not an alert of this run", named[1])
+        self.assertIn("events from after the last step, not an alert of this run", named[2])
+        # the rule is the one `rasd evidence` reads the export by: the two cannot disagree on which alert is the run's
+        self.assertEqual(splunk_lab.SKEW, evidence.EARLY_SECONDS)
+        self.assertEqual(splunk_lab.LATE, evidence.DEFAULT_GRACE)
+        # an alert of an app that writes no event span is judged by when it was raised alone
+        fake = FakeSplunk(polls=[[(corr, t - 42), (cron, t + 300), (corr, t + 400)]])
+        code, out = self.run_command(splunk_lab.cmd_wait, fake, results=str(self.results()), timeout=3000, out=None)
+        self.assertEqual(code, 0, out)
+        self.assertIn("400 s after the first step", out)
+
+    def test_wait_lasts_as_long_as_the_slowest_search_it_expects_can_take(self):
+        import splunk_app
+        slice_of = {"cron_schedule": splunk_app.SCHEDULE, "dispatch.latest_time": splunk_app.WINDOW_END}
+        self.assertEqual(splunk_lab.longest(slice_of), 600, "a detection: its five-minute slice closes, then the run five minutes later")
+        took = {}
+        for corr in evidence.load_correlations():
+            cron, _earliest, latest = splunk_app.correlation_schedule(corr.params.timespan)
+            took[corr.id] = splunk_lab.longest({"cron_schedule": cron, "dispatch.latest_time": latest})
+            window, lag = corr.params.timespan, splunk_app.CORRELATION_LAG * 60
+            run = next(at for at in range(window, 99 * window, window) if at - lag >= window)
+            self.assertEqual(took[corr.id], run, f"{corr.id}: an event at the start of a window waits for the first run whose range holds the whole window")
+        self.assertEqual(took["T1558.003_kerberoasting_volume"], 1200,
+                         "seen on the lab: tickets requested at 22:40:46, their window closed at 22:50, the alert came at 23:00:04")
+        self.assertIsNone(splunk_lab.longest({"cron_schedule": "17 3 * * 1", "dispatch.latest_time": "now"}), "not a schedule of the app: no guess")
+        saved = [{"name": "RASD - T1053.003_crontab_noninteractive_install", **slice_of},
+                 {"name": "RASD - T1190_object_id_enumeration", "cron_schedule": "*/10 * * * *", "dispatch.latest_time": "-3m@m"}]
+        both = ["T1053.003_crontab_noninteractive_install", "T1190_object_id_enumeration"]
+        self.assertEqual(splunk_lab.patience(FakeSplunk(saved=saved), both), 1200 + splunk_lab.MARGIN)
+        self.assertEqual(splunk_lab.patience(FakeSplunk(saved=saved), both[:1]), splunk_lab.DEFAULT_WAIT)
+        self.assertEqual(splunk_lab.patience(FakeSplunk(saved=[]), both), splunk_lab.DEFAULT_WAIT, "Splunk does not say: the default")
+        self.assertGreaterEqual(splunk_lab.DEFAULT_WAIT, 600 + splunk_lab.MARGIN)
+        at = self.t0.timestamp() + 300
+        _code, out = self.run_command(splunk_lab.cmd_wait, FakeSplunk(polls=[[], [(both[0], at), (both[1], at)]], saved=saved),
+                                     results=str(self.results()), timeout=None, out=None)
+        end = self.t0 + timedelta(seconds=9)
+        self.assertIn(f"waiting until {end + timedelta(seconds=1200 + splunk_lab.MARGIN):%H:%M:%S} UTC at the latest", out)
 
     def test_wait_says_why_an_alert_did_not_come(self):
         name = "RASD - T1190_object_id_enumeration"
@@ -622,7 +685,7 @@ class WhatTheFirstRunsFound(unittest.TestCase):
         asked = re.search(r"On the lab DC: \.\\red\\Export-LabTelemetry\.ps1 -LogName Security -EventId ([\d,]+)", runner)
         self.assertTrue(asked)
         on_dc = {int(x) for x in asked.group(1).split(",")}
-        kerberos_and_logon = {4625, 4768, 4769, 4771, 4776}
+        kerberos_and_logon = {4624, 4625, 4768, 4769, 4771, 4776}      # 4624: the decoy rules read a logon that was granted
         read = {int(eid) for need in health.needs(None) if need.source == "windows/security" for eid in need.ids}
         self.assertEqual(on_dc, kerberos_and_logon & read)
 
@@ -650,6 +713,56 @@ class WhatTheFirstRunsFound(unittest.TestCase):
         self.assertTrue(any(h.get("filename") == DECOY_LOG for h in handlers.values()),
                         "the lab copies the decoy's records out of the file the decoy writes")
         self.assertIn(f"rasd-decoy:{DECOY_LOG}", WORKFLOW.read_text(encoding="utf-8"))
+
+
+class DomainSteps(unittest.TestCase):
+    """What the first run on a lab domain found in the Active Directory steps, and what was added for it."""
+
+    AD = ROOT / "red" / "active_directory"
+
+    def test_a_refused_bind_is_one_attempt(self):
+        """PowerShell's ADSI adapter binds to look a member up. On an entry built with a user name and a password,
+        $entry.Dispose() after the refused bind was a second attempt on the account (the DC logged two 4776 for
+        one step), and it threw, so the honey account step and the spray ended in an error on a real domain.
+        Reading .psbase.NativeObject instead bound once, but PowerShell swallows what a property getter throws:
+        the spray then reported ten binds as successes while the DC had refused all ten. A method throws."""
+        built = re.compile(r"(\$\w+)\s*=\s*New-Object System\.DirectoryServices\.DirectoryEntry\([^)]*,[^)]*,[^)]*\)")
+        seen = 0
+        for script in sorted(self.AD.glob("*/*.ps1")):
+            text = script.read_text(encoding="utf-8")
+            for name in set(built.findall(text)):
+                seen += 1
+                adapted = re.findall(re.escape(name) + r"\.(?!psbase\b)\w+", text)
+                self.assertEqual(adapted, [], f"{script.name}: {name} carries credentials, reach it through .psbase only")
+                self.assertIn(f"{name}.psbase.RefreshCache()", text)
+                self.assertIn(f"{name}.psbase.Dispose()", text)
+                self.assertNotIn(f"{name}.psbase.NativeObject", text, "a getter's exception never reaches the script")
+        self.assertEqual(seen, 2, "the honey account bind and the spray")
+
+    def test_the_volume_step_counts_what_the_correlation_counts(self):
+        from correlation import guaranteed_burst, load_correlations
+        corr = next(c for c in load_correlations() if c.id == "T1558.003_kerberoasting_volume")
+        text = (self.AD / "kerberoasting" / "emulate_kerberoast_burst.ps1").read_text(encoding="utf-8")
+        self.assertIn(f"$Threshold = {corr.params.threshold} ", text)
+        self.assertIn(f"$Guaranteed = {guaranteed_burst(corr.params)} ", text)
+        self.assertIn("% 600", text, "below the guaranteed burst it starts inside a window of the correlation")
+        self.assertEqual(corr.params.timespan, 600)
+        self.assertIn("EndsWith('$')", text, "machine accounts are not counted by the base rule, so not by the step")
+        self.assertNotRegex(text, r"(?i)Out-File|Set-Content|WriteAll|kirbi|GetRequest\(", "nothing is exported or saved")
+        step = next(s for s in yaml.safe_load((self.AD / "kerberoasting" / "test.yml").read_text(encoding="utf-8"))["steps"]
+                    if s["id"] == "request_tgs_burst")
+        self.assertEqual((step["parameters"], step["correlations"]), (["SpnList"], [corr.id]))
+
+    def test_a_lab_run_can_be_some_of_the_tests_and_names_the_dc_export_for_all_of_the_domain_ones(self):
+        text = (ROOT / "red" / "lab" / "Invoke-RasdLabRun.ps1").read_text(encoding="utf-8")
+        self.assertIn("if ($Test.Count) { $emulation.Test = $Test } else { $emulation.Technique = 'All' }", text)
+        for name in sorted(p.name for p in self.AD.iterdir() if (p / "test.yml").exists()):
+            test = yaml.safe_load((self.AD / name / "test.yml").read_text(encoding="utf-8"))
+            on_dc = any("domain controller" in str(t.get("source", "")).lower() and t.get("used_by")
+                        for t in test.get("telemetry") or [])
+            if on_dc:
+                self.assertIn(f"'{name}'", text, f"{name} logs on the DC: the run must ask for the DC export")
+        self.assertIn("-EventId 4768,4769,4771,4776,4624,4625", text)
 
 
 if __name__ == "__main__":
