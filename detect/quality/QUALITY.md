@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Engineering Score** | **100/100** average across 23 detections (19 single-event rules, 4 correlations) |
-| **Operational Score** | **86/100** average across 21 Validated detections (lab evidence) |
+| **Operational Score** | **86/100** average across 22 Validated detections (lab evidence) |
 
 ## Engineering Score
 
@@ -67,7 +67,7 @@ Scored on the same areas from what `rasd correlate` proves: scenarios and parame
 | [Suspicious Service Installation (PsExec-style / Command Services)](../detections/T1569.002_suspicious_service_installation/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [API Probing - One Client Rejected on Many Distinct Paths](../correlations/T1595.003_api_auth_probing/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Windows Event Log Clearing via Command Line](../detections/T1685.005_event_log_clearing/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
-| [Security Audit Log Cleared (Event 1102)](../detections/T1685.005_security_log_cleared/) | pending | - | - | - | - | - |
+| [Security Audit Log Cleared (Event 1102)](../detections/T1685.005_security_log_cleared/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Windows Event Log Cleared (System Event 104)](../detections/T1685.005_system_log_cleared/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 
 The Operational Score stays **pending** until a real lab run is turned into evidence with `rasd evidence` (see [OPERATIONAL_VALIDATION.md](../../docs/OPERATIONAL_VALIDATION.md)). That is intentional: RASD never claims validation that has not happened, and a detection cannot reach the Validated or Reference maturity level without it.

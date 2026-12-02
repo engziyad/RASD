@@ -2,7 +2,7 @@
 
 # Public Data Validation
 
-**Public dataset replay: 16 of 23 detections** fire on the pinned public attack data that records their behaviour · **Held-out: 25 of 26** expectations met (in 23 of 105 files labelled before their first replay, 11 of 23 detections) · **Validated (lab evidence): 21 of 23** ([status](../status/README.md)) · **SIEM replay: pending** · **Production: pending**
+**Public dataset replay: 16 of 23 detections** fire on the pinned public attack data that records their behaviour · **Held-out: 25 of 26** expectations met (in 23 of 105 files labelled before their first replay, 11 of 23 detections) · **Validated (lab evidence): 22 of 23** ([status](../status/README.md)) · **SIEM replay: pending** · **Production: pending**
 
 A dataset is not evidence; a dataset every rule ran on, with the result recorded where anyone can check it, is. Every file below is pinned to a commit of its source and to its SHA-256 ([catalog](../datasets/catalog.yml)); `rasd datasets run` replays all of them through every detection and correlation, and CI re-checks the committed extracts and fails when a rule changes without a new run ([how it works](../datasets/README.md)).
 

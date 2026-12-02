@@ -4,9 +4,9 @@
 
 How every detection moves from SIEM-Ready to Validated: the lab machine, the offensive step that produces the attack, the logs to export and how `rasd evidence` binds them to the run. A status changes only when the detection's `evidence.md` is committed; nothing here is estimated.
 
-**Progress:** 21/23 detections Validated (lab evidence) · Operational Score 86/100.
+**Progress:** 22/23 detections Validated (lab evidence) · Operational Score 86/100.
 
-**A lab you do not have to build.** The Windows default run with the WinRM step, the Linux host with its decoy and the lab web application run on hosted runners that exist for one run: [`lab-run.yml`](../.github/workflows/lab-run.yml) ([how](../red/lab/README.md#a-lab-you-do-not-have-to-build)). 15 of 21 evidence files are recomputed from the raw lab runs kept in the repository on every build (3 parts of 1 run): a rule edited until it no longer fires on its run loses its evidence ([lab runs](../purple/lab_runs/README.md)). The opt-in steps and the domain controller need a lab that is yours: those runners have no domain, and the steps that dump LSASS memory or clear the Security log never run on a machine that is not ours. A live Splunk stands beside each of them when the person who starts the run accepts its terms, and its alerts come back with the run.
+**A lab you do not have to build.** The Windows default run with the WinRM step, the Linux host with its decoy and the lab web application run on hosted runners that exist for one run: [`lab-run.yml`](../.github/workflows/lab-run.yml) ([how](../red/lab/README.md#a-lab-you-do-not-have-to-build)). 15 of 22 evidence files are recomputed from the raw lab runs kept in the repository on every build (3 parts of 1 run): a rule edited until it no longer fires on its run loses its evidence ([lab runs](../purple/lab_runs/README.md)). The opt-in steps and the domain controller need a lab that is yours: those runners have no domain, and the steps that dump LSASS memory or clear the Security log never run on a machine that is not ours. A live Splunk stands beside each of them when the person who starts the run accepts its terms, and its alerts come back with the run.
 
 ## 1 · Windows lab VM, default run
 
@@ -39,7 +39,7 @@ The same VM, from a snapshot: these steps dump LSASS memory or clear the Securit
 | Detection | Red test · step | Bound to the run by | Status |
 |---|---|---|---|
 | [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_security_log` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
-| [T1685.005_security_log_cleared](../detect/detections/T1685.005_security_log_cleared/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_security_log` | logged on the lab host | pending |
+| [T1685.005_security_log_cleared](../detect/detections/T1685.005_security_log_cleared/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_security_log` | logged on the lab host | FIRED · 2026-12-02 |
 | [T1003.001_lsass_memory_access](../detect/detections/T1003.001_lsass_memory_access/) | [lsass_memory_access](../red/windows/lsass_memory_access/) · `comsvcs_minidump` | logged on the lab host | pending |
 | [T1218.011_rundll32_suspicious_execution](../detect/detections/T1218.011_rundll32_suspicious_execution/) | [lsass_memory_access](../red/windows/lsass_memory_access/) · `comsvcs_minidump` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
 

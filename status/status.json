@@ -1,14 +1,14 @@
 {
  "rasd_status": 1,
- "as_of": "2026-12-01",
+ "as_of": "2026-12-02",
  "fresh_days": 90,
  "production_health": null,
  "counts": {
-  "Verified": 21,
+  "Verified": 22,
   "Partially Verified": 0,
   "Unverified": 0,
   "Failed": 0,
-  "Blocked": 2,
+  "Blocked": 1,
   "Degraded": 0,
   "Stale": 0,
   "Unknown": 0
@@ -2048,14 +2048,20 @@
    "title": "Security Audit Log Cleared (Event 1102)",
    "level": "high",
    "folder": "detect/detections/T1685.005_security_log_cleared",
-   "verdict": "Blocked",
-   "why": "Its step is opt-in (it clears the Security log), so it runs only on a lab VM of your own, from a snapshot; the run hosted-45453509158/lab-windows recorded for event_log_clearing/clear_security_log: skipped, \"opt-in: add -IncludeSecurityLogClear\".",
-   "critical": true,
-   "blocker": "opt-in",
-   "next": "On a lab VM of your own, from a snapshot: add `-IncludeCredentialAccess -IncludeSecurityLogClear` to `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed`, then give the run and its SIEM alert export to `rasd evidence --run`",
-   "next_key": "opt-in",
+   "verdict": "Verified",
+   "why": "Fired on its step in the lab on 2026-12-02; Splunk Enterprise 10.6.2.5 raised `RASD - T1685.005_security_log_cleared` 8 min after the step.",
+   "critical": false,
+   "blocker": null,
+   "next": null,
+   "next_key": null,
    "also": [],
-   "evidence": null,
+   "evidence": {
+    "file": "detect/detections/T1685.005_security_log_cleared/evidence.md",
+    "run_utc": "2026-12-02T09:22:06.045364Z",
+    "kept": null,
+    "fresh_until": "2027-03-02",
+    "operational_score": 90
+   },
    "foundation": {
     "rule": "detect/detections/T1685.005_security_log_cleared/rule.yml",
     "contract": [
@@ -2117,16 +2123,23 @@
     {
      "stage": "Lab run",
      "layer": "lab",
-     "state": "blocked",
-     "detail": "its step is opt-in (it clears the Security log), so it runs only on a lab VM of your own, from a snapshot; the run hosted-45453509158/lab-windows recorded for event_log_clearing/clear_security_log: skipped, \"opt-in: add -IncludeSecurityLogClear\"",
-     "proof": "purple/lab_runs/hosted-45453509158/lab-windows"
+     "state": "passed",
+     "detail": "fired on FS01 at 2026-12-02 09:22 UTC, step event_log_clearing/clear_security_log, bound by host and time window",
+     "proof": "detect/detections/T1685.005_security_log_cleared/evidence.md"
     },
     {
      "stage": "Live SIEM",
      "layer": "siem",
-     "state": "blocked",
-     "detail": "needs the lab step first",
-     "proof": null
+     "state": "passed",
+     "detail": "Splunk Enterprise 10.6.2.5 raised `RASD - T1685.005_security_log_cleared` 8 min after the step",
+     "proof": "detect/detections/T1685.005_security_log_cleared/evidence.md"
+    },
+    {
+     "stage": "Cleanup",
+     "layer": "lab",
+     "state": "passed",
+     "detail": "the step undid what it did, and the run checked it",
+     "proof": "detect/detections/T1685.005_security_log_cleared/evidence.md"
     },
     {
      "stage": "Telemetry health",

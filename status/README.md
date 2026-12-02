@@ -2,27 +2,27 @@
 
 # RASD status
 
-Where every detection stands, what proves it, and what to do next. Made on every build from the evidence, as of **2026-12-01** (the newest lab evidence); lab evidence stays fresh for 90 days. The same record answers `rasd status`, and the front page reads it: they cannot disagree. [How a verdict is reached](#how-a-verdict-is-reached) · [the record](status.json)
+Where every detection stands, what proves it, and what to do next. Made on every build from the evidence, as of **2026-12-02** (the newest lab evidence); lab evidence stays fresh for 90 days. The same record answers `rasd status`, and the front page reads it: they cannot disagree. [How a verdict is reached](#how-a-verdict-is-reached) · [the record](status.json)
 
 ## The five questions
 
 | | Question | Answer | Proof |
 |:-:|---|---|---|
 | 1 | **What can we detect?** | 23 detections (19 single-event rules, 4 correlations) across 18 ATT&CK techniques, each with its telemetry contract, triage and response | [open](../detect/README.md) |
-| 2 | **What proves it?** | 21 Verified: each fired on a real attack step in a lab and Splunk Enterprise 10.4.5 and Splunk Enterprise 10.6.2.5 raised its alert; 15 of them are recomputed from the raw run kept in the repository on every build. The code checks (23 of 23 pass) can fail a detection, never verify one | [open](../purple/lab_runs/README.md) |
+| 2 | **What proves it?** | 22 Verified: each fired on a real attack step in a lab and Splunk Enterprise 10.4.5 and Splunk Enterprise 10.6.2.5 raised its alert; 15 of them are recomputed from the raw run kept in the repository on every build. The code checks (23 of 23 pass) can fail a detection, never verify one | [open](../purple/lab_runs/README.md) |
 | 3 | **Is it still working?** | In production: unknown until RASD reads its SIEM's numbers (`rasd health --json`, then `rasd status --health`). In the lab: the health watchdogs ran quiet beside the hosts of 15 Verified detections | [open](../docs/HEALTH.md) |
-| 4 | **Where are the gaps, and why?** | 2 Blocked: 2 need an opt-in step on a lab VM of your own; 1 alerted in the lab with no step asking for it (T1003.001_lsass_memory_access); 1 with a documented miss on held-out public data (T1558.003_kerberoasting_rc4_tgs) | [open](#gaps-and-why) |
-| 5 | **What should be fixed now?** | On a lab VM of your own, from a snapshot: add `-IncludeCredentialAccess -IncludeSecurityLogClear` to `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed`, then give the run and its SIEM alert export to `rasd evidence --run`. It moves 2 detections on, 2 of them critical | [open](#next) |
+| 4 | **Where are the gaps, and why?** | 1 Blocked: 1 needs an opt-in step on a lab VM of your own; 1 alerted in the lab with no step asking for it (T1003.001_lsass_memory_access); 1 with a documented miss on held-out public data (T1558.003_kerberoasting_rc4_tgs) | [open](#gaps-and-why) |
+| 5 | **What should be fixed now?** | On a lab VM of your own, from a snapshot: add `-IncludeCredentialAccess -IncludeSecurityLogClear` to `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed`, then give the run and its SIEM alert export to `rasd evidence --run`. It moves 1 detection on, 1 of them critical | [open](#next) |
 
 ## Where the library stands
 
 | | Verdict | Detections | Meaning |
 |:-:|---|---:|---|
-| ✅ | **Verified** | 21 | fired on a real attack step in a lab, and a live SIEM raised its alert; the evidence is fresh |
+| ✅ | **Verified** | 22 | fired on a real attack step in a lab, and a live SIEM raised its alert; the evidence is fresh |
 | 🟡 | **Partially Verified** | 0 | fired on its attack step in a lab, but the SIEM alert or the verified cleanup is missing |
 | ⚪ | **Unverified** | 0 | passes its code checks; no lab run has fired it on its attack step yet |
 | ❌ | **Failed** | 0 | a check it must pass did not: a test, a proof, its lab step or the SIEM |
-| ⛔ | **Blocked** | 2 | the lab could not run its attack step, for a reason the run recorded, or no step reaches it |
+| ⛔ | **Blocked** | 1 | the lab could not run its attack step, for a reason the run recorded, or no step reaches it |
 | 🟠 | **Degraded** | 0 | proven in a lab, and production health now says its events are not arriving as they should |
 | ⏳ | **Stale** | 0 | its lab evidence is more than 90 days older than the record's date |
 | ❔ | **Unknown** | 0 | its Foundation is incomplete (no tests, or no telemetry contract), so there is nothing to judge |
@@ -34,7 +34,6 @@ Code checks are what the build proves without a lab: tests, mutations, the fuzze
 | Detection | Verdict | Code checks | Public data | Lab step | Live SIEM | Health | False positives | Next |
 |---|---|---|---|---|---|---|---|---|
 | [T1003.001_lsass_memory_access](../detect/detections/T1003.001_lsass_memory_access/) | ⛔ Blocked · **critical** | 5 of 5 passed | fires | blocked: opt-in step | blocked | production unknown | **attention** | run the opt-in steps |
-| [T1685.005_security_log_cleared](../detect/detections/T1685.005_security_log_cleared/) | ⛔ Blocked · **critical** | 5 of 5 passed | fires | blocked: opt-in step | blocked | production unknown | none seen · no baseline | run the opt-in steps |
 | [T1021.006_wsmprovhost_suspicious_child](../detect/detections/T1021.006_wsmprovhost_suspicious_child/) | ✅ Verified | 5 of 5 passed | fires | fired 2026-11-24 | alert after 6 min | lab quiet · production unknown | none seen · no baseline | collect DFIR artifacts |
 | [T1046_decoy_service_interaction](../detect/detections/T1046_decoy_service_interaction/) | ✅ Verified | 5 of 5 passed | no recording | fired 2026-11-24 | alert after 8 min | lab quiet · production unknown | none seen · no baseline | collect DFIR artifacts |
 | [T1053.003_crontab_noninteractive_install](../detect/detections/T1053.003_crontab_noninteractive_install/) | ✅ Verified | 5 of 5 passed | fires | fired 2026-11-24 | alert after 8 min | lab quiet · production unknown | none seen · no baseline | - |
@@ -55,13 +54,13 @@ Code checks are what the build proves without a lab: tests, mutations, the fuzze
 | [T1569.002_suspicious_service_installation](../detect/detections/T1569.002_suspicious_service_installation/) | ✅ Verified | 5 of 5 passed | fires | fired 2026-11-24 | alert after 5 min | lab quiet · production unknown | none seen · no baseline | - |
 | [T1595.003_api_auth_probing](../detect/correlations/T1595.003_api_auth_probing/) · correlation | ✅ Verified | 5 of 5 passed | no recording | fired 2026-11-24 | alert after 9 min | lab quiet · production unknown | none seen · no baseline | - |
 | [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | ✅ Verified | 5 of 5 passed | fires | fired 2026-11-24 | alert after 6 min | lab quiet · production unknown | none seen · no baseline | - |
+| [T1685.005_security_log_cleared](../detect/detections/T1685.005_security_log_cleared/) | ✅ Verified | 5 of 5 passed | fires | fired 2026-12-02 | alert after 8 min | production unknown | none seen · no baseline | - |
 | [T1685.005_system_log_cleared](../detect/detections/T1685.005_system_log_cleared/) | ✅ Verified | 5 of 5 passed | fires | fired 2026-11-24 | alert after 6 min | lab quiet · production unknown | none seen · no baseline | - |
 
 ## Gaps, and why
 
 - ⛔ **T1003.001_lsass_memory_access** (Blocked, critical): Its step is opt-in (it dumps LSASS memory), so it runs only on a lab VM of your own, from a snapshot; the run hosted-45453509158/lab-windows recorded for lsass_memory_access/comsvcs_minidump: skipped, "opt-in: add -IncludeCredentialAccess".
   - False positives: 15 true-negative tests quiet; 1 labelled false positive in the public lab captures; tuning proposed, not applied: edr_agent_by_full_path, defender_program_files, azure_guest_agent
-- ⛔ **T1685.005_security_log_cleared** (Blocked, critical): Its step is opt-in (it clears the Security log), so it runs only on a lab VM of your own, from a snapshot; the run hosted-45453509158/lab-windows recorded for event_log_clearing/clear_security_log: skipped, "opt-in: add -IncludeSecurityLogClear".
 - ✅ **T1021.006_wsmprovhost_suspicious_child** (Verified): Fired on its step in the lab on 2026-11-24; Splunk Enterprise 10.4.5 raised `RASD - T1021.006_wsmprovhost_suspicious_child` 6 min after the step.
   - DFIR evidence: the lab run collected no artifact for the investigation (its closure note names what to collect)
 - ✅ **T1046_decoy_service_interaction** (Verified): Fired on its step in the lab on 2026-11-24; Splunk Enterprise 10.4.5 raised `RASD - T1046_decoy_service_interaction` 8 min after the step.
@@ -77,7 +76,7 @@ Code checks are what the build proves without a lab: tests, mutations, the fuzze
 
 ## Next
 
-1. On a lab VM of your own, from a snapshot: add `-IncludeCredentialAccess -IncludeSecurityLogClear` to `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed`, then give the run and its SIEM alert export to `rasd evidence --run`. Moves on: T1003.001_lsass_memory_access, T1685.005_security_log_cleared.
+1. On a lab VM of your own, from a snapshot: add `-IncludeCredentialAccess -IncludeSecurityLogClear` to `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed`, then give the run and its SIEM alert export to `rasd evidence --run`. Moves on: T1003.001_lsass_memory_access.
 2. Decide on the lab alerts no step asked for and on the tuning proposed (`rasd tune --filter` with the detection's id shows what each proposal would silence). Moves on: T1003.001_lsass_memory_access.
 3. Collect the artifacts its closure note names at the next lab run: the evidence holds none for the investigation. Moves on: T1021.006_wsmprovhost_suspicious_child, T1046_decoy_service_interaction, T1059.004_linux_suspicious_shell_execution, T1218.011_rundll32_suspicious_execution, T1110.003_password_spray_burst.
 

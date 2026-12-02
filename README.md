@@ -15,12 +15,12 @@
 
 <!-- rasd:status:start -->
 ![detections: 23](https://img.shields.io/badge/detections-23-87afaf)
-![verified: 21/23](https://img.shields.io/badge/verified-21%2F23-bcbcbc)
-![blocked: 2](https://img.shields.io/badge/blocked-2-d7af87)
+![verified: 22/23](https://img.shields.io/badge/verified-22%2F23-bcbcbc)
+![blocked: 1](https://img.shields.io/badge/blocked-1-d7af87)
 ![failed: 0](https://img.shields.io/badge/failed-0-87af87)
 ![conflicts: 0](https://img.shields.io/badge/conflicts-0-87af87)
 
-**Status:** 21 of 23 detections Verified: each fired on a real attack step in a lab and a live SIEM raised its alert; 2 Blocked, each with the reason and the next step ([status](status/README.md)).
+**Status:** 22 of 23 detections Verified: each fired on a real attack step in a lab and a live SIEM raised its alert; 1 Blocked, each with the reason and the next step ([status](status/README.md)).
 <!-- rasd:status:end -->
 
 </div>
@@ -39,10 +39,10 @@ Code checks can fail a detection, never verify one. A thousand passing tests do 
 | | Question | Answer | Proof |
 |:-:|---|---|---|
 | 1 | **What can we detect?** | 23 detections (19 single-event rules, 4 correlations) across 18 ATT&CK techniques, each with its telemetry contract, triage and response | [open](detect/README.md) |
-| 2 | **What proves it?** | 21 Verified: each fired on a real attack step in a lab and Splunk Enterprise 10.4.5 and Splunk Enterprise 10.6.2.5 raised its alert; 15 of them are recomputed from the raw run kept in the repository on every build. The code checks (23 of 23 pass) can fail a detection, never verify one | [open](purple/lab_runs/README.md) |
+| 2 | **What proves it?** | 22 Verified: each fired on a real attack step in a lab and Splunk Enterprise 10.4.5 and Splunk Enterprise 10.6.2.5 raised its alert; 15 of them are recomputed from the raw run kept in the repository on every build. The code checks (23 of 23 pass) can fail a detection, never verify one | [open](purple/lab_runs/README.md) |
 | 3 | **Is it still working?** | In production: unknown until RASD reads its SIEM's numbers (`rasd health --json`, then `rasd status --health`). In the lab: the health watchdogs ran quiet beside the hosts of 15 Verified detections | [open](docs/HEALTH.md) |
-| 4 | **Where are the gaps, and why?** | 2 Blocked: 2 need an opt-in step on a lab VM of your own; 1 alerted in the lab with no step asking for it (T1003.001_lsass_memory_access); 1 with a documented miss on held-out public data (T1558.003_kerberoasting_rc4_tgs) | [open](status/README.md#gaps-and-why) |
-| 5 | **What should be fixed now?** | On a lab VM of your own, from a snapshot: add `-IncludeCredentialAccess -IncludeSecurityLogClear` to `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed`, then give the run and its SIEM alert export to `rasd evidence --run`. It moves 2 detections on, 2 of them critical | [open](status/README.md#next) |
+| 4 | **Where are the gaps, and why?** | 1 Blocked: 1 needs an opt-in step on a lab VM of your own; 1 alerted in the lab with no step asking for it (T1003.001_lsass_memory_access); 1 with a documented miss on held-out public data (T1558.003_kerberoasting_rc4_tgs) | [open](status/README.md#gaps-and-why) |
+| 5 | **What should be fixed now?** | On a lab VM of your own, from a snapshot: add `-IncludeCredentialAccess -IncludeSecurityLogClear` to `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed`, then give the run and its SIEM alert export to `rasd evidence --run`. It moves 1 detection on, 1 of them critical | [open](status/README.md#next) |
 
 <sub>Answered by `rasd status` from the record every build writes: [status/status.json](status/status.json)</sub>
 <!-- rasd:questions:end -->
