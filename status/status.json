@@ -49,7 +49,7 @@
     "contract": [
      "Sysmon Event ID 10 (ProcessAccess) with an include rule for TargetImage lsass.exe"
     ],
-    "tests": 47,
+    "tests": 56,
     "response": [
      "triage.md",
      "response.md",
@@ -64,7 +64,7 @@
      "stage": "Tests",
      "layer": "code",
      "state": "passed",
-     "detail": "32 true positives and 15 true negatives, all pass",
+     "detail": "39 true positives and 17 true negatives, all pass",
      "proof": "detect/detections/T1003.001_lsass_memory_access/tests/"
     },
     {
@@ -78,21 +78,21 @@
      "stage": "Evasion fuzzer",
      "layer": "code",
      "state": "passed",
-     "detail": "121 generated evasions, resistance 100%",
+     "detail": "149 generated evasions, resistance 100%",
      "proof": "docs/PROOFS.md"
     },
     {
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 790 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 915 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1003.001_lsass_memory_access.spl"
     },
     {
      "stage": "Exact automaton",
      "layer": "code",
      "state": "passed",
-     "detail": "compiled to 551 states over 5 fields; a firing event and its nearest quiet event built and replayed",
+     "detail": "compiled to 666 states over 5 fields; a firing event and its nearest quiet event built and replayed",
      "proof": "docs/CERTIFICATES.md"
     },
     {
@@ -127,12 +127,12 @@
      "stage": "False positives",
      "layer": "noise",
      "state": "attention",
-     "detail": "15 true-negative tests quiet; 1 labelled false positive in the public lab captures; tuning proposed, not applied: edr_agent_by_full_path, defender_program_files, azure_guest_agent",
+     "detail": "17 true-negative tests quiet; 1 labelled false positive in the public lab captures; tuning proposed, not applied: edr_agent_by_full_path, defender_program_files",
      "proof": "detect/detections/T1003.001_lsass_memory_access/tuning.yml"
     }
    ],
    "gaps": [
-    "False positives: 15 true-negative tests quiet; 1 labelled false positive in the public lab captures; tuning proposed, not applied: edr_agent_by_full_path, defender_program_files, azure_guest_agent"
+    "False positives: 17 true-negative tests quiet; 1 labelled false positive in the public lab captures; tuning proposed, not applied: edr_agent_by_full_path, defender_program_files"
    ],
    "conflicts": []
   },

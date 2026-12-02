@@ -9,11 +9,11 @@ Each detection with a behaviour spec (`behavior.yml` beside its rule) lists the 
 
 CI fails when a gap appears that the spec does not list, when a listed gap closes (the spec must then say `fires`), and when an exclusion fires.
 
-**97 variants over 17 detections: 45 proven for every event, 20 known gaps, 32 exclusions proven quiet.**
+**101 variants over 17 detections: 48 proven for every event, 20 known gaps, 33 exclusions proven quiet.**
 
 | Detection | Variants | Proven | Known gaps | Exclusions proven quiet |
 |---|---:|---:|---:|---:|
-| [T1003.001_lsass_memory_access](#t1003001-suspicious-process-access-to-lsass-memory) | 12 | 6 | 2 | 4 |
+| [T1003.001_lsass_memory_access](#t1003001-suspicious-process-access-to-lsass-memory) | 16 | 9 | 2 | 5 |
 | [T1046_decoy_service_interaction](#t1046-deception---interaction-with-a-decoy-network-service) | 7 | 3 | 0 | 4 |
 | [T1053.005_powershell_scheduled_task_creation](#t1053005-scheduled-task-registered-via-powershell-scheduledtasks-cmdlets) | 6 | 2 | 4 | 0 |
 | [T1059.001_powershell_encoded_command](#t1059001-powershell-execution-with-encoded-command) | 7 | 2 | 4 | 1 |
@@ -51,6 +51,10 @@ CI fails when a gap appears that the spec does not list, when a listed gap close
 | splunkd.exe reading lsass memory under any other account | fires | **proven** for every event |
 | Any other call stack from Splunk's service | fires | **proven** for every event |
 | Splunk Enterprise's own service sampling process resource usage | stays quiet | **proven** for every event |
+| The Azure agent's collector path with any other access mask | fires | **proven** for every event |
+| The Azure agent's collectors under any other account | fires | **proven** for every event |
+| A file named like the Azure agent's collectors anywhere else | fires | **proven** for every event |
+| The Azure VM agent's log collectors listing processes | stays quiet | **proven** for every event |
 
 Events found, each replayed through the engine and checked against its variant:
 
@@ -84,6 +88,10 @@ TargetImage:   C:\Windows\system32\lsass.exe
 - **splunkd.exe reading lsass memory under any other account.** Anyone may start the real splunkd.exe from its folder and run code in the process they started; only the service's own account is excepted, and an event without the account is not excepted either [[access-rights](https://learn.microsoft.com/windows/win32/procthread/process-security-and-access-rights), [splunk-instrumentation](https://help.splunk.com/en/splunk-enterprise/administer/troubleshoot/10.4/platform-instrumentation/configure-platform-instrumentation)].
 - **Any other call stack from Splunk's service.** Code injected into the service leaves a frame with no module, a dump through dbgcore or a side-loaded library leaves that module's frame, and a pipeline without CallTrace shows no stack at all: none of them is the stack of the service's own sampling thread [[access-rights](https://learn.microsoft.com/windows/win32/procthread/process-security-and-access-rights), [splunk-lsass](https://www.splunk.com/en_us/blog/security/you-bet-your-lsass-hunting-lsass-access.html)].
 - **Splunk Enterprise's own service sampling process resource usage.** A full Splunk Enterprise instance logs per-process resource usage every 10 seconds by default [[splunk-instrumentation](https://help.splunk.com/en/splunk-enterprise/administer/troubleshoot/10.4/platform-instrumentation/configure-platform-instrumentation)]; on Windows its service opens every process for that, lsass.exe among them, with full rights. *Why quiet:* filter_splunk_service excludes the service only when all four hold: splunkd.exe by its full path, the account NT SERVICE\Splunkd, the mask 0x1fffff (2097151 in decimal) and a call stack of splunkd.exe's own code and the Windows thread start, nothing else. An intruder who replaces that binary, or forges this stack inside the service, is excluded with it.
+- **The Azure agent's collector path with any other access mask.** The exception for the Azure VM agent's log collectors is for the one mask their process listing asks for, 0x1410; any other mask that grants PROCESS_VM_READ from that path is not that listing [[access-rights](https://learn.microsoft.com/windows/win32/procthread/process-security-and-access-rights), [azure-agent](https://learn.microsoft.com/azure/virtual-machines/extensions/agent-windows)].
+- **The Azure agent's collectors under any other account.** The agent starts its collectors as Local System. An administrator who starts one of them, or a copy put in their place, runs it under another account, and an event without the account is not excepted either [[access-rights](https://learn.microsoft.com/windows/win32/procthread/process-security-and-access-rights), [azure-agent](https://learn.microsoft.com/azure/virtual-machines/extensions/agent-windows)].
+- **A file named like the Azure agent's collectors anywhere else.** The exception names the full path, so a CollectGuestLogs.exe or OpenHandleCollector.exe outside the agent's version folder, in a subfolder of it or in a folder that only resembles it, is any other process, whatever its account and mask [[access-rights](https://learn.microsoft.com/windows/win32/procthread/process-security-and-access-rights)].
+- **The Azure VM agent's log collectors listing processes.** On an Azure virtual machine the guest agent collects logs by itself [[azure-agent](https://learn.microsoft.com/azure/virtual-machines/extensions/agent-windows)]; a few minutes after a boot its two collectors read every process, lsass.exe among them. *Why quiet:* filter_azure_guest_agent excludes a collector only when all three hold: its full path in the agent's version folder, the account Local System and the mask 0x1410 (5136 in decimal). An intruder who is already Local System and puts a dumper under one of the two names inside that folder, asking for exactly this mask, is excluded with it.
 
 </details>
 
@@ -93,6 +101,7 @@ Sources:
 - [minidump](https://learn.microsoft.com/windows/win32/api/minidumpapiset/nf-minidumpapiset-minidumpwritedump): Microsoft Learn, MiniDumpWriteDump (the handle needs PROCESS_QUERY_INFORMATION and PROCESS_VM_READ)
 - [splunk-lsass](https://www.splunk.com/en_us/blog/security/you-bet-your-lsass-hunting-lsass-access.html): Splunk Threat Research, You Bet Your Lsass (the masks dumping tools ask for, as Sysmon writes them, 0x1010, 0x1410, 0x1fffff)
 - [splunk-instrumentation](https://help.splunk.com/en/splunk-enterprise/administer/troubleshoot/10.4/platform-instrumentation/configure-platform-instrumentation): Splunk Enterprise documentation, Configure platform instrumentation (on by default on every instance but a universal forwarder; per-process resource usage every 10 seconds)
+- [azure-agent](https://learn.microsoft.com/azure/virtual-machines/extensions/agent-windows): Microsoft Learn, Azure Windows VM Agent (CollectGuestLogs.exe collects logs automatically on every Azure virtual machine)
 
 ## T1046 Deception - Interaction With a Decoy Network Service
 
