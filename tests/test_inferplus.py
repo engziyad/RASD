@@ -1,6 +1,7 @@
 import sys
 import tempfile
 import unittest
+from typing import ClassVar
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -61,7 +62,7 @@ class ReadingTests(unittest.TestCase):
     def test_forward_stays_after_the_alert(self):
         a = next(x for x in W.inferred["alerts"] if x["stage"] == "execution")
         legs = I.forward(W, a)
-        self.assertTrue(legs and all(l["leg"] > 1 for l in legs))
+        self.assertTrue(legs and all(leg["leg"] > 1 for leg in legs))
 
     def test_requests_name_host_and_window(self):
         rs = I.requests(W)
@@ -84,7 +85,7 @@ class ReadingTests(unittest.TestCase):
 
 
 class SkewTests(unittest.TestCase):
-    PAIRS = [{"host_a": "R", "host_b": "H", "time_a": "2026-12-01T10:00:00Z", "time_b": "2026-12-01T10:00:05Z"},
+    PAIRS: ClassVar[list] = [{"host_a": "R", "host_b": "H", "time_a": "2026-12-01T10:00:00Z", "time_b": "2026-12-01T10:00:05Z"},
              {"host_a": "R", "host_b": "H", "time_a": "2026-12-01T11:00:00Z", "time_b": "2026-12-01T11:00:07Z"}]
 
     def test_estimate(self):

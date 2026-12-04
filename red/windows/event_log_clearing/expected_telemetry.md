@@ -7,6 +7,8 @@ Search key: the objects this test creates carry the run marker (for example `ras
 | Sysmon | 1 · ProcessCreate | wevtutil.exe clearing a log | `Image`: `...\System32\wevtutil.exe`<br>`CommandLine`: `cl R<hex> / cl Security /bu:<path>\security-before-clear-<marker>.evtx` | [`T1685.005_event_log_clearing`](../../../detect/detections/T1685.005_event_log_clearing/) |
 | System | 104 · The log file was cleared | Written by Microsoft-Windows-Eventlog for every cleared log except Security. The cleared log's name sits in UserData/LogFileCleared/Channel; Export-LabTelemetry.ps1 names it Channel\_Cleared so it does not overwrite the event's own Channel (System) - in a SIEM look for the UserData field instead | `Provider_Name`: `Microsoft-Windows-Eventlog`<br>`Channel_Cleared`: `R<hex>`<br>`SubjectUserName`: `<user>` | [`T1685.005_system_log_cleared`](../../../detect/detections/T1685.005_system_log_cleared/) |
 | Security | 1102 · The audit log was cleared | Written when the Security log is cleared (opt-in step only) | `SubjectUserName`: `<user>` | [`T1685.005_security_log_cleared`](../../../detect/detections/T1685.005_security_log_cleared/) |
+| Security | 4719 · System audit policy was changed | One record per subcategory the audit policy clear turned off (opt-in step); RASD-Silence reads it as the cut audit\_policy\_changed | `SubjectUserName`: `<user>`<br>`AuditPolicyChanges`: `%%8448 (Success removed) / %%8450 (Failure removed)` | investigation |
+| Sysmon | 4 · Sysmon service state changed | Written when the Sysmon service stops and when it starts (opt-in step); RASD-Silence reads them as the cuts sysmon\_state\_stopped and sysmon\_state\_started | `State`: `Stopped / Started` | investigation |
 
 ## Logging that must be enabled
 

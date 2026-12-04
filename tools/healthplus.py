@@ -53,11 +53,11 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "samples" / "health"))
-import generate  # noqa: E402
-import health  # noqa: E402
-import red  # noqa: E402
-from common import BOLD, DIM, GREEN, PURPLE, RED, RESET, ROOT, YELLOW, load_detections, load_jsonl, write_output  # noqa: E402
-from correlation import load_correlations  # noqa: E402
+import generate
+import health
+import red
+from common import BOLD, DIM, GREEN, PURPLE, RED, RESET, ROOT, YELLOW, load_detections, load_jsonl
+from correlation import load_correlations
 
 HEALTH_DIR = PURPLE / "health"
 CALENDAR = HEALTH_DIR / "calendar.yml"
@@ -80,8 +80,8 @@ def to_time(text: str) -> datetime:
 
 
 def healthy_world(seed: int = 5):
-    base = generate.day(random.Random(seed), generate.START, generate.TODAY, False)
-    today = generate.day(random.Random(seed + 1), generate.TODAY, generate.END, False)
+    base = generate.day(random.Random(seed), generate.START, generate.TODAY, False)  # noqa: S311 - seeded synthetic telemetry
+    today = generate.day(random.Random(seed + 1), generate.TODAY, generate.END, False)  # noqa: S311
     return base, today, health.needs()
 
 
@@ -324,9 +324,9 @@ def liveness_plan() -> list[dict]:
         for d in red.covers(t):
             by_det[d].append(str(t.get("id")))
     rows = []
-    for d in load_detections():
-        tp = d.tests("true_positive")
-        rows.append({"detection": d.id, "event": tp[0] if tp else None, "red_tests": sorted(by_det.get(d.id, [])),
+    for det in load_detections():
+        tp = det.tests("true_positive")
+        rows.append({"detection": det.id, "event": tp[0] if tp else None, "red_tests": sorted(by_det.get(det.id, [])),
                      "alert_within_seconds": 900, "needs": "one lab host sending to the SIEM"})
     return rows
 
@@ -471,8 +471,8 @@ def check() -> int:
     plan = liveness_plan()
     if any(p["event"] is None for p in plan):
         errs.append("liveness: a detection has no true positive to replay")
-    for e in errs:
-        print(f"  {RED}✗{RESET} {e}")
+    for msg in errs:
+        print(f"  {RED}✗{RESET} {msg}")
     if errs:
         return 1
     print(f"{GREEN}✓{RESET} {len(rows)} chaos scenarios each reported, no alarm on a clean day; {len(calendar)} quiet day(s), {len(routing)} routes, "
@@ -552,7 +552,8 @@ def dispatch(args) -> int:
             for p in plan:
                 print(f"  {p['host']}: {p['command']}")
             return 0
-        plan = heartbeat_plan(list(csv.DictReader(open(args.hosts, encoding="utf-8", newline=""))), args.day)
+        with open(args.hosts, encoding="utf-8", newline="") as f:
+            plan = heartbeat_plan(list(csv.DictReader(f)), args.day)
         rows = heartbeat_verify(load_jsonl(Path(args.export)), plan, to_time(args.emitted), args.max_lag)
         for r in rows:
             print(f"  {r['state']:<8} {r['host']}  {r['lag_seconds']}")

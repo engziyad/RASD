@@ -2,6 +2,7 @@ import json
 import sys
 import tempfile
 import unittest
+from typing import ClassVar
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -91,7 +92,7 @@ class StatsTests(unittest.TestCase):
 
 
 class NegativeTests(unittest.TestCase):
-    RULE = {"title": "t", "logsource": {"product": "windows"},
+    RULE: ClassVar[dict] = {"title": "t", "logsource": {"product": "windows"},
             "detection": {"s": {"CommandLine|contains": "evil"}, "condition": "s"}}
 
     def test_caused_by_telemetry(self):

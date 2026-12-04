@@ -1,7 +1,7 @@
-import json
 import sys
 import tempfile
 import unittest
+from typing import ClassVar
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -91,7 +91,7 @@ class NameTests(unittest.TestCase):
     def test_reserved_names_are_avoided(self):
         a = L.generate_names(REAL, 3, seed=5)
         b = L.generate_names(REAL, 3, seed=5, reserved=set(a))
-        self.assertFalse(set(x.lower() for x in a) & set(x.lower() for x in b))
+        self.assertFalse({x.lower() for x in a} & {x.lower() for x in b})
 
 
 class RealismAdversaryTests(unittest.TestCase):
@@ -128,7 +128,7 @@ class ChainTests(unittest.TestCase):
 
 
 class SafetyTests(unittest.TestCase):
-    DOC = {"decoys": [{"id": "d", "kind": "crackable", "name": "svc_x"}, {"id": "e", "kind": "account", "name": "adm_y"}]}
+    DOC: ClassVar[dict] = {"decoys": [{"id": "d", "kind": "crackable", "name": "svc_x"}, {"id": "e", "kind": "account", "name": "adm_y"}]}
 
     def test_clean(self):
         rows = [row("svc_x", logon_hours="none"), row("adm_y")]

@@ -47,13 +47,13 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import attest  # noqa: E402
-import blindpath  # noqa: E402
-import infer  # noqa: E402
-import silence  # noqa: E402
-from common import ATTACK_VERSION, BOLD, DIM, GREEN, PURPLE, RED, RESET, ROOT, VERSION, YELLOW, load_jsonl, write_output  # noqa: E402
-from replay import HOST_FIELDS, first, load_assets  # noqa: E402
-from sigma_engine import SigmaError, compile_rule  # noqa: E402
+import attest
+import blindpath
+import infer
+import silence
+from common import ATTACK_VERSION, BOLD, DIM, GREEN, PURPLE, RED, RESET, ROOT, VERSION, YELLOW, load_jsonl, write_output
+from replay import HOST_FIELDS, first, load_assets
+from sigma_engine import SigmaError, compile_rule
 
 CONFIDENCE = PURPLE / "inference" / "confidence.yml"
 FEEDBACK = PURPLE / "inference" / "feedback.jsonl"
@@ -89,7 +89,7 @@ class World:
         self.events, self.quiet, self.res, self.inferred, self.assets = events, quiet, res, inferred, assets or {}
 
     @classmethod
-    def build(cls, events: list[dict], assets: dict | None = None) -> "World":
+    def build(cls, events: list[dict], assets: dict | None = None) -> World:
         quiet = silence.assess(events, assets=assets or {})
         res = blindpath.assess(quiet, assets=assets or {})
         return cls(events, quiet, res, infer.assess(events, quiet, res), assets)
@@ -402,8 +402,8 @@ def check() -> int:
     if not nav["techniques"]:
         errs.append("navigator: no technique")
     errs += stix_errors(bundle)
-    for e in errs:
-        print(f"  {RED}✗{RESET} {e}")
+    for msg in errs:
+        print(f"  {RED}✗{RESET} {msg}")
     if errs:
         return 1
     print(f"{GREEN}✓{RESET} selftest caught {st['caught']} of {st['cases']} broken step(s); {len(world.inferred['alerts'])} alerts fuse into "

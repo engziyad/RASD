@@ -36,7 +36,7 @@ shadows:
   T1685.005_event_log_clearing.eventlog_objects_cleared:
     state: observe
     rule_sha256: 2ee05fdd4ed625c68466ec4f17d38dfe342bb3bbaf5394a18d04e6b9080c73bb
-    second_order_missed: 4
+    second_order_missed: 0
   T1685.005_event_log_clearing.quote_inside_cmdlet_name:
     state: observe
     rule_sha256: 2ee05fdd4ed625c68466ec4f17d38dfe342bb3bbaf5394a18d04e6b9080c73bb

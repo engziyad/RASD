@@ -37,6 +37,92 @@
       "bind": {
         "T1685.005_event_log_clearing": "{marker}"
       }
+    },
+    {
+      "id": "clear_system_log",
+      "name": "wevtutil cl System with a backup first (writes System 104)",
+      "script": "emulate_clear_system_log.ps1",
+      "detections": [
+        "T1685.005_event_log_clearing",
+        "T1685.005_system_log_cleared"
+      ],
+      "needs_admin": true,
+      "opt_in": "IncludeSensorTampering",
+      "parameters": null,
+      "correlations": [],
+      "bind": {
+        "T1685.005_event_log_clearing": "{marker}"
+      }
+    },
+    {
+      "id": "clear_sysmon_log",
+      "name": "wevtutil cl the Sysmon log with a backup first (writes System 104)",
+      "script": "emulate_clear_sysmon_log.ps1",
+      "detections": [
+        "T1685.005_event_log_clearing",
+        "T1685.005_system_log_cleared"
+      ],
+      "needs_admin": true,
+      "opt_in": "IncludeSensorTampering",
+      "parameters": null,
+      "correlations": [],
+      "bind": {
+        "T1685.005_event_log_clearing": "{marker}"
+      }
+    },
+    {
+      "id": "clear_powershell_logs",
+      "name": "wevtutil cl the PowerShell logs with a backup first (writes System 104)",
+      "script": "emulate_clear_powershell_logs.ps1",
+      "detections": [
+        "T1685.005_event_log_clearing",
+        "T1685.005_system_log_cleared"
+      ],
+      "needs_admin": true,
+      "opt_in": "IncludeSensorTampering",
+      "parameters": null,
+      "correlations": [],
+      "bind": {
+        "T1685.005_event_log_clearing": "{marker}"
+      }
+    },
+    {
+      "id": "clear_operational_logs",
+      "name": "wevtutil cl the Task Scheduler and WinRM logs with a backup first (writes System 104)",
+      "script": "emulate_clear_operational_logs.ps1",
+      "detections": [
+        "T1685.005_event_log_clearing",
+        "T1685.005_system_log_cleared"
+      ],
+      "needs_admin": true,
+      "opt_in": "IncludeSensorTampering",
+      "parameters": null,
+      "correlations": [],
+      "bind": {
+        "T1685.005_event_log_clearing": "{marker}"
+      }
+    },
+    {
+      "id": "clear_audit_policy",
+      "name": "auditpol /clear with a backup first (writes Security 4719; no rule, read by RASD-Silence)",
+      "script": "emulate_clear_audit_policy.ps1",
+      "detections": null,
+      "needs_admin": true,
+      "opt_in": "IncludeSensorTampering",
+      "parameters": null,
+      "correlations": [],
+      "bind": {}
+    },
+    {
+      "id": "stop_sysmon",
+      "name": "Stop Sysmon for 60 seconds (writes Sysmon 4; no rule, read by RASD-Silence)",
+      "script": "emulate_stop_sysmon.ps1",
+      "detections": null,
+      "needs_admin": true,
+      "opt_in": "IncludeSensorTampering",
+      "parameters": null,
+      "correlations": [],
+      "bind": {}
     }
   ],
   "scripts": {

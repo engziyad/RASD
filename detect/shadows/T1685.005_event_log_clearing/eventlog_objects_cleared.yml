@@ -3,7 +3,9 @@ title: Variant - Event Logs Cleared Through the Clear Method of Get-EventLog -Li
 id: cb3c3620-0905-4066-9c7a-748c772fbb20
 status: experimental
 description: A PowerShell command line that lists the classic event logs with Get-EventLog -List and calls .Clear()
-  on the objects, which empties each log without any of the cmdlet or method names the rule reads.
+  on the objects, which empties each log without any of the cmdlet or method names the rule reads. The switch is
+  read with any of the dashes PowerShell accepts before a parameter name (the hyphen, the en dash, the em dash and
+  the horizontal bar) or a slash.
 references:
 - https://attack.mitre.org/techniques/T1685/005/
 author: Ziyad (github.com/engziyad)
@@ -38,8 +40,8 @@ detection:
   eventlog_clear:
     CommandLine|contains|all:
     - Get-EventLog
-    - -List
     - .Clear()
+    CommandLine|re: (?i)[-/–—―]List
   condition: (selection_ps_img and eventlog_clear) and not ((all of selection_wevtutil_* or all of selection_ps_*
     or selection_wmi))
 falsepositives:

@@ -45,10 +45,10 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import blindpath as bp  # noqa: E402
-import silence  # noqa: E402
-from common import BOLD, DIM, GREEN, RED, RESET, YELLOW, load_jsonl, write_output  # noqa: E402
-from replay import load_assets  # noqa: E402
+import blindpath as bp
+import silence
+from common import BOLD, DIM, GREEN, RED, RESET, YELLOW, load_jsonl, write_output
+from replay import load_assets
 
 COSTS = bp.BLINDPATH / "costs.yml"
 GATE = bp.BLINDPATH / "gate.json"
@@ -277,7 +277,7 @@ def import_assets(rows: list[dict]) -> list[dict]:
         dn = pick(r, "distinguishedname", "ou").lower()
         if "domain controllers" in dn or "domain controller" in os_:
             role = "domain-controller"
-        elif "server" in os_ or "linux" in os_ and "desktop" not in os_:
+        elif "server" in os_ or ("linux" in os_ and "desktop" not in os_):
             role = "server"
         else:
             role = "workstation"
@@ -315,16 +315,16 @@ def check() -> int:
     else:
         errs += gate_errors(snapshot(ctx), json.loads(GATE.read_text(encoding="utf-8")))
     proven = 0
-    for e in ctx.result["ladder"]:
-        if not e["reachable"]:
+    for step in ctx.result["ladder"]:
+        if not step["reachable"]:
             continue
-        r = rewalk(ctx, e["leg"])
+        r = rewalk(ctx, step["leg"])
         if r["proven"]:
             proven += 1
         else:
-            errs.append(f"leg {e['leg']}: its plan, put in place, leaves {len(r['unmet'])} route group(s) not seen by that leg")
-    for e in errs:
-        print(f"  {RED}✗{RESET} {e}")
+            errs.append(f"leg {step['leg']}: its plan, put in place, leaves {len(r['unmet'])} route group(s) not seen by that leg")
+    for msg in errs:
+        print(f"  {RED}✗{RESET} {msg}")
     if errs:
         return 1
     print(f"{GREEN}✓{RESET} gate holds, {proven} plan(s) proven by walking the fleet again")

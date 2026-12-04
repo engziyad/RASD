@@ -92,10 +92,18 @@ class ProposeDeeperTests(unittest.TestCase):
         with self.assertRaises(S.OpsError):
             S.candidate(det("T1059.001"), "not a gap")
 
-    def test_deeper_finds_second_order_spellings(self):
+    def test_every_second_order_spelling_is_closed(self):
         rows = [r for d in DS for r in S.deeper(d)]
         self.assertTrue(rows and all(r["tried"] > 0 for r in rows))
-        self.assertTrue(any(r["missed"] for r in rows))
+        self.assertEqual([r["shadow"] for r in rows if r["missed"]], [])
+
+    def test_deeper_finds_a_spelling_a_narrow_shadow_misses(self):
+        import copy
+        d = copy.deepcopy(next(x for x in DS if "event_log_clearing" in str(x["folder"])))
+        s = next(s for s in d["usable"] if s.get("name") == "eventlog_objects_cleared")
+        s["detection"]["eventlog_clear"] = {"CommandLine|contains|all": ["Get-EventLog", "-List", ".Clear()"]}
+        rows = [r for r in S.deeper(d) if r["shadow"].endswith("eventlog_objects_cleared")]
+        self.assertTrue(rows and rows[0]["missed"] > 0)
 
 
 class IntentTests(unittest.TestCase):

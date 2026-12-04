@@ -283,6 +283,8 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 | Sysmon | 1 · ProcessCreate | wevtutil.exe clearing a log | `T1685.005_event_log_clearing` |
 | System | 104 · The log file was cleared | Written by Microsoft-Windows-Eventlog for every cleared log except Security. The cleared log's name sits in UserData/LogFileCleared/Channel; Export-LabTelemetry.ps1 names it Channel_Cleared so it does not overwrite the event's own Channel (System) - in a SIEM look for the UserData field instead | `T1685.005_system_log_cleared` |
 | Security | 1102 · The audit log was cleared | Written when the Security log is cleared (opt-in step only) | `T1685.005_security_log_cleared` |
+| Security | 4719 · System audit policy was changed | One record per subcategory the audit policy clear turned off (opt-in step); RASD-Silence reads it as the cut audit_policy_changed | investigation |
+| Sysmon | 4 · Sysmon service state changed | Written when the Sysmon service stops and when it starts (opt-in step); RASD-Silence reads them as the cuts sysmon_state_stopped and sysmon_state_started | investigation |
 
 | Detection | Maturity | KQL | SPL | Triage | Response |
 |---|---|---|---|---|---|

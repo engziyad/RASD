@@ -1,6 +1,7 @@
 import sys
 import tempfile
 import unittest
+from typing import ClassVar
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -68,7 +69,9 @@ class CutTests(unittest.TestCase):
     def test_plan_has_every_cut(self):
         plan = C.cut_plan()
         self.assertEqual(len(plan), len(C.silence.load_model().cuts))
-        self.assertTrue(next(p for p in plan if p["cut"] == "security_cleared")["red_tests"][0]["found"])
+        self.assertTrue(all(x["known"] for p in plan for x in p["actions"]))
+        first = next(p for p in plan if p["cut"] == "security_cleared")["actions"][0]
+        self.assertEqual(first["red_step"], "emulate_clear_security_log.ps1")
 
     def test_every_cut_is_reported_in_the_sample_fleet(self):
         rows = C.cut_selftest()
@@ -102,9 +105,15 @@ class MiniTests(unittest.TestCase):
         self.assertTrue(C.mini_matches(rule, {"A": {"B": "1"}}))
         self.assertFalse(C.mini_matches(rule, {"c": "3"}))
 
-    def test_keywords_are_left_to_the_engine(self):
+    def test_keywords(self):
+        rule = {"detection": {"k": ["Mimi", "kerb"], "condition": "k"}}
+        self.assertTrue(C.mini_matches(rule, {"x": "run MIMIkatz"}))
+        self.assertFalse(C.mini_matches(rule, {"x": "notepad"}))
+        self.assertEqual(C.mini_matches(rule, {"x": "run MIMIkatz"}), C.matches(rule, {"x": "run MIMIkatz"}))
+
+    def test_wildcard_keywords_are_left_to_the_engine(self):
         with self.assertRaises(C.Unsupported):
-            C.mini_matches({"detection": {"k": ["a", "b"], "condition": "k"}}, {"x": "a"})
+            C.mini_matches({"detection": {"k": ["a*"], "condition": "k"}}, {"x": "a"})
 
     def test_it_catches_a_wrong_verdict(self):
         rule = {"detection": {"s": {"A|startswith": "ab"}, "condition": "s"}}
@@ -113,7 +122,7 @@ class MiniTests(unittest.TestCase):
 
 
 class StrengthTests(unittest.TestCase):
-    BASE = {"r": {"true_positives": 3, "true_negatives": 2, "mutations": 1, "variants": 4, "proven": 3, "gaps": 1,
+    BASE: ClassVar[dict] = {"r": {"true_positives": 3, "true_negatives": 2, "mutations": 1, "variants": 4, "proven": 3, "gaps": 1,
                   "failed": 0, "level": 3, "digest": "d1"}}
 
     def test_nothing_fell(self):

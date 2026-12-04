@@ -1,5 +1,6 @@
 import sys
 import unittest
+from typing import ClassVar
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,7 +38,7 @@ class RewalkTests(unittest.TestCase):
 
 
 class PlanningTests(unittest.TestCase):
-    COSTS = {"change": {"rule": 1, "sensor": 3}, "stage_hours": {"entry": 4, "execution": 1, "credentials": 3, "movement": 6}}
+    COSTS: ClassVar[dict] = {"change": {"rule": 1, "sensor": 3}, "stage_hours": {"entry": 4, "execution": 1, "credentials": 3, "movement": 6}}
 
     def test_intel_orders_by_weight(self):
         heavy = P.intel(CTX, {"default": 1, "T1003.001": 100})

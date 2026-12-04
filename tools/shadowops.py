@@ -47,11 +47,11 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import attest  # noqa: E402
-import fuzz  # noqa: E402
-import shadow as sh  # noqa: E402
-from common import BOLD, DETECT, DIM, GREEN, RED, RESET, ROOT, YELLOW, load_jsonl, write_output  # noqa: E402
-from sigma_engine import SigmaError, matches  # noqa: E402
+import attest
+import fuzz
+import shadow as sh
+from common import BOLD, DETECT, DIM, GREEN, RED, RESET, ROOT, YELLOW, load_jsonl, write_output
+from sigma_engine import SigmaError, matches
 
 LIFECYCLE = DETECT / "shadows" / "lifecycle.yml"
 CLOSERS = DETECT / "shadows" / "closers.yml"
@@ -196,7 +196,7 @@ TRANSFORMS = {"decimal_access_mask": decimal_to_hex}
 
 def floor_price(d: dict, n: int, events: list[dict]) -> dict:
     text = json.dumps(d["rule"], default=str)
-    new = json.loads(re.sub(r"\{16,\}", "{%d,}" % n, text))
+    new = json.loads(re.sub(r"\{16,\}", f"{{{n},}}", text))
     gap_events = [e for g in d["gaps"].values() for e in g.examples if g.name == "Base64 text shorter than 16 characters"]
     return {"floor": n, "fires_on_the_gap": all(safe_match(new, e) for e in gap_events),
             "hits_on_corpus": sum(1 for ev in events if safe_match(new, ev) and not safe_match(d["rule"], ev))}
@@ -204,12 +204,12 @@ def floor_price(d: dict, n: int, events: list[dict]) -> dict:
 
 def add_alternative(rule: dict, anchor: str, new: str) -> dict:
     out = json.loads(json.dumps(rule, default=str))
-    for name, sel in out["detection"].items():
+    for sel in out["detection"].values():
         blocks = sel if isinstance(sel, list) else [sel]
         for block in blocks:
             if not isinstance(block, dict):
                 continue
-            for k, v in block.items():
+            for v in block.values():
                 if isinstance(v, list) and any(anchor.lower() in str(x).lower() for x in v) and new not in v:
                     v.append(new)
     return out
@@ -311,7 +311,7 @@ def economics(ds: list[dict], events: list[dict]) -> list[dict]:
     rows = []
     for d in ds:
         closed = {g: key(d, s) for s in d["usable"] for g in sh.closed_by(s)}
-        for name, gap in d["gaps"].items():
+        for name in d["gaps"]:
             if name in closed:
                 rule = composed(d, next(s for s in d["usable"] if key(d, s) == closed[name]))
                 noise = sum(1 for ev in events if safe_match(rule, ev))
@@ -429,8 +429,8 @@ def check() -> int:
         for r in deeper(d):
             if r["tried"] == 0:
                 errs.append(f"{r['shadow']}: no spelling of its gap event could be tried")
-    for e in errs:
-        print(f"  {RED}✗{RESET} {e}")
+    for msg in errs:
+        print(f"  {RED}✗{RESET} {msg}")
     if errs:
         return 1
     n = sum(len(d["usable"]) for d in ds)

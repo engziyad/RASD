@@ -1,7 +1,8 @@
 import sys
 import tempfile
 import unittest
-from datetime import datetime, timedelta, timezone
+from typing import ClassVar
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -93,7 +94,7 @@ class CalendarTests(unittest.TestCase):
 
 
 class HeartbeatLivenessTests(unittest.TestCase):
-    HOSTS = [{"host": "WS01", "os": "windows"}, {"host": "lnx01", "os": "linux"}]
+    HOSTS: ClassVar[list] = [{"host": "WS01", "os": "windows"}, {"host": "lnx01", "os": "linux"}]
 
     def test_plan_is_deterministic_and_per_host(self):
         a, b = H.heartbeat_plan(self.HOSTS, "2026-12-01", "s"), H.heartbeat_plan(self.HOSTS, "2026-12-01", "s")

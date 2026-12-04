@@ -69,20 +69,12 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import deceive  # noqa: E402
-from common import BOLD, DIM, GREEN, RED, RESET, ROOT, YELLOW, load_detections  # noqa: E402
-from sigma_engine import SigmaError, matches  # noqa: E402
+import deceive
+from common import BOLD, DIM, GREEN, RED, RESET, ROOT, YELLOW, load_detections
+from sigma_engine import SigmaError, matches
 
 DRAFTS = ROOT / "deceive" / "drafts.yml"
-WORDS = (
-    "summer winter spring autumn dragon tiger falcon eagle shadow silver golden purple orange yellow monkey "
-    "rabbit turtle thunder rocket planet galaxy sunrise sunset harbor castle forest garden jungle desert ocean "
-    "island mountain river valley bridge window yellow cheese coffee butter hammer pencil guitar piano violin "
-    "soccer hockey tennis cricket london paris berlin madrid athens vienna dallas boston denver austin phoenix "
-    "welcome password letmein monday friday sunday pepper ginger cookie banana cherry lemon orange diamond "
-    "crystal pirate wizard knight ranger hunter walker runner dancer singer driver soldier master winner "
-    "freedom liberty justice victory legend phoenix cobra viper panther jaguar wolf eagle hornet bullet"
-).split()
+WORDS = ["summer", "winter", "spring", "autumn", "dragon", "tiger", "falcon", "eagle", "shadow", "silver", "golden", "purple", "orange", "yellow", "monkey", "rabbit", "turtle", "thunder", "rocket", "planet", "galaxy", "sunrise", "sunset", "harbor", "castle", "forest", "garden", "jungle", "desert", "ocean", "island", "mountain", "river", "valley", "bridge", "window", "yellow", "cheese", "coffee", "butter", "hammer", "pencil", "guitar", "piano", "violin", "soccer", "hockey", "tennis", "cricket", "london", "paris", "berlin", "madrid", "athens", "vienna", "dallas", "boston", "denver", "austin", "phoenix", "welcome", "password", "letmein", "monday", "friday", "sunday", "pepper", "ginger", "cookie", "banana", "cherry", "lemon", "orange", "diamond", "crystal", "pirate", "wizard", "knight", "ranger", "hunter", "walker", "runner", "dancer", "singer", "driver", "soldier", "master", "winner", "freedom", "liberty", "justice", "victory", "legend", "phoenix", "cobra", "viper", "panther", "jaguar", "wolf", "eagle", "hornet", "bullet"]
 WORDS = sorted(set(WORDS))
 DIGITS = 4
 LURE_WORDS = ("temp pw", "temporary", "password", "do not remove", "do not delete", "legacy", "backup admin", "ticket")
@@ -120,16 +112,16 @@ def md4(data: bytes) -> bytes:
         def g(x_, y_, z_): return (x_ & y_) | (x_ & z_) | (y_ & z_)
         def h(x_, y_, z_): return x_ ^ y_ ^ z_
 
-        for i, s in zip(range(16), (3, 7, 11, 19) * 4):
+        for i, s in enumerate((3, 7, 11, 19) * 4):
             k = i
             a = lrot(a + f(b, c, d) + x[k], s)
             a, b, c, d = d, a, b, c
-        for i, s in zip(range(16), (3, 5, 9, 13) * 4):
+        for i, s in enumerate((3, 5, 9, 13) * 4):
             k = (i % 4) * 4 + i // 4
             a = lrot(a + g(b, c, d) + x[k] + 0x5A827999, s)
             a, b, c, d = d, a, b, c
         order = (0, 8, 4, 12, 2, 10, 6, 14, 1, 9, 5, 13, 3, 11, 7, 15)
-        for i, s in zip(range(16), (3, 9, 11, 15) * 4):
+        for i, s in enumerate((3, 9, 11, 15) * 4):
             a = lrot(a + h(b, c, d) + x[order[i]] + 0x6ED9EBA1, s)
             a, b, c, d = d, a, b, c
         a, b, c, d = (a + aa) & 0xFFFFFFFF, (b + bb) & 0xFFFFFFFF, (c + cc) & 0xFFFFFFFF, (d + dd) & 0xFFFFFFFF
@@ -278,7 +270,7 @@ def profile(accounts: list[dict]) -> dict:
     desc = [len(a["description"]) for a in accounts if a["description"]]
     ages = [a["pwd_age_days"] for a in accounts if a["pwd_age_days"] is not None]
     return {
-        "n": len(names), "names": set(n.lower() for n in names), "shapes": shapes, "prefixes": prefixes,
+        "n": len(names), "names": {n.lower() for n in names}, "shapes": shapes, "prefixes": prefixes,
         "length": (min(lengths), max(lengths)) if lengths else (0, 0),
         "desc": (min(desc), max(desc)) if desc else None,
         "ages": (min(ages), max(ages)) if ages else None,
@@ -288,7 +280,7 @@ def profile(accounts: list[dict]) -> dict:
 
 def generate_names(accounts: list[dict], count: int, seed: int | None = None, reserved: set[str] | None = None) -> list[str]:
     import random
-    rng = random.Random(seed) if seed is not None else random.SystemRandom()
+    rng = random.Random(seed) if seed is not None else random.SystemRandom()  # noqa: S311 - a seed makes the names reproducible; names are not secrets
     prof = profile(accounts)
     if prof["n"] < 5:
         raise LabError("at least 5 real account names are needed to learn a shape from")
@@ -525,7 +517,7 @@ STAGES = ("discovery", "credential-access", "lateral-movement", "collection", "p
 def coverage(doc: dict, plan: dict | None = None) -> dict:
     tactics = decoy_tactics(doc)
     stages = {s: sorted(tactics.get(s, [])) for s in STAGES}
-    out = {"stages": stages, "uncovered_stages": [s for s, ids in stages.items() if not ids]}
+    out: dict = {"stages": stages, "uncovered_stages": [s for s, ids in stages.items() if not ids]}
     if plan:
         deployed = {i for seg in plan.get("segments", []) for i in seg.get("decoys", [])}
         known = {d["id"] for d in doc.get("decoys") or []}

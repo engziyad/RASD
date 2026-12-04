@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import argparse
 import importlib
+import itertools
 import json
 import re
 import sys
@@ -53,12 +54,12 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import attest  # noqa: E402
-import certify  # noqa: E402
-import parity  # noqa: E402
-import silence  # noqa: E402
-from common import BOLD, DIM, GREEN, RED, RESET, ROOT, YELLOW, load_detections, load_jsonl, write_output  # noqa: E402
-from sigma_engine import SigmaError, matches  # noqa: E402
+import attest
+import certify
+import parity
+import silence
+from common import BOLD, DIM, GREEN, RED, RESET, ROOT, YELLOW, load_detections, load_jsonl, write_output
+from sigma_engine import SigmaError, matches
 
 try:
     sre_parse = importlib.import_module("re._parser")
@@ -174,9 +175,7 @@ def regex_features(pattern: str, flags: int = 0) -> set[str]:
     """The constructs of a pattern that dialects disagree on, read from Python's own parse of it."""
     parsed = sre_parse.parse(pattern, flags)
     found: set[str] = set()
-    if parsed.state.flags & ~(re.UNICODE | re.ASCII) & ~flags:
-        found.add("inline_flag")
-    elif re.match(r"\(\?[aiLmsux-]+[:)]", pattern) or re.search(r"\(\?[aiLmsux]+\)", pattern):
+    if parsed.state.flags & ~(re.UNICODE | re.ASCII) & ~flags or re.match(r"\(\?[aiLmsux-]+[:)]", pattern) or re.search(r"\(\?[aiLmsux]+\)", pattern):
         found.add("inline_flag")
 
     def walk(items) -> None:
@@ -194,9 +193,8 @@ def regex_features(pattern: str, flags: int = 0) -> set[str]:
                 found.add("lazy")
             elif name == "CATEGORY":
                 found.add("shorthand")
-            elif name == "AT":
-                if "BEGINNING" in str(av) or "END" in str(av):
-                    found.add("anchor")
+            elif name == "AT" and ("BEGINNING" in str(av) or "END" in str(av)):
+                found.add("anchor")
             if name == "SUBPATTERN":
                 group, _add, _del, sub = av
                 if group is None:
@@ -266,31 +264,35 @@ def dialects(filter_: str | None = None) -> dict:
 # 3. silence cuts: the red tests that make them, and the break that must follow
 # --------------------------------------------------------------------------- #
 def red_tests() -> dict[str, dict]:
+    """The red steps of the lab library, by id."""
     out: dict[str, dict] = {}
     for path in sorted((ROOT / "red").glob("*/*/test.yml")):
         doc = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
         for t in doc.get("steps") or []:
             if isinstance(t, dict) and t.get("id"):
                 out[str(t["id"])] = {"script": t.get("script"), "file": path.relative_to(ROOT).as_posix()}
-    model = ROOT / "purple" / "blindpath" / "model.yml"
-    if model.exists():
-        doc = yaml.safe_load(model.read_text(encoding="utf-8")) or {}
-        for t in doc.get("steps") or []:
-            if isinstance(t, dict) and t.get("id"):
-                out.setdefault(str(t["id"]), {"script": None, "file": "purple/blindpath/model.yml"})
     return out
 
 
+def trace_erasures() -> dict[str, dict]:
+    """The anti-forensic actions of dfir/trace/model.yml, which a silence cut names in `erasures`."""
+    doc = yaml.safe_load((ROOT / "dfir" / "trace" / "model.yml").read_text(encoding="utf-8")) or {}
+    return {str(e["id"]): {"name": str(e.get("name", "")), "example": str(e.get("example", ""))}
+            for e in doc.get("erasures") or [] if isinstance(e, dict) and e.get("id")}
+
+
 def cut_plan() -> list[dict]:
+    """Per cut: the anti-forensic actions that leave its record, the command that does each, the red step that
+    runs it in the lab where one exists, and the break silence must then report."""
     sm = silence.load_model()
-    known = red_tests()
+    steps, actions = red_tests(), trace_erasures()
     plan = []
     for cut in sm.cuts:
-        erasures = [{"test": e, "script": known.get(e, {}).get("script"), "found": e in known} for e in cut.erasures]
+        rows = [{"action": e, "known": e in actions, "command": actions.get(e, {}).get("example"),
+                 "red_step": steps.get(e, {}).get("script")} for e in cut.erasures]
         plan.append({"cut": cut.id, "name": cut.name, "record": cut.record, "edge": cut.edge,
                      "channels": list(cut.cuts) if isinstance(cut.cuts, tuple) else cut.cuts,
-                     "red_tests": erasures,
-                     "lab": bool(cut.erasures),
+                     "actions": rows,
                      "expect": f"silence reports a break with cut '{cut.id}' on the host at the time of the record"})
     return plan
 
@@ -424,66 +426,71 @@ def _selection(ev: dict, sel) -> bool:
         return True
     if isinstance(sel, list) and all(isinstance(s, dict) for s in sel):
         return any(_selection(ev, s) for s in sel)
-    raise Unsupported("keyword selections are not read by the second evaluator")
+    if isinstance(sel, list):
+        if any(isinstance(w, str) and ("*" in w or "?" in w) for w in sel):
+            raise Unsupported("a keyword with a wildcard is refused by the engine and not read here")
+        text = " ".join(str(v) for v in ev.values()).lower()
+        return any(str(w).lower() in text for w in sel)
+    raise Unsupported(f"a selection of type {type(sel).__name__}")
 
 
 def _condition_tokens(text: str) -> list[str]:
     return re.findall(r"\(|\)|[^\s()]+", text)
 
 
+class _Condition:
+    """expr := term (or term)* ; term := factor (and factor)* ; factor := not factor | ( expr ) | quantifier | name"""
+
+    def __init__(self, text: str, det: dict, names: list[str], ev: dict):
+        self.toks, self.pos, self.det, self.names, self.ev = _condition_tokens(text), 0, det, names, ev
+
+    def peek(self) -> str | None:
+        return self.toks[self.pos].lower() if self.pos < len(self.toks) else None
+
+    def take(self) -> str:
+        self.pos += 1
+        return self.toks[self.pos - 1]
+
+    def expr(self) -> bool:
+        v = self.term()
+        while self.peek() == "or":
+            self.take()
+            v = self.term() or v
+        return v
+
+    def term(self) -> bool:
+        v = self.factor()
+        while self.peek() == "and":
+            self.take()
+            v = self.factor() and v
+        return v
+
+    def factor(self) -> bool:
+        t = self.peek()
+        if t == "not":
+            self.take()
+            return not self.factor()
+        if t == "(":
+            self.take()
+            v = self.expr()
+            self.take()
+            return v
+        if t in ("1", "all") and self.pos + 1 < len(self.toks) and self.toks[self.pos + 1].lower() == "of":
+            q = self.take().lower()
+            self.take()
+            pat = self.take()
+            chosen = self.names if pat.lower() == "them" else [
+                n for n in self.names if re.fullmatch(re.escape(pat).replace(r"\*", ".*"), n)]
+            got = [_selection(self.ev, self.det[n]) for n in chosen]
+            return all(got) if q == "all" else any(got)
+        return _selection(self.ev, self.det[self.take()])
+
+
 def mini_matches(rule: dict, ev: dict) -> bool:
     det = rule.get("detection") or {}
     names = [k for k in det if k not in ("condition", "timeframe")]
     cond = det.get("condition")
-    conds = cond if isinstance(cond, list) else [cond]
-    verdicts = []
-    for text in conds:
-        toks = _condition_tokens(str(text))
-        pos = 0
-
-        def peek():
-            return toks[pos].lower() if pos < len(toks) else None
-
-        def take():
-            nonlocal pos
-            pos += 1
-            return toks[pos - 1]
-
-        def expr():
-            v = term()
-            while peek() == "or":
-                take()
-                v = term() or v
-            return v
-
-        def term():
-            v = factor()
-            while peek() == "and":
-                take()
-                v = factor() and v
-            return v
-
-        def factor():
-            t = peek()
-            if t == "not":
-                take()
-                return not factor()
-            if t == "(":
-                take()
-                v = expr()
-                take()
-                return v
-            if t in ("1", "all") and pos + 1 < len(toks) and toks[pos + 1].lower() == "of":
-                q = take().lower()
-                take()
-                pat = take()
-                chosen = names if pat.lower() == "them" else [n for n in names if re.fullmatch(
-                    re.escape(pat).replace(r"\*", ".*"), n)]
-                got = [_selection(ev, det[n]) for n in chosen]
-                return all(got) if q == "all" else any(got)
-            return _selection(ev, det[take()])
-        verdicts.append(expr())
-    return any(verdicts)
+    return any(_Condition(str(text), det, names, ev).expr() for text in (cond if isinstance(cond, list) else [cond]))
 
 
 def mini_corpus(filter_: str | None = None) -> list[tuple[str, dict, bool]]:
@@ -785,7 +792,7 @@ def id_continuity(events: list[dict], fields: tuple[str, ...] | None = None) -> 
     for (host, channel), ids in sorted(streams.items()):
         ordered = sorted(set(ids))
         runs, start = [], ordered[0]
-        for a, b in zip(ordered, ordered[1:]):
+        for a, b in itertools.pairwise(ordered):
             if b != a + 1:
                 runs.append((start, a))
                 start = b
@@ -931,6 +938,8 @@ def check() -> int:
     d = dialects()
     problems += [f"{u['rule']}: pattern for {u['field']} does not compile: {u['why']}" for u in d["unreadable"]]
     plan = cut_plan()
+    problems += [f"cut '{p['cut']}' names '{x['action']}', which dfir/trace/model.yml does not define"
+                 for p in plan for x in p["actions"] if not x["known"]]
     b = compare_backends()
     problems += [f"{x['case']}: {x['backend']} returned {x['got']}, expected {x['expect']}" for x in b["mismatch"]]
     base = read_strength()
@@ -994,9 +1003,12 @@ def dispatch(args) -> int:
             print(f"{len(res['rows'])} cut records seen, {len(res['missed'])} not reported by silence")
             return 1 if res["missed"] else 0
         for p in cut_plan():
-            tests = ", ".join(t["test"] + ("" if t["found"] else f" {DIM}(no red step or intruder action by that name yet){RESET}")
-                              for t in p["red_tests"]) or f"{DIM}no red test (needs a lab to produce){RESET}"
-            print(f"{BOLD}{p['cut']}{RESET}: {p['name']} <- {tests}")
+            print(f"{BOLD}{p['cut']}{RESET}: {p['name']}")
+            for x in p["actions"]:
+                lab = f"red step {x['red_step']}" if x["red_step"] else "run the command on a lab host"
+                print(f"  {x['action']}: {x['command']}  {DIM}({lab}){RESET}")
+            if not p["actions"]:
+                print(f"  {DIM}a host event (shutdown, service start); produced by restarting the lab host{RESET}")
         return 0
     if cmd == "mini":
         m = mini(args.filter)

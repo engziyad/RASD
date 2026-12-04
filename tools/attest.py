@@ -48,10 +48,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import evidence  # noqa: E402
-import fuzz  # noqa: E402
-from common import BOLD, DIM, GREEN, PURPLE, RED, RESET, ROOT, VERSION, load_detections, write_output  # noqa: E402
-from sigma_engine import SigmaError, matches  # noqa: E402
+import evidence
+import fuzz
+from common import BOLD, DIM, GREEN, PURPLE, RED, RESET, ROOT, VERSION, load_detections, write_output
+from sigma_engine import SigmaError, matches
 
 FORMAT = 1
 LEDGER = ROOT / "purple" / "ledger.jsonl"
@@ -388,7 +388,7 @@ def latency_distribution(bundles: list[dict]) -> dict[str, dict]:
                 slot["siem"].append(float(c["siem_latency_seconds"]))
     out = {}
     for det_id, s in sorted(series.items()):
-        row = {"runs": max(len(s["lab"]), len(s["siem"]))}
+        row: dict = {"runs": max(len(s["lab"]), len(s["siem"]))}
         for kind in ("lab", "siem"):
             v = s[kind]
             row[kind] = ({"n": len(v), "min": min(v), "p50": percentile(v, 0.5), "p95": percentile(v, 0.95), "max": max(v)}
@@ -683,8 +683,8 @@ def dispatch(args) -> int:
         return 1 if problems else 0
     if args.cmd == "decay":
         built, errors = current_bundles()
-        for e in errors:
-            print(f"  {RED}✗{RESET} {e}")
+        for err in errors:
+            print(f"  {RED}✗{RESET} {err}")
         for part, bundle in built:
             for d, w in decay(bundle).items():
                 print(f"  {part.label} {d}: {'; '.join(w) if w else 'binds'}")

@@ -40,6 +40,14 @@ The same VM, from a snapshot: these steps dump LSASS memory or clear the Securit
 |---|---|---|---|
 | [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_security_log` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
 | [T1685.005_security_log_cleared](../detect/detections/T1685.005_security_log_cleared/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_security_log` | logged on the lab host | FIRED · 2026-12-02 |
+| [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_system_log` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
+| [T1685.005_system_log_cleared](../detect/detections/T1685.005_system_log_cleared/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_system_log` | logged on the lab host | FIRED · 2026-11-24 |
+| [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_sysmon_log` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
+| [T1685.005_system_log_cleared](../detect/detections/T1685.005_system_log_cleared/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_sysmon_log` | logged on the lab host | FIRED · 2026-11-24 |
+| [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_powershell_logs` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
+| [T1685.005_system_log_cleared](../detect/detections/T1685.005_system_log_cleared/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_powershell_logs` | logged on the lab host | FIRED · 2026-11-24 |
+| [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_operational_logs` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
+| [T1685.005_system_log_cleared](../detect/detections/T1685.005_system_log_cleared/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_operational_logs` | logged on the lab host | FIRED · 2026-11-24 |
 | [T1003.001_lsass_memory_access](../detect/detections/T1003.001_lsass_memory_access/) | [lsass_memory_access](../red/windows/lsass_memory_access/) · `comsvcs_minidump` | logged on the lab host | pending |
 | [T1218.011_rundll32_suspicious_execution](../detect/detections/T1218.011_rundll32_suspicious_execution/) | [lsass_memory_access](../red/windows/lsass_memory_access/) · `comsvcs_minidump` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
 

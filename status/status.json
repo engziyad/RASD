@@ -1975,7 +1975,11 @@
      "closure.md"
     ],
     "steps": [
+     "event_log_clearing/clear_operational_logs",
+     "event_log_clearing/clear_powershell_logs",
      "event_log_clearing/clear_security_log",
+     "event_log_clearing/clear_sysmon_log",
+     "event_log_clearing/clear_system_log",
      "event_log_clearing/clear_test_log"
     ]
    },
@@ -2214,6 +2218,10 @@
      "closure.md"
     ],
     "steps": [
+     "event_log_clearing/clear_operational_logs",
+     "event_log_clearing/clear_powershell_logs",
+     "event_log_clearing/clear_sysmon_log",
+     "event_log_clearing/clear_system_log",
      "event_log_clearing/clear_test_log"
     ]
    },
