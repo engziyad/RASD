@@ -38,6 +38,10 @@ waivers:
     signature: <optional, base64 Ed25519 over the five fields above>
 ```
 
+## Measured in the lab
+
+- `deceive/measurements/2026-12-04-hashcat-cpu.json`: hashcat 7.1.2 on the Kali VM of the RASD Azure lab (two CPU cores, no GPU) recovered five decoy passwords of the shape the crackable decoy uses, from their NTLM hashes, every one of them; once hashcat was warm each took under three seconds. The decoy's password is meant to fall, and it does, so the alert comes from its use.
+
 ## What is not claimed
 
 Nothing here measures a live system. The cracking time of a decoy password, the route a real intruder takes, whether a SIEM returns what the converted query says it will, and whether a forwarder is alive are all things a result file from the real system has to show. The tools make those results easy to collect and refuse to treat a missing result as a pass.
