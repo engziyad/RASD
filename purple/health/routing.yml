@@ -1,0 +1,9 @@
+# Who is told when a detection goes blind, and how fast, from the rule's own level. A degraded detection
+# is a ticket where a blind one would page. Replace the channels with your own on-call practice.
+version: 1
+routes:
+  critical: {notify: page, within_hours: 1}
+  high: {notify: page, within_hours: 4}
+  medium: {notify: ticket, within_hours: 24}
+  low: {notify: digest, within_hours: 72}
+  default: {notify: ticket, within_hours: 24}

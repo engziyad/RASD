@@ -1,0 +1,70 @@
+{
+  "conclusions": {
+    "T1046_decoy_service_interaction": {
+      "bound_by": "run token; client address",
+      "cleanup": "verified",
+      "evidence_sha256": "f0221e4a25716816e690a4853d37e7a8967802f2c42f7f8c85e8abe7877ca027",
+      "host": "runnervmeozm8",
+      "latency_seconds": 0.029,
+      "result": "fired",
+      "rule_sha256": "7106c42441b3b7ff712bc336af5552a43727b7fdbc50e2698efb5817a8def2f4",
+      "run_utc": "2026-11-24T17:56:54.395000Z",
+      "siem_alerts": 1,
+      "siem_latency_seconds": 487.605,
+      "siem_platform": "Splunk Enterprise 10.4.5 (build de9225ad9740), Trial licence; apps: rasd 2.0.0, rasd_fields 2.0.0, rasd_lab_inputs 2026.11.24; vendor add-ons: none",
+      "step": "probe_decoy_services",
+      "test": "decoy_service_probe"
+    },
+    "T1053.003_crontab_noninteractive_install": {
+      "bound_by": "host and time window",
+      "cleanup": "verified",
+      "evidence_sha256": "ef8e3c9fda2e6e556eb264d3f80d2bb6e4eacbc484139f4447ca19b81443fb72",
+      "host": "runnervmeozm8",
+      "latency_seconds": 0.015,
+      "result": "fired",
+      "rule_sha256": "c3b81954969c81fb5e45baf7aa2cb220af3d325e02ef309b085d6a34ba1f5538",
+      "run_utc": "2026-11-24T17:56:54.354000Z",
+      "siem_alerts": 1,
+      "siem_latency_seconds": 486.646,
+      "siem_platform": "Splunk Enterprise 10.4.5 (build de9225ad9740), Trial licence; apps: rasd 2.0.0, rasd_fields 2.0.0, rasd_lab_inputs 2026.11.24; vendor add-ons: none",
+      "step": "crontab_entry",
+      "test": "cron_persistence"
+    },
+    "T1059.004_linux_suspicious_shell_execution": {
+      "bound_by": "run token",
+      "cleanup": "verified",
+      "evidence_sha256": "2d8a327e49673e8f9d4495910079b9ab874722c63f0c7d6a063e6167fd1d4b16",
+      "host": "runnervmeozm8",
+      "latency_seconds": 0.015,
+      "result": "fired",
+      "rule_sha256": "932ffc473b1fc4b8cc1e9df2a6bb79f87034116793e08653422d3967bd66fb1d",
+      "run_utc": "2026-11-24T17:58:53.166000Z",
+      "siem_alerts": 1,
+      "siem_latency_seconds": 366.834,
+      "siem_platform": "Splunk Enterprise 10.4.5 (build de9225ad9740), Trial licence; apps: rasd 2.0.0, rasd_fields 2.0.0, rasd_lab_inputs 2026.11.24; vendor add-ons: none",
+      "step": "shell_patterns",
+      "test": "suspicious_shell_execution"
+    }
+  },
+  "conclusions_sha256": "c2abfd5030e0f3b41e42a9b6efc7e5b12f264f6ca0c435f6eaedae079d486d1d",
+  "environment": {
+    "rasd_version": "2.0.0",
+    "splunk_apps": "4593bfaf0e8930117666522389e656c7fc1887e7c7e9441fd0b37ba032e7c7f4",
+    "sysmon_linux": "241bea907f49be61bcb0b92a44268812a67df501d067996e2bc0188983936361",
+    "sysmon_windows": "ea268b6df4f00b2fb48c015762c265a296bf5aa5d6e0c1a686ea9284e797e83e"
+  },
+  "files": {
+    "lab-linux/canary-export.jsonl": "11a48ac7e854574f2169821dcc063214ad9f332f3097468917c7e9b46a8849d2",
+    "lab-linux/lab-linux/cron_persistence/crontab-rasd_700b7171.txt": "e9ce374ca6c62ccc4cf1bc65ab71bb4ada3ec9ec58a5c810516723f1ef87aa82",
+    "lab-linux/lab-linux/emulation-results.json": "1000411694b44857cbff689ca7503fccf1a8af0a54aa220a4e5419bc8229a596",
+    "lab-linux/lab-linux/privilege_escalation_checks/capabilities-rasd_700b7171.txt": "e60d0ebc9ce35f02c972000ecffd9b8eb10ee22e33590dae327c7dd089138a3f",
+    "lab-linux/lab-linux/privilege_escalation_checks/sudo-l-rasd_700b7171.txt": "d1f999fc7105974b212a707093c7fb7522202def5199f24bc342e192cea18903",
+    "lab-linux/lab-linux/privilege_escalation_checks/suid-rasd_700b7171.txt": "3376a6880fe89337f5afec84d10c4b6a755e87d8f82ec2c2d797ffa746517bd2",
+    "lab-linux/linux-export.jsonl": "cba74b2f2a2c1c1cbf5c251c0dd515dc1f4721e238ba90c63bce415c3612c537",
+    "lab-linux/siem-alerts.csv": "0d8f082692a27fd8758cd1fe98741957971a1c66006608ad042132dde36adeab",
+    "lab-linux/siem-searches.json": "d9f7b52289463dfd0c635b27157494bb1fcd69294f27e3c335e7b1c6f05a9aa8",
+    "lab-linux/siem.json": "1316e3a5a8764abfc86ad1c6f3a4e051372a533253ccbfe388b46dc7ed1b5abc"
+  },
+  "rasd_attest": 1,
+  "subject": "hosted-45453509158/lab-linux"
+}

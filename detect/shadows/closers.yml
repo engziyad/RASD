@@ -1,0 +1,26 @@
+# For every known gap that no shadow closes, what closes it and how that was tried against the engine.
+# `rasd shadowops closers` runs each entry: a normalization must make the rule fire on the gap's events and
+# leave every benign event of the library as it was; a floor and an added alternative are priced the same way.
+closers:
+  - detection: T1003.001_lsass_memory_access
+    gap: Memory read access written in decimal
+    kind: normalize
+    transform: decimal_access_mask
+  - detection: T1059.001_powershell_encoded_command
+    gap: Base64 text shorter than 16 characters
+    kind: floor
+    options: [4, 8, 12]
+    chosen: 4
+  - detection: T1053.005_powershell_scheduled_task_creation
+    gap: Register-ScheduledJob
+    kind: add_alternative
+    anchor: Register-ScheduledTask
+    add: Register-ScheduledJob
+  - detection: T1110.002_crackable_decoy_correct_password
+    gap: Right password presented over Kerberos while the lock is in place
+    kind: no_signal
+    reason: The domain controller writes the same 4768 result for a right and a wrong password, so no rule can tell them apart; the honey account rule alerts on the request itself.
+  - detection: T1110.002_crackable_decoy_correct_password
+    gap: Ticket-granting ticket issued after the lock is lost
+    kind: no_signal
+    reason: The event exists only on a decoy whose logon hours were reopened, and no lab run has recorded it yet, so there is nothing to read until one has.

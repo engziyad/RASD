@@ -1,0 +1,47 @@
+# State of every shadow and the digest of the rule it was proven against. `rasd shadowops --write` refreshes the
+# digests after `rasd shadow` proves the shadows again; a shadow becomes `promoted` only with an `evidence` path
+# (the lab run or the observation that supports it).
+version: 1
+observe_days: 14
+max_alerts_per_day: 1.0
+shadows:
+  T1003.001_lsass_memory_access.engine_in_platform_root:
+    state: observe
+    rule_sha256: f1839a4ce83ff3a080336d1d5460e16fb7340367e234e8a8c3285ba2db5d9ba7
+    second_order_missed: 0
+  T1053.005_powershell_scheduled_task_creation.env_variable_in_braces:
+    state: observe
+    rule_sha256: 68f0581f2f08b4e705823993a327c830d40ec010cd2cace05172c2a31b34bfd1
+    second_order_missed: 0
+  T1053.005_powershell_scheduled_task_creation.quote_inside_cmdlet_name:
+    state: observe
+    rule_sha256: 68f0581f2f08b4e705823993a327c830d40ec010cd2cace05172c2a31b34bfd1
+    second_order_missed: 0
+  T1053.005_powershell_scheduled_task_creation.scheduler_com_object:
+    state: observe
+    rule_sha256: 68f0581f2f08b4e705823993a327c830d40ec010cd2cace05172c2a31b34bfd1
+    second_order_missed: 0
+  T1059.001_powershell_encoded_command.quote_inside_switch_or_payload:
+    state: observe
+    rule_sha256: 01acc2751b1ad4c602442e9a405ed8d0450b150ea9a2e4572e7c384e29892afd
+    second_order_missed: 0
+  T1059.001_powershell_encoded_command.white_space_inside_quotes:
+    state: observe
+    rule_sha256: 01acc2751b1ad4c602442e9a405ed8d0450b150ea9a2e4572e7c384e29892afd
+    second_order_missed: 0
+  T1685.005_event_log_clearing.cmdlet_name_concatenated:
+    state: observe
+    rule_sha256: 2ee05fdd4ed625c68466ec4f17d38dfe342bb3bbaf5394a18d04e6b9080c73bb
+    second_order_missed: 0
+  T1685.005_event_log_clearing.eventlog_objects_cleared:
+    state: observe
+    rule_sha256: 2ee05fdd4ed625c68466ec4f17d38dfe342bb3bbaf5394a18d04e6b9080c73bb
+    second_order_missed: 4
+  T1685.005_event_log_clearing.quote_inside_cmdlet_name:
+    state: observe
+    rule_sha256: 2ee05fdd4ed625c68466ec4f17d38dfe342bb3bbaf5394a18d04e6b9080c73bb
+    second_order_missed: 0
+  T1685.005_event_log_clearing.quote_inside_wevtutil_verb:
+    state: observe
+    rule_sha256: 2ee05fdd4ed625c68466ec4f17d38dfe342bb3bbaf5394a18d04e6b9080c73bb
+    second_order_missed: 0

@@ -1,0 +1,12 @@
+# Days the telemetry is expected to be quiet: public holidays, shutdowns, a data-centre move. A silent or
+# low-volume finding whose whole stretch falls on one of these is shown as a note, not as an alert.
+# `factor` is the share of an ordinary day's volume to expect (0 to 1). Replace these with your own calendar.
+version: 1
+quiet_days:
+  - name: Year-end shutdown
+    from: 2026-12-25
+    to: 2026-12-31
+    factor: 0.2
+  - name: New Year's Day
+    date: 2027-01-01
+    factor: 0.2

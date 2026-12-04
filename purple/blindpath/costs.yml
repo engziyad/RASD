@@ -1,0 +1,14 @@
+# What a change costs and how long an intruder takes at each stage. These are the operator's own
+# figures (hours of work, hours of dwell), not measurements: replace them with yours. `rasd pathplan`
+# uses them to price a plan and to say how long an intruder walks unseen.
+version: 1
+change:
+  rule: 1        # a variant closed in a rule: an edit, its tests, a review
+  sensor: 3      # a sensor turned on on a host: a change request on the host or its policy
+stage_hours:
+  entry: 4
+  execution: 1
+  persistence: 2
+  credentials: 3
+  movement: 6
+  cover: 1

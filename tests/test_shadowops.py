@@ -1,0 +1,162 @@
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import shadowops as S  # noqa: E402
+
+DS = S.dets()
+EVENTS = S.corpus()
+
+
+def det(prefix):
+    return next(d for d in DS if d["id"].startswith(prefix))
+
+
+class PlanTests(unittest.TestCase):
+    def test_plan_has_every_example(self):
+        plan = S.lab_plan(DS)
+        self.assertTrue(plan)
+        self.assertTrue(all(p["expect"] == {"shadow_alerts": True, "rule_alerts": False} for p in plan))
+
+    def test_verify_states(self):
+        plan = S.lab_plan(DS)[:3]
+        results = [{"shadow": plan[0]["shadow"], "example": plan[0]["example"], "shadow_alerted": True, "rule_alerted": False},
+                   {"shadow": plan[1]["shadow"], "example": plan[1]["example"], "shadow_alerted": False, "rule_alerted": False}]
+        rows = {(r["shadow"], r["example"]): r["state"] for r in S.lab_verify(plan, results)["rows"]}
+        self.assertEqual(rows[(plan[0]["shadow"], plan[0]["example"])], "verified")
+        self.assertIn("silent", rows[(plan[1]["shadow"], plan[1]["example"])])
+        self.assertTrue(any(v == "not run" for v in rows.values()) or len(plan) < 3)
+
+    def test_rule_alerting_too_is_not_a_gap(self):
+        plan = S.lab_plan(DS)[:1]
+        r = S.lab_verify(plan, [{"shadow": plan[0]["shadow"], "example": 1, "shadow_alerted": True, "rule_alerted": True}])
+        self.assertIn("rule alerted", r["rows"][0]["state"])
+
+
+class NoiseTests(unittest.TestCase):
+    def test_no_shadow_fires_on_benign_events(self):
+        self.assertTrue(all(r["hits"] == 0 for r in S.price(DS, EVENTS)))
+
+    def test_a_noisy_event_is_counted(self):
+        d = det("T1059.001")
+        gap_event = d["gaps"]["Quoted parts inside an argument"].examples[0]
+        rows = S.price([d], [gap_event, gap_event])
+        self.assertTrue(any(r["hits"] == 2 for r in rows))
+
+    def test_promotion_needs_days_and_quiet(self):
+        self.assertTrue(S.promote_ready(14, 0.5)["promote"])
+        self.assertIn("observed", " ".join(S.promote_ready(3, 0.5)["why"]))
+        self.assertIn("ceiling", " ".join(S.promote_ready(20, 5)["why"]))
+
+
+class ClosersTests(unittest.TestCase):
+    def test_repository_closers_hold(self):
+        _rows, errs = S.closers(DS, EVENTS)
+        self.assertEqual(errs, [])
+
+    def test_decimal_normalization(self):
+        d = det("T1003.001")
+        ev = d["gaps"]["Memory read access written in decimal"].examples[0]
+        self.assertFalse(S.safe_match(d["rule"], ev))
+        self.assertTrue(S.safe_match(d["rule"], S.decimal_to_hex(ev)))
+
+    def test_floor_prices_options(self):
+        d = det("T1059.001")
+        t4, t12 = S.floor_price(d, 4, EVENTS), S.floor_price(d, 12, EVENTS)
+        self.assertTrue(t4["fires_on_the_gap"])
+        self.assertFalse(t12["fires_on_the_gap"])
+
+    def test_add_alternative(self):
+        d = det("T1053.005_powershell")
+        new = S.add_alternative(d["rule"], "Register-ScheduledTask", "Register-ScheduledJob")
+        ev = d["gaps"]["Register-ScheduledJob"].examples[0]
+        self.assertFalse(S.safe_match(d["rule"], ev))
+        self.assertTrue(S.safe_match(new, ev))
+
+    def test_no_signal_needs_a_reason(self):
+        d = det("T1110.002")
+        row = S.closer_row(d, {"gap": "Right password presented over Kerberos while the lock is in place", "kind": "no_signal", "reason": "no"}, EVENTS)
+        self.assertFalse(row["proven"])
+
+
+class ProposeDeeperTests(unittest.TestCase):
+    def test_candidate_is_checked(self):
+        c = S.candidate(det("T1059.001"), "Base64 text shorter than 16 characters")
+        self.assertTrue(c["accepted"])
+        self.assertTrue(c["checks"]["fires_on_the_gap_event"])
+
+    def test_unknown_gap(self):
+        with self.assertRaises(S.OpsError):
+            S.candidate(det("T1059.001"), "not a gap")
+
+    def test_deeper_finds_second_order_spellings(self):
+        rows = [r for d in DS for r in S.deeper(d)]
+        self.assertTrue(rows and all(r["tried"] > 0 for r in rows))
+        self.assertTrue(any(r["missed"] for r in rows))
+
+
+class IntentTests(unittest.TestCase):
+    def ev(self, t, host, shadow):
+        return {"_time": f"2026-12-01T10:{t:02d}:00Z", "host": host, "shadow": shadow}
+
+    def test_escalation(self):
+        out = S.intent([self.ev(0, "A", "s1"), self.ev(10, "A", "s2"), self.ev(20, "A", "s1"), self.ev(0, "B", "s1")])
+        by = {r["host"]: r for r in out}
+        self.assertEqual(by["A"]["level"], "critical")
+        self.assertEqual(by["B"]["level"], "medium")
+
+    def test_outside_window_does_not_count(self):
+        out = S.intent([self.ev(0, "A", "s1"), {"_time": "2026-12-01T13:00:00Z", "host": "A", "shadow": "s1"}])
+        self.assertEqual(out[0]["alerts"], 1)
+
+
+class LedgerLifecycleTests(unittest.TestCase):
+    def test_repository_state_is_current(self):
+        self.assertEqual(S.lifecycle_errors(DS), [])
+        self.assertEqual(S.ledger_errors(DS), [])
+
+    def test_ledger_notices_a_missing_state(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertTrue(S.ledger_errors(DS, Path(d) / "l.jsonl"))
+            added = S.ledger_refresh(DS, Path(d) / "l.jsonl")
+            self.assertEqual(added, len(S.gap_states(DS)))
+            self.assertEqual(S.ledger_errors(DS, Path(d) / "l.jsonl"), [])
+            self.assertEqual(S.ledger_refresh(DS, Path(d) / "l.jsonl"), 0)
+
+    def test_stale_digest_is_caught(self):
+        doc = S.lifecycle_doc(DS)
+        k = next(iter(doc["shadows"]))
+        doc["shadows"][k]["rule_sha256"] = "0" * 64
+        orig = S.LIFECYCLE
+        with tempfile.TemporaryDirectory() as d:
+            S.LIFECYCLE = Path(d) / "l.yml"
+            S.LIFECYCLE.write_text(S.lifecycle_text(doc))
+            try:
+                self.assertIn("rule changed", " ".join(S.lifecycle_errors(DS)))
+            finally:
+                S.LIFECYCLE = orig
+
+    def test_promoted_needs_evidence(self):
+        doc = S.lifecycle_doc(DS)
+        k = next(iter(doc["shadows"]))
+        doc["shadows"][k]["state"] = "promoted"
+        orig = S.LIFECYCLE
+        with tempfile.TemporaryDirectory() as d:
+            S.LIFECYCLE = Path(d) / "l.yml"
+            S.LIFECYCLE.write_text(S.lifecycle_text(doc))
+            try:
+                self.assertIn("evidence", " ".join(S.lifecycle_errors(DS)))
+            finally:
+                S.LIFECYCLE = orig
+
+    def test_economics_orders_close_now_first(self):
+        rows = S.economics(DS, EVENTS)
+        self.assertEqual(rows[0]["act"], "close now")
+        self.assertEqual(rows[-1]["act"], "done")
+
+
+if __name__ == "__main__":
+    unittest.main()
