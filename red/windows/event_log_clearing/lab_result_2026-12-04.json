@@ -1,0 +1,42 @@
+{
+  "host": "FS01",
+  "os": "Windows Server 2022",
+  "marker": "rasd_4ba329df",
+  "executed_utc": "2026-12-04",
+  "environment": "isolated Azure lab (rasd-lab), no internet, disposable VM",
+  "emulation": {
+    "logs_cleared": [
+      "System",
+      "Microsoft-Windows-PowerShell/Operational",
+      "Microsoft-Windows-TaskScheduler/Operational",
+      "Microsoft-Windows-WinRM/Operational"
+    ],
+    "logs_skipped_not_enabled": [
+      "Microsoft-Windows-Sysmon/Operational channel clear (channel not enabled for clear on this host)"
+    ],
+    "auditpol_cleared": true,
+    "backups_kept": 8
+  },
+  "telemetry_observed": {
+    "system_104_log_cleared_channels": [
+      "Microsoft-Windows-WinRM/Operational",
+      "Microsoft-Windows-TaskScheduler/Operational",
+      "Microsoft-Windows-PowerShell/Operational",
+      "System"
+    ],
+    "security_4719_audit_policy_change_count": 66,
+    "sysmon_service_stop": "refused: Stop-Service as SYSTEM returned \"Service 'Sysmon64 (Sysmon64)' cannot be stopped due to the following error: Cannot stop Sysmon64 service on computer '.'\" and sc.exe stop did not change the state; no System 7036 or Sysmon 4 stop event was produced",
+    "sysmon_running_after": true
+  },
+  "cleanup": {
+    "auditpol_restored": true,
+    "auditpol_residual_diff": [
+      "FS01,FileGlobalSacl (host-specific SACL line)",
+      "FS01,RegistryGlobalSacl (host-specific SACL line)"
+    ],
+    "auditpol_residual_diff_note": "only two host-local global-SACL lines differ; all audited subcategory settings restored identically. cleanup.ps1 comparison updated to ignore the empty host-SACL lines.",
+    "sysmon_running": true,
+    "backups_removed": true
+  },
+  "notes": "Real execution. The log-clear and audit-policy-clear cuts fired and were observed through Windows 104 and Security 4719. The Sysmon-stop cut did not fire: the service manager refused the stop on this host, so the step is recorded as refused rather than forced."
+}

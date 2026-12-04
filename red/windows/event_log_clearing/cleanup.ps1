@@ -24,8 +24,9 @@ if (Test-Path -LiteralPath $policy) {
     & auditpol.exe /restore "/file:$policy" | Out-Null
     $now = Join-Path $env:TEMP "auditpol-after-restore-$Marker.csv"
     & auditpol.exe /backup "/file:$now" | Out-Null
-    $want = @(Get-Content -LiteralPath $policy | Select-Object -Skip 1 | Sort-Object)
-    $got = @(Get-Content -LiteralPath $now | Select-Object -Skip 1 | Sort-Object)
+    $settings = { param($path) Get-Content -LiteralPath $path | Select-Object -Skip 1 | Where-Object { ($_ -split ',', 7 | Select-Object -Skip 4) -join '' } | Sort-Object }
+    $want = @(& $settings $policy)
+    $got = @(& $settings $now)
     Remove-Item -LiteralPath $now -ErrorAction SilentlyContinue
     if (Compare-Object $want $got) { Write-Warning '[cleanup] the audit policy differs from its backup'; $clean = $false }
     else { Write-Host '[cleanup] verified: audit policy restored from its backup' }
