@@ -32,3 +32,30 @@ Roles came out right: LAB-DC01 domain_controller (primary group 516), FS01 file_
 
 Limits: the lab has three accounts, so sensor gaps against role peers cannot be shown beyond the two file
 servers; the Splunk side counts only what the window holds (one day).
+
+## 3.10 How far the model can be trusted (tools/modelscore.py)
+
+Three kinds of claims, each checked against the live Splunk: blind routes (6 of 6 witnesses unseen), detections
+that fire on their malicious event and stay quiet on the benign twin (38 of 38 predictions), and the engine's
+verdict against Splunk's on 17410 events (0 divergent). Agreement is 100% on all three, and the 95% lower
+bound is 61.0%, 90.8% and 100.0%. The model score is the lowest bound, 61.0%, held back by the blind-route
+claim: six witnesses show it holds, but six cases cannot show more. Adding witnesses raises the score
+without changing a rule. Report: `/var/lib/rasd-lab/modelscore-2026-12-05.json` (prefix 3a09e0818b9e2f5f).
+
+## 5.9 The analyst feedback loop (tools/inferplus.py calibrate)
+
+`rasd inferplus confidence --feedback` already took the analyst's verdict on an alert (true or benign) as a
+precision per rule. The missing half was the step: the analyst confirms or denies each inferred step, and the
+model's accuracy is computed and its weights calibrated.
+
+    rasd inferplus calibrate --steps steps.jsonl --out confidence.calibrated.yml
+
+Each line of `steps.jsonl`: `alert`, `host`, `time`, `leg`, `verdict` (`confirmed` or `denied`). The command
+prints, per kind of proof, how often the step was real, the accuracy of the weights at 0.5 and the Brier score
+before and after, and writes a confidence file whose weights move toward the verdicts by
+(confirmed + weight x 10) / (steps + 10): the old weight counts as ten verdicts, so a few answers cannot
+overturn it. Steps with no verdict are ignored. CI holds it with a test that all-denied verdicts lower the
+weight of their proof and that unanswered steps are not scored.
+
+Limit, stated plainly: no analyst has judged real steps yet, so the shipped weights are still the documented
+defaults, not calibrated ones. The loop is built, tested and ready; the data is the analyst's to give.
