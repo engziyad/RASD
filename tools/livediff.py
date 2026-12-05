@@ -399,8 +399,35 @@ def corpus_cmd(args: argparse.Namespace) -> int:
     return 0
 
 
+def category(text: str) -> str:
+    if any(ord(c) > 127 for c in text):
+        return "non-ASCII character"
+    if "\n" in text or "\r" in text:
+        return "line break"
+    return "ASCII, no line break"
+
+
+def show_regex(rep: dict, limit: int) -> int:
+    siem = rep.get("siem") or {}
+    print(f"regex certificate, backend {rep['backend']} {siem.get('version', '')} build {siem.get('build', '')}: "
+          f"{rep['patterns']} patterns, {rep['compared']} of {rep['strings']} strings, "
+          f"{rep['divergent']} divergent, {rep['errors']} errors")
+    groups: dict[tuple[str, str], list[tuple[str, dict]]] = {}
+    for r in rep["results"]:
+        for d in r["divergent"]:
+            side = "Python matches, Splunk does not" if d["python"] else "Splunk matches, Python does not"
+            groups.setdefault((side, category(d["string"])), []).append((r["pattern"], d))
+    for (side, cat), rows in sorted(groups.items()):
+        print(f"  {len(rows):4}  {side}  [{cat}]")
+        for pattern, d in rows[:limit]:
+            print(f"        {pattern[:48]!r} <- {d['string'][:70]!r}")
+    return 0
+
+
 def show(args: argparse.Namespace) -> int:
     rep = json.loads(Path(args.report).read_text(encoding="utf-8"))
+    if "results" in rep:
+        return show_regex(rep, args.limit)
     siem = rep.get("siem") or {}
     print(f"backend {rep['backend']} {siem.get('version', '')} build {siem.get('build', '')}  corpus {rep['corpus_sha256'][:16]}")
     for det, v in rep["detections"].items():
