@@ -143,3 +143,18 @@ longest, how many of the account, SPN and host decoys something leads to, and wh
 alone. Today: 9 routes, longest 2, 5 of 6 decoys led to; `honey_spn_intranet` (the entry of the crackable
 pair) is found by enumeration only. `rasd decoylab --check` fails a carrier that names no decoy or one that
 does not exist.
+
+### The route walked live (2.6, lab of 2026-12-05)
+
+On the lab domain controller `Deploy-RasdDecoys.ps1 -Carriers` created the SYSVOL logon script and the config
+backup. From the file server, as an ordinary reader of SYSVOL, the walk read the script, took the account and
+password from its `net use` line and presented them to the domain controller: error 1326, the wrong password
+the lure carries. The domain controller wrote 4771 for the decoy account at 18:43:24; the scheduled search
+`T1078.002_honey_account_authentication` returned its hit at 18:50:08 and the alert reached `rasd_alerts`:
+6 min 44 s from the use of the credential to the alert, inside the search's own five-minute delay and window.
+Reading the script raised nothing, as designed.
+
+The live run found a bug no test could: `USERDNSDOMAIN` is empty for a SYSTEM or service session, so the
+script built a wrong SYSVOL path and skipped the carrier ("does not exist on this host"). The script now asks
+the machine for its domain. Not done: the configuration backup was created on the domain controller's
+`C:\Shares` (where an earlier lab run left the decoy root) and not walked.
