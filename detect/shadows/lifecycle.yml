@@ -29,6 +29,10 @@ shadows:
     state: observe
     rule_sha256: 01acc2751b1ad4c602442e9a405ed8d0450b150ea9a2e4572e7c384e29892afd
     second_order_missed: 0
+  T1059.001_powershell_encoded_command.short_encoded_command:
+    state: observe
+    rule_sha256: 01acc2751b1ad4c602442e9a405ed8d0450b150ea9a2e4572e7c384e29892afd
+    second_order_missed: 0
   T1059.001_powershell_encoded_command.white_space_inside_quotes:
     state: observe
     rule_sha256: 01acc2751b1ad4c602442e9a405ed8d0450b150ea9a2e4572e7c384e29892afd

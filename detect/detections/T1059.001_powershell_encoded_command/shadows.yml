@@ -56,9 +56,19 @@ shadows:
       condition: selection_img and spaced_payload and quote_or_line_break and not unbroken_text and not filter_sccm
     falsepositives:
       - A script started after -File with a parameter named -e, followed by several plain words and a quoted argument
-open:
-  - gap: Base64 text shorter than 16 characters
-    reason: >-
-      A shadow would fire on any word of 4, 8 or 12 letters and digits after the switch. The gap is closed
-      by lowering the floor in the rule itself, where the cost in false positives can be measured with
-      rasd tune, and not by a second alert.
+  - name: short_encoded_command
+    id: 3c9e2f71-5a08-4b6d-9e41-7f2a6d0c8b53
+    closes: Base64 text shorter than 16 characters
+    kind: evasion
+    title: Evasion - PowerShell Encoded Command Shorter Than the Rule Reads
+    description: 'PowerShell started with -EncodedCommand (any spelling the rule reads) followed by Base64 text shorter
+      than sixteen characters: a script of five characters or fewer, such as calc. Every abbreviation of the switch
+      means EncodedCommand, so the text after it is an encoded script whatever its length.'
+    date: 2026-12-05
+    level: medium
+    detection:
+      short_enc:
+        CommandLine|re: (?i)\s"*[-/–—―][-–—―]?"*e(c|n(c(o(d(e(d(c(o(m(m(a(n(d)?)?)?)?)?)?)?)?)?)?)?)?)?"*\s+"*[A-Za-z0-9+/]{2,}
+      condition: selection_img and short_enc and not filter_sccm
+    falsepositives:
+    - None known; an encoded command of a few characters is written to slip under a length threshold
