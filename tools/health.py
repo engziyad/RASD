@@ -1037,6 +1037,22 @@ def live_line(store: Path | None = None, entries: list | None = None) -> str:
     return f"generated; on {where}, {sum(total - ok for ok, total in ran)} SPL run(s) did not reach the end"
 
 
+def caught_note() -> str:
+    """Whether a watchdog has been seen catching a fault someone made on purpose, from the kept pipeline runs."""
+    caught = []
+    for path in sorted((ROOT / "purple" / "pipeline").glob("*/result.json")):
+        watchdog = json.loads(path.read_text(encoding="utf-8")).get("watchdog") or {}
+        if watchdog.get("results"):
+            caught.append(path.parent.name)
+    if not caught:
+        return ("It does not show a watchdog catching its fault. No feed was broken on purpose, and `silent` and `volume` "
+                "compare with a week that a host made for one run has not lived. ")
+    return ("One fault was made on purpose: in the [pipeline run](../../purple/pipeline/README.md) "
+            f"(`{'`, `'.join(caught)}`) a lab host's forwarder was stopped for a quarter of an hour, and `delay` named the "
+            "host and each channel whose events came late once the backlog arrived. `silent` and `volume` compare with a "
+            "week that a host made for one run has not lived, and `fields` and `schedule` have not been broken on purpose. ")
+
+
 def live_block(store: Path | None = None, entries: list | None = None) -> list[str]:
     """The page's own account of a live SIEM: what the records kept with the lab runs say, and what they do not."""
     import evidence
@@ -1053,9 +1069,7 @@ def live_block(store: Path | None = None, entries: list | None = None) -> list[s
              f"SPL search was run once beside {len(labels)} lab host{'' if len(labels) == 1 else 's'}, after the attack steps "
              "([kept runs](../../purple/lab_runs/README.md); the record is each part's `siem-searches.json`). It shows that "
              "Splunk accepts the searches as generated, and what they return over a lab that is in order: a row there would "
-             "be a false alarm. It does not show a watchdog catching its fault. No feed was broken on purpose, and `silent` "
-             "and `volume` compare with a week that a host made for one run has not lived. The KQL searches have not run "
-             "on a live Sentinel.", "",
+             "be a false alarm. " + caught_note() + "The KQL searches have not run on a live Sentinel.", "",
              "| Watchdog | " + " | ".join(f"`{label}`" for label in labels) + " |", "|---|" + "---|" * len(labels)]
     for check in WATCHDOGS:
         cells = []

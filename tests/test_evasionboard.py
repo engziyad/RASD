@@ -43,6 +43,17 @@ class KeptBoard(unittest.TestCase):
                 self.assertEqual(ran, shadows, rule)
 
 
+class Page(unittest.TestCase):
+    def test_a_command_line_is_shown_without_the_program_folder(self):
+        self.assertEqual(evasionboard.short('"C:\\Windows\\System32\\sc.exe" create x'), "sc.exe create x")
+        self.assertEqual(evasionboard.short('"C:\\Windows\\System32\\rundll32.exe"'), "rundll32.exe")
+        self.assertEqual(evasionboard.short("C:\\Windows\\System32\\cmd.exe /c x"), "cmd.exe /c x")
+
+    def test_a_rule_without_shadows_shows_no_shadow_column_value(self):
+        text = evasionboard.page(evasionboard.boards())
+        self.assertIn("| benign | `rundll32.exe advapi32.dll,ProcessIdleTasks` | quiet | - | as expected |", text)
+
+
 class Verdicts(unittest.TestCase):
     def setUp(self):
         self.board = copy.deepcopy(evasionboard.boards()[0])

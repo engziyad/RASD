@@ -647,7 +647,8 @@ def render_latency(repo: Repo) -> str:
                     "the matching event was written on the host; *SIEM alert* is the time until the SIEM raised the alert "
                     "(scored); *SIEM pipeline* is event → alert: forwarding, indexing and the wait for the scheduled "
                     "search, which runs every 5 minutes in the RASD Splunk app. SIEM columns need an alert export given "
-                    "to `rasd evidence`.\n\n")
+                    "to `rasd evidence`. The pipeline delay of one detection measured thirty times over, as a distribution, "
+                    "and what a stopped forwarder does to it, are on [the pipeline page](pipeline/README.md).\n\n")
     out += "| Detection | Telemetry latency | SIEM alert latency | SIEM pipeline delay | Latency points |\n|---|---|---|---|---|\n"
     for d in repo.items:
         ev = repo.evidence[d.id]

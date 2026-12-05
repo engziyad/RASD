@@ -126,6 +126,8 @@ def problems(items: list[dict]) -> list[str]:
 
 
 def seconds(value: float) -> str:
+    if abs(value) < 10:
+        return f"{value:.1f} s"
     return f"{value:.0f} s" if value < 120 else f"{value / 60:.1f} min"
 
 
@@ -162,10 +164,14 @@ def page(items: list[dict], app: Path = APP) -> str:
             for d in m["down"]:
                 lines.append(f"| outage {d['n']} | {'never' if d['indexed_after'] is None else seconds(d['indexed_after'])} "
                              f"| {'raised' if d['alerted'] else 'none'} |")
+            lost = [d for d in m["down"] if d["indexed_after"] is not None and not d["alerted"]]
+            if lost and len(lost) == len(m["down"]):
+                lines += ["", f"All {len(lost)} reached Splunk once the forwarder was back, and none raised an alert: by then the "
+                          "scheduled searches whose windows held them had already run, over an index that did not have them yet."]
             w = r["result"]["watchdog"]
             rows = w.get("rows") or []
             lines += ["", f"`RASD Health - delay`, run {about.get('watchdog_after', 'after the forwarder came back')}: "
-                      f"{w['results']} row(s)." + (" " if rows else ""), ""]
+                      f"{w['results']} row(s).", ""]
             if rows:
                 keys = [k for k in ("carrier", "host", "events", "late", "p95_lag") if any(k in x for x in rows)]
                 lines += ["| " + " | ".join(keys) + " |", "|" + "---|" * len(keys)]

@@ -572,7 +572,8 @@ class Watchdogs(unittest.TestCase):
         ran_live = any(str(r["name"]).startswith(health.HEALTH_PREFIX) for rows in evidence.siem_records().values() for r in rows)
         if ran_live:
             self.assertIn("**Run on a live Splunk, in the lab.**", text)
-            self.assertIn("It does not show a watchdog catching its fault.", text)
+            self.assertIn(health.caught_note(), text)
+            self.assertIn("One fault was made on purpose", text, "the kept pipeline run caught the stopped forwarder")
             self.assertIn("The KQL searches have not run on a live Sentinel.", text)
             self.assertNotIn("Not yet run on a live SIEM", text)
         else:
@@ -580,6 +581,11 @@ class Watchdogs(unittest.TestCase):
         self.assertIn("**4 detections are blind and 14 degraded**", text)
         for check in health.WATCHDOGS:
             self.assertIn(f"[`{check}.spl`](spl/{check}.spl)", text)
+
+    def test_with_no_watchdog_seen_firing_the_page_says_none_was_shown_catching_its_fault(self):
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(health, "ROOT", Path(tmp)):
+            self.assertIn("It does not show a watchdog catching its fault.", health.caught_note())
 
 
 class CommandLine(unittest.TestCase):

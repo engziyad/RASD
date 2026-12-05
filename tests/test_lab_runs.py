@@ -385,7 +385,7 @@ class KeptRuns(unittest.TestCase):
                          "generated, and the SPL ones ran to the end on Splunk Enterprise 10.4.5 beside 1 lab host in the kept lab run")
         block = "\n".join(health.live_block(self.store, self.entries))
         self.assertIn("**Run on a live Splunk, in the lab.**", block)
-        self.assertIn("It does not show a watchdog catching its fault.", block)
+        self.assertIn(health.caught_note(), block)
         self.assertIn("| Watchdog | `hosted-1/lab-linux` |", block)
         for check in health.WATCHDOGS:
             self.assertIn(f"| **{check}** | ran: 0 rows |", block)

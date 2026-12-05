@@ -92,9 +92,10 @@ def main() -> int:
         shadows = {name: hit(searches[(step["rule"], name)]) for (rule, name) in searches if rule == step["rule"] and name}
         shadow_fired = shadows.get(step["shadow"]) if step["shadow"] else None
         want_rule, want_shadow = expected(step)
-        ok = rule_fired == want_rule and (want_shadow is None or shadow_fired == want_shadow)
         if step["kind"] == "benign":
-            ok = ok and not any(shadows.values())
+            ok = not rule_fired and not any(shadows.values())
+        else:
+            ok = rule_fired == want_rule and (want_shadow is None or shadow_fired == want_shadow)
         board.append({**step, "rule_fired": rule_fired, "shadow_fired": shadow_fired, "shadows": shadows, "as_expected": ok})
         print(f"{'ok ' if ok else 'NO '} {step['id']:<26} rule {'fired' if rule_fired else 'missed':<6} "
               f"shadow {'-' if shadow_fired is None else 'fired' if shadow_fired else 'missed'}")

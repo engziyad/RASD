@@ -113,8 +113,9 @@ def changed(b: dict, root: Path = ROOT) -> list[str]:
 
 
 def short(command: str) -> str:
-    exe, _, rest = command.partition('" ')
-    return f"{exe.rsplit(chr(92), 1)[-1]} {rest}".strip()
+    """The command line with the program's folder left out: "C:\\Windows\\System32\\sc.exe" create x -> sc.exe create x."""
+    exe, _, rest = command.partition('" ') if command.startswith('"') else command.partition(" ")
+    return f"{exe.strip(chr(34)).rsplit(chr(92), 1)[-1]} {rest}".strip()
 
 
 def cell(text: str) -> str:
@@ -144,7 +145,7 @@ def page(items: list[dict], root: Path = ROOT) -> str:
                 lines += [""] if rule else []
                 rule = s["rule"]
                 lines += [f"### {rule}", "", "| Step | Ran | Rule | Shadow | |", "|---|---|---|---|---|"]
-            shadow = ("-" if s["kind"] == "core" else
+            shadow = ("-" if s["kind"] == "core" or not g["shadows"] else
                       ", ".join(n for n, hit in g["shadows"].items() if hit) or "quiet")
             if s["kind"] == "evasion" and verdict(s, g):
                 fired.setdefault(f"{s['rule']}.{s['shadow']}", b["name"])

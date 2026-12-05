@@ -1,0 +1,309 @@
+{
+ "detection": "T1059.001_powershell_encoded_command",
+ "asked_utc": "2026-12-05T10:33:06.537714+00:00",
+ "events_seen": 66,
+ "alerts_seen": 7,
+ "steps": [
+  {
+   "phase": "measure",
+   "n": 1,
+   "ran_utc": "2026-12-05T09:14:10.6225384Z",
+   "event": 1796462052.681,
+   "indexed": 1796462053.0,
+   "alert": 1796462406.123062
+  },
+  {
+   "phase": "measure",
+   "n": 2,
+   "ran_utc": "2026-12-05T09:15:13.1318658Z",
+   "event": 1796462115.176,
+   "indexed": 1796462115.0,
+   "alert": 1796462707.785611
+  },
+  {
+   "phase": "measure",
+   "n": 3,
+   "ran_utc": "2026-12-05T09:16:15.5901426Z",
+   "event": 1796462177.68,
+   "indexed": 1796462178.0,
+   "alert": 1796462707.785611
+  },
+  {
+   "phase": "measure",
+   "n": 4,
+   "ran_utc": "2026-12-05T09:17:18.0831872Z",
+   "event": 1796462240.126,
+   "indexed": 1796462241.0,
+   "alert": 1796462707.785611
+  },
+  {
+   "phase": "measure",
+   "n": 5,
+   "ran_utc": "2026-12-05T09:18:20.5275033Z",
+   "event": 1796462302.576,
+   "indexed": 1796462303.0,
+   "alert": 1796462707.785611
+  },
+  {
+   "phase": "measure",
+   "n": 6,
+   "ran_utc": "2026-12-05T09:19:23.0095911Z",
+   "event": 1796462365.045,
+   "indexed": 1796462366.0,
+   "alert": 1796462707.785611
+  },
+  {
+   "phase": "measure",
+   "n": 7,
+   "ran_utc": "2026-12-05T09:20:25.4278535Z",
+   "event": 1796462427.467,
+   "indexed": 1796462428.0,
+   "alert": 1796463004.146104
+  },
+  {
+   "phase": "measure",
+   "n": 8,
+   "ran_utc": "2026-12-05T09:21:27.8993208Z",
+   "event": 1796462489.95,
+   "indexed": 1796462491.0,
+   "alert": 1796463004.146104
+  },
+  {
+   "phase": "measure",
+   "n": 9,
+   "ran_utc": "2026-12-05T09:22:30.3585199Z",
+   "event": 1796462552.409,
+   "indexed": 1796462553.0,
+   "alert": 1796463004.146104
+  },
+  {
+   "phase": "measure",
+   "n": 10,
+   "ran_utc": "2026-12-05T09:23:32.8129274Z",
+   "event": 1796462612.843,
+   "indexed": 1796462614.0,
+   "alert": 1796463004.146104
+  },
+  {
+   "phase": "measure",
+   "n": 11,
+   "ran_utc": "2026-12-05T09:24:33.2281506Z",
+   "event": 1796462673.258,
+   "indexed": 1796462674.0,
+   "alert": 1796463004.146104
+  },
+  {
+   "phase": "measure",
+   "n": 12,
+   "ran_utc": "2026-12-05T09:25:33.6443749Z",
+   "event": 1796462733.681,
+   "indexed": 1796462734.0,
+   "alert": 1796463307.881948
+  },
+  {
+   "phase": "measure",
+   "n": 13,
+   "ran_utc": "2026-12-05T09:26:34.0805045Z",
+   "event": 1796462794.11,
+   "indexed": 1796462795.0,
+   "alert": 1796463307.881948
+  },
+  {
+   "phase": "measure",
+   "n": 14,
+   "ran_utc": "2026-12-05T09:27:34.5163413Z",
+   "event": 1796462854.546,
+   "indexed": 1796462855.0,
+   "alert": 1796463307.881948
+  },
+  {
+   "phase": "measure",
+   "n": 15,
+   "ran_utc": "2026-12-05T09:28:34.9634356Z",
+   "event": 1796462914.993,
+   "indexed": 1796462916.0,
+   "alert": 1796463307.881948
+  },
+  {
+   "phase": "measure",
+   "n": 16,
+   "ran_utc": "2026-12-05T09:29:35.3989605Z",
+   "event": 1796462975.428,
+   "indexed": 1796462976.0,
+   "alert": 1796463307.881948
+  },
+  {
+   "phase": "measure",
+   "n": 17,
+   "ran_utc": "2026-12-05T09:30:35.8906397Z",
+   "event": 1796463035.929,
+   "indexed": 1796463037.0,
+   "alert": 1796463604.099456
+  },
+  {
+   "phase": "measure",
+   "n": 18,
+   "ran_utc": "2026-12-05T09:31:36.3418436Z",
+   "event": 1796463096.372,
+   "indexed": 1796463097.0,
+   "alert": 1796463604.099456
+  },
+  {
+   "phase": "measure",
+   "n": 19,
+   "ran_utc": "2026-12-05T09:32:36.7823516Z",
+   "event": 1796463156.811,
+   "indexed": 1796463158.0,
+   "alert": 1796463604.099456
+  },
+  {
+   "phase": "measure",
+   "n": 20,
+   "ran_utc": "2026-12-05T09:33:37.2115953Z",
+   "event": 1796463217.242,
+   "indexed": 1796463218.0,
+   "alert": 1796463604.099456
+  },
+  {
+   "phase": "measure",
+   "n": 21,
+   "ran_utc": "2026-12-05T09:34:37.6413517Z",
+   "event": 1796463277.671,
+   "indexed": 1796463279.0,
+   "alert": 1796463604.099456
+  },
+  {
+   "phase": "measure",
+   "n": 22,
+   "ran_utc": "2026-12-05T09:35:38.1055842Z",
+   "event": 1796463338.134,
+   "indexed": 1796463339.0,
+   "alert": 1796463905.702885
+  },
+  {
+   "phase": "measure",
+   "n": 23,
+   "ran_utc": "2026-12-05T09:36:38.5417176Z",
+   "event": 1796463398.571,
+   "indexed": 1796463399.0,
+   "alert": 1796463905.702885
+  },
+  {
+   "phase": "measure",
+   "n": 24,
+   "ran_utc": "2026-12-05T09:37:38.9709018Z",
+   "event": 1796463459.0,
+   "indexed": 1796463460.0,
+   "alert": 1796463905.702885
+  },
+  {
+   "phase": "measure",
+   "n": 25,
+   "ran_utc": "2026-12-05T09:38:39.3990144Z",
+   "event": 1796463519.491,
+   "indexed": 1796463520.0,
+   "alert": 1796463905.702885
+  },
+  {
+   "phase": "measure",
+   "n": 26,
+   "ran_utc": "2026-12-05T09:39:39.9091134Z",
+   "event": 1796463579.938,
+   "indexed": 1796463581.0,
+   "alert": 1796463905.702885
+  },
+  {
+   "phase": "measure",
+   "n": 27,
+   "ran_utc": "2026-12-05T09:40:40.3712647Z",
+   "event": 1796463640.401,
+   "indexed": 1796463641.0,
+   "alert": 1796464205.213315
+  },
+  {
+   "phase": "measure",
+   "n": 28,
+   "ran_utc": "2026-12-05T09:41:40.7810043Z",
+   "event": 1796463700.81,
+   "indexed": 1796463702.0,
+   "alert": 1796464205.213315
+  },
+  {
+   "phase": "measure",
+   "n": 29,
+   "ran_utc": "2026-12-05T09:42:41.2082149Z",
+   "event": 1796463761.252,
+   "indexed": 1796463762.0,
+   "alert": 1796464205.213315
+  },
+  {
+   "phase": "measure",
+   "n": 30,
+   "ran_utc": "2026-12-05T09:43:41.6588648Z",
+   "event": 1796463821.689,
+   "indexed": 1796463822.0,
+   "alert": 1796464205.213315
+  },
+  {
+   "phase": "outage",
+   "n": 1,
+   "ran_utc": "2026-12-05T09:45:19.5915655Z",
+   "event": 1796463919.62,
+   "indexed": 1796464807.0,
+   "alert": null
+  },
+  {
+   "phase": "outage",
+   "n": 2,
+   "ran_utc": "2026-12-05T09:46:20.0014252Z",
+   "event": 1796463980.031,
+   "indexed": 1796464807.0,
+   "alert": null
+  },
+  {
+   "phase": "outage",
+   "n": 3,
+   "ran_utc": "2026-12-05T09:47:20.4373549Z",
+   "event": 1796464040.482,
+   "indexed": 1796464807.0,
+   "alert": null
+  }
+ ],
+ "watchdog": {
+  "name": "RASD Health - delay",
+  "ok": true,
+  "state": "DONE",
+  "results": 3,
+  "events_scanned": 4773,
+  "messages": [],
+  "rows": [
+   {
+    "carrier": "Security log",
+    "host": "FS01",
+    "events": "1222",
+    "late": "57",
+    "late_pct": "4.7",
+    "p95_lag": "103",
+    "blinds": "T1078.002_honey_account_authentication, T1110.002_crackable_decoy_correct_password, T1110.003_password_spray_burst, T1552.001_honey_file_access, T1558.003_honey_spn_ticket_request, T1558.003_kerberoasting_rc4_tgs, T1558.003_kerberoasting_volume, T1685.005_security_log_cleared"
+   },
+   {
+    "carrier": "Sysmon",
+    "host": "FS01",
+    "events": "1429",
+    "late": "116",
+    "late_pct": "8.1",
+    "p95_lag": "882",
+    "blinds": "T1003.001_lsass_memory_access, T1021.006_wsmprovhost_suspicious_child, T1053.005_powershell_scheduled_task_creation, T1053.005_schtasks_suspicious_creation, T1059.001_powershell_encoded_command, T1218.011_rundll32_suspicious_execution, T1547.001_registry_run_key_persistence, T1685.005_event_log_clearing"
+   },
+   {
+    "carrier": "System log",
+    "host": "FS01",
+    "events": "33",
+    "late": "8",
+    "late_pct": "24.2",
+    "p95_lag": "910",
+    "blinds": "T1569.002_suspicious_service_installation, T1685.005_system_log_cleared"
+   }
+  ]
+ }
+}

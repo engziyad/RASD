@@ -50,6 +50,36 @@ Each way round a rule that a shadow reads, run for real on a lab host, beside th
 
 - pstask.scheduled_job: Register-ScheduledJob refused the job as SYSTEM (access denied, exit 1), so no job was created; the process and its command line were logged, and the shadow fired on them, which is what the shadow reads.
 
+## azure-20261205-twins
+
+2026-12-05 · FS01, a member server of the lab domain lab.local in the author's own Azure subscription · Splunk Enterprise in a container on the lab's Linux host, fed by the Universal Forwarder on FS01 (Sysmon and the System log). red/lab/Invoke-RasdEvasionBoard.ps1 -Set twins run through the Azure VM run command (as SYSTEM), then red/lab/evasion_board.py on the Splunk host over the board's window.
+
+**6 of 6 steps as expected.**
+
+### T1218.011_rundll32_suspicious_execution
+
+| Step | Ran | Rule | Shadow | |
+|---|---|---|---|---|
+| core | `rundll32.exe` | fired | - | as expected |
+| benign | `rundll32.exe advapi32.dll,ProcessIdleTasks` | quiet | - | as expected |
+
+### T1547.001_registry_run_key_persistence
+
+| Step | Ran | Rule | Shadow | |
+|---|---|---|---|---|
+| core | `reg.exe add HKLM\Software\Microsoft\Windows\CurrentVersion\Run /v rasd_52a4819f_r1 /t REG_SZ /d "powershell -NoProfile -Command Write-Output rasd_52a4819f" /f` | fired | - | as expected |
+| benign | `reg.exe add HKLM\Software\Microsoft\Windows\CurrentVersion\Run /v rasd_52a4819f_r2 /t REG_SZ /d "\"C:\Program Files\Common Files\rasd_52a4819f\agent.exe\" /background" /f` | quiet | - | as expected |
+
+### T1569.002_suspicious_service_installation
+
+| Step | Ran | Rule | Shadow | |
+|---|---|---|---|---|
+| core | `sc.exe create rasd_52a4819f_v1 binPath= "cmd.exe /c echo rasd_52a4819f" start= demand` | fired | - | as expected |
+| benign | `sc.exe create rasd_52a4819f_v2 binPath= "C:\Windows\System32\svchost.exe -k rasd_52a4819f" start= demand` | quiet | - | as expected |
+
+- rundll32.benign: ProcessIdleTasks runs the host's pending idle tasks before it returns, and took 17 minutes; the step's window is that long.
+- The Splunk side was evaluated twice over the same window. The first pass marked the three twins wrong because the script compared a shadow these rules do not have with 'quiet'; the corrected script (the one in the repository) was run again over the same events at 10:31 UTC, and its result is the one kept.
+
 ## Every shadow
 
 12 of 13 shadows have fired on a board.
