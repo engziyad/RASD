@@ -4,8 +4,10 @@ inferplus.py - RASD-InferPlus: make an inference something an analyst can act on
 
 `rasd infer` reads an alert as a statement about the past. InferPlus works on its answer:
 
-  selftest     break the sample on purpose (remove the events that raised the alert that saw an earlier
-               step) and check that infer reports the step as unseen, and says why
+  selftest     break the sample on purpose under every step an alert saw: remove the events that raised it,
+               clear their channel (the clear record in place, everything before it gone), stop the sensor
+               around them (its stop and start records in place); infer must report the step unseen, and
+               read a clear or a stop as a break in the record
   confidence   an ordinal weight for every implied step from the kind of proof under it (an alert, a break
                in the record, a replayed witness with the shadow firing, a dark sensor, nothing known); the
                weights are in purple/inference/confidence.yml and are a ranking, not a probability
@@ -316,6 +318,68 @@ def selftest(world: World | None = None) -> dict:
     return {"cases": len(rows), "caught": sum(1 for r in rows if r["now_unseen"]), "rows": rows}
 
 
+def _when(ev: dict) -> datetime:
+    return datetime.fromisoformat(str(ev["TimeCreated"]).replace("Z", "+00:00"))
+
+
+def _at(t: datetime) -> str:
+    return t.strftime("%Y-%m-%dT%H:%M:%S.") + f"{t.microsecond // 1000:03d}Z"
+
+
+STOP_START = {"microsoft-windows-sysmon/operational": ("sysmon_state_stopped", "sysmon_state_started"),
+              "security": ("security_logging_stopped", None), "system": ("event_log_stopped", "event_log_started")}
+
+
+def break_selftest(world: World | None = None) -> dict:
+    """Break the record three ways under every step an alert saw, and require infer to say the step is unseen:
+    the alert's own events removed; the channel cleared after them (its clear record in place, everything
+    before it gone); the sensor stopped around them (its stop and start records in place, the events between
+    gone). A clear or a stop must be read as a break in the record, not as nothing known."""
+    world = world or sample_world()
+    dets = {d.id: compile_rule(d.rule) for d in blindpath.book().dets}
+    cuts = {c.id: c for c in silence.load_model().cuts}
+    rows = []
+    for a in world.inferred["alerts"]:
+        for s in a["before"]:
+            by = [x for x in s.get("by", []) if x["rule"] in dets] if s["seen"] else []
+            gone = {(x["rule"], str(x["host"]).lower()) for x in by}
+            hits = [ev for ev in world.events
+                    if any(safe(dets[r], ev) and str(first(ev, HOST_FIELDS)).lower() == h for r, h in gone)]
+            if not hits:
+                continue
+            host, chan = hits[0].get("Computer"), str(hits[0].get("Channel") or "")
+            t1 = max(_when(e) for e in hits)
+            ids = {id(e) for e in hits}
+            cases: dict[str, list[dict]] = {"alert removed": [e for e in world.events if id(e) not in ids]}
+            clear = cuts["security_cleared" if chan.lower() == "security" else "channel_cleared"]
+            rec = dict(clear.event or {}, Computer=host, TimeCreated=_at(t1 + timedelta(milliseconds=5)))
+            if chan.lower() != "security":
+                rec["Channel_Cleared"] = chan
+            cases["log cleared"] = [e for e in world.events if not (
+                e.get("Computer") == host and e.get("Channel") == chan and _when(e) <= t1 + timedelta(milliseconds=5))] + [rec]
+            pair = STOP_START.get(chan.lower())
+            if pair:
+                windows = [(_when(e) - timedelta(milliseconds=200), _when(e) + timedelta(milliseconds=200)) for e in hits]
+                recs = []
+                for lo, hi in windows:
+                    recs.append(dict(cuts[pair[0]].event or {}, Computer=host, TimeCreated=_at(lo)))
+                    if pair[1]:
+                        recs.append(dict(cuts[pair[1]].event or {}, Computer=host, TimeCreated=_at(hi)))
+                cases["sensor stopped"] = [e for e in world.events if not (
+                    e.get("Computer") == host and e.get("Channel") == chan
+                    and any(lo <= _when(e) <= hi for lo, hi in windows))] + recs
+            for kind, events in cases.items():
+                broken = World.build(events, world.assets)
+                now = next((r for r in broken.inferred["alerts"] if r["rule"] == a["rule"] and r["time"] == a["time"]), None)
+                step = next((b for b in (now or {}).get("before", []) if b["leg"] == s["leg"]), None)
+                proof = proof_of(step) if step and not step["seen"] else None
+                want = "unseen" if kind == "alert removed" else "break"
+                ok = step is not None and not step["seen"] and (want == "unseen" or proof == "break")
+                rows.append({"alert": a["rule"], "step": s["title"], "break": kind, "now_unseen": bool(step and not step["seen"]),
+                             "proof": proof, "expected": want, "ok": ok, "alert_survived": now is not None})
+    return {"cases": len(rows), "caught": sum(r["ok"] for r in rows), "rows": rows}
+
+
 def safe(fn, ev: dict) -> bool:
     try:
         return bool(fn(ev))
@@ -395,6 +459,12 @@ def check() -> int:
     for r in st["rows"]:
         if not r["now_unseen"]:
             errs.append(f"selftest: removing {r['removed']} left '{r['step']}' of {r['alert']} marked seen")
+    bk = break_selftest(world)
+    kinds = {r["break"] for r in bk["rows"]}
+    if not {"alert removed", "log cleared", "sensor stopped"} <= kinds:
+        errs.append(f"break selftest: only {sorted(kinds)} could be applied to the sample")
+    errs += [f"break selftest: {r['break']} under '{r['step']}' of {r['alert']} read as {r['proof'] or 'seen'}, expected {r['expected']}"
+             for r in bk["rows"] if not r["ok"]]
     fused = fuse(world)
     if sum(len(g["alerts"]) for g in fused) != len(world.inferred["alerts"]):
         errs.append("fuse: an alert belongs to no intrusion")
@@ -406,7 +476,8 @@ def check() -> int:
         print(f"  {RED}✗{RESET} {msg}")
     if errs:
         return 1
-    print(f"{GREEN}✓{RESET} selftest caught {st['caught']} of {st['cases']} broken step(s); {len(world.inferred['alerts'])} alerts fuse into "
+    print(f"{GREEN}✓{RESET} selftest caught {st['caught']} of {st['cases']} broken step(s) and {bk['caught']} of {bk['cases']} "
+          f"cleared, stopped or removed records; {len(world.inferred['alerts'])} alerts fuse into "
           f"{len(fused)} intrusion(s); {len(nav['techniques'])} technique(s) exported")
     return 0
 
@@ -461,7 +532,12 @@ def dispatch(args) -> int:
             mark = GREEN + "✓" if r["now_unseen"] else RED + "✗"
             print(f"  {mark}{RESET} without {r['removed']}: '{r['step']}' of {r['alert']} -> {r['reason'] or 'still seen'}")
         print(f"{res['caught']} of {res['cases']} broken steps reported unseen")
-        return 0 if res["caught"] == res["cases"] else 1
+        bk = break_selftest(world)
+        for r in bk["rows"]:
+            mark = GREEN + "✓" if r["ok"] else RED + "✗"
+            print(f"  {mark}{RESET} {r['break']}: '{r['step']}' of {r['alert']} -> {r['proof'] or 'still seen'}")
+        print(f"{bk['caught']} of {bk['cases']} cleared, stopped or removed records read as expected")
+        return 0 if res["caught"] == res["cases"] and bk["caught"] == bk["cases"] else 1
     if args.cmd == "confidence":
         fb = load_jsonl(Path(args.feedback)) if getattr(args, "feedback", None) else (load_jsonl(FEEDBACK) if FEEDBACK.exists() else [])
         for r in confidence(world, feedback=fb):

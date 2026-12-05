@@ -126,3 +126,12 @@ class ExportTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BreakSelftestTests(unittest.TestCase):
+    def test_a_cleared_log_and_a_stopped_sensor_are_read_as_breaks(self):
+        res = I.break_selftest()
+        kinds = {r["break"] for r in res["rows"]}
+        self.assertTrue({"alert removed", "log cleared", "sensor stopped"} <= kinds)
+        self.assertEqual(res["caught"], res["cases"])
+        self.assertTrue(all(r["proof"] == "break" for r in res["rows"] if r["break"] != "alert removed"))
