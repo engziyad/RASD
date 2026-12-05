@@ -46,3 +46,16 @@ both were restored and the check returned 2 of 2 alive.
 
 Limits: replay covers the search logic, not index-time extraction (that is what 6.2 covers). Correlation
 and health searches are not replayed. Schedule `check` hourly and alert on anything but `alive`.
+
+## 6.10 The blind-window ledger, fed by real checks
+
+`liveness.py check --record FILE` appends one verdict per detection (`healthy`, `degraded`, `blind`) to
+the health history, and `healthplus.py ledger --days 90` turns it into the share of time each detection
+could not see (set `RASD_HEALTH_HISTORY=FILE` to point the ledger at a history outside the repo).
+
+Lab run (history sha256 prefix `498f54743150b9bd`): a baseline of all 19 detections, then the control broke
+two (one disabled, one rewritten), checked, restored, checked again. The ledger shows each of those two
+with one blind window and every other detection with none, and prints that 100% of the 90-day window is
+unobserved, because the history is minutes old. That last number is the honest one: **the 90-day figure
+does not exist yet.** It starts to exist when `check --record` runs hourly (cron on the SIEM host);
+nothing in RASD can produce 90 days of observation in one session.
