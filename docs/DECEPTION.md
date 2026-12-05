@@ -158,3 +158,23 @@ The live run found a bug no test could: `USERDNSDOMAIN` is empty for a SYSTEM or
 script built a wrong SYSVOL path and skipped the carrier ("does not exist on this host"). The script now asks
 the machine for its domain. Not done: the configuration backup was created on the domain controller's
 `C:\Shares` (where an earlier lab run left the decoy root) and not walked.
+
+## A lure that looks privileged and holds nothing (2.7)
+
+Each honey account carries a lure of privilege in its description and claimed groups ("Backup service account",
+"Helpdesk tier 2 - legacy admin"), so a hunter sorting accounts by what they might reach picks it, and holds
+nothing: greed is caught with no risk.
+
+`deceive/Export-RasdDecoyRights.ps1` (read-only) reads each decoy account from the directory: direct groups,
+**token groups** (what a logon carries, nested groups included, read through ADSI because `tokenGroups` is a
+constructed attribute `Get-ADUser` cannot return), adminCount, delegation, enabled, logon hours.
+`rasd decoylab safety --from decoy-rights.csv` refuses a decoy that is in any group, carries anything beyond a
+user's default token, has an admin count, is trusted for delegation, or (for the crackable decoy) lacks its
+logon-hours lock, and reports a decoy of the inventory missing from the export.
+
+Live, on the lab domain (2026-12-05): all four decoy accounts hold no direct group, their token carries only
+`Users` and `Domain Users`, adminCount 0, no delegation, and the crackable decoy's logon hours are closed:
+"every decoy account in the export holds no rights". The first attempt failed on the directory itself
+("search operation is only supported for base searches": `tokenGroups` through `Get-ADUser`), which is why the
+export now asks ADSI. What this does not prove: a right granted by an ACL on some object to the account itself
+(a deny-all inventory of every ACL in the domain), only the rights a logon token carries.
