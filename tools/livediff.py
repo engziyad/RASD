@@ -14,6 +14,8 @@ compares Splunk's verdict on each event with the engine's.
            which proves the harness before a SIEM is involved
   probe    run the searches of a file (one per line) and print what Splunk answers, to look at how
            Splunk treats a value or a function before deciding what a divergence means
+  inspect  send the first events of one detection three ways (as the run does, without the filter,
+           one at a time) to see where the two verdicts part
   show     print a saved report
 
 The event goes in as a JSON line and is read back with `spath`, the way the lab's Splunk reads the
@@ -236,6 +238,37 @@ def probe(args: argparse.Namespace) -> int:
     return 0
 
 
+def inspect_cmd(args: argparse.Namespace) -> int:
+    password = os.environ.get("SPLUNK_PASSWORD", "")
+    if not password:
+        print("SPLUNK_PASSWORD is not set", file=sys.stderr)
+        return 2
+    splunk = Splunk(args.url, os.environ.get("SPLUNK_USER", "admin"), password)
+    plan = build_plan(args.detection)
+    p = plan[0]
+    chunk = [(i, it["event"]) for i, it in enumerate(p["items"][: args.count])]
+    full = batch_search(p["where"], chunk)
+    variants = {
+        "as sent": full,
+        "no where": full.replace(f"| where {p['where']} | table {INDEX_FIELD}", f"| table {INDEX_FIELD} EventCode Provider_Name"),
+        "each alone": None,
+    }
+    for name, spl in variants.items():
+        print(">", name)
+        if spl is None:
+            for i, ev in chunk:
+                hits, errs = splunk.search(batch_search(p["where"], [(i, ev)]))
+                print(f"   item {i} engine={p['items'][i]['engine']} splunk={i in hits} {errs[:1]}")
+            continue
+        raw = splunk.call("/services/search/jobs/export", {"search": spl, "output_mode": "json",
+                                                         "earliest_time": "-5m", "latest_time": "now"})
+        for out in raw.decode("utf-8", "replace").splitlines():
+            if out.strip():
+                doc = json.loads(out)
+                print("  ", json.dumps(doc.get("result", doc.get("messages")), sort_keys=True)[:300])
+    return 0
+
+
 def corpus_cmd(args: argparse.Namespace) -> int:
     plan = build_plan(args.filter)
     summary = {"corpus_sha256": corpus_hash(plan),
@@ -282,6 +315,11 @@ def main() -> int:
     r.add_argument("--batch", type=int, default=BATCH)
     r.add_argument("--out", default="livediff.json")
     r.set_defaults(fn=run)
+    ins = sub.add_parser("inspect")
+    ins.add_argument("detection")
+    ins.add_argument("--count", type=int, default=4)
+    ins.add_argument("--url", default="https://localhost:8089")
+    ins.set_defaults(fn=inspect_cmd)
     pr = sub.add_parser("probe")
     pr.add_argument("file")
     pr.add_argument("--url", default="https://localhost:8089")
