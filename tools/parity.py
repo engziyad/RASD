@@ -260,13 +260,17 @@ def pcre_compile(pattern: str) -> "re.Pattern":
     """Compile a pattern the way Splunk's PCRE does, not the way Python's re does.
 
     Measured against Splunk 10.6.2.5 (tools/livediff.py regex): PCRE folds case and
-    classes \\w \\b only for ASCII, and its `$` also matches before a trailing \\r\\n.
+    classes \\w \\b only for ASCII, folds case with Unicode simple folding (s~U+017F, k~U+212A), and its `$` also matches before a trailing \\r\\n.
     Python's re defaults to Unicode for both, so the model diverged on 523 strings."""
+    fold = pattern.startswith("(?i)")
     out, i, in_class = [], 0, False
     while i < len(pattern):
         c = pattern[i]
         if c == "\\" and i + 1 < len(pattern):
             out.append(pattern[i:i + 2]); i += 2; continue
+        if fold and c in "sSkK":                       # the only ASCII letters with a non-ASCII case twin
+            twin = "\u017f" if c in "sS" else "\u212a"
+            out.append(c + twin if in_class else f"[{c}{twin}]"); i += 1; continue
         if c == "[" and not in_class:
             in_class = True
         elif c == "]" and in_class:
