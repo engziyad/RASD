@@ -206,7 +206,8 @@ classes:
     telemetry: Security 4662 (an operation was performed on an object) on the domain controllers, through a SACL on the decoy account that audits reads of its attributes
     log_source_mapped: true
     red_test_produces: true
-    missing: The 4662 fields (ObjectName, ObjectType, Properties, OperationType) in tools/fields.yml, and the SACL in Deploy-RasdDecoys.ps1; the red test ldap_enumeration already reads every account's attributes, the decoys' included
+    live_evidence: 'lab 2026-12-05, tools/draftlive.py: the draft rule found the real touch by a non-machine user and was quiet in a control window (evidence draft-evidence-2026-12-05.json, sha256 838accdb067571d0)'
+    missing: The SACL is not in Deploy-RasdDecoys.ps1 yet (the lab proof set it by hand), the rule needs the decoy's objectGUID bound at deploy time (Windows writes the object as a GUID, not a name), and the 4662 fields in tools/fields.yml
     next: A windows/security rule on 4662 for the decoy's object, the AD reconnaissance item of the roadmap, which turns the T1087.002 backlog entry into a detection
   - kind: document_beacon
     d3fend: D3-DF
@@ -226,7 +227,8 @@ classes:
     telemetry: Security 5379 (Credential Manager credentials were read) on the host that holds it
     log_source_mapped: true
     red_test_produces: false
-    missing: The 5379 fields in tools/fields.yml and a red test step that enumerates the vault (cmdkey /list, vaultcmd)
+    live_evidence: 'lab 2026-12-05, tools/draftlive.py: the draft rule found the real touch by a non-machine user and was quiet in a control window (evidence draft-evidence-2026-12-05.json, sha256 838accdb067571d0)'
+    missing: The 5379 fields in tools/fields.yml. Listing the vault (vaultcmd) writes 5379 with an empty TargetName, so the rule only sees a read BY NAME (CredRead, as a saved RDP logon does); a red test step must read it that way
     next: A windows/security rule on 5379 for the decoy TargetName, after the fields are added
   - kind: share
     d3fend: D3-DNR
@@ -236,7 +238,8 @@ classes:
     telemetry: Security 5140, 5145 (a network share object was accessed) on the server
     log_source_mapped: true
     red_test_produces: false
-    missing: The 5140/5145 fields (ShareName, RelativeTargetName) in tools/fields.yml and a red test step that lists the share
+    live_evidence: 'lab 2026-12-05, tools/draftlive.py: the draft rule found the real touch by a non-machine user and was quiet in a control window (evidence draft-evidence-2026-12-05.json, sha256 838accdb067571d0)'
+    missing: The 5140/5145 fields (ShareName, RelativeTargetName) in tools/fields.yml, and the share is not created by Deploy-RasdDecoys.ps1 yet
     next: A windows/security rule on 5145 for the decoy share, with the client address for evidence
   - kind: cloud_token
     d3fend: D3-DUC

@@ -178,3 +178,26 @@ Live, on the lab domain (2026-12-05): all four decoy accounts hold no direct gro
 ("search operation is only supported for base searches": `tokenGroups` through `Get-ADUser`), which is why the
 export now asks ADSI. What this does not prove: a right granted by an ACL on some object to the account itself
 (a deny-all inventory of every ACL in the domain), only the rights a logon token carries.
+
+## The five planned classes against the real events (2.10)
+
+A draft that passes its own test events says it is well formed, not that Windows writes the event it reads.
+`tools/draftlive.py` runs a draft's rule as a search on the live Splunk over a *touch* window and a *control*
+window before it, and a class needs both: found in the first, quiet in the second.
+`tools/lab/Probe-RasdDecoyClasses.ps1` (lab only; it adds and then removes a throwaway user) touches each decoy as an
+ordinary domain user, since the rules ignore machine accounts and a touch by SYSTEM proves nothing.
+
+Live, 2026-12-05 (`draft-evidence-2026-12-05.json`, sha256 `838accdb067571d0`):
+
+| Class | Result | What the lab taught |
+|---|---|---|
+| share (5140/5145) | found, 8 events, control 0 | worked as drafted |
+| directory object (4662) | found, 2 events, control 0 | **the draft never fired as written**: Windows writes the object as a GUID (`%{47b9cda8-...}`), not `CN=...`. The rule now names the decoy by its objectGUID, bound at deploy time |
+| credential manager (5379) | found, 1 event, control 0 | **listing the vault writes 5379 with an empty TargetName**; only a read by name (as a saved RDP logon does) names the entry, so that is what the rule can catch |
+| document beacon | not run | needs a web server and a decoy document opened; the lab has no `web` index |
+| cloud token | not run | RASD has no Splunk mapping for cloud audit logs, and the lab has no cloud account |
+
+Both fixes would have shipped as silent decoys: the rule matched a field Windows does not fill. That is the reason a class
+stays `planned` until this run, and why the three that passed carry a `live_evidence` line but are not yet `built`:
+the share and the SACL are not created by `Deploy-RasdDecoys.ps1`, and the 4662/5379/5140 fields are not in
+`tools/fields.yml`. Left for the next step: those deploy steps, then promote the classes.
