@@ -29,6 +29,6 @@ fi
 sub="$1"
 shift
 case "$sub" in
-  run|probe|inspect) exec python3 "$root/tools/livediff.py" "$sub" --url "https://$ip:8089" "$@" ;;
+  run|probe|inspect|regex) exec python3 "$root/tools/livediff.py" "$sub" --url "https://$ip:8089" "$@" ;;
   *) exec python3 "$root/tools/livediff.py" "$sub" "$@" ;;
 esac
