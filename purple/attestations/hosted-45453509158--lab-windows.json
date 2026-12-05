@@ -154,7 +154,7 @@
   "conclusions_sha256": "7982e45dc15f1d12574e1982fa3478def5369b175ae841f867e446d4b42a7940",
   "environment": {
     "rasd_version": "2.0.0",
-    "splunk_apps": "74a0e243e7524e3dbf4148da0630e42180beee0cc489efe73790f0ce9d132d62",
+    "splunk_apps": "6ae11c7ca75d5279ac252715c69dada07d7e99428ea3fe9886e1f51c62204a7f",
     "sysmon_linux": "241bea907f49be61bcb0b92a44268812a67df501d067996e2bc0188983936361",
     "sysmon_windows": "ea268b6df4f00b2fb48c015762c265a296bf5aa5d6e0c1a686ea9284e797e83e"
   },
