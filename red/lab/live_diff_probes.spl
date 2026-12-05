@@ -1,0 +1,5 @@
+# How Splunk treats the values the differential test sends. One search per line.
+| makeresults | eval _raw="{\"EventCode\":\"104\",\"Provider_Name\":\"Microsoft-Windows-Eventlog\"}" | spath | eval t=typeof(EventCode), num_eq=if('EventCode'=104,"y","n"), tonum_eq=if(tonumber(EventCode)=104,"y","n"), str_eq=if('EventCode'="104","y","n"), p=Provider_Name | table t num_eq tonum_eq str_eq p
+| makeresults | eval _raw="{\"EventCode\":104,\"Provider_Name\":\"Microsoft-Windows-Eventlog\"}" | spath | eval t=typeof(EventCode), num_eq=if('EventCode'=104,"y","n"), str_eq=if('EventCode'="104","y","n") | table t num_eq str_eq
+| makeresults | eval _raw="{\"EventCode\":\"104\",\"Provider_Name\":\"Microsoft-Windows-Eventlog\"}" | spath | where ('EventCode'=104 AND lower('Provider_Name')="microsoft-windows-eventlog") | table EventCode Provider_Name
+| makeresults | eval _raw="{\"EventCode\":\"104\",\"X\":\"\"}" | spath | eval x_null=if(isnull(X),"null","notnull"), x_len=len(X) | table x_null x_len

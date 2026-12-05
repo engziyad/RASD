@@ -12,6 +12,8 @@ compares Splunk's verdict on each event with the engine's.
   corpus   write the corpus and the engine's verdicts, and print its hash (no SIEM needed)
   run      send the corpus to Splunk and compare; --model sends it to RASD's own SPL model instead,
            which proves the harness before a SIEM is involved
+  probe    run the searches of a file (one per line) and print what Splunk answers, to look at how
+           Splunk treats a value or a function before deciding what a divergence means
   show     print a saved report
 
 The event goes in as a JSON line and is read back with `spath`, the way the lab's Splunk reads the
@@ -215,6 +217,25 @@ def run(args: argparse.Namespace) -> int:
     return 1 if t["divergent"] or t["detections_with_errors"] or t["compared"] != t["events"] else 0
 
 
+def probe(args: argparse.Namespace) -> int:
+    password = os.environ.get("SPLUNK_PASSWORD", "")
+    if not password:
+        print("SPLUNK_PASSWORD is not set", file=sys.stderr)
+        return 2
+    splunk = Splunk(args.url, os.environ.get("SPLUNK_USER", "admin"), password)
+    for line in Path(args.file).read_text(encoding="utf-8").splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        raw = splunk.call("/services/search/jobs/export", {"search": line, "output_mode": "json",
+                                                         "earliest_time": "-5m", "latest_time": "now"})
+        print(">", line[:160])
+        for out in raw.decode("utf-8", "replace").splitlines():
+            if out.strip():
+                doc = json.loads(out)
+                print("  ", json.dumps(doc.get("result", doc.get("messages")), sort_keys=True)[:400])
+    return 0
+
+
 def corpus_cmd(args: argparse.Namespace) -> int:
     plan = build_plan(args.filter)
     summary = {"corpus_sha256": corpus_hash(plan),
@@ -261,6 +282,10 @@ def main() -> int:
     r.add_argument("--batch", type=int, default=BATCH)
     r.add_argument("--out", default="livediff.json")
     r.set_defaults(fn=run)
+    pr = sub.add_parser("probe")
+    pr.add_argument("file")
+    pr.add_argument("--url", default="https://localhost:8089")
+    pr.set_defaults(fn=probe)
     s = sub.add_parser("show")
     s.add_argument("report")
     s.add_argument("--limit", type=int, default=5)
