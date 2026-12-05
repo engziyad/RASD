@@ -73,13 +73,16 @@ def split_search(text: str) -> tuple[dict[str, str] | None, str, str]:
     return m.groupdict(), "| where " + tail, ""
 
 
-def replay_spl(deployed: str, event: dict) -> tuple[str | None, str]:
+def replay_spl(deployed: str, event: dict | list[dict]) -> tuple[str | None, str]:
+    """The deployed search with its index replaced by these events (one, or a group a correlation counts)."""
     head, tail, why = split_search(deployed)
     if head is None:
         return None, why
-    row = spl_string(json.dumps(siem_event(event), sort_keys=True))
+    events = event if isinstance(event, list) else [event]
+    rows = ", ".join(spl_string(json.dumps(siem_event(e), sort_keys=True)) for e in events)
     rest = head["rest"].strip()
-    spl = (f"| makeresults | eval data={row} | eval _raw=data | spath "
+    spl = (f"| makeresults | eval data=mvappend({rows}) | mvexpand data | eval _raw=data | spath "
+           '| eval _time=coalesce(strptime(TimeCreated, "%Y-%m-%dT%H:%M:%S.%3NZ"), _time) '
            f"| eval index={spl_string(head['index'])}, {head['key']}={spl_string(head['val'].strip(chr(34)))}")
     if rest:                      # the corpus names the id EventCode on every platform, a real Linux log says EventID
         spl += " | eval EventID=coalesce(EventID, EventCode), EventCode=coalesce(EventCode, EventID)"
@@ -211,6 +214,56 @@ def control(args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+CHANNEL = {"Microsoft-Windows-Sysmon/Operational": ("sysmon", "XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"),
+           "Security": ("wineventlog", "XmlWinEventLog:Security"), "System": ("wineventlog", "XmlWinEventLog:System"),
+           "Microsoft-Windows-PowerShell/Operational": ("wineventlog", "XmlWinEventLog:Microsoft-Windows-PowerShell/Operational")}
+
+
+def reads(search: str, ev: dict) -> bool:
+    """Could this deployed search see this event at all: same index, source and event id."""
+    head, _tail, _why = split_search(search)
+    if head is None or head["key"] != "source":
+        return False
+    idx_src = CHANNEL.get(str(ev.get("Channel")))
+    if idx_src != (head["index"], head["val"].strip('"')):
+        return False
+    m = re.search(r"Event(?:Code|ID)=(\d+)", head["rest"])
+    return m is None or str(ev.get("EventID")) == m.group(1)
+
+
+def witnesses_cmd(args: argparse.Namespace) -> int:
+    """Run every blindpath witness through the DEPLOYED searches that read its event: a witness the model
+    calls unseen must raise no alert in the SIEM. One that does means the model's claim is wrong."""
+    splunk = Splunk(args.url, os.environ.get("SPLUNK_USER", "admin"), os.environ.get("SPLUNK_PASSWORD", ""))
+    searches = {}
+    for name, exp in expected_searches().items():
+        got = json.loads(splunk.call("/servicesNS/-/-/saved/searches/" + urllib.parse.quote(name, safe="") + "?output_mode=json"))
+        searches[name] = got["entry"][0]["content"].get("search", "")
+    events = [json.loads(line) for line in Path(args.file).read_text(encoding="utf-8").splitlines() if line.strip()]
+    groups: dict[tuple, list[dict]] = {}
+    for ev in events:
+        groups.setdefault((ev.get("_witness"), ev.get("_step"), ev.get("_rule")), []).append(ev)
+    rows = []
+    for (wid, step, rule), evs in groups.items():
+        clean = [{k: v for k, v in e.items() if not k.startswith("_") and k != "Channel"} for e in evs]
+        readers = [n for n, text in searches.items() if any(reads(text, e) for e in evs)]
+        fired = []
+        for n in readers:
+            mine = [c for c, e in zip(clean, evs) if reads(searches[n], e)]
+            spl, _ = replay_spl(searches[n], mine)
+            if spl and fires(splunk, spl):
+                fired.append(n.removeprefix("RASD - "))
+        rows.append({"witness": wid, "step": step, "slips_past": rule, "events": len(evs),
+                     "searches_that_read_it": [n.removeprefix("RASD - ") for n in readers], "fired": fired,
+                     "state": "confirmed unseen" if not fired else "WRONG: the SIEM alerts"})
+    Path(args.out).write_text(json.dumps({"siem": splunk.about(), "witnesses": rows}, indent=2) + "\n", encoding="utf-8")
+    for r in rows:
+        print(f"{r['state']:<18} {r['witness']:<4} {str(r['step']):<30} {r['events']:>2} ev, read by {len(r['searches_that_read_it'])}, fired {r['fired']}")
+    ok = sum(r["state"] == "confirmed unseen" for r in rows)
+    print(f"{ok} of {len(rows)} witnesses confirmed unseen on the live SIEM")
+    return 0 if ok == len(rows) else 1
+
+
 def show_plan(args: argparse.Namespace) -> int:
     want = expected_searches()
     plan = build_plan(args.filter)
@@ -240,6 +293,11 @@ def main() -> int:
             p.add_argument("--out", default="liveness.json")
             p.add_argument("--record", help="append each verdict to this health history file (the 6.10 ledger reads it)")
         p.set_defaults(fn=fn)
+    w = sub.add_parser("witnesses")
+    w.add_argument("--url", required=True)
+    w.add_argument("--file", required=True, help="the JSONL `rasd blindpath --witnesses` writes")
+    w.add_argument("--out", default="witnesses-live.json")
+    w.set_defaults(fn=witnesses_cmd)
     c = sub.add_parser("control")
     c.add_argument("--url", required=True)
     c.add_argument("--out", default="liveness-control.json")
