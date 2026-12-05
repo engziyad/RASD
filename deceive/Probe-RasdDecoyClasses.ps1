@@ -6,12 +6,14 @@ proved against the event Windows really writes (item 2.10, tools/draftlive.py). 
               user, creates the throwaway probe user
   -Role Fs    on the file server: turns on file-share auditing, creates the decoy share, then reads the decoy
               directory object, opens the share and reads Credential Manager, all as the probe user
+  -Role Cred  on the file server: reads Credential Manager as the probe through a one-off scheduled task (a service
+              session cannot start a process as another user directly)
   -Role Clean removes everything this made (run on both hosts)
 
 The probe is not SYSTEM on purpose: the draft rules ignore machine accounts, so a touch by SYSTEM proves nothing.
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet("Dc", "Fs", "Clean")][string]$Role,
+    [Parameter(Mandatory)][ValidateSet("Dc", "Fs", "Cred", "Clean")][string]$Role,
     [string]$Probe = "rasd_probe",
     [string]$Secret = "Rp!9xQ2-lab-only-7vK",
     [string]$DecoyUser = "svc_backup_adm",
@@ -59,10 +61,20 @@ if ($Role -eq "Fs") {
     cmd /c "net use $unc /user:$netbios\$Probe $Secret" 2>&1 | Out-String
     Get-ChildItem $unc -ErrorAction SilentlyContinue | Out-Null
     cmd /c "net use $unc /delete /y" 2>&1 | Out-Null
-    # 3 credential manager: store then read an entry, in the probe's own session
-    $inner = "cmdkey /generic:$Target /user:legacy /pass:Zz-lab-only-1; vaultcmd /listcreds:'Windows Credentials' | Out-File C:\Windows\Temp\rasd_probe_vault.txt; cmdkey /delete:$Target | Out-Null"
-    $p = Start-Process powershell -ArgumentList "-NoProfile", "-Command", $inner -Credential $cred -LoadUserProfile -WindowStyle Hidden -PassThru -ErrorAction SilentlyContinue
-    if ($p) { $p.WaitForExit(60000) | Out-Null; "credential session exit: $($p.ExitCode)" } else { "credential session did not start" }
+    "touched at epoch " + [int][double]::Parse((Get-Date -UFormat %s))
+}
+
+if ($Role -eq "Cred") {
+    $cmd = "cmdkey /generic:$Target /user:legacy /pass:Zz-lab-only-1 & vaultcmd /listcreds:""Windows Credentials"" > C:\Windows\Temp\rasd_probe_vault.txt & cmdkey /delete:$Target"
+    $bat = "C:\Windows\Temp\rasd_probe_cred.cmd"
+    Set-Content -Path $bat -Value $cmd -Encoding ASCII
+    schtasks /create /tn RasdProbeCred /tr $bat /sc once /st 00:00 /ru "$netbios\$Probe" /rp $Secret /rl HIGHEST /f | Out-String
+    schtasks /run /tn RasdProbeCred | Out-String
+    Start-Sleep 20
+    schtasks /query /tn RasdProbeCred /fo list /v | Select-String "Last Result|Last Run Time"
+    schtasks /delete /tn RasdProbeCred /f | Out-Null
+    Remove-Item $bat -Force -ErrorAction SilentlyContinue
+    "vault listing: " + (Get-Content C:\Windows\Temp\rasd_probe_vault.txt -ErrorAction SilentlyContinue | Select-Object -First 3) -join " / "
     "touched at epoch " + [int][double]::Parse((Get-Date -UFormat %s))
 }
 
