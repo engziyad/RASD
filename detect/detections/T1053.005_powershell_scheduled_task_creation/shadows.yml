@@ -65,6 +65,9 @@ shadows:
 open:
   - gap: Register-ScheduledJob
     reason: >-
-      A shadow would have to alert on every Register-ScheduledJob command line, with or without a
-      suspicious payload, which is a hunting query and not an alert. The planned fix adds the cmdlet to
-      the rule's own selection, where the payload conditions apply to it.
+      Closed next by a shadow that reads the cmdlet together with the payloads the rule already treats as
+      suspicious; until it is merged the gap stays open.
+  - gap: Register-ScheduledJob with no payload the rule names
+    reason: >-
+      Alerting on every Register-ScheduledJob command line would page on administration, so no shadow
+      closes it; queries/hunts/powershell_scheduled_job_rarity ranks such command lines by rarity instead.

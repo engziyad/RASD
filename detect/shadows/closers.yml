@@ -6,6 +6,9 @@ closers:
     gap: Memory read access written in decimal
     kind: normalize
     transform: decimal_access_mask
+    applied:
+      file: queries/splunk_app/rasd/default/props.conf
+      marker: rasd_decimal_access_mask
   - detection: T1059.001_powershell_encoded_command
     gap: Base64 text shorter than 16 characters
     kind: floor
@@ -18,9 +21,19 @@ closers:
     add: Register-ScheduledJob
   - detection: T1110.002_crackable_decoy_correct_password
     gap: Right password presented over Kerberos while the lock is in place
-    kind: no_signal
-    reason: The domain controller writes the same 4768 result for a right and a wrong password, so no rule can tell them apart; the honey account rule alerts on the request itself.
+    kind: covered_by
+    by: T1078.002_honey_account_authentication
+    reason: The domain controller writes the same 4768 result for a right and a wrong password, so this rule cannot tell them apart; the decoy itself is the context, and the honey account rule alerts on any request for it.
   - detection: T1110.002_crackable_decoy_correct_password
     gap: Ticket-granting ticket issued after the lock is lost
-    kind: no_signal
-    reason: The event exists only on a decoy whose logon hours were reopened, and no lab run has recorded it yet, so there is nothing to read until one has.
+    kind: covered_by
+    by: T1078.002_honey_account_authentication
+    reason: A ticket issued to a decoy whose logon hours were reopened is still a request for the decoy, and the honey account rule alerts on every such request.
+  - detection: T1053.005_powershell_scheduled_task_creation
+    gap: Register-ScheduledJob with no payload the rule names
+    kind: hunt
+    query: powershell_scheduled_job_rarity
+    filter:
+      job:
+        CommandLine|contains: Register-ScheduledJob
+      condition: job

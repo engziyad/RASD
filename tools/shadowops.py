@@ -10,7 +10,9 @@ shadowops.py - RASD-ShadowOps: run the shadows like a service, not like a file.
                your own export), per shadow and per thousand events
   promote      a shadow starts in `observe`; it may be promoted when it has watched enough days under a ceiling
   propose      a candidate shadow for a gap, mined from the gap's own event and checked against the engine; a
-               candidate is a draft for a human to review, never a deployed rule
+               candidate is a draft for a human to review, never a deployed rule. With --pr the shadow (mined,
+               or given with --shadow FILE) is put on its own branch, proven there and committed with the pull
+               request text; --open pushes the branch and opens the pull request with gh
   closers      for each gap no shadow can close, what does: a normalization the pipeline applies (decimal access
                masks), a floor in the rule priced against the corpus, a cmdlet added to the rule - each tried by the engine -
                or the statement that the event carries nothing to read
@@ -58,7 +60,8 @@ LIFECYCLE = DETECT / "shadows" / "lifecycle.yml"
 CLOSERS = DETECT / "shadows" / "closers.yml"
 LEDGER = ROOT / "purple" / "gap_ledger.jsonl"
 STATES = ("observe", "promoted")
-CLOSER_KINDS = ("normalize", "floor", "add_alternative", "no_signal")
+CLOSER_KINDS = ("normalize", "floor", "add_alternative", "no_signal", "covered_by", "hunt")
+HUNTS = ROOT / "queries" / "hunts"
 OBSERVE_DAYS = 14
 MAX_PER_DAY = 1.0
 
@@ -184,6 +187,104 @@ def candidate(d: dict, gap: str) -> dict:
             "note": "a draft for review: the token is copied from the gap's event, so it matches that spelling and little else; widen it by hand, then rasd shadow proves it"}
 
 
+def shadow_block(entry: dict) -> str:
+    """One shadow as the YAML lines that go under `shadows:` (two spaces in, a dash first)."""
+    text = yaml.safe_dump([entry], sort_keys=False, allow_unicode=True, width=110)
+    return "".join("  " + line if line.strip() else line for line in text.splitlines(keepends=True))
+
+
+def with_shadow(text: str, entry: dict, gap: str) -> str:
+    """shadows.yml with the entry appended to its shadows list and the gap taken off its open list."""
+    lines = text.rstrip("\n").split("\n")
+    start = next((i for i, x in enumerate(lines) if x.startswith("shadows:")), None)
+    if start is None:
+        lines += ["shadows:"]
+        start = len(lines) - 1
+    end = next((i for i in range(start + 1, len(lines)) if re.match(r"^[A-Za-z_]+:", lines[i])), len(lines))
+    block = shadow_block(entry).rstrip("\n").split("\n")
+    lines = lines[:end] + block + lines[end:]
+    top = next((i for i, x in enumerate(lines) if x.startswith("open:")), None)
+    if top is not None:
+        items: list[list[str]] = []
+        for x in lines[top + 1:]:
+            if x.startswith("  - "):
+                items.append([x])
+            elif items:
+                items[-1].append(x)
+        kept = [it for it in items if not re.match(rf"^  - gap:\s*['\"]?{re.escape(gap)}['\"]?\s*$", it[0])]
+        lines = lines[:top] + ((["open:"] + [x for it in kept for x in it]) if kept else [])
+    return "\n".join(lines).rstrip("\n") + "\n"
+
+
+def _run(cmd: list[str], cwd: Path) -> tuple[int, str]:
+    import subprocess
+    p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, env={**__import__("os").environ, "NO_BANNER": "1"})
+    return p.returncode, (p.stdout + p.stderr).strip()
+
+
+def propose_pr(d: dict, gap: str, shadow: dict | None = None, open_pr: bool = False) -> dict:
+    """The shadow for a gap as a reviewable change: a branch in a worktree with the shadow added to the rule's
+    shadows.yml, the generated queries and lifecycle written, `rasd shadow --check` run on it, one commit, and the
+    pull request text. Nothing leaves the machine unless open_pr is set (then `git push` and `gh pr create`)."""
+    import tempfile
+    entry = shadow or candidate(d, gap).get("candidate")
+    if not entry:
+        raise OpsError(f"no shadow to propose for '{gap}': write one and pass it with --shadow")
+    entry = {**entry, "closes": entry.get("closes", gap)}
+    slug = re.sub(r"[^a-z0-9]+", "-", gap.lower()).strip("-")[:40]
+    branch = f"shadow/{d['id'].split('_')[0].lower()}-{slug}"
+    work = Path(tempfile.mkdtemp(prefix="rasd-propose-"))
+    code, out = _run(["git", "worktree", "add", "-q", "-b", branch, str(work), "HEAD"], ROOT)
+    if code != 0:
+        raise OpsError(f"git worktree: {out}")
+    try:
+        path = work / d["folder"].relative_to(ROOT) / "shadows.yml"
+        head = (f"# Shadow rules of {d['id']}: one for each known gap of behavior.yml that a second rule can close.\n"
+                "# rasd shadow composes the deployed rule as (the widened condition) and not (the rule's own condition).\n"
+                "shadows:\n")
+        text = path.read_text(encoding="utf-8") if path.exists() else head
+        path.write_text(with_shadow(text, entry, gap), encoding="utf-8", newline="\n")
+        steps = [["python3", "rasd.py", "shadow", "--write"], ["python3", "tools/shadowops.py", "--write"]]
+        for cmd in steps:
+            code, out = _run(cmd, work)
+            if code != 0:
+                raise OpsError(f"{' '.join(cmd)} failed in the proposal: {out[-400:]}")
+        code, proof = _run(["python3", "rasd.py", "shadow", "--check"], work)
+        _c, price = _run(["python3", "tools/shadowops.py", "price"], work)
+        line = next((x for x in price.splitlines() if entry["name"] in x), "not priced")
+        title = f"shadow: close '{gap}' of {d['id']}"
+        body = "\n".join([
+            f"Closes the known gap **{gap}** of `{d['id']}` with a shadow rule, `{entry['name']}`.", "",
+            f"**Why the rule misses it:** {(d['gaps'][gap].reason or '').strip() if gap in d['gaps'] else ''}", "",
+            "**What the shadow reads:**", "", "```yaml", shadow_block(entry).rstrip(), "```", "",
+            f"**Proof (`rasd shadow --check` on this branch):** {'passed' if code == 0 else 'FAILED'}", "", "```",
+            proof.splitlines()[-1] if proof else "", "```", "",
+            f"**Noise on the library's benign events (`rasd shadowops price`):** {line.strip()}", "",
+            "**Review before merging:**",
+            "- Does the widened condition describe the behaviour, not only the one spelling of the gap's example?",
+            "- Would an administrator do this for a normal reason here? The shadow starts in `observe`.",
+            "- After merging, run the lab plan for it: `rasd shadowops lab-plan`."])
+        if code != 0:
+            raise OpsError(f"the shadow does not hold on the branch:\n{proof[-800:]}")
+        _run(["git", "add", "-A"], work)
+        code, out = _run(["git", "commit", "-q", "-m", f"Close the known gap '{gap}' of {d['id']} with a shadow rule"], work)
+        if code != 0:
+            raise OpsError(f"git commit: {out}")
+        _c, sha = _run(["git", "rev-parse", "--short", "HEAD"], work)
+        result = {"branch": branch, "commit": sha, "title": title, "body": body, "opened": False}
+        if open_pr:
+            code, out = _run(["git", "push", "-u", "origin", branch], work)
+            if code != 0:
+                raise OpsError(f"git push: {out}")
+            code, out = _run(["gh", "pr", "create", "--title", title, "--body", body, "--head", branch], work)
+            if code != 0:
+                raise OpsError(f"gh pr create: {out}")
+            result.update(opened=True, url=out.splitlines()[-1])
+        return result
+    finally:
+        _run(["git", "worktree", "remove", "--force", str(work)], ROOT)
+
+
 def decimal_to_hex(ev: dict) -> dict:
     out = dict(ev)
     v = str(out.get("GrantedAccess", ""))
@@ -242,8 +343,33 @@ def closer_row(d: dict, c: dict, events: list[dict]) -> dict:
         fires = [safe_match(new, e) for e in gap.examples]
         noise = sum(1 for ev in events if safe_match(new, ev) and not safe_match(d["rule"], ev))
         row.update(proven=all(fires) and noise == 0, detail=f"with '{c['add']}' in the rule the gap fires on {sum(fires)} of {len(fires)}; {noise} benign event(s) newly fire")
+    elif kind == "covered_by":
+        import certify
+        from common import load_detections
+        other = next((x for x in load_detections() if x.id == c.get("by")), None)
+        if other is None:
+            row.update(detail=f"no detection named {c.get('by')}")
+            return row
+        found = certify.VariantCheck(certify.RuleModel(other.rule, other.id), gap).counterexample()
+        row.update(proven=found is None, closed=found is None, detail=(
+            f"{other.id} fires on every event of the gap, proven by certify" if found is None
+            else f"{other.id} misses an event of the gap: {found[1]}"))
+    elif kind == "hunt":
+        files = [HUNTS / f"{c.get('query')}.{ext}" for ext in ("spl", "kql")]
+        missing = [f.name for f in files if not f.is_file()]
+        flt = {"title": "hunt filter", "detection": c.get("filter") or {}}
+        fires = [safe_match(flt, e) for e in gap.examples]
+        row.update(proven=not missing and bool(fires) and all(fires),
+                   detail=(f"queries/hunts/{c.get('query')} (SPL and KQL) ranks it by rarity; its filter reads {sum(fires)} of "
+                           f"{len(fires)} gap events" + (f"; missing {', '.join(missing)}" if missing else "")))
     else:
         row.update(proven=bool(c.get("reason")) and len(str(c["reason"]).split()) >= 6, detail=str(c.get("reason", "")))
+    if kind == "normalize" and c.get("applied"):
+        target = ROOT / str(c["applied"]["file"])
+        here = target.is_file() and str(c["applied"]["marker"]) in target.read_text(encoding="utf-8")
+        row["closed"] = bool(row["proven"] and here)
+        row["detail"] += (f"; applied in {c['applied']['file']}" if here else f"; NOT found in {c['applied']['file']}")
+        row["proven"] = row["proven"] and here
     return row
 
 
@@ -318,6 +444,9 @@ def economics(ds: list[dict], events: list[dict]) -> list[dict]:
                 noise = sum(1 for ev in events if safe_match(rule, ev))
                 rows.append({"detection": d["id"], "gap": name, "state": "closed by shadow", "defender_price": noise,
                              "attacker_effort": "documented, free", "act": "done"})
+            elif gap_state(d, name, {}).startswith("closed:"):
+                rows.append({"detection": d["id"], "gap": name, "state": gap_state(d, name, {}).split(":", 1)[1].replace(":", " "),
+                             "defender_price": 0, "attacker_effort": "documented, free", "act": "done"})
             else:
                 c = closer.get((d["id"], name), {})
                 price_ = 0 if c.get("kind") in ("normalize", "add_alternative") else None
@@ -377,6 +506,11 @@ def lifecycle_errors(ds: list[dict]) -> list[str]:
 def gap_state(d: dict, gap: str, ds_shadows: dict[str, str]) -> str:
     if gap in ds_shadows:
         return "closed:" + ds_shadows[gap]
+    c = next((x for x in load_closers() if x.get("detection") == d["id"] and x.get("gap") == gap), None)
+    if c and c.get("kind") == "covered_by":
+        return "closed:covered_by:" + str(c.get("by"))
+    if c and c.get("kind") == "normalize" and c.get("applied"):
+        return "closed:pipeline:" + str(c.get("transform"))
     reason = next((o["reason"] for o in d["doc"].get("open") or [] if o["gap"] == gap), "")
     return "open:" + hashlib.sha256(" ".join(str(reason).split()).encode()).hexdigest()[:12]
 
@@ -464,6 +598,9 @@ def main() -> int:
     p = sub.add_parser("propose")
     p.add_argument("--detection", required=True)
     p.add_argument("--gap", required=True)
+    p.add_argument("--pr", action="store_true", help="put the shadow on a branch, prove it there and commit it")
+    p.add_argument("--shadow", help="a YAML file holding the one shadow to propose, instead of the mined candidate")
+    p.add_argument("--open", action="store_true", help="with --pr: push the branch and open the pull request with gh")
     sub.add_parser("closers")
     sub.add_parser("deeper")
     p = sub.add_parser("intent")
@@ -506,7 +643,18 @@ def dispatch(args) -> int:
         d = next((x for x in ds if args.detection in x["id"]), None)
         if d is None:
             raise OpsError(f"no detection matches {args.detection}")
-        print(yaml.safe_dump(candidate(d, args.gap), sort_keys=False))
+        if not args.pr:
+            print(yaml.safe_dump(candidate(d, args.gap), sort_keys=False))
+            return 0
+        given = yaml.safe_load(Path(args.shadow).read_text(encoding="utf-8")) if args.shadow else None
+        res = propose_pr(d, args.gap, given, args.open)
+        print(f"{GREEN}✓{RESET} branch {res['branch']} at {res['commit']}: the shadow holds there")
+        print(res["body"])
+        if not res["opened"]:
+            print(f"{DIM}to open it: git push -u origin {res['branch']} && gh pr create --head {res['branch']} "
+                  f"--title \"{res['title']}\" (or run this again with --open){RESET}")
+        else:
+            print(res["url"])
         return 0
     if args.cmd == "closers":
         rows, errs = closers(ds, corpus())

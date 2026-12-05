@@ -1,0 +1,20 @@
+// Register-ScheduledJob from a PowerShell command line, ranked by rarity over 30 days: a job name never seen
+// before for this user is high, a job name seen on one host only is medium, a recurring one is low.
+let jobs = Sysmon
+    | where TimeGenerated > ago(30d)
+    | where EventID == 1
+    | where Image endswith @"\powershell.exe" or Image endswith @"\pwsh.exe"
+        or OriginalFileName in~ ("PowerShell.EXE", "pwsh.dll")
+    | where CommandLine contains "Register-ScheduledJob"
+    | extend JobName = extract(@"(?i)-Name\s+[""']?([^""'\s]+)", 1, CommandLine);
+let byName = jobs | summarize HostsWithJob = dcount(Computer), TimesSeen = count() by JobName;
+let byUser = jobs | summarize UserJobs = count() by User;
+jobs
+| where TimeGenerated > ago(1d)
+| join kind=leftouter byName on JobName
+| join kind=leftouter byUser on User
+| extend Rarity = case(TimesSeen == 1 and UserJobs == 1, "first ever for this user",
+                       HostsWithJob == 1, "only on this host", "seen before")
+| extend Severity = case(Rarity == "first ever for this user", "High", Rarity == "only on this host", "Medium", "Low")
+| project TimeGenerated, Computer, User, ParentImage, JobName, HostsWithJob, TimesSeen, UserJobs, Rarity, Severity, CommandLine
+| order by Severity asc, TimeGenerated desc

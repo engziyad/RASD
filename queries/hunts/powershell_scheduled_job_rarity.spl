@@ -1,0 +1,10 @@
+index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1 earliest=-30d (Image="*\\powershell.exe" OR Image="*\\pwsh.exe" OR OriginalFileName="PowerShell.EXE" OR OriginalFileName="pwsh.dll") CommandLine="*Register-ScheduledJob*"
+| rex field=CommandLine "(?i)-Name\s+[\"']?(?<job_name>[^\"'\s]+)"
+| fillnull value="(no name)" job_name
+| eventstats dc(host) AS hosts_with_job count AS times_seen BY job_name
+| eventstats count AS user_jobs BY User
+| where _time >= relative_time(now(), "-1d")
+| eval rarity=case(times_seen=1 AND user_jobs=1, "first ever for this user", hosts_with_job=1, "only on this host", true(), "seen before")
+| eval severity=case(rarity="first ever for this user", "high", rarity="only on this host", "medium", true(), "low")
+| table _time, host, User, ParentImage, job_name, hosts_with_job, times_seen, user_jobs, rarity, severity, CommandLine
+| sort severity, -_time

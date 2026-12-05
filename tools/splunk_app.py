@@ -9,7 +9,8 @@ queries/spl):
   rasd/                       install on Splunk Enterprise (or the free trial)
     default/app.conf
     default/indexes.conf      every index the queries read (sysmon, wineventlog, linux, web), and rasd_alerts
-    default/props.conf        Provider_Name read from the event XML (the System rules need it)
+    default/props.conf        Provider_Name read from the event XML (the System rules need it); a decimal
+                              GrantedAccess read back as hexadecimal (the LSASS rule tests a bit in hex)
     default/savedsearches.conf
                               one scheduled alert per detection and per correlation, named
                               "RASD - <id>", so `rasd evidence --siem-alerts` matches the
@@ -153,6 +154,12 @@ EXTRACT-rasd_provider_name = <Provider Name=['"](?<Provider_Name>[^'"]+)
 
 [source::XmlWinEventLog:Security]
 EXTRACT-rasd_provider_name = <Provider Name=['"](?<Provider_Name>[^'"]+)
+
+# rasd_decimal_access_mask: Sysmon writes GrantedAccess in hexadecimal (0x1410); a pipeline that stored
+# it as a decimal number (5136) would slip past the LSASS rule, which tests the VM_READ bit in hex.
+# A decimal mask is read back as hexadecimal before any search sees it; a hexadecimal one is left alone.
+[source::XmlWinEventLog:Microsoft-Windows-Sysmon/Operational]
+EVAL-GrantedAccess = if(match(GrantedAccess, "^[0-9]+$"), tostring(tonumber(GrantedAccess), "hex"), GrantedAccess)
 
 # The decoy's records: one JSON object per line. OpenCanary writes three times into each; the
 # first one Splunk would find is the decoy host's local time, so read the UTC one by name.

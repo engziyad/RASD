@@ -72,7 +72,7 @@ Detecting obfuscated command lines is an old problem with good answers of its ow
 
 <!-- rasd:shadows:start -->
 
-11 of 16 known gaps are closed by 10 shadows; 5 stay open with the reason.
+11 of 17 known gaps are closed by 10 shadows; 6 stay open with the reason.
 
 | Rule | Known gap | Kind | Shadow | Closes | Apart | Quiet on exclusions | Replay |
 |---|---|---|---|---|---|---|---|
@@ -92,7 +92,8 @@ Two shadows of one rule can fire on the same event when it carries both readings
 | Rule | Known gap left open | Why no shadow closes it |
 |---|---|---|
 | [`T1003.001_lsass_memory_access`](../detect/detections/T1003.001_lsass_memory_access/) | Memory read access written in decimal | Testing one bit of a decimal number is beyond a pattern a SIEM can run, and the form is chosen by the pipeline, not by the attacker. The fix is to keep GrantedAccess in hexadecimal, as Sysmon writes it. |
-| [`T1053.005_powershell_scheduled_task_creation`](../detect/detections/T1053.005_powershell_scheduled_task_creation/) | Register-ScheduledJob | A shadow would have to alert on every Register-ScheduledJob command line, with or without a suspicious payload, which is a hunting query and not an alert. The planned fix adds the cmdlet to the rule's own selection, where the payload conditions apply to it. |
+| [`T1053.005_powershell_scheduled_task_creation`](../detect/detections/T1053.005_powershell_scheduled_task_creation/) | Register-ScheduledJob | Closed next by a shadow that reads the cmdlet together with the payloads the rule already treats as suspicious; until it is merged the gap stays open. |
+| [`T1053.005_powershell_scheduled_task_creation`](../detect/detections/T1053.005_powershell_scheduled_task_creation/) | Register-ScheduledJob with no payload the rule names | Alerting on every Register-ScheduledJob command line would page on administration, so no shadow closes it; queries/hunts/powershell_scheduled_job_rarity ranks such command lines by rarity instead. |
 | [`T1059.001_powershell_encoded_command`](../detect/detections/T1059.001_powershell_encoded_command/) | Base64 text shorter than 16 characters | A shadow would fire on any word of 4, 8 or 12 letters and digits after the switch. The gap is closed by lowering the floor in the rule itself, where the cost in false positives can be measured with rasd tune, and not by a second alert. |
 | [`T1110.002_crackable_decoy_correct_password`](../detect/detections/T1110.002_crackable_decoy_correct_password/) | Right password presented over Kerberos while the lock is in place | The event carries nothing to read: the domain controller writes the same 4768 with result 0x12 for a right and a wrong password. The honey account rule already alerts on the request. |
 | [`T1110.002_crackable_decoy_correct_password`](../detect/detections/T1110.002_crackable_decoy_correct_password/) | Ticket-granting ticket issued after the lock is lost | The event exists only on a decoy whose logon hours were reopened, which no lab run has recorded. Until one has, the honey account rule alerts on the request and the rule reads the logon that follows. |
