@@ -22,6 +22,8 @@ inferplus.py - RASD-InferPlus: make an inference something an analyst can act on
   benign       for each alert the benign explanations to rule out, from the rule's own known false positives
                and its nearest benign twin
   confidence --feedback FILE  what analysts said about each alert (true, benign, false) as a precision per rule, applied to the weights
+  calibrate --steps FILE  the analyst's verdict on each step (confirmed, denied): how often each kind of proof was right,
+               the model's accuracy and Brier score, and weights moved toward what the verdicts support (--out)
   export       the inference as an ATT&CK Navigator layer and as a STIX 2.1 bundle
 
   --check      CI: the weights are complete, the selftest passes, every alert of the sample fuses, both exports are valid
@@ -151,6 +153,43 @@ def confidence(world: World, model: dict | None = None, feedback: list[dict] | N
             out.append({"alert": a["rule"], "host": a["host"], "time": a["time"], "leg": s["leg"], "step": s["title"],
                         "proof": proof, "weight": round(w, 3)})
     return sorted(out, key=lambda r: (-r["weight"], r["alert"], r["leg"]))
+
+
+PRIOR_CASES = 10      # the existing weight counts as this many verdicts, so a few answers cannot overturn it
+
+
+def calibrate(world: World, steps: list[dict], model: dict | None = None, prior: int = PRIOR_CASES) -> dict:
+    """What analysts said about each inferred step, against what the model weighted it.
+    A row of `steps`: alert (rule), host, time, leg, verdict (confirmed | denied)."""
+    model = model or load_weights()
+    said = {(r["alert"], r["host"], r["time"], str(r["leg"])): str(r.get("verdict", "")).lower() for r in steps}
+    by_proof: dict[str, dict] = {}
+    for c in confidence(world, model=model):
+        v = said.get((c["alert"], c["host"], c["time"], str(c["leg"])))
+        if v not in ("confirmed", "denied"):
+            continue
+        t = by_proof.setdefault(c["proof"], {"n": 0, "confirmed": 0, "weights": [], "outcomes": []})
+        t["n"] += 1
+        t["confirmed"] += v == "confirmed"
+        t["weights"].append(c["weight"])
+        t["outcomes"].append(1 if v == "confirmed" else 0)
+    rows, calibrated = {}, dict(model["weights"])
+    flat_w, flat_y = [], []
+    for proof, t in sorted(by_proof.items()):
+        w0 = model["weights"][proof]
+        new = (t["confirmed"] + w0 * prior) / (t["n"] + prior)
+        calibrated[proof] = round(new, 3)
+        flat_w += t["weights"]
+        flat_y += t["outcomes"]
+        rows[proof] = {"steps": t["n"], "confirmed": t["confirmed"], "rate": round(t["confirmed"] / t["n"], 3),
+                       "weight_before": w0, "weight_after": round(new, 3)}
+    n = len(flat_y)
+    brier = lambda ws: round(sum((w - y) ** 2 for w, y in zip(ws, flat_y)) / n, 4) if n else None
+    after = [calibrated[p] for p, t in sorted(by_proof.items()) for _ in t["outcomes"]]
+    right = sum((w >= 0.5) == bool(y) for w, y in zip(flat_w, flat_y))
+    return {"steps_judged": n, "accuracy_at_half": round(right / n, 3) if n else None, "brier_before": brier(flat_w),
+            "brier_after": brier(after), "by_proof": rows, "weights": calibrated,
+            "note": "weights move toward the verdicts by (confirmed + weight x %d) / (steps + %d); Brier is scored on the same verdicts, so it can only be read as fit, not as a forecast" % (prior, prior)}
 
 
 def forward(world: World, alert: dict) -> list[dict]:
@@ -465,6 +504,14 @@ def check() -> int:
         errs.append(f"break selftest: only {sorted(kinds)} could be applied to the sample")
     errs += [f"break selftest: {r['break']} under '{r['step']}' of {r['alert']} read as {r['proof'] or 'seen'}, expected {r['expected']}"
              for r in bk["rows"] if not r["ok"]]
+    rows = confidence(world)
+    verdicts = [{"alert": r["alert"], "host": r["host"], "time": r["time"], "leg": r["leg"],
+                 "verdict": "denied" if r["proof"] == "break" else "confirmed"} for r in rows]
+    cal = calibrate(world, verdicts)
+    if cal["steps_judged"] != len(rows) or cal["brier_after"] is None:
+        errs.append("calibrate: not every judged step was scored")
+    elif "break" in cal["by_proof"] and not cal["weights"]["break"] < load_weights()["weights"]["break"]:
+        errs.append("calibrate: steps all denied did not lower the weight of their proof")
     fused = fuse(world)
     if sum(len(g["alerts"]) for g in fused) != len(world.inferred["alerts"]):
         errs.append("fuse: an alert belongs to no intrusion")
@@ -492,6 +539,11 @@ def main() -> int:
         p.add_argument("--assets")
         if name == "confidence":
             p.add_argument("--feedback")
+    p = sub.add_parser("calibrate")
+    p.add_argument("--steps", required=True, help="JSONL: alert, host, time, leg, verdict (confirmed|denied)")
+    p.add_argument("--out", help="write the calibrated weights as a confidence file")
+    p.add_argument("--export")
+    p.add_argument("--assets")
     p = sub.add_parser("skew")
     p.add_argument("--pairs", required=True)
     p.add_argument("--reference")
@@ -543,6 +595,16 @@ def dispatch(args) -> int:
         for r in confidence(world, feedback=fb):
             print(f"  {r['weight']:.3f}  {r['proof']:<20} {r['step']} <- {r['alert']} on {r['host']}")
         print(f"{DIM}a ranking from the kind of proof, not a probability{RESET}")
+        return 0
+    if args.cmd == "calibrate":
+        res = calibrate(world, load_jsonl(Path(args.steps)))
+        for proof, r in res["by_proof"].items():
+            print(f"  {proof:<20} {r['confirmed']:>3}/{r['steps']:<3} confirmed ({r['rate']:.0%})  weight {r['weight_before']} -> {r['weight_after']}")
+        print(f"{res['steps_judged']} steps judged: accuracy {res['accuracy_at_half']} at weight 0.5, Brier {res['brier_before']} -> {res['brier_after']}")
+        if args.out:
+            doc = {"version": 1, "half_life_hours": load_weights()["half_life_hours"], "weights": res["weights"]}
+            Path(args.out).write_text("# Calibrated from analyst verdicts: rasd inferplus calibrate\n" + yaml.safe_dump(doc, sort_keys=False), encoding="utf-8")
+            print(f"{args.out} written")
         return 0
     if args.cmd == "forward":
         for a in world.inferred["alerts"]:
