@@ -240,6 +240,7 @@ def load_accounts(path: str | Path) -> list[dict]:
             "pwd_age_days": num(r.get("pwd_age_days")),
             "logon_count": num(r.get("logon_count")),
             "member_of": split_list(r.get("member_of")),
+            "token_groups": split_list(r.get("token_groups")),
             "admin_count": num(r.get("admin_count")),
             "delegation": truthy(r.get("trusted_for_delegation")),
             "enabled": r.get("enabled") is None or truthy(r.get("enabled")),
@@ -564,6 +565,11 @@ def script_lint(files: list[Path] | None = None) -> list[str]:
     return errs
 
 
+# the groups every domain user's token holds; anything else is a right the decoy should not have
+DEFAULT_TOKEN = {"domain users", "users", "everyone", "authenticated users", "this organization", "network", "interactive",
+                 "local", "none", "nt authority\\authenticated users"}
+
+
 def safety(rows: list[dict], doc: dict) -> list[str]:
     inventory = {str(d.get("name", "")).lower(): d for d in doc.get("decoys") or [] if d.get("kind") in ("account", "spn", "crackable")}
     errs = []
@@ -578,6 +584,10 @@ def safety(rows: list[dict], doc: dict) -> list[str]:
             errs.append(f"{r['name']}: member of {', '.join(held)}; a decoy holds no group")
         if any(g.lower() in PROTECTED for g in held):
             errs.append(f"{r['name']}: member of a protected group")
+        # the groups a logon would carry, nested ones included: this, not memberOf, is what a right is checked against
+        extra = [g for g in r.get("token_groups", []) if g and g.lower() not in DEFAULT_TOKEN]
+        if extra:
+            errs.append(f"{r['name']}: its logon token carries {', '.join(extra)}; a decoy holds nothing beyond a user's defaults")
         if r["admin_count"]:
             errs.append(f"{r['name']}: adminCount is {int(r['admin_count'])}")
         if r["delegation"]:
