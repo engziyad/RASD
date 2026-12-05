@@ -24,6 +24,10 @@ next action. Code checks can fail a detection; only a lab run with a live SIEM c
                          replayed; each behaviour spec proven for every event, or its gaps shown
               shadow     RASD-Shadow: a second rule for each known gap a rule can close, composed to fire only where
                          the rule is blind; proven to close the gap, stay apart from the rule and quiet on its exclusions
+              board      the evasion board: each way round a rule run on a lab host beside the rule's spelling and a
+                         harmless twin, and which search fired on the lab's Splunk; every shadow fired or excused
+              pipeline   one detection's event-to-alert delay measured many times on a lab Splunk (median, 95th), held
+                         against its schedule, and what a forwarder outage did to the same step
               correlate  Sigma correlations: scenarios, parameter mutants, aggregation parity, burst guarantee
               nearmiss   traffic one field edit away from an alert, and how close quiet windows come to a threshold
               tune       security cost vs noise benefit of every tuning
@@ -159,15 +163,15 @@ COMMANDS = {
     "deceive": ["deceive.py"], "advise": ["advise.py"], "trace": ["survivability.py"], "silence": ["silence.py"],
     "blindpath": ["blindpath.py"], "grow": ["grow.py"], "health": ["health.py"],
     "review": ["review.py"], "status": ["status.py"], "shadow": ["shadow.py"], "infer": ["infer.py"], "attest": ["attest.py"], "decoylab": ["decoylab.py"], "pathplan": ["pathplan.py"], "shadowops": ["shadowops.py"], "inferplus": ["inferplus.py"], "healthplus": ["healthplus.py"],
-    "certifyplus": ["certifyplus.py"],
+    "certifyplus": ["certifyplus.py"], "board": ["evasionboard.py"], "pipeline": ["pipeline.py"],
 }
 BUILD = [["convert.py", "--all", "--out", "queries"], ["correlate.py", "--write"], ["generate_views.py"], ["coverage.py"], ["score.py"],
          ["sigma_support.py"],
          ["banner.py", "--svg", "docs/assets/banner.svg"], ["red.py"], ["deceive.py"], ["splunk_app.py"], ["profiles.py", "--readme"],
-         ["datasets.py", "render"], ["certify.py", "--write"], ["shadow.py", "--write"], ["survivability.py", "--write"], ["silence.py", "--write"], ["blindpath.py", "--write"], ["infer.py", "--write"], ["grow.py", "--write"], ["evidence.py", "--page"], ["health.py", "--write"], ["attest.py", "--refresh"], ["shadowops.py", "--write"], ["chain.py"],
+         ["datasets.py", "render"], ["certify.py", "--write"], ["shadow.py", "--write"], ["evasionboard.py", "--write"], ["pipeline.py", "--write"], ["survivability.py", "--write"], ["silence.py", "--write"], ["blindpath.py", "--write"], ["infer.py", "--write"], ["grow.py", "--write"], ["evidence.py", "--page"], ["health.py", "--write"], ["attest.py", "--refresh"], ["shadowops.py", "--write"], ["chain.py"],
          ["status.py", "--write"], ["advise.py", "--write"]]
 CI = [["validate.py"], ["sigma_support.py", "--check"], ["-m", "unittest", "discover", "-s", "tests"], ["run_tests.py"], ["mutation_test.py"],
-      ["fuzz.py", "--check"], ["prove.py"], ["parity.py"], ["certify.py", "--check"], ["shadow.py", "--check"], ["correlate.py", "--check"], ["nearmiss.py", "--check"], ["tune.py", "--check"], ["red.py", "--check"], ["deceive.py", "--check"], ["survivability.py", "--check"], ["silence.py", "--check"], ["blindpath.py", "--check"], ["infer.py", "--check"], ["grow.py", "--check"], ["splunk_app.py", "--check"], ["profiles.py", "--check"],
+      ["fuzz.py", "--check"], ["prove.py"], ["parity.py"], ["certify.py", "--check"], ["shadow.py", "--check"], ["evasionboard.py", "--check"], ["pipeline.py", "--check"], ["correlate.py", "--check"], ["nearmiss.py", "--check"], ["tune.py", "--check"], ["red.py", "--check"], ["deceive.py", "--check"], ["survivability.py", "--check"], ["silence.py", "--check"], ["blindpath.py", "--check"], ["infer.py", "--check"], ["grow.py", "--check"], ["splunk_app.py", "--check"], ["profiles.py", "--check"],
       ["datasets.py", "check"], ["evidence.py", "--check"], ["health.py", "--check"], ["review.py", "--check"],
       *BUILD, ["chain.py", "--check"], ["status.py", "--check"], ["advise.py", "--check"], ["attest.py", "--check"], ["decoylab.py", "--check"], ["pathplan.py", "--check"], ["shadowops.py", "--check"], ["inferplus.py", "--check"], ["healthplus.py", "--check"],
     ["certifyplus.py", "--check"], ["links.py"]]

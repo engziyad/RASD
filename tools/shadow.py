@@ -29,9 +29,10 @@ and proves, with the automata of tools/certify.py, for every event a field can h
   --write    write detect/shadows/<id>/<name>.yml, queries/shadows/{kql,spl}/ and docs/SHADOWS.md
   (default)  print the proofs
 
-A shadow is not a detection of the library: it has no red test, no contract and no lab evidence, and
-it is counted nowhere a detection is counted. What it has is the proof above. Whether its alert is
-worth an analyst's time in a given environment is a question for a lab run and for `rasd tune`.
+A shadow is not a detection of the library: it has no red test and no contract, and it is counted
+nowhere a detection is counted. What it has is the proof above, and the evasion board (`rasd board`),
+where a lab host ran each way round and the lab's Splunk said which search fired. Whether its alert
+is worth an analyst's time in a given environment is a question for `rasd tune`.
 
 Usage
   rasd shadow
