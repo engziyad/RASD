@@ -58,13 +58,13 @@
   "T1053.005_schtasks_suspicious_creation": {
    "digest": "bfa5f4cc7f9389a926eff461771a1b1b6d1472df27b2d5df610de609ed123a77",
    "failed": 0,
-   "gaps": 0,
+   "gaps": 1,
    "level": 2,
    "mutations": 7,
-   "proven": 0,
+   "proven": 1,
    "true_negatives": 6,
    "true_positives": 24,
-   "variants": 0
+   "variants": 2
   },
   "T1059.001_powershell_encoded_command": {
    "digest": "01acc2751b1ad4c602442e9a405ed8d0450b150ea9a2e4572e7c384e29892afd",

@@ -162,7 +162,8 @@ class LedgerLifecycleTests(unittest.TestCase):
 
     def test_economics_orders_close_now_first(self):
         rows = S.economics(DS, EVENTS)
-        self.assertEqual(rows[0]["act"], "close now")
+        order = {"close now": 0, "decide": 1, "done": 2}
+        self.assertEqual([r["act"] for r in rows], sorted((r["act"] for r in rows), key=order.get))
         self.assertEqual(rows[-1]["act"], "done")
 
 

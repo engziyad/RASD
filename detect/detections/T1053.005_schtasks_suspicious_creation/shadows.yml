@@ -1,0 +1,22 @@
+# Shadow rules of T1053.005_schtasks_suspicious_creation: one for each known gap of behavior.yml that a second
+# rule can close. Each entry holds the widened selections only; rasd shadow composes the deployed rule as
+# (the widened condition) and not (the rule's own condition), and proves it closes the gap, never repeats the
+# rule's alert and stays quiet on the rule's exclusions (docs/SHADOWS.md).
+shadows:
+  - name: cmd_any_spacing_or_switch
+    id: 6e0b5f2a-91c4-4d7e-a3b8-0f4c2d9e7a61
+    closes: cmd with another spacing or switch
+    kind: evasion
+    title: Evasion - Scheduled Task Action Starting cmd With Another Spacing or Switch
+    description: >-
+      schtasks.exe creates or changes a task whose action starts cmd with /c, /k or /r and any number of
+      blanks before the switch, none included. cmd runs the command the same way in every case, while
+      the rule reads only 'cmd /c' and 'cmd.exe /c' with one blank.
+    date: 2026-12-05
+    level: high
+    detection:
+      cmd_any:
+        CommandLine|re: '(?i)cmd(\.exe)?"?\s*/[ckr]'
+      condition: selection_img and selection_create and cmd_any
+    falsepositives:
+      - A maintenance task whose action is written as cmd /k or with doubled blanks by its own installer

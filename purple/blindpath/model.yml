@@ -165,6 +165,9 @@ ways:
       by: intruder
     - variant: Quoted part inside the cmdlet name
       by: intruder
+  T1053.005_schtasks_suspicious_creation:
+    - variant: cmd with another spacing or switch
+      by: intruder
   T1059.001_powershell_encoded_command:
     - variant: Quoted parts inside an argument
       by: intruder

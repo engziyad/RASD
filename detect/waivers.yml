@@ -13,3 +13,13 @@ waivers:
       two finer ones, so the count rose from 4 to 5.
     expires: 2027-05-31
     signature: e+c0JqAJYiUkvFmK47F601aqxvTnYoFKmAYtHo9ZAV2FEGEu33U53XDVczJsrZHiomcH+U5TkHPhPeUHOtU/AA==
+  - rule: T1053.005_schtasks_suspicious_creation
+    metric: gaps
+    digest: bfa5f4cc7f9389a926eff461771a1b1b6d1472df27b2d5df610de609ed123a77
+    approver: Ziyad
+    reason: >-
+      The rule did not change. It had no behaviour spec, so nothing measured its gaps; the first spec records
+      one that tools/sigmahq.py found by rewriting a realistic firing event: cmd with two blanks, none, or the
+      /k or /r switch slips past the text 'cmd /c'. The shadow cmd_any_spacing_or_switch closes it.
+    expires: 2027-05-31
+    signature: aeo4CbawrwFkKl30qUxWT3M7M4DAtuJajzYh0DSZLxc/jJ+ilTlOFivLp7Jhl1Ocuv1Ihw4vnIn79AiTM+eSCA==

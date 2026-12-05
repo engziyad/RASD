@@ -7,7 +7,7 @@
   "tests": 21
  },
  "automaton_sha256": "55865547a74c1641235bb37574b3d7997c73b3a283124ef2a97c693407fdfec2",
- "digest": "4815fbb82689f3af0b745878fb7a41232608dcf2debfc7d60a875edf29dcf32b",
+ "digest": "f94738f3a14c218a27953c359189f49f9d3f3d1a4f4b2df3f4eb7423a13adcab",
  "format": 1,
  "kind": "rule",
  "rule": "T1053.005_schtasks_suspicious_creation",
@@ -29,6 +29,38 @@
    },
    "fires": false,
    "name": "nearest event that stays quiet"
+  },
+  {
+   "event": {
+    "CommandLine": "schtasks.exe /create /tn Upd /tr \"powershell -w hidden -f C:\\ProgramData\\u.ps1\" /sc onlogon",
+    "Image": "C:\\Windows\\System32\\schtasks.exe"
+   },
+   "fires": true,
+   "name": "behaviour Task whose action starts PowerShell #1"
+  },
+  {
+   "event": {
+    "CommandLine": "schtasks.exe /create /tn Upd /tr \"cmd  /c C:\\ProgramData\\u.bat\" /sc once /st 03:00",
+    "Image": "C:\\Windows\\System32\\schtasks.exe"
+   },
+   "fires": true,
+   "name": "behaviour cmd with another spacing or switch #1"
+  },
+  {
+   "event": {
+    "CommandLine": "schtasks.exe /create /tn Upd /tr \"cmd /k calc.exe\" /sc once /st 03:00",
+    "Image": "C:\\Windows\\System32\\schtasks.exe"
+   },
+   "fires": false,
+   "name": "behaviour cmd with another spacing or switch #2"
+  },
+  {
+   "event": {
+    "CommandLine": "schtasks.exe /change /tn Upd /tr \"cmd/r calc.exe\"",
+    "Image": "C:\\Windows\\System32\\schtasks.exe"
+   },
+   "fires": false,
+   "name": "behaviour cmd with another spacing or switch #3"
   },
   {
    "event": {

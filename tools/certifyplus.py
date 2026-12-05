@@ -1228,7 +1228,7 @@ def seal_problems() -> list[str]:
     extra = {p.stem for p in CERTS.glob("*.json")} - {d["rule"] for d in docs}
     out += [f"detect/certificates/{x}.json names no rule" for x in sorted(extra)]
     if not out:
-        run = subprocess.run([sys.executable, str(ROOT / "tools" / "rasd_verify.py")], capture_output=True, text=True)
+        run = subprocess.run([sys.executable, str(ROOT / "tools" / "rasd_verify.py")], capture_output=True, text=True, encoding="utf-8")
         if run.returncode != 0:
             out.append("the independent verifier rejects a certificate: " + run.stdout.strip().splitlines()[-1])
     return out

@@ -25,6 +25,10 @@ shadows:
     state: observe
     rule_sha256: 68f0581f2f08b4e705823993a327c830d40ec010cd2cace05172c2a31b34bfd1
     second_order_missed: 0
+  T1053.005_schtasks_suspicious_creation.cmd_any_spacing_or_switch:
+    state: observe
+    rule_sha256: bfa5f4cc7f9389a926eff461771a1b1b6d1472df27b2d5df610de609ed123a77
+    second_order_missed: 0
   T1059.001_powershell_encoded_command.quote_inside_switch_or_payload:
     state: observe
     rule_sha256: 01acc2751b1ad4c602442e9a405ed8d0450b150ea9a2e4572e7c384e29892afd

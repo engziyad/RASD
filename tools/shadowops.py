@@ -218,7 +218,7 @@ def with_shadow(text: str, entry: dict, gap: str) -> str:
 
 def _run(cmd: list[str], cwd: Path) -> tuple[int, str]:
     import subprocess
-    p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, env={**__import__("os").environ, "NO_BANNER": "1"})
+    p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", env={**__import__("os").environ, "NO_BANNER": "1"})
     return p.returncode, (p.stdout + p.stderr).strip()
 
 

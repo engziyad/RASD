@@ -9,13 +9,14 @@ Each detection with a behaviour spec (`behavior.yml` beside its rule) lists the 
 
 CI fails when a gap appears that the spec does not list, when a listed gap closes (the spec must then say `fires`), and when an exclusion fires.
 
-**102 variants over 17 detections: 48 proven for every event, 21 known gaps, 33 exclusions proven quiet.**
+**104 variants over 18 detections: 49 proven for every event, 22 known gaps, 33 exclusions proven quiet.**
 
 | Detection | Variants | Proven | Known gaps | Exclusions proven quiet |
 |---|---:|---:|---:|---:|
 | [T1003.001_lsass_memory_access](#t1003001-suspicious-process-access-to-lsass-memory) | 16 | 9 | 2 | 5 |
 | [T1046_decoy_service_interaction](#t1046-deception---interaction-with-a-decoy-network-service) | 7 | 3 | 0 | 4 |
 | [T1053.005_powershell_scheduled_task_creation](#t1053005-scheduled-task-registered-via-powershell-scheduledtasks-cmdlets) | 7 | 2 | 5 | 0 |
+| [T1053.005_schtasks_suspicious_creation](#t1053005-scheduled-task-created-with-suspicious-action) | 2 | 1 | 1 | 0 |
 | [T1059.001_powershell_encoded_command](#t1059001-powershell-execution-with-encoded-command) | 7 | 2 | 4 | 1 |
 | [T1078.002_honey_account_authentication](#t1078002-deception---authentication-attempt-with-a-honey-account) | 8 | 6 | 0 | 2 |
 | [T1110.002_crackable_decoy_correct_password](#t1110002-deception---correct-password-presented-for-the-crackable-decoy-account) | 12 | 5 | 2 | 5 |
@@ -213,6 +214,39 @@ Sources:
 - [com-registration](https://learn.microsoft.com/windows/win32/taskschd/registration-trigger-example--scripting-): Microsoft Learn, Registration Trigger Example (Scripting) - CreateObject("Schedule.Service") ... RegisterTaskDefinition
 - [crt-args](https://learn.microsoft.com/cpp/c-language/parsing-c-command-line-arguments): Microsoft Learn, Parsing C command-line arguments (how wmain's argv is split; a quoted string can sit inside an argument)
 - [dosfuscation](https://www.exploit-db.com/docs/44347): D. Bohannon, DOSfuscation (2018) - double quotes inside arguments change nothing at run time and stay in the logged command line
+
+## T1053.005 Scheduled Task Created With Suspicious Action
+
+**Behaviour.** schtasks.exe creates a task or changes the action of an existing one (/create or /change), and the action it stores starts a script interpreter or a proxy binary.
+
+[`T1053.005_schtasks_suspicious_creation`](../detect/detections/T1053.005_schtasks_suspicious_creation/) · [spec](../detect/detections/T1053.005_schtasks_suspicious_creation/behavior.yml) · [rule](../detect/detections/T1053.005_schtasks_suspicious_creation/rule.yml)
+
+| Variant | Expected | Result |
+|---|---|---|
+| Task whose action starts PowerShell | fires | **proven** for every event |
+| cmd with another spacing or switch | known gap | slips past (event below) |
+
+Events found, each replayed through the engine and checked against its variant:
+
+*cmd with another spacing or switch*
+
+```text
+CommandLine: schtasks.exe /create /tn Upd /tr "cmd /k calc.exe" /sc once /st 03:00
+Image:       C:\Windows\System32\schtasks.exe
+```
+
+<details><summary>Why each variant, the gaps and the planned fixes</summary>
+
+- **Task whose action starts PowerShell.** The action of a task created or changed with schtasks names powershell.exe or pwsh.exe, in any letter case.
+- **cmd with another spacing or switch.** cmd carries out a command after /c, after /k [[cmd](https://learn.microsoft.com/windows-server/administration/windows-commands/cmd)], and after /r, which is the same as /c [[cmd-r](https://www.oreilly.com/library/view/microsoft-windows-desktop/0735618984/apes02.html)]; blanks between cmd and the switch, more than one or none at all, change nothing [[dosfuscation](https://www.exploit-db.com/docs/44347)]. *Gap:* The rule looks for the text 'cmd /c' and 'cmd.exe /c', with exactly one blank and only that switch. *Fix:* Read the interpreter with any number of blanks and any of the three switches, as cmd(\.exe)?"?\s*/[ckr].
+
+</details>
+
+Sources:
+
+- [cmd](https://learn.microsoft.com/windows-server/administration/windows-commands/cmd): Microsoft Learn, cmd (/c carries out the command and exits, /k carries it out and keeps the command processor running)
+- [cmd-r](https://www.oreilly.com/library/view/microsoft-windows-desktop/0735618984/apes02.html): Microsoft Windows XP Professional Resource Kit, cmd options (for compatibility, /r is the same as /c)
+- [dosfuscation](https://www.exploit-db.com/docs/44347): D. Bohannon, DOSfuscation (2018) - extra white space, and none, between cmd and its switch run the same command
 
 ## T1059.001 PowerShell Execution With Encoded Command
 

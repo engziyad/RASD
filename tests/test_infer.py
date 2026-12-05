@@ -59,7 +59,8 @@ class SampleFleet(unittest.TestCase):
         closed = {w["variant"]: w["shadow"] for w in place["ways"]}
         self.assertEqual(closed["Quoted parts inside an argument"]["name"], "quote_inside_switch_or_payload")
         self.assertEqual(closed["Quoted parts inside an argument"]["hits"], [], "the records it would read are gone")
-        self.assertIsNone(closed["Base64 text shorter than 16 characters"], "a gap left open has no shadow")
+        self.assertEqual(closed["Base64 text shorter than 16 characters"]["name"], "short_encoded_command")
+        self.assertEqual(closed["Base64 text shorter than 16 characters"]["hits"], [], "the records it would read are gone")
 
     def test_the_results_page_is_current(self):
         text = infer.README.read_text(encoding="utf-8")
