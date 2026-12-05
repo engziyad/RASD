@@ -258,3 +258,13 @@ class EvidenceRequest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ForwarderChannelTests(unittest.TestCase):
+    def test_a_whitelisted_channel_is_not_counted_as_forwarded(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "inputs.conf"
+            path.write_text("[WinEventLog://Security]\ndisabled = 0\n\n[WinEventLog://Application]\ndisabled = 0\nwhitelist = 7101\n",
+                            encoding="utf-8", newline="\n")
+            self.assertEqual(sv.forwarder_channels(path), {"Security"})

@@ -166,6 +166,7 @@ class Context:
     searches: dict[str, list[dict]] = field(default_factory=dict)           # part label -> what the SIEM said of each search
     unasked: dict[str, int] = field(default_factory=dict)                   # detection -> alerts with no step asking for them
     health: dict[str, dict] = field(default_factory=dict)                   # detection -> production health verdict
+    slo: dict[str, dict] = field(default_factory=dict)                      # detection -> its record of verdicts over time
 
 
 def _rel(path: Path) -> str:
@@ -209,7 +210,28 @@ def context(store: Path | None = None, entries: list | None = None, health_file:
     ctx.unasked = evidence.live_siem(store, entries)["unasked"]
     if health_file:
         ctx.health = production_health(health_file)
+    ctx.slo = recorded_availability()
     return ctx
+
+
+def recorded_availability(path: Path | None = None) -> dict[str, dict]:
+    """detection -> its availability over the recorded production verdicts (`rasd healthplus record` appends one
+    row per detection each time health runs). The window ends at the last recorded verdict, so the same record
+    always gives the same answer. Nothing recorded, nothing read."""
+    import healthplus
+    path = path or healthplus.HISTORY
+    if not path.is_file():
+        return {}
+    history = healthplus.read_history(path)
+    if not history:
+        return {}
+    until = max(healthplus.to_time(r["time"]) for r in history)
+    target = float((yaml.safe_load(healthplus.SLO.read_text(encoding="utf-8")) or {}).get("target", 0.99)) \
+        if healthplus.SLO.is_file() else 0.99
+    latest = {r["detection"]: r["verdict"] for r in sorted(history, key=lambda r: r["time"])}
+    rel = path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else str(path)
+    return {r["detection"]: {**r, "latest": latest.get(r["detection"]), "file": rel, "until": until.strftime("%Y-%m-%d")}
+            for r in healthplus.slo(history, until, target)}
 
 
 def production_health(path: Path) -> dict[str, dict]:
@@ -382,6 +404,16 @@ def health_check(d, ev: dict | None, ctx: Context) -> Check:
             return Check("Telemetry health", "health", "passed", f"production ({prod['window']}): every kind of event it reads "
                          "arrived as the baseline expects", prod["file"])
         return Check("Telemetry health", "health", "unknown", f"production ({prod['window']}): {verdict}", prod["file"])
+    rec = ctx.slo.get(d.id)
+    if rec:
+        span = (f"production record to {rec['until']}: available {100 * rec['availability']:.2f}% of 30 days "
+                f"(target {100 * rec['target']:g}%)")
+        if rec["latest"] in ("blind", "degraded"):
+            return Check("Telemetry health", "health", "degraded", f"{span}; the last recorded verdict is {rec['latest']}", rec["file"])
+        if not rec["met"]:
+            return Check("Telemetry health", "health", "degraded", f"{span}; the error budget is spent: blind {rec['spent_hours']} h "
+                         f"of the {rec['budget_hours']} h it allows", rec["file"])
+        return Check("Telemetry health", "health", "passed", f"{span}; {rec['left_hours']} h of error budget left", rec["file"])
     lab, proof = "", "docs/HEALTH.md"
     if ev:
         part = ctx.by_digest.get(((ev.get("inputs") or {}).get("results") or {}).get("sha256", ""))

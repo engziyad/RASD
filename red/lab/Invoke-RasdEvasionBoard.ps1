@@ -1,0 +1,148 @@
+<#
+.SYNOPSIS
+    RASD lab: the evasion board - every known evasion of a rule, run for real, beside the spelling the rule catches and
+    a benign twin, so the SIEM's own searches show which fired.
+.DESCRIPTION
+    For each rule with a shadow, three kinds of step run on this lab host, each with the exact command line Windows will
+    log: the spelling the rule names (expect: the rule fires), the evasion the shadow names (expect: the rule misses and
+    the shadow fires) and a benign twin (expect: both stay quiet). Every step acts on objects made for the run: a custom
+    event log RASDLab, tasks and jobs named rasd_<marker>_*, a script in the temp folder; all are removed after it.
+    The results file lists every step with its UTC window and the command line, for red/lab/evasion_board.py to set
+    beside what the SIEM's searches returned for the same window. -Set twins runs, for three rules without shadows
+    (rundll32, Run key, service installation), the spelling each rule names beside a harmless twin; a step that writes
+    a registry value or a service carries the name it gave it, since its event has no command line to match.
+    Lab use only: an elevated Windows PowerShell 5.1 on a disposable VM marked as a RASD lab host.
+#>
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)] [switch] $LabConfirmed,
+    [string] $OutFile = (Join-Path $env:TEMP 'evasion-board.json'),
+    [int] $GapSeconds = 20,
+    [ValidateSet('evasion', 'twins')] [string] $Set = 'evasion'
+)
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+if (-not $LabConfirmed) { throw 'Refusing to run without -LabConfirmed.' }
+. (Join-Path $PSScriptRoot 'RasdLabGuard.ps1')
+Assert-RasdLab
+
+$m = 'rasd_' + -join ((48..57) + (97..102) | Get-Random -Count 8 | ForEach-Object { [char]$_ })
+$sys = Join-Path $env:SystemRoot 'System32'
+$ps = Join-Path $sys 'WindowsPowerShell\v1.0\powershell.exe'
+$schtasks = Join-Path $sys 'schtasks.exe'
+$wevtutil = Join-Path $sys 'wevtutil.exe'
+function B64([string] $s) { [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($s)) }
+$long = B64 "Write-Output '$m'"
+$spaced = $long.Substring(0, 12) + ' ' + $long.Substring(12)
+$xml = Join-Path $env:TEMP "$m.xml"
+$job = Join-Path $env:TEMP "$m.ps1"
+
+if (-not [Diagnostics.EventLog]::SourceExists('RASDLabSource')) { New-EventLog -LogName RASDLab -Source RASDLabSource }
+Set-Content -LiteralPath $job -Value "Write-Output '$m'" -Encoding ascii
+$action = "<Exec><Command>$env:TEMP\$m.cmd</Command></Exec>"
+Set-Content -LiteralPath $xml -Encoding Unicode -Value (@"
+<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task"><Triggers><TimeTrigger><StartBoundary>2030-01-01T00:00:00</StartBoundary></TimeTrigger></Triggers><Actions Context="Author">$action</Actions></Task>
+"@)
+
+$reg = 'HKLM\Software\Microsoft\Windows\CurrentVersion\Run'
+$sc = Join-Path $sys 'sc.exe'
+$twins = @(
+    @{ id = 'rundll32.core'; rule = 'T1218.011_rundll32_suspicious_execution'; shadow = $null; kind = 'core'
+       exe = (Join-Path $sys 'rundll32.exe'); args = '' }
+    @{ id = 'rundll32.benign'; rule = 'T1218.011_rundll32_suspicious_execution'; shadow = $null; kind = 'benign'
+       exe = (Join-Path $sys 'rundll32.exe'); args = 'advapi32.dll,ProcessIdleTasks' }
+    @{ id = 'runkey.core'; rule = 'T1547.001_registry_run_key_persistence'; shadow = $null; kind = 'core'; token = "${m}_r1"
+       exe = (Join-Path $sys 'reg.exe'); args = "add $reg /v ${m}_r1 /t REG_SZ /d `"powershell -NoProfile -Command Write-Output $m`" /f"
+       cleanup = { reg.exe delete $reg /v "${m}_r1" /f | Out-Null } }
+    @{ id = 'runkey.benign'; rule = 'T1547.001_registry_run_key_persistence'; shadow = $null; kind = 'benign'; token = "${m}_r2"
+       exe = (Join-Path $sys 'reg.exe'); args = "add $reg /v ${m}_r2 /t REG_SZ /d `"\`"C:\Program Files\Common Files\${m}\agent.exe\`" /background`" /f"
+       cleanup = { reg.exe delete $reg /v "${m}_r2" /f | Out-Null } }
+    @{ id = 'service.core'; rule = 'T1569.002_suspicious_service_installation'; shadow = $null; kind = 'core'; token = "${m}_v1"
+       exe = $sc; args = "create ${m}_v1 binPath= `"cmd.exe /c echo $m`" start= demand"
+       cleanup = { sc.exe delete "${m}_v1" | Out-Null } }
+    @{ id = 'service.benign'; rule = 'T1569.002_suspicious_service_installation'; shadow = $null; kind = 'benign'; token = "${m}_v2"
+       exe = $sc; args = "create ${m}_v2 binPath= `"C:\Windows\System32\svchost.exe -k $m`" start= demand"
+       cleanup = { sc.exe delete "${m}_v2" | Out-Null } }
+)
+
+$steps = @(
+    @{ id = 'schtasks.core'; rule = 'T1053.005_schtasks_suspicious_creation'; shadow = $null; kind = 'core'
+       exe = $schtasks; args = "/create /tn ${m}_s1 /tr `"cmd.exe /c echo $m`" /sc once /st 23:59 /f"; cleanup = { schtasks.exe /delete /tn "${m}_s1" /f | Out-Null } }
+    @{ id = 'schtasks.cmd_k'; rule = 'T1053.005_schtasks_suspicious_creation'; shadow = 'cmd_any_spacing_or_switch'; kind = 'evasion'
+       exe = $schtasks; args = "/create /tn ${m}_s2 /tr `"cmd.exe /k echo $m`" /sc once /st 23:59 /f"; cleanup = { schtasks.exe /delete /tn "${m}_s2" /f | Out-Null } }
+    @{ id = 'schtasks.benign'; rule = 'T1053.005_schtasks_suspicious_creation'; shadow = 'cmd_any_spacing_or_switch'; kind = 'benign'
+       exe = $schtasks; args = "/create /tn ${m}_s3 /tr `"$sys\notepad.exe`" /sc once /st 23:59 /f"; cleanup = { schtasks.exe /delete /tn "${m}_s3" /f | Out-Null } }
+    @{ id = 'encoded.core'; rule = 'T1059.001_powershell_encoded_command'; shadow = $null; kind = 'core'
+       exe = $ps; args = "-NoProfile -enc $long" }
+    @{ id = 'encoded.short'; rule = 'T1059.001_powershell_encoded_command'; shadow = 'short_encoded_command'; kind = 'evasion'
+       exe = $ps; args = "-NoProfile -enc $(B64 'exit')" }
+    @{ id = 'encoded.white_space'; rule = 'T1059.001_powershell_encoded_command'; shadow = 'white_space_inside_quotes'; kind = 'evasion'
+       exe = $ps; args = "-NoProfile -enc `"$spaced`"" }
+    @{ id = 'encoded.quote_in_switch'; rule = 'T1059.001_powershell_encoded_command'; shadow = 'quote_inside_switch_or_payload'; kind = 'evasion'
+       exe = $ps; args = "-NoProfile -e`"nc`" $long" }
+    @{ id = 'encoded.benign'; rule = 'T1059.001_powershell_encoded_command'; shadow = 'short_encoded_command'; kind = 'benign'
+       exe = $ps; args = "-NoProfile -Command Write-Output $m" }
+    @{ id = 'logclear.core'; rule = 'T1685.005_event_log_clearing'; shadow = $null; kind = 'core'
+       exe = $wevtutil; args = 'cl RASDLab' }
+    @{ id = 'logclear.quoted_verb'; rule = 'T1685.005_event_log_clearing'; shadow = 'quote_inside_wevtutil_verb'; kind = 'evasion'
+       exe = $wevtutil; args = 'c"l" RASDLab' }
+    @{ id = 'logclear.concatenated'; rule = 'T1685.005_event_log_clearing'; shadow = 'cmdlet_name_concatenated'; kind = 'evasion'
+       exe = $ps; args = "-NoProfile -Command & ('Clear-Event'+'Log') -LogName RASDLab" }
+    @{ id = 'logclear.objects'; rule = 'T1685.005_event_log_clearing'; shadow = 'eventlog_objects_cleared'; kind = 'evasion'
+       exe = $ps; args = "-NoProfile -Command (Get-EventLog -List | Where-Object Log -eq 'RASDLab').Clear()" }
+    @{ id = 'logclear.quoted_cmdlet'; rule = 'T1685.005_event_log_clearing'; shadow = 'quote_inside_cmdlet_name'; kind = 'evasion'
+       exe = $ps; args = '-NoProfile -Command Clear-Event"Log" -LogName RASDLab' }
+    @{ id = 'logclear.benign'; rule = 'T1685.005_event_log_clearing'; shadow = 'quote_inside_wevtutil_verb'; kind = 'benign'
+       exe = $wevtutil; args = 'gl "RASDLab"' }
+    @{ id = 'pstask.core'; rule = 'T1053.005_powershell_scheduled_task_creation'; shadow = $null; kind = 'core'
+       exe = $ps; args = "-NoProfile -Command Register-ScheduledTask -TaskName ${m}_p1 -Action (New-ScheduledTaskAction -Execute `$env:TEMP\$m.cmd) -Trigger (New-ScheduledTaskTrigger -Once -At 23:59) | Out-Null"
+       cleanup = { Unregister-ScheduledTask -TaskName "${m}_p1" -Confirm:$false -ErrorAction SilentlyContinue } }
+    @{ id = 'pstask.env_braces'; rule = 'T1053.005_powershell_scheduled_task_creation'; shadow = 'env_variable_in_braces'; kind = 'evasion'
+       exe = $ps; args = "-NoProfile -Command Register-ScheduledTask -TaskName ${m}_p2 -Xml (Get-Content `${env:TEMP}\$m.xml -Raw) | Out-Null"
+       cleanup = { Unregister-ScheduledTask -TaskName "${m}_p2" -Confirm:$false -ErrorAction SilentlyContinue } }
+    @{ id = 'pstask.scheduled_job'; rule = 'T1053.005_powershell_scheduled_task_creation'; shadow = 'scheduled_job_with_payload'; kind = 'evasion'
+       exe = $ps; args = "-NoProfile -Command Register-ScheduledJob -Name ${m}_p3 -FilePath `$env:TEMP\$m.ps1 -Trigger (New-JobTrigger -Once -At '2030-01-01') | Out-Null"
+       cleanup = { Get-ScheduledJob -Name "${m}_p3" -ErrorAction SilentlyContinue | Unregister-ScheduledJob -Force } }
+    @{ id = 'pstask.com_object'; rule = 'T1053.005_powershell_scheduled_task_creation'; shadow = 'scheduler_com_object'; kind = 'evasion'
+       exe = $ps; args = "-NoProfile -Command `$s = New-Object -ComObject Schedule.Service; `$s.Connect(); `$d = `$s.NewTask(0); `$a = `$d.Actions.Create(0); `$a.Path = 'cmd.exe'; `$a.Arguments = '/c echo $m'; `$s.GetFolder('\').RegisterTaskDefinition('${m}_p4', `$d, 6, `$null, `$null, 3) | Out-Null"
+       cleanup = { schtasks.exe /delete /tn "${m}_p4" /f | Out-Null } }
+    @{ id = 'pstask.quoted_cmdlet'; rule = 'T1053.005_powershell_scheduled_task_creation'; shadow = 'quote_inside_cmdlet_name'; kind = 'evasion'
+       exe = $ps; args = "-NoProfile -Command Register-Sched`"uledTask`" -TaskName ${m}_p5 -Action (New-ScheduledTaskAction -Execute `$env:TEMP\$m.cmd) -Trigger (New-ScheduledTaskTrigger -Once -At 23:59) | Out-Null"
+       cleanup = { Unregister-ScheduledTask -TaskName "${m}_p5" -Confirm:$false -ErrorAction SilentlyContinue } }
+    @{ id = 'pstask.benign'; rule = 'T1053.005_powershell_scheduled_task_creation'; shadow = 'scheduler_com_object'; kind = 'benign'
+       exe = $ps; args = "-NoProfile -Command Get-ScheduledTask -TaskPath '\Microsoft\Windows\Defrag\' | Out-Null" }
+)
+
+if ($Set -eq 'twins') { $steps = $twins }
+$records = foreach ($s in $steps) {
+    $start = [DateTime]::UtcNow
+    $p = New-Object Diagnostics.Process
+    $p.StartInfo.FileName = $s.exe
+    $p.StartInfo.Arguments = $s.args
+    $p.StartInfo.UseShellExecute = $false
+    $p.StartInfo.CreateNoWindow = $true
+    $p.StartInfo.RedirectStandardOutput = $true
+    $p.StartInfo.RedirectStandardError = $true
+    [void] $p.Start()
+    $null = $p.StandardOutput.ReadToEnd(); $err = $p.StandardError.ReadToEnd()
+    $p.WaitForExit()
+    $end = [DateTime]::UtcNow
+    $cleaned = $true
+    if ($s.ContainsKey('cleanup')) { try { & $s.cleanup } catch { $cleaned = $false } }
+    Write-Host ("{0,-26} exit {1}" -f $s.id, $p.ExitCode)
+    [pscustomobject][ordered]@{
+        id = $s.id; rule = $s.rule; shadow = $s.shadow; kind = $s.kind; marker = $m
+        token = $(if ($s.ContainsKey('token')) { $s.token } else { $null })
+        command_line = "`"$($s.exe)`" $($s.args)".TrimEnd(); exit_code = $p.ExitCode
+        stderr = ($err.Trim() -split "`n" | Select-Object -First 2) -join ' '
+        start_utc = $start.ToString('o'); end_utc = $end.ToString('o'); cleaned = $cleaned
+        host = [Net.Dns]::GetHostName()
+    }
+    Start-Sleep -Seconds $GapSeconds
+}
+
+Remove-Item -LiteralPath $xml, $job -Force -ErrorAction SilentlyContinue
+if ([Diagnostics.EventLog]::SourceExists('RASDLabSource')) { Remove-EventLog -LogName RASDLab }
+[IO.File]::WriteAllText($OutFile, (ConvertTo-Json -InputObject @($records) -Depth 4))
+Write-Host "[+] $(@($records).Count) step(s), marker $($m): $OutFile"

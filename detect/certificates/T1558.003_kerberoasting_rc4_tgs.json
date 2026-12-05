@@ -1,0 +1,341 @@
+{
+ "automaton": {
+  "atoms": 6,
+  "classes": 10,
+  "fields": 5,
+  "states": 46,
+  "tests": 16
+ },
+ "automaton_sha256": "83981d07e43749aeed96ec62a7b71dee8b8962922a8ef6b2ad82a8fb36d9ce93",
+ "digest": "edbfa15e2bd585c27ffb52a7e16d361d9cd48370bcefd091d2188e546a9f1577",
+ "format": 1,
+ "kind": "rule",
+ "rule": "T1558.003_kerberoasting_rc4_tgs",
+ "rule_file": "detect/detections/T1558.003_kerberoasting_rc4_tgs/rule.yml",
+ "rule_sha256": "a0a9ad1e6e3589d331041a8c36f9f546398afdf3a6aa3c21fa2fdb3d8f5e00d7",
+ "unicode": "15.1.0",
+ "witnesses": [
+  {
+   "event": {
+    "EventID": "4769",
+    "Status": "0",
+    "TicketEncryptionType": "1"
+   },
+   "fires": true,
+   "name": "shortest event that fires"
+  },
+  {
+   "event": {
+    "EventID": "476",
+    "Status": "0",
+    "TicketEncryptionType": "1"
+   },
+   "fires": false,
+   "name": "nearest event that stays quiet"
+  },
+  {
+   "event": {
+    "EventID": 4769,
+    "IpAddress": "::ffff:10.10.20.55",
+    "ServiceName": "svc_sql",
+    "Status": "0x0",
+    "TicketEncryptionType": "0x17"
+   },
+   "fires": true,
+   "name": "behaviour RC4 or DES ticket as the domain controller writes it #1"
+  },
+  {
+   "event": {
+    "EventID": 4769,
+    "IpAddress": "10.10.20.55",
+    "ServiceName": "svc_backup",
+    "Status": "0",
+    "TicketEncryptionType": "23"
+   },
+   "fires": true,
+   "name": "behaviour Codes in another letter case or in decimal #1"
+  },
+  {
+   "event": {
+    "EventID": 4769,
+    "IpAddress": "::ffff:10.10.20.55",
+    "ServiceName": "svc_sql",
+    "Status": "0x0",
+    "TargetUserName": "bob@CORP.LOCAL",
+    "TicketEncryptionType": "0x17",
+    "TicketOptions": "0x40810000",
+    "_case": "RC4 TGS for SQL service account"
+   },
+   "fires": true,
+   "name": "true_positive #1"
+  },
+  {
+   "event": {
+    "EventID": 4769,
+    "IpAddress": "::ffff:10.10.20.55",
+    "ServiceName": "svc_iis",
+    "Status": "0x0",
+    "TargetUserName": "bob@CORP.LOCAL",
+    "TicketEncryptionType": "0x17",
+    "TicketOptions": "0x40810000",
+    "_case": "RC4 TGS for web service account"
+   },
+   "fires": true,
+   "name": "true_positive #2"
+  },
+  {
+   "event": {
+    "EventID": 4769,
+    "IpAddress": "::ffff:10.10.20.61",
+    "ServiceName": "svc_backup",
+    "Status": "0x0",
+    "TargetUserName": "omar@CORP.LOCAL",
+    "TicketEncryptionType": "0x17",
+    "TicketOptions": "0x40810010",
+    "_case": "RC4 TGS for a backup service account from a workstation"
+   },
+   "fires": true,
+   "name": "true_positive #3"
+  },
+  {
+   "event": {
+    "EventID": 4769,
+    "IpAddress": "10.10.20.61",
+    "ServiceName": "svc_reports",
+    "Status": "0",
+    "TargetUserName": "omar@CORP.LOCAL",
+    "TicketEncryptionType": "23",
+    "TicketOptions": "0x40810000",
+    "_case": "decimal encoding from a normalising pipeline"
+   },
+   "fires": true,
+   "name": "true_positive #4"
+  },
+  {
+   "event": {
+    "Channel": "Security",
+    "Computer": "LAB-DC01.lab.local",
+    "EventID": 4769,
+    "IpAddress": "::ffff:10.0.0.21",
+    "ServiceName": "svc_sql",
+    "Status": "0x0",
+    "TargetUserName": "labuser@LAB.LOCAL",
+    "TicketEncryptionType": "0x17",
+    "TicketOptions": "0x40810000",
+    "_case": "red: kerberoasting emulation"
+   },
+   "fires": true,
+   "name": "true_positive #5"
+  },
+  {
+   "event": {
+    "EventID": 4769,
+    "IpAddress": "::ffff:10.10.20.55",
+    "ServiceName": "svc_sql",
+    "Status": "0x0",
+    "TargetUserName": "bob@CORP.LOCAL",
+    "TicketEncryptionType": "0x18",
+    "TicketOptions": "0x40810000",
+    "_case": "RC4-HMAC-EXP (0x18) service ticket"
+   },
+   "fires": true,
+   "name": "true_positive #6"
+  },
+  {
+   "event": {
+    "EventID": 4769,
+    "IpAddress": "::ffff:10.10.20.55",
+    "ServiceName": "svc_sql",
+    "Status": "0x0",
+    "TargetUserName": "bob@CORP.LOCAL",
+    "TicketEncryptionType": "24",
+    "TicketOptions": "0x40810000",
+    "_case": "RC4-HMAC-EXP in decimal"
+   },
+   "fires": true,
+   "name": "true_positive #7"
+  },
+  {
+   "event": {
+    "EventID": 4769,
+    "IpAddress": "::ffff:10.10.20.55",
+    "ServiceName": "svc_sql",
+    "Status": "0x0",
+    "TargetUserName": "bob@CORP.LOCAL",
+    "TicketEncryptionType": "0x1",
+    "TicketOptions": "0x40810000",
+    "_case": "DES-CBC-CRC service ticket (account allows DES)"
+   },
+   "fires": true,
+   "name": "true_positive #8"
+  },
+  {
+   "event": {
+    "EventID": 4769,
+    "IpAddress": "::ffff:10.10.20.55",
+    "ServiceName": "svc_sql",
+    "Status": "0x0",
+    "TargetUserName": "bob@CORP.LOCAL",
+    "TicketEncryptionType": "1",
+    "TicketOptions": "0x40810000",
+    "_case": "DES-CBC-CRC in decimal"
+   },
+   "fires": true,
+   "name": "true_positive #9"
+  },
+  {
+   "event": {
+    "EventID": 4769,
+    "IpAddress": "::ffff:10.10.20.55",
+    "ServiceName": "svc_sql",
+    "Status": "0x0",
+    "TargetUserName": "bob@CORP.LOCAL",
+    "TicketEncryptionType": "0x3",
+    "TicketOptions": "0x40810000",
+    "_case": "DES-CBC-MD5 service ticket"
+   },
+   "fires": true,
+   "name": "true_positive #10"
+  },
+  {
+   "event": {
+    "EventID": 4769,
+    "IpAddress": "::ffff:10.10.20.55",
+    "ServiceName": "svc_sql",
+    "Status": "0x0",
+    "TargetUserName": "bob@CORP.LOCAL",
+    "TicketEncryptionType": "3",
+    "TicketOptions": "0x40810000",
+    "_case": "DES-CBC-MD5 in decimal"
+   },
+   "fires": true,
+   "name": "true_positive #11"
+  },
+  {
+   "event": {
+    "EventID": 4769,
+    "IpAddress": "::ffff:10.10.20.55",
+    "ServiceName": "svc_sql",
+    "Status": "0x0",
+    "TargetUserName": "bob@CORP.LOCAL",
+    "TicketEncryptionType": "0x12",
+    "TicketOptions": "0x40810000",
+    "_case": "AES ticket"
+   },
+   "fires": false,
+   "name": "true_negative #1"
+  },
+  {
+   "event": {
+    "EventID": 4769,
+    "IpAddress": "::ffff:10.10.20.55",
+    "ServiceName": "FS01$",
+    "Status": "0x0",
+    "TargetUserName": "bob@CORP.LOCAL",
+    "TicketEncryptionType": "0x17",
+    "TicketOptions": "0x40810000",
+    "_case": "machine account service"
+   },
+   "fires": false,
+   "name": "true_negative #2"
+  },
+  {
+   "event": {
+    "EventID": 4769,
+    "IpAddress": "::ffff:10.10.20.55",
+    "ServiceName": "krbtgt",
+    "Status": "0x0",
+    "TargetUserName": "bob@CORP.LOCAL",
+    "TicketEncryptionType": "0x17",
+    "TicketOptions": "0x60810010",
+    "_case": "krbtgt"
+   },
+   "fires": false,
+   "name": "true_negative #3"
+  },
+  {
+   "event": {
+    "EventID": 4769,
+    "IpAddress": "::ffff:10.10.20.55",
+    "ServiceName": "svc_sql",
+    "Status": "0x1b",
+    "TargetUserName": "bob@CORP.LOCAL",
+    "TicketEncryptionType": "0x17",
+    "TicketOptions": "0x40810000",
+    "_case": "failed request"
+   },
+   "fires": false,
+   "name": "true_negative #4"
+  },
+  {
+   "event": {
+    "EventID": 4769,
+    "IpAddress": "::1",
+    "ServiceName": "svc_sql",
+    "Status": "0x0",
+    "TargetUserName": "svc_monitor@CORP.LOCAL",
+    "TicketEncryptionType": "0x17",
+    "TicketOptions": "0x40810000",
+    "_case": "RC4 ticket requested locally on the DC (::1)"
+   },
+   "fires": false,
+   "name": "true_negative #5"
+  },
+  {
+   "event": {
+    "EventID": 4770,
+    "IpAddress": "::ffff:10.10.20.55",
+    "ServiceName": "svc_sql",
+    "Status": "0x0",
+    "TargetUserName": "bob@CORP.LOCAL",
+    "TicketEncryptionType": "0x17",
+    "TicketOptions": "0x10002",
+    "_case": "4770 ticket renewal with RC4 (same fields, different event)"
+   },
+   "fires": false,
+   "name": "true_negative #6"
+  },
+  {
+   "event": {
+    "EventID": 4769,
+    "IpAddress": "127.0.0.1",
+    "ServiceName": "svc_sql",
+    "Status": "0x0",
+    "TargetUserName": "bob@CORP.LOCAL",
+    "TicketEncryptionType": "0x17",
+    "TicketOptions": "0x40810000",
+    "_case": "RC4 ticket requested from the DC itself over IPv4 loopback"
+   },
+   "fires": false,
+   "name": "true_negative #7"
+  },
+  {
+   "event": {
+    "EventID": 4769,
+    "IpAddress": "::ffff:127.0.0.1",
+    "ServiceName": "svc_sql",
+    "Status": "0x0",
+    "TargetUserName": "bob@CORP.LOCAL",
+    "TicketEncryptionType": "0x17",
+    "TicketOptions": "0x40810000",
+    "_case": "RC4 ticket requested over IPv4-mapped loopback"
+   },
+   "fires": false,
+   "name": "true_negative #8"
+  },
+  {
+   "event": {
+    "EventID": 4769,
+    "IpAddress": "::ffff:10.10.20.55",
+    "ServiceName": "svc_sql",
+    "Status": "0x0",
+    "TargetUserName": "bob@CORP.LOCAL",
+    "TicketEncryptionType": "0x12",
+    "TicketOptions": "0x40810000",
+    "_case": "AES256 service ticket"
+   },
+   "fires": false,
+   "name": "true_negative #9"
+  }
+ ]
+}

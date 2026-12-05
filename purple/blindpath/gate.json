@@ -1,0 +1,17 @@
+{
+  "by_dark": 8,
+  "by_witness": 43,
+  "first_sight": {
+    "3": {
+      "on_tests": 6,
+      "routes": 6
+    }
+  },
+  "held": 15,
+  "open": 25,
+  "routes_seen": 6,
+  "routes_unseen": 6,
+  "seen": 45,
+  "unseen": 51,
+  "unwatched": 8
+}

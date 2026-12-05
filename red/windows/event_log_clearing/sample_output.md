@@ -7,6 +7,12 @@ Expected output, not a capture from a real host. The run marker is random on eve
 ```text
 [T1685.005] wevtutil cl on a dedicated test log (writes System 104)
 WARNING: [T1685.005] wevtutil cl Security with a backup first (writes Security 1102) - skipped (opt-in: add -IncludeSecurityLogClear)
+WARNING: [T1685.005] wevtutil cl System with a backup first (writes System 104) - skipped (opt-in: add -IncludeSensorTampering)
+WARNING: [T1685.005] wevtutil cl the Sysmon log with a backup first (writes System 104) - skipped (opt-in: add -IncludeSensorTampering)
+WARNING: [T1685.005] wevtutil cl the PowerShell logs with a backup first (writes System 104) - skipped (opt-in: add -IncludeSensorTampering)
+WARNING: [T1685.005] wevtutil cl the Task Scheduler and WinRM logs with a backup first (writes System 104) - skipped (opt-in: add -IncludeSensorTampering)
+WARNING: [T1685.005] auditpol /clear with a backup first (writes Security 4719; no rule, read by RASD-Silence) - skipped (opt-in: add -IncludeSensorTampering)
+WARNING: [T1685.005] Stop Sysmon for 60 seconds (writes Sysmon 4; no rule, read by RASD-Silence) - skipped (opt-in: add -IncludeSensorTampering)
 [cleanup] verified: test log R1a2b3c4d removed
 ```
 

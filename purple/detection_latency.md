@@ -2,32 +2,32 @@
 
 # Detection Latency
 
-Measured from the start of the emulation step. *Telemetry* is the time until the matching event was written on the host; *SIEM alert* is the time until the SIEM raised the alert (scored); *SIEM pipeline* is event → alert: forwarding, indexing and the wait for the scheduled search, which runs every 5 minutes in the RASD Splunk app. SIEM columns need an alert export given to `rasd evidence`.
+Measured from the start of the emulation step. *Telemetry* is the time until the matching event was written on the host; *SIEM alert* is the time until the SIEM raised the alert (scored); *SIEM pipeline* is event → alert: forwarding, indexing and the wait for the scheduled search, which runs every 5 minutes in the RASD Splunk app. SIEM columns need an alert export given to `rasd evidence`. The pipeline delay of one detection measured thirty times over, as a distribution, and what a stopped forwarder does to it, are on [the pipeline page](pipeline/README.md).
 
 | Detection | Telemetry latency | SIEM alert latency | SIEM pipeline delay | Latency points |
 |---|---|---|---|---|
 | T1003.001_lsass_memory_access | pending | pending | - | - |
-| T1021.006_wsmprovhost_suspicious_child | 0.338 s | 364.491 s | 364.154 s | 5/15 |
+| T1021.006_wsmprovhost_suspicious_child | 0.992 s | 527.89 s | 526.898 s | 5/15 |
 | T1046_decoy_service_interaction | 0.029 s | 487.605 s | 487.576 s | 5/15 |
 | T1053.003_crontab_noninteractive_install | 0.015 s | 486.646 s | 486.631 s | 5/15 |
-| T1053.005_powershell_scheduled_task_creation | 0.025 s | 329.691 s | 329.666 s | 5/15 |
-| T1053.005_schtasks_suspicious_creation | 0.054 s | 334.791 s | 334.737 s | 5/15 |
-| T1059.001_powershell_encoded_command | 0.028 s | 355.566 s | 355.537 s | 5/15 |
+| T1053.005_powershell_scheduled_task_creation | 0.086 s | 503.682 s | 503.596 s | 5/15 |
+| T1053.005_schtasks_suspicious_creation | 0.089 s | 508.198 s | 508.109 s | 5/15 |
+| T1059.001_powershell_encoded_command | 0.072 s | 514.669 s | 514.596 s | 5/15 |
 | T1059.004_linux_suspicious_shell_execution | 0.015 s | 366.834 s | 366.819 s | 5/15 |
-| T1078.002_honey_account_authentication | 0.126 s | 550.538 s | 550.412 s | 5/15 |
+| T1078.002_honey_account_authentication | 0.228 s | 543.245 s | 543.017 s | 5/15 |
 | T1110.002_crackable_decoy_correct_password | 0.4 s | 553.142 s | 552.743 s | 5/15 |
 | T1218.011_rundll32_suspicious_execution | 0.027 s | 348.89 s | 348.863 s | 5/15 |
-| T1547.001_registry_run_key_persistence | 0.022 s | 350.938 s | 350.916 s | 5/15 |
-| T1552.001_honey_file_access | 0.114 s | 355.722 s | 355.608 s | 5/15 |
-| T1558.003_honey_spn_ticket_request | 0.323 s | 558.525 s | 558.203 s | 5/15 |
-| T1558.003_kerberoasting_rc4_tgs | 0.111 s | 549.216 s | 549.105 s | 5/15 |
-| T1569.002_suspicious_service_installation | 0.029 s | 327.016 s | 326.987 s | 5/15 |
-| T1685.005_event_log_clearing | 0.079 s | 356.969 s | 356.89 s | 5/15 |
-| T1685.005_security_log_cleared | 0.203 s | 475.955 s | 475.752 s | 5/15 |
-| T1685.005_system_log_cleared | 0.1 s | 359.969 s | 359.869 s | 5/15 |
-| T1110.003_password_spray_burst | 0.614 s | 1142.337 s | 1141.723 s | 0/15 |
+| T1547.001_registry_run_key_persistence | 0.054 s | 508.901 s | 508.847 s | 5/15 |
+| T1552.001_honey_file_access | 1.781 s | 590.091 s | 588.31 s | 5/15 |
+| T1558.003_honey_spn_ticket_request | 1.424 s | 551.15 s | 549.726 s | 5/15 |
+| T1558.003_kerberoasting_rc4_tgs | 0.104 s | 539.769 s | 539.665 s | 5/15 |
+| T1569.002_suspicious_service_installation | 0.219 s | 491.01 s | 490.792 s | 5/15 |
+| T1685.005_event_log_clearing | 0.246 s | 525.672 s | 525.426 s | 5/15 |
+| T1685.005_security_log_cleared | 0.125 s | 524.354 s | 524.229 s | 5/15 |
+| T1685.005_system_log_cleared | 0.297 s | 526.672 s | 526.375 s | 5/15 |
+| T1110.003_password_spray_burst | 0.777 s | 834.794 s | 834.017 s | 5/15 |
 | T1190_object_id_enumeration | 0.253 s | 190.253 s | 190.0 s | 10/15 |
-| T1558.003_kerberoasting_volume | 1.881 s | 1147.1 s | 1145.22 s | 0/15 |
+| T1558.003_kerberoasting_volume | 1.835 s | 839.668 s | 837.833 s | 5/15 |
 | T1595.003_api_auth_probing | 1.852 s | 557.852 s | 556.0 s | 5/15 |
 
 Targets: ≤ 60 s earns 15 points, ≤ 5 min 10, ≤ 15 min 5 (see [QUALITY_MODEL.md](../docs/QUALITY_MODEL.md)). For a correlation, telemetry latency runs to the event that made it reach its threshold, and its Splunk alert runs once per window, after the window closes.

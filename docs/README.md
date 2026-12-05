@@ -36,7 +36,7 @@ Rules of the house: [maturity model](RASD_MATURITY_MODEL.md) · [quality model](
 
 | | Module | The question it answers | Open |
 |:-:|---|---|---|
-| 🔐 | **Proofs in code** | Does the rule catch the attack in every form, and is the SIEM query the same rule? | [PROOFS](PROOFS.md) · [CERTIFY](CERTIFY.md) · [certificates](CERTIFICATES.md) |
+| 🔐 | **Proofs in code** | Does the rule catch the attack in every form, and is the SIEM query the same rule? | [PROOFS](PROOFS.md) · [CERTIFY](CERTIFY.md) · [certificates](CERTIFICATES.md) · [SigmaHQ through it](SIGMAHQ.md) |
 | 📼 | **Public attack data** | Does it fire on attacks other people recorded, and on files labelled before it saw them? | [PUBLIC_DATA_VALIDATION](PUBLIC_DATA_VALIDATION.md) · [datasets/](../datasets/) |
 | 🟣 | **RASD-Purple** | Did the whole chain hold in a lab, with a live SIEM beside it? | [purple/](../purple/) · [lab runs](../purple/lab_runs/README.md) · [operational validation](OPERATIONAL_VALIDATION.md) · [evidence plan](EVIDENCE_PLAN.md) · [SIEM scorecard](SIEM_VALIDATION_SCORECARD.md) |
 | 🩺 | **RASD-Health** | Is every detection still being fed, today? | [HEALTH](HEALTH.md) · [watchdogs](../queries/health/README.md) |

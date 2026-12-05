@@ -1,0 +1,53 @@
+# Behaviour spec: the ways schtasks.exe creates or changes a task whose action starts an interpreter.
+# rasd certify proves the rule fires on every event of each variant, or prints one that slips past
+# (docs/CERTIFY.md). Patterns are Python regular expressions matched in full; {i:text} is text with each
+# ASCII letter in either case.
+behaviour: >-
+  schtasks.exe creates a task or changes the action of an existing one (/create or /change), and the
+  action it stores starts a script interpreter or a proxy binary.
+
+sources:
+  - id: cmd
+    title: Microsoft Learn, cmd (/c carries out the command and exits, /k carries it out and keeps the command processor running)
+    url: https://learn.microsoft.com/windows-server/administration/windows-commands/cmd
+  - id: cmd-r
+    title: Microsoft Windows XP Professional Resource Kit, cmd options (for compatibility, /r is the same as /c)
+    url: https://www.oreilly.com/library/view/microsoft-windows-desktop/0735618984/apes02.html
+  - id: dosfuscation
+    title: D. Bohannon, DOSfuscation (2018) - extra white space, and none, between cmd and its switch run the same command
+    url: https://www.exploit-db.com/docs/44347
+
+define:
+  schtasks: '.*\\{i:schtasks.exe}'
+  create: '(?:[\s\S]*\s)?"?[-/](?:{i:create}|{i:change})"?(?:\s[\s\S]*)?'
+  any: '[\s\S]*'
+
+variants:
+  - name: Task whose action starts PowerShell
+    why: The action of a task created or changed with schtasks names powershell.exe or pwsh.exe, in any letter case.
+    sources: [cmd]
+    event:
+      Image: '{schtasks}'
+      CommandLine: {match: ['{create}', '{any}(?:{i:powershell}|{i:pwsh}){any}']}
+    examples:
+      - Image: 'C:\Windows\System32\schtasks.exe'
+        CommandLine: 'schtasks.exe /create /tn Upd /tr "powershell -w hidden -f C:\ProgramData\u.ps1" /sc onlogon'
+
+  - name: cmd with another spacing or switch
+    expect: bypass
+    why: >-
+      cmd carries out a command after /c, after /k [cmd], and after /r, which is the same as /c [cmd-r]; blanks
+      between cmd and the switch, more than one or none at all, change nothing [dosfuscation].
+    reason: The rule looks for the text 'cmd /c' and 'cmd.exe /c', with exactly one blank and only that switch.
+    fix: Read the interpreter with any number of blanks and any of the three switches, as cmd(\.exe)?"?\s*/[ckr].
+    sources: [cmd, cmd-r, dosfuscation]
+    event:
+      Image: '{schtasks}'
+      CommandLine: {match: ['{create}', '{any}{i:cmd}(?:{i:.exe})?"?\s*/(?:{i:c}|{i:k}|{i:r}){any}']}
+    examples:
+      - Image: 'C:\Windows\System32\schtasks.exe'
+        CommandLine: 'schtasks.exe /create /tn Upd /tr "cmd  /c C:\ProgramData\u.bat" /sc once /st 03:00'
+      - Image: 'C:\Windows\System32\schtasks.exe'
+        CommandLine: 'schtasks.exe /create /tn Upd /tr "cmd /k calc.exe" /sc once /st 03:00'
+      - Image: 'C:\Windows\System32\schtasks.exe'
+        CommandLine: 'schtasks.exe /change /tn Upd /tr "cmd/r calc.exe"'

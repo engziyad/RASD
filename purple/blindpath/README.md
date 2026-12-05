@@ -17,20 +17,20 @@ The fleet is the one RASD-Silence reads: [`samples/silence/fleet.jsonl`](../../s
 <!-- rasd:blindpath:start -->
 **Sample fleet:** `samples/silence/fleet.jsonl`, 2221 records from 8 hosts over 23 h 59 min (2026-11-02 06:00:05 to 2026-11-03 05:59:15 UTC); origins and targets: the roles of the assets file.
 
-**12 routes from 6 origins to 2 targets: 6 unseen end to end, 6 first seen at leg 3 (Move into the target, on rules with no behaviour spec).** 16 behaviours over 6 stages were walked on every host: 96 have a sensor in the export, 44 of them unseen (36 by a witness the engine replays, 8 for want of a sensor) and 52 seen. 23 ways around were replayed through 19 rules and 4 correlations; 22 raise no alert.
+**12 routes from 6 origins to 2 targets: 6 unseen end to end, 6 first seen at leg 3 (Move into the target, on rules with no behaviour spec).** 16 behaviours over 6 stages were walked on every host: 96 have a sensor in the export, 51 of them unseen (43 by a witness the engine replays, 8 for want of a sensor) and 45 seen. 25 ways around were replayed through 19 rules and 4 correlations; 24 raise no alert.
 
 ### The map
 
 | Host | Role | Get in | Run code | Stay | Take credentials | Move in | Erase the record |
 |---|---|---|---|---|---|---|---|
-| DC01.corp.lab | domain-controller | - | open 1/2 | open 1/3 | open 3/3 | held* | held |
+| DC01.corp.lab | domain-controller | - | open 1/2 | open 2/3 | open 3/3 | held* | held |
 | SRV-FS01.corp.lab | server | - | open 2/2 | open 3/3 | open 3/3 | open 1/2 | held |
-| WS01.corp.lab | workstation | - | open 1/2 | open 1/3 | open 3/3 | held* | held |
-| WS02.corp.lab | workstation | - | open 1/2 | open 1/3 | open 3/3 | held* | held |
-| WS03.corp.lab | workstation | - | open 1/2 | open 1/3 | open 3/3 | held* | held |
-| WS04.corp.lab | workstation | - | open 1/2 | open 1/3 | open 3/3 | held* | held |
-| WS05.corp.lab | workstation | - | open 1/2 | open 1/3 | open 3/3 | held* | held |
-| WS06.corp.lab | workstation | - | open 1/2 | open 1/3 | open 3/3 | held* | held |
+| WS01.corp.lab | workstation | - | open 1/2 | open 2/3 | open 3/3 | held* | held |
+| WS02.corp.lab | workstation | - | open 1/2 | open 2/3 | open 3/3 | held* | held |
+| WS03.corp.lab | workstation | - | open 1/2 | open 2/3 | open 3/3 | held* | held |
+| WS04.corp.lab | workstation | - | open 1/2 | open 2/3 | open 3/3 | held* | held |
+| WS05.corp.lab | workstation | - | open 1/2 | open 2/3 | open 3/3 | held* | held |
+| WS06.corp.lab | workstation | - | open 1/2 | open 2/3 | open 3/3 | held* | held |
 
 <sub>open n/m: n of the m behaviours of the stage that have a sensor in the export are unseen on that host · held: every one is seen · held*: seen, on rules with no behaviour spec · -: no behaviour of the stage has a sensor in the export.</sub>
 
@@ -48,10 +48,11 @@ The fleet is the one RASD-Silence reads: [`samples/silence/fleet.jsonl`](../../s
 | Behaviour | Stage | Hosts | Proof |
 |---|---|---|---|
 | Run PowerShell with an encoded command | Run code | DC01.corp.lab, WS01.corp.lab, WS02.corp.lab and 4 more | witness W4 of `T1059.001_powershell_encoded_command`: Quoted parts inside an argument · 1 event replayed through 19 rules and 4 correlations, no alert · 3 more ways |
-| Register a scheduled task from PowerShell | Stay | DC01.corp.lab, WS01.corp.lab, WS02.corp.lab and 4 more | witness W8 of `T1053.005_powershell_scheduled_task_creation`: Environment variable in braces · 1 event replayed through 19 rules and 4 correlations, no alert · 3 more ways |
-| Read the memory of LSASS | Take credentials | DC01.corp.lab, WS01.corp.lab, WS02.corp.lab and 3 more | witness W12 of `T1003.001_lsass_memory_access`: MsMpEng.exe directly in the Platform folder · 1 event replayed through 19 rules and 4 correlations, no alert · needs: Defender's tamper protection off on the host |
-| Request service tickets to crack (Kerberoasting) | Take credentials | DC01.corp.lab, SRV-FS01.corp.lab, WS01.corp.lab and 5 more | witness W13 of `T1558.003_kerberoasting_volume`: paced under its threshold: 4 distinct ServiceName in each 10 min window, where the rule counts 5 · 12 events replayed through 19 rules and 4 correlations, no alert · inside the exclusion T1558.003_kerberoasting_rc4_tgs: AES tickets |
-| Try one password on many accounts | Take credentials | DC01.corp.lab, SRV-FS01.corp.lab, WS01.corp.lab and 5 more | witness W15 of `T1110.003_password_spray_burst`: paced under its threshold: 4 distinct TargetUserName in each 10 min window, where the rule counts 5 · 12 events replayed through 19 rules and 4 correlations, no alert |
+| Create a scheduled task with schtasks.exe that runs an interpreter or a user-writable file | Stay | DC01.corp.lab, WS01.corp.lab, WS02.corp.lab and 4 more | witness W8 of `T1053.005_schtasks_suspicious_creation`: cmd with another spacing or switch · 1 event replayed through 19 rules and 4 correlations, no alert |
+| Register a scheduled task from PowerShell | Stay | DC01.corp.lab, WS01.corp.lab, WS02.corp.lab and 4 more | witness W9 of `T1053.005_powershell_scheduled_task_creation`: Environment variable in braces · 1 event replayed through 19 rules and 4 correlations, no alert · 4 more ways |
+| Read the memory of LSASS | Take credentials | DC01.corp.lab, WS01.corp.lab, WS02.corp.lab and 3 more | witness W14 of `T1003.001_lsass_memory_access`: MsMpEng.exe directly in the Platform folder · 1 event replayed through 19 rules and 4 correlations, no alert · needs: Defender's tamper protection off on the host |
+| Request service tickets to crack (Kerberoasting) | Take credentials | DC01.corp.lab, SRV-FS01.corp.lab, WS01.corp.lab and 5 more | witness W15 of `T1558.003_kerberoasting_volume`: paced under its threshold: 4 distinct ServiceName in each 10 min window, where the rule counts 5 · 12 events replayed through 19 rules and 4 correlations, no alert · inside the exclusion T1558.003_kerberoasting_rc4_tgs: AES tickets |
+| Try one password on many accounts | Take credentials | DC01.corp.lab, SRV-FS01.corp.lab, WS01.corp.lab and 5 more | witness W17 of `T1110.003_password_spray_burst`: paced under its threshold: 4 distinct TargetUserName in each 10 min window, where the rule counts 5 · 12 events replayed through 19 rules and 4 correlations, no alert |
 | Run PowerShell with an encoded command | Run code | SRV-FS01.corp.lab | dark: `T1059.001_powershell_encoded_command`: no Sysmon 1 (ProcessCreate) from this host is in the export |
 | Run code through rundll32 from a script handler or a user-writable folder | Run code | SRV-FS01.corp.lab | dark: `T1218.011_rundll32_suspicious_execution`: no Sysmon 1 (ProcessCreate) from this host is in the export |
 | Create a scheduled task with schtasks.exe that runs an interpreter or a user-writable file | Stay | SRV-FS01.corp.lab | dark: `T1053.005_schtasks_suspicious_creation`: no Sysmon 1 (ProcessCreate) from this host is in the export |
@@ -80,14 +81,12 @@ One change at a time: a sensor turned on on one host, or every documented varian
 |---|---|---|---|---|
 | `T1059.001_powershell_encoded_command`: close its 4 documented variants | 4 | 7 | 6 | leg 1 |
 | SRV-FS01.corp.lab: turn on Sysmon 1 (ProcessCreate) | 1 | 1 | 6 | leg 3 |
-| `T1053.005_powershell_scheduled_task_creation`: close its 4 documented variants | 4 | 7 | 0 | - |
 
 ### What each hold rests on
 
 | Behaviour | Hosts | Rests on |
 |---|---|---|
 | Run code through rundll32 from a script handler or a user-writable folder | 7 | `T1218.011_rundll32_suspicious_execution`: its tests alone, no behaviour spec |
-| Create a scheduled task with schtasks.exe that runs an interpreter or a user-writable file | 7 | `T1053.005_schtasks_suspicious_creation`: its tests alone, no behaviour spec |
 | Write a Run key that points to a user-writable folder | 7 | `T1547.001_registry_run_key_persistence`: 2 variants proven to fire, 2 design exclusions |
 | Install a service on the target that runs a command (PsExec style) | 8 | `T1569.002_suspicious_service_installation`: its tests alone, no behaviour spec |
 | Run a command on the target through WinRM | 7 | `T1021.006_wsmprovhost_suspicious_child`: its tests alone, no behaviour spec |

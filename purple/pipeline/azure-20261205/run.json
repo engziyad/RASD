@@ -1,0 +1,244 @@
+{
+    "marker":  "rasd_c3e1f27b",
+    "host":  "FS01",
+    "interval_seconds":  60,
+    "forwarder":  "SplunkForwarder",
+    "outage":  {
+                   "stopped_utc":  "2026-12-05T09:44:49.5872118Z",
+                   "started_utc":  "2026-12-05T09:59:59.8675755Z",
+                   "minutes":  15
+               },
+    "steps":  [
+                  {
+                      "phase":  "measure",
+                      "n":  1,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0AMQAnAA==",
+                      "utc":  "2026-12-05T09:14:10.6225384Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  2,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0AMgAnAA==",
+                      "utc":  "2026-12-05T09:15:13.1318658Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  3,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0AMwAnAA==",
+                      "utc":  "2026-12-05T09:16:15.5901426Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  4,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0ANAAnAA==",
+                      "utc":  "2026-12-05T09:17:18.0831872Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  5,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0ANQAnAA==",
+                      "utc":  "2026-12-05T09:18:20.5275033Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  6,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0ANgAnAA==",
+                      "utc":  "2026-12-05T09:19:23.0095911Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  7,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0ANwAnAA==",
+                      "utc":  "2026-12-05T09:20:25.4278535Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  8,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0AOAAnAA==",
+                      "utc":  "2026-12-05T09:21:27.8993208Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  9,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0AOQAnAA==",
+                      "utc":  "2026-12-05T09:22:30.3585199Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  10,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0AMQAwACcA",
+                      "utc":  "2026-12-05T09:23:32.8129274Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  11,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0AMQAxACcA",
+                      "utc":  "2026-12-05T09:24:33.2281506Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  12,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0AMQAyACcA",
+                      "utc":  "2026-12-05T09:25:33.6443749Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  13,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0AMQAzACcA",
+                      "utc":  "2026-12-05T09:26:34.0805045Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  14,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0AMQA0ACcA",
+                      "utc":  "2026-12-05T09:27:34.5163413Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  15,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0AMQA1ACcA",
+                      "utc":  "2026-12-05T09:28:34.9634356Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  16,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0AMQA2ACcA",
+                      "utc":  "2026-12-05T09:29:35.3989605Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  17,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0AMQA3ACcA",
+                      "utc":  "2026-12-05T09:30:35.8906397Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  18,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0AMQA4ACcA",
+                      "utc":  "2026-12-05T09:31:36.3418436Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  19,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0AMQA5ACcA",
+                      "utc":  "2026-12-05T09:32:36.7823516Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  20,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0AMgAwACcA",
+                      "utc":  "2026-12-05T09:33:37.2115953Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  21,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0AMgAxACcA",
+                      "utc":  "2026-12-05T09:34:37.6413517Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  22,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0AMgAyACcA",
+                      "utc":  "2026-12-05T09:35:38.1055842Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  23,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0AMgAzACcA",
+                      "utc":  "2026-12-05T09:36:38.5417176Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  24,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0AMgA0ACcA",
+                      "utc":  "2026-12-05T09:37:38.9709018Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  25,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0AMgA1ACcA",
+                      "utc":  "2026-12-05T09:38:39.3990144Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  26,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0AMgA2ACcA",
+                      "utc":  "2026-12-05T09:39:39.9091134Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  27,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0AMgA3ACcA",
+                      "utc":  "2026-12-05T09:40:40.3712647Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  28,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0AMgA4ACcA",
+                      "utc":  "2026-12-05T09:41:40.7810043Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  29,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0AMgA5ACcA",
+                      "utc":  "2026-12-05T09:42:41.2082149Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "measure",
+                      "n":  30,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBtAGUAYQBzAHUAcgBlAC0AMwAwACcA",
+                      "utc":  "2026-12-05T09:43:41.6588648Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "outage",
+                      "n":  1,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBvAHUAdABhAGcAZQAtADEAJwA=",
+                      "utc":  "2026-12-05T09:45:19.5915655Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "outage",
+                      "n":  2,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBvAHUAdABhAGcAZQAtADIAJwA=",
+                      "utc":  "2026-12-05T09:46:20.0014252Z",
+                      "exit_code":  0
+                  },
+                  {
+                      "phase":  "outage",
+                      "n":  3,
+                      "command_line":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBjADMAZQAxAGYAMgA3AGIALQBvAHUAdABhAGcAZQAtADMAJwA=",
+                      "utc":  "2026-12-05T09:47:20.4373549Z",
+                      "exit_code":  0
+                  }
+              ]
+}

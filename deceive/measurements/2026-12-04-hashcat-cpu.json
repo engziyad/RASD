@@ -1,0 +1,20 @@
+{
+ "what": "Time for hashcat to recover five decoy passwords of the shape the crackable decoy uses (a capitalised word from tools/decoylab.py WORDS followed by four digits), from their NTLM hashes",
+ "where": "the RASD Azure lab, Kali VM (lab-kali), run through the Azure VM run command",
+ "tool": "hashcat v7.1.2",
+ "device": "Intel(R) Xeon(R) Platinum 8272CL CPU @ 2.60GHz",
+ "vcpus": 2,
+ "gpu": false,
+ "mode": 1000,
+ "attack": "-a 6 wordlist + ?d?d?d?d",
+ "keyspace": 980000,
+ "runs": [
+  {"seconds": 32.68, "cracked": true, "note": "first run includes hashcat's kernel build and autotune"},
+  {"seconds": 2.73, "cracked": true},
+  {"seconds": 2.72, "cracked": true},
+  {"seconds": 2.68, "cracked": true},
+  {"seconds": 2.72, "cracked": true}
+ ],
+ "measured_at": "2026-12-04T17:50:35Z",
+ "reading": "Every password fell. Once hashcat is warm the whole keyspace is exhausted in under three seconds on two CPU cores, so an intruder who takes the decoy's hash cracks it in seconds and then uses it, which is the moment the decoy alerts. A GPU only makes that faster."
+}

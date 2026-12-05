@@ -1,0 +1,172 @@
+{
+ "automaton": {
+  "atoms": 2,
+  "classes": 18,
+  "fields": 2,
+  "states": 33,
+  "tests": 2
+ },
+ "automaton_sha256": "dc31700e3eda80d94587a4a100061df0d57e4f1f49ea18cf92ea39de86ddd297",
+ "digest": "12be9f616dcdb959137890416b07908de71bde46009719377e72e213c99a21e5",
+ "format": 1,
+ "kind": "rule",
+ "rule": "T1685.005_system_log_cleared",
+ "rule_file": "detect/detections/T1685.005_system_log_cleared/rule.yml",
+ "rule_sha256": "39b90d2c0c5a79670ef699e753065c7a8dac96cbd0a9003b2ee89f4d03e9ebfd",
+ "unicode": "15.1.0",
+ "witnesses": [
+  {
+   "event": {
+    "EventID": "104",
+    "Provider_Name": "microsoft-windows-eventlog"
+   },
+   "fires": true,
+   "name": "shortest event that fires"
+  },
+  {
+   "event": {
+    "EventID": "10",
+    "Provider_Name": "microsoft-windows-eventlog"
+   },
+   "fires": false,
+   "name": "nearest event that stays quiet"
+  },
+  {
+   "event": {
+    "EventID": 104,
+    "Provider_Name": "Microsoft-Windows-Eventlog"
+   },
+   "fires": true,
+   "name": "behaviour Log cleared, as the event log service writes it #1"
+  },
+  {
+   "event": {
+    "EventID": 104,
+    "Provider_Name": "microsoft-windows-eventlog"
+   },
+   "fires": true,
+   "name": "behaviour Provider name in another letter case #1"
+  },
+  {
+   "event": {
+    "Channel": "System",
+    "Channel_Cleared": "Microsoft-Windows-Sysmon/Operational",
+    "Computer": "WS01.corp.local",
+    "EventID": 104,
+    "Provider_Name": "Microsoft-Windows-Eventlog",
+    "SubjectUserName": "admin",
+    "_case": "Sysmon operational log cleared"
+   },
+   "fires": true,
+   "name": "true_positive #1"
+  },
+  {
+   "event": {
+    "Channel": "System",
+    "Channel_Cleared": "Microsoft-Windows-PowerShell/Operational",
+    "Computer": "WS01.corp.local",
+    "EventID": 104,
+    "Provider_Name": "Microsoft-Windows-Eventlog",
+    "SubjectUserName": "admin",
+    "_case": "PowerShell operational log cleared"
+   },
+   "fires": true,
+   "name": "true_positive #2"
+  },
+  {
+   "event": {
+    "Channel": "System",
+    "Channel_Cleared": "System",
+    "Computer": "WS02.corp.local",
+    "EventID": 104,
+    "Provider_Name": "Microsoft-Windows-Eventlog",
+    "SubjectUserName": "admin",
+    "_case": "System log itself cleared"
+   },
+   "fires": true,
+   "name": "true_positive #3"
+  },
+  {
+   "event": {
+    "Channel": "System",
+    "Channel_Cleared": "Windows PowerShell",
+    "Computer": "SRV-APP02.corp.local",
+    "EventID": 104,
+    "Provider_Name": "Microsoft-Windows-Eventlog",
+    "SubjectUserName": "svc_deploy",
+    "_case": "Windows PowerShell classic log cleared"
+   },
+   "fires": true,
+   "name": "true_positive #4"
+  },
+  {
+   "event": {
+    "Channel": "System",
+    "Channel_Cleared": "R1a2b3c4d",
+    "Computer": "LAB-WS01.lab.local",
+    "EventID": 104,
+    "Provider_Name": "Microsoft-Windows-Eventlog",
+    "SubjectDomainName": "LAB",
+    "SubjectUserName": "labuser",
+    "_case": "red: event_log_clearing emulation (System 104)"
+   },
+   "fires": true,
+   "name": "true_positive #5"
+  },
+  {
+   "event": {
+    "Channel": "System",
+    "Computer": "WS01.corp.local",
+    "EventID": 104,
+    "Provider_Name": "Contoso-Backup-Agent",
+    "_case": "event id 104 reused by another provider (illustrative name)"
+   },
+   "fires": false,
+   "name": "true_negative #1"
+  },
+  {
+   "event": {
+    "Channel": "System",
+    "Computer": "WS01.corp.local",
+    "EventID": 7036,
+    "Provider_Name": "Service Control Manager",
+    "_case": "service state change"
+   },
+   "fires": false,
+   "name": "true_negative #2"
+  },
+  {
+   "event": {
+    "Channel": "System",
+    "Computer": "WS01.corp.local",
+    "EventID": 7045,
+    "Provider_Name": "Service Control Manager",
+    "_case": "service installed (7045)"
+   },
+   "fires": false,
+   "name": "true_negative #3"
+  },
+  {
+   "event": {
+    "Channel": "System",
+    "Computer": "WS01.corp.local",
+    "EventID": 6005,
+    "Provider_Name": "EventLog",
+    "_case": "Eventlog service started (6005) - same provider family, not a clear"
+   },
+   "fires": false,
+   "name": "true_negative #4"
+  },
+  {
+   "event": {
+    "Channel": "System",
+    "Computer": "SRV-FS01.corp.local",
+    "EventID": 105,
+    "Provider_Name": "Microsoft-Windows-Eventlog",
+    "_case": "same provider, different event: 105 log full and auto-backed up"
+   },
+   "fires": false,
+   "name": "true_negative #5"
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+rasd_lab_run: 1
+note: 'An Azure lab in the author''s own subscription, with no production system in it: a Windows Server member FS01 and a domain controller LAB-DC01 in the lab domain lab.local (every account made for the lab), Sysmon and Microsoft Defender for Endpoint on both, and Splunk Enterprise in a container with the RASD apps and no vendor add-on. Run on 2026-12-05 with red/lab/Invoke-RasdLabRun.ps1 from commit 025d354 through the Azure VM run command, so as SYSTEM; Defender blocked the LSASS and rundll32 steps. The honey file step was run again as a temporary local administrator, rasd_lab_analyst, removed after it, because the rule leaves out the machine account.'
+parts:
+- name: lab-20261205-053556
+  run:
+  - lab-20261205-053556.zip
+  - dc-export.jsonl
+  - siem-alerts.csv
+  - siem.json
+  - siem-searches.json
+  strict: true
+- name: lab-honey-20261205
+  run:
+  - lab-honey-20261205
+  - siem-alerts.csv
+  - siem.json

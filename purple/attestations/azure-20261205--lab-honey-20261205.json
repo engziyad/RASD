@@ -1,0 +1,35 @@
+{
+  "conclusions": {
+    "T1552.001_honey_file_access": {
+      "bound_by": "host and time window",
+      "cleanup": "verified",
+      "evidence_sha256": "286bbeda886e002728bb6c052844094735109b3a7a2cc5d8d402e93a7743b007",
+      "host": "FS01",
+      "latency_seconds": 1.781,
+      "result": "fired",
+      "rule_sha256": "8b831e39c4a356de164929fc05b869d7fdbfaaa4b6c3681f6bc990c81a21806c",
+      "run_utc": "2026-12-05T05:50:16.908755Z",
+      "siem_alerts": 1,
+      "siem_latency_seconds": 590.091,
+      "siem_platform": "Splunk Enterprise 10.6.2.5 (build b07ce3b48d58), Trial licence; apps: rasd 2.0.0, rasd_fields 2.0.0, rasd_shadow_lab; vendor add-ons: none",
+      "step": "read_honey_file",
+      "test": "honey_file_access"
+    }
+  },
+  "conclusions_sha256": "579b7500db8a5785f340bcc2c4f909369f288d564f81846cb1c1681dbd580cd0",
+  "environment": {
+    "rasd_version": "2.0.0",
+    "splunk_apps": "74a0e243e7524e3dbf4148da0630e42180beee0cc489efe73790f0ce9d132d62",
+    "sysmon_linux": "241bea907f49be61bcb0b92a44268812a67df501d067996e2bc0188983936361",
+    "sysmon_windows": "ea268b6df4f00b2fb48c015762c265a296bf5aa5d6e0c1a686ea9284e797e83e"
+  },
+  "files": {
+    "lab-honey-20261205/lab-honey-20261205/emulation-results.json": "ac94fc88b60f4d0681e3717cfd2702492100d676be7dd6a3d55a48fae41ad11a",
+    "lab-honey-20261205/lab-honey-20261205/lab-export.jsonl": "b58b2529983e4c8ccbae97e6a79d530133e5b2f1e357ccf7daca268feccfb635",
+    "lab-honey-20261205/lab-honey-20261205/lab-export.jsonl.sha256": "33c78f4acb5b25f9c3e1e49091c3f9636d6f86194d526365924f68a3456d35d9",
+    "lab-honey-20261205/siem-alerts.csv": "ec23a998a318ec5670bac41ef868c81b33e62ff93fdcba16e871e0fcd0a8339e",
+    "lab-honey-20261205/siem.json": "17e8e4a8f6cf115fe83c4b33452060ffe4b4847e2d64501f9cb4c4fcd02b4e4d"
+  },
+  "rasd_attest": 1,
+  "subject": "azure-20261205/lab-honey-20261205"
+}

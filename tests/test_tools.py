@@ -3174,7 +3174,13 @@ class Advise(unittest.TestCase):
         det = find_detection(f.data["detection"])
         good = copy.deepcopy(det.rule["detection"])
         good["selection_job"] = {"CommandLine|contains": "Register-ScheduledJob"}
-        good["condition"] = "selection_img and ((selection_register and 1 of susp_*) or selection_job)"
+        # alerting on every scheduled job contradicts the spec, which keeps the job with no payload a hunt
+        every = copy.deepcopy(good)
+        every["condition"] = "selection_img and ((selection_register and 1 of susp_*) or selection_job)"
+        files, checks = advise.draft_rule_edit(f, det, FakeModel({"detection": every, "rationale": "jobs are tasks"}))
+        self.assertEqual(set(files), {f"agent/proposals/{advise.slug(f.id)}/pending_true_positive.jsonl"})
+        self.assertTrue(any("with no payload the rule names' expects to bypass" in c for c in checks), checks)
+        good["condition"] = "selection_img and (selection_register or selection_job) and 1 of susp_*"
         files, checks = advise.draft_rule_edit(f, det, FakeModel({"detection": good, "rationale": "jobs are tasks"}))
         folder = f"detect/detections/{det.id}"
         self.assertEqual(set(files), {f"{folder}/rule.yml", f"{folder}/behavior.yml", f"{folder}/tests/true_positive.jsonl"})

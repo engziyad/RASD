@@ -122,7 +122,7 @@ class LabWorkflow(unittest.TestCase):
 
     def test_the_opt_in_steps_never_run_on_a_hosted_runner(self):
         switches = sorted({s["opt_in"] for t in red.load_tests() for s in t["steps"] if s.get("opt_in")})
-        self.assertEqual(switches, ["IncludeCredentialAccess", "IncludeSecurityLogClear"],
+        self.assertEqual(switches, ["IncludeCredentialAccess", "IncludeSecurityLogClear", "IncludeSensorTampering"],
                          "a new opt-in switch has to be kept out of the hosted lab here")
         for switch in switches:
             self.assertNotIn(switch, self.text, f"-{switch} belongs on a machine that is ours")

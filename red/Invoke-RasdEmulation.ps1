@@ -39,6 +39,11 @@
 .PARAMETER IncludeSecurityLogClear
     Opt-in for the event_log_clearing step that clears the Security log (backed up first).
 
+.PARAMETER IncludeSensorTampering
+    Opt-in for the event_log_clearing steps that clear the System, Sysmon, PowerShell and operational logs
+    (each backed up first), clear the audit policy (backed up and restored by cleanup) and stop Sysmon
+    (started again by cleanup): the records RASD-Silence must read as cuts.
+
 .PARAMETER Spn
     Service principal name for kerberoasting (for example MSSQLSvc/sql01.lab.local:1433).
 
@@ -82,6 +87,7 @@ param(
     [Parameter(ParameterSetName = 'Run', Mandatory)] [switch] $LabConfirmed,
     [Parameter(ParameterSetName = 'Run')] [switch] $IncludeCredentialAccess,
     [Parameter(ParameterSetName = 'Run')] [switch] $IncludeSecurityLogClear,
+    [Parameter(ParameterSetName = 'Run')] [switch] $IncludeSensorTampering,
     [Parameter(ParameterSetName = 'Run')] [string] $Spn,
     [Parameter(ParameterSetName = 'Run')] [string] $SpnList,
     [Parameter(ParameterSetName = 'Run')] [string] $Target,
@@ -137,7 +143,7 @@ $HostIps = @(foreach ($nic in [System.Net.NetworkInformation.NetworkInterface]::
     }
 })
 $Available = @{ Spn = $Spn; SpnList = $SpnList; Target = $Target; UserList = $UserList; DecoyCredential = $DecoyCredential }
-$OptIn = @{ IncludeCredentialAccess = [bool]$IncludeCredentialAccess; IncludeSecurityLogClear = [bool]$IncludeSecurityLogClear }
+$OptIn = @{ IncludeCredentialAccess = [bool]$IncludeCredentialAccess; IncludeSecurityLogClear = [bool]$IncludeSecurityLogClear; IncludeSensorTampering = [bool]$IncludeSensorTampering }
 $RunStart = (Get-Date)
 
 if (-not $DryRun) {

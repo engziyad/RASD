@@ -15,7 +15,9 @@
     WinRM target's export (when the WinRM test ran), the Splunk alert export, and the
     rasd evidence --run command that turns the zip and those exports into evidence.md.
     Safe by default: credential access and the Security-log clear run only with
-    -IncludeCredentialAccess / -IncludeSecurityLogClear (a full validation run).
+    -IncludeCredentialAccess / -IncludeSecurityLogClear (a full validation run); the System, Sysmon,
+    PowerShell and operational log clears, the audit policy clear and the Sysmon stop run only with
+    -IncludeSensorTampering.
     Lab use only: an elevated Windows PowerShell 5.1 on a disposable VM, never a
     production or work machine. Take a VM snapshot first and revert it afterwards.
 .PARAMETER Test
@@ -57,6 +59,7 @@ param(
     [pscredential] $DecoyCredential,
     [switch] $IncludeCredentialAccess,
     [switch] $IncludeSecurityLogClear,
+    [switch] $IncludeSensorTampering,
     [ValidateRange(0, 120)] [int] $SiemWaitMinutes = 15,
     [string] $OutDir,
     [switch] $Force,
@@ -83,6 +86,7 @@ if ($Target) { $emulation.Target = $Target }
 if ($DecoyCredential) { $emulation.DecoyCredential = $DecoyCredential }
 if ($IncludeCredentialAccess) { $emulation.IncludeCredentialAccess = $true }
 if ($IncludeSecurityLogClear) { $emulation.IncludeSecurityLogClear = $true }
+if ($IncludeSensorTampering) { $emulation.IncludeSensorTampering = $true }
 
 if ($DryRun) {
     Write-Host 'RASD lab run - plan (nothing runs)' -ForegroundColor Cyan
@@ -142,6 +146,7 @@ $manifest = [pscustomobject][ordered]@{
     siem_wait_minutes = $SiemWaitMinutes
     include_credential_access = [bool]$IncludeCredentialAccess
     include_security_log_clear = [bool]$IncludeSecurityLogClear
+    include_sensor_tampering = [bool]$IncludeSensorTampering
     fix_readiness = [bool]$FixReadiness
     files = @(Get-ChildItem -LiteralPath $OutDir -File -Recurse | ForEach-Object {
         [pscustomobject]@{ path = $_.FullName.Substring($OutDir.Length).TrimStart('\'); sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLower(); bytes = $_.Length }

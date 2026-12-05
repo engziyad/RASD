@@ -75,9 +75,9 @@ Every technique RASD covers, across the whole chain. Ready means the repository 
 | [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | T1685.005 | **Reference** | 100/100 | 90/100 |
 | [T1685.005_security_log_cleared](../detect/detections/T1685.005_security_log_cleared/) | T1685.005 | **Reference** | 100/100 | 90/100 |
 | [T1685.005_system_log_cleared](../detect/detections/T1685.005_system_log_cleared/) | T1685.005 | **Reference** | 100/100 | 90/100 |
-| [T1110.003_password_spray_burst](../detect/correlations/T1110.003_password_spray_burst/) · correlation | T1110.003 | **Validated** | 100/100 | 70/100 |
+| [T1110.003_password_spray_burst](../detect/correlations/T1110.003_password_spray_burst/) · correlation | T1110.003 | **Validated** | 100/100 | 75/100 |
 | [T1190_object_id_enumeration](../detect/correlations/T1190_object_id_enumeration/) · correlation | T1190 | **Reference** | 100/100 | 95/100 |
-| [T1558.003_kerberoasting_volume](../detect/correlations/T1558.003_kerberoasting_volume/) · correlation | T1558.003 | **Reference** | 100/100 | 85/100 |
+| [T1558.003_kerberoasting_volume](../detect/correlations/T1558.003_kerberoasting_volume/) · correlation | T1558.003 | **Reference** | 100/100 | 90/100 |
 | [T1595.003_api_auth_probing](../detect/correlations/T1595.003_api_auth_probing/) · correlation | T1595.003 | **Reference** | 100/100 | 90/100 |
 
 ## Correlation detections

@@ -1,0 +1,311 @@
+{
+ "automaton": {
+  "atoms": 4,
+  "classes": 15,
+  "fields": 4,
+  "states": 120,
+  "tests": 6
+ },
+ "automaton_sha256": "2a5913ed9fb1359145e71cc99c680a3be73091b15c32d9daf9fb9bf4646f011a",
+ "digest": "7806522e478ddfeee85b4e5690a54054ef3b9dfed0e0ec28984bc151bd785d10",
+ "format": 1,
+ "kind": "rule",
+ "rule": "T1059.001_powershell_encoded_command",
+ "rule_file": "detect/detections/T1059.001_powershell_encoded_command/rule.yml",
+ "rule_sha256": "8b48db74d4e4ba053146346a5248d270ab70dd1081a1edd0fb8749ef6fd27343",
+ "unicode": "15.1.0",
+ "witnesses": [
+  {
+   "event": {
+    "CommandLine": " -e aaaaaaaaaaaaaaaa",
+    "Image": "\\pwsh.exe"
+   },
+   "fires": true,
+   "name": "shortest event that fires"
+  },
+  {
+   "event": {
+    "CommandLine": " -e aaaaaaaaaaaaaaa",
+    "Image": "\\pwsh.exe"
+   },
+   "fires": false,
+   "name": "nearest event that stays quiet"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -NoP -W Hidden -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHAAdQByAHAAbABlACcA",
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+   },
+   "fires": true,
+   "name": "behaviour Documented spellings, plain arguments #1"
+  },
+  {
+   "event": {
+    "CommandLine": "\"C:\\Program Files\\PowerShell\\7\\pwsh.exe\" \"-EncodedCommand\" \"VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHAAdQByAHAAbABlACcA\"",
+    "Image": "C:\\Program Files\\PowerShell\\7\\pwsh.exe"
+   },
+   "fires": true,
+   "name": "behaviour Whole arguments in quotes #1"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -NoP -W Hidden -e\"n\"c VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHAAdQByAHAAbABlACcA",
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+   },
+   "fires": false,
+   "name": "behaviour Quoted parts inside an argument #1"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -NoP -W Hidden -enc \"VwByAGkA dABlAC0A TwB1AHQA cAB1AHQA IAAnAHAA dQByAHAA bABlACcA\"",
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+   },
+   "fires": false,
+   "name": "behaviour White space inside the Base64 text #1"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -enc YwBhAGwAYwA=",
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+   },
+   "fires": false,
+   "name": "behaviour Base64 text shorter than 16 characters #1"
+  },
+  {
+   "event": {
+    "CommandLine": "pwsh.exe -NoProfile \"-enc \" VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHAAdQByAHAAbABlACcA",
+    "Image": "C:\\Program Files\\PowerShell\\7\\pwsh.exe"
+   },
+   "fires": false,
+   "name": "behaviour Blanks around the switch inside its quotes (pwsh) #1"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -NoP -W Hidden -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHAAdQByAHAAbABlACcA",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "OriginalFileName": "PowerShell.EXE",
+    "ParentImage": "C:\\Program Files\\Microsoft Office\\root\\Office16\\WINWORD.EXE",
+    "_case": "classic -enc"
+   },
+   "fires": true,
+   "name": "true_positive #1"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell /ec SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQA",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "OriginalFileName": "PowerShell.EXE",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "_case": "abbreviation -ec with slash style"
+   },
+   "fires": true,
+   "name": "true_positive #2"
+  },
+  {
+   "event": {
+    "CommandLine": "svc.exe -EncodedCommand VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHAAdQByAHAAbABlACcA",
+    "EventID": 1,
+    "Image": "C:\\Users\\Public\\svc.exe",
+    "OriginalFileName": "PowerShell.EXE",
+    "ParentImage": "C:\\Windows\\explorer.exe",
+    "_case": "renamed binary caught via OriginalFileName"
+   },
+   "fires": true,
+   "name": "true_positive #3"
+  },
+  {
+   "event": {
+    "CommandLine": "pwsh -e VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAxAA==",
+    "EventID": 1,
+    "Image": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+    "OriginalFileName": "pwsh.dll",
+    "ParentImage": "C:\\Windows\\System32\\wscript.exe",
+    "_case": "pwsh 7 with -e"
+   },
+   "fires": true,
+   "name": "true_positive #4"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -nop -w hidden -e SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQA",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "ParentImage": "C:\\Windows\\System32\\wscript.exe",
+    "_case": "Windows PowerShell path only (no OriginalFileName in this telemetry)"
+   },
+   "fires": true,
+   "name": "true_positive #5"
+  },
+  {
+   "event": {
+    "CommandLine": "pwsh -NoProfile -EncodedCommand VwByAGkAdABlAC0ASABvAHMAdAAgADEA",
+    "EventID": 1,
+    "Image": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+    "ParentImage": "C:\\Windows\\System32\\mshta.exe",
+    "_case": "PowerShell 7 path only (no OriginalFileName in this telemetry)"
+   },
+   "fires": true,
+   "name": "true_positive #6"
+  },
+  {
+   "event": {
+    "CommandLine": "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwAxAGEAMgBiADMAYwA0AGQAJwA=",
+    "Computer": "LAB-WS01.lab.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "OriginalFileName": "PowerShell.EXE",
+    "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "User": "LAB\\labuser",
+    "_case": "red: powershell_encoded_command emulation"
+   },
+   "fires": true,
+   "name": "true_positive #7"
+  },
+  {
+   "event": {
+    "CommandLine": "pwsh --encodedcommand VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHAAdQByAHAAbABlACcA",
+    "EventID": 1,
+    "Image": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+    "OriginalFileName": "pwsh.dll",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "_case": "pwsh double-dash --encodedcommand"
+   },
+   "fires": true,
+   "name": "true_positive #8"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe \"-enc\" VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHAAdQByAHAAbABlACcA",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "OriginalFileName": "PowerShell.EXE",
+    "ParentImage": "C:\\Windows\\System32\\wscript.exe",
+    "_case": "quoted switch \"-enc\" (quotes stripped by argv parsing)"
+   },
+   "fires": true,
+   "name": "true_positive #9"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -nop -enc \"VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHAAdQByAHAAbABlACcA\"",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "OriginalFileName": "PowerShell.EXE",
+    "ParentImage": "C:\\Windows\\System32\\mshta.exe",
+    "_case": "quoted Base64 blob"
+   },
+   "fires": true,
+   "name": "true_positive #10"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe ―ec VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHAAdQByAHAAbABlACcA",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "OriginalFileName": "PowerShell.EXE",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "_case": "horizontal bar U+2015 prefix"
+   },
+   "fires": true,
+   "name": "true_positive #11"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe ——ec VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHAAdQByAHAAbABlACcA",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "OriginalFileName": "PowerShell.EXE",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "_case": "doubled em dash ——ec"
+   },
+   "fires": true,
+   "name": "true_positive #12"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -NoP -W Hidden -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHAAdQByAHAAbABlACcA",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "OriginalFileName": "PowerShell.EXE",
+    "ParentImage": "C:\\Users\\Public\\CCM\\CcmExec.exe",
+    "_case": "fake CcmExec.exe outside C:\\Windows\\CCM spawning encoded PowerShell"
+   },
+   "fires": true,
+   "name": "true_positive #13"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -ExecutionPolicy Bypass -File C:\\Scripts\\backup.ps1",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "OriginalFileName": "PowerShell.EXE",
+    "ParentImage": "C:\\Windows\\System32\\svchost.exe",
+    "_case": "-ExecutionPolicy is not -EncodedCommand"
+   },
+   "fires": false,
+   "name": "true_negative #1"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell -ep bypass -c Get-Process",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "OriginalFileName": "PowerShell.EXE",
+    "ParentImage": "C:\\Windows\\explorer.exe",
+    "_case": "-ep short form"
+   },
+   "fires": false,
+   "name": "true_negative #2"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell -NonInteractive -enc JABzAD0AJwBjAG8AbQBwAGwAaQBhAG4AYwBlACcA",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "OriginalFileName": "PowerShell.EXE",
+    "ParentImage": "C:\\Windows\\CCM\\CcmExec.exe",
+    "_case": "SCCM agent"
+   },
+   "fires": false,
+   "name": "true_negative #3"
+  },
+  {
+   "event": {
+    "CommandLine": "grep -e AAAAAAAAAAAAAAAAAAAAAAAA file.txt",
+    "EventID": 1,
+    "Image": "C:\\Program Files\\Git\\usr\\bin\\grep.exe",
+    "OriginalFileName": "grep.exe",
+    "ParentImage": "C:\\Program Files\\Git\\bin\\bash.exe",
+    "_case": "non-powershell process with -e flag"
+   },
+   "fires": false,
+   "name": "true_negative #4"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -NoProfile -File C:\\deploy\\release.ps1 -Environment ProductionCluster01",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "OriginalFileName": "PowerShell.EXE",
+    "ParentImage": "C:\\Program Files\\Jenkins\\jenkins.exe",
+    "_case": "script parameter -Environment followed by a long word (not -EncodedCommand)"
+   },
+   "fires": false,
+   "name": "true_negative #5"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -ExecutionPolicy Bypass -File C:\\ProgramData\\Scripts\\InventoryCollector.ps1",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "OriginalFileName": "PowerShell.EXE",
+    "ParentImage": "C:\\Windows\\System32\\svchost.exe",
+    "_case": "-ExecutionPolicy Bypass with a script path"
+   },
+   "fires": false,
+   "name": "true_negative #6"
+  }
+ ]
+}

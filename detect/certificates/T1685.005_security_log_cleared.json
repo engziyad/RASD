@@ -1,0 +1,146 @@
+{
+ "automaton": {
+  "atoms": 1,
+  "classes": 5,
+  "fields": 1,
+  "states": 6,
+  "tests": 1
+ },
+ "automaton_sha256": "2bd62ba32ca81439048033fc6c9ad3f14f3c5a37141a46e5bdc5d392c0965966",
+ "digest": "61d97fc44883fb2686a1291230eef283b9dcce36e7216c12b6f366e6e486c218",
+ "format": 1,
+ "kind": "rule",
+ "rule": "T1685.005_security_log_cleared",
+ "rule_file": "detect/detections/T1685.005_security_log_cleared/rule.yml",
+ "rule_sha256": "d36d45698a5fb8066783ddc5dd7a97faa8f3e15f472d7afaa4713db63da609a8",
+ "unicode": "15.1.0",
+ "witnesses": [
+  {
+   "event": {
+    "EventID": "1102"
+   },
+   "fires": true,
+   "name": "shortest event that fires"
+  },
+  {
+   "event": {
+    "EventID": "110"
+   },
+   "fires": false,
+   "name": "nearest event that stays quiet"
+  },
+  {
+   "event": {
+    "EventID": 1102,
+    "Provider_Name": "Microsoft-Windows-Eventlog"
+   },
+   "fires": true,
+   "name": "behaviour Security log cleared #1"
+  },
+  {
+   "event": {
+    "Channel": "Security",
+    "Computer": "WS01.corp.local",
+    "EventID": 1102,
+    "SubjectDomainName": "CORP",
+    "SubjectUserName": "admin",
+    "_case": "security log cleared by a user"
+   },
+   "fires": true,
+   "name": "true_positive #1"
+  },
+  {
+   "event": {
+    "Channel": "Security",
+    "Computer": "WS02.corp.local",
+    "EventID": 1102,
+    "SubjectDomainName": "CORP",
+    "SubjectUserName": "WS02$",
+    "_case": "security log cleared by SYSTEM"
+   },
+   "fires": true,
+   "name": "true_positive #2"
+  },
+  {
+   "event": {
+    "Channel": "Security",
+    "Computer": "SRV-SQL01.corp.local",
+    "EventID": 1102,
+    "SubjectDomainName": "CORP",
+    "SubjectUserName": "da_khalid",
+    "_case": "cleared by a domain admin on a server"
+   },
+   "fires": true,
+   "name": "true_positive #3"
+  },
+  {
+   "event": {
+    "Channel": "Security",
+    "Computer": "WS05.corp.local",
+    "EventID": "1102",
+    "SubjectDomainName": "CORP",
+    "SubjectUserName": "admin",
+    "_case": "event id delivered as a string by the pipeline"
+   },
+   "fires": true,
+   "name": "true_positive #4"
+  },
+  {
+   "event": {
+    "Channel": "Security",
+    "Computer": "LAB-WS01.lab.local",
+    "EventID": 1102,
+    "Provider_Name": "Microsoft-Windows-Eventlog",
+    "SubjectDomainName": "LAB",
+    "SubjectUserName": "labuser",
+    "_case": "red: event_log_clearing emulation (Security 1102, opt-in)"
+   },
+   "fires": true,
+   "name": "true_positive #5"
+  },
+  {
+   "event": {
+    "Channel": "Security",
+    "Computer": "WS01.corp.local",
+    "EventID": 4624,
+    "LogonType": 3,
+    "TargetUserName": "bob",
+    "_case": "successful logon"
+   },
+   "fires": false,
+   "name": "true_negative #1"
+  },
+  {
+   "event": {
+    "Channel": "Security",
+    "Computer": "WS01.corp.local",
+    "EventID": 4719,
+    "SubjectUserName": "admin",
+    "_case": "audit policy changed (related but different event)"
+   },
+   "fires": false,
+   "name": "true_negative #2"
+  },
+  {
+   "event": {
+    "Channel": "Security",
+    "Computer": "WS01.corp.local",
+    "EventID": 4672,
+    "SubjectUserName": "admin",
+    "_case": "special privileges assigned (4672)"
+   },
+   "fires": false,
+   "name": "true_negative #3"
+  },
+  {
+   "event": {
+    "Channel": "Security",
+    "Computer": "WS01.corp.local",
+    "EventID": 1104,
+    "_case": "security log full warning (1104), not cleared"
+   },
+   "fires": false,
+   "name": "true_negative #4"
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+{
+ "what": "random rules from the supported Sigma subset; every event judged by the automaton, the engine and the second evaluator, and every witness replayed through the engine",
+ "command": "rasd certifyplus random --rules 5000 --events 40 --seeds 20261205 7 424242",
+ "runs": [
+  {
+   "seed": 20261205,
+   "rules": 4956,
+   "refused": 44,
+   "verdicts": 198240,
+   "fired": 60582,
+   "disagreements": 0
+  },
+  {
+   "seed": 7,
+   "rules": 4966,
+   "refused": 34,
+   "verdicts": 198640,
+   "fired": 62775,
+   "disagreements": 0
+  },
+  {
+   "seed": 424242,
+   "rules": 4946,
+   "refused": 54,
+   "verdicts": 197840,
+   "fired": 60270,
+   "disagreements": 0
+  }
+ ]
+}

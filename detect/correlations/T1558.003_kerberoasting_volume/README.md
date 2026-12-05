@@ -7,7 +7,7 @@
 | **Severity** | `high` |
 | **Type** | Sigma correlation · >= 5 distinct ServiceName per IpAddress in 10m windows · base rule [`service_ticket_user_account`](base.yml) |
 | **Maturity** | **Reference** ([model](../../../docs/RASD_MATURITY_MODEL.md)) |
-| **Engineering Score** | 100/100 · operational 85/100 |
+| **Engineering Score** | 100/100 · operational 90/100 |
 | **Tests** | base rule: 4 true positive · 7 true negative · 6 technique mutations · 11 scenarios (6 fire, 5 silent) |
 | **Proof** | base rule: 100% of 12 mutants killed · fuzzer resistance 100% over 18 variants · correlation: 7/7 parameter mutants killed |
 | **Behaviour proof** | base rule: 1 of 3 variants proven for every event · no known gap · 2 exclusions proven quiet ([certificate](../../../docs/CERTIFICATES.md#t1558003-service-ticket-issued-for-a-user-based-service-account)) |

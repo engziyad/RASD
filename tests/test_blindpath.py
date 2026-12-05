@@ -243,7 +243,7 @@ class SampleFleet(unittest.TestCase):
                                                     "(Move into the target, on rules with no behaviour spec)")
 
     def test_the_map(self):
-        expect = {(WS1, "entry"): "-", (WS1, "execution"): "open 1/2", (WS1, "persistence"): "open 1/3",
+        expect = {(WS1, "entry"): "-", (WS1, "execution"): "open 1/2", (WS1, "persistence"): "open 2/3",
                   (WS1, "credentials"): "open 3/3", (WS1, "movement"): "held*", (WS1, "cover"): "held",
                   (FS, "execution"): "open 2/2", (FS, "persistence"): "open 3/3", (FS, "movement"): "open 1/2", (FS, "cover"): "held",
                   (DC, "movement"): "held*"}
@@ -328,7 +328,7 @@ class Proofs(unittest.TestCase):
 
     def test_every_unseen_behaviour_of_the_sample_fleet_has_its_proof(self):
         self.assertEqual(self.proven(self.s.quiet, self.s.res), self.s.res["counts"]["unseen"])
-        self.assertEqual(self.s.res["counts"]["unseen"], 44)
+        self.assertEqual(self.s.res["counts"]["unseen"], 51)
 
     def test_the_same_on_fleets_changed_at_random(self):
         rng = random.Random(20261115)
@@ -554,7 +554,7 @@ class WhatEachChangeBuys(unittest.TestCase):
     def test_the_ranking_on_the_sample_fleet(self):
         rows = sample().res["leverage"]
         self.assertEqual([(r["kind"], r["changes"], r["legs_held"], r["routes_seen"], r["every_route_by"]) for r in rows],
-                         [("rule", 4, 7, 6, 1), ("sensor", 1, 1, 6, 3), ("rule", 4, 7, 0, None)])
+                         [("rule", 4, 7, 6, 1), ("sensor", 1, 1, 6, 3)])
         self.assertIn(ENCODED, rows[0]["what"])
         self.assertEqual(rows[1]["what"], "SRV-FS01.corp.lab: turn on Sysmon 1 (ProcessCreate)")
 

@@ -434,8 +434,14 @@ def compute(m: Model) -> dict:
 # Check
 # --------------------------------------------------------------------------- #
 def forwarder_channels(path: Path) -> set[str]:
+    """The channels the forwarder sends whole. A stanza with a whitelist sends only the events it names
+    (the Application log carries only RASD's host state), so the footprints of that channel stay on the host."""
     text = path.read_text(encoding="utf-8") if path.exists() else ""
-    return set(re.findall(r"(?m)^\[WinEventLog://([^\]]+)\]", text))
+    out = set()
+    for m in re.finditer(r"(?ms)^\[WinEventLog://([^\]]+)\]\n(.*?)(?=^\[|\Z)", text):
+        if not re.search(r"(?m)^\s*whitelist\d*\s*=", m.group(2)):
+            out.add(m.group(1))
+    return out
 
 
 def rules_by_source() -> dict[str, list]:

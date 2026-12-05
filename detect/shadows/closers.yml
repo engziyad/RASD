@@ -1,0 +1,39 @@
+# For every known gap that no shadow closes, what closes it and how that was tried against the engine.
+# `rasd shadowops closers` runs each entry: a normalization must make the rule fire on the gap's events and
+# leave every benign event of the library as it was; a floor and an added alternative are priced the same way.
+closers:
+  - detection: T1003.001_lsass_memory_access
+    gap: Memory read access written in decimal
+    kind: normalize
+    transform: decimal_access_mask
+    applied:
+      file: queries/splunk_app/rasd/default/props.conf
+      marker: rasd_decimal_access_mask
+  - detection: T1059.001_powershell_encoded_command
+    gap: Base64 text shorter than 16 characters
+    kind: floor
+    options: [4, 8, 12]
+    chosen: 4
+  - detection: T1053.005_powershell_scheduled_task_creation
+    gap: Register-ScheduledJob
+    kind: add_alternative
+    anchor: Register-ScheduledTask
+    add: Register-ScheduledJob
+  - detection: T1110.002_crackable_decoy_correct_password
+    gap: Right password presented over Kerberos while the lock is in place
+    kind: covered_by
+    by: T1078.002_honey_account_authentication
+    reason: The domain controller writes the same 4768 result for a right and a wrong password, so this rule cannot tell them apart; the decoy itself is the context, and the honey account rule alerts on any request for it.
+  - detection: T1110.002_crackable_decoy_correct_password
+    gap: Ticket-granting ticket issued after the lock is lost
+    kind: covered_by
+    by: T1078.002_honey_account_authentication
+    reason: A ticket issued to a decoy whose logon hours were reopened is still a request for the decoy, and the honey account rule alerts on every such request.
+  - detection: T1053.005_powershell_scheduled_task_creation
+    gap: Register-ScheduledJob with no payload the rule names
+    kind: hunt
+    query: powershell_scheduled_job_rarity
+    filter:
+      job:
+        CommandLine|contains: Register-ScheduledJob
+      condition: job

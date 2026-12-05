@@ -2,16 +2,16 @@
 
 # RASD status
 
-Where every detection stands, what proves it, and what to do next. Made on every build from the evidence, as of **2026-12-02** (the newest lab evidence); lab evidence stays fresh for 90 days. The same record answers `rasd status`, and the front page reads it: they cannot disagree. [How a verdict is reached](#how-a-verdict-is-reached) · [the record](status.json)
+Where every detection stands, what proves it, and what to do next. Made on every build from the evidence, as of **2026-12-05** (the newest lab evidence); lab evidence stays fresh for 90 days. The same record answers `rasd status`, and the front page reads it: they cannot disagree. [How a verdict is reached](#how-a-verdict-is-reached) · [the record](status.json)
 
 ## The five questions
 
 | | Question | Answer | Proof |
 |:-:|---|---|---|
 | 1 | **What can we detect?** | 23 detections (19 single-event rules, 4 correlations) across 18 ATT&CK techniques, each with its telemetry contract, triage and response | [open](../detect/README.md) |
-| 2 | **What proves it?** | 22 Verified: each fired on a real attack step in a lab and Splunk Enterprise 10.4.5 and Splunk Enterprise 10.6.2.5 raised its alert; 15 of them are recomputed from the raw run kept in the repository on every build, 7 are taken as written from a run whose raw files stayed with its lab. The code checks (23 of 23 pass) can fail a detection, never verify one | [open](../purple/lab_runs/README.md) |
-| 3 | **Is it still working?** | In production: unknown until RASD reads its SIEM's numbers (`rasd health --json`, then `rasd status --health`). In the lab: the health watchdogs ran quiet beside the hosts of 15 Verified detections | [open](../docs/HEALTH.md) |
-| 4 | **Where are the gaps, and why?** | 1 Blocked: 1 needs an opt-in step on a lab VM of your own; 1 alerted in the lab with no step asking for it (T1003.001_lsass_memory_access); 1 with a documented miss on held-out public data (T1558.003_kerberoasting_rc4_tgs) | [open](#gaps-and-why) |
+| 2 | **What proves it?** | 22 Verified: each fired on a real attack step in a lab and Splunk Enterprise 10.4.5 and Splunk Enterprise 10.6.2.5 raised its alert; 21 of them are recomputed from the raw run kept in the repository on every build, 1 are taken as written from a run whose raw files stayed with its lab. The code checks (23 of 23 pass) can fail a detection, never verify one | [open](../purple/lab_runs/README.md) |
+| 3 | **Is it still working?** | In production: unknown until RASD reads its SIEM's numbers (`rasd health --json`, then `rasd status --health`). In the lab: the health watchdogs ran quiet beside the hosts of 20 Verified detections | [open](../docs/HEALTH.md) |
+| 4 | **Where are the gaps, and why?** | 1 Blocked: 1 needs an opt-in step on a lab VM of your own; 16 alerted in the lab with no step asking for it (T1003.001_lsass_memory_access, T1021.006_wsmprovhost_suspicious_child, T1053.005_powershell_scheduled_task_creation, T1053.005_schtasks_suspicious_creation, T1059.001_powershell_encoded_command, T1078.002_honey_account_authentication, T1547.001_registry_run_key_persistence, T1552.001_honey_file_access, T1558.003_honey_spn_ticket_request, T1558.003_kerberoasting_rc4_tgs, T1569.002_suspicious_service_installation, T1685.005_event_log_clearing, T1685.005_security_log_cleared, T1685.005_system_log_cleared, T1110.003_password_spray_burst, T1558.003_kerberoasting_volume); 1 with a documented miss on held-out public data (T1558.003_kerberoasting_rc4_tgs) | [open](#gaps-and-why) |
 | 5 | **What should be fixed now?** | On a lab VM of your own, from a snapshot: add `-IncludeCredentialAccess -IncludeSecurityLogClear` to `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed`, then give the run and its SIEM alert export to `rasd evidence --run`. It moves 1 detection on, 1 of them critical | [open](#next) |
 
 ## Where the library stands
@@ -31,8 +31,8 @@ Where every detection stands, what proves it, and what to do next. Made on every
 
 | Evidence | Detections | Meaning |
 |---|---:|---|
-| **Publicly reproducible** | 15 | the raw run is kept in the repository, and every build computes the evidence again from it: a reader can do the same |
-| **Lab attested** | 7 | the raw run stayed with its lab; the evidence page lists the hashes of what it was computed from and is taken as written: a reader cannot compute it again |
+| **Publicly reproducible** | 21 | the raw run is kept in the repository, and every build computes the evidence again from it: a reader can do the same |
+| **Lab attested** | 1 | the raw run stayed with its lab; the evidence page lists the hashes of what it was computed from and is taken as written: a reader cannot compute it again |
 
 ## Every detection
 
@@ -41,50 +41,77 @@ Code checks are what the build proves without a lab: tests, mutations, the fuzze
 | Detection | Verdict | Code checks | Public data | Lab step | Live SIEM | Health | False positives | Next |
 |---|---|---|---|---|---|---|---|---|
 | [T1003.001_lsass_memory_access](../detect/detections/T1003.001_lsass_memory_access/) | ⛔ Blocked · **critical** | 5 of 5 passed | fires | blocked: opt-in step | blocked | production unknown | **attention** | run the opt-in steps |
-| [T1021.006_wsmprovhost_suspicious_child](../detect/detections/T1021.006_wsmprovhost_suspicious_child/) | ✅ Verified · publicly reproducible | 5 of 5 passed | fires | fired 2026-11-24 | alert after 6 min | lab quiet · production unknown | none seen · no baseline | collect DFIR artifacts |
+| [T1021.006_wsmprovhost_suspicious_child](../detect/detections/T1021.006_wsmprovhost_suspicious_child/) | ✅ Verified · publicly reproducible | 5 of 5 passed | fires | fired 2026-12-05 | alert after 9 min | lab quiet · production unknown | **attention** | decide the tuning |
 | [T1046_decoy_service_interaction](../detect/detections/T1046_decoy_service_interaction/) | ✅ Verified · publicly reproducible | 5 of 5 passed | no recording | fired 2026-11-24 | alert after 8 min | lab quiet · production unknown | none seen · no baseline | collect DFIR artifacts |
 | [T1053.003_crontab_noninteractive_install](../detect/detections/T1053.003_crontab_noninteractive_install/) | ✅ Verified · publicly reproducible | 5 of 5 passed | fires | fired 2026-11-24 | alert after 8 min | lab quiet · production unknown | none seen · no baseline | - |
-| [T1053.005_powershell_scheduled_task_creation](../detect/detections/T1053.005_powershell_scheduled_task_creation/) | ✅ Verified · publicly reproducible | 5 of 5 passed | fires | fired 2026-11-24 | alert after 5 min | lab quiet · production unknown | none seen · no baseline | - |
-| [T1053.005_schtasks_suspicious_creation](../detect/detections/T1053.005_schtasks_suspicious_creation/) | ✅ Verified · publicly reproducible | 5 of 5 passed | fires | fired 2026-11-24 | alert after 6 min | lab quiet · production unknown | none seen · no baseline | - |
-| [T1059.001_powershell_encoded_command](../detect/detections/T1059.001_powershell_encoded_command/) | ✅ Verified · publicly reproducible | 5 of 5 passed | fires | fired 2026-11-24 | alert after 6 min | lab quiet · production unknown | none seen · no baseline | - |
+| [T1053.005_powershell_scheduled_task_creation](../detect/detections/T1053.005_powershell_scheduled_task_creation/) | ✅ Verified · publicly reproducible | 5 of 5 passed | fires | fired 2026-12-05 | alert after 8 min | lab quiet · production unknown | **attention** | decide the tuning |
+| [T1053.005_schtasks_suspicious_creation](../detect/detections/T1053.005_schtasks_suspicious_creation/) | ✅ Verified · publicly reproducible | 5 of 5 passed | fires | fired 2026-12-05 | alert after 8 min | lab quiet · production unknown | **attention** | decide the tuning |
+| [T1059.001_powershell_encoded_command](../detect/detections/T1059.001_powershell_encoded_command/) | ✅ Verified · publicly reproducible | 5 of 5 passed | fires | fired 2026-12-05 | alert after 9 min | lab quiet · production unknown | **attention** | decide the tuning |
 | [T1059.004_linux_suspicious_shell_execution](../detect/detections/T1059.004_linux_suspicious_shell_execution/) | ✅ Verified · publicly reproducible | 5 of 5 passed | fires | fired 2026-11-24 | alert after 6 min | lab quiet · production unknown | none seen · no baseline | collect DFIR artifacts |
-| [T1078.002_honey_account_authentication](../detect/detections/T1078.002_honey_account_authentication/) | ✅ Verified · lab attested | 5 of 5 passed | no recording | fired 2026-12-01 | alert after 9 min | production unknown | none seen · no baseline | - |
+| [T1078.002_honey_account_authentication](../detect/detections/T1078.002_honey_account_authentication/) | ✅ Verified · publicly reproducible · **critical** | 5 of 5 passed | no recording | fired 2026-12-05 | alert after 9 min | lab quiet · production unknown | **attention** | decide the tuning |
 | [T1110.002_crackable_decoy_correct_password](../detect/detections/T1110.002_crackable_decoy_correct_password/) | ✅ Verified · lab attested | 5 of 5 passed | no recording | fired 2026-12-01 | alert after 9 min | production unknown | none seen · no baseline | - |
-| [T1110.003_password_spray_burst](../detect/correlations/T1110.003_password_spray_burst/) · correlation | ✅ Verified · lab attested | 5 of 5 passed | fires | fired 2026-12-01 | alert after 19 min | production unknown | none seen · no baseline | collect DFIR artifacts |
+| [T1110.003_password_spray_burst](../detect/correlations/T1110.003_password_spray_burst/) · correlation | ✅ Verified · publicly reproducible · **critical** | 5 of 5 passed | fires | fired 2026-12-05 | alert after 14 min | lab quiet · production unknown | **attention** | decide the tuning |
 | [T1190_object_id_enumeration](../detect/correlations/T1190_object_id_enumeration/) · correlation | ✅ Verified · publicly reproducible | 5 of 5 passed | no recording | fired 2026-11-24 | alert after 3 min | lab quiet · production unknown | none seen · no baseline | - |
 | [T1218.011_rundll32_suspicious_execution](../detect/detections/T1218.011_rundll32_suspicious_execution/) | ✅ Verified · publicly reproducible | 5 of 5 passed | fires | fired 2026-11-24 | alert after 6 min | lab quiet · production unknown | none seen · no baseline | collect DFIR artifacts |
-| [T1547.001_registry_run_key_persistence](../detect/detections/T1547.001_registry_run_key_persistence/) | ✅ Verified · publicly reproducible | 5 of 5 passed | fires | fired 2026-11-24 | alert after 6 min | lab quiet · production unknown | none seen · no baseline | - |
-| [T1552.001_honey_file_access](../detect/detections/T1552.001_honey_file_access/) | ✅ Verified · publicly reproducible | 5 of 5 passed | no recording | fired 2026-11-24 | alert after 6 min | lab quiet · production unknown | none seen · no baseline | - |
-| [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/) | ✅ Verified · lab attested | 5 of 5 passed | no recording | fired 2026-12-01 | alert after 9 min | production unknown | none seen · no baseline | - |
-| [T1558.003_kerberoasting_rc4_tgs](../detect/detections/T1558.003_kerberoasting_rc4_tgs/) | ✅ Verified · lab attested | 5 of 5 passed | fires · a documented held-out miss | fired 2026-12-01 | alert after 9 min | production unknown | none seen · no baseline | - |
-| [T1558.003_kerberoasting_volume](../detect/correlations/T1558.003_kerberoasting_volume/) · correlation | ✅ Verified · lab attested | 5 of 5 passed | fires | fired 2026-12-01 | alert after 19 min | production unknown | none seen · no baseline | - |
-| [T1569.002_suspicious_service_installation](../detect/detections/T1569.002_suspicious_service_installation/) | ✅ Verified · publicly reproducible | 5 of 5 passed | fires | fired 2026-11-24 | alert after 5 min | lab quiet · production unknown | none seen · no baseline | - |
+| [T1547.001_registry_run_key_persistence](../detect/detections/T1547.001_registry_run_key_persistence/) | ✅ Verified · publicly reproducible | 5 of 5 passed | fires | fired 2026-12-05 | alert after 8 min | lab quiet · production unknown | **attention** | decide the tuning |
+| [T1552.001_honey_file_access](../detect/detections/T1552.001_honey_file_access/) | ✅ Verified · publicly reproducible · **critical** | 5 of 5 passed | no recording | fired 2026-12-05 | alert after 10 min | production unknown | **attention** | decide the tuning |
+| [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/) | ✅ Verified · publicly reproducible · **critical** | 5 of 5 passed | no recording | fired 2026-12-05 | alert after 9 min | lab quiet · production unknown | **attention** | decide the tuning |
+| [T1558.003_kerberoasting_rc4_tgs](../detect/detections/T1558.003_kerberoasting_rc4_tgs/) | ✅ Verified · publicly reproducible | 5 of 5 passed | fires · a documented held-out miss | fired 2026-12-05 | alert after 9 min | lab quiet · production unknown | **attention** | decide the tuning |
+| [T1558.003_kerberoasting_volume](../detect/correlations/T1558.003_kerberoasting_volume/) · correlation | ✅ Verified · publicly reproducible · **critical** | 5 of 5 passed | fires | fired 2026-12-05 | alert after 14 min | lab quiet · production unknown | **attention** | decide the tuning |
+| [T1569.002_suspicious_service_installation](../detect/detections/T1569.002_suspicious_service_installation/) | ✅ Verified · publicly reproducible · **critical** | 5 of 5 passed | fires | fired 2026-12-05 | alert after 8 min | lab quiet · production unknown | **attention** | decide the tuning |
 | [T1595.003_api_auth_probing](../detect/correlations/T1595.003_api_auth_probing/) · correlation | ✅ Verified · publicly reproducible | 5 of 5 passed | no recording | fired 2026-11-24 | alert after 9 min | lab quiet · production unknown | none seen · no baseline | - |
-| [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | ✅ Verified · publicly reproducible | 5 of 5 passed | fires | fired 2026-11-24 | alert after 6 min | lab quiet · production unknown | none seen · no baseline | - |
-| [T1685.005_security_log_cleared](../detect/detections/T1685.005_security_log_cleared/) | ✅ Verified · lab attested | 5 of 5 passed | fires | fired 2026-12-02 | alert after 8 min | production unknown | none seen · no baseline | - |
-| [T1685.005_system_log_cleared](../detect/detections/T1685.005_system_log_cleared/) | ✅ Verified · publicly reproducible | 5 of 5 passed | fires | fired 2026-11-24 | alert after 6 min | lab quiet · production unknown | none seen · no baseline | - |
+| [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | ✅ Verified · publicly reproducible · **critical** | 5 of 5 passed | fires | fired 2026-12-05 | alert after 9 min | lab quiet · production unknown | **attention** | decide the tuning |
+| [T1685.005_security_log_cleared](../detect/detections/T1685.005_security_log_cleared/) | ✅ Verified · publicly reproducible · **critical** | 5 of 5 passed | fires | fired 2026-12-05 | alert after 9 min | lab quiet · production unknown | **attention** | decide the tuning |
+| [T1685.005_system_log_cleared](../detect/detections/T1685.005_system_log_cleared/) | ✅ Verified · publicly reproducible · **critical** | 5 of 5 passed | fires | fired 2026-12-05 | alert after 9 min | lab quiet · production unknown | **attention** | decide the tuning |
 
 ## Gaps, and why
 
 - ⛔ **T1003.001_lsass_memory_access** (Blocked, critical): Its step is opt-in (it dumps LSASS memory), so it runs only on a lab VM of your own, from a snapshot; the run hosted-45453509158/lab-windows recorded for lsass_memory_access/comsvcs_minidump: skipped, "opt-in: add -IncludeCredentialAccess".
   - False positives: 17 true-negative tests quiet; 1 labelled false positive in the public lab captures; tuning proposed, not applied: edr_agent_by_full_path, defender_program_files
-- ✅ **T1021.006_wsmprovhost_suspicious_child** (Verified): Fired on its step in the lab on 2026-11-24; Splunk Enterprise 10.4.5 raised `RASD - T1021.006_wsmprovhost_suspicious_child` 6 min after the step.
+- ✅ **T1021.006_wsmprovhost_suspicious_child** (Verified): Fired on its step in the lab on 2026-12-05; Splunk Enterprise 10.6.2.5 raised `RASD - T1021.006_wsmprovhost_suspicious_child` 9 min after the step.
+  - False positives: 7 true-negative tests quiet; 0 labelled false positives in the public lab captures; 2 alerts in the lab with no step asking for it; tuning proposed, not applied: management_script_share
   - DFIR evidence: the lab run collected no artifact for the investigation (its closure note names what to collect)
 - ✅ **T1046_decoy_service_interaction** (Verified): Fired on its step in the lab on 2026-11-24; Splunk Enterprise 10.4.5 raised `RASD - T1046_decoy_service_interaction` 8 min after the step.
   - DFIR evidence: the lab run collected no artifact for the investigation (its closure note names what to collect)
+- ✅ **T1053.005_powershell_scheduled_task_creation** (Verified): Fired on its step in the lab on 2026-12-05; Splunk Enterprise 10.6.2.5 raised `RASD - T1053.005_powershell_scheduled_task_creation` 8 min after the step.
+  - False positives: 6 true-negative tests quiet; 0 labelled false positives in the public lab captures; 2 alerts in the lab with no step asking for it; tuning proposed, not applied: sccm_client
+- ✅ **T1053.005_schtasks_suspicious_creation** (Verified): Fired on its step in the lab on 2026-12-05; Splunk Enterprise 10.6.2.5 raised `RASD - T1053.005_schtasks_suspicious_creation` 8 min after the step.
+  - False positives: 6 true-negative tests quiet; 0 labelled false positives in the public lab captures; 2 alerts in the lab with no step asking for it; tuning proposed, not applied: office_click_to_run, sccm_client
+- ✅ **T1059.001_powershell_encoded_command** (Verified): Fired on its step in the lab on 2026-12-05; Splunk Enterprise 10.6.2.5 raised `RASD - T1059.001_powershell_encoded_command` 9 min after the step.
+  - False positives: 6 true-negative tests quiet; 0 labelled false positives in the public lab captures; 2 alerts in the lab with no step asking for it
 - ✅ **T1059.004_linux_suspicious_shell_execution** (Verified): Fired on its step in the lab on 2026-11-24; Splunk Enterprise 10.4.5 raised `RASD - T1059.004_linux_suspicious_shell_execution` 6 min after the step.
   - DFIR evidence: the lab run collected no artifact for the investigation (its closure note names what to collect)
-- ✅ **T1110.003_password_spray_burst** (Verified): Fired on its step in the lab on 2026-12-01; Splunk Enterprise 10.6.2.5 raised `RASD - T1110.003_password_spray_burst` 19 min after the step.
+- ✅ **T1078.002_honey_account_authentication** (Verified, critical): Fired on its step in the lab on 2026-12-05; Splunk Enterprise 10.6.2.5 raised `RASD - T1078.002_honey_account_authentication` 9 min after the step.
+  - False positives: 11 true-negative tests quiet; 1 alert in the lab with no step asking for it; tuning proposed, not applied: declared_audit_host
+- ✅ **T1110.003_password_spray_burst** (Verified, critical): Fired on its step in the lab on 2026-12-05; Splunk Enterprise 10.6.2.5 raised `RASD - T1110.003_password_spray_burst` 14 min after the step.
+  - False positives: 8 true-negative tests quiet; 0 labelled false positives in the public lab captures; 1 alert in the lab with no step asking for it; tuning proposed, not applied: citrix_broker
   - DFIR evidence: the lab run collected no artifact for the investigation (its closure note names what to collect)
 - ✅ **T1218.011_rundll32_suspicious_execution** (Verified): Fired on its step in the lab on 2026-11-24; Splunk Enterprise 10.4.5 raised `RASD - T1218.011_rundll32_suspicious_execution` 6 min after the step.
   - DFIR evidence: the lab run collected no artifact for the investigation (its closure note names what to collect)
-- ✅ **T1558.003_kerberoasting_rc4_tgs** (Verified): Fired on its step in the lab on 2026-12-01; Splunk Enterprise 10.6.2.5 raised `RASD - T1558.003_kerberoasting_rc4_tgs` 9 min after the step.
+- ✅ **T1547.001_registry_run_key_persistence** (Verified): Fired on its step in the lab on 2026-12-05; Splunk Enterprise 10.6.2.5 raised `RASD - T1547.001_registry_run_key_persistence` 8 min after the step.
+  - False positives: 6 true-negative tests quiet; 0 labelled false positives in the public lab captures; 2 alerts in the lab with no step asking for it; tuning proposed, not applied: slack_per_user
+- ✅ **T1552.001_honey_file_access** (Verified, critical): Fired on its step in the lab on 2026-12-05; Splunk Enterprise 10.6.2.5 raised `RASD - T1552.001_honey_file_access` 10 min after the step.
+  - False positives: 9 true-negative tests quiet; 2 alerts in the lab with no step asking for it; tuning proposed, not applied: classification_agent_account
+- ✅ **T1558.003_honey_spn_ticket_request** (Verified, critical): Fired on its step in the lab on 2026-12-05; Splunk Enterprise 10.6.2.5 raised `RASD - T1558.003_honey_spn_ticket_request` 9 min after the step.
+  - False positives: 7 true-negative tests quiet; 1 alert in the lab with no step asking for it; tuning proposed, not applied: declared_assessment_host
+- ✅ **T1558.003_kerberoasting_rc4_tgs** (Verified): Fired on its step in the lab on 2026-12-05; Splunk Enterprise 10.6.2.5 raised `RASD - T1558.003_kerberoasting_rc4_tgs` 9 min after the step.
   - Public attack data: fires on 3 of 3 public recordings; held-out files: 0 of 1 expectations met; missed: splunk/T1558.003/rubeus/windows-security.log (a documented limit, see the public data page)
+  - False positives: 9 true-negative tests quiet; 0 labelled false positives in the public lab captures; 1 alert in the lab with no step asking for it; tuning proposed, not applied: legacy_rc4_scanner
+- ✅ **T1558.003_kerberoasting_volume** (Verified, critical): Fired on its step in the lab on 2026-12-05; Splunk Enterprise 10.6.2.5 raised `RASD - T1558.003_kerberoasting_volume` 14 min after the step.
+  - False positives: 7 true-negative tests quiet; 0 labelled false positives in the public lab captures; 1 alert in the lab with no step asking for it; tuning proposed, not applied: monitoring_server
+- ✅ **T1569.002_suspicious_service_installation** (Verified, critical): Fired on its step in the lab on 2026-12-05; Splunk Enterprise 10.6.2.5 raised `RASD - T1569.002_suspicious_service_installation` 8 min after the step.
+  - False positives: 8 true-negative tests quiet; 0 labelled false positives in the public lab captures; 2 alerts in the lab with no step asking for it
+- ✅ **T1685.005_event_log_clearing** (Verified, critical): Fired on its step in the lab on 2026-12-05; Splunk Enterprise 10.6.2.5 raised `RASD - T1685.005_event_log_clearing` 9 min after the step.
+  - False positives: 8 true-negative tests quiet; 0 labelled false positives in the public lab captures; 2 alerts in the lab with no step asking for it
+- ✅ **T1685.005_security_log_cleared** (Verified, critical): Fired on its step in the lab on 2026-12-05; Splunk Enterprise 10.6.2.5 raised `RASD - T1685.005_security_log_cleared` 9 min after the step.
+  - False positives: 4 true-negative tests quiet; 0 labelled false positives in the public lab captures; 1 alert in the lab with no step asking for it
+- ✅ **T1685.005_system_log_cleared** (Verified, critical): Fired on its step in the lab on 2026-12-05; Splunk Enterprise 10.6.2.5 raised `RASD - T1685.005_system_log_cleared` 9 min after the step.
+  - False positives: 5 true-negative tests quiet; 0 labelled false positives in the public lab captures; 2 alerts in the lab with no step asking for it
 
 ## Next
 
 1. On a lab VM of your own, from a snapshot: add `-IncludeCredentialAccess -IncludeSecurityLogClear` to `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed`, then give the run and its SIEM alert export to `rasd evidence --run`. Moves on: T1003.001_lsass_memory_access.
-2. Decide on the lab alerts no step asked for and on the tuning proposed (`rasd tune --filter` with the detection's id shows what each proposal would silence). Moves on: T1003.001_lsass_memory_access.
+2. Decide on the lab alerts no step asked for and on the tuning proposed (`rasd tune --filter` with the detection's id shows what each proposal would silence). Moves on: T1003.001_lsass_memory_access, T1021.006_wsmprovhost_suspicious_child, T1053.005_powershell_scheduled_task_creation, T1053.005_schtasks_suspicious_creation, T1059.001_powershell_encoded_command, T1078.002_honey_account_authentication, T1547.001_registry_run_key_persistence, T1552.001_honey_file_access, T1558.003_honey_spn_ticket_request, T1558.003_kerberoasting_rc4_tgs, T1569.002_suspicious_service_installation, T1685.005_event_log_clearing, T1685.005_security_log_cleared, T1685.005_system_log_cleared, T1110.003_password_spray_burst, T1558.003_kerberoasting_volume.
 3. Collect the artifacts its closure note names at the next lab run: the evidence holds none for the investigation. Moves on: T1021.006_wsmprovhost_suspicious_child, T1046_decoy_service_interaction, T1059.004_linux_suspicious_shell_execution, T1218.011_rundll32_suspicious_execution, T1110.003_password_spray_burst.
 
 ## Conflicts between components

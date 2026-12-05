@@ -50,15 +50,16 @@ shadows:
     description: >-
       A PowerShell command line that lists the classic event logs with Get-EventLog -List and calls
       .Clear() on the objects, which empties each log without any of the cmdlet or method names the rule
-      reads.
+      reads. The switch is read with any of the dashes PowerShell accepts before a parameter name (the
+      hyphen, the en dash, the em dash and the horizontal bar) or a slash.
     date: 2026-12-01
     level: high
     detection:
       eventlog_clear:
         CommandLine|contains|all:
           - 'Get-EventLog'
-          - '-List'
           - '.Clear()'
+        CommandLine|re: '(?i)[-/–—―]List'
       condition: selection_ps_img and eventlog_clear
     falsepositives:
       - A maintenance script that empties the classic logs on test machines

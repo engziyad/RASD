@@ -1,0 +1,793 @@
+{
+ "automaton": {
+  "atoms": 15,
+  "classes": 42,
+  "fields": 5,
+  "states": 666,
+  "tests": 28
+ },
+ "automaton_sha256": "d7a420150faf7c1dbced03577cfb62c51d73529e909011c7785fa1a76964eafb",
+ "digest": "9d51ade3225135523087efc29917e6cf4542d8f874e492a4aee66e22ae8bc61e",
+ "format": 1,
+ "kind": "rule",
+ "rule": "T1003.001_lsass_memory_access",
+ "rule_file": "detect/detections/T1003.001_lsass_memory_access/rule.yml",
+ "rule_sha256": "c182e99d52bdfe7bacb101770ff7b247df72bacb34bf36976efe763bd466847b",
+ "unicode": "15.1.0",
+ "witnesses": [
+  {
+   "event": {
+    "GrantedAccess": "0xba",
+    "TargetImage": "\\lsass.exe"
+   },
+   "fires": true,
+   "name": "shortest event that fires"
+  },
+  {
+   "event": {
+    "GrantedAccess": "0xba",
+    "TargetImage": "\\lsass.ex"
+   },
+   "fires": false,
+   "name": "nearest event that stays quiet"
+  },
+  {
+   "event": {
+    "GrantedAccess": "0x1010",
+    "SourceImage": "C:\\Users\\Public\\mimikatz.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe"
+   },
+   "fires": true,
+   "name": "behaviour Memory read access, hexadecimal as Sysmon writes it #1"
+  },
+  {
+   "event": {
+    "GrantedAccess": "0x1fffff",
+    "SourceImage": "C:\\Users\\Public\\csrss.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe"
+   },
+   "fires": true,
+   "name": "behaviour A copy of an excluded Windows component elsewhere #1"
+  },
+  {
+   "event": {
+    "GrantedAccess": "0x1fffff",
+    "SourceImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe"
+   },
+   "fires": true,
+   "name": "behaviour PowerShell or the WinRM host reading lsass memory #1"
+  },
+  {
+   "event": {
+    "GrantedAccess": "1040",
+    "SourceImage": "C:\\Users\\Public\\dump.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe"
+   },
+   "fires": false,
+   "name": "behaviour Memory read access written in decimal #1"
+  },
+  {
+   "event": {
+    "GrantedAccess": "0x1010",
+    "SourceImage": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\MsMpEng.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe"
+   },
+   "fires": false,
+   "name": "behaviour MsMpEng.exe directly in the Platform folder #1"
+  },
+  {
+   "event": {
+    "GrantedAccess": "0x1010",
+    "SourceImage": "C:\\Program Files\\Splunk\\bin\\splunkd.exe",
+    "SourceUser": "NT SERVICE\\Splunkd",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe"
+   },
+   "fires": true,
+   "name": "behaviour Splunk's service path with any other access mask #1"
+  },
+  {
+   "event": {
+    "GrantedAccess": "0x1fffff",
+    "SourceImage": "C:\\Program Files\\Splunk\\bin\\splunkd.exe",
+    "SourceUser": "LAB\\Administrator",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe"
+   },
+   "fires": true,
+   "name": "behaviour splunkd.exe reading lsass memory under any other account #1"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+a0834|C:\\Windows\\System32\\KERNELBASE.dll+44d4e|UNKNOWN(000001E2A4B30F41)",
+    "GrantedAccess": "0x1fffff",
+    "SourceImage": "C:\\Program Files\\Splunk\\bin\\splunkd.exe",
+    "SourceUser": "NT SERVICE\\Splunkd",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe"
+   },
+   "fires": true,
+   "name": "behaviour Any other call stack from Splunk's service #1"
+  },
+  {
+   "event": {
+    "GrantedAccess": "0x1fffff",
+    "SourceImage": "C:\\WindowsAzure\\GuestAgent_2.7.41491.1139_2025-01-22_133412\\CollectGuestLogs.exe",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe"
+   },
+   "fires": true,
+   "name": "behaviour The Azure agent's collector path with any other access mask #1"
+  },
+  {
+   "event": {
+    "GrantedAccess": "0x1410",
+    "SourceImage": "C:\\WindowsAzure\\GuestAgent_2.7.41491.1139_2025-01-22_133412\\OpenHandleCollector.exe",
+    "SourceUser": "LAB\\svc_sql01",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe"
+   },
+   "fires": true,
+   "name": "behaviour The Azure agent's collectors under any other account #1"
+  },
+  {
+   "event": {
+    "GrantedAccess": "0x1410",
+    "SourceImage": "C:\\Windows\\Temp\\CollectGuestLogs.exe",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe"
+   },
+   "fires": true,
+   "name": "behaviour A file named like the Azure agent's collectors anywhere else #1"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x1fffff",
+    "SourceImage": "C:\\Users\\analyst\\Downloads\\procdump64.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "procdump from user folder"
+   },
+   "fires": true,
+   "name": "true_positive #1"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x1fffff",
+    "SourceImage": "C:\\Windows\\System32\\rundll32.exe",
+    "TargetImage": "C:\\Windows\\System32\\lsass.exe",
+    "_case": "comsvcs MiniDump via rundll32 (System32 path but abused LOLBin)"
+   },
+   "fires": true,
+   "name": "true_positive #2"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x1010",
+    "SourceImage": "C:\\ProgramData\\svc\\update.exe",
+    "TargetImage": "C:\\Windows\\System32\\lsass.exe",
+    "_case": "custom tool with minimal read rights"
+   },
+   "fires": true,
+   "name": "true_positive #3"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x1410",
+    "SourceImage": "C:\\ProgramData\\Intel\\igfxtray.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "nanodump-style handle with QUERY_INFORMATION|VM_READ from ProgramData"
+   },
+   "fires": true,
+   "name": "true_positive #4"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x1438",
+    "SourceImage": "C:\\Windows\\Temp\\m64.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "0x1438 handle (VM_READ | QUERY_INFORMATION | VM_WRITE | VM_OPERATION) from Windows\\Temp"
+   },
+   "fires": true,
+   "name": "true_positive #5"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x143a",
+    "SourceImage": "C:\\Users\\Public\\svch.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "0x143a handle from a renamed dumper in Public"
+   },
+   "fires": true,
+   "name": "true_positive #6"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x1fffff",
+    "SourceImage": "C:\\Users\\Public\\MsMpEng.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "masquerading MsMpEng.exe outside the Defender platform folder"
+   },
+   "fires": true,
+   "name": "true_positive #7"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x1fffff",
+    "SourceImage": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.24090.11-0\\MpCmdRun.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "Defender platform binary other than the MsMpEng scanner opening lsass with full rights"
+   },
+   "fires": true,
+   "name": "true_positive #8"
+  },
+  {
+   "event": {
+    "Computer": "LAB-WS01.lab.local",
+    "EventID": 10,
+    "GrantedAccess": "0x1fffff",
+    "SourceImage": "C:\\Windows\\system32\\rundll32.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "red: lsass_memory_access emulation (process access)"
+   },
+   "fires": true,
+   "name": "true_positive #9"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9c584|C:\\Windows\\System32\\KERNELBASE.dll+2730e|UNKNOWN(000002EE319439BF)",
+    "EventID": 10,
+    "GrantedAccess": "0x1010",
+    "SourceImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "Invoke-Mimikatz in Windows PowerShell: 0x1010 straight from reflectively loaded code (public data: Splunk Attack Data powershell_testing, OTRF empire_mimikatz_logonpasswords)"
+   },
+   "fires": true,
+   "name": "true_positive #10"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9c584|C:\\Windows\\System32\\KERNELBASE.dll+2730e|UNKNOWN(000001E32D0C4503)",
+    "EventID": 10,
+    "GrantedAccess": "0x1410",
+    "SourceImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "PowerShell opening LSASS with 0x1410 through P/Invoke: no .NET Process frame, so it is not process listing"
+   },
+   "fires": true,
+   "name": "true_positive #11"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9c584|C:\\Windows\\System32\\KERNELBASE.dll+2730e|C:\\Windows\\assembly\\NativeImages_v4.0.30319_64\\System\\b0b3c1b2e0ef1d5c3a1f0d43c2a4e7d1\\System.ni.dll+6f0b8b|C:\\Windows\\assembly\\NativeImages_v4.0.30319_64\\System\\b0b3c1b2e0ef1d5c3a1f0d43c2a4e7d1\\System.ni.dll+6e2a5c|UNKNOWN(00007FF8DDCB3F41)",
+    "EventID": 10,
+    "GrantedAccess": "0x1fffff",
+    "SourceImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "Out-Minidump style dump from PowerShell: Process.Handle asks for full rights through .NET"
+   },
+   "fires": true,
+   "name": "true_positive #12"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d204|C:\\Windows\\System32\\nanodump.x64.exe+3c2f|C:\\Windows\\System32\\nanodump.x64.exe+1b4e",
+    "EventID": 10,
+    "GrantedAccess": "0x1010",
+    "SourceImage": "C:\\Windows\\System32\\nanodump.x64.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "dumper dropped into System32 (public data: OTRF LSASS_campaign_07, nanodump)"
+   },
+   "fires": true,
+   "name": "true_positive #13"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9c584|C:\\Windows\\System32\\KERNELBASE.dll+2730e|UNKNOWN(000002BAA10DAD1E)",
+    "EventID": 10,
+    "GrantedAccess": "0x1010",
+    "SourceImage": "C:\\Windows\\system32\\svchost.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "implant migrated into svchost reading LSASS (public data: OTRF LSASS_campaign_01, Meterpreter)"
+   },
+   "fires": true,
+   "name": "true_positive #14"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x1fffff",
+    "SourceImage": "C:\\Windows\\system32\\services.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "PPL bypass: a fresh services.exe from System32 dumping LSASS with full rights (the shape of PPLdump in public data)"
+   },
+   "fires": true,
+   "name": "true_positive #15"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x1f1fff",
+    "SourceImage": "\\\\fileserver\\share\\quarterly_report.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "all-access variant 0x1f1fff from a binary on a share (the mask a migrated Meterpreter session requested in public data)"
+   },
+   "fires": true,
+   "name": "true_positive #16"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "2039807",
+    "SourceImage": "C:\\Users\\Public\\svc.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "all-access variant written in decimal by the pipeline"
+   },
+   "fires": true,
+   "name": "true_positive #17"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9c584|C:\\Windows\\System32\\KERNELBASE.dll+2730e|C:\\Windows\\assembly\\NativeImages_v4.0.30319_64\\System\\b0b3c1b2e0ef1d5c3a1f0d43c2a4e7d1\\System.ni.dll+6f0b8b|C:\\Windows\\assembly\\NativeImages_v4.0.30319_64\\System\\b0b3c1b2e0ef1d5c3a1f0d43c2a4e7d1\\System.ni.dll+6e2a5c|UNKNOWN(00007FF8DDCB3F41)",
+    "EventID": 10,
+    "GrantedAccess": "0x1410",
+    "SourceImage": "C:\\Users\\analyst\\AppData\\Local\\Temp\\SharpRecon.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "a .NET tool outside PowerShell reading LSASS through the Process class: the listing filter is for PowerShell only"
+   },
+   "fires": true,
+   "name": "true_positive #18"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x1f3fff",
+    "SourceImage": "C:\\Users\\Public\\upd.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "larger mask 0x1f3fff (VM_READ set) is not on any fixed list"
+   },
+   "fires": true,
+   "name": "true_positive #19"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x0010",
+    "SourceImage": "C:\\ProgramData\\svc\\r.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "minimal VM_READ-only handle 0x10"
+   },
+   "fires": true,
+   "name": "true_positive #20"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x1F3FFF",
+    "SourceImage": "C:\\Windows\\Temp\\d.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "upper-case hex mask 0x1F3FFF"
+   },
+   "fires": true,
+   "name": "true_positive #21"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "2047999",
+    "SourceImage": "C:\\Users\\Public\\upd.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "decimal 0x1f3fff from a normalising pipeline"
+   },
+   "fires": true,
+   "name": "true_positive #22"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "4112",
+    "SourceImage": "C:\\ProgramData\\svc\\update.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "decimal 0x1010"
+   },
+   "fires": true,
+   "name": "true_positive #23"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "5176",
+    "SourceImage": "C:\\Windows\\Temp\\m64.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "decimal 0x1438"
+   },
+   "fires": true,
+   "name": "true_positive #24"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "5178",
+    "SourceImage": "C:\\Users\\Public\\svch.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "decimal 0x143a"
+   },
+   "fires": true,
+   "name": "true_positive #25"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "2097151",
+    "SourceImage": "C:\\Users\\Public\\pd.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "decimal PROCESS_ALL_ACCESS"
+   },
+   "fires": true,
+   "name": "true_positive #26"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "16",
+    "SourceImage": "C:\\ProgramData\\svc\\r.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "decimal VM_READ-only handle (16)"
+   },
+   "fires": true,
+   "name": "true_positive #27"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+a0834|C:\\Windows\\System32\\KERNELBASE.dll+44d4e|C:\\Program Files\\Splunk\\bin\\splunkd.exe+215db5e|C:\\Program Files\\Splunk\\bin\\splunkd.exe+215c966|C:\\Program Files\\Splunk\\bin\\splunkd.exe+216c2b5|C:\\Program Files\\Splunk\\bin\\splunkd.exe+21580bd|C:\\Program Files\\Splunk\\bin\\splunkd.exe+3b33a7c|C:\\Program Files\\Splunk\\bin\\splunkd.exe+3b3424a|C:\\Windows\\System32\\ucrtbase.dll+26b4c|C:\\Windows\\System32\\KERNEL32.DLL+14f80|C:\\Windows\\SYSTEM32\\ntdll.dll+7edcb",
+    "EventID": 10,
+    "GrantedAccess": "0x1010",
+    "SourceImage": "C:\\Program Files\\Splunk\\bin\\splunkd.exe",
+    "SourceUser": "NT SERVICE\\Splunkd",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "Splunk's service asking for the mask Mimikatz asks for: the exception is for the one mask its sampling uses"
+   },
+   "fires": true,
+   "name": "true_positive #28"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+a0834|C:\\Windows\\System32\\KERNELBASE.dll+44d4e|C:\\Program Files\\Splunk\\bin\\splunkd.exe+215db5e|C:\\Program Files\\Splunk\\bin\\splunkd.exe+215c966|C:\\Program Files\\Splunk\\bin\\splunkd.exe+216c2b5|C:\\Program Files\\Splunk\\bin\\splunkd.exe+21580bd|C:\\Program Files\\Splunk\\bin\\splunkd.exe+3b33a7c|C:\\Program Files\\Splunk\\bin\\splunkd.exe+3b3424a|C:\\Windows\\System32\\ucrtbase.dll+26b4c|C:\\Windows\\System32\\KERNEL32.DLL+14f80|C:\\Windows\\SYSTEM32\\ntdll.dll+7edcb",
+    "EventID": 10,
+    "GrantedAccess": "0x1fffff",
+    "SourceImage": "C:\\Program Files\\Splunk\\bin\\splunkd.exe",
+    "SourceUser": "LAB\\Administrator",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "the real splunkd.exe started by an administrator and not by its service: the account differs, so the exception does not apply"
+   },
+   "fires": true,
+   "name": "true_positive #29"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+a0834|C:\\Windows\\System32\\KERNELBASE.dll+44d4e|UNKNOWN(000001E2A4B30F41)",
+    "EventID": 10,
+    "GrantedAccess": "0x1fffff",
+    "SourceImage": "C:\\Program Files\\Splunk\\bin\\splunkd.exe",
+    "SourceUser": "NT SERVICE\\Splunkd",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "code injected into Splunk's service: a frame with no module on its call stack"
+   },
+   "fires": true,
+   "name": "true_positive #30"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+a0834|C:\\Windows\\System32\\KERNELBASE.dll+44d4e|C:\\Windows\\SYSTEM32\\dbgcore.DLL+6b2f|C:\\Windows\\SYSTEM32\\dbgcore.DLL+a1e9|C:\\Windows\\SYSTEM32\\dbghelp.dll+3c5d1|C:\\Program Files\\Splunk\\bin\\splunkd.exe+215db5e|C:\\Program Files\\Splunk\\bin\\splunkd.exe+215c966|C:\\Program Files\\Splunk\\bin\\splunkd.exe+216c2b5|C:\\Program Files\\Splunk\\bin\\splunkd.exe+21580bd|C:\\Program Files\\Splunk\\bin\\splunkd.exe+3b33a7c|C:\\Program Files\\Splunk\\bin\\splunkd.exe+3b3424a|C:\\Windows\\System32\\ucrtbase.dll+26b4c|C:\\Windows\\System32\\KERNEL32.DLL+14f80|C:\\Windows\\SYSTEM32\\ntdll.dll+7edcb",
+    "EventID": 10,
+    "GrantedAccess": "0x1fffff",
+    "SourceImage": "C:\\Program Files\\Splunk\\bin\\splunkd.exe",
+    "SourceUser": "NT SERVICE\\Splunkd",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "a dump written from inside Splunk's service: dbgcore and dbghelp on its call stack"
+   },
+   "fires": true,
+   "name": "true_positive #31"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+a0834|C:\\Windows\\System32\\KERNELBASE.dll+44d4e|C:\\Program Files\\SplunkUniversalForwarder\\bin\\splunkd.exe+215db5e|C:\\Program Files\\SplunkUniversalForwarder\\bin\\splunkd.exe+215c966|C:\\Program Files\\SplunkUniversalForwarder\\bin\\splunkd.exe+216c2b5|C:\\Program Files\\SplunkUniversalForwarder\\bin\\splunkd.exe+21580bd|C:\\Program Files\\SplunkUniversalForwarder\\bin\\splunkd.exe+3b33a7c|C:\\Program Files\\SplunkUniversalForwarder\\bin\\splunkd.exe+3b3424a|C:\\Windows\\System32\\ucrtbase.dll+26b4c|C:\\Windows\\System32\\KERNEL32.DLL+14f80|C:\\Windows\\SYSTEM32\\ntdll.dll+7edcb",
+    "EventID": 10,
+    "GrantedAccess": "0x1fffff",
+    "SourceImage": "C:\\Program Files\\SplunkUniversalForwarder\\bin\\splunkd.exe",
+    "SourceUser": "NT SERVICE\\SplunkForwarder",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "the Universal Forwarder's splunkd.exe with full rights: another path and another account, not excepted until a lab run shows it opening LSASS"
+   },
+   "fires": true,
+   "name": "true_positive #32"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x1410",
+    "SourceImage": "C:\\Windows\\Temp\\CollectGuestLogs.exe",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "a dumper named CollectGuestLogs.exe in a folder anyone can write to: the exception is the full path, not the name"
+   },
+   "fires": true,
+   "name": "true_positive #33"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x1410",
+    "SourceImage": "C:\\WindowsAzure\\GuestAgent_backup\\OpenHandleCollector.exe",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "OpenHandleCollector.exe in a folder that only looks like the agent's: no version, date and time in its name"
+   },
+   "fires": true,
+   "name": "true_positive #34"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x1410",
+    "SourceImage": "C:\\WindowsAzure\\GuestAgent_2.7.41491.1139_2025-01-22_133412\\tools\\CollectGuestLogs.exe",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "the agent's folder used as cover one level down: a subfolder is not the agent's folder"
+   },
+   "fires": true,
+   "name": "true_positive #35"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x1410",
+    "SourceImage": "C:\\WindowsAzure\\GuestAgent_2.7.41491.1139_2025-01-22_133412\\WaAppAgent.exe",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "another file in the agent's folder: only the two collectors are excepted"
+   },
+   "fires": true,
+   "name": "true_positive #36"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x1410",
+    "SourceImage": "C:\\WindowsAzure\\GuestAgent_2.7.41491.1139_2025-01-22_133412\\CollectGuestLogs.exe",
+    "SourceUser": "LAB\\svc_sql01",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "the real collector started by an administrator and not by the agent: the account differs"
+   },
+   "fires": true,
+   "name": "true_positive #37"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x1fffff",
+    "SourceImage": "C:\\WindowsAzure\\GuestAgent_2.7.41491.1139_2025-01-22_133412\\CollectGuestLogs.exe",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "the collector's path asking for full rights: the exception is for the one mask its listing uses"
+   },
+   "fires": true,
+   "name": "true_positive #38"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d4c4|C:\\Windows\\System32\\KERNELBASE.dll+2c13e|C:\\Windows\\System32\\comsvcs.dll+2b0c8|C:\\Windows\\System32\\dbgcore.DLL+6e3f",
+    "EventID": 10,
+    "GrantedAccess": "0x1fffff",
+    "SourceImage": "C:\\Windows\\System32\\rundll32.exe",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "comsvcs MiniDump through rundll32 as Local System on an Azure machine: the agent's exception is nowhere near it"
+   },
+   "fires": true,
+   "name": "true_positive #39"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x1410",
+    "SourceImage": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.24090.11-0\\MsMpEng.exe",
+    "TargetImage": "C:\\Windows\\System32\\lsass.exe",
+    "_case": "Defender scanning lsass"
+   },
+   "fires": false,
+   "name": "true_negative #1"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x1fffff",
+    "SourceImage": "C:\\Windows\\System32\\wininit.exe",
+    "TargetImage": "C:\\Windows\\System32\\lsass.exe",
+    "_case": "wininit normal access"
+   },
+   "fires": false,
+   "name": "true_negative #2"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x1000",
+    "SourceImage": "C:\\Users\\analyst\\AppData\\Local\\app.exe",
+    "TargetImage": "C:\\Windows\\System32\\lsass.exe",
+    "_case": "query-only access (no VM_READ)"
+   },
+   "fires": false,
+   "name": "true_negative #3"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x1fffff",
+    "SourceImage": "C:\\Users\\analyst\\Downloads\\procdump64.exe",
+    "TargetImage": "C:\\Windows\\System32\\svchost.exe",
+    "_case": "access to a different process"
+   },
+   "fires": false,
+   "name": "true_negative #4"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x1410",
+    "SourceImage": "C:\\Windows\\SysWOW64\\wbem\\WmiPrvSE.exe",
+    "TargetImage": "C:\\Windows\\System32\\lsass.exe",
+    "_case": "32-bit WMI provider host (SysWOW64) querying lsass"
+   },
+   "fires": false,
+   "name": "true_negative #5"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9c584|C:\\Windows\\system32\\basesrv.DLL+2fda|C:\\Windows\\SYSTEM32\\CSRSRV.dll+5e2a|C:\\Windows\\SYSTEM32\\ntdll.dll+6a27f",
+    "EventID": 10,
+    "GrantedAccess": "0x1fffff",
+    "SourceImage": "C:\\Windows\\system32\\csrss.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "csrss opening LSASS with full rights during normal operation (public data: Splunk Attack Range and OTRF hosts; this call stack from an OTRF capture)"
+   },
+   "fires": false,
+   "name": "true_negative #6"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9c584|C:\\Windows\\System32\\KERNELBASE.dll+2730e|C:\\Windows\\system32\\wbem\\cimwin32.dll+2b6d1|C:\\Windows\\SYSTEM32\\framedynos.dll+14a2c",
+    "EventID": 10,
+    "GrantedAccess": "0x1410",
+    "SourceImage": "C:\\Windows\\system32\\wbem\\wmiprvse.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "WMI provider host querying LSASS (public data: Splunk Attack Data, OTRF LSASS campaigns)"
+   },
+   "fires": false,
+   "name": "true_negative #7"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9c584|C:\\Windows\\System32\\KERNELBASE.dll+2730e|C:\\Windows\\assembly\\NativeImages_v4.0.30319_64\\System\\b0b3c1b2e0ef1d5c3a1f0d43c2a4e7d1\\System.ni.dll+6f0b8b|C:\\Windows\\assembly\\NativeImages_v4.0.30319_64\\System\\b0b3c1b2e0ef1d5c3a1f0d43c2a4e7d1\\System.ni.dll+6e2a5c|UNKNOWN(00007FF8DDCB3F41)",
+    "EventID": 10,
+    "GrantedAccess": "0x1410",
+    "SourceImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "Get-Process in Windows PowerShell reading module paths through .NET (public data: the Atomic Red Team harness in Splunk Attack Range)"
+   },
+   "fires": false,
+   "name": "true_negative #8"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9c584|C:\\Windows\\System32\\KERNELBASE.dll+2730e|C:\\Windows\\assembly\\NativeImages_v4.0.30319_64\\System\\b0b3c1b2e0ef1d5c3a1f0d43c2a4e7d1\\System.ni.dll+6f0b8b|C:\\Windows\\assembly\\NativeImages_v4.0.30319_64\\System\\b0b3c1b2e0ef1d5c3a1f0d43c2a4e7d1\\System.ni.dll+6e2a5c|UNKNOWN(00007FF8DDCB3F41)",
+    "EventID": 10,
+    "GrantedAccess": "0x1410",
+    "SourceImage": "C:\\Windows\\system32\\wsmprovhost.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "a PowerShell remoting session listing processes through .NET (public data: OTRF covenant_psremoting_command)"
+   },
+   "fires": false,
+   "name": "true_negative #9"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9c584|C:\\Windows\\System32\\KERNELBASE.dll+2730e|C:\\Windows\\assembly\\NativeImages_v4.0.30319_64\\System\\b0b3c1b2e0ef1d5c3a1f0d43c2a4e7d1\\System.ni.dll+6f0b8b|C:\\Windows\\assembly\\NativeImages_v4.0.30319_64\\System\\b0b3c1b2e0ef1d5c3a1f0d43c2a4e7d1\\System.ni.dll+6e2a5c|UNKNOWN(00007FF8DDCB3F41)",
+    "EventID": 10,
+    "GrantedAccess": "5136",
+    "SourceImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "PowerShell process listing from a pipeline that writes the mask in decimal"
+   },
+   "fires": false,
+   "name": "true_negative #10"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x1400",
+    "SourceImage": "C:\\Users\\analyst\\AppData\\Local\\app.exe",
+    "TargetImage": "C:\\Windows\\System32\\lsass.exe",
+    "_case": "0x1400 QUERY_INFORMATION | QUERY_LIMITED without VM_READ"
+   },
+   "fires": false,
+   "name": "true_negative #11"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x1001",
+    "SourceImage": "C:\\Users\\analyst\\AppData\\Local\\app.exe",
+    "TargetImage": "C:\\Windows\\System32\\lsass.exe",
+    "_case": "0x1001 terminate-style mask without VM_READ"
+   },
+   "fires": false,
+   "name": "true_negative #12"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "4096",
+    "SourceImage": "C:\\Users\\analyst\\AppData\\Local\\app.exe",
+    "TargetImage": "C:\\Windows\\System32\\lsass.exe",
+    "_case": "decimal 4096 (0x1000) without VM_READ"
+   },
+   "fires": false,
+   "name": "true_negative #13"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+a0834|C:\\Windows\\System32\\KERNELBASE.dll+44d4e|C:\\Program Files\\Splunk\\bin\\splunkd.exe+215db5e|C:\\Program Files\\Splunk\\bin\\splunkd.exe+215c966|C:\\Program Files\\Splunk\\bin\\splunkd.exe+216c2b5|C:\\Program Files\\Splunk\\bin\\splunkd.exe+21580bd|C:\\Program Files\\Splunk\\bin\\splunkd.exe+3b33a7c|C:\\Program Files\\Splunk\\bin\\splunkd.exe+3b3424a|C:\\Windows\\System32\\ucrtbase.dll+26b4c|C:\\Windows\\System32\\KERNEL32.DLL+14f80|C:\\Windows\\SYSTEM32\\ntdll.dll+7edcb",
+    "EventID": 10,
+    "GrantedAccess": "0x1fffff",
+    "SourceImage": "C:\\Program Files\\Splunk\\bin\\splunkd.exe",
+    "SourceUser": "NT SERVICE\\Splunkd",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "Splunk Enterprise's own service reading every process for its resource usage log, as the lab's Windows host recorded it (Splunk Enterprise 10.4.5 on Windows Server 2022): its path, its account, full rights and its own call stack"
+   },
+   "fires": false,
+   "name": "true_negative #14"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+a0834|C:\\Windows\\System32\\KERNELBASE.dll+44d4e|C:\\Program Files\\Splunk\\bin\\splunkd.exe+215db5e|C:\\Program Files\\Splunk\\bin\\splunkd.exe+215c966|C:\\Program Files\\Splunk\\bin\\splunkd.exe+216c2b5|C:\\Program Files\\Splunk\\bin\\splunkd.exe+21580bd|C:\\Program Files\\Splunk\\bin\\splunkd.exe+3b33a7c|C:\\Program Files\\Splunk\\bin\\splunkd.exe+3b3424a|C:\\Windows\\System32\\ucrtbase.dll+26b4c|C:\\Windows\\System32\\KERNEL32.DLL+14f80|C:\\Windows\\SYSTEM32\\ntdll.dll+7edcb",
+    "EventID": 10,
+    "GrantedAccess": "2097151",
+    "SourceImage": "C:\\Program Files\\Splunk\\bin\\splunkd.exe",
+    "SourceUser": "NT SERVICE\\Splunkd",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "the same record of Splunk's service from a pipeline that writes the mask in decimal"
+   },
+   "fires": false,
+   "name": "true_negative #15"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "0x1410",
+    "SourceImage": "C:\\WindowsAzure\\GuestAgent_2.7.41491.1139_2025-01-22_133412\\CollectGuestLogs.exe",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "the Azure VM agent's log collector reading LSASS after a boot, as Local System (lab file server, 2 December; the folder is the agent's version folder as the public OTRF recording shows it)"
+   },
+   "fires": false,
+   "name": "true_negative #16"
+  },
+  {
+   "event": {
+    "EventID": 10,
+    "GrantedAccess": "5136",
+    "SourceImage": "C:\\WindowsAzure\\GuestAgent_2.7.41491.1139_2025-01-22_133412\\OpenHandleCollector.exe",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "the agent's open-handle collector doing the same, the mask stored in decimal"
+   },
+   "fires": false,
+   "name": "true_negative #17"
+  }
+ ]
+}

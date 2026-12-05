@@ -27,7 +27,7 @@ jobs:
 
       - name: Install the rasd command
         run: |
-          pip install -e .
+          pip install -e ".[attest]"
           rasd --version
           mkdir -p reports
 
@@ -130,7 +130,7 @@ jobs:
           python-version: ${{ matrix.python }}
           cache: pip
       - name: Install the rasd command
-        run: pip install -e .
+        run: pip install -e ".[attest]"
       - name: Lint, unit tests, detection tests, mutations, rule proofs, parity
         run: |
           rasd lint
@@ -155,7 +155,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Install the rasd command
-        run: pip install -e .
+        run: pip install -e ".[attest]"
       - name: Lint, unit tests, detection tests, mutations, rule proofs, parity
         shell: bash
         run: |

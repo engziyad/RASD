@@ -1,0 +1,95 @@
+# Draft detections for the decoy classes RASD has not built. A draft is a rule and the events that
+# prove it matches what it should and nothing else, checked against the engine by `rasd decoylab
+# --check`. A draft is not a detection: the class stays `planned` in decoys.yml until a lab run
+# produces the telemetry and the rule fires on it.
+version: 1
+drafts:
+  - kind: directory_object
+    status: draft
+    rule:
+      title: Deception - Honey Account Attributes Read
+      logsource: {product: windows, service: security}
+      detection:
+        selection:
+          EventID: 4662
+          ObjectName|contains: 'CN=svc_backup_adm,'
+          AccessMask: '0x10'
+        filter_machine_account:
+          SubjectUserName|endswith: '$'
+        condition: selection and not filter_machine_account
+      level: high
+    true_positive:
+      - {_case: attributes of the honey account read by a user, EventID: 4662, Channel: Security, SubjectUserName: lab.user04, ObjectName: 'CN=svc_backup_adm,OU=Service,DC=lab,DC=local', AccessMask: '0x10', OperationType: Object Access}
+    true_negative:
+      - {_case: the domain controller reads the object itself, EventID: 4662, Channel: Security, SubjectUserName: LAB-DC01$, ObjectName: 'CN=svc_backup_adm,OU=Service,DC=lab,DC=local', AccessMask: '0x10'}
+      - {_case: another account read, EventID: 4662, Channel: Security, SubjectUserName: lab.user04, ObjectName: 'CN=lab.user05,OU=Users,DC=lab,DC=local', AccessMask: '0x10'}
+  - kind: document_beacon
+    status: draft
+    rule:
+      title: Deception - Decoy Document Beacon Requested
+      logsource: {category: webserver}
+      detection:
+        selection:
+          cs_method: GET
+          cs_uri_stem|startswith: '/assets/t/'
+        filter_crawler:
+          cs_user_agent|contains: 'bot'
+        condition: selection and not filter_crawler
+      level: high
+    true_positive:
+      - {_case: token image fetched when the decoy document is opened, cs_method: GET, cs_uri_stem: '/assets/t/7f3a91c2.png', c_ip: 10.0.0.21, cs_user_agent: Microsoft Office Word 16}
+    true_negative:
+      - {_case: ordinary asset, cs_method: GET, cs_uri_stem: '/assets/logo.png', c_ip: 10.0.0.21, cs_user_agent: Mozilla/5.0}
+      - {_case: the token path requested by a crawler, cs_method: GET, cs_uri_stem: '/assets/t/7f3a91c2.png', c_ip: 10.0.0.9, cs_user_agent: examplebot/2.1}
+  - kind: credential_manager
+    status: draft
+    rule:
+      title: Deception - Honey Credential Read From Credential Manager
+      logsource: {product: windows, service: security}
+      detection:
+        selection:
+          EventID: 5379
+          TargetName|contains: 'TERMSRV/vpn-gw-legacy'
+        filter_machine_account:
+          SubjectUserName|endswith: '$'
+        condition: selection and not filter_machine_account
+      level: high
+    true_positive:
+      - {_case: vault enumerated and the honey entry read, EventID: 5379, Channel: Security, SubjectUserName: lab.user04, TargetName: 'TERMSRV/vpn-gw-legacy', Type: 1}
+    true_negative:
+      - {_case: another stored credential read, EventID: 5379, Channel: Security, SubjectUserName: lab.user04, TargetName: 'MicrosoftAccount:user@example.com', Type: 1}
+      - {_case: the system reading the entry, EventID: 5379, Channel: Security, SubjectUserName: LAB-WS01$, TargetName: 'TERMSRV/vpn-gw-legacy', Type: 1}
+  - kind: share
+    status: draft
+    rule:
+      title: Deception - Decoy Share Listed Or Opened
+      logsource: {product: windows, service: security}
+      detection:
+        selection:
+          EventID:
+            - 5140
+            - 5145
+          ShareName|endswith: '\Finance_Archive'
+        filter_machine_account:
+          SubjectUserName|endswith: '$'
+        condition: selection and not filter_machine_account
+      level: high
+    true_positive:
+      - {_case: decoy share browsed from a workstation, EventID: 5145, Channel: Security, SubjectUserName: lab.user04, ShareName: '\\*\Finance_Archive', RelativeTargetName: '', IpAddress: 10.0.0.21}
+    true_negative:
+      - {_case: a real share, EventID: 5145, Channel: Security, SubjectUserName: lab.user04, ShareName: '\\*\IT', RelativeTargetName: tools, IpAddress: 10.0.0.21}
+      - {_case: the server's own access, EventID: 5140, Channel: Security, SubjectUserName: LAB-FS01$, ShareName: '\\*\Finance_Archive', IpAddress: 10.0.0.30}
+  - kind: cloud_token
+    status: draft
+    rule:
+      title: Deception - Canary Cloud Access Key Used
+      logsource: {product: aws, service: cloudtrail}
+      detection:
+        selection:
+          accessKeyId: 'AKIAEXAMPLEDECOY0001'
+        condition: selection
+      level: critical
+    true_positive:
+      - {_case: the canary key calls the API from an unknown address, eventName: ListBuckets, accessKeyId: AKIAEXAMPLEDECOY0001, sourceIPAddress: 203.0.113.50}
+    true_negative:
+      - {_case: a real key, eventName: ListBuckets, accessKeyId: AKIAEXAMPLEREAL00001, sourceIPAddress: 203.0.113.50}

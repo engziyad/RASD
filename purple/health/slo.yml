@@ -1,0 +1,4 @@
+# The availability every detection is held to by `rasd status` when purple/health/history.jsonl holds a record
+# of production verdicts: blind for more than 1% of 30 days (7.2 hours) spends the error budget and the
+# detection is Degraded until the record recovers.
+target: 0.99

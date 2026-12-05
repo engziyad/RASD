@@ -45,12 +45,14 @@ Not used by a rule today, but the DFIR playbooks and the offensive tests rely on
 | Security · 4688 · Process created | powershell_encoded_command | Investigation and hunting lose this view |
 | Security · 4697 · A service was installed in the system | service_creation | Investigation and hunting lose this view |
 | Security · 4698 · A scheduled task was created | scheduled_task_creation | Investigation and hunting lose this view |
+| Security · 4719 · System audit policy was changed | event_log_clearing | Investigation and hunting lose this view |
 | Sysmon (source) · 3 · NetworkConnect | winrm_access_validation | Investigation and hunting lose this view |
 | Sysmon (target) · 1 · ProcessCreate | winrm_access_validation | Investigation and hunting lose this view |
 | Sysmon (workstation) · 3 · NetworkConnect | ldap_enumeration | Investigation and hunting lose this view |
 | Sysmon · 1 · ProcessCreate | service_creation | Investigation and hunting lose this view |
 | Sysmon · 11 · FileCreate | lsass_memory_access | Investigation and hunting lose this view |
 | Sysmon · 13 · RegistryEvent (value set) | service_creation | Investigation and hunting lose this view |
+| Sysmon · 4 · Sysmon service state changed | event_log_clearing | Investigation and hunting lose this view |
 | Sysmon · 7 · ImageLoad | rundll32_execution | Investigation and hunting lose this view |
 | WAF · file-type or size block | file_upload_testing | Investigation and hunting lose this view |
 | Web server / reverse proxy access log · HTTP POST · multipart upload | file_upload_testing | Investigation and hunting lose this view |

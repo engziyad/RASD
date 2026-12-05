@@ -1,0 +1,17 @@
+{
+ "run": "azure-20261205-twins",
+ "date": "2026-12-05",
+ "host": "FS01, a member server of the lab domain lab.local in the author's own Azure subscription",
+ "siem": "Splunk Enterprise in a container on the lab's Linux host, fed by the Universal Forwarder on FS01 (Sysmon and the System log)",
+ "how": "red/lab/Invoke-RasdEvasionBoard.ps1 -Set twins run through the Azure VM run command (as SYSTEM), then red/lab/evasion_board.py on the Splunk host over the board's window",
+ "notes": [
+  "rundll32.benign: ProcessIdleTasks runs the host's pending idle tasks before it returns, and took 17 minutes; the step's window is that long.",
+  "The Splunk side was evaluated twice over the same window. The first pass marked the three twins wrong because the script compared a shadow these rules do not have with 'quiet'; the corrected script (the one in the repository) was run again over the same events at 10:31 UTC, and its result is the one kept."
+ ],
+ "not_run": {},
+ "queries": {
+  "queries/spl/T1218.011_rundll32_suspicious_execution.spl": "ef7299c69a291fdbe95be05c8275cdf64a81764c49ae90e32869b090913e82d8",
+  "queries/spl/T1547.001_registry_run_key_persistence.spl": "f97b76c8e079f8dcdef4e7f6f3aa0507d0cfd7c68acec15f8569ec38e2ff2d8e",
+  "queries/spl/T1569.002_suspicious_service_installation.spl": "3b77975a587f526a2fe2c4f345aaa45f0ea05510b46b932341cddffbeb152aca"
+ }
+}

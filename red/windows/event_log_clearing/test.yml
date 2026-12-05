@@ -18,10 +18,14 @@ safety:
   - The default step creates a log named R<hex> (the marker's random part; classic log names are unique on 8 characters), writes one entry and clears only that log
   - The Security-log step runs only with -IncludeSecurityLogClear, backs the log up with wevtutil /bu first, and refuses to overwrite an existing backup
   - Forward logs to the SIEM before using the Security-log step; the local Security log is emptied
+  - The sensor-tampering steps run only with -IncludeSensorTampering. Each log is backed up with wevtutil /bu before it is cleared, the audit policy is backed up with auditpol /backup and restored by cleanup, and Sysmon is stopped for 60 seconds and started again by cleanup. Run them on a VM you restore from a snapshot
 execution:
   - "Step 1: New-EventLog -LogName R<hex> -Source <marker>; Write-EventLog ...; wevtutil cl R<hex>"
   - "Step 2 (opt-in): wevtutil cl Security /bu:%TEMP%\\security-before-clear-<marker>.evtx"
-  - collect_artifacts.ps1 saves the 104 (and 1102) records of the clear as JSON
+  - "Steps 3-6 (opt-in -IncludeSensorTampering): wevtutil cl System, the Sysmon log, the two PowerShell logs and the Task Scheduler and WinRM logs, each with /bu:%TEMP%\\<log>-before-clear-<marker>.evtx"
+  - "Step 7 (opt-in): auditpol /backup /file:%TEMP%\\auditpol-before-clear-<marker>.csv; auditpol /clear /y"
+  - "Step 8 (opt-in): Stop-Service Sysmon64 for 60 seconds"
+  - collect_artifacts.ps1 saves the 104 (and 1102, 4719, Sysmon 4 and 7036) records as JSON
   - cleanup.ps1 removes the test log; the Security backup stays on disk as evidence
 steps:
   - id: clear_test_log
@@ -40,6 +44,48 @@ steps:
     detections: [T1685.005_event_log_clearing, T1685.005_security_log_cleared]
     bind:
       T1685.005_event_log_clearing: '{marker}'
+  - id: clear_system_log
+    name: wevtutil cl System with a backup first (writes System 104)
+    script: emulate_clear_system_log.ps1
+    needs_admin: true
+    opt_in: IncludeSensorTampering
+    detections: [T1685.005_event_log_clearing, T1685.005_system_log_cleared]
+    bind:
+      T1685.005_event_log_clearing: '{marker}'
+  - id: clear_sysmon_log
+    name: wevtutil cl the Sysmon log with a backup first (writes System 104)
+    script: emulate_clear_sysmon_log.ps1
+    needs_admin: true
+    opt_in: IncludeSensorTampering
+    detections: [T1685.005_event_log_clearing, T1685.005_system_log_cleared]
+    bind:
+      T1685.005_event_log_clearing: '{marker}'
+  - id: clear_powershell_logs
+    name: wevtutil cl the PowerShell logs with a backup first (writes System 104)
+    script: emulate_clear_powershell_logs.ps1
+    needs_admin: true
+    opt_in: IncludeSensorTampering
+    detections: [T1685.005_event_log_clearing, T1685.005_system_log_cleared]
+    bind:
+      T1685.005_event_log_clearing: '{marker}'
+  - id: clear_operational_logs
+    name: wevtutil cl the Task Scheduler and WinRM logs with a backup first (writes System 104)
+    script: emulate_clear_operational_logs.ps1
+    needs_admin: true
+    opt_in: IncludeSensorTampering
+    detections: [T1685.005_event_log_clearing, T1685.005_system_log_cleared]
+    bind:
+      T1685.005_event_log_clearing: '{marker}'
+  - id: clear_audit_policy
+    name: auditpol /clear with a backup first (writes Security 4719; no rule, read by RASD-Silence)
+    script: emulate_clear_audit_policy.ps1
+    needs_admin: true
+    opt_in: IncludeSensorTampering
+  - id: stop_sysmon
+    name: Stop Sysmon for 60 seconds (writes Sysmon 4; no rule, read by RASD-Silence)
+    script: emulate_stop_sysmon.ps1
+    needs_admin: true
+    opt_in: IncludeSensorTampering
 scripts:
   cleanup: cleanup.ps1
   collect: collect_artifacts.ps1
@@ -65,6 +111,19 @@ telemetry:
     fields:
       SubjectUserName: '<user>'
     used_by: [T1685.005_security_log_cleared]
+  - source: Security
+    event: "4719 · System audit policy was changed"
+    description: One record per subcategory the audit policy clear turned off (opt-in step); RASD-Silence reads it as the cut audit_policy_changed
+    fields:
+      SubjectUserName: '<user>'
+      AuditPolicyChanges: '%%8448 (Success removed) / %%8450 (Failure removed)'
+    used_by: []
+  - source: Sysmon
+    event: "4 · Sysmon service state changed"
+    description: Written when the Sysmon service stops and when it starts (opt-in step); RASD-Silence reads them as the cuts sysmon_state_stopped and sysmon_state_started
+    fields:
+      State: 'Stopped / Started'
+    used_by: []
 logging:
   - "Sysmon process creation (Event ID 1)"
   - "System and Security logs forwarded off the host before the test - the point of the attack is to destroy the local copy"
@@ -84,12 +143,19 @@ dfir_artifacts:
 cleanup:
   actions:
     - Removes the test log R<hex> (Remove-EventLog)
-    - Leaves the Security backup file in place on purpose (it is the evidence of the opt-in step)
-  verify: The test log no longer exists
+    - Leaves the log backup files in place on purpose (they are the evidence of the opt-in steps)
+    - Restores the audit policy from its backup and starts Sysmon again, when the sensor-tampering steps ran
+  verify: The test log no longer exists; the audit policy matches its backup; Sysmon is running
 sample_output:
   console: |
     [T1685.005] wevtutil cl on a dedicated test log (writes System 104)
     WARNING: [T1685.005] wevtutil cl Security with a backup first (writes Security 1102) - skipped (opt-in: add -IncludeSecurityLogClear)
+    WARNING: [T1685.005] wevtutil cl System with a backup first (writes System 104) - skipped (opt-in: add -IncludeSensorTampering)
+    WARNING: [T1685.005] wevtutil cl the Sysmon log with a backup first (writes System 104) - skipped (opt-in: add -IncludeSensorTampering)
+    WARNING: [T1685.005] wevtutil cl the PowerShell logs with a backup first (writes System 104) - skipped (opt-in: add -IncludeSensorTampering)
+    WARNING: [T1685.005] wevtutil cl the Task Scheduler and WinRM logs with a backup first (writes System 104) - skipped (opt-in: add -IncludeSensorTampering)
+    WARNING: [T1685.005] auditpol /clear with a backup first (writes Security 4719; no rule, read by RASD-Silence) - skipped (opt-in: add -IncludeSensorTampering)
+    WARNING: [T1685.005] Stop Sysmon for 60 seconds (writes Sysmon 4; no rule, read by RASD-Silence) - skipped (opt-in: add -IncludeSensorTampering)
     [cleanup] verified: test log R1a2b3c4d removed
   events:
     - detection: T1685.005_event_log_clearing

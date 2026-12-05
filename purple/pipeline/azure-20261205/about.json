@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-05",
+ "host": "FS01, a member server of the lab domain lab.local in the author's own Azure subscription",
+ "siem": "Splunk Enterprise in a container on the lab's Linux host, fed by the Universal Forwarder on FS01",
+ "how": "red/lab/Invoke-RasdPipelineRun.ps1 run through the Azure VM run command (as SYSTEM): thirty steps a minute apart from 09:14 UTC, then the forwarder stopped from 09:44:49 to 09:59:59 with three steps; red/lab/pipeline_lab.py on the Splunk host at 10:33",
+ "watchdog_after": "at 10:33 UTC, 33 minutes after the forwarder came back",
+ "notes": [
+  "Splunk keeps the index time in whole seconds and the event time in milliseconds, so an event indexed within the same second can show a lag just under zero.",
+  "The watchdog counts every late event of the hour on the host, not only these steps: the forwarder sent everything the host logged while it was stopped."
+ ]
+}
