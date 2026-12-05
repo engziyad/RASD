@@ -1218,13 +1218,29 @@ def cert_text(doc: dict) -> str:
     return json.dumps(doc, indent=1, ensure_ascii=False, sort_keys=True) + "\n"
 
 
+def seal_difference(path: Path, doc: dict) -> str:
+    """Which part of a kept certificate differs from the one built now, so a stale seal says why."""
+    if not path.exists():
+        return ""
+    kept = json.loads(path.read_text(encoding="utf-8"))
+    parts = [k for k in ("rule_sha256", "automaton_sha256", "automaton") if kept.get(k) != doc.get(k)]
+    old, new = kept.get("witnesses") or [], doc.get("witnesses") or []
+    if old != new:
+        names = [w.get("name") for w in new]
+        first = next((i for i, (a, b) in enumerate(zip(old, new, strict=False)) if a != b), min(len(old), len(new)))
+        what = names[first] if first < len(names) else "a witness the kept one has"
+        parts.append(f"witnesses ({len(old)} kept, {len(new)} now; first change at '{what}')")
+    return f" ({', '.join(parts)})" if parts else ""
+
+
 def seal_problems() -> list[str]:
     out = []
     docs = seal()
     for doc in docs:
         path = CERTS / f"{doc['rule']}.json"
         if not path.exists() or path.read_text(encoding="utf-8") != cert_text(doc):
-            out.append(f"{path.relative_to(ROOT).as_posix()} is not current: run `rasd certifyplus seal --write`")
+            out.append(f"{path.relative_to(ROOT).as_posix()} is not current{seal_difference(path, doc)}: "
+                       "run `rasd certifyplus seal --write`")
     extra = {p.stem for p in CERTS.glob("*.json")} - {d["rule"] for d in docs}
     out += [f"detect/certificates/{x}.json names no rule" for x in sorted(extra)]
     if not out:

@@ -47,7 +47,7 @@ jobs:
 
       - name: Install the rasd command and the code checks
         run: |
-          pip install -e .
+          pip install -e ".[attest]"
           pip install -r requirements-dev.txt
           rasd --version
 

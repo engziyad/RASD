@@ -16,6 +16,8 @@ dependencies = ["PyYAML>=6.0"]
 [project.optional-dependencies]
 # only for the EVTX files among the public datasets (rasd datasets run)
 datasets = ["python-evtx>=0.7"]
+# only for signing and verifying the evidence ledger's checkpoints (rasd attest checkpoint)
+attest = ["cryptography>=42"]
 
 [project.scripts]
 rasd = "rasd:main"
