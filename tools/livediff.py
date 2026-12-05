@@ -6,7 +6,8 @@ livediff.py - the differential test on a live Splunk: the engine's verdict again
 the SIEM, and a place where Splunk and the model disagree is exactly the place a rule goes blind
 without an error. This sends the same corpus parity.py builds (every sample of the log source,
 mutations, fuzzer variants, probes with a field removed or emptied, the replay day, the public
-extracts) to a running Splunk, as events, through the `where` clause of the generated query, and
+extracts, and the shortest event that fires and the nearest one that stays quiet from each rule's
+automaton certificate) to a running Splunk, as events, through the `where` clause of the generated query, and
 compares Splunk's verdict on each event with the engine's.
 
   corpus   write the corpus and the engine's verdicts, and print its hash (no SIEM needed)
@@ -59,7 +60,7 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import load_detections, load_jsonl, selected
+from common import ROOT, load_detections, load_jsonl, selected
 from convert import MAPPINGS, convert
 from parity import REPLAY_CORPUS, compile_query, corpus_for, where_clause
 from sigma_engine import SigmaError, matches
@@ -90,7 +91,14 @@ def build_plan(filter_: str | None) -> list[dict]:
         if not selected(det.id, filter_):
             continue
         items, skipped = [], []
-        for label, ev in corpus_for(det, dets, replay, public):
+        corpus = list(corpus_for(det, dets, replay, public))
+        cert = ROOT / "detect" / "certificates" / f"{det.id}.json"
+        if cert.exists():
+            seen = {json.dumps(ev, sort_keys=True, default=str) for _, ev in corpus}
+            for w in json.loads(cert.read_text(encoding="utf-8")).get("witnesses", []):
+                if json.dumps(w["event"], sort_keys=True, default=str) not in seen:
+                    corpus.append((f"certificate: {w['name']}", w["event"]))
+        for label, ev in corpus:
             try:
                 items.append({"label": label, "event": ev, "engine": matches(det.rule, ev)})
             except SigmaError as e:
