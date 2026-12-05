@@ -226,3 +226,54 @@ class CommandLineTests(unittest.TestCase):
             changes.write_text('{"time": "2026-12-01T09:20:00Z", "what": "Sysmon configuration replaced"}\n', encoding="utf-8", newline="\n")
             self.assertIn("40 minutes after: Sysmon configuration replaced", self.run_cli("hints", "--since", "2026-12-01T10:00:00Z", "--changes", str(changes)))
             self.assertIn("no recorded change", self.run_cli("hints", "--since", "2026-12-02T10:00:00Z", "--changes", str(changes)))
+
+
+class CauseTests(unittest.TestCase):
+    """The host's own state records name why one of its feeds went silent."""
+
+    def records(self, changes: dict[int, dict], until: int = 48, host: str = "FS01") -> list[dict]:
+        import json
+        from datetime import timedelta
+        start = datetime(2026, 12, 1, 0, 0, tzinfo=timezone.utc)
+        state = {"rasd_host_state": 1, "sysmon_service": "Running", "sysmon_config_sha256": "a" * 64,
+                 "audit_policy_sha256": "b" * 64, "forwarder_service": "Running"}
+        out = []
+        for i in range(until):
+            state = {**state, **changes.get(i, {})}
+            t = start + timedelta(minutes=15 * i)
+            out.append({"Computer": host, "TimeCreated": t.strftime("%Y-%m-%dT%H:%M:%SZ"), "EventID": 7101,
+                        "Provider_Name": "RASD-HostState", "Message": json.dumps(state)})
+        return out
+
+    def at(self, i: int):
+        from datetime import timedelta
+        return datetime(2026, 12, 1, 0, 0, tzinfo=timezone.utc) + timedelta(minutes=15 * i)
+
+    SETTINGS: ClassVar[dict] = {"interval_minutes": 15, "known_default": {"sysmon_config_sha256": ["d" * 64]}}
+
+    def test_records_that_stop_with_the_feed_point_at_the_pipeline(self):
+        got = H.cause(self.records({}, until=20), "FS01", self.at(30), self.SETTINGS)
+        self.assertEqual(got[0]["cause"], "pipeline")
+
+    def test_a_sysmon_configuration_changed_before_the_silence_is_named(self):
+        got = H.cause(self.records({20: {"sysmon_config_sha256": "c" * 64}}), "FS01", self.at(21), self.SETTINGS)
+        self.assertIn("sysmon_config", [c["cause"] for c in got])
+
+    def test_a_fall_back_to_the_default_configuration_says_so(self):
+        got = H.cause(self.records({20: {"sysmon_config_sha256": "d" * 64}}), "FS01", self.at(21), self.SETTINGS)
+        self.assertTrue(any("default configuration" in c["reading"] for c in got))
+
+    def test_an_audit_policy_change_after_the_silence_began_is_named(self):
+        got = H.cause(self.records({25: {"audit_policy_sha256": "e" * 64}}), "FS01", self.at(24), self.SETTINGS)
+        self.assertIn("audit_policy", [c["cause"] for c in got])
+
+    def test_a_stopped_sysmon_service_is_named(self):
+        got = H.cause(self.records({22: {"sysmon_service": "Stopped"}}), "FS01", self.at(21), self.SETTINGS)
+        self.assertIn("sysmon_service", [c["cause"] for c in got])
+
+    def test_a_host_whose_state_did_not_change_sends_you_to_the_feed(self):
+        got = H.cause(self.records({}), "FS01", self.at(21), self.SETTINGS)
+        self.assertEqual([c["cause"] for c in got], ["none_on_host"])
+
+    def test_no_records_says_how_to_get_them(self):
+        self.assertEqual(H.cause([], "FS01", self.at(1), self.SETTINGS)[0]["cause"], "no_state")

@@ -17,6 +17,9 @@ adds what makes that watch trustworthy and accountable:
   liveness     for every detection the event that must make it alert and the red test that produces it, and
                the check that the alert came: the whole chain, end to end, at the cost of one lab host
   hints        a silence that began minutes after a configuration changed is probably that change
+  cause        why a host's feed went silent, from its own state records (event 7101 written by
+               queries/health/host_state/Write-RasdHostState.ps1): the records stopped too (the way out of
+               the host broke), a service not running, a Sysmon configuration or audit policy that changed
   routing      who is told, how fast, by how much the blinded detection matters
   record       append today's verdicts to purple/health/history.jsonl
   slo          each detection's availability over a window against a target, and the error budget left
@@ -64,6 +67,7 @@ CALENDAR = HEALTH_DIR / "calendar.yml"
 ROUTING = HEALTH_DIR / "routing.yml"
 HISTORY = HEALTH_DIR / "history.jsonl"
 SLO = HEALTH_DIR / "slo.yml"
+HOST_STATE = HEALTH_DIR / "host_state.yml"
 VERDICTS = ("healthy", "degraded", "blind", "unknown")
 DRIFT_POINTS = 50.0
 PEER_RATIO = 0.25
@@ -357,6 +361,73 @@ def hint(silent_since: datetime, changes: list[dict], within_hours: float = 6.0)
     return {"change": best[1], "minutes_before": round(best[0] * 60, 1), "reading": f"the silence began {best[0] * 60:.0f} minutes after: {best[1].get('what')}"}
 
 
+def host_states(events: list[dict]) -> dict[str, list[dict]]:
+    """host -> its RASD-HostState records (event 7101), oldest first, each with its time and its JSON fields."""
+    out: dict[str, list[dict]] = defaultdict(list)
+    for ev in events:
+        provider = str(ev.get("Provider_Name") or ev.get("SourceName") or "")
+        if str(ev.get("EventID") or ev.get("EventCode")) != "7101" or provider != "RASD-HostState":
+            continue
+        try:
+            body = json.loads(str(ev.get("Message") or ev.get("Data") or ""))
+        except ValueError:
+            continue
+        if not isinstance(body, dict) or body.get("rasd_host_state") != 1:
+            continue
+        host = str(ev.get("Computer") or ev.get("host") or "").lower()
+        out[host].append({"time": to_time(str(ev.get("TimeCreated") or ev.get("_time"))), **body})
+    for rows in out.values():
+        rows.sort(key=lambda r: r["time"])
+    return out
+
+
+def cause(events: list[dict], host: str, silent_since: datetime, settings: dict | None = None) -> list[dict]:
+    """Why a feed of `host` went silent at `silent_since`, from the host's own state records: whether the records
+    themselves stopped (the way out of the host broke, not one sensor), a service that is not running, a Sysmon
+    configuration or an audit policy that changed shortly before. Most specific first."""
+    settings = settings or (yaml.safe_load(HOST_STATE.read_text(encoding="utf-8")) if HOST_STATE.exists() else {}) or {}
+    every = timedelta(minutes=float(settings.get("interval_minutes", 15)))
+    defaults = set((settings.get("known_default") or {}).get("sysmon_config_sha256") or [])
+    rows = host_states(events).get(host.lower(), [])
+    if not rows:
+        return [{"cause": "no_state", "reading": f"no host state record from {host} at all: register Write-RasdHostState.ps1 there "
+                 "to tell a stopped pipeline from a stopped sensor"}]
+    before = [r for r in rows if r["time"] <= silent_since]
+    after = [r for r in rows if r["time"] > silent_since]
+    out = []
+    if not after:
+        last = rows[-1]["time"]
+        out.append({"cause": "pipeline", "reading": f"the host state records from {host} stopped too (last at "
+                    f"{last:%Y-%m-%d %H:%M}Z, one is due every {every.total_seconds() / 60:g} minutes): the way out of the host broke "
+                    "(forwarder, network or index), not one sensor", "since": last.strftime("%Y-%m-%dT%H:%M:%SZ")})
+        if before and before[-1].get("forwarder_service") not in ("Running", None):
+            out.append({"cause": "forwarder", "reading": f"the last record already showed the forwarder {before[-1]['forwarder_service']}"})
+        return out
+    now = after[-1]
+    if now.get("forwarder_service") not in ("Running", "absent"):
+        out.append({"cause": "forwarder", "reading": f"the forwarder service is {now['forwarder_service']}"})
+    if now.get("sysmon_service") != "Running":
+        out.append({"cause": "sysmon_service", "reading": f"the Sysmon service is {now.get('sysmon_service')}"})
+    ref = before[-1] if before else rows[0]
+    for key, name in (("sysmon_config_sha256", "Sysmon configuration"), ("audit_policy_sha256", "audit policy")):
+        changed = next((r for r in rows if r["time"] > ref["time"] and r.get(key) != ref.get(key)), None)
+        if changed is None and before:
+            earlier = [r for r in before if r.get(key) != before[-1].get(key)]
+            if earlier and before[-1]["time"] - earlier[-1]["time"] <= 6 * every:
+                changed = before[-1]
+                ref = earlier[-1]
+        if changed is not None:
+            to = str(changed.get(key) or "")
+            fell = key == "sysmon_config_sha256" and to in defaults
+            out.append({"cause": key.replace("_sha256", ""), "at": changed["time"].strftime("%Y-%m-%dT%H:%M:%SZ"),
+                        "reading": f"the {name} changed by {changed['time']:%Y-%m-%d %H:%M}Z ({str(ref.get(key) or '-')[:12]} -> {to[:12]})"
+                        + (", to Sysmon's default configuration" if fell else "")})
+    if not out:
+        out.append({"cause": "none_on_host", "reading": f"{host} kept sending its state and nothing in it changed: the sensors are as "
+                    "they were, so look at the feed itself (a field or a volume finding)"})
+    return out
+
+
 def load_routing(path: Path = ROUTING) -> dict:
     if not path.exists():
         raise PlusError(f"{lbl(path)} is missing")
@@ -508,6 +579,10 @@ def main() -> int:
     p.add_argument("--days", type=int, default=30)
     p = sub.add_parser("ledger")
     p.add_argument("--days", type=int, default=WINDOW_DAYS)
+    p = sub.add_parser("cause")
+    p.add_argument("--export", required=True)
+    p.add_argument("--host", required=True)
+    p.add_argument("--since", required=True)
     p = sub.add_parser("calendar")
     p.add_argument("--day")
     p = sub.add_parser("hints")
@@ -531,6 +606,10 @@ def dispatch(args) -> int:
     now = datetime.now(timezone.utc)
     if args.check:
         return check()
+    if args.cmd == "cause":
+        for c in cause(load_jsonl(Path(args.export)), args.host, to_time(args.since)):
+            print(f"  {c['cause']}: {c['reading']}")
+        return 0
     if args.cmd == "calendar":
         cal = load_calendar()
         if args.day:

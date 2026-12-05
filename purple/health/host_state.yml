@@ -1,0 +1,7 @@
+# What `rasd healthplus cause` compares host state records with (event 7101 from RASD-HostState).
+# known_default lists the SHA-256 of Sysmon's configuration as Sysmon prints it when it runs with no
+# configuration file; a host whose hash turns into one of these fell back to the default. A hash is added
+# only after it was read from a real host.
+interval_minutes: 15
+known_default:
+  sysmon_config_sha256: []
