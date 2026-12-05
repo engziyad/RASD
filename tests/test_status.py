@@ -368,3 +368,39 @@ class ProductionHealth(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RecordedAvailability(unittest.TestCase):
+    """A record of production verdicts reaches the status without a flag: a spent error budget is Degraded."""
+
+    def history(self, tmp: str, blind_hours: int) -> Path:
+        from datetime import datetime, timedelta, timezone
+        start = datetime(2026, 11, 1, tzinfo=timezone.utc)
+        rows = []
+        for h in range(0, 30 * 24, 6):
+            t = start + timedelta(hours=h)
+            verdict = "blind" if 24 * 10 <= h < 24 * 10 + blind_hours else "healthy"
+            rows.append({"time": t.strftime("%Y-%m-%dT%H:%M:%SZ"), "detection": "D", "verdict": verdict})
+        path = Path(tmp) / "history.jsonl"
+        path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8", newline="\n")
+        return path
+
+    def check(self, blind_hours: int):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx = status.Context()
+            ctx.slo = status.recorded_availability(self.history(tmp, blind_hours))
+            det = type("Det", (), {"id": "D"})()
+            return status.health_check(det, None, ctx)
+
+    def test_a_spent_budget_is_degraded(self):
+        c = self.check(12)
+        self.assertEqual(c.state, "degraded")
+        self.assertIn("error budget is spent", c.detail)
+
+    def test_a_kept_budget_passes(self):
+        c = self.check(6)
+        self.assertEqual(c.state, "passed")
+        self.assertIn("error budget left", c.detail)
+
+    def test_no_record_reads_nothing(self):
+        self.assertEqual(status.recorded_availability(Path("/nonexistent/history.jsonl")), {})

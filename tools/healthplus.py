@@ -63,6 +63,7 @@ HEALTH_DIR = PURPLE / "health"
 CALENDAR = HEALTH_DIR / "calendar.yml"
 ROUTING = HEALTH_DIR / "routing.yml"
 HISTORY = HEALTH_DIR / "history.jsonl"
+SLO = HEALTH_DIR / "slo.yml"
 VERDICTS = ("healthy", "degraded", "blind", "unknown")
 DRIFT_POINTS = 50.0
 PEER_RATIO = 0.25
