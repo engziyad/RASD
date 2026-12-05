@@ -40,8 +40,13 @@ def load() -> list[dict]:
     return yaml.safe_load(DRAFTS.read_text(encoding="utf-8")).get("drafts") or []
 
 
-def search_of(draft: dict) -> str | None:
+def search_of(draft: dict, bind: dict | None = None) -> str | None:
     rule = {"id": "draft-" + draft["kind"], **draft["rule"]}
+    if bind:
+        text = json.dumps(rule)
+        for token, value in bind.items():
+            text = text.replace(token, value)
+        rule = json.loads(text)
     try:
         spl = convert(rule, "spl")
     except Exception:       # a logsource RASD has no Splunk mapping for (cloud audit logs)
@@ -68,11 +73,12 @@ def cmd_spl(_args: argparse.Namespace) -> int:
 def cmd_run(args: argparse.Namespace) -> int:
     splunk = Splunk(args.url, os.environ.get("SPLUNK_USER", "admin"), os.environ.get("SPLUNK_PASSWORD", ""))
     wanted = set(args.kinds.split(",")) if args.kinds else None
+    bind = dict(b.split("=", 1) for b in args.bind)
     rows = []
     for d in load():
         if wanted and d["kind"] not in wanted:
             continue
-        spl = search_of(d)
+        spl = search_of(d, bind)
         if spl is None:
             rows.append({"kind": d["kind"], "state": "not run: no Splunk mapping for this logsource"})
             continue
@@ -101,6 +107,8 @@ def main() -> int:
     r.add_argument("--kinds")
     r.add_argument("--touch", nargs=2, required=True)
     r.add_argument("--control", nargs=2, required=True)
+    r.add_argument("--bind", action="append", default=[], metavar="TOKEN=VALUE",
+                   help="a deployment value for a token in a rule, such as the objectGUID of a decoy")
     r.add_argument("--out", default="draft-evidence.json")
     r.set_defaults(fn=cmd_run)
     args = ap.parse_args()

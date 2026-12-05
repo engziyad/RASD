@@ -12,7 +12,11 @@ drafts:
       detection:
         selection:
           EventID: 4662
-          ObjectName|contains: 'CN=svc_backup_adm,'
+          # Windows writes the object of a 4662 as its GUID ("%{47b9cda8-...}"), not as its name (seen in the lab, 2.10),
+          # so the rule names the decoy by the objectGUID it gets when it is created. The token is replaced at deploy time.
+          ObjectName|contains:
+            - 'CN=svc_backup_adm,'
+            - '{objectGUID of svc_backup_adm}'
           AccessMask: '0x10'
         filter_machine_account:
           SubjectUserName|endswith: '$'
@@ -20,6 +24,7 @@ drafts:
       level: high
     true_positive:
       - {_case: attributes of the honey account read by a user, EventID: 4662, Channel: Security, SubjectUserName: lab.user04, ObjectName: 'CN=svc_backup_adm,OU=Service,DC=lab,DC=local', AccessMask: '0x10', OperationType: Object Access}
+      - {_case: attributes of the honey account read, the object named by its GUID as Windows writes it, EventID: 4662, Channel: Security, SubjectUserName: lab.user04, ObjectName: '%{objectGUID of svc_backup_adm}', AccessMask: '0x10', OperationType: Object Access}
     true_negative:
       - {_case: the domain controller reads the object itself, EventID: 4662, Channel: Security, SubjectUserName: LAB-DC01$, ObjectName: 'CN=svc_backup_adm,OU=Service,DC=lab,DC=local', AccessMask: '0x10'}
       - {_case: another account read, EventID: 4662, Channel: Security, SubjectUserName: lab.user04, ObjectName: 'CN=lab.user05,OU=Users,DC=lab,DC=local', AccessMask: '0x10'}
