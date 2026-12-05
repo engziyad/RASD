@@ -1,0 +1,85 @@
+<#
+Lab only. Touches the planned decoy classes once, as an ordinary domain user, so each class's draft rule can be
+proved against the event Windows really writes (item 2.10, tools/draftlive.py). Not for production.
+
+  -Role Dc    on the domain controller: turns on Directory Service Access auditing, puts a read SACL on the decoy
+              user, creates the throwaway probe user
+  -Role Fs    on the file server: turns on file-share auditing, creates the decoy share, then reads the decoy
+              directory object, opens the share and reads Credential Manager, all as the probe user
+  -Role Clean removes everything this made (run on both hosts)
+
+The probe is not SYSTEM on purpose: the draft rules ignore machine accounts, so a touch by SYSTEM proves nothing.
+#>
+param(
+    [Parameter(Mandatory)][ValidateSet("Dc", "Fs", "Clean")][string]$Role,
+    [string]$Probe = "rasd_probe",
+    [string]$Secret = "Rp!9xQ2-lab-only-7vK",
+    [string]$DecoyUser = "svc_backup_adm",
+    [string]$Share = "Finance_Archive",
+    [string]$Target = "TERMSRV/vpn-gw-legacy"
+)
+$ErrorActionPreference = "Continue"
+$domain = (Get-CimInstance Win32_ComputerSystem).Domain
+$netbios = ($domain -split "\.")[0].ToUpper()
+
+if ($Role -eq "Dc") {
+    Import-Module ActiveDirectory
+    auditpol /set /subcategory:"Directory Service Access" /success:enable | Out-Null
+    if (-not (Get-ADUser -Filter "SamAccountName -eq '$Probe'")) {
+        New-ADUser -Name $Probe -SamAccountName $Probe -AccountPassword (ConvertTo-SecureString $Secret -AsPlainText -Force) -Enabled $true -PasswordNeverExpires $true
+    }
+    $dn = (Get-ADUser $DecoyUser).DistinguishedName
+    $acl = Get-Acl "AD:$dn"
+    $rule = New-Object System.DirectoryServices.ActiveDirectoryAuditRule ([System.Security.Principal.NTAccount]"Everyone"),
+        "ReadProperty", "Success", ([guid]::Empty), "None", ([guid]::Empty)
+    $acl.AddAuditRule($rule)
+    Set-Acl "AD:$dn" $acl
+    "dc ready: " + (auditpol /get /subcategory:"Directory Service Access" | Select-String "Directory Service Access")
+    "decoy: $dn"
+}
+
+if ($Role -eq "Fs") {
+    auditpol /set /subcategory:"File Share" /success:enable | Out-Null
+    auditpol /set /subcategory:"Detailed File Share" /success:enable | Out-Null
+    auditpol /set /subcategory:"User Account Management" /success:enable | Out-Null
+    $path = "C:\Shares\$Share"
+    New-Item -ItemType Directory -Force $path | Out-Null
+    Set-Content -Path "$path\readme.txt" -Value "archive" -Encoding ASCII
+    if (-not (Get-SmbShare -Name $Share -ErrorAction SilentlyContinue)) { New-SmbShare -Name $Share -Path $path -FullAccess "Everyone" | Out-Null }
+    try { Add-LocalGroupMember -Group "Administrators" -Member "$netbios\$Probe" -ErrorAction Stop } catch { "local admin: $($_.Exception.Message)" }
+    $cred = New-Object System.Management.Automation.PSCredential ("$netbios\$Probe", (ConvertTo-SecureString $Secret -AsPlainText -Force))
+    # 1 directory object: an LDAP bind as the probe, read one attribute of the decoy user
+    $e = New-Object System.DirectoryServices.DirectoryEntry("LDAP://$domain", "$netbios\$Probe", $Secret)
+    $s = New-Object System.DirectoryServices.DirectorySearcher($e, "(sAMAccountName=$DecoyUser)")
+    $s.PropertiesToLoad.AddRange(@("description", "memberOf", "pwdLastSet"))
+    $one = $s.FindOne()
+    "decoy read: " + [bool]$one
+    # 2 share: open it over the network as the probe
+    $unc = "\\$env:COMPUTERNAME\$Share"
+    cmd /c "net use $unc /user:$netbios\$Probe $Secret" 2>&1 | Out-String
+    Get-ChildItem $unc -ErrorAction SilentlyContinue | Out-Null
+    cmd /c "net use $unc /delete /y" 2>&1 | Out-Null
+    # 3 credential manager: store then read an entry, in the probe's own session
+    $inner = "cmdkey /generic:$Target /user:legacy /pass:Zz-lab-only-1; vaultcmd /listcreds:'Windows Credentials' | Out-File C:\Windows\Temp\rasd_probe_vault.txt; cmdkey /delete:$Target | Out-Null"
+    $p = Start-Process powershell -ArgumentList "-NoProfile", "-Command", $inner -Credential $cred -LoadUserProfile -WindowStyle Hidden -PassThru -ErrorAction SilentlyContinue
+    if ($p) { $p.WaitForExit(60000) | Out-Null; "credential session exit: $($p.ExitCode)" } else { "credential session did not start" }
+    "touched at epoch " + [int][double]::Parse((Get-Date -UFormat %s))
+}
+
+if ($Role -eq "Clean") {
+    Import-Module ActiveDirectory -ErrorAction SilentlyContinue
+    if (Get-Command Get-ADUser -ErrorAction SilentlyContinue) {
+        if (Get-ADUser -Filter "SamAccountName -eq '$Probe'") { Remove-ADUser $Probe -Confirm:$false; "probe user removed" }
+        $dn = (Get-ADUser $DecoyUser).DistinguishedName
+        $acl = Get-Acl "AD:$dn"
+        foreach ($r in @($acl.GetAuditRules($true, $false, [System.Security.Principal.NTAccount]))) { $null = $acl.RemoveAuditRule($r) }
+        Set-Acl "AD:$dn" $acl
+        "decoy SACL removed"
+    } else {
+        try { Remove-LocalGroupMember -Group "Administrators" -Member "$netbios\$Probe" -ErrorAction Stop } catch { }
+        Remove-SmbShare -Name $Share -Force -ErrorAction SilentlyContinue
+        Remove-Item "C:\Shares\$Share" -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item C:\Windows\Temp\rasd_probe_vault.txt -Force -ErrorAction SilentlyContinue
+        "fs cleaned"
+    }
+}
