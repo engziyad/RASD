@@ -200,3 +200,29 @@ class HistoryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CommandLineTests(unittest.TestCase):
+    def run_cli(self, *args: str) -> str:
+        import io
+        from contextlib import redirect_stdout
+        argv, buf = sys.argv, io.StringIO()
+        sys.argv = ["healthplus.py", *args]
+        try:
+            with redirect_stdout(buf):
+                rc = H.main()
+        finally:
+            sys.argv = argv
+        self.assertEqual(rc, 0)
+        return buf.getvalue()
+
+    def test_calendar_names_the_quiet_day_a_date_falls_on(self):
+        self.assertIn("Year-end shutdown", self.run_cli("calendar", "--day", "2026-12-27"))
+        self.assertIn("a usual day", self.run_cli("calendar", "--day", "2026-11-03"))
+
+    def test_hints_names_the_change_before_a_silence_and_only_inside_the_window(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            changes = Path(tmp) / "changes.jsonl"
+            changes.write_text('{"time": "2026-12-01T09:20:00Z", "what": "Sysmon configuration replaced"}\n', encoding="utf-8", newline="\n")
+            self.assertIn("40 minutes after: Sysmon configuration replaced", self.run_cli("hints", "--since", "2026-12-01T10:00:00Z", "--changes", str(changes)))
+            self.assertIn("no recorded change", self.run_cli("hints", "--since", "2026-12-02T10:00:00Z", "--changes", str(changes)))

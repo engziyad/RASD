@@ -507,6 +507,12 @@ def main() -> int:
     p.add_argument("--days", type=int, default=30)
     p = sub.add_parser("ledger")
     p.add_argument("--days", type=int, default=WINDOW_DAYS)
+    p = sub.add_parser("calendar")
+    p.add_argument("--day")
+    p = sub.add_parser("hints")
+    p.add_argument("--since", required=True)
+    p.add_argument("--changes", required=True)
+    p.add_argument("--within-hours", type=float, default=6.0)
     args = ap.parse_args()
     try:
         return dispatch(args)
@@ -524,6 +530,20 @@ def dispatch(args) -> int:
     now = datetime.now(timezone.utc)
     if args.check:
         return check()
+    if args.cmd == "calendar":
+        cal = load_calendar()
+        if args.day:
+            factor, name = quiet_factor(date.fromisoformat(args.day), cal)
+            print(f"  {args.day}: " + (f"{name}, expected at {factor:g} of a usual day" if name else "a usual day"))
+            return 0
+        for r in cal:
+            span = r.get("date") or f"{r['from']} to {r['to']}"
+            print(f"  {span}  {r['name']}  factor {r['factor']:g}")
+        return 0
+    if args.cmd == "hints":
+        h = hint(to_time(args.since), load_jsonl(Path(args.changes)), args.within_hours)
+        print(f"  {h['reading']}" if h else f"  no recorded change in the {args.within_hours:g} hours before the silence")
+        return 0
     if args.cmd == "chaos":
         for r in chaos():
             if not r["applicable"]:

@@ -19,7 +19,7 @@ inferplus.py - RASD-InferPlus: make an inference something an analyst can act on
   fuse         alerts that belong to one intrusion, joined by the host they share and by the route
   benign       for each alert the benign explanations to rule out, from the rule's own known false positives
                and its nearest benign twin
-  feedback     what analysts said about each alert (true, benign, false) as a precision per rule, applied to the weights
+  confidence --feedback FILE  what analysts said about each alert (true, benign, false) as a precision per rule, applied to the weights
   export       the inference as an ATT&CK Navigator layer and as a STIX 2.1 bundle
 
   --check      CI: the weights are complete, the selftest passes, every alert of the sample fuses, both exports are valid

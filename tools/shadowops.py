@@ -18,7 +18,8 @@ shadowops.py - RASD-ShadowOps: run the shadows like a service, not like a file.
                evader would vary it, and what the rule and its shadows together still miss is listed
   intent       evasion alerts are not equal: one is a hint, three on one host in an hour is a person at work
   economics    each gap against its closing price and its attacker effort: what to close first
-  ledger       purple/gap_ledger.jsonl: every change of a gap's state, in a hash chain
+  (ledger)     purple/gap_ledger.jsonl: every change of a gap's state, in a hash chain, appended by --write
+               and verified by --check
 
   --write      write detect/shadows/lifecycle.yml (state, and the digest of the rule each shadow was proven against)
   --check      CI: lifecycle current and honest (a rule edited after the proof is stale), closers hold, no
