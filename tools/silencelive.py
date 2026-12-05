@@ -50,8 +50,15 @@ $drv = (fltmc filters | Select-String -Pattern "^\s*(Sysmon\w*)" | Select-Object
 if (-not $drv) { $drv = "SysmonDrv" }
 $t0 = Now; fltmc unload $drv | Out-Null; Start-Sleep -Seconds 2
 $off = -not (fltmc filters | Select-String -Pattern $drv -Quiet)
-Start-Sleep -Seconds %(gap)d; fltmc load $drv | Out-Null; $t1 = Now
-$cuts += @{ cut = "sysmon"; channel = "Microsoft-Windows-Sysmon/Operational"; start = $t0; end = $t1; effective = [bool]$off }
+Start-Sleep -Seconds %(gap)d
+# fltmc load answers 0x80070420 (already running) once the filter is out of the list, and the host stays blind.
+# The driver service has to be stopped and started again, and the restore is checked, not assumed.
+fltmc load $drv | Out-Null
+if (-not (fltmc filters | Select-String -Pattern $drv -Quiet)) { sc.exe stop $drv | Out-Null; Start-Sleep -Seconds 3; sc.exe start $drv | Out-Null; fltmc load $drv | Out-Null }
+if (-not (fltmc filters | Select-String -Pattern $drv -Quiet)) { Restart-Service ($svc = (Get-Service | Where-Object { $_.Name -like "Sysmon*" -and $_.ServiceType -ne "KernelDriver" } | Select-Object -First 1).Name) -Force -ErrorAction Continue }
+$back = [bool](fltmc filters | Select-String -Pattern $drv -Quiet)
+$t1 = Now
+$cuts += @{ cut = "sysmon"; channel = "Microsoft-Windows-Sysmon/Operational"; start = $t0; end = $t1; effective = [bool]$off; restored = $back }
 Start-Sleep -Seconds %(settle)d
 $t0 = Now; wevtutil cl Security; $t1 = Now
 $cuts += @{ cut = "clear"; channel = "Security"; start = $t0; end = $t1; effective = $true }
@@ -79,6 +86,8 @@ def cut(args: argparse.Namespace) -> int:
     Path(args.out).write_text(json.dumps({"host": args.host, "cuts": cuts}, indent=2) + "\n", encoding="utf-8")
     for c in cuts:
         print(f"{c['cut']:<7} {c['channel']:<40} {c['end'] - c['start']:>4}s  {c['start']}..{c['end']}")
+        if c.get("restored") is False:
+            print(f"WARNING: {c['cut']} was not restored on {args.host}: the host is still blind, restart it")
     return 0
 
 
@@ -162,10 +171,10 @@ def compare(args: argparse.Namespace) -> int:
         if c.get("effective") is False or leaked > 3:
             rows.append({**c, "seen": None, "by": [], "invalid": f"the cut did not silence the log ({leaked} records inside it, effective={c.get('effective')})"})
             continue
-        hits = [i for i, s in enumerate(spans) if overlaps(s, c) and (c["channel"].split("/")[0] in str(s.get("channel", "")) or s["kind_of"] == "down")]
+        hits = [i for i, s in enumerate(spans) if overlaps(s, c) and (c["channel"].split("/")[0] in " ".join(s.get("channels") or [str(s.get("channel", ""))]) or s["kind_of"] == "down")]
         explained.update(hits)
-        rows.append({**c, "seen": bool(hits), "by": [{k: spans[i].get(k) for k in ("kind", "channel", "start", "end", "detail")} for i in hits]})
-    extra = [{k: s.get(k) for k in ("kind", "channel", "start", "end", "detail")} for i, s in enumerate(spans) if i not in explained]
+        rows.append({**c, "seen": bool(hits), "by": [{k: spans[i].get(k) for k in ("kind", "channels", "start", "end", "detail")} for i in hits]})
+    extra = [{k: s.get(k) for k in ("kind", "channels", "start", "end", "detail")} for i, s in enumerate(spans) if i not in explained]
     report = {"host": args.host, "cuts": rows, "breaks_no_cut_explains": extra, "silence_counts": res.get("counts"),
               "window": res.get("window"), "records": res.get("records")}
     Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
