@@ -465,7 +465,7 @@
    }
   },
   {
-   "commit": "abab44cd6d",
+   "commit": "b67358b046",
    "date": "2026-12-04",
    "rules": 23,
    "unmodelled": 0,
@@ -486,7 +486,7 @@
    }
   },
   {
-   "commit": "a81cb0e1d0",
+   "commit": "27155f7e36",
    "date": "2026-12-05",
    "rules": 23,
    "unmodelled": 0,
@@ -507,7 +507,7 @@
    }
   },
   {
-   "commit": "5c2eb1c871",
+   "commit": "51b2c83cd3",
    "date": "2026-12-05",
    "rules": 23,
    "unmodelled": 0,
@@ -528,7 +528,7 @@
    }
   },
   {
-   "commit": "b8891209c5",
+   "commit": "15309b13bd",
    "date": "2026-12-05",
    "rules": 23,
    "unmodelled": 0,
@@ -549,7 +549,49 @@
    }
   },
   {
-   "commit": "301b767459",
+   "commit": "5cef067571",
+   "date": "2026-12-05",
+   "rules": 23,
+   "unmodelled": 0,
+   "checked_variants": 104,
+   "caught": 49,
+   "missed": 22,
+   "exclusions_broken": 0,
+   "missed_by_rule": {
+    "T1003.001_lsass_memory_access": 2,
+    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_schtasks_suspicious_creation": 1,
+    "T1059.001_powershell_encoded_command": 4,
+    "T1110.002_crackable_decoy_correct_password": 2,
+    "T1110.003_password_spray_burst": 1,
+    "T1190_object_id_enumeration": 2,
+    "T1595.003_api_auth_probing": 1,
+    "T1685.005_event_log_clearing": 4
+   }
+  },
+  {
+   "commit": "c5789dca5c",
+   "date": "2026-12-05",
+   "rules": 23,
+   "unmodelled": 0,
+   "checked_variants": 104,
+   "caught": 49,
+   "missed": 22,
+   "exclusions_broken": 0,
+   "missed_by_rule": {
+    "T1003.001_lsass_memory_access": 2,
+    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_schtasks_suspicious_creation": 1,
+    "T1059.001_powershell_encoded_command": 4,
+    "T1110.002_crackable_decoy_correct_password": 2,
+    "T1110.003_password_spray_burst": 1,
+    "T1190_object_id_enumeration": 2,
+    "T1595.003_api_auth_probing": 1,
+    "T1685.005_event_log_clearing": 4
+   }
+  },
+  {
+   "commit": "50c2c0f4e4",
    "date": "2026-12-05",
    "rules": 23,
    "unmodelled": 0,
