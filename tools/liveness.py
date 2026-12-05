@@ -172,7 +172,7 @@ def check(args: argparse.Namespace) -> int:
                 f.write(json.dumps({"time": stamp, "detection": r["detection"], "verdict": verdict, "source": "liveness"}, sort_keys=True) + "\n")
     report = {"siem": splunk.about(), "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
               "window_minutes": WINDOW_MIN, "detections": result}
-    Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
     for r in result:
         print(f"{r['state']:<9} {r['detection']:<46} " + " | ".join(f"{k}: {v}" for k, v in r["checks"].items()))
     alive = sum(r["state"] == "alive" for r in result)
@@ -256,7 +256,7 @@ def witnesses_cmd(args: argparse.Namespace) -> int:
         rows.append({"witness": wid, "step": step, "slips_past": rule, "events": len(evs),
                      "searches_that_read_it": [n.removeprefix("RASD - ") for n in readers], "fired": fired,
                      "state": "confirmed unseen" if not fired else "WRONG: the SIEM alerts"})
-    Path(args.out).write_text(json.dumps({"siem": splunk.about(), "witnesses": rows}, indent=2) + "\n", encoding="utf-8")
+    Path(args.out).write_text(json.dumps({"siem": splunk.about(), "witnesses": rows}, indent=2) + "\n", encoding="utf-8", newline="\n")
     for r in rows:
         print(f"{r['state']:<18} {r['witness']:<4} {str(r['step']):<30} {r['events']:>2} ev, read by {len(r['searches_that_read_it'])}, fired {r['fired']}")
     ok = sum(r["state"] == "confirmed unseen" for r in rows)

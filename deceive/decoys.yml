@@ -142,6 +142,27 @@ decoys:
     telemetry: OpenCanary JSON records (logtype, node_id, src_host) forwarded from the decoy host
     fires_when: Any client except the authorised scanner probes, connects to or logs on to one of its services
 
+# What carries a decoy's credentials without being a decoy: files an attacker reads for a reason of its own,
+# and that name an account to try. Reading one is ordinary (every client reads SYSVOL; a config backup sits on
+# a share), so none has a detection; the signal is the decoy it leads to. `rasd decoylab paths` measures the routes.
+carriers:
+  - id: carrier_gpo_logon_script
+    kind: gpo_script
+    unc: '\\lab.local\SYSVOL\lab.local\scripts\map_backup_share.cmd'
+    looks_like: A logon script that maps the backup share with the backup service account, left from before the vault
+    lure: Attackers read SYSVOL and Group Policy scripts first because every domain user can; the script has a `net use` line with the account and a plausible wrong password
+    credentials_for: [honey_account_backup_admin]
+    why_read: Every authenticated user may read SYSVOL; credentials in scripts and preferences are a documented first step (T1552.006)
+  - id: carrier_config_backup
+    kind: config_file
+    path: '\IT\Tools\sqlrpt_web.config.bak'
+    unc: '\\LAB-FS01\IT\Tools\sqlrpt_web.config.bak'
+    local_root: 'D:\Shares'
+    looks_like: A backup of the reporting web application's configuration, with its database connection string
+    lure: A connection string naming the reporting service account and a plausible wrong password
+    credentials_for: [honey_spn_sqlreport]
+    why_read: Configuration files and backups are searched for connection strings and passwords (T1552.001)
+
 # The decoy classes RASD knows, each with its MITRE D3FEND technique (Decoy Object, D3-DO, in D3FEND 1.6:
 # Decoy User Credential D3-DUC, Decoy File D3-DF, Decoy Network Resource D3-DNR). `rasd deceive --gaps`
 # ranks the ones not built the way the detection backlog ranks techniques: first the classes whose telemetry RASD already maps and whose red test can

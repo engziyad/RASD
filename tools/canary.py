@@ -148,7 +148,7 @@ def verify(args: argparse.Namespace) -> int:
                        "seen_pairs": pairs, "seen_host": hit.get("host"), "seen_source": hit.get("source"), "seen_index": hit.get("index")})
     report = {"run": args.run, "siem": splunk.about(), "max_lag_seconds": args.max_lag,
               "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "canaries": result}
-    Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
     for r in result:
         print(f"{r['state']:<8} {r['host']:<10} {r['source']:<12} lag {r['lag_seconds']}  {r.get('seen_pairs', '')}")
     return 0 if all(r["state"] == "alive" for r in result) else 1
