@@ -47,6 +47,12 @@ SOURCES = {"windows": ("sysmon", "security", "system", "application"), "linux": 
 INDEXES = {"sysmon": "sysmon", "security": "wineventlog", "system": "wineventlog", "application": "wineventlog",
            "process": "linux", "syslog": "linux"}
 LAG_SECONDS = 120
+# The token also appears elsewhere: the process that writes it is itself logged by Sysmon and by process
+# auditing. Seeing the token anywhere proves nothing about the channel under test, so each source names
+# the channel and event ids that must carry it (None: any event of that channel, or any source for linux).
+EXPECT = {"sysmon": ("Sysmon/Operational", ("1",)), "security": (":Security", ("4625", "4776")),
+          "system": (":System", None), "application": (":Application", None),
+          "process": (None, None), "syslog": (None, None)}
 
 
 def token(run: str, host: str, source: str) -> str:
@@ -113,9 +119,11 @@ def verify(args: argparse.Namespace) -> int:
     spl = ("search index=* earliest=-6h (RASD-CANARY OR rasd-canary) "
            '| rex field=_raw "(?i)rasd-canary-(?<tok>[0-9a-f]{12})" '
            f"| where tok IN ({toks}) "
+           '| rex field=_raw "<EventID[^>]*>(?<eid>\\d+)<" '
+           '| eval pair=source."|".coalesce(eid, "") '
            "| stats min(_time) as event_time min(_indextime) as indexed values(host) as host "
-           "values(source) as source values(index) as index by tok "
-           "| table tok event_time indexed host source index")
+           "values(source) as source values(index) as index values(pair) as pairs by tok "
+           "| table tok event_time indexed host source index pairs")
     raw = splunk.call("/services/search/jobs/export", {"search": spl, "output_mode": "json"})
     seen = {}
     for line in raw.decode("utf-8", "replace").splitlines():
@@ -130,13 +138,19 @@ def verify(args: argparse.Namespace) -> int:
             result.append({**r, "state": "missing", "lag_seconds": None})
             continue
         lag = float(hit["indexed"]) - float(hit["event_time"])
-        result.append({**r, "state": "late" if lag > args.max_lag else "alive", "lag_seconds": round(lag, 1),
-                       "seen_host": hit.get("host"), "seen_source": hit.get("source"), "seen_index": hit.get("index")})
+        chan, ids = EXPECT[r["source"]]
+        pairs = hit.get("pairs") or []
+        pairs = [pairs] if isinstance(pairs, str) else pairs
+        carried = chan is None or any(p.split("|")[0].endswith(chan) and (ids is None or p.split("|")[1] in ids)
+                                      for p in pairs)
+        state = "wrong-channel" if not carried else "late" if lag > args.max_lag else "alive"
+        result.append({**r, "state": state, "lag_seconds": round(lag, 1),
+                       "seen_pairs": pairs, "seen_host": hit.get("host"), "seen_source": hit.get("source"), "seen_index": hit.get("index")})
     report = {"run": args.run, "siem": splunk.about(), "max_lag_seconds": args.max_lag,
               "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "canaries": result}
     Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     for r in result:
-        print(f"{r['state']:<8} {r['host']:<10} {r['source']:<12} lag {r['lag_seconds']}  {r.get('seen_source', '')}")
+        print(f"{r['state']:<8} {r['host']:<10} {r['source']:<12} lag {r['lag_seconds']}  {r.get('seen_pairs', '')}")
     return 0 if all(r["state"] == "alive" for r in result) else 1
 
 
