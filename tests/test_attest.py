@@ -152,3 +152,69 @@ class RepositoryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CheckpointTests(unittest.TestCase):
+    """A rewriter who recomputes every hash still cannot forge the signed checkpoint."""
+
+    def setUp(self):
+        from unittest import mock
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.ledger = root / "purple" / "gap_ledger.jsonl"
+        keys = root / "keys"
+        self.priv, pub = attest.keygen(keys)
+        pubfile = root / "purple" / "keys" / "ledger.pub"
+        pubfile.parent.mkdir(parents=True)
+        import base64
+        pubfile.write_text(base64.b64encode(pub.read_bytes()).decode() + "\n", encoding="ascii", newline="\n")
+        for i in range(3):
+            attest.ledger_append("gap", f"rule::gap {i}", f"{i:064x}", path=self.ledger)
+        self.patches = [mock.patch.object(attest, "ROOT", root), mock.patch.object(attest, "SIGNED_LEDGERS", (self.ledger,)),
+                        mock.patch.object(attest, "CHECKPOINTS", root / "purple" / "ledger_checkpoints.jsonl"),
+                        mock.patch.object(attest, "LEDGER_KEY", pubfile)]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        self.tmp.cleanup()
+
+    def test_a_signed_head_verifies_and_new_entries_are_counted_unsigned(self):
+        self.assertEqual(len(attest.checkpoint(self.priv.read_bytes())), 1)
+        attest.ledger_append("gap", "rule::gap 3", "f" * 64, path=self.ledger)
+        problems, unsigned = attest.checkpoint_problems()
+        self.assertEqual(problems, [])
+        self.assertEqual(unsigned, {"purple/gap_ledger.jsonl": 1})
+
+    def test_a_rewritten_history_with_recomputed_hashes_is_caught(self):
+        attest.checkpoint(self.priv.read_bytes())
+        entries = attest.ledger_entries(self.ledger)
+        entries[1]["subject"] = "rule::gap quietly closed"
+        prev = "0" * 64
+        for e in entries:
+            e["prev"] = prev
+            e["hash"] = attest.entry_hash(e)
+            prev = e["hash"]
+        self.ledger.write_text("".join(json.dumps(e, sort_keys=True) + "\n" for e in entries), encoding="utf-8", newline="\n")
+        self.assertEqual(attest.ledger_verify(entries), [])
+        problems, _ = attest.checkpoint_problems()
+        self.assertTrue(any("rewritten" in p for p in problems))
+
+    def test_a_checkpoint_signed_by_another_key_is_refused(self):
+        other, _ = attest.keygen(Path(self.tmp.name) / "other")
+        attest.checkpoint(other.read_bytes())
+        problems, _ = attest.checkpoint_problems()
+        self.assertTrue(any("does not verify" in p for p in problems))
+
+    def test_the_repository_checkpoints_verify(self):
+        for p in self.patches:
+            p.stop()
+        try:
+            problems, _ = attest.checkpoint_problems()
+            self.assertEqual(problems, [])
+            self.assertTrue(attest.checkpoints())
+        finally:
+            for p in self.patches:
+                p.start()

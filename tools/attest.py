@@ -14,6 +14,9 @@ repository needs, and what a reader inside it should not have to take on faith:
   keygen/sign  an Ed25519 signature over the bundle (needs the optional `cryptography` package)
   agree        two runs on two hosts must reach the same conclusion before it counts as agreed
   log          purple/ledger.jsonl, an append-only hash chain: rewriting an entry breaks every later one
+  checkpoint   an Ed25519 signature over the head of each chained ledger (the evidence ledger and the gap
+               ledger); purple/keys/ledger.pub verifies it, so a history rewritten before a checkpoint is
+               caught even when every hash was recomputed
   decay        why a piece of evidence no longer binds: the rule changed, the environment changed,
                the evidence is older than 90 days
   latency      the distribution of lab and SIEM latency over every run, with the number of runs behind it
@@ -55,6 +58,9 @@ from sigma_engine import SigmaError, matches
 
 FORMAT = 1
 LEDGER = ROOT / "purple" / "ledger.jsonl"
+SIGNED_LEDGERS = (LEDGER, ROOT / "purple" / "gap_ledger.jsonl")
+CHECKPOINTS = ROOT / "purple" / "ledger_checkpoints.jsonl"
+LEDGER_KEY = ROOT / "purple" / "keys" / "ledger.pub"
 ATTESTATIONS = ROOT / "purple" / "attestations"
 PREDICATE_TYPE = "https://github.com/engziyad/RASD/attestation/evidence/v1"
 STATEMENT_TYPE = "https://in-toto.io/Statement/v1"
@@ -266,6 +272,73 @@ def verify_signature(data: bytes, signature: str, public_key: bytes) -> bool:
     except (InvalidSignature, ValueError):
         return False
     return True
+
+
+# --------------------------------------------------------------------------- #
+# signed checkpoints: a hash chain proves order, a signature proves who closed it
+# --------------------------------------------------------------------------- #
+def checkpoint_message(ledger: str, seq: int, head: str, time: str) -> bytes:
+    return f"rasd-ledger-checkpoint\n{ledger}\n{seq}\n{head}\n{time}".encode("ascii")
+
+
+def ledger_public_key() -> bytes | None:
+    return base64.b64decode(LEDGER_KEY.read_text(encoding="ascii")) if LEDGER_KEY.is_file() else None
+
+
+def checkpoints(path: Path | None = None) -> list[dict]:
+    return ledger_entries(path or CHECKPOINTS)
+
+
+def checkpoint(private_key: bytes, now: datetime | None = None) -> list[dict]:
+    """Sign the head of every chained ledger that has grown since its last signed checkpoint."""
+    done = {(c["ledger"], c["head"]) for c in checkpoints()}
+    added = []
+    for path in SIGNED_LEDGERS:
+        entries = ledger_entries(path)
+        if not entries or ledger_verify(entries):
+            continue
+        rel = path.relative_to(ROOT).as_posix()
+        head = entries[-1]["hash"]
+        if (rel, head) in done:
+            continue
+        time = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        cp = {"ledger": rel, "seq": len(entries), "head": head, "time": time,
+              "signature": sign_bytes(checkpoint_message(rel, len(entries), head, time), private_key)}
+        added.append(cp)
+    if added:
+        CHECKPOINTS.parent.mkdir(parents=True, exist_ok=True)
+        with open(CHECKPOINTS, "a", encoding="utf-8", newline="\n") as f:
+            for cp in added:
+                f.write(json.dumps(cp, sort_keys=True) + "\n")
+    return added
+
+
+def checkpoint_problems() -> tuple[list[str], dict[str, int]]:
+    """Every signature verifies and still names an entry of its ledger: a history rewritten before a
+    checkpoint is caught even when the rewriter recomputed every hash, because the signature cannot be."""
+    problems: list[str] = []
+    unsigned: dict[str, int] = {}
+    cps = checkpoints()
+    key = ledger_public_key()
+    if cps and key is None:
+        return [f"{LEDGER_KEY.relative_to(ROOT).as_posix()} is missing: no signature can be checked"], unsigned
+    signed_to: dict[str, int] = {}
+    for n, cp in enumerate(cps, 1):
+        entries = ledger_entries(ROOT / cp["ledger"])
+        seq = int(cp["seq"])
+        if not 1 <= seq <= len(entries) or entries[seq - 1].get("hash") != cp["head"]:
+            problems.append(f"checkpoint {n}: {cp['ledger']} no longer holds entry {seq} with the signed hash - "
+                            "the history before it was rewritten")
+            continue
+        if key is None or not verify_signature(checkpoint_message(cp["ledger"], seq, cp["head"], cp["time"]),
+                                               cp["signature"], key):
+            problems.append(f"checkpoint {n}: the signature over {cp['ledger']} entry {seq} does not verify")
+            continue
+        signed_to[cp["ledger"]] = max(signed_to.get(cp["ledger"], 0), seq)
+    for path in SIGNED_LEDGERS:
+        rel = path.relative_to(ROOT).as_posix()
+        unsigned[rel] = len(ledger_entries(path)) - signed_to.get(rel, 0)
+    return problems, unsigned
 
 
 def agree(a: dict, b: dict) -> dict:
@@ -500,6 +573,12 @@ def check() -> int:
     for p in problems:
         print(f"  {RED}✗{RESET} ledger: {p}")
         failed = True
+    cp_problems, unsigned = checkpoint_problems()
+    for p in cp_problems:
+        print(f"  {RED}✗{RESET} {p}")
+        failed = True
+    for rel, n in unsigned.items():
+        print(f"  {DIM}{rel}: {'every entry signed' if n == 0 else f'{n} entr' + ('y' if n == 1 else 'ies') + ' after the last signed checkpoint'}{RESET}")
     latest = ledger_latest(entries)
     for part, bundle in built:
         path = attestation_path(part.label)
@@ -590,6 +669,8 @@ def main() -> int:
     p.add_argument("--pub")
     p = sub.add_parser("keygen")
     p.add_argument("--out", default=".")
+    p = sub.add_parser("checkpoint")
+    p.add_argument("--key", required=True)
     p = sub.add_parser("sign")
     p.add_argument("bundle")
     p.add_argument("--key", required=True)
@@ -654,6 +735,13 @@ def dispatch(args) -> int:
     if args.cmd == "keygen":
         priv, pub = keygen(Path(args.out))
         print(f"wrote {priv} (keep it secret) and {pub}")
+        return 0
+    if args.cmd == "checkpoint":
+        added = checkpoint(Path(args.key).read_bytes())
+        for cp in added:
+            print(f"  {GREEN}+{RESET} {cp['ledger']}: entry {cp['seq']} signed")
+        if not added:
+            print("every ledger head is already signed")
         return 0
     if args.cmd == "sign":
         raw = Path(args.bundle).read_bytes()
