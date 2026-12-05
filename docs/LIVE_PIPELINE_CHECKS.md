@@ -14,8 +14,7 @@ and event id under test**, not just the token anywhere.
 | lab-fs01 | alive | alive | alive | alive | - | - |
 | lab-kali | - | - | - | - | missing | missing |
 
-Kali is missing because its `rasd-relay` was stopped on purpose. The check reported the broken pipe
-correctly. The Linux sources are therefore **not demonstrated alive** in this run.
+Kali is missing, and the cause found later is not the one first written here: `rasd-relay` is only the lab's control service (`labd.py`, port 8000), not a log shipper. Kali has no Splunk forwarder and no Sysmon for Linux, and its isolated network cannot download them. The check reported the broken pipe correctly. The Linux sources are therefore **not demonstrated alive** in this run.
 
 What running it live taught (each one fixed in the repo):
 
@@ -57,5 +56,5 @@ Lab run (history sha256 prefix `498f54743150b9bd`): a baseline of all 19 detecti
 two (one disabled, one rewritten), checked, restored, checked again. The ledger shows each of those two
 with one blind window and every other detection with none, and prints that 100% of the 90-day window is
 unobserved, because the history is minutes old. That last number is the honest one: **the 90-day figure
-does not exist yet.** It starts to exist when `check --record` runs hourly (cron on the SIEM host);
+does not exist yet.** It starts to exist when `check --record` runs hourly (`tools/lab/rasd-liveness-hourly.sh`, installed on the lab SIEM host as `/etc/cron.d/rasd-liveness`, which only runs while that VM is up);
 nothing in RASD can produce 90 days of observation in one session.
