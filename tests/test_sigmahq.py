@@ -21,6 +21,8 @@ REGISTRY = {"title": "a registry rule", "logsource": {"product": "windows", "cat
 CMD_C = {"title": "cmd /c with one blank", "logsource": {"product": "windows", "category": "process_creation"},
          "detection": {"img": {"Image|endswith": "\\schtasks.exe"}, "sel": {"CommandLine|contains": "cmd /c"},
                        "condition": "img and sel"}}
+RENAMED = {"title": "csi by name and header", "logsource": {"product": "windows", "category": "process_creation"},
+           "detection": {"sel": {"Image|endswith": "\\csi.exe", "OriginalFileName": "csi.exe"}, "condition": "sel"}}
 ANY_CASE = {"title": "whoami in any form", "logsource": {"product": "windows", "category": "process_creation"},
             "detection": {"sel": {"Image|endswith": "\\whoami.exe"}, "condition": "sel"}}
 
@@ -38,7 +40,7 @@ def archive(rules: dict) -> Path:
 class SigmaHQTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.path = archive({"refused": REFUSED, "registry": REGISTRY, "cmd_c": CMD_C, "any_case": ANY_CASE})
+        cls.path = archive({"refused": REFUSED, "registry": REGISTRY, "cmd_c": CMD_C, "any_case": ANY_CASE, "renamed": RENAMED})
         cls.rows = {r["rule"].split("/")[-1][:-4]: r for _n, r in [(n, Q.judge(n, r)) for n, r in Q.rules_in(cls.path)]}
 
     def test_a_construct_the_engine_refuses_is_counted_not_judged(self):
@@ -67,6 +69,11 @@ class SigmaHQTests(unittest.TestCase):
         self.assertEqual(evaded, ["Scheduled Task Created With Suspicious Action"],
                          "the schtasks rule's cmd spacing gap is documented in its behavior.yml and closed by a shadow")
 
+    def test_a_renamed_program_is_plausible_not_proven(self):
+        row = self.rows["renamed"]
+        self.assertEqual(row["state"], "held")
+        self.assertIn("binary_renamed", [e["variant"] for e in row["plausible"]])
+
     def test_a_wrong_digest_is_refused(self):
         argv = sys.argv
         sys.argv = ["sigmahq.py", str(self.path), "--sha256", "0" * 64]
@@ -75,6 +82,21 @@ class SigmaHQTests(unittest.TestCase):
         finally:
             sys.argv = argv
         self.assertNotEqual(hashlib.sha256(self.path.read_bytes()).hexdigest(), "0" * 64)
+
+
+class RecordTests(unittest.TestCase):
+    def test_the_report_states_the_recorded_counts(self):
+        import json
+        rec = json.loads((ROOT / "purple" / "sigmahq" / "r2026-07-01.json").read_text(encoding="utf-8"))
+        doc = (ROOT / "docs" / "SIGMAHQ.md").read_text(encoding="utf-8")
+        states = rec["summary"]["states"]
+        self.assertEqual(len(rec["evaded"]), states["evaded"])
+        self.assertIn(rec["sha256"], doc)
+        for label, key in (("held against every rewrite", "held"), ("missed at least one rewrite", "evaded")):
+            self.assertIn(f"| · **{label}** | **{states[key]}** |", doc)
+        for label, key in (("Refused by the engine", "refused"), ("certify could not model it", "unmodelled"),
+                           ("no realistic event fires it", "no realistic firing event")):
+            self.assertRegex(doc, rf"{label}[^|]*\| {states[key]} \|")
 
 
 if __name__ == "__main__":

@@ -7,9 +7,12 @@ release publishes):
   model    certify turns it into automata and builds the shortest event that fires it
   evasion  every spelling the fuzzer makes of that event (doubled blanks, a quoted, full, renamed or
            extension-less program, PowerShell's other parameter dashes ...) that the rule no longer fires
-           on; only spellings in the fuzzer's `semantic` category count as proven, and of those not a change
-           of letter case: most Windows programs read their switches in any case, but not every program a
-           public library names does (curl's -k and -K differ), so a case change is listed as plausible
+           on; only spellings in the fuzzer's `semantic` category count as proven, and of those neither a
+           change of letter case nor a renamed program: most Windows programs read their switches in any
+           case, but not every program a public library names does (curl's -k and -K differ), and for some
+           rules the program's name is the attack itself (cmd copied as wermgr.exe, a binary planted under a
+           name a product excludes), so a rename is another attack, not another spelling; both are listed
+           as plausible
 
 A rule RASD cannot read is counted and named, never guessed. Nothing here touches the network: pass the
 archive you downloaded.
@@ -108,7 +111,7 @@ def judge(name: str, rule: dict) -> dict:
             hit = False
         if not hit:
             changed = {k: v for k, v in new.items() if new.get(k) != event.get(k)}
-            sure = cat == "semantic" and not vname.startswith("case_")
+            sure = cat == "semantic" and not vname.startswith("case_") and vname != "binary_renamed"
             (proven if sure else plausible).append({"variant": vname, "category": cat, "changed": changed})
     return {**row, "state": "evaded" if proven else "held", "fires": event, "evasions": proven, "plausible": plausible}
 
