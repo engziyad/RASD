@@ -897,6 +897,107 @@ def random_selftest(rules: int = 300, events: int = 20, seed: int = 20261205) ->
     return {"seed": seed, "rules": checked, "refused": refused, "verdicts": verdicts, "fired": fired, "wrong": wrong}
 
 
+# --------------------------------------------------------------------------- #
+# 13. the library through time: every past version against today's behaviour specs
+# --------------------------------------------------------------------------- #
+TIMELINE = ROOT / "purple" / "certify_timeline.json"
+TIMELINE_DOC = ROOT / "docs" / "CERTIFY_TIMELINE.md"
+
+
+def _tree_point(rule_files: dict[str, str], specs: dict[str, certify.Spec]) -> dict:
+    """Certify every rule text of one tree against today's spec of the same detection."""
+    point: dict = {"rules": 0, "unmodelled": 0, "checked_variants": 0, "caught": 0, "missed": 0, "exclusions_broken": 0,
+                   "missed_by_rule": {}}
+    for ident, text in sorted(rule_files.items()):
+        point["rules"] += 1
+        try:
+            model = certify.RuleModel(certify._as_rule(text, ident), ident)
+        except certify.CertifyError:
+            point["unmodelled"] += 1
+            continue
+        spec = specs.get(ident)
+        if spec is None:
+            continue
+        missed = 0
+        for r in certify.check_spec(model, spec):
+            point["checked_variants"] += 1
+            if r["expect"] == "quiet":
+                point["exclusions_broken"] += r["result"] == "fires"
+            elif r["result"] == "proven":
+                point["caught"] += 1
+            else:
+                missed += 1
+        point["missed"] += missed
+        if missed:
+            point["missed_by_rule"][ident] = missed
+    return point
+
+
+def _rule_files_at(commit: str) -> dict[str, str]:
+    code, listing = certify._git(["ls-tree", "-r", "--name-only", commit, "--", "detect/detections", "detect/correlations"])
+    out: dict[str, str] = {}
+    if code != 0:
+        return out
+    for path in listing.splitlines():
+        parts = path.split("/")
+        if len(parts) == 4 and ((parts[1] == "detections" and parts[3] == "rule.yml")
+                                or (parts[1] == "correlations" and parts[3] == "base.yml")):
+            c, text = certify._git(["show", f"{commit}:{path}"])
+            if c == 0:
+                out[parts[2]] = text
+    return out
+
+
+def today_specs() -> dict[str, certify.Spec]:
+    out = {}
+    for ident, _kind, _rule, folder in certify.rules():
+        if folder is not None and (folder / certify.SPEC).exists():
+            out[ident] = certify.load_spec(folder / certify.SPEC)
+    return out
+
+
+def current_point() -> dict:
+    files = {}
+    for ident, kind, _rule, folder in certify.rules():
+        if folder is not None:
+            files[ident] = (folder / ("rule.yml" if kind == "rule" else "base.yml")).read_text(encoding="utf-8")
+    return _tree_point(files, today_specs())
+
+
+def timeline() -> dict:
+    code, log = certify._git(["log", "--reverse", "--format=%H %cs", "--", "detect/detections", "detect/correlations"])
+    if code != 0:
+        raise PlusError("no git history here")
+    specs = today_specs()
+    points = []
+    for line in log.splitlines():
+        sha, day = line.split()
+        files = _rule_files_at(sha)
+        if files:
+            points.append({"commit": sha[:10], "date": day, **_tree_point(files, specs)})
+    return {"what": "every commit that changed a rule, certified with today's engine against today's behaviour specs: "
+                    "variants the rule then caught for certain, and variants it then missed",
+            "specs": len(specs), "points": points, "now": current_point()}
+
+
+def render_timeline(doc: dict) -> str:
+    rows = doc["points"] + [{"commit": "working tree", "date": "now", **doc["now"]}]
+    top = max([r["caught"] + r["missed"] for r in rows] + [1])
+    lines = ["# The library through time", "",
+             "Every commit that changed a rule, certified again with today's engine and judged against today's behaviour "
+             "specs (`rasd certifyplus timeline --write`). A variant is *caught* when the automaton proves the rule fires on "
+             "every spelling of it, and *missed* when certify builds an event of that variant the rule does not fire on. "
+             "A rule that did not exist yet adds nothing, so the bars grow as the library does.", "",
+             f"{doc['specs']} detections have a behaviour spec today.", "",
+             "| Commit | Date | Rules | Caught | Missed | Exclusions broken | |", "|---|---|---|---|---|---|---|"]
+    for r in rows:
+        bar = "\u2588" * round(20 * r["caught"] / top) + "\u2591" * round(20 * r["missed"] / top)
+        lines.append(f"| {r['commit']} | {r['date']} | {r['rules']} | {r['caught']} | {r['missed']} | "
+                     f"{r['exclusions_broken']} | `{bar}` |")
+    lines += ["", "The filled part of a bar is what was caught, the shaded part what was missed.", ""]
+    return "\n".join(lines)
+
+
 def certify_field(pattern: str):
     """A variant field that must match a full-string pattern (certify's own syntax: {i:text} is any case)."""
     return certify.FieldSpec("a", [pattern], [], None, False)
@@ -1157,6 +1258,10 @@ def check() -> int:
         problems += [f"{x['rule']}: {x['metric']} fell from {x['was']} to {x['now']} with no waiver" for x in a["unwaived"]]
         problems += [f"{x['rule']}: {'; '.join(x['problems'])}" for x in a["bad_waivers"]]
     problems += seal_problems()
+    if not TIMELINE.exists():
+        problems.append("purple/certify_timeline.json is missing: run `rasd certifyplus timeline --write`")
+    elif json.loads(TIMELINE.read_text(encoding="utf-8"))["now"] != current_point():
+        problems.append("purple/certify_timeline.json does not end at today's library: run `rasd certifyplus timeline --write`")
     rnd = random_selftest(300, 20)
     problems += [f"random rule: {json.dumps(w, ensure_ascii=False)[:200]}" for w in rnd["wrong"]]
     if not RANDOM_RECORD.exists():
@@ -1250,6 +1355,16 @@ def dispatch(args) -> int:
         rule = yaml.safe_load(path.read_text(encoding="utf-8"))
         show_json(import_gaps(rule if isinstance(rule, dict) else {}, path.parent))
         return 0
+    if cmd == "timeline":
+        doc = timeline()
+        for r in doc["points"] + [{"commit": "now", "date": "", **doc["now"]}]:
+            print(f"  {r['commit']} {r['date']}: {r['rules']} rules, {r['caught']} variants caught, {r['missed']} missed, "
+                  f"{r['exclusions_broken']} exclusions broken")
+        if args.write:
+            write_output(TIMELINE, json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
+            write_output(TIMELINE_DOC, render_timeline(doc))
+            print(f"written to {TIMELINE.relative_to(ROOT).as_posix()} and {TIMELINE_DOC.relative_to(ROOT).as_posix()}")
+        return 0
     if cmd == "random":
         runs = [random_selftest(args.rules, args.events, seed) for seed in args.seeds]
         for r in runs:
@@ -1318,6 +1433,8 @@ def main() -> int:
     p = sub.add_parser("gaps")
     p.add_argument("rule")
     sub.add_parser("selftest")
+    p = sub.add_parser("timeline")
+    p.add_argument("--write", action="store_true")
     p = sub.add_parser("random")
     p.add_argument("--rules", type=int, default=5000)
     p.add_argument("--events", type=int, default=40)

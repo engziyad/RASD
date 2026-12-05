@@ -354,3 +354,22 @@ class RandomRuleTests(unittest.TestCase):
         import json
         doc = json.loads(C.RANDOM_RECORD.read_text(encoding="utf-8"))
         self.assertTrue(all(r["disagreements"] == 0 and r["verdicts"] > 100000 for r in doc["runs"]))
+
+
+class TimelineTests(unittest.TestCase):
+    def test_a_rule_weakened_in_a_tree_shows_more_missed_variants(self):
+        specs = C.today_specs()
+        ident = "T1059.001_powershell_encoded_command"
+        text = (ROOT / "detect" / "detections" / ident / "rule.yml").read_text(encoding="utf-8")
+        now = C._tree_point({ident: text}, {ident: specs[ident]})
+        self.assertGreater(now["caught"], 0)
+        weak = text.replace("-enc", "-encXX").replace("-ec", "-ecXX")
+        if weak != text:
+            later = C._tree_point({ident: weak}, {ident: specs[ident]})
+            self.assertGreaterEqual(later["missed"], now["missed"])
+
+    def test_the_recorded_timeline_ends_at_today(self):
+        import json
+        doc = json.loads(C.TIMELINE.read_text(encoding="utf-8"))
+        self.assertEqual(doc["now"], C.current_point())
+        self.assertTrue(doc["points"])
