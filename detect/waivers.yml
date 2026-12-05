@@ -1,0 +1,15 @@
+# A rule whose strength numbers fell (rasd certifyplus strength) needs an entry here: rule, metric, the rule's
+# digest when the waiver was written, who approved it, why, and an expiry within 180 days. The signature is
+# Ed25519 over rule, metric, digest, approver and expiry, made with the key of purple/keys/ledger.pub.
+waivers:
+  - rule: T1053.005_powershell_scheduled_task_creation
+    metric: gaps
+    digest: 68f0581f2f08b4e705823993a327c830d40ec010cd2cace05172c2a31b34bfd1
+    approver: Ziyad
+    reason: >-
+      The rule did not change. Its behaviour spec split the gap Register-ScheduledJob in two: with a payload the
+      rule treats as suspicious (now closed by the shadow scheduled_job_with_payload) and with no such payload
+      (left open on purpose and ranked by the hunt powershell_scheduled_job_rarity). One documented gap became
+      two finer ones, so the count rose from 4 to 5.
+    expires: 2027-05-31
+    signature: e+c0JqAJYiUkvFmK47F601aqxvTnYoFKmAYtHo9ZAV2FEGEu33U53XDVczJsrZHiomcH+U5TkHPhPeUHOtU/AA==

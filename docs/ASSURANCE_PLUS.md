@@ -16,6 +16,10 @@ Each of seven tools has a companion that answers the next question: not what the
 
 `rasd healthplus record --health health.json` appends one production verdict per detection to `purple/health/history.jsonl`. When that record exists, `rasd status` reads it without any flag: a detection whose last recorded verdict is blind or degraded, or which was blind longer than its error budget allows over the 30 days that end at the last record (`purple/health/slo.yml`, 99% by default: 7.2 hours), is Degraded. The window ends at the last record rather than at today, so a build gives the same status on any day. An explicit `rasd status --health FILE` still wins for the detections it names.
 
+## Why a feed went silent
+
+[`queries/health/host_state`](../queries/health/host_state/README.md) records each host's sensor settings every fifteen minutes as event 7101, and `rasd healthplus cause` names what changed before a silence: the records stopped with the feed (the way out of the host broke), a service that is not running, or a Sysmon configuration or audit policy that changed. Collecting those records needs the scripts registered on the hosts.
+
 ## Signed ledgers
 
 `purple/ledger.jsonl` (evidence) and `purple/gap_ledger.jsonl` (every change of a gap's state) are hash chains: editing an entry breaks every later hash. A chain alone does not stop someone from rewriting it and recomputing every hash. `rasd attest checkpoint --key KEY` signs the head of each chain with Ed25519 into `purple/ledger_checkpoints.jsonl`, and `rasd attest --check` verifies each signature against `purple/keys/ledger.pub` and requires the signed entry to still be in its chain. Entries added after the last checkpoint are counted and shown as unsigned until the key holder signs again. The private key is not in the repository.

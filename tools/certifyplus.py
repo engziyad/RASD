@@ -1254,7 +1254,7 @@ def check() -> int:
     if not base:
         problems.append("detect/strength.json is missing: run `rasd certifyplus strength --write`")
     else:
-        a = alarm(base, strength(), load_waivers())
+        a = alarm(base, strength(), load_waivers(), public_key=attest.ledger_public_key())
         problems += [f"{x['rule']}: {x['metric']} fell from {x['was']} to {x['now']} with no waiver" for x in a["unwaived"]]
         problems += [f"{x['rule']}: {'; '.join(x['problems'])}" for x in a["bad_waivers"]]
     problems += seal_problems()

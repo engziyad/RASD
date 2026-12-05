@@ -7,7 +7,7 @@
   "tests": 12
  },
  "automaton_sha256": "6e4f075657a61bb57c37feac349d0555b1bfa7b751c202ab796b10eabf003963",
- "digest": "ae51e2a15b6a46173c8e5e91f771676e5270a441f37dfc129e859481b3b82b17",
+ "digest": "f10df803effeaa42579395aaa0fc61e7ce60665450b43f28e784f5390124400a",
  "format": 1,
  "kind": "rule",
  "rule": "T1053.005_powershell_scheduled_task_creation",
@@ -61,6 +61,14 @@
    },
    "fires": false,
    "name": "behaviour Register-ScheduledJob #1"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -c \"Register-ScheduledJob -Name Cleanup -ScriptBlock { Remove-Item C:\\Logs\\old -Recurse } -Trigger (New-JobTrigger -Daily -At 2am)\"",
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+   },
+   "fires": false,
+   "name": "behaviour Register-ScheduledJob with no payload the rule names #1"
   },
   {
    "event": {

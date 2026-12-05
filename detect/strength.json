@@ -47,13 +47,13 @@
   "T1053.005_powershell_scheduled_task_creation": {
    "digest": "68f0581f2f08b4e705823993a327c830d40ec010cd2cace05172c2a31b34bfd1",
    "failed": 0,
-   "gaps": 4,
+   "gaps": 5,
    "level": 2,
    "mutations": 3,
    "proven": 2,
    "true_negatives": 6,
    "true_positives": 14,
-   "variants": 6
+   "variants": 7
   },
   "T1053.005_schtasks_suspicious_creation": {
    "digest": "bfa5f4cc7f9389a926eff461771a1b1b6d1472df27b2d5df610de609ed123a77",

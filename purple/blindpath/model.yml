@@ -158,6 +158,9 @@ ways:
       by: intruder
     - variant: Register-ScheduledJob
       by: intruder
+    - variant: Register-ScheduledJob with no payload the rule names
+      by: intruder
+      needs: A script block the job runs from where it is registered, with no temporary folder, user folder or URL on the command line
     - variant: Task Scheduler COM object
       by: intruder
     - variant: Quoted part inside the cmdlet name
