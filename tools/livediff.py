@@ -20,6 +20,9 @@ compares Splunk's verdict on each event with the engine's.
   inspect  send the first events of one detection three ways (as the run does, without the filter,
            one at a time) to see where the two verdicts part
   show     print a saved report
+  run --control always|never   replace every where clause with one that keeps every event or none: the
+           divergences must then equal the events the engine rejects or accepts, which shows the run
+           reads Splunk's answers and does not pass by construction
 
 The event goes in as a JSON line and is read back with `spath`, the way the lab's Splunk reads the
 events of a forwarder that has no vendor add-on: a field that is absent from the JSON is absent in
@@ -195,10 +198,12 @@ def run(args: argparse.Namespace) -> int:
     started = time.time()
     report: dict[str, Any] = {"backend": "rasd-spl-model" if args.model else "splunk",
                               "siem": None if splunk is None else splunk.about(),
-                              "corpus_sha256": corpus_hash(plan), "batch": args.batch,
+                              "corpus_sha256": corpus_hash(plan), "batch": args.batch, "control": args.control,
                               "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(started)),
                               "detections": {}}
     for p in plan:
+        if args.control:
+            p = {**p, "where": {"always": "1=1", "never": "1=0"}[args.control]}
         got, problems = verdicts_model(p) if args.model else verdicts_live(p, splunk, args.batch)
         divergent = [{"event": p["items"][i]["label"], "engine": p["items"][i]["engine"], "siem": v,
                       "raw": p["items"][i]["event"]}
@@ -402,7 +407,10 @@ def show(args: argparse.Namespace) -> int:
         for e in v["errors"][:2]:
             print(f"      error: {e[:200]}")
     t = rep["totals"]
-    print(f"{t['compared']} of {t['events']} compared, {t['divergent']} divergent")
+    engine = sum(v["engine_matches"] for v in rep["detections"].values())
+    siem = sum(v["siem_matches"] for v in rep["detections"].values())
+    print(f"{t['compared']} of {t['events']} compared, {t['divergent']} divergent; "
+          f"the engine matched {engine} events, {rep['backend']} matched {siem}")
     return 0
 
 
@@ -418,6 +426,7 @@ def main() -> int:
     r.add_argument("--filter")
     r.add_argument("--model", action="store_true")
     r.add_argument("--batch", type=int, default=BATCH)
+    r.add_argument("--control", choices=("always", "never"))
     r.add_argument("--out", default="livediff.json")
     r.set_defaults(fn=run)
     rg = sub.add_parser("regex")
