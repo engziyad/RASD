@@ -116,7 +116,7 @@ def check(args: argparse.Namespace) -> int:
         return 2
     splunk = Splunk(args.url, os.environ.get("SPLUNK_USER", "admin"), password)
     want = expected_searches()
-    plan = {p["id"]: p for p in build_plan(args.filter)}
+    plan = {p["id"]: p for f in (args.filter.split(",") if args.filter else [None]) for p in build_plan(f)}
     sched = {r["savedsearch_name"]: r for r in rows_of(splunk.call("/services/search/jobs/export", {
         "search": (f'search index=_internal sourcetype=scheduler savedsearch_name="RASD - *" earliest=-{WINDOW_MIN}m '
                    "| stats count latest(_time) as last values(status) as statuses by savedsearch_name"),
@@ -169,6 +169,35 @@ def check(args: argparse.Namespace) -> int:
     return 0 if alive == len(result) else 1
 
 
+def control(args: argparse.Namespace) -> int:
+    """Prove the check can fail: disable one search, rewrite another, run the check, then restore both."""
+    splunk = Splunk(args.url, os.environ.get("SPLUNK_USER", "admin"), os.environ.get("SPLUNK_PASSWORD", ""))
+    want = expected_searches()
+
+    def where(name: str) -> str:
+        doc = json.loads(splunk.call("/servicesNS/-/-/saved/searches/" + urllib.parse.quote(name, safe="") + "?output_mode=json"))
+        acl = doc["entry"][0]["acl"]
+        return f"/servicesNS/{acl['owner']}/{acl['app']}/saved/searches/" + urllib.parse.quote(name, safe="")
+
+    off, alt = f"RASD - {args.disable}", f"RASD - {args.alter}"
+    paths = {off: where(off), alt: where(alt)}
+    ok = True
+    try:
+        splunk.call(paths[off], {"disabled": "1"})
+        splunk.call(paths[alt], {"search": want[alt]["search"] + " | where 1=0"})
+        ns = argparse.Namespace(url=args.url, out=args.out, filter=f"{args.disable},{args.alter}")
+        check(ns)
+        report = json.loads(Path(args.out).read_text(encoding="utf-8"))
+        states = {r["detection"]: r for r in report["detections"]}
+        ok = (states[args.disable]["state"] == "not alive" and states[args.disable]["checks"]["state"] == "disabled"
+              and states[args.alter]["state"] == "not alive" and states[args.alter]["checks"]["drift"] == "ALTERED")
+    finally:
+        splunk.call(paths[off], {"disabled": "0"})
+        splunk.call(paths[alt], {"search": want[alt]["search"]})
+    print("control: " + ("both breaks were caught, both searches restored" if ok else "A BREAK WAS NOT CAUGHT"))
+    return 0 if ok else 1
+
+
 def show_plan(args: argparse.Namespace) -> int:
     want = expected_searches()
     plan = build_plan(args.filter)
@@ -197,6 +226,12 @@ def main() -> int:
             p.add_argument("--url", required=True)
             p.add_argument("--out", default="liveness.json")
         p.set_defaults(fn=fn)
+    c = sub.add_parser("control")
+    c.add_argument("--url", required=True)
+    c.add_argument("--out", default="liveness-control.json")
+    c.add_argument("--disable", required=True)
+    c.add_argument("--alter", required=True)
+    c.set_defaults(fn=control)
     args = ap.parse_args()
     return args.fn(args)
 
