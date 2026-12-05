@@ -16,8 +16,14 @@ Import-Module ActiveDirectory
 # the decoy account names of deceive/decoys.yml; rasd deceive --rename rewrites these literals with it
 $Names = @('svc_backup_adm', 'adm_helpdesk_tier2', 'svc_sqlreport', 'svc_intranet_app')
 $rows = foreach ($n in $Names) {
-    $u = Get-ADUser -Identity $n -Properties Description, MemberOf, AdminCount, TrustedForDelegation, TrustedToAuthForDelegation, Enabled, LogonHours, PasswordNeverExpires, PasswordLastSet, LogonCount, TokenGroups, PrimaryGroupID
-    $tokens = foreach ($sid in $u.TokenGroups) { try { $sid.Translate([System.Security.Principal.NTAccount]).Value.Split('\\')[-1] } catch { $sid.Value } }
+    $u = Get-ADUser -Identity $n -Properties Description, MemberOf, AdminCount, TrustedForDelegation, TrustedToAuthForDelegation, Enabled, LogonHours, PasswordNeverExpires, PasswordLastSet, LogonCount, PrimaryGroupID
+    # tokenGroups is a constructed attribute that only a base search returns, so ask through ADSI, not Get-ADUser
+    $entry = [ADSI]("LDAP://" + $u.DistinguishedName)
+    $entry.RefreshCache(@('tokenGroups'))
+    $tokens = foreach ($raw in $entry.Properties['tokenGroups']) {
+        $sid = New-Object System.Security.Principal.SecurityIdentifier($raw, 0)
+        try { $sid.Translate([System.Security.Principal.NTAccount]).Value.Split('\\')[-1] } catch { $sid.Value }
+    }
     $hours = if ($u.LogonHours -and -not ($u.LogonHours | Where-Object { $_ -ne 0 })) { 'none' } elseif ($u.LogonHours) { 'some' } else { 'all' }
     [pscustomobject]@{
         name = $u.SamAccountName
