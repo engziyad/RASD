@@ -8,7 +8,7 @@ each cut for real on a lab Windows host, reads back what the SIEM holds, runs Si
 compares what Silence says with what was done.
 
   cut      run the cuts on a host through Azure run-command (needs `az`); prints each cut's real time span
-             sysmon   the Sysmon service stopped, then started
+             sysmon   the Sysmon driver unloaded (fltmc), then loaded; Stop-Service is refused by Sysmon
              clear    the Security log cleared (event 1102)
              audit    the File System audit subcategory switched off, then restored (event 4719)
            a process is started every few seconds throughout, so there is always something to record
@@ -44,17 +44,22 @@ $job = Start-Job { while ($true) { cmd.exe /c "echo rasd-silence-live" | Out-Nul
 function Now { [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() }
 $cuts = @()
 Start-Sleep -Seconds %(settle)d
-$svc = Get-Service | Where-Object { $_.Name -like "Sysmon*" } | Select-Object -First 1
-$t0 = Now; Stop-Service $svc.Name -Force; Start-Sleep -Seconds %(gap)d; Start-Service $svc.Name; $t1 = Now
-$cuts += @{ cut = "sysmon"; channel = "Microsoft-Windows-Sysmon/Operational"; start = $t0; end = $t1 }
+# Stop-Service does not stop Sysmon (it refuses the stop and stays Running), so that proves nothing.
+# Unloading its minifilter driver is the real blinding: the service keeps running and sees nothing.
+$drv = (fltmc filters | Select-String -Pattern "^\s*(Sysmon\w*)" | Select-Object -First 1).Matches.Groups[1].Value
+if (-not $drv) { $drv = "SysmonDrv" }
+$t0 = Now; fltmc unload $drv | Out-Null; Start-Sleep -Seconds 2
+$off = -not (fltmc filters | Select-String -Pattern $drv -Quiet)
+Start-Sleep -Seconds %(gap)d; fltmc load $drv | Out-Null; $t1 = Now
+$cuts += @{ cut = "sysmon"; channel = "Microsoft-Windows-Sysmon/Operational"; start = $t0; end = $t1; effective = [bool]$off }
 Start-Sleep -Seconds %(settle)d
 $t0 = Now; wevtutil cl Security; $t1 = Now
-$cuts += @{ cut = "clear"; channel = "Security"; start = $t0; end = $t1 }
+$cuts += @{ cut = "clear"; channel = "Security"; start = $t0; end = $t1; effective = $true }
 Start-Sleep -Seconds %(settle)d
 auditpol /backup /file:C:\Windows\Temp\rasd-audit.csv | Out-Null
 $t0 = Now; auditpol /set /subcategory:"File System" /success:disable /failure:disable | Out-Null; Start-Sleep -Seconds %(gap)d
 auditpol /restore /file:C:\Windows\Temp\rasd-audit.csv | Out-Null; $t1 = Now
-$cuts += @{ cut = "audit"; channel = "Security"; start = $t0; end = $t1 }
+$cuts += @{ cut = "audit"; channel = "Security"; start = $t0; end = $t1; effective = $true }
 Start-Sleep -Seconds %(settle)d
 Stop-Job $job; Remove-Job $job
 $cuts | ConvertTo-Json -Compress
@@ -138,7 +143,25 @@ def compare(args: argparse.Namespace) -> int:
 
     spans = [clock(s) for s in spans]
     rows, explained = [], set()
+    records = [json.loads(l) for l in Path(args.export).read_text(encoding="utf-8").splitlines() if l.strip()]
+
+    def stray(c: dict) -> int:
+        """Records of the cut channel that the SIEM holds inside a cut that should have silenced it."""
+        if c["cut"] != "sysmon":
+            return 0
+        n = 0
+        for r in records:
+            if r.get("Channel") != c["channel"] or not r.get("TimeCreated"):
+                continue
+            t = datetime.strptime(r["TimeCreated"][:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc).timestamp()
+            n += c["start"] + 10 <= t <= c["end"] - 5
+        return n
+
     for c in cuts:
+        leaked = stray(c)
+        if c.get("effective") is False or leaked > 3:
+            rows.append({**c, "seen": None, "by": [], "invalid": f"the cut did not silence the log ({leaked} records inside it, effective={c.get('effective')})"})
+            continue
         hits = [i for i, s in enumerate(spans) if overlaps(s, c) and (c["channel"].split("/")[0] in str(s.get("channel", "")) or s["kind_of"] == "down")]
         explained.update(hits)
         rows.append({**c, "seen": bool(hits), "by": [{k: spans[i].get(k) for k in ("kind", "channel", "start", "end", "detail")} for i in hits]})
@@ -147,9 +170,13 @@ def compare(args: argparse.Namespace) -> int:
               "window": res.get("window"), "records": res.get("records")}
     Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     for r in rows:
+        if r["seen"] is None:
+            print(f"INVALID {r['cut']:<7} {r['invalid']}")
+            continue
         print(f"{'SEEN  ' if r['seen'] else 'MISSED'} {r['cut']:<7} {r['channel']:<40} " + "; ".join(f"{b['kind']} {b['start']}" for b in r["by"]))
-    print(f"{sum(r['seen'] for r in rows)} of {len(rows)} cuts seen; {len(extra)} break(s) no cut explains")
-    return 0 if all(r["seen"] for r in rows) else 1
+    valid = [r for r in rows if r["seen"] is not None]
+    print(f"{sum(bool(r['seen']) for r in valid)} of {len(valid)} valid cuts seen ({len(rows) - len(valid)} invalid); {len(extra)} break(s) no cut explains")
+    return 0 if valid and all(r["seen"] for r in valid) else 1
 
 
 def main() -> int:
