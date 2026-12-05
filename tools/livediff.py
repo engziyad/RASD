@@ -61,6 +61,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import ROOT, load_detections, load_jsonl, selected
+from parity import pcre_compile
 from convert import MAPPINGS, convert
 from parity import REPLAY_CORPUS, compile_query, corpus_for, where_clause
 from sigma_engine import SigmaError, matches
@@ -330,7 +331,7 @@ def regex_cases(plan: list[dict], per_pattern: int) -> dict[str, dict]:
     out = {}
     for pattern, entry in cases.items():
         try:
-            rx = re.compile(pattern)
+            rx = pcre_compile(pattern)
         except re.error:
             continue
         hits = [v for v in entry["strings"] if rx.search(v)]

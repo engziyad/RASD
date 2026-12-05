@@ -256,6 +256,27 @@ class KQLTableFilter(KQLParser):
 # --------------------------------------------------------------------------- #
 # SPL
 # --------------------------------------------------------------------------- #
+def pcre_compile(pattern: str) -> "re.Pattern":
+    """Compile a pattern the way Splunk's PCRE does, not the way Python's re does.
+
+    Measured against Splunk 10.6.2.5 (tools/livediff.py regex): PCRE folds case and
+    classes \\w \\b only for ASCII, and its `$` also matches before a trailing \\r\\n.
+    Python's re defaults to Unicode for both, so the model diverged on 523 strings."""
+    out, i, in_class = [], 0, False
+    while i < len(pattern):
+        c = pattern[i]
+        if c == "\\" and i + 1 < len(pattern):
+            out.append(pattern[i:i + 2]); i += 2; continue
+        if c == "[" and not in_class:
+            in_class = True
+        elif c == "]" and in_class:
+            in_class = False
+        elif c == "$" and not in_class and i == len(pattern) - 1:
+            out.append(r"(?=(?:\r\n|\r|\n)?\Z)"); i += 1; continue
+        out.append(c); i += 1
+    return re.compile("".join(out), re.ASCII)
+
+
 SPL_TOKEN = re.compile(r"""\s*("(?:[^"\\]|\\.)*"|'[^']*'|-?\d+(?:\.\d+)?(?![\w.])|!=|=|\(|\)|,|[A-Za-z_]\w*)""")
 
 
@@ -314,7 +335,7 @@ class SPLParser(Parser):
             self.take("(")
             value = self.value()
             self.take(",")
-            rx = re.compile(self.literal(self.take()))
+            rx = pcre_compile(self.literal(self.take()))
             self.take(")")
             return lambda ev: None if (v := value(ev)) is None else rx.search(v) is not None
         if tok in ("isnull", "isnotnull"):
