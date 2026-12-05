@@ -83,7 +83,7 @@ def cut(args: argparse.Namespace) -> int:
     if proc.returncode or not cuts:
         print("cut failed:", (proc.stderr or text)[:400])
         return 1
-    Path(args.out).write_text(json.dumps({"host": args.host, "cuts": cuts}, indent=2) + "\n", encoding="utf-8")
+    Path(args.out).write_text(json.dumps({"host": args.host, "cuts": cuts}, indent=2) + "\n", encoding="utf-8", newline="\n")
     for c in cuts:
         print(f"{c['cut']:<7} {c['channel']:<40} {c['end'] - c['start']:>4}s  {c['start']}..{c['end']}")
         if c.get("restored") is False:
@@ -198,7 +198,7 @@ def compare(args: argparse.Namespace) -> int:
     extra = [{k: s.get(k) for k in ("kind", "channels", "start", "end", "detail")} for i, s in enumerate(spans) if i not in explained]
     report = {"host": args.host, "cuts": rows, "breaks_no_cut_explains": extra, "silence_counts": res.get("counts"),
               "window": res.get("window"), "records": res.get("records")}
-    Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
     for r in rows:
         if r["seen"] is None:
             print(f"NOT-JUDGED {r['cut']:<7} {r['invalid']}")

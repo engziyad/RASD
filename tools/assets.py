@@ -69,7 +69,7 @@ def ad(args: argparse.Namespace) -> int:
     data = data if isinstance(data, list) else [data]
     for c in data:
         c["role"] = role_of(c)
-    Path(args.out).write_text(json.dumps({"source": f"Active Directory via {args.dc}", "computers": data}, indent=2) + "\n", encoding="utf-8")
+    Path(args.out).write_text(json.dumps({"source": f"Active Directory via {args.dc}", "computers": data}, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"{len(data)} computer account(s): " + ", ".join(f"{c['host']}={c['role']}" for c in data))
     return 0
 
@@ -86,7 +86,7 @@ def splunk_cmd(args: argparse.Namespace) -> int:
             if r:
                 name = SENSORS.get(r["source"], f"{r['index']}:{r['source']}")
                 hosts[r["host"].split(".")[0].lower()]["sensors"][name] = {"events": int(r["count"]), "last": r["last"]}
-    Path(args.out).write_text(json.dumps({"source": "Splunk tstats", "days": args.days, "siem": sp.about(), "hosts": hosts}, indent=2) + "\n", encoding="utf-8")
+    Path(args.out).write_text(json.dumps({"source": "Splunk tstats", "days": args.days, "siem": sp.about(), "hosts": hosts}, indent=2) + "\n", encoding="utf-8", newline="\n")
     for h, v in sorted(hosts.items()):
         print(f"{h:<14} " + ", ".join(sorted(v["sensors"])))
     return 0 if hosts else 1
@@ -125,7 +125,7 @@ def merge(args: argparse.Namespace) -> int:
                 w.writerow([c.get("ip") or "", c.get("dns") or c["host"], c["role"]])
     report = {"computers": len(comps), "reporting": sum(1 for h in comps if h in seen), "dark_hosts": dark,
               "stale_duplicate_accounts": stale, "unmanaged_hosts": unmanaged, "sensor_gaps_against_role_peers": gaps, "usual_sensors_by_role": usual}
-    Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"{report['computers']} computers in AD, {report['reporting']} sending to Splunk")
     print(f"dark (in AD, silent in Splunk): {dark or 'none'}")
     for h, live in stale.items():

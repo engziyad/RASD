@@ -81,7 +81,7 @@ def main() -> int:
     report = {"kinds": k, "score": score, "weakest": weakest,
               "reading": "the lowest 95% lower bound of the three kinds: how much of the model is shown to hold, not how often it was right"}
     if args.out:
-        Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
     for name, v in k.items():
         print(f"{name:<6} {v['agree']:>6}/{v['cases']:<6} agree {v['rate']:.1%}  95% lower bound {v['lower95']:.1%}  ({v['unit']})")
     print(f"model score {score:.1%} (held back by '{weakest}': the fewer the cases, the lower the bound)")

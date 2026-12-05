@@ -603,7 +603,7 @@ def dispatch(args) -> int:
         print(f"{res['steps_judged']} steps judged: accuracy {res['accuracy_at_half']} at weight 0.5, Brier {res['brier_before']} -> {res['brier_after']}")
         if args.out:
             doc = {"version": 1, "half_life_hours": load_weights()["half_life_hours"], "weights": res["weights"]}
-            Path(args.out).write_text("# Calibrated from analyst verdicts: rasd inferplus calibrate\n" + yaml.safe_dump(doc, sort_keys=False), encoding="utf-8")
+            Path(args.out).write_text("# Calibrated from analyst verdicts: rasd inferplus calibrate\n" + yaml.safe_dump(doc, sort_keys=False), encoding="utf-8", newline="\n")
             print(f"{args.out} written")
         return 0
     if args.cmd == "forward":

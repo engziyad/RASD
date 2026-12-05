@@ -120,3 +120,26 @@ again) and by an `--apply` on a copy of the repository, after which `rasd deceiv
 `rasd decoylab --check` still pass. The shipped names are lab examples; a real deployment rotates from its
 own directory export. Limit: the draw needs a directory big enough to learn from (a lab of 15 accounts
 cannot give believable `adm_` names; it says so instead of inventing one).
+
+## Breadcrumb carriers and the routes to a decoy (2.6)
+
+A decoy nobody is led to is found only by enumeration, the route a hunter takes last. The inventory
+(`deceive/decoys.yml`) now has a `carriers` section: files an attacker reads for a reason of their own that
+name a decoy account and a plausible wrong password.
+
+- `carrier_gpo_logon_script`: a logon script in SYSVOL with a `net use` line for the backup service account.
+  Every authenticated user may read SYSVOL, and credentials in scripts are a documented first step (T1552.006).
+- `carrier_config_backup`: a configuration backup on the IT share with the reporting connection string
+  (T1552.001), leading to the reporting SPN account.
+- the honey files that already led to accounts and the decoy host.
+
+A carrier has no detection of its own: reading it is ordinary. The signal is the decoy account it names, whose
+use the existing rules already alert on. `Deploy-RasdDecoys.ps1 -Carriers` creates them (the SYSVOL script on
+a domain controller, the config backup under the decoy root), with an ordinary file history, and `-Remove`
+takes them away.
+
+`rasd decoylab paths` measures the routes: every route from a file or carrier to a decoy that alerts, the
+longest, how many of the account, SPN and host decoys something leads to, and which are found by enumeration
+alone. Today: 9 routes, longest 2, 5 of 6 decoys led to; `honey_spn_intranet` (the entry of the crackable
+pair) is found by enumeration only. `rasd decoylab --check` fails a carrier that names no decoy or one that
+does not exist.

@@ -230,7 +230,7 @@ def run(args: argparse.Namespace) -> int:
                         "divergent": sum(len(v["divergent"]) for v in d.values()),
                         "detections_with_errors": sum(1 for v in d.values() if v["errors"])}
     report["finished_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-    Path(args.out).write_text(json.dumps(report, indent=2, default=str) + "\n", encoding="utf-8")
+    Path(args.out).write_text(json.dumps(report, indent=2, default=str) + "\n", encoding="utf-8", newline="\n")
     t = report["totals"]
     print(f"{t['compared']} of {t['events']} verdicts compared, {t['divergent']} divergent, "
           f"{t['detections_with_errors']} detection(s) with search errors")
@@ -382,7 +382,7 @@ def regex_cmd(args: argparse.Namespace) -> int:
               "divergent": sum(len(r["divergent"]) for r in results),
               "errors": sum(len(r["errors"]) for r in results),
               "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "results": results}
-    Path(args.out).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    Path(args.out).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     print(f"{report['patterns']} patterns, {report['compared']} of {report['strings']} strings compared, "
           f"{report['divergent']} divergent, {report['errors']} search error(s)")
     return 1 if report["divergent"] or report["errors"] or report["compared"] != report["strings"] else 0
@@ -395,7 +395,7 @@ def corpus_cmd(args: argparse.Namespace) -> int:
                                         "engine_matches": sum(1 for it in p["items"] if it["engine"])}
                               for p in plan}}
     summary["events"] = sum(v["events"] for v in summary["detections"].values())
-    Path(args.out).write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    Path(args.out).write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"{summary['events']} events across {len(plan)} detections, corpus {summary['corpus_sha256'][:16]}")
     return 0
 
