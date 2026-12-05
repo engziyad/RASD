@@ -1,0 +1,284 @@
+{
+ "automaton": {
+  "atoms": 4,
+  "classes": 26,
+  "fields": 2,
+  "states": 91,
+  "tests": 10
+ },
+ "automaton_sha256": "912083389a7f82f7454a390a6bf91e4c623f18f3665a9e4c873fb3a095b678f5",
+ "digest": "172581f65bd136425b6e87de9089af1e54db7a4d69945dc7d9c82d4ad8e217cf",
+ "format": 1,
+ "kind": "rule",
+ "rule": "T1059.004_linux_suspicious_shell_execution",
+ "rule_file": "detect/detections/T1059.004_linux_suspicious_shell_execution/rule.yml",
+ "rule_sha256": "216cf00b9361218ada0a7eed518dbc0de27a5797b617657133568d2e611a700f",
+ "witnesses": [
+  {
+   "event": {
+    "CommandLine": "base64 -d|sh"
+   },
+   "fires": true,
+   "name": "shortest event that fires"
+  },
+  {
+   "event": {
+    "CommandLine": "base64 -d sh"
+   },
+   "fires": false,
+   "name": "nearest event that stays quiet"
+  },
+  {
+   "event": {
+    "CommandLine": "sh -c echo ZWNobyByYXNkXzFhMmIzYzRk | base64 -d | sh # rasd_1a2b3c4d",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/usr/bin/dash",
+    "ParentCommandLine": "bash red/linux/suspicious_shell_execution/emulate_shell.sh --marker rasd_1a2b3c4d --lab-confirmed",
+    "ParentImage": "/usr/bin/bash",
+    "User": "labuser",
+    "_case": "red: suspicious_shell_execution emulation (Base64 piped into sh)"
+   },
+   "fires": true,
+   "name": "true_positive #1"
+  },
+  {
+   "event": {
+    "CommandLine": "/bin/sh /tmp/rasd_1a2b3c4d.sh",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/usr/bin/dash",
+    "ParentCommandLine": "bash red/linux/suspicious_shell_execution/emulate_shell.sh --marker rasd_1a2b3c4d --lab-confirmed",
+    "ParentImage": "/usr/bin/bash",
+    "User": "labuser",
+    "_case": "red: suspicious_shell_execution emulation (script run from /tmp)"
+   },
+   "fires": true,
+   "name": "true_positive #2"
+  },
+  {
+   "event": {
+    "CommandLine": "bash -c echo Y3VybCBodHRwOi8vMTAuMC4wLjUvYQ== | base64 --decode | bash",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/usr/bin/bash",
+    "ParentCommandLine": "sshd: labuser@notty",
+    "ParentImage": "/usr/sbin/sshd",
+    "User": "labuser",
+    "_case": "bash -c with --decode piped into bash"
+   },
+   "fires": true,
+   "name": "true_positive #3"
+  },
+  {
+   "event": {
+    "CommandLine": "sh -c echo aWQ= | base64 -d | sudo sh",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/usr/bin/dash",
+    "ParentCommandLine": "-bash",
+    "ParentImage": "/usr/bin/bash",
+    "User": "labuser",
+    "_case": "decoded command piped through sudo into sh"
+   },
+   "fires": true,
+   "name": "true_positive #4"
+  },
+  {
+   "event": {
+    "CommandLine": "/tmp/.x/kworkerd",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/tmp/.x/kworkerd",
+    "ParentCommandLine": "sh -c /tmp/.x/kworkerd",
+    "ParentImage": "/usr/bin/dash",
+    "User": "labuser",
+    "_case": "binary in a hidden /tmp folder"
+   },
+   "fires": true,
+   "name": "true_positive #5"
+  },
+  {
+   "event": {
+    "CommandLine": "/var/tmp/upd -c conf",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/var/tmp/upd",
+    "ParentCommandLine": "-bash",
+    "ParentImage": "/usr/bin/bash",
+    "User": "labuser",
+    "_case": "binary in /var/tmp"
+   },
+   "fires": true,
+   "name": "true_positive #6"
+  },
+  {
+   "event": {
+    "CommandLine": "/dev/shm/s",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/dev/shm/s",
+    "ParentCommandLine": "-bash",
+    "ParentImage": "/usr/bin/bash",
+    "User": "labuser",
+    "_case": "binary in /dev/shm"
+   },
+   "fires": true,
+   "name": "true_positive #7"
+  },
+  {
+   "event": {
+    "CommandLine": "bash /tmp/install.sh",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/usr/bin/bash",
+    "ParentCommandLine": "-bash",
+    "ParentImage": "/usr/bin/bash",
+    "User": "labuser",
+    "_case": "bash running a script in /tmp"
+   },
+   "fires": true,
+   "name": "true_positive #8"
+  },
+  {
+   "event": {
+    "CommandLine": "zsh /var/tmp/a.sh",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/usr/bin/zsh",
+    "ParentCommandLine": "-bash",
+    "ParentImage": "/usr/bin/bash",
+    "User": "labuser",
+    "_case": "zsh running a script in /var/tmp"
+   },
+   "fires": true,
+   "name": "true_positive #9"
+  },
+  {
+   "event": {
+    "CommandLine": "ksh /dev/shm/a.sh",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/usr/bin/ksh",
+    "ParentCommandLine": "-bash",
+    "ParentImage": "/usr/bin/bash",
+    "User": "labuser",
+    "_case": "ksh running a script in /dev/shm"
+   },
+   "fires": true,
+   "name": "true_positive #10"
+  },
+  {
+   "event": {
+    "CommandLine": "/bin/sh /tmp/a.sh",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/bin/sh",
+    "ParentCommandLine": "-bash",
+    "ParentImage": "/usr/bin/bash",
+    "User": "labuser",
+    "_case": "sh (a real binary on minimal images) running a script in /tmp"
+   },
+   "fires": true,
+   "name": "true_positive #11"
+  },
+  {
+   "event": {
+    "CommandLine": "base64 -d cert.b64",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/usr/bin/base64",
+    "ParentCommandLine": "-bash",
+    "ParentImage": "/usr/bin/bash",
+    "User": "labuser",
+    "_case": "base64 decoding into a file"
+   },
+   "fires": false,
+   "name": "true_negative #1"
+  },
+  {
+   "event": {
+    "CommandLine": "bash -c cat key.b64 | base64 -d > key.pem",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/usr/bin/bash",
+    "ParentCommandLine": "-bash",
+    "ParentImage": "/usr/bin/bash",
+    "User": "labuser",
+    "_case": "shell decoding into a file, no shell after the pipe"
+   },
+   "fires": false,
+   "name": "true_negative #2"
+  },
+  {
+   "event": {
+    "CommandLine": "bash /home/bob/deploy.sh",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/usr/bin/bash",
+    "ParentCommandLine": "-bash",
+    "ParentImage": "/usr/bin/bash",
+    "User": "labuser",
+    "_case": "script from a home directory"
+   },
+   "fires": false,
+   "name": "true_negative #3"
+  },
+  {
+   "event": {
+    "CommandLine": "/opt/app/bin/server --port 8080",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/opt/app/bin/server",
+    "ParentCommandLine": "/sbin/init",
+    "ParentImage": "/usr/lib/systemd/systemd",
+    "User": "app",
+    "_case": "service binary in /opt"
+   },
+   "fires": false,
+   "name": "true_negative #4"
+  },
+  {
+   "event": {
+    "CommandLine": "ls /tmp/",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/usr/bin/ls",
+    "ParentCommandLine": "-bash",
+    "ParentImage": "/usr/bin/bash",
+    "User": "labuser",
+    "_case": "ls listing /tmp (not a shell)"
+   },
+   "fires": false,
+   "name": "true_negative #5"
+  },
+  {
+   "event": {
+    "CommandLine": "bash -c rm -f /tmp/build.lock",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/usr/bin/bash",
+    "ParentCommandLine": "-bash",
+    "ParentImage": "/usr/bin/bash",
+    "User": "labuser",
+    "_case": "shell command that only mentions /tmp after -c"
+   },
+   "fires": false,
+   "name": "true_negative #6"
+  },
+  {
+   "event": {
+    "CommandLine": "python3 /tmp/setup.py",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/usr/bin/python3.12",
+    "ParentCommandLine": "-bash",
+    "ParentImage": "/usr/bin/bash",
+    "User": "labuser",
+    "_case": "python running a setup script in /tmp (interpreters other than shells are out of scope)"
+   },
+   "fires": false,
+   "name": "true_negative #7"
+  }
+ ]
+}

@@ -278,3 +278,79 @@ class HistoryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CertificateTests(unittest.TestCase):
+    """The verifier must reject a certificate that no longer matches its rule or was edited."""
+
+    def setUp(self):
+        import rasd_verify
+        self.V = rasd_verify
+        self.doc = C.seal("T1059.001_powershell_encoded_command")[0]
+
+    def write(self, tmp: str, doc: dict) -> Path:
+        path = Path(tmp) / "cert.json"
+        path.write_text(C.cert_text(doc), encoding="utf-8", newline="\n")
+        return path
+
+    def test_a_fresh_certificate_verifies_apart_from_the_engine(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(self.V.verify(self.write(tmp, self.doc)), [])
+        self.assertTrue(any(w["fires"] for w in self.doc["witnesses"]))
+        self.assertTrue(any(not w["fires"] for w in self.doc["witnesses"]))
+
+    def test_an_edited_witness_breaks_the_digest(self):
+        doc = dict(self.doc)
+        doc["witnesses"] = [dict(w) for w in self.doc["witnesses"]]
+        doc["witnesses"][0]["fires"] = not doc["witnesses"][0]["fires"]
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertIn("altered", " ".join(self.V.verify(self.write(tmp, doc))))
+
+    def test_a_wrong_verdict_resealed_is_caught_by_the_evaluator(self):
+        doc = dict(self.doc)
+        doc["witnesses"] = [dict(w) for w in self.doc["witnesses"]]
+        doc["witnesses"][0]["fires"] = not doc["witnesses"][0]["fires"]
+        doc["digest"] = self.V.digest(doc)
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertIn("this evaluator says", " ".join(self.V.verify(self.write(tmp, doc))))
+
+    def test_a_certificate_for_other_rule_bytes_is_refused(self):
+        doc = dict(self.doc, rule_sha256="0" * 64)
+        doc["digest"] = self.V.digest(doc)
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertIn("not the file the certificate names", " ".join(self.V.verify(self.write(tmp, doc))))
+
+    def test_the_automaton_digest_is_stable(self):
+        self.assertEqual(C.seal("T1059.001_powershell_encoded_command")[0]["automaton_sha256"], self.doc["automaton_sha256"])
+
+    def test_the_kept_certificates_are_current(self):
+        self.assertEqual(C.seal_problems(), [])
+
+
+class RandomRuleTests(unittest.TestCase):
+    def test_three_evaluators_agree_on_random_rules(self):
+        r = C.random_selftest(150, 20, seed=99)
+        self.assertEqual(r["wrong"], [])
+        self.assertGreater(r["fired"], r["verdicts"] // 10)
+        self.assertLess(r["fired"], r["verdicts"] * 9 // 10)
+
+    def test_a_planted_bug_in_one_evaluator_is_found(self):
+        real = C._one
+        bugs = {
+            "startswith read as contains": lambda a, e, m: real(a, e, [x if x != "startswith" else "contains" for x in m]),
+            "case kept for plain values": lambda a, e, m: real(a, e, m or ["cased"]),
+            "regex flags dropped": lambda a, e, m: real(a, e, [x for x in m if x not in ("i", "m", "s")]),
+        }
+        for name, bug in bugs.items():
+            with self.subTest(bug=name):
+                C._one = bug
+                try:
+                    found = C.random_selftest(300, 20, seed=5)["wrong"]
+                finally:
+                    C._one = real
+                self.assertTrue(found, f"the random test did not notice: {name}")
+
+    def test_the_recorded_run_has_no_disagreement(self):
+        import json
+        doc = json.loads(C.RANDOM_RECORD.read_text(encoding="utf-8"))
+        self.assertTrue(all(r["disagreements"] == 0 and r["verdicts"] > 100000 for r in doc["runs"]))

@@ -43,10 +43,12 @@ Usage
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib
 import itertools
 import json
 import re
+import subprocess
 import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -769,6 +771,132 @@ def selftest() -> dict:
     return {"cases": n + len(spec_variants), "wrong": wrong, "variants": verdicts}
 
 
+# --------------------------------------------------------------------------- #
+# 12. certify against itself: random rules, three evaluators, one answer
+# --------------------------------------------------------------------------- #
+RANDOM_CHARS = "abcAB-/ .:\\" + "\u00e9\u00c9\u00df\u212a"
+RANDOM_RECORD = ROOT / "detect" / "certify_random.json"
+
+
+def _rand_text(rng, n_max: int = 5) -> str:
+    text = "".join(rng.choice(RANDOM_CHARS) for _ in range(rng.randint(1, n_max)))
+    return re.sub(r"\\(?=[*?\\])|\\$", "", text) or "a"
+
+
+def _rand_regex(rng) -> str:
+    pieces = []
+    for _ in range(rng.randint(1, 4)):
+        k = rng.random()
+        if k < 0.45:
+            pieces.append(re.escape(_rand_text(rng, 3)))
+        elif k < 0.6:
+            pieces.append("[ab" + rng.choice(["", "A", "-", "\u00e9"]) + "]")
+        elif k < 0.7:
+            pieces.append(rng.choice(["a", "b", "."]) + rng.choice(["*", "+", "?", "{1,2}"]))
+        elif k < 0.85:
+            pieces.append("(" + re.escape(_rand_text(rng, 2)) + "|" + re.escape(_rand_text(rng, 2)) + ")")
+        else:
+            pieces.append(".")
+    body = "".join(pieces)
+    return ("^" if rng.random() < 0.25 else "") + body + ("$" if rng.random() < 0.25 else "")
+
+
+def _rand_selection(rng, fields: list[str]) -> dict:
+    sel = {}
+    for field in rng.sample(fields, rng.randint(1, 2)):
+        mode = rng.choice(["", "contains", "startswith", "endswith", "contains|all", "re", "cased", "contains|cased", "exists"])
+        if mode == "exists":
+            sel[f"{field}|exists"] = rng.random() < 0.7
+            continue
+        if mode == "re":
+            flags = "".join(f for f in ("i", "m", "s") if rng.random() < 0.3)
+            sel[f"{field}|re" + "".join(f"|{f}" for f in flags)] = _rand_regex(rng)
+            continue
+        values = []
+        for _ in range(rng.randint(1, 3)):
+            v = _rand_text(rng)
+            if mode in ("", "cased") and rng.random() < 0.3:
+                pos = rng.randint(0, len(v))
+                v = v[:pos] + rng.choice("*?") + v[pos:]
+            values.append(v)
+        key = field if not mode else f"{field}|{mode}"
+        sel[key] = values if len(values) > 1 or "all" in mode else values[0]
+    return sel
+
+
+def _rand_condition(rng, names: list[str], depth: int = 0) -> str:
+    k = rng.random()
+    if depth > 2 or k < 0.35:
+        if rng.random() < 0.15:
+            return rng.choice(["1 of s*", "all of s*", "1 of them", "all of them"])
+        return rng.choice(names)
+    if k < 0.5:
+        return "not " + _rand_condition(rng, names, depth + 1)
+    op = rng.choice(["and", "or"])
+    return f"({_rand_condition(rng, names, depth + 1)} {op} {_rand_condition(rng, names, depth + 1)})"
+
+
+def _rand_event(rng, rule: dict, fields: list[str]) -> dict:
+    values = [str(v) for sel in rule["detection"].values() if isinstance(sel, dict)
+              for vs in sel.values() for v in (vs if isinstance(vs, list) else [vs]) if not isinstance(v, bool)]
+    ev = {}
+    for field in fields:
+        k = rng.random()
+        if k < 0.12:
+            continue
+        if k < 0.2:
+            ev[field] = ""
+            continue
+        base = rng.choice(values) if values else _rand_text(rng)
+        base = base.replace("*", _rand_text(rng, 2) if rng.random() < 0.5 else "").replace("?", rng.choice(RANDOM_CHARS))
+        if rng.random() < 0.5:
+            base = "".join(c.swapcase() if rng.random() < 0.4 else c for c in base)
+        if rng.random() < 0.5:
+            base = _rand_text(rng, 2) + base
+        if rng.random() < 0.5:
+            base = base + _rand_text(rng, 2)
+        if rng.random() < 0.2 and base:
+            i = rng.randrange(len(base))
+            base = base[:i] + base[i + 1:]
+        ev[field] = base
+    return ev
+
+
+def random_selftest(rules: int = 300, events: int = 20, seed: int = 20261205) -> dict:
+    import random
+    rng = random.Random(seed)  # noqa: S311 - a seeded generator so that a run can be repeated
+    fields = ["A", "B", "C"]
+    checked = refused = verdicts = fired = 0
+    wrong: list[dict] = []
+    for n in range(rules):
+        names = [f"s{i}" for i in range(1, rng.randint(1, 3) + 1)]
+        det: dict = {name: _rand_selection(rng, fields) for name in names}
+        det["condition"] = _rand_condition(rng, names)
+        rule = {"title": f"random {n}", "detection": det}
+        try:
+            matches(rule, {})
+            model = certify.RuleModel(rule, f"random{n}")
+        except (SigmaError, certify.CertifyError):
+            refused += 1
+            continue
+        checked += 1
+        for _ in range(events):
+            ev = _rand_event(rng, rule, fields)
+            try:
+                a, e, m = model.verdict(ev), matches(rule, ev), mini_matches(rule, ev)
+            except (certify.CertifyError, Unsupported):
+                continue
+            verdicts += 1
+            fired += e
+            if not a == e == m:
+                wrong.append({"rule": rule, "event": ev, "automaton": a, "engine": e, "mini": m})
+        for want in (True, False):
+            w = model.witness(want)
+            if w is not None and matches(rule, w) != want:
+                wrong.append({"rule": rule, "event": w, "why": f"a witness built to {'fire' if want else 'stay quiet'} does not"})
+    return {"seed": seed, "rules": checked, "refused": refused, "verdicts": verdicts, "fired": fired, "wrong": wrong}
+
+
 def certify_field(pattern: str):
     """A variant field that must match a full-string pattern (certify's own syntax: {i:text} is any case)."""
     return certify.FieldSpec("a", [pattern], [], None, False)
@@ -926,6 +1054,85 @@ def history(ident: str, steps: int = 6) -> list[dict]:
 # --------------------------------------------------------------------------- #
 # CI
 # --------------------------------------------------------------------------- #
+# --------------------------------------------------------------------------- #
+# 11. certificates a rule carries, checked by a verifier that shares no code
+# --------------------------------------------------------------------------- #
+CERTS = ROOT / "detect" / "certificates"
+
+
+def _canonical(doc: dict) -> bytes:
+    return json.dumps(doc, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+
+def cert_digest(doc: dict) -> str:
+    return hashlib.sha256(_canonical({k: v for k, v in doc.items() if k != "digest"})).hexdigest()
+
+
+def automaton_digest(model: certify.RuleModel) -> str:
+    fields = {}
+    for field, idx in sorted(model.fields.items()):
+        ab = model.alphabet(field)
+        fields[field] = {"starts": ab.starts, "classes": ab.seg_class,
+                         "atoms": [{"atom": i, "missing": model.atoms[i].when_missing,
+                                    "delta": model.atom_dfa(i, ab).delta, "accept": model.atom_dfa(i, ab).accept}
+                                   for i in idx]}
+    return hashlib.sha256(_canonical({"formula": repr(model.formula), "fields": fields})).hexdigest()
+
+
+def seal_one(ident: str, kind: str, rule: dict, folder: Path) -> dict:
+    rule_file = folder / ("rule.yml" if kind == "rule" else "base.yml")
+    model = certify.RuleModel(rule, ident)
+    row = certify.certify_rule(ident, kind, rule, folder)
+    events: list[tuple[str, dict]] = []
+    if row.get("fires") is not None:
+        events.append(("shortest event that fires", row["fires"]))
+    if row.get("quiet") is not None:
+        events.append(("nearest event that stays quiet", row["quiet"]))
+    spec = folder / certify.SPEC
+    if spec.exists():
+        for v in certify.load_spec(spec).variants:
+            events += [(f"behaviour {v.name} #{n}", ex) for n, ex in enumerate(v.examples, 1)]
+    if kind == "rule":
+        det = next(d for d in load_detections(ident) if d.id == ident)
+        for label in ("true_positive", "true_negative"):
+            events += [(f"{label} #{n}", ev) for n, ev in enumerate(det.tests(label), 1)]
+    witnesses = []
+    for name, ev in events:
+        engine = matches(rule, ev)
+        if engine != model.verdict(ev):
+            raise PlusError(f"{ident}: {name}: the engine and the automaton disagree, nothing to seal")
+        witnesses.append({"name": name, "event": ev, "fires": engine})
+    doc = {"format": 1, "rule": ident, "kind": kind, "rule_file": rule_file.relative_to(ROOT).as_posix(),
+           "rule_sha256": hashlib.sha256(rule_file.read_bytes()).hexdigest(),
+           "automaton_sha256": automaton_digest(model), "automaton": model.size(), "witnesses": witnesses}
+    doc["digest"] = cert_digest(doc)
+    return doc
+
+
+def seal(filter_: str | None = None) -> list[dict]:
+    return [seal_one(i, k, r, f) for i, k, r, f in certify.rules(filter_) if f is not None]
+
+
+def cert_text(doc: dict) -> str:
+    return json.dumps(doc, indent=1, ensure_ascii=False, sort_keys=True) + "\n"
+
+
+def seal_problems() -> list[str]:
+    out = []
+    docs = seal()
+    for doc in docs:
+        path = CERTS / f"{doc['rule']}.json"
+        if not path.exists() or path.read_text(encoding="utf-8") != cert_text(doc):
+            out.append(f"{path.relative_to(ROOT).as_posix()} is not current: run `rasd certifyplus seal --write`")
+    extra = {p.stem for p in CERTS.glob("*.json")} - {d["rule"] for d in docs}
+    out += [f"detect/certificates/{x}.json names no rule" for x in sorted(extra)]
+    if not out:
+        run = subprocess.run([sys.executable, str(ROOT / "tools" / "rasd_verify.py")], capture_output=True, text=True)
+        if run.returncode != 0:
+            out.append("the independent verifier rejects a certificate: " + run.stdout.strip().splitlines()[-1])
+    return out
+
+
 def check() -> int:
     problems: list[str] = []
     m = mini()
@@ -949,11 +1156,16 @@ def check() -> int:
         a = alarm(base, strength(), load_waivers())
         problems += [f"{x['rule']}: {x['metric']} fell from {x['was']} to {x['now']} with no waiver" for x in a["unwaived"]]
         problems += [f"{x['rule']}: {'; '.join(x['problems'])}" for x in a["bad_waivers"]]
+    problems += seal_problems()
+    rnd = random_selftest(300, 20)
+    problems += [f"random rule: {json.dumps(w, ensure_ascii=False)[:200]}" for w in rnd["wrong"]]
+    if not RANDOM_RECORD.exists():
+        problems.append("detect/certify_random.json is missing: run `rasd certifyplus random --seeds 20261205 7 424242 --write`")
     if problems:
         for p in problems:
             print(f"{RED}✗{RESET} {p}")
         return 1
-    print(f"{GREEN}✓{RESET} certifyplus: {m['agree']} verdicts agree between the engine and the second evaluator, "
+    print(f"{GREEN}✓{RESET} certifyplus: {len(list(CERTS.glob('*.json')))} certificates current and verified apart from the engine, {rnd['verdicts']} random-rule verdicts agree, {m['agree']} verdicts agree between the engine and the second evaluator, "
           f"{s['cases']} synthetic cases hold, {len(plan)} cuts planned, {d['patterns']} regexes read, "
           f"{b['cases']} cases agree across the engine, KQL and SPL")
     return 0
@@ -1038,6 +1250,32 @@ def dispatch(args) -> int:
         rule = yaml.safe_load(path.read_text(encoding="utf-8"))
         show_json(import_gaps(rule if isinstance(rule, dict) else {}, path.parent))
         return 0
+    if cmd == "random":
+        runs = [random_selftest(args.rules, args.events, seed) for seed in args.seeds]
+        for r in runs:
+            print(f"  seed {r['seed']}: {r['rules']} rules ({r['refused']} refused by the engine), {r['verdicts']} verdicts, "
+                  f"{r['fired']} fired, {len(r['wrong'])} disagreements")
+            for w in r["wrong"][:5]:
+                print(f"    {RED}✗{RESET} {json.dumps(w, ensure_ascii=False)[:300]}")
+        if args.write and not any(r["wrong"] for r in runs):
+            doc = {"what": "random rules from the supported Sigma subset; every event judged by the automaton, the engine "
+                           "and the second evaluator, and every witness replayed through the engine",
+                   "command": f"rasd certifyplus random --rules {args.rules} --events {args.events} --seeds "
+                              + " ".join(str(x) for x in args.seeds),
+                   "runs": [{k: v for k, v in r.items() if k != "wrong"} | {"disagreements": 0} for r in runs]}
+            write_output(RANDOM_RECORD, json.dumps(doc, indent=1) + "\n")
+            print(f"recorded in {RANDOM_RECORD.relative_to(ROOT).as_posix()}")
+        return 1 if any(r["wrong"] for r in runs) else 0
+    if cmd == "seal":
+        docs = seal(args.filter)
+        if args.write:
+            CERTS.mkdir(parents=True, exist_ok=True)
+            for doc in docs:
+                write_output(CERTS / f"{doc['rule']}.json", cert_text(doc))
+        for doc in docs:
+            print(f"  {doc['rule']}: {len(doc['witnesses'])} witnesses, automaton {doc['automaton_sha256'][:16]}")
+        print(f"{len(docs)} certificates" + (" written to detect/certificates" if args.write else ""))
+        return 0
     if cmd == "selftest":
         s = selftest()
         print(f"{s['cases']} cases, {len(s['wrong'])} wrong")
@@ -1080,6 +1318,14 @@ def main() -> int:
     p = sub.add_parser("gaps")
     p.add_argument("rule")
     sub.add_parser("selftest")
+    p = sub.add_parser("random")
+    p.add_argument("--rules", type=int, default=5000)
+    p.add_argument("--events", type=int, default=40)
+    p.add_argument("--seeds", type=int, nargs="+", default=[20261205])
+    p.add_argument("--write", action="store_true")
+    p = sub.add_parser("seal")
+    p.add_argument("--write", action="store_true")
+    p.add_argument("--filter")
     p = sub.add_parser("ids")
     p.add_argument("export")
     p = sub.add_parser("shrink")

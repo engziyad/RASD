@@ -1,0 +1,202 @@
+{
+ "automaton": {
+  "atoms": 3,
+  "classes": 13,
+  "fields": 2,
+  "states": 67,
+  "tests": 3
+ },
+ "automaton_sha256": "b386ffb14fbbab904edfaaa76e3d50d3107d7e4dbdd0ab7dd8b980aff01526f0",
+ "digest": "0f2a3475c59c1ab53147dd8957c9cdb5e8b90bf6a816b14b70e49e10b4bf675d",
+ "format": 1,
+ "kind": "rule",
+ "rule": "T1053.003_crontab_noninteractive_install",
+ "rule_file": "detect/detections/T1053.003_crontab_noninteractive_install/rule.yml",
+ "rule_sha256": "2eeba445fcc2787a5afcf7c4229f462e48c94bfad36886bc9ffcbf606495e4cd",
+ "witnesses": [
+  {
+   "event": {
+    "CommandLine": "crontab -",
+    "Image": "/crontab"
+   },
+   "fires": true,
+   "name": "shortest event that fires"
+  },
+  {
+   "event": {
+    "CommandLine": "crontab -",
+    "Image": "/cronta"
+   },
+   "fires": false,
+   "name": "nearest event that stays quiet"
+  },
+  {
+   "event": {
+    "CommandLine": "crontab -",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/usr/bin/crontab",
+    "ParentCommandLine": "bash red/linux/cron_persistence/emulate_cron.sh --marker rasd_1a2b3c4d --lab-confirmed",
+    "ParentImage": "/usr/bin/bash",
+    "User": "labuser",
+    "_case": "red: cron_persistence emulation"
+   },
+   "fires": true,
+   "name": "true_positive #1"
+  },
+  {
+   "event": {
+    "CommandLine": "crontab -u www-data -",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/usr/bin/crontab",
+    "ParentCommandLine": "-bash",
+    "ParentImage": "/usr/bin/bash",
+    "User": "root",
+    "_case": "install another user's table from standard input"
+   },
+   "fires": true,
+   "name": "true_positive #2"
+  },
+  {
+   "event": {
+    "CommandLine": "crontab /tmp/.c",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/usr/bin/crontab",
+    "ParentCommandLine": "-bash",
+    "ParentImage": "/usr/bin/bash",
+    "User": "labuser",
+    "_case": "install from a hidden file in /tmp"
+   },
+   "fires": true,
+   "name": "true_positive #3"
+  },
+  {
+   "event": {
+    "CommandLine": "/usr/bin/crontab -u root /var/tmp/cron.txt",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/usr/bin/crontab",
+    "ParentCommandLine": "-bash",
+    "ParentImage": "/usr/bin/bash",
+    "User": "root",
+    "_case": "install root's table from a file, full path to crontab"
+   },
+   "fires": true,
+   "name": "true_positive #4"
+  },
+  {
+   "event": {
+    "CommandLine": "crontab /dev/shm/x",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/usr/bin/crontab",
+    "ParentCommandLine": "-bash",
+    "ParentImage": "/usr/bin/bash",
+    "User": "labuser",
+    "_case": "install from a file in /dev/shm"
+   },
+   "fires": true,
+   "name": "true_positive #5"
+  },
+  {
+   "event": {
+    "CommandLine": "crontab -l",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/usr/bin/crontab",
+    "ParentCommandLine": "bash red/linux/cron_persistence/emulate_cron.sh --marker rasd_1a2b3c4d --lab-confirmed",
+    "ParentImage": "/usr/bin/bash",
+    "User": "labuser",
+    "_case": "list the table (the emulation reads it before writing)"
+   },
+   "fires": false,
+   "name": "true_negative #1"
+  },
+  {
+   "event": {
+    "CommandLine": "crontab -e",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/usr/bin/crontab",
+    "ParentCommandLine": "-bash",
+    "ParentImage": "/usr/bin/bash",
+    "User": "labuser",
+    "_case": "interactive edit by an administrator"
+   },
+   "fires": false,
+   "name": "true_negative #2"
+  },
+  {
+   "event": {
+    "CommandLine": "crontab -r",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/usr/bin/crontab",
+    "ParentCommandLine": "-bash",
+    "ParentImage": "/usr/bin/bash",
+    "User": "labuser",
+    "_case": "remove the table"
+   },
+   "fires": false,
+   "name": "true_negative #3"
+  },
+  {
+   "event": {
+    "CommandLine": "crontab -u bob -l",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/usr/bin/crontab",
+    "ParentCommandLine": "-bash",
+    "ParentImage": "/usr/bin/bash",
+    "User": "root",
+    "_case": "list another user's table"
+   },
+   "fires": false,
+   "name": "true_negative #4"
+  },
+  {
+   "event": {
+    "CommandLine": "sudo crontab -",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/usr/bin/sudo",
+    "ParentCommandLine": "-bash",
+    "ParentImage": "/usr/bin/bash",
+    "User": "labuser",
+    "_case": "sudo wrapper: the crontab process it starts is the alert"
+   },
+   "fires": false,
+   "name": "true_negative #5"
+  },
+  {
+   "event": {
+    "CommandLine": "vim /etc/crontab",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/usr/bin/vim.basic",
+    "ParentCommandLine": "-bash",
+    "ParentImage": "/usr/bin/bash",
+    "User": "root",
+    "_case": "editor opening /etc/crontab (not the crontab binary)"
+   },
+   "fires": false,
+   "name": "true_negative #6"
+  },
+  {
+   "event": {
+    "CommandLine": "/usr/sbin/cron -f",
+    "CurrentDirectory": "/home/labuser",
+    "EventID": 1,
+    "Image": "/usr/sbin/cron",
+    "ParentCommandLine": "/sbin/init",
+    "ParentImage": "/usr/lib/systemd/systemd",
+    "User": "root",
+    "_case": "the cron daemon itself"
+   },
+   "fires": false,
+   "name": "true_negative #7"
+  }
+ ]
+}

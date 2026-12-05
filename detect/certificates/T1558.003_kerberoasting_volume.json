@@ -1,0 +1,45 @@
+{
+ "automaton": {
+  "atoms": 5,
+  "classes": 9,
+  "fields": 4,
+  "states": 39,
+  "tests": 8
+ },
+ "automaton_sha256": "c7dce7b35148409606dd0fa46c7f856c6e9d71810e98fae1bb5b8391a273ecae",
+ "digest": "69530941971978fef7c916317161a275b657a3f7239998805f1a48379e9745d6",
+ "format": 1,
+ "kind": "base rule",
+ "rule": "T1558.003_kerberoasting_volume",
+ "rule_file": "detect/correlations/T1558.003_kerberoasting_volume/base.yml",
+ "rule_sha256": "ba84a52a1e5215ebe928dc9f271322846909686d1196ecff5d32faefe5a709c4",
+ "witnesses": [
+  {
+   "event": {
+    "EventID": "4769",
+    "Status": "0"
+   },
+   "fires": true,
+   "name": "shortest event that fires"
+  },
+  {
+   "event": {
+    "EventID": "476",
+    "Status": "0"
+   },
+   "fires": false,
+   "name": "nearest event that stays quiet"
+  },
+  {
+   "event": {
+    "EventID": 4769,
+    "IpAddress": "::ffff:10.0.0.21",
+    "ServiceName": "svc_sql",
+    "Status": "0x0",
+    "TicketEncryptionType": "0x12"
+   },
+   "fires": true,
+   "name": "behaviour Service ticket issued, any encryption type #1"
+  }
+ ]
+}

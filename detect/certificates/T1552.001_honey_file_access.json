@@ -1,0 +1,458 @@
+{
+ "automaton": {
+  "atoms": 6,
+  "classes": 25,
+  "fields": 6,
+  "states": 156,
+  "tests": 12
+ },
+ "automaton_sha256": "0c1f91a201f0d19dcf0d588f8566f92e457c82e7bc93b2ae31889855d38c00fb",
+ "digest": "be8192a03ef9f9d31bc2a0e9eca1d5a9fc8482ff3625edbe9dfac9c4caf08404",
+ "format": 1,
+ "kind": "rule",
+ "rule": "T1552.001_honey_file_access",
+ "rule_file": "detect/detections/T1552.001_honey_file_access/rule.yml",
+ "rule_sha256": "6b06ad625b7f707e7e8f33af62e703fb68bc69c35f8ab1c9a640130b8949f6ac",
+ "witnesses": [
+  {
+   "event": {
+    "AccessList": "%%1537",
+    "EventID": "4663",
+    "ObjectName": "\\it\\tools\\credentials_backup.kdbx",
+    "ObjectType": "file"
+   },
+   "fires": true,
+   "name": "shortest event that fires"
+  },
+  {
+   "event": {
+    "AccessList": "%%1537",
+    "EventID": "466",
+    "ObjectName": "\\it\\tools\\credentials_backup.kdbx",
+    "ObjectType": "file"
+   },
+   "fires": false,
+   "name": "nearest event that stays quiet"
+  },
+  {
+   "event": {
+    "AccessList": "%%4416",
+    "EventID": 4663,
+    "ObjectName": "D:\\Shares\\IT\\Passwords\\service_accounts.xlsx",
+    "ObjectType": "File",
+    "ProcessName": "System",
+    "SubjectUserName": "lab.user04"
+   },
+   "fires": true,
+   "name": "behaviour Data access to a decoy file by a user account #1"
+  },
+  {
+   "event": {
+    "AccessList": "%%4416\r\n\t\t\t\t%%1541",
+    "EventID": 4663,
+    "ObjectName": "E:\\DATA\\it\\tools\\CREDENTIALS_BACKUP.KDBX",
+    "ObjectType": "File",
+    "ProcessName": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "SubjectUserName": "lab.user07"
+   },
+   "fires": true,
+   "name": "behaviour Data access to a decoy file by a user account #2"
+  },
+  {
+   "event": {
+    "AccessList": "%%4416",
+    "AccessMask": "0x1",
+    "Channel": "Security",
+    "Computer": "LAB-FS01.lab.local",
+    "EventID": 4663,
+    "HandleId": "0x1a4c",
+    "ObjectName": "D:\\Shares\\IT\\Passwords\\service_accounts.xlsx",
+    "ObjectServer": "Security",
+    "ObjectType": "File",
+    "ProcessId": "0x4",
+    "ProcessName": "System",
+    "SubjectDomainName": "LAB",
+    "SubjectLogonId": "0x5a3f1c",
+    "SubjectUserName": "lab.user04",
+    "SubjectUserSid": "S-1-5-21-3623811015-3361044348-30300820-1604",
+    "_case": "service-account password list read over the share by a domain user"
+   },
+   "fires": true,
+   "name": "true_positive #1"
+  },
+  {
+   "event": {
+    "AccessList": "%%4416\r\n\t\t\t\t%%1541",
+    "AccessMask": "0x100001",
+    "Channel": "Security",
+    "Computer": "LAB-FS01.lab.local",
+    "EventID": 4663,
+    "HandleId": "0x1b10",
+    "ObjectName": "D:\\Shares\\IT\\Tools\\credentials_backup.kdbx",
+    "ObjectServer": "Security",
+    "ObjectType": "File",
+    "ProcessId": "0x4",
+    "ProcessName": "System",
+    "SubjectDomainName": "LAB",
+    "SubjectLogonId": "0x5a3f1c",
+    "SubjectUserName": "lab.user04",
+    "SubjectUserSid": "S-1-5-21-3623811015-3361044348-30300820-1604",
+    "_case": "password-manager database copied from the share (read with synchronize)"
+   },
+   "fires": true,
+   "name": "true_positive #2"
+  },
+  {
+   "event": {
+    "AccessList": "%%4416",
+    "AccessMask": "0x1",
+    "Channel": "Security",
+    "Computer": "LAB-FS01.lab.local",
+    "EventID": 4663,
+    "HandleId": "0x2c8",
+    "ObjectName": "D:\\Shares\\Public\\Onboarding\\vpn_and_wifi_codes.txt",
+    "ObjectServer": "Security",
+    "ObjectType": "File",
+    "ProcessId": "0x1f40",
+    "ProcessName": "C:\\Windows\\System32\\notepad.exe",
+    "SubjectDomainName": "LAB",
+    "SubjectLogonId": "0x3e7b2",
+    "SubjectUserName": "lab.admin",
+    "SubjectUserSid": "S-1-5-21-3623811015-3361044348-30300820-1105",
+    "_case": "VPN and Wi-Fi codes note opened with Notepad on the server itself"
+   },
+   "fires": true,
+   "name": "true_positive #3"
+  },
+  {
+   "event": {
+    "AccessList": "%%4417\r\n\t\t\t\t%%4418",
+    "AccessMask": "0x6",
+    "Channel": "Security",
+    "Computer": "LAB-FS01.lab.local",
+    "EventID": 4663,
+    "HandleId": "0x1a60",
+    "ObjectName": "D:\\Shares\\IT\\Passwords\\service_accounts.xlsx",
+    "ObjectServer": "Security",
+    "ObjectType": "File",
+    "ProcessId": "0x4",
+    "ProcessName": "System",
+    "SubjectDomainName": "LAB",
+    "SubjectLogonId": "0x5a3f1c",
+    "SubjectUserName": "lab.user04",
+    "SubjectUserSid": "S-1-5-21-3623811015-3361044348-30300820-1604",
+    "_case": "decoy file overwritten (write data) - someone covering tracks or planting"
+   },
+   "fires": true,
+   "name": "true_positive #4"
+  },
+  {
+   "event": {
+    "AccessList": "%%4418",
+    "AccessMask": "0x4",
+    "Channel": "Security",
+    "Computer": "LAB-FS01.lab.local",
+    "EventID": 4663,
+    "HandleId": "0x1a64",
+    "ObjectName": "D:\\Shares\\Public\\Onboarding\\vpn_and_wifi_codes.txt",
+    "ObjectServer": "Security",
+    "ObjectType": "File",
+    "ProcessId": "0x4",
+    "ProcessName": "System",
+    "SubjectDomainName": "LAB",
+    "SubjectLogonId": "0x5a3f1c",
+    "SubjectUserName": "lab.user04",
+    "SubjectUserSid": "S-1-5-21-3623811015-3361044348-30300820-1604",
+    "_case": "a line appended to the decoy note (append data only)"
+   },
+   "fires": true,
+   "name": "true_positive #5"
+  },
+  {
+   "event": {
+    "AccessList": "%%1537",
+    "AccessMask": "0x10000",
+    "Channel": "Security",
+    "Computer": "LAB-FS01.lab.local",
+    "EventID": 4663,
+    "HandleId": "0x1b22",
+    "ObjectName": "D:\\Shares\\IT\\Tools\\credentials_backup.kdbx",
+    "ObjectServer": "Security",
+    "ObjectType": "File",
+    "ProcessId": "0x4",
+    "ProcessName": "System",
+    "SubjectDomainName": "LAB",
+    "SubjectLogonId": "0x5a3f1c",
+    "SubjectUserName": "lab.user04",
+    "SubjectUserSid": "S-1-5-21-3623811015-3361044348-30300820-1604",
+    "_case": "decoy file deleted"
+   },
+   "fires": true,
+   "name": "true_positive #6"
+  },
+  {
+   "event": {
+    "AccessList": "%%4416",
+    "AccessMask": "0x1",
+    "Channel": "Security",
+    "Computer": "LAB-FS02.lab.local",
+    "EventID": 4663,
+    "HandleId": "0x3d0",
+    "ObjectName": "E:\\DATA\\it\\passwords\\SERVICE_ACCOUNTS.XLSX",
+    "ObjectServer": "Security",
+    "ObjectType": "File",
+    "ProcessId": "0x4",
+    "ProcessName": "System",
+    "SubjectDomainName": "LAB",
+    "SubjectLogonId": "0x7c01a",
+    "SubjectUserName": "lab.user07",
+    "SubjectUserSid": "S-1-5-21-3623811015-3361044348-30300820-1607",
+    "_case": "share root on another drive letter and in another case"
+   },
+   "fires": true,
+   "name": "true_positive #7"
+  },
+  {
+   "event": {
+    "AccessList": "%%4416",
+    "AccessMask": "0x1",
+    "Channel": "Security",
+    "Computer": "LAB-FS01.lab.local",
+    "EventID": 4663,
+    "HandleId": "0x1a70",
+    "ObjectName": "D:\\Shares\\IT\\Passwords\\service_accounts.xlsx",
+    "ObjectServer": "Security",
+    "ObjectType": "File",
+    "ProcessId": "0x2a1c",
+    "ProcessName": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "SubjectDomainName": "LAB",
+    "SubjectLogonId": "0x5a3f1c",
+    "SubjectUserName": "lab.user04",
+    "SubjectUserSid": "S-1-5-21-3623811015-3361044348-30300820-1604",
+    "_case": "read by a scripted search for password files (PowerShell on the server)"
+   },
+   "fires": true,
+   "name": "true_positive #8"
+  },
+  {
+   "event": {
+    "AccessList": "%%4416",
+    "AccessMask": "0x1",
+    "Channel": "Security",
+    "Computer": "LAB-WS01.lab.local",
+    "EventID": 4663,
+    "HandleId": "0x5c4",
+    "ObjectName": "C:\\Shares\\IT\\Passwords\\service_accounts.xlsx",
+    "ObjectServer": "Security",
+    "ObjectType": "File",
+    "ProcessId": "0x1d2c",
+    "ProcessName": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "SubjectDomainName": "LAB",
+    "SubjectLogonId": "0x4e21a",
+    "SubjectUserName": "labuser",
+    "SubjectUserSid": "S-1-5-21-3623811015-3361044348-30300820-1601",
+    "_case": "red: honey file access emulation"
+   },
+   "fires": true,
+   "name": "true_positive #9"
+  },
+  {
+   "event": {
+    "AccessList": "%%4423",
+    "AccessMask": "0x80",
+    "Channel": "Security",
+    "Computer": "LAB-FS01.lab.local",
+    "EventID": 4663,
+    "HandleId": "0x1a4c",
+    "ObjectName": "D:\\Shares\\IT\\Passwords\\service_accounts.xlsx",
+    "ObjectServer": "Security",
+    "ObjectType": "File",
+    "ProcessId": "0x4",
+    "ProcessName": "System",
+    "SubjectDomainName": "LAB",
+    "SubjectLogonId": "0x5a3f1c",
+    "SubjectUserName": "lab.user04",
+    "SubjectUserSid": "S-1-5-21-3623811015-3361044348-30300820-1604",
+    "_case": "Explorer lists the folder: attribute read of the decoy, no data access"
+   },
+   "fires": false,
+   "name": "true_negative #1"
+  },
+  {
+   "event": {
+    "AccessList": "%%4416",
+    "AccessMask": "0x1",
+    "Channel": "Security",
+    "Computer": "LAB-FS01.lab.local",
+    "EventID": 4663,
+    "HandleId": "0x1a50",
+    "ObjectName": "D:\\Shares\\IT\\Passwords\\password_policy_2024.docx",
+    "ObjectServer": "Security",
+    "ObjectType": "File",
+    "ProcessId": "0x4",
+    "ProcessName": "System",
+    "SubjectDomainName": "LAB",
+    "SubjectLogonId": "0x5a3f1c",
+    "SubjectUserName": "lab.user04",
+    "SubjectUserSid": "S-1-5-21-3623811015-3361044348-30300820-1604",
+    "_case": "a real document in the same folder"
+   },
+   "fires": false,
+   "name": "true_negative #2"
+  },
+  {
+   "event": {
+    "AccessList": "%%4416",
+    "AccessMask": "0x1",
+    "Channel": "Security",
+    "Computer": "LAB-FS01.lab.local",
+    "EventID": 4663,
+    "HandleId": "0x2b0c",
+    "ObjectName": "D:\\Shares\\IT\\Passwords\\service_accounts.xlsx",
+    "ObjectServer": "Security",
+    "ObjectType": "File",
+    "ProcessId": "0x16a8",
+    "ProcessName": "C:\\Program Files\\LabBackup\\agent.exe",
+    "SubjectDomainName": "LAB",
+    "SubjectLogonId": "0x3e7",
+    "SubjectUserName": "LAB-FS01$",
+    "SubjectUserSid": "S-1-5-18",
+    "_case": "the nightly backup, running as the server's machine account, reads the decoy"
+   },
+   "fires": false,
+   "name": "true_negative #3"
+  },
+  {
+   "event": {
+    "AccessList": "%%4416",
+    "AccessMask": "0x1",
+    "Channel": "Security",
+    "Computer": "LAB-FS01.lab.local",
+    "EventID": 4663,
+    "HandleId": "0x2d0",
+    "ObjectName": "D:\\Shares\\Public\\Onboarding\\vpn_and_wifi_codes.txt",
+    "ObjectServer": "Security",
+    "ObjectType": "File",
+    "ProcessId": "0x1b58",
+    "ProcessName": "C:\\Windows\\System32\\SearchProtocolHost.exe",
+    "SubjectDomainName": "LAB",
+    "SubjectLogonId": "0x3e7b2",
+    "SubjectUserName": "lab.admin",
+    "SubjectUserSid": "S-1-5-21-3623811015-3361044348-30300820-1105",
+    "_case": "Windows Search indexes the decoy's content"
+   },
+   "fires": false,
+   "name": "true_negative #4"
+  },
+  {
+   "event": {
+    "AccessList": "%%4416",
+    "AccessMask": "0x1",
+    "Channel": "Security",
+    "Computer": "LAB-FS01.lab.local",
+    "EventID": 4663,
+    "HandleId": "0x2d4",
+    "ObjectName": "D:\\Shares\\IT\\Tools\\credentials_backup.kdbx",
+    "ObjectServer": "Security",
+    "ObjectType": "File",
+    "ProcessId": "0x1b60",
+    "ProcessName": "C:\\Windows\\System32\\SearchIndexer.exe",
+    "SubjectDomainName": "LAB",
+    "SubjectLogonId": "0x3e7b2",
+    "SubjectUserName": "lab.admin",
+    "SubjectUserSid": "S-1-5-21-3623811015-3361044348-30300820-1105",
+    "_case": "the indexer service itself"
+   },
+   "fires": false,
+   "name": "true_negative #5"
+  },
+  {
+   "event": {
+    "AccessList": "%%4416",
+    "AccessMask": "0x1",
+    "Channel": "Security",
+    "Computer": "LAB-FS01.lab.local",
+    "EventID": 4656,
+    "HandleId": "0x1a4c",
+    "ObjectName": "D:\\Shares\\IT\\Passwords\\service_accounts.xlsx",
+    "ObjectServer": "Security",
+    "ObjectType": "File",
+    "ProcessId": "0x4",
+    "ProcessName": "System",
+    "SubjectDomainName": "LAB",
+    "SubjectLogonId": "0x5a3f1c",
+    "SubjectUserName": "lab.user04",
+    "SubjectUserSid": "S-1-5-21-3623811015-3361044348-30300820-1604",
+    "_case": "handle requested (4656) for the decoy: the open, not the read"
+   },
+   "fires": false,
+   "name": "true_negative #6"
+  },
+  {
+   "event": {
+    "AccessList": "%%4416",
+    "AccessMask": "0x1",
+    "Channel": "Security",
+    "Computer": "LAB-FS01.lab.local",
+    "EventID": 4663,
+    "HandleId": "0x1a90",
+    "ObjectName": "\\REGISTRY\\MACHINE\\SOFTWARE\\IT\\Passwords\\service_accounts.xlsx",
+    "ObjectServer": "Security",
+    "ObjectType": "Key",
+    "ProcessId": "0x4",
+    "ProcessName": "System",
+    "SubjectDomainName": "LAB",
+    "SubjectLogonId": "0x5a3f1c",
+    "SubjectUserName": "lab.user04",
+    "SubjectUserSid": "S-1-5-21-3623811015-3361044348-30300820-1604",
+    "_case": "a registry key access with a similar name is not a file"
+   },
+   "fires": false,
+   "name": "true_negative #7"
+  },
+  {
+   "event": {
+    "AccessList": "%%4416",
+    "AccessMask": "0x1",
+    "Channel": "Security",
+    "Computer": "LAB-FS01.lab.local",
+    "EventID": 4663,
+    "HandleId": "0x1a94",
+    "ObjectName": "D:\\Shares\\IT\\Passwords\\service_accounts.xlsx.bak",
+    "ObjectServer": "Security",
+    "ObjectType": "File",
+    "ProcessId": "0x4",
+    "ProcessName": "System",
+    "SubjectDomainName": "LAB",
+    "SubjectLogonId": "0x5a3f1c",
+    "SubjectUserName": "lab.user04",
+    "SubjectUserSid": "S-1-5-21-3623811015-3361044348-30300820-1604",
+    "_case": "a file whose name only ends like the decoy's"
+   },
+   "fires": false,
+   "name": "true_negative #8"
+  },
+  {
+   "event": {
+    "AccessList": "%%4416",
+    "AccessMask": "0x1",
+    "Channel": "Security",
+    "Computer": "LAB-FS01.lab.local",
+    "EventID": 4663,
+    "HandleId": "0x1a98",
+    "ObjectName": "D:\\Shares\\IT\\Passwords",
+    "ObjectServer": "Security",
+    "ObjectType": "File",
+    "ProcessId": "0x4",
+    "ProcessName": "System",
+    "SubjectDomainName": "LAB",
+    "SubjectLogonId": "0x5a3f1c",
+    "SubjectUserName": "lab.user04",
+    "SubjectUserSid": "S-1-5-21-3623811015-3361044348-30300820-1604",
+    "_case": "the decoy folder itself listed (directory object, not the file)"
+   },
+   "fires": false,
+   "name": "true_negative #9"
+  }
+ ]
+}

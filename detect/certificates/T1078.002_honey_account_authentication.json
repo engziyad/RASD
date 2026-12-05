@@ -1,0 +1,579 @@
+{
+ "automaton": {
+  "atoms": 2,
+  "classes": 22,
+  "fields": 2,
+  "states": 54,
+  "tests": 11
+ },
+ "automaton_sha256": "afee4818c021d2e7b15b3da401754ae3b7e59fbcdc4cb2aed3b6330500b16bd3",
+ "digest": "d7396211b83c3437701bacde3119b820bfb5a5869b41f58ba901bd8ddcbffbc2",
+ "format": 1,
+ "kind": "rule",
+ "rule": "T1078.002_honey_account_authentication",
+ "rule_file": "detect/detections/T1078.002_honey_account_authentication/rule.yml",
+ "rule_sha256": "1d33a445810ebad83addac65d965dde3d4ccb96a1d79a445369c829629d30722",
+ "witnesses": [
+  {
+   "event": {
+    "EventID": "4624",
+    "TargetUserName": "svc_backup_adm"
+   },
+   "fires": true,
+   "name": "shortest event that fires"
+  },
+  {
+   "event": {
+    "EventID": "462",
+    "TargetUserName": "svc_backup_adm"
+   },
+   "fires": false,
+   "name": "nearest event that stays quiet"
+  },
+  {
+   "event": {
+    "EventID": 4625,
+    "LogonType": "3",
+    "Status": "0xc000006d",
+    "TargetUserName": "svc_backup_adm"
+   },
+   "fires": true,
+   "name": "behaviour Logon failure with a decoy account #1"
+  },
+  {
+   "event": {
+    "EventID": 4624,
+    "LogonType": "3",
+    "TargetUserName": "svc_backup_adm"
+   },
+   "fires": true,
+   "name": "behaviour Logon success with a decoy account #1"
+  },
+  {
+   "event": {
+    "EventID": 4768,
+    "PreAuthType": "0",
+    "Status": "0x0",
+    "TargetUserName": "adm_helpdesk_tier2"
+   },
+   "fires": true,
+   "name": "behaviour Kerberos ticket-granting ticket requested for a decoy account #1"
+  },
+  {
+   "event": {
+    "EventID": 4771,
+    "Status": "0x18",
+    "TargetUserName": "svc_backup_adm"
+   },
+   "fires": true,
+   "name": "behaviour Kerberos pre-authentication failure for a decoy account #1"
+  },
+  {
+   "event": {
+    "EventID": 4776,
+    "Status": "0xc000006a",
+    "TargetUserName": "adm_helpdesk_tier2"
+   },
+   "fires": true,
+   "name": "behaviour NTLM credential validation of a decoy account #1"
+  },
+  {
+   "event": {
+    "EventID": 4625,
+    "LogonType": "10",
+    "TargetUserName": "svc_backup_adm@lab.local"
+   },
+   "fires": true,
+   "name": "behaviour Decoy account written as a user principal name #1"
+  },
+  {
+   "event": {
+    "AuthenticationPackageName": "NTLM",
+    "Channel": "Security",
+    "Computer": "LAB-DC01.lab.local",
+    "EventID": 4625,
+    "FailureReason": "%%2313",
+    "IpAddress": "10.0.0.21",
+    "IpPort": "50240",
+    "LogonProcessName": "NtLmSsp",
+    "LogonType": "3",
+    "Status": "0xc000006d",
+    "SubStatus": "0xc000006a",
+    "SubjectUserName": "-",
+    "SubjectUserSid": "S-1-0-0",
+    "TargetDomainName": "LAB",
+    "TargetUserName": "svc_backup_adm",
+    "WorkstationName": "LAB-WS01",
+    "_case": "failed network logon with the honey account whose password sits in its description"
+   },
+   "fires": true,
+   "name": "true_positive #1"
+  },
+  {
+   "event": {
+    "AuthenticationPackageName": "Kerberos",
+    "Channel": "Security",
+    "Computer": "LAB-FS01.lab.local",
+    "EventID": 4624,
+    "IpAddress": "10.0.0.21",
+    "IpPort": "50312",
+    "LogonProcessName": "Kerberos",
+    "LogonType": "3",
+    "ProcessName": "-",
+    "SubjectUserName": "-",
+    "SubjectUserSid": "S-1-0-0",
+    "TargetDomainName": "LAB",
+    "TargetUserName": "svc_backup_adm",
+    "TargetUserSid": "S-1-5-21-3623811015-3361044348-30300820-2101",
+    "WorkstationName": "-",
+    "_case": "successful network logon with the honey account (the lure's password was right)"
+   },
+   "fires": true,
+   "name": "true_positive #2"
+  },
+  {
+   "event": {
+    "Channel": "Security",
+    "Computer": "LAB-DC01.lab.local",
+    "EventID": 4771,
+    "IpAddress": "::ffff:10.0.0.21",
+    "IpPort": "50213",
+    "PreAuthType": "2",
+    "ServiceName": "krbtgt/LAB.LOCAL",
+    "Status": "0x18",
+    "TargetSid": "S-1-5-21-3623811015-3361044348-30300820-2101",
+    "TargetUserName": "svc_backup_adm",
+    "TicketOptions": "0x40810010",
+    "_case": "Kerberos pre-authentication failed for the honey account (wrong password over Kerberos)"
+   },
+   "fires": true,
+   "name": "true_positive #3"
+  },
+  {
+   "event": {
+    "Channel": "Security",
+    "Computer": "LAB-DC01.lab.local",
+    "EventID": 4768,
+    "IpAddress": "::ffff:10.0.0.21",
+    "IpPort": "51612",
+    "PreAuthType": "0",
+    "ServiceName": "krbtgt",
+    "ServiceSid": "S-1-5-21-3623811015-3361044348-30300820-502",
+    "Status": "0x0",
+    "TargetDomainName": "LAB.LOCAL",
+    "TargetSid": "S-1-5-21-3623811015-3361044348-30300820-2102",
+    "TargetUserName": "adm_helpdesk_tier2",
+    "TicketEncryptionType": "0x17",
+    "TicketOptions": "0x40800010",
+    "_case": "AS-REP roasting: TGT issued without pre-authentication for the honey account that has pre-authentication disabled"
+   },
+   "fires": true,
+   "name": "true_positive #4"
+  },
+  {
+   "event": {
+    "Channel": "Security",
+    "Computer": "LAB-DC01.lab.local",
+    "EventID": 4768,
+    "IpAddress": "::ffff:10.0.0.21",
+    "IpPort": "51613",
+    "PreAuthType": "-",
+    "ServiceName": "krbtgt",
+    "Status": "0x18",
+    "TargetDomainName": "LAB.LOCAL",
+    "TargetUserName": "svc_backup_adm",
+    "TicketEncryptionType": "0xffffffff",
+    "TicketOptions": "0x40810010",
+    "_case": "TGT request for the honey account refused with a bad password (0x18)"
+   },
+   "fires": true,
+   "name": "true_positive #5"
+  },
+  {
+   "event": {
+    "Channel": "Security",
+    "Computer": "LAB-DC01.lab.local",
+    "EventID": 4776,
+    "Status": "0xc000006a",
+    "TargetUserName": "adm_helpdesk_tier2",
+    "Workstation": "LAB-WS01",
+    "_case": "NTLM credential validation of the honey account on the domain controller"
+   },
+   "fires": true,
+   "name": "true_positive #6"
+  },
+  {
+   "event": {
+    "AuthenticationPackageName": "Negotiate",
+    "Channel": "Security",
+    "Computer": "LAB-SRV02.lab.local",
+    "EventID": 4625,
+    "FailureReason": "%%2313",
+    "IpAddress": "10.0.0.21",
+    "IpPort": "0",
+    "LogonProcessName": "User32",
+    "LogonType": "10",
+    "ProcessName": "C:\\Windows\\System32\\winlogon.exe",
+    "Status": "0xc000006d",
+    "SubStatus": "0xc000006a",
+    "SubjectUserName": "-",
+    "SubjectUserSid": "S-1-0-0",
+    "TargetDomainName": "",
+    "TargetUserName": "svc_backup_adm@lab.local",
+    "WorkstationName": "LAB-SRV02",
+    "_case": "honey account typed as a UPN at an RDP logon prompt"
+   },
+   "fires": true,
+   "name": "true_positive #7"
+  },
+  {
+   "event": {
+    "AuthenticationPackageName": "Negotiate",
+    "Channel": "Security",
+    "Computer": "LAB-SRV02.lab.local",
+    "EventID": 4625,
+    "FailureReason": "%%2313",
+    "IpAddress": "10.0.0.21",
+    "IpPort": "0",
+    "LogonProcessName": "User32",
+    "LogonType": "10",
+    "ProcessName": "C:\\Windows\\System32\\winlogon.exe",
+    "Status": "0xc000006d",
+    "SubStatus": "0xc000006a",
+    "SubjectUserName": "-",
+    "SubjectUserSid": "S-1-0-0",
+    "TargetDomainName": "",
+    "TargetUserName": "adm_helpdesk_tier2@lab.local",
+    "WorkstationName": "LAB-SRV02",
+    "_case": "the helpdesk decoy typed as a UPN in a remote desktop client"
+   },
+   "fires": true,
+   "name": "true_positive #8"
+  },
+  {
+   "event": {
+    "AuthenticationPackageName": "NTLM",
+    "Channel": "Security",
+    "Computer": "LAB-DC01.lab.local",
+    "EventID": 4625,
+    "FailureReason": "%%2313",
+    "IpAddress": "10.0.0.21",
+    "IpPort": "50244",
+    "LogonProcessName": "NtLmSsp",
+    "LogonType": "3",
+    "Status": "0xc000006d",
+    "SubStatus": "0xc000006a",
+    "SubjectUserName": "-",
+    "SubjectUserSid": "S-1-0-0",
+    "TargetDomainName": "LAB",
+    "TargetUserName": "ADM_HELPDESK_TIER2",
+    "WorkstationName": "LAB-WS01",
+    "_case": "honey account name in upper case, as some tools send it"
+   },
+   "fires": true,
+   "name": "true_positive #9"
+  },
+  {
+   "event": {
+    "AuthenticationPackageName": "NTLM",
+    "Channel": "Security",
+    "Computer": "LAB-DC01.lab.local",
+    "EventID": 4625,
+    "FailureReason": "%%2313",
+    "IpAddress": "10.0.0.21",
+    "IpPort": "50251",
+    "LogonProcessName": "NtLmSsp",
+    "LogonType": "3",
+    "Status": "0xc000006d",
+    "SubStatus": "0xc000006a",
+    "SubjectUserName": "-",
+    "SubjectUserSid": "S-1-0-0",
+    "TargetDomainName": "LAB",
+    "TargetUserName": "adm_helpdesk_tier2",
+    "WorkstationName": "LAB-WS01",
+    "_case": "honey account hit inside a password spray (the spray correlation counts it too)"
+   },
+   "fires": true,
+   "name": "true_positive #10"
+  },
+  {
+   "event": {
+    "AuthenticationPackageName": "Negotiate",
+    "Channel": "Security",
+    "Computer": "LAB-SRV02.lab.local",
+    "EventID": 4624,
+    "IpAddress": "127.0.0.1",
+    "IpPort": "0",
+    "LogonProcessName": "User32",
+    "LogonType": "2",
+    "ProcessName": "C:\\Windows\\System32\\svchost.exe",
+    "SubjectDomainName": "LAB",
+    "SubjectUserName": "LAB-SRV02$",
+    "SubjectUserSid": "S-1-5-18",
+    "TargetDomainName": "LAB",
+    "TargetUserName": "adm_helpdesk_tier2",
+    "TargetUserSid": "S-1-5-21-3623811015-3361044348-30300820-2102",
+    "WorkstationName": "LAB-SRV02",
+    "_case": "interactive logon with the honey account on a member server"
+   },
+   "fires": true,
+   "name": "true_positive #11"
+  },
+  {
+   "event": {
+    "Channel": "Security",
+    "Computer": "LAB-DC01.lab.local",
+    "EventID": 4776,
+    "PackageName": "MICROSOFT_AUTHENTICATION_PACKAGE_V1_0",
+    "Status": "0xc000006a",
+    "TargetUserName": "svc_intranet_app",
+    "Workstation": "KALI",
+    "_case": "a wrong guess at the crackable decoy over NTLM (a right password would also fire the crack rule)"
+   },
+   "fires": true,
+   "name": "true_positive #12"
+  },
+  {
+   "event": {
+    "Channel": "Security",
+    "Computer": "LAB-DC01.lab.local",
+    "EventID": 4768,
+    "IpAddress": "::ffff:10.0.0.66",
+    "IpPort": "40112",
+    "PreAuthType": "-",
+    "ServiceName": "krbtgt/LAB.LOCAL",
+    "Status": "0x12",
+    "TargetDomainName": "LAB.LOCAL",
+    "TargetUserName": "svc_intranet_app@LAB.LOCAL",
+    "TicketEncryptionType": "0xffffffff",
+    "TicketOptions": "0x40810010",
+    "_case": "Kerberos request for the crackable decoy refused by its logon hours (0x12), whatever the password"
+   },
+   "fires": true,
+   "name": "true_positive #13"
+  },
+  {
+   "event": {
+    "Channel": "Security",
+    "Computer": "LAB-DC01.lab.local",
+    "EventID": 4771,
+    "IpAddress": "::ffff:10.0.0.21",
+    "IpPort": "50260",
+    "PreAuthType": "2",
+    "ServiceName": "krbtgt/LAB.LOCAL",
+    "Status": "0x18",
+    "TargetSid": "S-1-5-21-3623811015-3361044348-30300820-2101",
+    "TargetUserName": "svc_backup_adm",
+    "TicketOptions": "0x40810010",
+    "_case": "red: honey account use emulation"
+   },
+   "fires": true,
+   "name": "true_positive #14"
+  },
+  {
+   "event": {
+    "AuthenticationPackageName": "NTLM",
+    "Channel": "Security",
+    "Computer": "LAB-DC01.lab.local",
+    "EventID": 4625,
+    "FailureReason": "%%2313",
+    "IpAddress": "10.0.0.21",
+    "IpPort": "50240",
+    "LogonProcessName": "NtLmSsp",
+    "LogonType": "3",
+    "Status": "0xc000006d",
+    "SubStatus": "0xc000006a",
+    "SubjectUserName": "-",
+    "SubjectUserSid": "S-1-0-0",
+    "TargetDomainName": "LAB",
+    "TargetUserName": "lab.user04",
+    "WorkstationName": "LAB-WS01",
+    "_case": "failed logon of an ordinary lab user"
+   },
+   "fires": false,
+   "name": "true_negative #1"
+  },
+  {
+   "event": {
+    "AuthenticationPackageName": "Kerberos",
+    "Channel": "Security",
+    "Computer": "LAB-FS01.lab.local",
+    "EventID": 4624,
+    "IpAddress": "10.0.0.31",
+    "IpPort": "50312",
+    "LogonProcessName": "Kerberos",
+    "LogonType": "3",
+    "ProcessName": "-",
+    "SubjectUserName": "-",
+    "SubjectUserSid": "S-1-0-0",
+    "TargetDomainName": "LAB",
+    "TargetUserName": "svc_backup",
+    "TargetUserSid": "S-1-5-21-3623811015-3361044348-30300820-1310",
+    "WorkstationName": "-",
+    "_case": "successful logon of the real backup service account (the decoy only resembles it)"
+   },
+   "fires": false,
+   "name": "true_negative #2"
+  },
+  {
+   "event": {
+    "AuthenticationPackageName": "NTLM",
+    "Channel": "Security",
+    "Computer": "LAB-DC01.lab.local",
+    "EventID": 4625,
+    "FailureReason": "%%2313",
+    "IpAddress": "10.0.0.21",
+    "IpPort": "50241",
+    "LogonProcessName": "NtLmSsp",
+    "LogonType": "3",
+    "Status": "0xc000006d",
+    "SubStatus": "0xc000006a",
+    "SubjectUserName": "-",
+    "SubjectUserSid": "S-1-0-0",
+    "TargetDomainName": "LAB",
+    "TargetUserName": "svc_backup_admin",
+    "WorkstationName": "LAB-WS01",
+    "_case": "an account whose name only starts like the decoy's"
+   },
+   "fires": false,
+   "name": "true_negative #3"
+  },
+  {
+   "event": {
+    "Channel": "Security",
+    "Computer": "LAB-DC01.lab.local",
+    "EventID": 4771,
+    "IpAddress": "::ffff:10.0.0.21",
+    "IpPort": "50213",
+    "PreAuthType": "2",
+    "ServiceName": "krbtgt/LAB.LOCAL",
+    "Status": "0x18",
+    "TargetSid": "S-1-5-21-3623811015-3361044348-30300820-1603",
+    "TargetUserName": "lab.user03",
+    "TicketOptions": "0x40810010",
+    "_case": "Kerberos pre-authentication failure of an ordinary lab user"
+   },
+   "fires": false,
+   "name": "true_negative #4"
+  },
+  {
+   "event": {
+    "Channel": "Security",
+    "Computer": "LAB-DC01.lab.local",
+    "EventID": 4768,
+    "IpAddress": "::ffff:10.0.0.21",
+    "IpPort": "51600",
+    "PreAuthType": "2",
+    "ServiceName": "krbtgt",
+    "Status": "0x0",
+    "TargetDomainName": "LAB.LOCAL",
+    "TargetSid": "S-1-5-21-3623811015-3361044348-30300820-1601",
+    "TargetUserName": "lab.user01",
+    "TicketEncryptionType": "0x12",
+    "TicketOptions": "0x40810010",
+    "_case": "TGT issued to an ordinary lab user"
+   },
+   "fires": false,
+   "name": "true_negative #5"
+  },
+  {
+   "event": {
+    "Channel": "Security",
+    "Computer": "LAB-DC01.lab.local",
+    "EventID": 4776,
+    "Status": "0x0",
+    "TargetUserName": "lab.user02",
+    "Workstation": "LAB-WS01",
+    "_case": "NTLM validation of an ordinary lab user"
+   },
+   "fires": false,
+   "name": "true_negative #6"
+  },
+  {
+   "event": {
+    "Channel": "Security",
+    "Computer": "LAB-DC01.lab.local",
+    "EventID": 4769,
+    "IpAddress": "::ffff:10.0.0.21",
+    "ServiceName": "svc_sqlreport",
+    "Status": "0x0",
+    "TargetUserName": "lab.user01@LAB.LOCAL",
+    "TicketEncryptionType": "0x12",
+    "TicketOptions": "0x40810000",
+    "_case": "service ticket requested for the honey SPN account: the Kerberoasting decoy rule's event, not this one"
+   },
+   "fires": false,
+   "name": "true_negative #7"
+  },
+  {
+   "event": {
+    "Channel": "Security",
+    "Computer": "LAB-SRV02.lab.local",
+    "EventID": 4634,
+    "LogonType": "3",
+    "TargetDomainName": "LAB",
+    "TargetLogonId": "0x3e7c21",
+    "TargetUserName": "svc_backup_adm",
+    "TargetUserSid": "S-1-5-21-3623811015-3361044348-30300820-2101",
+    "_case": "logoff of the honey account after a lab session (no authentication)"
+   },
+   "fires": false,
+   "name": "true_negative #8"
+  },
+  {
+   "event": {
+    "Channel": "Security",
+    "Computer": "LAB-DC01.lab.local",
+    "EventID": 4738,
+    "SubjectDomainName": "LAB",
+    "SubjectUserName": "deceive.operator",
+    "SubjectUserSid": "S-1-5-21-3623811015-3361044348-30300820-1105",
+    "TargetDomainName": "LAB",
+    "TargetSid": "S-1-5-21-3623811015-3361044348-30300820-2101",
+    "TargetUserName": "svc_backup_adm",
+    "_case": "the deception operator rotates the honey account's description and password (account changed)"
+   },
+   "fires": false,
+   "name": "true_negative #9"
+  },
+  {
+   "event": {
+    "Channel": "Security",
+    "Computer": "LAB-DC01.lab.local",
+    "EventID": 4740,
+    "SubjectDomainName": "LAB",
+    "SubjectUserName": "LAB-DC01$",
+    "SubjectUserSid": "S-1-5-18",
+    "TargetDomainName": "LAB-WS01",
+    "TargetSid": "S-1-5-21-3623811015-3361044348-30300820-2102",
+    "TargetUserName": "adm_helpdesk_tier2",
+    "_case": "the honey account is locked out after the attempts (the attempts themselves alerted)"
+   },
+   "fires": false,
+   "name": "true_negative #10"
+  },
+  {
+   "event": {
+    "AuthenticationPackageName": "NTLM",
+    "Channel": "Security",
+    "Computer": "LAB-DC01.lab.local",
+    "EventID": 4625,
+    "FailureReason": "%%2313",
+    "IpAddress": "10.0.0.21",
+    "IpPort": "50242",
+    "LogonProcessName": "NtLmSsp",
+    "LogonType": "3",
+    "Status": "0xc000006d",
+    "SubStatus": "0xc0000064",
+    "SubjectUserName": "-",
+    "SubjectUserSid": "S-1-0-0",
+    "TargetDomainName": "",
+    "TargetUserName": "old_svc_backup_adm@lab.local",
+    "WorkstationName": "LAB-WS01",
+    "_case": "a UPN that only contains the decoy name"
+   },
+   "fires": false,
+   "name": "true_negative #11"
+  }
+ ]
+}

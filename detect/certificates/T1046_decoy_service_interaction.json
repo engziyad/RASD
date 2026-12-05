@@ -1,0 +1,794 @@
+{
+ "automaton": {
+  "atoms": 4,
+  "classes": 12,
+  "fields": 3,
+  "states": 59,
+  "tests": 25
+ },
+ "automaton_sha256": "82df761f7399eff84cce54f04e279539a9fde2cdbe642b5bb6c0f781c334afa0",
+ "digest": "fee551be7501649a731cf4b1663697345e0ac2cff43b44e1698fcf0c5b4575ce",
+ "format": 1,
+ "kind": "rule",
+ "rule": "T1046_decoy_service_interaction",
+ "rule_file": "detect/detections/T1046_decoy_service_interaction/rule.yml",
+ "rule_sha256": "7094addb055b907092d141a2173b8011cdd9d51cec858e9461d9ba841c24e6f1",
+ "witnesses": [
+  {
+   "event": {
+    "logtype": "2000",
+    "node_id": "lab-canary-01"
+   },
+   "fires": true,
+   "name": "shortest event that fires"
+  },
+  {
+   "event": {
+    "logtype": "2000",
+    "node_id": "lab-canary-0"
+   },
+   "fires": false,
+   "name": "nearest event that stays quiet"
+  },
+  {
+   "event": {
+    "dst_port": 22,
+    "logtype": 4000,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21"
+   },
+   "fires": true,
+   "name": "behaviour Connection to a decoy service #1"
+  },
+  {
+   "event": {
+    "dst_port": 22,
+    "logtype": 4002,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21"
+   },
+   "fires": true,
+   "name": "behaviour Login attempt on a decoy service #1"
+  },
+  {
+   "event": {
+    "dst_port": "8443",
+    "logtype": 5001,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21"
+   },
+   "fires": true,
+   "name": "behaviour Port scan of the decoy #1"
+  },
+  {
+   "event": {
+    "_case": "FTP login attempt on the decoy",
+    "dst_host": "10.0.0.40",
+    "dst_port": 21,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "PASSWORD": "admin",
+     "USERNAME": "admin"
+    },
+    "logtype": 2000,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": 51002,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": true,
+   "name": "true_positive #1"
+  },
+  {
+   "event": {
+    "_case": "FTP authentication initiated on the decoy",
+    "dst_host": "10.0.0.40",
+    "dst_port": 21,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {},
+    "logtype": 2001,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": 51003,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": true,
+   "name": "true_positive #2"
+  },
+  {
+   "event": {
+    "_case": "decoy web portal's login page fetched",
+    "dst_host": "10.0.0.40",
+    "dst_port": 80,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "HOSTNAME": "10.0.0.40",
+     "PATH": "/",
+     "SKIN": "nasLogin",
+     "USERAGENT": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+    },
+    "logtype": 3000,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": 51010,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": true,
+   "name": "true_positive #3"
+  },
+  {
+   "event": {
+    "_case": "login attempt on the decoy web portal",
+    "dst_host": "10.0.0.40",
+    "dst_port": 80,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "HOSTNAME": "10.0.0.40",
+     "PASSWORD": "Welcome1",
+     "PATH": "/index.html",
+     "SKIN": "nasLogin",
+     "USERAGENT": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+     "USERNAME": "admin"
+    },
+    "logtype": 3001,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": 51011,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": true,
+   "name": "true_positive #4"
+  },
+  {
+   "event": {
+    "_case": "web vulnerability probe with an unimplemented method",
+    "dst_host": "10.0.0.40",
+    "dst_port": 80,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "HOSTNAME": "10.0.0.40",
+     "PATH": "/",
+     "SKIN": "nasLogin",
+     "USERAGENT": "python-requests/2.32.0"
+    },
+    "logtype": 3002,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": 51012,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": true,
+   "name": "true_positive #5"
+  },
+  {
+   "event": {
+    "_case": "web request redirected to the decoy portal",
+    "dst_host": "10.0.0.40",
+    "dst_port": 80,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "HOSTNAME": "10.0.0.40",
+     "PATH": "/admin",
+     "SKIN": "nasLogin",
+     "USERAGENT": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+    },
+    "logtype": 3003,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": 51013,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": true,
+   "name": "true_positive #6"
+  },
+  {
+   "event": {
+    "_case": "TCP connection to the decoy SSH service",
+    "dst_host": "10.0.0.40",
+    "dst_port": 22,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "SESSION": "0"
+    },
+    "logtype": 4000,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": 51020,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": true,
+   "name": "true_positive #7"
+  },
+  {
+   "event": {
+    "_case": "SSH client version sent to the decoy",
+    "dst_host": "10.0.0.40",
+    "dst_port": 22,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "LOCALVERSION": "SSH-2.0-OpenSSH_5.1p1 Debian-4",
+     "REMOTEVERSION": "SSH-2.0-OpenSSH_9.6"
+    },
+    "logtype": 4001,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": 51020,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": true,
+   "name": "true_positive #8"
+  },
+  {
+   "event": {
+    "_case": "SSH login attempt on the decoy",
+    "dst_host": "10.0.0.40",
+    "dst_port": 22,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "LOCALVERSION": "SSH-2.0-OpenSSH_5.1p1 Debian-4",
+     "PASSWORD": "root123",
+     "REMOTEVERSION": "SSH-2.0-OpenSSH_9.6",
+     "USERNAME": "root"
+    },
+    "logtype": 4002,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": 51020,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": true,
+   "name": "true_positive #9"
+  },
+  {
+   "event": {
+    "_case": "file opened on the decoy SMB share",
+    "dst_host": "10.0.0.40",
+    "dst_port": 445,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "AUDITACTION": "pread",
+     "DOMAIN": "LAB",
+     "FILENAME": "Backups/passwords.xlsx",
+     "LOCALNAME": "LAB-CANARY-01",
+     "REMOTENAME": "LAB-WS01",
+     "SHARENAME": "Backups",
+     "SMBARCH": "Windows",
+     "SMBVER": "SMB3_11",
+     "STATUS": "ok",
+     "USER": "lab.user04"
+    },
+    "logtype": 5000,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": 51030,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": true,
+   "name": "true_positive #10"
+  },
+  {
+   "event": {
+    "_case": "TCP SYN to a closed port of the decoy (port scan)",
+    "dst_host": "10.0.0.40",
+    "dst_port": "8443",
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "DF": "",
+     "ID": "54321",
+     "LEN": "60",
+     "PROTO": "TCP",
+     "RES": "0x00",
+     "SYN": "",
+     "TOS": "0x00",
+     "TTL": "63",
+     "URGP": "0",
+     "WINDOW": "64240"
+    },
+    "logtype": 5001,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": "51040",
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": true,
+   "name": "true_positive #11"
+  },
+  {
+   "event": {
+    "_case": "Nmap OS detection probe against the decoy",
+    "dst_host": "10.0.0.40",
+    "dst_port": "22",
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "PROTO": "TCP",
+     "TTL": "63"
+    },
+    "logtype": 5002,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": "51041",
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": true,
+   "name": "true_positive #12"
+  },
+  {
+   "event": {
+    "_case": "Nmap NULL scan against the decoy",
+    "dst_host": "10.0.0.40",
+    "dst_port": "80",
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "PROTO": "TCP",
+     "TTL": "63"
+    },
+    "logtype": 5003,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": "51042",
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": true,
+   "name": "true_positive #13"
+  },
+  {
+   "event": {
+    "_case": "Nmap Xmas scan against the decoy",
+    "dst_host": "10.0.0.40",
+    "dst_port": "443",
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "PROTO": "TCP",
+     "TTL": "63"
+    },
+    "logtype": 5004,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": "51043",
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": true,
+   "name": "true_positive #14"
+  },
+  {
+   "event": {
+    "_case": "Nmap FIN scan against the decoy",
+    "dst_host": "10.0.0.40",
+    "dst_port": "21",
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "PROTO": "TCP",
+     "TTL": "63"
+    },
+    "logtype": 5005,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": "51044",
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": true,
+   "name": "true_positive #15"
+  },
+  {
+   "event": {
+    "_case": "Telnet login attempt on the decoy",
+    "dst_host": "10.0.0.40",
+    "dst_port": 23,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "PASSWORD": "cisco",
+     "USERNAME": "admin"
+    },
+    "logtype": 6001,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": 51050,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": true,
+   "name": "true_positive #16"
+  },
+  {
+   "event": {
+    "_case": "Telnet connection to the decoy",
+    "dst_host": "10.0.0.40",
+    "dst_port": 23,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {},
+    "logtype": 6002,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": 51051,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": true,
+   "name": "true_positive #17"
+  },
+  {
+   "event": {
+    "_case": "SQL authentication attempt on the decoy database",
+    "dst_host": "10.0.0.40",
+    "dst_port": 1433,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "AppName": "sqlcmd",
+     "CltIntName": "ODBC",
+     "Database": "master",
+     "HostName": "LAB-WS01",
+     "Language": "",
+     "Password": "sa",
+     "ServerName": "10.0.0.40",
+     "UserName": "sa"
+    },
+    "logtype": 9001,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": 51060,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": true,
+   "name": "true_positive #18"
+  },
+  {
+   "event": {
+    "_case": "Windows authentication attempt on the decoy database",
+    "dst_host": "10.0.0.40",
+    "dst_port": 1433,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "PASSWORD": "",
+     "USERNAME": ""
+    },
+    "logtype": 9002,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": 51061,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": true,
+   "name": "true_positive #19"
+  },
+  {
+   "event": {
+    "_case": "VNC connection to the decoy",
+    "dst_host": "10.0.0.40",
+    "dst_port": 5900,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "VNC Client Response": "5a1f0c3e9b7d2a4c6e8f1a3b5c7d9e0f",
+     "VNC Password": "<Password was not in the common list>",
+     "VNC Server Challenge": "0f1e2d3c4b5a69788796a5b4c3d2e1f0"
+    },
+    "logtype": 12001,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": 51070,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": true,
+   "name": "true_positive #20"
+  },
+  {
+   "event": {
+    "_case": "RDP connection to the decoy",
+    "dst_host": "10.0.0.40",
+    "dst_port": 3389,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "USERNAME": "Administrator"
+    },
+    "logtype": 14001,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": 51080,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": true,
+   "name": "true_positive #21"
+  },
+  {
+   "event": {
+    "_case": "probe from another subnet, IPv6 client",
+    "dst_host": "10.0.0.40",
+    "dst_port": 22,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "SESSION": "3"
+    },
+    "logtype": 4000,
+    "node_id": "lab-canary-01",
+    "src_host": "fd00:10::21",
+    "src_port": 51090,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": true,
+   "name": "true_positive #22"
+  },
+  {
+   "event": {
+    "_case": "red: decoy service probe emulation",
+    "dst_host": "10.0.0.40",
+    "dst_port": 80,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "HOSTNAME": "10.0.0.40",
+     "PASSWORD": "probe",
+     "PATH": "/index.html",
+     "SKIN": "nasLogin",
+     "USERAGENT": "curl/8.5.0",
+     "USERNAME": "rasd_1a2b3c4d"
+    },
+    "logtype": 3001,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": 51100,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": true,
+   "name": "true_positive #23"
+  },
+  {
+   "event": {
+    "_case": "the decoy starts up",
+    "dst_host": "10.0.0.40",
+    "dst_port": -1,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "msg": {
+      "logdata": "Canary running!!!"
+     }
+    },
+    "logtype": 1000,
+    "node_id": "lab-canary-01",
+    "src_host": "",
+    "src_port": -1,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": false,
+   "name": "true_negative #1"
+  },
+  {
+   "event": {
+    "_case": "the decoy's heartbeat",
+    "dst_host": "10.0.0.40",
+    "dst_port": -1,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "msg": "ping"
+    },
+    "logtype": 1004,
+    "node_id": "lab-canary-01",
+    "src_host": "",
+    "src_port": -1,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": false,
+   "name": "true_negative #2"
+  },
+  {
+   "event": {
+    "_case": "the decoy saves its configuration",
+    "dst_host": "10.0.0.40",
+    "dst_port": -1,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {},
+    "logtype": 1005,
+    "node_id": "lab-canary-01",
+    "src_host": "",
+    "src_port": -1,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": false,
+   "name": "true_negative #3"
+  },
+  {
+   "event": {
+    "_case": "an operator message",
+    "dst_host": "10.0.0.40",
+    "dst_port": -1,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "msg": "service restarted"
+    },
+    "logtype": 1001,
+    "node_id": "lab-canary-01",
+    "src_host": "",
+    "src_port": -1,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": false,
+   "name": "true_negative #4"
+  },
+  {
+   "event": {
+    "_case": "LLMNR responder chatter (Windows hosts resolving names)",
+    "dst_host": "10.0.0.40",
+    "dst_port": 5355,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "QUERY": "DC03",
+     "RESPONSE": "10.0.0.40"
+    },
+    "logtype": 19001,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.33",
+    "src_port": 5355,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": false,
+   "name": "true_negative #5"
+  },
+  {
+   "event": {
+    "_case": "the authorised vulnerability scanner on its schedule",
+    "dst_host": "10.0.0.40",
+    "dst_port": 22,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "LOCALVERSION": "SSH-2.0-OpenSSH_5.1p1 Debian-4",
+     "PASSWORD": "",
+     "REMOTEVERSION": "SSH-2.0-Scanner",
+     "USERNAME": "scan"
+    },
+    "logtype": 4002,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.9",
+    "src_port": 40001,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": false,
+   "name": "true_negative #6"
+  },
+  {
+   "event": {
+    "_case": "the scanner's port sweep",
+    "dst_host": "10.0.0.40",
+    "dst_port": "445",
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "PROTO": "TCP",
+     "TTL": "64"
+    },
+    "logtype": 5001,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.9",
+    "src_port": "40002",
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": false,
+   "name": "true_negative #7"
+  },
+  {
+   "event": {
+    "_case": "the decoy's own health check over loopback",
+    "dst_host": "10.0.0.40",
+    "dst_port": 80,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "HOSTNAME": "localhost",
+     "PATH": "/",
+     "SKIN": "nasLogin",
+     "USERAGENT": "curl/8.5.0"
+    },
+    "logtype": 3000,
+    "node_id": "lab-canary-01",
+    "src_host": "127.0.0.1",
+    "src_port": 42000,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": false,
+   "name": "true_negative #8"
+  },
+  {
+   "event": {
+    "_case": "health check over the IPv6 loopback",
+    "dst_host": "10.0.0.40",
+    "dst_port": 22,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "SESSION": "9"
+    },
+    "logtype": 4000,
+    "node_id": "lab-canary-01",
+    "src_host": "::1",
+    "src_port": 42001,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": false,
+   "name": "true_negative #9"
+  },
+  {
+   "event": {
+    "_case": "a developer's test canary that is not in the inventory",
+    "dst_host": "10.0.0.40",
+    "dst_port": 22,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "LOCALVERSION": "SSH-2.0-OpenSSH_5.1p1 Debian-4",
+     "PASSWORD": "test",
+     "REMOTEVERSION": "SSH-2.0-OpenSSH_9.6",
+     "USERNAME": "test"
+    },
+    "logtype": 4002,
+    "node_id": "dev-canary",
+    "src_host": "10.0.0.21",
+    "src_port": 51200,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": false,
+   "name": "true_negative #10"
+  },
+  {
+   "event": {
+    "_case": "a user-defined module code the inventory does not enable",
+    "dst_host": "10.0.0.40",
+    "dst_port": 8001,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "msg": "custom"
+    },
+    "logtype": 99001,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": 51201,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": false,
+   "name": "true_negative #11"
+  },
+  {
+   "event": {
+    "_case": "a TCP banner service record (module not enabled on this decoy)",
+    "dst_host": "10.0.0.40",
+    "dst_port": 8001,
+    "local_time": "2026-10-12 09:15:02.418221",
+    "local_time_adjusted": "2026-10-12 09:15:02.418221",
+    "logdata": {
+     "BANNER_ID": "1",
+     "FUNCTION": "CONNECTION_MADE"
+    },
+    "logtype": 18001,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": 51202,
+    "utc_time": "2026-10-12 09:15:02.418221"
+   },
+   "fires": false,
+   "name": "true_negative #12"
+  }
+ ]
+}

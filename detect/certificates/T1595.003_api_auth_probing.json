@@ -1,0 +1,50 @@
+{
+ "automaton": {
+  "atoms": 2,
+  "classes": 8,
+  "fields": 2,
+  "states": 14,
+  "tests": 3
+ },
+ "automaton_sha256": "40d49e79199d67e61dfa20c17711e600c5fc53bf3a5a9415851fdeb48c28a841",
+ "digest": "d271b33573e10dfd6de2a10d0a5a612ff37158ac8d5492fc14dedd0b6f9a55b2",
+ "format": 1,
+ "kind": "base rule",
+ "rule": "T1595.003_api_auth_probing",
+ "rule_file": "detect/correlations/T1595.003_api_auth_probing/base.yml",
+ "rule_sha256": "17a1f62e1cf97f93fa552f25e726c4cc94ae211de5cc9d1d5375abee1fd562cc",
+ "witnesses": [
+  {
+   "event": {
+    "sc-status": "401"
+   },
+   "fires": true,
+   "name": "shortest event that fires"
+  },
+  {
+   "event": {
+    "sc-status": "40"
+   },
+   "fires": false,
+   "name": "nearest event that stays quiet"
+  },
+  {
+   "event": {
+    "cs-method": "GET",
+    "cs-uri-stem": "/api/Cards",
+    "sc-status": "401"
+   },
+   "fires": true,
+   "name": "behaviour Request refused with 401 or 403 #1"
+  },
+  {
+   "event": {
+    "cs-method": "GET",
+    "cs-uri-stem": "/rest/admin/application-configuration",
+    "sc-status": "404"
+   },
+   "fires": false,
+   "name": "behaviour Forbidden paths answered with 404 #1"
+  }
+ ]
+}
