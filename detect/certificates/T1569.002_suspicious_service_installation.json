@@ -7,12 +7,13 @@
   "tests": 18
  },
  "automaton_sha256": "818d6355efc7166128e31152605e38753eb37c4f11d3641118b4a90d773932c7",
- "digest": "a1d31a0fd6b17bd5966b995cbafce48e0360888ce3afd5ceb3d362bec30e12f3",
+ "digest": "5e0d89262addffb82077ecfa95b9f4d05da223a6a298b4a9534bb82ff5da19a9",
  "format": 1,
  "kind": "rule",
  "rule": "T1569.002_suspicious_service_installation",
  "rule_file": "detect/detections/T1569.002_suspicious_service_installation/rule.yml",
  "rule_sha256": "343d79e1efcfba2c786545728ab815339ef57964cdc855c1f3cb122747504e39",
+ "unicode": "15.1.0",
  "witnesses": [
   {
    "event": {

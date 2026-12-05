@@ -7,12 +7,13 @@
   "tests": 19
  },
  "automaton_sha256": "d4582a0c208857b0e9bae2f85d794044deb43a05e05cd03968017dcaab9fbd3a",
- "digest": "33f298462b35d303549b6b691fd45ab43f2a94929dd5a2a799ea935148169a1d",
+ "digest": "7e50123865d45c363b0e2dd5b6c7e4e58ba6b0d3b59e20810997c033e609e34a",
  "format": 1,
  "kind": "rule",
  "rule": "T1021.006_wsmprovhost_suspicious_child",
  "rule_file": "detect/detections/T1021.006_wsmprovhost_suspicious_child/rule.yml",
  "rule_sha256": "7378089c22234e902e7af53240a50501a6196547dfde653463ffb8bbc1c43d9b",
+ "unicode": "15.1.0",
  "witnesses": [
   {
    "event": {

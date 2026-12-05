@@ -7,12 +7,13 @@
   "tests": 6
  },
  "automaton_sha256": "2a5913ed9fb1359145e71cc99c680a3be73091b15c32d9daf9fb9bf4646f011a",
- "digest": "decba35a6d03c338bbfaad935d825811c36aa14a8506f82be019a1e3127e4af6",
+ "digest": "7806522e478ddfeee85b4e5690a54054ef3b9dfed0e0ec28984bc151bd785d10",
  "format": 1,
  "kind": "rule",
  "rule": "T1059.001_powershell_encoded_command",
  "rule_file": "detect/detections/T1059.001_powershell_encoded_command/rule.yml",
  "rule_sha256": "8b48db74d4e4ba053146346a5248d270ab70dd1081a1edd0fb8749ef6fd27343",
+ "unicode": "15.1.0",
  "witnesses": [
   {
    "event": {

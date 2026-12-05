@@ -7,12 +7,13 @@
   "tests": 18
  },
  "automaton_sha256": "4f860cbbe2a2df52b0bf5b3ea1820ff14d9f8ba086bf63dbc29b01c7b48cb9cb",
- "digest": "eafe2ebaecd40828995f70fca7b00db9680b436cd3571ddf219df0bef247afd8",
+ "digest": "4bf721a56d773c8ef0dcc483c2fc013a74201ec8e228910b78d232ffc6c495d6",
  "format": 1,
  "kind": "rule",
  "rule": "T1547.001_registry_run_key_persistence",
  "rule_file": "detect/detections/T1547.001_registry_run_key_persistence/rule.yml",
  "rule_sha256": "58e0af67fa834a568f6ae172ec9caf505ae38cce0912430de767a2236c38ebdf",
+ "unicode": "15.1.0",
  "witnesses": [
   {
    "event": {

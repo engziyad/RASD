@@ -1,3 +1,4 @@
+import json
 import sys
 import tempfile
 import unittest
@@ -325,6 +326,19 @@ class CertificateTests(unittest.TestCase):
 
     def test_the_kept_certificates_are_current(self):
         self.assertEqual(C.seal_problems(), [])
+
+    def test_a_certificate_sealed_under_another_unicode_version_holds_when_all_else_agrees(self):
+        import copy
+        kept = json.loads((C.CERTS / "T1059.004_linux_suspicious_shell_execution.json").read_text(encoding="utf-8"))
+        other = copy.deepcopy(kept)
+        other.update(unicode="0.0.0", automaton_sha256="0" * 64)
+        other["digest"] = C.cert_digest(other)
+        self.assertTrue(C.built_elsewhere(other, kept))
+        tampered = dict(other, rule_sha256="1" * 64)
+        tampered["digest"] = C.cert_digest(tampered)
+        self.assertFalse(C.built_elsewhere(tampered, kept), "a changed rule is not excused by another Unicode version")
+        broken = dict(other, automaton_sha256="2" * 64)
+        self.assertFalse(C.built_elsewhere(broken, kept), "a certificate whose digest no longer holds is not excused")
 
 
 class RandomRuleTests(unittest.TestCase):

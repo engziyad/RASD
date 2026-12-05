@@ -7,12 +7,13 @@
   "tests": 28
  },
  "automaton_sha256": "d7a420150faf7c1dbced03577cfb62c51d73529e909011c7785fa1a76964eafb",
- "digest": "6ce0c7fc7927990b2b88f76093fc92e1bf265d9dcc3d42100e50e7e7235a140b",
+ "digest": "9d51ade3225135523087efc29917e6cf4542d8f874e492a4aee66e22ae8bc61e",
  "format": 1,
  "kind": "rule",
  "rule": "T1003.001_lsass_memory_access",
  "rule_file": "detect/detections/T1003.001_lsass_memory_access/rule.yml",
  "rule_sha256": "c182e99d52bdfe7bacb101770ff7b247df72bacb34bf36976efe763bd466847b",
+ "unicode": "15.1.0",
  "witnesses": [
   {
    "event": {

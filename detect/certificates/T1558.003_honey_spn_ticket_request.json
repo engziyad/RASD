@@ -7,12 +7,13 @@
   "tests": 5
  },
  "automaton_sha256": "480dba3526240e0dcb73844f9a657ffd1b1bf4c257d96c3a0aad4b83be10d4dd",
- "digest": "17e2f751611d3879fdf64bf79ef69622b9f9f003bebdf5234ec7dc8998dae67a",
+ "digest": "e6e885c04293441151967b6ae6f79542b324c0b448f9fefc7206d107f758eb43",
  "format": 1,
  "kind": "rule",
  "rule": "T1558.003_honey_spn_ticket_request",
  "rule_file": "detect/detections/T1558.003_honey_spn_ticket_request/rule.yml",
  "rule_sha256": "d7252782558663bc73edba1f4b92b2c45e5f0d021aff435e0e9e57a8a056f7b6",
+ "unicode": "15.1.0",
  "witnesses": [
   {
    "event": {

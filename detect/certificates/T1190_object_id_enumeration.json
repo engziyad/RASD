@@ -7,12 +7,13 @@
   "tests": 2
  },
  "automaton_sha256": "8913631f2586fa0048a3f396b66235883212d021570cbe5c6463d90e95b90cc4",
- "digest": "680840f5d74c993f39b41d837943ada5718ae21ccd96016b1d9d8fde1daa59ca",
+ "digest": "8c905ac65425d696290e4f072a242e3720624423cdd772e399be8e13aeed1596",
  "format": 1,
  "kind": "base rule",
  "rule": "T1190_object_id_enumeration",
  "rule_file": "detect/correlations/T1190_object_id_enumeration/base.yml",
  "rule_sha256": "6cee0e69b6e05069c8133739fc575e8f1f6342c976a5494703f2c49652f12142",
+ "unicode": "15.1.0",
  "witnesses": [
   {
    "event": {

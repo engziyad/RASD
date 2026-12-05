@@ -7,12 +7,13 @@
   "tests": 2
  },
  "automaton_sha256": "dc31700e3eda80d94587a4a100061df0d57e4f1f49ea18cf92ea39de86ddd297",
- "digest": "ec356780f6d4037ad23470dc9b4d6236b347615e6b646f7710ddbad65da2d3da",
+ "digest": "12be9f616dcdb959137890416b07908de71bde46009719377e72e213c99a21e5",
  "format": 1,
  "kind": "rule",
  "rule": "T1685.005_system_log_cleared",
  "rule_file": "detect/detections/T1685.005_system_log_cleared/rule.yml",
  "rule_sha256": "39b90d2c0c5a79670ef699e753065c7a8dac96cbd0a9003b2ee89f4d03e9ebfd",
+ "unicode": "15.1.0",
  "witnesses": [
   {
    "event": {

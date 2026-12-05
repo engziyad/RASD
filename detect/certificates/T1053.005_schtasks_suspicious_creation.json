@@ -7,12 +7,13 @@
   "tests": 21
  },
  "automaton_sha256": "55865547a74c1641235bb37574b3d7997c73b3a283124ef2a97c693407fdfec2",
- "digest": "f94738f3a14c218a27953c359189f49f9d3f3d1a4f4b2df3f4eb7423a13adcab",
+ "digest": "ae160e2b3e74fab5546cb0812cc577f7a4c9f460a5c6e9c8ab167146c43b269f",
  "format": 1,
  "kind": "rule",
  "rule": "T1053.005_schtasks_suspicious_creation",
  "rule_file": "detect/detections/T1053.005_schtasks_suspicious_creation/rule.yml",
  "rule_sha256": "ff564f7def9cbef0f2ed308cbeef2d2e42ee487d7c9238e8c4ce8ade30bc1855",
+ "unicode": "15.1.0",
  "witnesses": [
   {
    "event": {

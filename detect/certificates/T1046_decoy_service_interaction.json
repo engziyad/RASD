@@ -7,12 +7,13 @@
   "tests": 25
  },
  "automaton_sha256": "82df761f7399eff84cce54f04e279539a9fde2cdbe642b5bb6c0f781c334afa0",
- "digest": "fee551be7501649a731cf4b1663697345e0ac2cff43b44e1698fcf0c5b4575ce",
+ "digest": "ac7d9b6d3c689202e45a777bc63a243f49270cc2827f92d8bc63cd65fe9c3b33",
  "format": 1,
  "kind": "rule",
  "rule": "T1046_decoy_service_interaction",
  "rule_file": "detect/detections/T1046_decoy_service_interaction/rule.yml",
  "rule_sha256": "7094addb055b907092d141a2173b8011cdd9d51cec858e9461d9ba841c24e6f1",
+ "unicode": "15.1.0",
  "witnesses": [
   {
    "event": {

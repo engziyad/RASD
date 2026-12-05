@@ -50,6 +50,7 @@ import json
 import re
 import subprocess
 import sys
+import unicodedata
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -1205,7 +1206,8 @@ def seal_one(ident: str, kind: str, rule: dict, folder: Path) -> dict:
         witnesses.append({"name": name, "event": ev, "fires": engine})
     doc = {"format": 1, "rule": ident, "kind": kind, "rule_file": rule_file.relative_to(ROOT).as_posix(),
            "rule_sha256": hashlib.sha256(rule_file.read_bytes()).hexdigest(),
-           "automaton_sha256": automaton_digest(model), "automaton": model.size(), "witnesses": witnesses}
+           "automaton_sha256": automaton_digest(model), "automaton": model.size(), "witnesses": witnesses,
+           "unicode": unicodedata.unidata_version}
     doc["digest"] = cert_digest(doc)
     return doc
 
@@ -1216,6 +1218,18 @@ def seal(filter_: str | None = None) -> list[dict]:
 
 def cert_text(doc: dict) -> str:
     return json.dumps(doc, indent=1, ensure_ascii=False, sort_keys=True) + "\n"
+
+
+AUTOMATON_KEYS = ("automaton_sha256", "automaton", "unicode", "digest")
+
+
+def built_elsewhere(kept: dict, doc: dict) -> bool:
+    """A certificate sealed under another Unicode version than this Python's: the automaton reads character
+    classes (\\s, \\w, a letter's case) from Python's Unicode database, so its digest belongs to that version.
+    Such a certificate is current when it is intact and everything else in it is what this build gives."""
+    if not kept.get("unicode") or kept.get("unicode") == doc.get("unicode") or kept.get("digest") != cert_digest(kept):
+        return False
+    return {k: v for k, v in kept.items() if k not in AUTOMATON_KEYS} == {k: v for k, v in doc.items() if k not in AUTOMATON_KEYS}
 
 
 def seal_difference(path: Path, doc: dict) -> str:
@@ -1238,6 +1252,8 @@ def seal_problems() -> list[str]:
     docs = seal()
     for doc in docs:
         path = CERTS / f"{doc['rule']}.json"
+        if path.exists() and built_elsewhere(json.loads(path.read_text(encoding="utf-8")), doc):
+            continue
         if not path.exists() or path.read_text(encoding="utf-8") != cert_text(doc):
             out.append(f"{path.relative_to(ROOT).as_posix()} is not current{seal_difference(path, doc)}: "
                        "run `rasd certifyplus seal --write`")

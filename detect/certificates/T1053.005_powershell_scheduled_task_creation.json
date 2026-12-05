@@ -7,12 +7,13 @@
   "tests": 12
  },
  "automaton_sha256": "6e4f075657a61bb57c37feac349d0555b1bfa7b751c202ab796b10eabf003963",
- "digest": "f10df803effeaa42579395aaa0fc61e7ce60665450b43f28e784f5390124400a",
+ "digest": "2537fd1d39355f66dad4f3af0a8751d4883dc55aad214598a2f60dda3d03c752",
  "format": 1,
  "kind": "rule",
  "rule": "T1053.005_powershell_scheduled_task_creation",
  "rule_file": "detect/detections/T1053.005_powershell_scheduled_task_creation/rule.yml",
  "rule_sha256": "5441314c85b7771433faf52f873934240ced4bee28de60ef2ef644ad1cfbba6e",
+ "unicode": "15.1.0",
  "witnesses": [
   {
    "event": {

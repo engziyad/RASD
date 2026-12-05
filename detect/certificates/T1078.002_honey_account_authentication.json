@@ -7,12 +7,13 @@
   "tests": 11
  },
  "automaton_sha256": "afee4818c021d2e7b15b3da401754ae3b7e59fbcdc4cb2aed3b6330500b16bd3",
- "digest": "d7396211b83c3437701bacde3119b820bfb5a5869b41f58ba901bd8ddcbffbc2",
+ "digest": "479a8b55dfc09c0032741263ab78179526289f0d98fc3fa28aca378ac3645af0",
  "format": 1,
  "kind": "rule",
  "rule": "T1078.002_honey_account_authentication",
  "rule_file": "detect/detections/T1078.002_honey_account_authentication/rule.yml",
  "rule_sha256": "1d33a445810ebad83addac65d965dde3d4ccb96a1d79a445369c829629d30722",
+ "unicode": "15.1.0",
  "witnesses": [
   {
    "event": {

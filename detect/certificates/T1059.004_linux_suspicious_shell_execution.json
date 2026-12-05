@@ -7,12 +7,13 @@
   "tests": 10
  },
  "automaton_sha256": "912083389a7f82f7454a390a6bf91e4c623f18f3665a9e4c873fb3a095b678f5",
- "digest": "172581f65bd136425b6e87de9089af1e54db7a4d69945dc7d9c82d4ad8e217cf",
+ "digest": "ed26eb95d14c7ca19a6ad7ec4c8736a1f19f7015352f8731ba318c40abe62d89",
  "format": 1,
  "kind": "rule",
  "rule": "T1059.004_linux_suspicious_shell_execution",
  "rule_file": "detect/detections/T1059.004_linux_suspicious_shell_execution/rule.yml",
  "rule_sha256": "216cf00b9361218ada0a7eed518dbc0de27a5797b617657133568d2e611a700f",
+ "unicode": "15.1.0",
  "witnesses": [
   {
    "event": {

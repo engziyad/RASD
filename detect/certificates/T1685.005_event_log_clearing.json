@@ -7,12 +7,13 @@
   "tests": 12
  },
  "automaton_sha256": "66c8af70fbf594cf95cdf10c01eb5fa6b5bb16176f7608f7aa61163da8362eb8",
- "digest": "34fcedf0ce11d9eaf9f13ea09c278aba171c296c99f925fa31860f8e694c7026",
+ "digest": "1a9290c2843046ba87078d1337c3ee6504478a681235b12c9f3c2e60f1c6398d",
  "format": 1,
  "kind": "rule",
  "rule": "T1685.005_event_log_clearing",
  "rule_file": "detect/detections/T1685.005_event_log_clearing/rule.yml",
  "rule_sha256": "0e336d8c58fa00132c6ef3637a77bdc4e19a810a4523507efd51f0cbdc5ac1f7",
+ "unicode": "15.1.0",
  "witnesses": [
   {
    "event": {

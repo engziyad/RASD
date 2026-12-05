@@ -7,12 +7,13 @@
   "tests": 8
  },
  "automaton_sha256": "c7dce7b35148409606dd0fa46c7f856c6e9d71810e98fae1bb5b8391a273ecae",
- "digest": "69530941971978fef7c916317161a275b657a3f7239998805f1a48379e9745d6",
+ "digest": "66c7c7a52c6c581acf8eee34c8acfed689f7f9350e56fc3130aec2a4cc8a2a1c",
  "format": 1,
  "kind": "base rule",
  "rule": "T1558.003_kerberoasting_volume",
  "rule_file": "detect/correlations/T1558.003_kerberoasting_volume/base.yml",
  "rule_sha256": "ba84a52a1e5215ebe928dc9f271322846909686d1196ecff5d32faefe5a709c4",
+ "unicode": "15.1.0",
  "witnesses": [
   {
    "event": {
