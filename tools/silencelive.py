@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""
+silencelive.py - cut a log on a lab host on purpose, then check that RASD-Silence saw the cut (item 7.3).
+
+RASD-Silence answers for the absence of an alert, from a model of what proves a sensor was recording
+and what ends that proof (dfir/silence/model.yml). That model is documented behaviour. This produces
+each cut for real on a lab Windows host, reads back what the SIEM holds, runs Silence on it, and
+compares what Silence says with what was done.
+
+  cut      run the cuts on a host through Azure run-command (needs `az`); prints each cut's real time span
+             sysmon   the Sysmon service stopped, then started
+             clear    the Security log cleared (event 1102)
+             audit    the File System audit subcategory switched off, then restored (event 4719)
+           a process is started every few seconds throughout, so there is always something to record
+  export   read the host's records from Splunk as JSONL: record id, channel, time and every extracted field
+  compare  run Silence on that export, and say for each cut whether Silence reported a break (or the
+           sensor down) on the right channel overlapping the cut, and which breaks no cut explains
+
+  python3 tools/silencelive.py cut --rg rasd-lab --host lab-fs01 --out cuts.json
+  SPLUNK_PASSWORD=... python3 tools/silencelive.py export --url https://h:8089 --host lab-fs01 --from T --to T --out fs01.jsonl
+  python3 tools/silencelive.py compare --export fs01.jsonl --cuts cuts.json --host lab-fs01 --out compare.json
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from livediff import Splunk
+
+ROOT = Path(__file__).resolve().parent.parent
+GAP = 150          # seconds each service or policy stays off
+SETTLE = 60        # seconds of normal recording between cuts
+
+SCRIPT = r'''
+$ErrorActionPreference = "Continue"
+$job = Start-Job { while ($true) { cmd.exe /c "echo rasd-silence-live" | Out-Null; Start-Sleep -Seconds 6 } }
+function Now { [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() }
+$cuts = @()
+Start-Sleep -Seconds %(settle)d
+$svc = Get-Service | Where-Object { $_.Name -like "Sysmon*" } | Select-Object -First 1
+$t0 = Now; Stop-Service $svc.Name -Force; Start-Sleep -Seconds %(gap)d; Start-Service $svc.Name; $t1 = Now
+$cuts += @{ cut = "sysmon"; channel = "Microsoft-Windows-Sysmon/Operational"; start = $t0; end = $t1 }
+Start-Sleep -Seconds %(settle)d
+$t0 = Now; wevtutil cl Security; $t1 = Now
+$cuts += @{ cut = "clear"; channel = "Security"; start = $t0; end = $t1 }
+Start-Sleep -Seconds %(settle)d
+auditpol /backup /file:C:\Windows\Temp\rasd-audit.csv | Out-Null
+$t0 = Now; auditpol /set /subcategory:"File System" /success:disable /failure:disable | Out-Null; Start-Sleep -Seconds %(gap)d
+auditpol /restore /file:C:\Windows\Temp\rasd-audit.csv | Out-Null; $t1 = Now
+$cuts += @{ cut = "audit"; channel = "Security"; start = $t0; end = $t1 }
+Start-Sleep -Seconds %(settle)d
+Stop-Job $job; Remove-Job $job
+$cuts | ConvertTo-Json -Compress
+''' % {"gap": GAP, "settle": SETTLE}
+
+
+def cut(args: argparse.Namespace) -> int:
+    proc = subprocess.run(["az", "vm", "run-command", "invoke", "-g", args.rg, "-n", args.host, "--command-id",
+                           "RunPowerShellScript", "--scripts", SCRIPT, "--query", "value[0].message", "-o", "tsv"],
+                          capture_output=True, text=True)
+    text = proc.stdout.strip()
+    start = text.find("[")
+    cuts = json.loads(text[start:text.rfind("]") + 1]) if start >= 0 else []
+    if proc.returncode or not cuts:
+        print("cut failed:", (proc.stderr or text)[:400])
+        return 1
+    Path(args.out).write_text(json.dumps({"host": args.host, "cuts": cuts}, indent=2) + "\n", encoding="utf-8")
+    for c in cuts:
+        print(f"{c['cut']:<7} {c['channel']:<40} {c['end'] - c['start']:>4}s  {c['start']}..{c['end']}")
+    return 0
+
+
+def iso(epoch: float) -> str:
+    return datetime.fromtimestamp(epoch, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def export(args: argparse.Namespace) -> int:
+    splunk = Splunk(args.url, os.environ.get("SPLUNK_USER", "admin"), os.environ.get("SPLUNK_PASSWORD", ""))
+    spl = (f'search (index=sysmon OR index=wineventlog) host="{args.host}*" earliest={args.start} latest={args.end} '
+           '| rex field=_raw "<EventRecordID>(?<EventRecordID>\\d+)</EventRecordID>" '
+           '| rex field=_raw "<Channel>(?<Channel>[^<]+)</Channel>" '
+           '| rex field=_raw "SystemTime=.(?<TimeCreated>[0-9T:.\\-]+)Z" '
+           '| eval TimeCreated=TimeCreated."Z", EventID=coalesce(EventID, EventCode) '
+           '| fields - _raw, _bkt, _cd, _indextime, _kv, _serial, _si, _subsecond, punct, linecount, splunk_server, index, eventtype, tag '
+           '| sort 0 _time')
+    raw = splunk.call("/services/search/jobs/export", {"search": spl, "output_mode": "json"})
+    n = 0
+    with open(args.out, "w", encoding="utf-8", newline="\n") as f:
+        for line in raw.decode("utf-8", "replace").splitlines():
+            if not line.strip():
+                continue
+            doc = json.loads(line)
+            r = doc.get("result")
+            if not r:
+                continue
+            row = {k: v for k, v in r.items() if not k.startswith("_") and v not in ("", None)}
+            row["Computer"] = r.get("Computer") or r.get("host")
+            if "EventRecordID" in row:
+                row["EventRecordID"] = int(row["EventRecordID"])
+            if "EventID" in row and str(row["EventID"]).isdigit():
+                row["EventID"] = int(row["EventID"])
+            f.write(json.dumps(row, sort_keys=True) + "\n")
+            n += 1
+    print(f"{n} records of {args.host} written to {args.out}")
+    return 0 if n else 1
+
+
+def overlaps(span: dict, c: dict, pad: int = 90) -> bool:
+    s = datetime.strptime(span["start"], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc).timestamp() if span.get("start") else None
+    e = datetime.strptime(span["end"], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc).timestamp() if span.get("end") else None
+    if s is None or e is None:
+        return False
+    return s <= c["end"] + pad and e >= c["start"] - pad
+
+
+def compare(args: argparse.Namespace) -> int:
+    cuts = json.loads(Path(args.cuts).read_text(encoding="utf-8"))["cuts"]
+    out = Path(args.out).with_suffix(".silence.json")
+    proc = subprocess.run([sys.executable, str(ROOT / "tools" / "silence.py"), args.export, "--host", args.host,
+                           "--quiet", str(args.quiet), "--json", str(out)], capture_output=True, text=True)
+    if not out.exists():
+        print("silence failed:", (proc.stderr or proc.stdout)[-400:])
+        return 2
+    res = json.loads(out.read_text(encoding="utf-8"))
+    spans = [{**b, "kind_of": "break"} for b in res.get("breaks", [])] + [{**d, "kind_of": "down"} for d in res.get("down", [])]
+
+    def clock(span: dict) -> dict:
+        def norm(t):
+            return t.replace("T", " ").replace("Z", "")[:19] if t else None
+        return {**span, "start": norm(span.get("start")), "end": norm(span.get("end"))}
+
+    spans = [clock(s) for s in spans]
+    rows, explained = [], set()
+    for c in cuts:
+        hits = [i for i, s in enumerate(spans) if overlaps(s, c) and (c["channel"].split("/")[0] in str(s.get("channel", "")) or s["kind_of"] == "down")]
+        explained.update(hits)
+        rows.append({**c, "seen": bool(hits), "by": [{k: spans[i].get(k) for k in ("kind", "channel", "start", "end", "detail")} for i in hits]})
+    extra = [{k: s.get(k) for k in ("kind", "channel", "start", "end", "detail")} for i, s in enumerate(spans) if i not in explained]
+    report = {"host": args.host, "cuts": rows, "breaks_no_cut_explains": extra, "silence_counts": res.get("counts"),
+              "window": res.get("window"), "records": res.get("records")}
+    Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    for r in rows:
+        print(f"{'SEEN  ' if r['seen'] else 'MISSED'} {r['cut']:<7} {r['channel']:<40} " + "; ".join(f"{b['kind']} {b['start']}" for b in r["by"]))
+    print(f"{sum(r['seen'] for r in rows)} of {len(rows)} cuts seen; {len(extra)} break(s) no cut explains")
+    return 0 if all(r["seen"] for r in rows) else 1
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    c = sub.add_parser("cut")
+    c.add_argument("--rg", default="rasd-lab")
+    c.add_argument("--host", required=True)
+    c.add_argument("--out", default="cuts.json")
+    c.set_defaults(fn=cut)
+    e = sub.add_parser("export")
+    e.add_argument("--url", required=True)
+    e.add_argument("--host", required=True)
+    e.add_argument("--from", dest="start", required=True)
+    e.add_argument("--to", dest="end", default="now")
+    e.add_argument("--out", required=True)
+    e.set_defaults(fn=export)
+    m = sub.add_parser("compare")
+    m.add_argument("--export", required=True)
+    m.add_argument("--cuts", required=True)
+    m.add_argument("--host", required=True)
+    m.add_argument("--quiet", type=int, default=1, help="minutes a channel may stay silent before Silence calls it a gap")
+    m.add_argument("--out", default="compare.json")
+    m.set_defaults(fn=compare)
+    args = ap.parse_args()
+    return args.fn(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
