@@ -159,6 +159,14 @@ def check(args: argparse.Namespace) -> int:
                                    and str(c.get("scheduler", "")).startswith("ran")
                                    and c.get("replay") == "fires on witness, quiet on benign") else "not alive"
         result.append(row)
+    if getattr(args, "record", None):
+        stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        with open(args.record, "a", encoding="utf-8", newline="\n") as f:
+            for r in result:
+                c = r["checks"]
+                verdict = ("healthy" if r["state"] == "alive" else
+                           "degraded" if "NOISY" in str(c.get("replay")) and c.get("state") == "ok" and c.get("drift") == "same" else "blind")
+                f.write(json.dumps({"time": stamp, "detection": r["detection"], "verdict": verdict, "source": "liveness"}, sort_keys=True) + "\n")
     report = {"siem": splunk.about(), "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
               "window_minutes": WINDOW_MIN, "detections": result}
     Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
@@ -180,12 +188,15 @@ def control(args: argparse.Namespace) -> int:
         return f"/servicesNS/{acl['owner']}/{acl['app']}/saved/searches/" + urllib.parse.quote(name, safe="")
 
     off, alt = f"RASD - {args.disable}", f"RASD - {args.alter}"
+    both = f"{args.disable},{args.alter}"
+    if args.record:
+        check(argparse.Namespace(url=args.url, out=args.out, filter=both, record=args.record))
     paths = {off: where(off), alt: where(alt)}
     ok = True
     try:
         splunk.call(paths[off], {"disabled": "1"})
         splunk.call(paths[alt], {"search": want[alt]["search"] + " | where 1=0"})
-        ns = argparse.Namespace(url=args.url, out=args.out, filter=f"{args.disable},{args.alter}")
+        ns = argparse.Namespace(url=args.url, out=args.out, filter=both, record=args.record)
         check(ns)
         report = json.loads(Path(args.out).read_text(encoding="utf-8"))
         states = {r["detection"]: r for r in report["detections"]}
@@ -194,6 +205,8 @@ def control(args: argparse.Namespace) -> int:
     finally:
         splunk.call(paths[off], {"disabled": "0"})
         splunk.call(paths[alt], {"search": want[alt]["search"]})
+    if args.record:
+        check(argparse.Namespace(url=args.url, out=args.out + ".after", filter=both, record=args.record))
     print("control: " + ("both breaks were caught, both searches restored" if ok else "A BREAK WAS NOT CAUGHT"))
     return 0 if ok else 1
 
@@ -225,12 +238,14 @@ def main() -> int:
         if name == "check":
             p.add_argument("--url", required=True)
             p.add_argument("--out", default="liveness.json")
+            p.add_argument("--record", help="append each verdict to this health history file (the 6.10 ledger reads it)")
         p.set_defaults(fn=fn)
     c = sub.add_parser("control")
     c.add_argument("--url", required=True)
     c.add_argument("--out", default="liveness-control.json")
     c.add_argument("--disable", required=True)
     c.add_argument("--alter", required=True)
+    c.add_argument("--record")
     c.set_defaults(fn=control)
     args = ap.parse_args()
     return args.fn(args)
