@@ -96,8 +96,12 @@ def merge(args: argparse.Namespace) -> int:
     comps = {c["host"].lower(): {**c, "role": c.get("role") or role_of(c)}
              for c in json.loads(Path(args.ad).read_text(encoding="utf-8"))["computers"]}
     seen = json.loads(Path(args.splunk).read_text(encoding="utf-8"))["hosts"]
-    dark = sorted(h for h in comps if h not in seen and comps[h].get("enabled", True))
-    unmanaged = sorted(h for h in seen if h not in comps and not h.startswith(("rasd", "lab-splunk")))
+    # two accounts on one address are one machine: the one that never reports is a stale object (a rename or a
+    # rejoin leaves it), not a host gone dark
+    live_ips = {c.get("ip"): h for h, c in comps.items() if h in seen and c.get("ip")}
+    stale = {h: live_ips[c["ip"]] for h, c in comps.items() if h not in seen and c.get("ip") in live_ips}
+    dark = sorted(h for h in comps if h not in seen and h not in stale and comps[h].get("enabled", True))
+    unmanaged = sorted(h for h in seen if h not in comps and not h.startswith(("rasd", "lab-splunk", "127.", "localhost")) and h != "127")
     by_role: dict[str, list[str]] = defaultdict(list)
     for h, c in comps.items():
         by_role[c["role"]].append(h)
@@ -117,16 +121,19 @@ def merge(args: argparse.Namespace) -> int:
         w = csv.writer(f)
         w.writerow(["ip", "host", "role"])
         for h, c in sorted(comps.items()):
-            w.writerow([c.get("ip") or "", c.get("dns") or c["host"], c["role"]])
+            if h not in stale:
+                w.writerow([c.get("ip") or "", c.get("dns") or c["host"], c["role"]])
     report = {"computers": len(comps), "reporting": sum(1 for h in comps if h in seen), "dark_hosts": dark,
-              "unmanaged_hosts": unmanaged, "sensor_gaps_against_role_peers": gaps, "usual_sensors_by_role": usual}
+              "stale_duplicate_accounts": stale, "unmanaged_hosts": unmanaged, "sensor_gaps_against_role_peers": gaps, "usual_sensors_by_role": usual}
     Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"{report['computers']} computers in AD, {report['reporting']} sending to Splunk")
     print(f"dark (in AD, silent in Splunk): {dark or 'none'}")
+    for h, live in stale.items():
+        print(f"stale account: {h} shares its address with {live}, which reports: one machine, two AD objects")
     print(f"unmanaged (sending, not in AD): {unmanaged or 'none'}")
     for g in gaps:
         print(f"gap: {g['host']} ({g['role']}) lacks {', '.join(g['missing_sensors'])} that its peers send")
-    print(f"{args.csv} written ({report['computers']} rows)")
+    print(f"{args.csv} written ({report['computers'] - len(stale)} rows)")
     return 0
 
 
