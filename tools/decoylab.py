@@ -19,6 +19,8 @@ works on what the inventory cannot know by itself: what the real directory looks
                  length, description length, password age, a past logon
   adversary      a hunter that knows only what an attacker can read from the directory and ranks every
                  account by how decoy-like it looks; a decoy near the top is a decoy that will be skipped
+  rotate         the weekly rotation: a new name for every decoy account, drawn from the shape of the real
+                 directory; --apply rewrites the inventory, rules, tests and scripts and re-proves them
   chains         the breadcrumb graph of `credentials_for`: entry points, depth, loops and dead ends
   safety         the decoy accounts in a directory export hold no rights: no group, no delegation, no
                  admin count, enabled only when the inventory says so; and the deployment scripts never
@@ -63,7 +65,7 @@ import subprocess
 import sys
 import tempfile
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 import yaml
@@ -328,6 +330,82 @@ def generate_names(accounts: list[dict], count: int, seed: int | None = None, re
         taken.add(name.lower())
         out.append(name)
     return out
+
+
+SERVICE_WORDS = ("sqlagent", "reports", "scheduler", "etl", "monitor", "relay", "gateway", "sync", "archive", "indexer", "scanner",
+                 "deploy", "build", "vault", "queue", "cache", "export", "intake", "billing", "payroll", "inventory", "mailgw",
+                 "webapp", "batch", "audit", "collector", "proxy", "ldapsync", "patch", "tickets")
+
+
+def rotation_week(when: datetime | None = None) -> str:
+    y, w, _ = (when or datetime.now(timezone.utc)).isocalendar()
+    return f"{y}-W{w:02d}"
+
+
+def _sha(text: str) -> str:
+    import hashlib
+    return hashlib.sha256(text.lower().encode("utf-8")).hexdigest()
+
+
+def rotation_plan(doc: dict, real: list[dict], week: str, spent: set[str] | None = None) -> list[dict]:
+    """A new name for every decoy account, for one week. The draw is seeded by the week and the old name, so
+    running it twice in a week gives the same plan, and it never returns a name the directory holds, another
+    decoy holds, or an earlier rotation used (`spent` holds their hashes: the ledger keeps no names)."""
+    import hashlib
+    spent = spent or set()
+    held = {deceive.identity(d) for d in doc.get("decoys") or []}
+    plan, taken = [], set()
+    for old in sorted({deceive.identity(d) for d in doc.get("decoys") or [] if d.get("kind") in ("account", "spn", "crackable")}):
+        seed = int(hashlib.sha256(f"{week}:{old}".encode()).hexdigest()[:12], 16)
+        klass = re.match(r"^(svc|adm)([_\-.])", old.lower())
+        import random
+        rng = random.Random(seed)
+        digits = sum(bool(re.search(r"\d$", a["name"])) for a in real) / max(len(real), 1)
+        for extra in range(600):
+            if klass and klass.group(1) == "svc":
+                # a service account is named for what it runs, so the word comes from a vocabulary of services
+                new = f"svc{klass.group(2)}{rng.choice(SERVICE_WORDS)}" + (f"{rng.randrange(1, 10):02d}" if rng.random() < digits else "")
+            elif klass:
+                # an administrator account is a person's name behind the prefix, as the directory's own admins are
+                new = f"adm{klass.group(2)}" + generate_names([a for a in real if not re.match(r"^(svc|adm)[_\-.]", a["name"].lower())],
+                                                              1, seed + extra, held | taken)[0]
+            else:
+                new = generate_names(real, 1, seed + extra, held | taken)[0]
+            parts = [t for t in re.split(r"[._\-]", new.lower()) if t]
+            same_class = new.lower().startswith(klass.group(0)) if klass else not re.match(r"^(svc|adm)[_\-.]", new.lower())
+            # a name an adversary would shrug at: long enough, no repeated word, the same family as the one it replaces
+            if (len(new) >= 6 and len(set(parts)) == len(parts) and same_class and _sha(new) not in spent
+                    and new.lower() not in {a["name"].lower() for a in real} | {h.lower() for h in held | taken}):
+                break
+        else:
+            raise LabError(f"no believable unused name for {old} this week")
+        taken.add(new)
+        crackable = any(d.get("kind") == "crackable" and deceive.identity(d) == old for d in doc.get("decoys") or [])
+        plan.append({"week": week, "old": old, "new": new, "new_password": crackable})
+    return plan
+
+
+def read_ledger(path: Path | None) -> list[dict]:
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()] if path and path.exists() else []
+
+
+def rotate(real: list[dict], week: str, ledger: Path | None, apply: bool) -> tuple[list[dict], list[str]]:
+    doc = deceive.load_inventory()
+    rows = read_ledger(ledger)
+    plan = rotation_plan(doc, real, week, {r["new_sha256"] for r in rows})
+    if not apply:
+        return plan, []
+    if any(r.get("week") == week for r in rows):
+        raise LabError(f"{week} was already rotated (see {ledger}); one rotation a week")
+    for step in plan:
+        deceive.rename(deceive.load_inventory(), step["old"], step["new"])
+    errs = deceive.check(deceive.load_inventory())
+    if ledger and not errs:
+        with open(ledger, "a", encoding="utf-8", newline="\n") as f:
+            for step in plan:
+                f.write(json.dumps({"week": week, "old_sha256": _sha(step["old"]), "new_sha256": _sha(step["new"]),
+                                    "new_password": step["new_password"]}, sort_keys=True) + "\n")
+    return plan, errs
 
 
 def realism(decoy_rows: list[dict], real: list[dict]) -> list[dict]:
@@ -631,6 +709,11 @@ def main() -> int:
     p = sub.add_parser("adversary")
     p.add_argument("--from", dest="src", required=True)
     p.add_argument("--top", type=float, default=0.10)
+    p = sub.add_parser("rotate")
+    p.add_argument("--from", dest="src", required=True, help="the real directory: an accounts export")
+    p.add_argument("--week", help="ISO week, default this week")
+    p.add_argument("--ledger", help="the rotation ledger (hashes only); keep it outside any public repository")
+    p.add_argument("--apply", action="store_true", help="rewrite the repository with the new names and re-prove it")
     sub.add_parser("chains")
     p = sub.add_parser("safety")
     p.add_argument("--from", dest="src", required=True)
@@ -674,6 +757,15 @@ def dispatch(args) -> int:
         for n in generate_names(real, args.count, args.seed, reserved):
             print(n)
         return 0
+    if args.cmd == "rotate":
+        plan, errs = rotate(load_accounts(args.src), args.week or rotation_week(), Path(args.ledger) if args.ledger else None, args.apply)
+        for r in plan:
+            print(f"  {r['old']:<26} -> {r['new']}" + ("   (new password at deployment: rasd decoylab gen-password)" if r["new_password"] else ""))
+        for e in errs:
+            print(f"  {RED}✗{RESET} {e}")
+        print(f"{len(plan)} decoy account(s) {'rotated' if args.apply and not errs else 'planned'} for {args.week or rotation_week()}"
+              + (f"; the inventory, rules, tests and scripts still agree" if args.apply and not errs else ""))
+        return 1 if errs else 0
     if args.cmd == "realism":
         rows = load_accounts(args.src)
         names = {deceive.identity(d).lower() for d in doc.get("decoys") or [] if d.get("kind") in ("account", "spn", "crackable")}

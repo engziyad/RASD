@@ -207,3 +207,28 @@ class CoverageDraftTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RotationTests(unittest.TestCase):
+    def test_plan_is_stable_in_a_week_new_in_the_next_and_keeps_the_family(self):
+        doc = deceive.load_inventory()
+        real = REAL + [row(f"svc_{w}") for w in ("sql", "web", "mon")] + [row(f"adm_{w}") for w in ("lina.h", "nora.a")]
+        a = L.rotation_plan(doc, real, "2026-W50")
+        self.assertEqual(a, L.rotation_plan(doc, real, "2026-W50"))
+        b = L.rotation_plan(doc, real, "2026-W51")
+        self.assertNotEqual([r["new"] for r in a], [r["new"] for r in b])
+        old = {r["old"] for r in a}
+        held = {x["name"].lower() for x in real} | {o.lower() for o in old}
+        for r in a:
+            self.assertNotIn(r["new"].lower(), held)
+            for fam in ("svc", "adm"):
+                self.assertEqual(r["old"].lower().startswith(fam + "_"), r["new"].lower().startswith(fam + "_"))
+        self.assertEqual(sum(r["new_password"] for r in a), 1)          # the crackable decoy only
+
+    def test_a_spent_name_is_not_drawn_again(self):
+        doc = deceive.load_inventory()
+        real = REAL + [row(f"svc_{w}") for w in ("sql", "web", "mon")] + [row(f"adm_{w}") for w in ("lina.h", "nora.a")]
+        first = L.rotation_plan(doc, real, "2026-W50")
+        spent = {L._sha(r["new"]) for r in first}
+        again = L.rotation_plan(doc, real, "2026-W50", spent)
+        self.assertFalse({r["new"] for r in first} & {r["new"] for r in again})
