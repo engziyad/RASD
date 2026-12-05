@@ -252,3 +252,16 @@ class PathTests(unittest.TestCase):
         self.assertTrue(any("not a decoy" in e for e in L.chain_errors(doc)))
         doc["carriers"] = [{"id": "c1"}]
         self.assertTrue(any("carries nothing" in e for e in L.chain_errors(doc)))
+
+
+class TokenGroupTests(unittest.TestCase):
+    def test_a_decoy_whose_token_carries_a_group_is_refused(self):
+        doc = deceive.load_inventory()
+        base = {"member_of": [], "admin_count": 0, "delegation": False, "logon_hours": "all"}
+        names = [deceive.identity(d) for d in doc["decoys"] if d.get("kind") in ("account", "spn", "crackable")]
+        clean = [{**base, "name": n, "token_groups": ["Domain Users", "Everyone"], "logon_hours": "none" if n == "svc_intranet_app" else "all"} for n in names]
+        self.assertEqual(L.safety(clean, doc), [])
+        dirty = [dict(r) for r in clean]
+        dirty[0]["token_groups"] = ["Domain Users", "Backup Operators"]
+        errs = L.safety(dirty, doc)
+        self.assertTrue(any("logon token carries Backup Operators" in e for e in errs))
