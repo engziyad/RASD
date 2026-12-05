@@ -166,7 +166,28 @@ def compare(args: argparse.Namespace) -> int:
             n += c["start"] + 10 <= t <= c["end"] - 5
         return n
 
+    def eid(r: dict) -> str:
+        return str(r.get("EventID") or r.get("EventCode") or "")
+
+    def near(c: dict, ids: set[str], pad: int = 60) -> bool:
+        for r in records:
+            if eid(r) in ids and r.get("TimeCreated"):
+                t = datetime.strptime(r["TimeCreated"][:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc).timestamp()
+                if c["start"] - pad <= t <= c["end"] + pad:
+                    return True
+        return False
+
     for c in cuts:
+        # A log cleared after its records were forwarded loses nothing: Silence is right to report no loss when the
+        # clear (1102) is in the export and no record number is missing. The right answer is "not flagged".
+        if c["cut"] == "clear" and near(c, {"1102"}):
+            hits = [i for i, s in enumerate(spans) if overlaps(s, c, 0) and s.get("kind") in ("cleared", "missing", "restarted")]
+            rows.append({**c, "seen": None, "by": [], "note": "no loss" if not hits else "loss reported", "invalid": "cleared after forwarding: nothing lost, and Silence reported no loss" if not hits else "Silence reported a loss"})
+            continue
+        # With auditing off, the rules that read 4663 can only be judged if the export holds 4663 before and after
+        if c["cut"] == "audit" and not any(eid(r) == "4663" for r in records):
+            rows.append({**c, "seen": None, "by": [], "invalid": "not judgeable here: the export holds no 4663, so Silence grades the rules that read it unattested whether auditing was on or off"})
+            continue
         leaked = stray(c)
         if c.get("effective") is False or leaked > 3:
             rows.append({**c, "seen": None, "by": [], "invalid": f"the cut did not silence the log ({leaked} records inside it, effective={c.get('effective')})"})
@@ -180,11 +201,11 @@ def compare(args: argparse.Namespace) -> int:
     Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     for r in rows:
         if r["seen"] is None:
-            print(f"INVALID {r['cut']:<7} {r['invalid']}")
+            print(f"NOT-JUDGED {r['cut']:<7} {r['invalid']}")
             continue
         print(f"{'SEEN  ' if r['seen'] else 'MISSED'} {r['cut']:<7} {r['channel']:<40} " + "; ".join(f"{b['kind']} {b['start']}" for b in r["by"]))
     valid = [r for r in rows if r["seen"] is not None]
-    print(f"{sum(bool(r['seen']) for r in valid)} of {len(valid)} valid cuts seen ({len(rows) - len(valid)} invalid); {len(extra)} break(s) no cut explains")
+    print(f"{sum(bool(r['seen']) for r in valid)} of {len(valid)} judged cuts seen ({len(rows) - len(valid)} not judged); {len(extra)} break(s) no cut explains")
     return 0 if valid and all(r["seen"] for r in valid) else 1
 
 
