@@ -94,3 +94,29 @@ The same thing that is pending for every RASD detection: lab evidence. The four 
 ## Planned decoy classes
 
 `rasd deceive --gaps` ranks the classes in the inventory that are not built, the way [the detection backlog](../intel/outputs/detection_backlog.md) ranks techniques: first the ones whose telemetry RASD already maps and whose red test can produce today, then those that need a red test step, then those that need a new log source. Today: a honey account attribute read (Security 4662 through a SACL on the decoy accounts, the AD reconnaissance item of the [roadmap](RELEASE_ROADMAP.md), which turns the T1087.002 backlog entry into a detection), a document beacon on the lab web server's access log, a honey credential in Windows Credential Manager (5379), a decoy SMB share (5140 / 5145), and a canary cloud access key once a cloud log source exists.
+
+## Weekly rotation of decoy identities (2.3)
+
+`rasd decoylab rotate --from accounts.csv [--week 2026-W50] [--ledger FILE] [--apply]`
+
+A decoy whose name never changes is a decoy an attacker who read this repository, or an old export, already
+knows. Once a week every decoy account gets a new name:
+
+- drawn from the shape of the real directory (an account export), by family: `svc_` accounts get a service
+  word, `adm_` accounts a person-shaped name, the rest the directory's own shapes (prefix, separator, digit
+  suffix, length); never a name the directory, another decoy or an earlier rotation holds;
+- seeded by the week and the old name: running it twice in a week gives the same plan;
+- `--apply` rewrites the inventory, the detection rules, their tests and behaviour specs, the red tests and the
+  deployment scripts (`rasd deceive --rename`, once per decoy) and then re-proves them (`rasd deceive --check`);
+  it refuses a second rotation in the same week and writes nothing to the ledger when the proof fails;
+- the ledger keeps SHA-256 of the old and new names, never the names, so it can sit next to the deployment
+  and still not tell a reader which accounts are decoys. Keep it outside any public repository, with the
+  rotated inventory: a public repository holding the live names defeats the decoys;
+- the crackable decoy's password is new at every deployment already (`gen-password`); the plan marks it.
+
+Run it from a weekly scheduled task on a management host, then run the deployment script. Proven in the
+repository (tests: stability within a week, difference between weeks, the family kept, no spent name drawn
+again) and by an `--apply` on a copy of the repository, after which `rasd deceive --check` and
+`rasd decoylab --check` still pass. The shipped names are lab examples; a real deployment rotates from its
+own directory export. Limit: the draw needs a directory big enough to learn from (a lab of 15 accounts
+cannot give believable `adm_` names; it says so instead of inventing one).
