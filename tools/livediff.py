@@ -110,7 +110,7 @@ def spl_string(text: str) -> str:
 def batch_search(where: str, batch: list[tuple[int, dict]]) -> str:
     rows = ", ".join(spl_string(json.dumps({**siem_event(ev), INDEX_FIELD: str(i)}, sort_keys=True))
                      for i, ev in batch)
-    return (f"| makeresults | eval _raw=mvappend({rows}) | mvexpand _raw | spath "
+    return (f"| makeresults | eval data=mvappend({rows}) | mvexpand data | eval _raw=data | spath "
             f"| where {where} | table {INDEX_FIELD}")
 
 
