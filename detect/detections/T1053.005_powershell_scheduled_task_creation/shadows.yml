@@ -62,11 +62,24 @@ shadows:
       condition: selection_img and quoted_register and quoted_action
     falsepositives:
       - None known; a command line with quotes inside a cmdlet name was written to defeat text matching
+  - name: scheduled_job_with_payload
+    id: d02d96a4-a30a-479e-8fb7-110371acb38c
+    closes: Register-ScheduledJob
+    kind: variant
+    title: Variant - PowerShell Scheduled Job Registered With a Suspicious Payload
+    description: 'Windows PowerShell started with Register-ScheduledJob and, on the same command line, a payload the
+      rule already treats as suspicious: a temporary or user folder, or a URL. The cmdlet stores the job in Task Scheduler
+      under Microsoft\Windows\PowerShell\ScheduledJobs, so it persists like a scheduled task, while the rule knows
+      only the ScheduledTasks cmdlets.'
+    date: 2026-12-05
+    level: medium
+    detection:
+      register_job:
+        CommandLine|contains: Register-ScheduledJob
+      condition: selection_img and register_job and 1 of susp_*
+    falsepositives:
+    - A deployment script that registers a PowerShell scheduled job from a download or temporary folder
 open:
-  - gap: Register-ScheduledJob
-    reason: >-
-      Closed next by a shadow that reads the cmdlet together with the payloads the rule already treats as
-      suspicious; until it is merged the gap stays open.
   - gap: Register-ScheduledJob with no payload the rule names
     reason: >-
       Alerting on every Register-ScheduledJob command line would page on administration, so no shadow

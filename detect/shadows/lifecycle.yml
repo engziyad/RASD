@@ -17,6 +17,10 @@ shadows:
     state: observe
     rule_sha256: 68f0581f2f08b4e705823993a327c830d40ec010cd2cace05172c2a31b34bfd1
     second_order_missed: 0
+  T1053.005_powershell_scheduled_task_creation.scheduled_job_with_payload:
+    state: observe
+    rule_sha256: 68f0581f2f08b4e705823993a327c830d40ec010cd2cace05172c2a31b34bfd1
+    second_order_missed: 0
   T1053.005_powershell_scheduled_task_creation.scheduler_com_object:
     state: observe
     rule_sha256: 68f0581f2f08b4e705823993a327c830d40ec010cd2cace05172c2a31b34bfd1
