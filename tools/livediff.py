@@ -232,7 +232,12 @@ def show(args: argparse.Namespace) -> int:
     siem = rep.get("siem") or {}
     print(f"backend {rep['backend']} {siem.get('version', '')} build {siem.get('build', '')}  corpus {rep['corpus_sha256'][:16]}")
     for det, v in rep["detections"].items():
-        print(f"  {det:<58} {v['compared']}/{v['events']}  divergent {len(v['divergent'])}  errors {len(v['errors'])}")
+        if args.detection and args.detection not in det:
+            continue
+        missed = sum(1 for d in v["divergent"] if d["engine"] and not d["siem"])
+        extra = len(v["divergent"]) - missed
+        print(f"  {det:<58} {v['compared']}/{v['events']}  divergent {len(v['divergent'])} "
+              f"(engine match, Splunk none {missed}; Splunk match, engine none {extra})  errors {len(v['errors'])}")
         for d in v["divergent"][: args.limit]:
             print(f"      {d['event']}: engine={d['engine']} siem={d['siem']}  {json.dumps(d['raw'])[:200]}")
         for e in v["errors"][:2]:
@@ -259,6 +264,7 @@ def main() -> int:
     s = sub.add_parser("show")
     s.add_argument("report")
     s.add_argument("--limit", type=int, default=5)
+    s.add_argument("--detection")
     s.set_defaults(fn=show)
     args = ap.parse_args()
     return args.fn(args)
