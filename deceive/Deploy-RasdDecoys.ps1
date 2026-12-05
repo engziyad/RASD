@@ -309,7 +309,8 @@ function Deploy-Shares {
 # ---------------------------------------------------------------- carriers
 function Deploy-Carriers {
     # files an attacker reads for their own reasons; they name a decoy account and a plausible WRONG password
-    $domain = $env:USERDNSDOMAIN
+    # USERDNSDOMAIN is empty for a service or SYSTEM session, so ask the machine
+    $domain = if ($env:USERDNSDOMAIN) { $env:USERDNSDOMAIN } else { (Get-CimInstance Win32_ComputerSystem).Domain }
     $sysvol = Join-Path $env:SystemRoot "SYSVOL\sysvol\$domain\scripts"
     $items = @(
         [pscustomobject]@{ Path = (Join-Path $sysvol 'map_backup_share.cmd'); Needs = $sysvol; Text = @(
