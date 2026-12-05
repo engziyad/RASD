@@ -38,6 +38,7 @@ if ($Role -eq "Dc") {
     Set-Acl "AD:$dn" $acl
     "dc ready: " + (auditpol /get /subcategory:"Directory Service Access" | Select-String "Directory Service Access")
     "decoy: $dn"
+    "decoy guid: " + (Get-ADUser $DecoyUser).ObjectGUID
 }
 
 if ($Role -eq "Fs") {
@@ -65,15 +66,26 @@ if ($Role -eq "Fs") {
 }
 
 if ($Role -eq "Cred") {
-    $cmd = "cmdkey /generic:$Target /user:legacy /pass:Zz-lab-only-1 & vaultcmd /listcreds:""Windows Credentials"" > C:\Windows\Temp\rasd_probe_vault.txt & cmdkey /delete:$Target"
-    $bat = "C:\Windows\Temp\rasd_probe_cred.cmd"
-    Set-Content -Path $bat -Value $cmd -Encoding ASCII
-    schtasks /create /tn RasdProbeCred /tr $bat /sc once /st 00:00 /ru "$netbios\$Probe" /rp $Secret /rl HIGHEST /f | Out-String
+    # the entry is stored, then read BY NAME through the Credential Manager API: that is what fills TargetName in 5379
+    # (listing the vault, as vaultcmd does, reads entries without naming one)
+    $ps1 = "C:\Windows\Temp\rasd_probe_cred.ps1"
+    $body = @'
+cmdkey /generic:TARGET /user:legacy /pass:Zz-lab-only-1 | Out-Null
+Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public class C{[DllImport("advapi32.dll",SetLastError=true,CharSet=CharSet.Unicode)]public static extern bool CredRead(string t,int type,int f,out IntPtr p);[DllImport("advapi32.dll")]public static extern void CredFree(IntPtr p);}'
+$p=[IntPtr]::Zero
+$ok=[C]::CredRead("TARGET",1,0,[ref]$p)
+"read by name: $ok" | Out-File C:\Windows\Temp\rasd_probe_vault.txt
+if($ok){[C]::CredFree($p)}
+cmdkey /delete:TARGET | Out-Null
+'@
+    Set-Content -Path $ps1 -Value ($body -replace "TARGET", $Target) -Encoding ASCII
+    $bat = "powershell -NoProfile -ExecutionPolicy Bypass -File $ps1"
+    schtasks /create /tn RasdProbeCred /tr "$bat" /sc once /st 00:00 /ru "$netbios\$Probe" /rp $Secret /rl HIGHEST /f | Out-String
     schtasks /run /tn RasdProbeCred | Out-String
     Start-Sleep 20
     schtasks /query /tn RasdProbeCred /fo list /v | Select-String "Last Result|Last Run Time"
     schtasks /delete /tn RasdProbeCred /f | Out-Null
-    Remove-Item $bat -Force -ErrorAction SilentlyContinue
+    Remove-Item $ps1 -Force -ErrorAction SilentlyContinue
     "vault listing: " + (Get-Content C:\Windows\Temp\rasd_probe_vault.txt -ErrorAction SilentlyContinue | Select-Object -First 3) -join " / "
     "touched at epoch " + [int][double]::Parse((Get-Date -UFormat %s))
 }
