@@ -5,9 +5,11 @@ For every rule in a Sigma rule archive (the zip of a SigmaHQ release, checked ag
 release publishes):
   read     the engine compiles it, or refuses it, and the refusal is kept in the engine's own words
   model    certify turns it into automata and builds the shortest event that fires it
-  evasion  every spelling the fuzzer makes of that event (letter case, doubled blanks, a quoted, full,
-           renamed or extension-less program, forward slashes ...) that the rule no longer fires on; only
-           spellings in the fuzzer's `semantic` category (the same action on Windows) count as proven
+  evasion  every spelling the fuzzer makes of that event (doubled blanks, a quoted, full, renamed or
+           extension-less program, PowerShell's other parameter dashes ...) that the rule no longer fires
+           on; only spellings in the fuzzer's `semantic` category count as proven, and of those not a change
+           of letter case: most Windows programs read their switches in any case, but not every program a
+           public library names does (curl's -k and -K differ), so a case change is listed as plausible
 
 A rule RASD cannot read is counted and named, never guessed. Nothing here touches the network: pass the
 archive you downloaded.
@@ -106,7 +108,8 @@ def judge(name: str, rule: dict) -> dict:
             hit = False
         if not hit:
             changed = {k: v for k, v in new.items() if new.get(k) != event.get(k)}
-            (proven if cat == "semantic" else plausible).append({"variant": vname, "category": cat, "changed": changed})
+            sure = cat == "semantic" and not vname.startswith("case_")
+            (proven if sure else plausible).append({"variant": vname, "category": cat, "changed": changed})
     return {**row, "state": "evaded" if proven else "held", "fires": event, "evasions": proven, "plausible": plausible}
 
 
