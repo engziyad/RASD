@@ -77,8 +77,8 @@ def windows_script(rows: list[dict]) -> str:
     return "\n".join([
         f'cmd.exe /c "echo RASD-CANARY-{t["sysmon"]}" | Out-Null',
         f'net use \\\\127.0.0.1\\IPC$ /user:rasd-canary-{t["security"]} Canary-Not-A-Password-1 2>&1 | Out-Null',
-        f'eventcreate /L SYSTEM /T INFORMATION /ID 902 /SO RASDCanary /D "RASD-CANARY-{t["system"]}" | Out-Null',
-        f'eventcreate /L APPLICATION /T INFORMATION /ID 901 /SO RASDCanary /D "RASD-CANARY-{t["application"]}" | Out-Null',
+        f'eventcreate /L SYSTEM /T INFORMATION /ID 902 /SO RASDCanarySystem /D "RASD-CANARY-{t["system"]}" 2>&1 | Out-String | Write-Host',
+        f'eventcreate /L APPLICATION /T INFORMATION /ID 901 /SO RASDCanaryApp /D "RASD-CANARY-{t["application"]}" 2>&1 | Out-String | Write-Host',
         "[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()"])
 
 
