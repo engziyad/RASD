@@ -3,50 +3,52 @@ rasd_evidence: 1
 detection: T1569.002_suspicious_service_installation
 technique: T1569.002
 result: fired
-run_utc: '2026-11-24T18:04:36.984429Z'
-host: runnervmhh3zg
+run_utc: '2026-12-05T05:36:54.989595Z'
+host: FS01
 test: service_creation
 step: create_service
-marker: rasd_eba891c8
+marker: rasd_4019db16
 bound_by: run token
-latency_seconds: 0.029
+latency_seconds: 0.219
 matched_events: 1
 cleanup: verified
 artifacts:
-- file: service-rasd_eba891c8.json
-  sha256: 3c73ad1d629240ee7229fb484aef8ff8339d1d06538e28e810175cb85d3f0c1a
+- file: service-rasd_4019db16.json
+  sha256: 5ef4240f8d51786bdbc1b72e097e09bfaf5cd51475782fe4bf1dd1d27810b9c3
 siem:
   alerts: 1
-  first_alert_utc: '2026-11-24T18:10:04Z'
+  first_alert_utc: '2026-12-05T05:45:06Z'
   alert_name: RASD - T1569.002_suspicious_service_installation
-  latency_seconds: 327.016
-  pipeline_seconds: 326.987
-  platform: 'Splunk Enterprise 10.4.5 (build de9225ad9740), Trial licence; apps: rasd
-    2.0.0, rasd_fields 2.0.0, rasd_forwarder 2.0.0; vendor add-ons: none'
+  latency_seconds: 491.01
+  pipeline_seconds: 490.792
+  platform: 'Splunk Enterprise 10.6.2.5 (build b07ce3b48d58), Trial licence; apps:
+    rasd 2.0.0, rasd_fields 2.0.0, rasd_shadow_lab; vendor add-ons: none'
 inputs:
   results:
     file: emulation-results.json
-    sha256: e1306cfb662684e045c6ba8c7e66eb75b73a50a7ac0fa853636feed0f687c53d
+    sha256: f684e7fa54a2afd6552e23a095f2092b4d53c1fd933b2ca70c234c0ce5a85693
   telemetry:
   - file: lab-export.jsonl
-    sha256: bc0137112d75e216682731ef4f7cadad0743f8fdc603f7feac6c7ab9b493a1e8
+    sha256: b1f79a3f39f34d4ea570a38265c3a59c04637a372479c411bc2ccd38523cbd9e
+  - file: dc-export.jsonl
+    sha256: 7c8f608c5bb8cf218b0769f8444f8f7970b0bdcfab5dddcadf54fd001f815ac0
   profile: sysmon-native
   manifest:
     file: lab-run-manifest.json
-    sha256: ca89e7f07fc6cb93882d9af39222ac2b52e30e38330d44367197a8d20c64c817
+    sha256: 0c7e9a7dece57239f694685029132e60ad9d93dcba52a06b96ce66f1a1a406c6
     verified:
     - emulation-results.json
     - lab-export.jsonl
   run:
-    file: lab-windows.zip
-    sha256: 4723267923c7cf8a4a35b588d44ef3e1d5987dd969e7896b8dfad5bcaccabe0a
+    file: lab-20261205-053556.zip
+    sha256: c42f3b400f4ed8b47d76248d672354be8c65f060615940d960288816ca93cd68
     sha256_file: matched
   verification: strict
   siem:
   - file: siem-alerts.csv
-    sha256: d2e070c1ca2c1df51728843dbdb3ab40e234697d32a4ecf984a56e62da92363e
+    sha256: ec23a998a318ec5670bac41ef868c81b33e62ff93fdcba16e871e0fcd0a8339e
   - file: siem.json
-    sha256: a5babaf6452b4f056e491a8b5d464fefee8a04c5485c98b7c54eb8f7ce6b4740
+    sha256: 17e8e4a8f6cf115fe83c4b33452060ffe4b4847e2d64501f9cb4c4fcd02b4e4d
 operational_score: 90
 ---
 
@@ -55,19 +57,19 @@ operational_score: 90
 | | |
 |---|---|
 | Emulation step | sc.exe create with a cmd.exe /c binary path (never started) |
-| Host · user | runnervmhh3zg · runnervmhh3zg\runneradmin |
-| Step window (UTC) | 2026-11-24T18:04:36.9844299Z → 2026-11-24T18:04:37.0154271Z |
-| First matching event (UTC) | 2026-11-24T18:04:37.013425 |
+| Host · user | FS01 · LAB\FS01$ |
+| Step window (UTC) | 2026-12-05T05:36:54.9895952Z → 2026-12-05T05:36:55.2395994Z |
+| First matching event (UTC) | 2026-12-05T05:36:55.208345 |
 | Matching events | 1 |
-| SIEM alert | RASD - T1569.002_suspicious_service_installation at 2026-11-24T18:10:04Z |
-| SIEM | Splunk Enterprise 10.4.5 (build de9225ad9740), Trial licence; apps: rasd 2.0.0, rasd_fields 2.0.0, rasd_forwarder 2.0.0; vendor add-ons: none |
-| Telemetry latency | 0.0 s - step start → the event is logged on the host |
-| SIEM alert latency | 327 s - step start → the SIEM alert (scored) |
-| SIEM pipeline delay | 327 s - event → alert: forwarding, indexing and the wait for the scheduled search |
+| SIEM alert | RASD - T1569.002_suspicious_service_installation at 2026-12-05T05:45:06Z |
+| SIEM | Splunk Enterprise 10.6.2.5 (build b07ce3b48d58), Trial licence; apps: rasd 2.0.0, rasd_fields 2.0.0, rasd_shadow_lab; vendor add-ons: none |
+| Telemetry latency | 0.2 s - step start → the event is logged on the host |
+| SIEM alert latency | 491 s - step start → the SIEM alert (scored) |
+| SIEM pipeline delay | 491 s - event → alert: forwarding, indexing and the wait for the scheduled search |
 | DFIR artifacts | 1 collected and hashed |
 | Cleanup | verified |
 | Alert user | LocalSystem |
-| Note | carries this run's token rasd_eba891c8 |
+| Note | carries this run's token rasd_4019db16 |
 
 ## Operational Score
 
@@ -87,10 +89,10 @@ operational_score: 90
   "Channel": "System",
   "Provider_Name": "Service Control Manager",
   "EventID": 7045,
-  "TimeCreated": "2026-11-24T18:04:37.0134251Z",
-  "Computer": "runnervmhh3zg",
-  "ServiceName": "rasd_eba891c8",
-  "ImagePath": "cmd.exe /c echo rasd_eba891c8"
+  "TimeCreated": "2026-12-05T05:36:55.2083456Z",
+  "Computer": "FS01.lab.local",
+  "ServiceName": "rasd_4019db16",
+  "ImagePath": "cmd.exe /c echo rasd_4019db16"
 }
 ```
 
@@ -99,9 +101,9 @@ operational_score: 90
 Hash the raw files and compare them with `inputs` above, then re-run:
 
 ```bash
-rasd evidence --run lab-windows.zip siem-alerts.csv siem.json siem-searches.json --strict --dry-run
-rasd evidence --results emulation-results.json --logs lab-export.jsonl --siem-alerts siem-alerts.csv siem.json --dry-run
-rasd explain T1569.002_suspicious_service_installation --event '{"Channel": "System", "Provider_Name": "Service Control Manager", "EventID": 7045, "TimeCreated": "2026-11-24T18:04:37.0134251Z", "Computer": "runnervmhh3zg", "ServiceName": "rasd_eba891c8", "ImagePath": "cmd.exe /c echo rasd_eba891c8"}'
+rasd evidence --run lab-20261205-053556.zip dc-export.jsonl siem-alerts.csv siem.json siem-searches.json --strict --dry-run
+rasd evidence --results emulation-results.json --logs lab-export.jsonl dc-export.jsonl --siem-alerts siem-alerts.csv siem.json --dry-run
+rasd explain T1569.002_suspicious_service_installation --event '{"Channel": "System", "Provider_Name": "Service Control Manager", "EventID": 7045, "TimeCreated": "2026-12-05T05:36:55.2083456Z", "Computer": "FS01.lab.local", "ServiceName": "rasd_4019db16", "ImagePath": "cmd.exe /c echo rasd_4019db16"}'
 ```
 
 <sub>Generated by RASD · Continuous Detection Assurance Framework</sub>

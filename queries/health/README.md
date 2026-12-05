@@ -14,15 +14,15 @@ A rule that is not fed looks exactly like a rule on a quiet day. These searches 
 
 The Splunk app schedules the five SPL searches as `RASD Health - <name>` and writes each row to the alert index as `sourcetype=rasd:health`. The KQL searches are for Sentinel analytics rules or a workbook; `schedule.kql` reads the `SentinelHealth` table, which health monitoring has to be turned on for.
 
-> **Run on a live Splunk, in the lab.** The table is what Splunk Enterprise 10.4.5 answered when each SPL search was run once beside 3 lab hosts, after the attack steps ([kept runs](../../purple/lab_runs/README.md); the record is each part's `siem-searches.json`). It shows that Splunk accepts the searches as generated, and what they return over a lab that is in order: a row there would be a false alarm. It does not show a watchdog catching its fault. No feed was broken on purpose, and `silent` and `volume` compare with a week that a host made for one run has not lived. The KQL searches have not run on a live Sentinel.
+> **Run on a live Splunk, in the lab.** The table is what Splunk Enterprise 10.4.5 and Splunk Enterprise 10.6.2.5 answered when each SPL search was run once beside 4 lab hosts, after the attack steps ([kept runs](../../purple/lab_runs/README.md); the record is each part's `siem-searches.json`). It shows that Splunk accepts the searches as generated, and what they return over a lab that is in order: a row there would be a false alarm. It does not show a watchdog catching its fault. No feed was broken on purpose, and `silent` and `volume` compare with a week that a host made for one run has not lived. The KQL searches have not run on a live Sentinel.
 
-| Watchdog | `hosted-45453509158/lab-linux` | `hosted-45453509158/lab-web` | `hosted-45453509158/lab-windows` |
-|---|---|---|---|
-| **silent** | ran: 0 rows | ran: 0 rows | ran: 0 rows |
-| **volume** | ran: 0 rows | ran: 0 rows | ran: 0 rows |
-| **fields** | ran: 0 rows | ran: 0 rows | ran: 0 rows |
-| **delay** | ran: 0 rows | ran: 0 rows | ran: 0 rows |
-| **schedule** | ran: 0 rows | ran: 0 rows | ran: 0 rows |
+| Watchdog | `azure-20261205/lab-20261205-053556` | `hosted-45453509158/lab-linux` | `hosted-45453509158/lab-web` | `hosted-45453509158/lab-windows` |
+|---|---|---|---|---|
+| **silent** | ran: 0 rows | ran: 0 rows | ran: 0 rows | ran: 0 rows |
+| **volume** | ran: 0 rows | ran: 0 rows | ran: 0 rows | ran: 0 rows |
+| **fields** | ran: 0 rows | ran: 0 rows | ran: 0 rows | ran: 0 rows |
+| **delay** | ran: 0 rows | ran: 0 rows | ran: 0 rows | ran: 0 rows |
+| **schedule** | ran: 0 rows | ran: 0 rows | ran: 0 rows | ran: 0 rows |
 
 ## What is watched
 

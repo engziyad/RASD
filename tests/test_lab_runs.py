@@ -182,32 +182,48 @@ class KeptRuns(unittest.TestCase):
                                   end="2026-10-13T06:00:01.0000000Z"), run="hosted-2")
         st = self.standing()
         self.assertEqual(st.stale[DETECTION][0], "hosted-2/lab-linux")
-        self.assertEqual(st.unused, ["hosted-1/lab-linux"], "the run nothing comes from any more is to be removed")
+        self.assertEqual(st.unused, [], "the superseded run still fires the detection: it stays as a witness")
         second = self.write_evidence()
         self.assertNotEqual(first, second)
         shutil.rmtree(self.store / "hosted-1")
         st = self.standing()
         self.assertEqual((st.current, st.unused), ({DETECTION: "hosted-2/lab-linux"}, []))
+        self.assertEqual(st.fired_by, {DETECTION: ["hosted-2"]})
 
-    def test_prune_removes_only_what_a_later_run_made_redundant(self):
+    def test_a_detection_two_kept_labs_fire_has_two_witnesses_and_the_page_says_so(self):
+        self.keep(self.folder_run())
+        st = self.standing()
+        self.assertEqual(st.fired_by, {DETECTION: ["hosted-1"]})
+        later = {**self.event, "UtcTime": "2026-10-13 06:00:01.400"}
+        self.keep(self.folder_run(name="lab-linux", event=later, start="2026-10-13T06:00:00.0000000Z",
+                                  end="2026-10-13T06:00:01.0000000Z"), run="azure-1", note="a second lab")
+        st = self.standing()
+        self.assertEqual(st.fired_by, {DETECTION: ["azure-1", "hosted-1"]})
+        text = evidence.witness_page(st, self.store, self.entries)
+        self.assertIn("**1 of 1 detection(s) fire in two independent labs.**", text)
+        self.assertIn("| fires | fires | 2 |", text)
+        self.assertIn("- `azure-1`: a second lab", text)
+        code, out = self.quiet(evidence.check, self.store, self.entries)
+        self.assertEqual(code, 1)
+        self.assertIn("WITNESSES.md is out of date", out)
+        code, out = self.quiet(evidence.refresh, self.store, self.entries)
+        self.assertEqual(code, 0, out)
+        self.assertIn("1 of 1 detection(s) fire in two independent kept labs", out)
+
+    def test_a_run_a_later_run_superseded_stays_as_a_witness_and_prune_leaves_it(self):
         self.keep(self.folder_run())
         self.keep(self.zip_run(), strict=True, run="hosted-1")
         later = {**self.event, "UtcTime": "2026-10-13 06:00:01.400"}
         self.keep(self.folder_run(name="lab-linux", event=later, start="2026-10-13T06:00:00.0000000Z",
                                   end="2026-10-13T06:00:01.0000000Z"), run="hosted-2")
         self.write_evidence()
-        self.assertEqual(self.standing().unused, ["hosted-1/lab-linux", "hosted-1/lab-windows"])
-        code, out = self.quiet(evidence.check, self.store, self.entries)
-        self.assertEqual(code, 1)
-        self.assertIn("rasd evidence --prune", out)
-        code, out = self.quiet(evidence.prune, self.store, self.entries)
-        self.assertEqual(code, 0, out)
-        self.assertIn("removed", out)
-        self.assertFalse((self.store / "hosted-1").exists(), "a run with no part left goes with its last part")
-        self.assertTrue((self.store / "hosted-2" / "lab-linux").is_dir())
-        self.assertEqual(self.quiet(evidence.check, self.store, self.entries)[0], 0)
-        code, out = self.quiet(evidence.prune, self.store, self.entries)
+        st = self.standing()
+        self.assertEqual(st.unused, [], "a superseded run still fires its detection: it is a witness, not waste")
+        self.assertEqual(st.fired_by, {DETECTION: ["hosted-1", "hosted-2"]})
+        _code, out = self.quiet(evidence.prune, self.store, self.entries)
         self.assertIn("nothing to remove", out)
+        self.assertTrue((self.store / "hosted-1" / "lab-linux").is_dir())
+        self.assertTrue((self.store / "hosted-2" / "lab-linux").is_dir())
 
     def test_prune_keeps_the_parts_of_a_run_that_still_carry_evidence(self):
         self.keep(self.zip_run(), strict=True)
@@ -474,7 +490,7 @@ class KeptRuns(unittest.TestCase):
         code, out = self.quiet(evidence.check, self.store, self.entries)
         self.assertEqual(code, 1)
         self.assertIn("README.md is out of date", out)
-        self.assertIn("hosted-1/lab-linux: kept, and no evidence.md comes from it", out)
+        self.assertIn("hosted-1/lab-linux: kept, and fires no detection today", out)
 
     def test_dry_run_never_renders_and_collect_never_writes(self):
         run = self.folder_run()

@@ -1,0 +1,27 @@
+{
+ "product": "Splunk Enterprise",
+ "version": "10.6.2.5",
+ "build": "b07ce3b48d58",
+ "licence": "Trial",
+ "os": "Linux",
+ "apps": {
+  "rasd": "2.0.0",
+  "rasd_fields": "2.0.0",
+  "rasd_shadow_lab": ""
+ },
+ "vendor_addons": [],
+ "indexes": [
+  "deception",
+  "history",
+  "linux",
+  "main",
+  "ndr",
+  "rasd_alerts",
+  "splunklogger",
+  "summary",
+  "sysmon",
+  "web",
+  "wineventlog"
+ ],
+ "terms": ""
+}

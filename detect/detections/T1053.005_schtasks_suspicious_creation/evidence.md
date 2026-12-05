@@ -3,52 +3,54 @@ rasd_evidence: 1
 detection: T1053.005_schtasks_suspicious_creation
 technique: T1053.005
 result: fired
-run_utc: '2026-11-24T18:04:30.208812Z'
-host: runnervmhh3zg
+run_utc: '2026-12-05T05:36:39.801969Z'
+host: FS01
 test: scheduled_task_creation
 step: schtasks
-marker: rasd_eba891c8
+marker: rasd_4019db16
 bound_by: run token
-latency_seconds: 0.054
+latency_seconds: 0.089
 matched_events: 1
 cleanup: verified
 artifacts:
-- file: rasd_eba891c8.xml
-  sha256: 13c4c4cdd613852aecce55fecbf6d93530e731a0c39dbf5f2b6abe489ed2c0d4
-- file: rasd_eba891c8_ps.xml
-  sha256: 1f8b72e33b1e06fdf125ad14e7377c950893e4cb3001d25b68054c47275fd693
+- file: rasd_4019db16.xml
+  sha256: bd2fadff569bc691e894534bd9e54a1ed2d28d84c25500e6fe88863cfdf07e52
+- file: rasd_4019db16_ps.xml
+  sha256: 91eb51bf2d38ab153357c6841a83180d8b6ec4a2f148f0e30a16b7229381848e
 siem:
   alerts: 1
-  first_alert_utc: '2026-11-24T18:10:05Z'
+  first_alert_utc: '2026-12-05T05:45:08Z'
   alert_name: RASD - T1053.005_schtasks_suspicious_creation
-  latency_seconds: 334.791
-  pipeline_seconds: 334.737
-  platform: 'Splunk Enterprise 10.4.5 (build de9225ad9740), Trial licence; apps: rasd
-    2.0.0, rasd_fields 2.0.0, rasd_forwarder 2.0.0; vendor add-ons: none'
+  latency_seconds: 508.198
+  pipeline_seconds: 508.109
+  platform: 'Splunk Enterprise 10.6.2.5 (build b07ce3b48d58), Trial licence; apps:
+    rasd 2.0.0, rasd_fields 2.0.0, rasd_shadow_lab; vendor add-ons: none'
 inputs:
   results:
     file: emulation-results.json
-    sha256: e1306cfb662684e045c6ba8c7e66eb75b73a50a7ac0fa853636feed0f687c53d
+    sha256: f684e7fa54a2afd6552e23a095f2092b4d53c1fd933b2ca70c234c0ce5a85693
   telemetry:
   - file: lab-export.jsonl
-    sha256: bc0137112d75e216682731ef4f7cadad0743f8fdc603f7feac6c7ab9b493a1e8
+    sha256: b1f79a3f39f34d4ea570a38265c3a59c04637a372479c411bc2ccd38523cbd9e
+  - file: dc-export.jsonl
+    sha256: 7c8f608c5bb8cf218b0769f8444f8f7970b0bdcfab5dddcadf54fd001f815ac0
   profile: sysmon-native
   manifest:
     file: lab-run-manifest.json
-    sha256: ca89e7f07fc6cb93882d9af39222ac2b52e30e38330d44367197a8d20c64c817
+    sha256: 0c7e9a7dece57239f694685029132e60ad9d93dcba52a06b96ce66f1a1a406c6
     verified:
     - emulation-results.json
     - lab-export.jsonl
   run:
-    file: lab-windows.zip
-    sha256: 4723267923c7cf8a4a35b588d44ef3e1d5987dd969e7896b8dfad5bcaccabe0a
+    file: lab-20261205-053556.zip
+    sha256: c42f3b400f4ed8b47d76248d672354be8c65f060615940d960288816ca93cd68
     sha256_file: matched
   verification: strict
   siem:
   - file: siem-alerts.csv
-    sha256: d2e070c1ca2c1df51728843dbdb3ab40e234697d32a4ecf984a56e62da92363e
+    sha256: ec23a998a318ec5670bac41ef868c81b33e62ff93fdcba16e871e0fcd0a8339e
   - file: siem.json
-    sha256: a5babaf6452b4f056e491a8b5d464fefee8a04c5485c98b7c54eb8f7ce6b4740
+    sha256: 17e8e4a8f6cf115fe83c4b33452060ffe4b4847e2d64501f9cb4c4fcd02b4e4d
 operational_score: 90
 ---
 
@@ -57,19 +59,19 @@ operational_score: 90
 | | |
 |---|---|
 | Emulation step | schtasks /create with a cmd /c action in %TEMP% |
-| Host · user | runnervmhh3zg · runnervmhh3zg\runneradmin |
-| Step window (UTC) | 2026-11-24T18:04:30.2088126Z → 2026-11-24T18:04:30.3072473Z |
-| First matching event (UTC) | 2026-11-24T18:04:30.262843 |
+| Host · user | FS01 · LAB\FS01$ |
+| Step window (UTC) | 2026-12-05T05:36:39.8019698Z → 2026-12-05T05:36:40.3019712Z |
+| First matching event (UTC) | 2026-12-05T05:36:39.890968 |
 | Matching events | 1 |
-| SIEM alert | RASD - T1053.005_schtasks_suspicious_creation at 2026-11-24T18:10:05Z |
-| SIEM | Splunk Enterprise 10.4.5 (build de9225ad9740), Trial licence; apps: rasd 2.0.0, rasd_fields 2.0.0, rasd_forwarder 2.0.0; vendor add-ons: none |
+| SIEM alert | RASD - T1053.005_schtasks_suspicious_creation at 2026-12-05T05:45:08Z |
+| SIEM | Splunk Enterprise 10.6.2.5 (build b07ce3b48d58), Trial licence; apps: rasd 2.0.0, rasd_fields 2.0.0, rasd_shadow_lab; vendor add-ons: none |
 | Telemetry latency | 0.1 s - step start → the event is logged on the host |
-| SIEM alert latency | 335 s - step start → the SIEM alert (scored) |
-| SIEM pipeline delay | 335 s - event → alert: forwarding, indexing and the wait for the scheduled search |
+| SIEM alert latency | 508 s - step start → the SIEM alert (scored) |
+| SIEM pipeline delay | 508 s - event → alert: forwarding, indexing and the wait for the scheduled search |
 | DFIR artifacts | 2 collected and hashed |
 | Cleanup | verified |
-| Alert user | runnervmhh3zg\runneradmin |
-| Note | carries this run's token rasd_eba891c8 |
+| Alert user | NT AUTHORITY\SYSTEM |
+| Note | carries this run's token rasd_4019db16 |
 
 ## Operational Score
 
@@ -89,13 +91,13 @@ operational_score: 90
   "Channel": "Microsoft-Windows-Sysmon/Operational",
   "Provider_Name": "Microsoft-Windows-Sysmon",
   "EventID": 1,
-  "TimeCreated": "2026-11-24T18:04:30.2628431Z",
-  "Computer": "runnervmhh3zg",
-  "UtcTime": "2026-11-24 18:04:30.250",
+  "TimeCreated": "2026-12-05T05:36:39.8909683Z",
+  "Computer": "FS01.lab.local",
+  "UtcTime": "2026-12-05 05:36:39.846",
   "Image": "C:\\Windows\\System32\\schtasks.exe",
   "OriginalFileName": "schtasks.exe",
-  "CommandLine": "\"C:\\Windows\\system32\\schtasks.exe\" /create /tn rasd_eba891c8 /sc once /st 23:59 /f /tr \"cmd /c echo rasd_eba891c8 > %%TEMP%%\\rasd_eba891c8.txt\"",
-  "User": "runnervmhh3zg\\runneradmin"
+  "CommandLine": "\"C:\\Windows\\system32\\schtasks.exe\" /create /tn rasd_4019db16 /sc once /st 23:59 /f /tr \"cmd /c echo rasd_4019db16 > %%TEMP%%\\rasd_4019db16.txt\"",
+  "User": "NT AUTHORITY\\SYSTEM"
 }
 ```
 
@@ -104,9 +106,9 @@ operational_score: 90
 Hash the raw files and compare them with `inputs` above, then re-run:
 
 ```bash
-rasd evidence --run lab-windows.zip siem-alerts.csv siem.json siem-searches.json --strict --dry-run
-rasd evidence --results emulation-results.json --logs lab-export.jsonl --siem-alerts siem-alerts.csv siem.json --dry-run
-rasd explain T1053.005_schtasks_suspicious_creation --event '{"Channel": "Microsoft-Windows-Sysmon/Operational", "Provider_Name": "Microsoft-Windows-Sysmon", "EventID": 1, "TimeCreated": "2026-11-24T18:04:30.2628431Z", "Computer": "runnervmhh3zg", "UtcTime": "2026-11-24 18:04:30.250", "Image": "C:\\Windows\\System32\\schtasks.exe", "OriginalFileName": "schtasks.exe", "CommandLine": "\"C:\\Windows\\system32\\schtasks.exe\" /create /tn rasd_eba891c8 /sc once /st 23:59 /f /tr \"cmd /c echo rasd_eba891c8 > %%TEMP%%\\rasd_eba891c8.txt\"", "User": "runnervmhh3zg\\runneradmin"}'
+rasd evidence --run lab-20261205-053556.zip dc-export.jsonl siem-alerts.csv siem.json siem-searches.json --strict --dry-run
+rasd evidence --results emulation-results.json --logs lab-export.jsonl dc-export.jsonl --siem-alerts siem-alerts.csv siem.json --dry-run
+rasd explain T1053.005_schtasks_suspicious_creation --event '{"Channel": "Microsoft-Windows-Sysmon/Operational", "Provider_Name": "Microsoft-Windows-Sysmon", "EventID": 1, "TimeCreated": "2026-12-05T05:36:39.8909683Z", "Computer": "FS01.lab.local", "UtcTime": "2026-12-05 05:36:39.846", "Image": "C:\\Windows\\System32\\schtasks.exe", "OriginalFileName": "schtasks.exe", "CommandLine": "\"C:\\Windows\\system32\\schtasks.exe\" /create /tn rasd_4019db16 /sc once /st 23:59 /f /tr \"cmd /c echo rasd_4019db16 > %%TEMP%%\\rasd_4019db16.txt\"", "User": "NT AUTHORITY\\SYSTEM"}'
 ```
 
 <sub>Generated by RASD · Continuous Detection Assurance Framework</sub>

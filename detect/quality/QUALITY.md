@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Engineering Score** | **100/100** average across 23 detections (19 single-event rules, 4 correlations) |
-| **Operational Score** | **86/100** average across 22 Validated detections (lab evidence) |
+| **Operational Score** | **87/100** average across 22 Validated detections (lab evidence) |
 
 ## Engineering Score
 
@@ -56,14 +56,14 @@ Scored on the same areas from what `rasd correlate` proves: scenarios and parame
 | [Linux Shell Executing Decoded Base64 or Code From a Temporary Directory](../detections/T1059.004_linux_suspicious_shell_execution/evidence.md) | **75** | 35 | 25 | 5 | 0 | 10 |
 | [Deception - Authentication Attempt With a Honey Account](../detections/T1078.002_honey_account_authentication/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Deception - Correct Password Presented for the Crackable Decoy Account](../detections/T1110.002_crackable_decoy_correct_password/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
-| [Password Spray - One Source Failing Authentication for Many Accounts](../correlations/T1110.003_password_spray_burst/evidence.md) | **70** | 35 | 25 | 0 | 0 | 10 |
+| [Password Spray - One Source Failing Authentication for Many Accounts](../correlations/T1110.003_password_spray_burst/evidence.md) | **75** | 35 | 25 | 5 | 0 | 10 |
 | [Object ID Enumeration - One Client Walking Single-Owner Objects](../correlations/T1190_object_id_enumeration/evidence.md) | **95** | 35 | 25 | 10 | 15 | 10 |
 | [Rundll32 Proxy Execution From Suspicious Context](../detections/T1218.011_rundll32_suspicious_execution/evidence.md) | **75** | 35 | 25 | 5 | 0 | 10 |
 | [Run Key Persistence Pointing to Suspicious Location](../detections/T1547.001_registry_run_key_persistence/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Deception - Honey Credentials File Opened](../detections/T1552.001_honey_file_access/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Deception - Service Ticket Requested for a Honey SPN Account](../detections/T1558.003_honey_spn_ticket_request/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Kerberoasting - RC4 Service Ticket Requested for User Account](../detections/T1558.003_kerberoasting_rc4_tgs/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
-| [Kerberoasting - One Client Requesting Tickets for Many Service Accounts](../correlations/T1558.003_kerberoasting_volume/evidence.md) | **85** | 35 | 25 | 0 | 15 | 10 |
+| [Kerberoasting - One Client Requesting Tickets for Many Service Accounts](../correlations/T1558.003_kerberoasting_volume/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Suspicious Service Installation (PsExec-style / Command Services)](../detections/T1569.002_suspicious_service_installation/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [API Probing - One Client Rejected on Many Distinct Paths](../correlations/T1595.003_api_auth_probing/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Windows Event Log Clearing via Command Line](../detections/T1685.005_event_log_clearing/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |

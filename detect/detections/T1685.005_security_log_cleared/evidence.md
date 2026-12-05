@@ -3,50 +3,52 @@ rasd_evidence: 1
 detection: T1685.005_security_log_cleared
 technique: T1685.005
 result: fired
-run_utc: '2026-12-02T09:22:06.045364Z'
+run_utc: '2026-12-05T05:36:22.646288Z'
 host: FS01
 test: event_log_clearing
 step: clear_security_log
-marker: rasd_cb36f795
+marker: rasd_4019db16
 bound_by: host and time window
-latency_seconds: 0.203
+latency_seconds: 0.125
 matched_events: 1
 cleanup: verified
 artifacts:
 - file: log-clear-records.json
-  sha256: b9019c76c4528f247de53399603fa479af3efb048e75f692587fa42cd9204f1f
+  sha256: d0a025107aa43e91164f1e7e20f8688aa136eb6cc26b997941218b0d3cf6a602
 siem:
   alerts: 1
-  first_alert_utc: '2026-12-02T09:30:02Z'
+  first_alert_utc: '2026-12-05T05:45:07Z'
   alert_name: RASD - T1685.005_security_log_cleared
-  latency_seconds: 475.955
-  pipeline_seconds: 475.752
+  latency_seconds: 524.354
+  pipeline_seconds: 524.229
   platform: 'Splunk Enterprise 10.6.2.5 (build b07ce3b48d58), Trial licence; apps:
-    rasd 2.0.0, rasd_fields 2.0.0; vendor add-ons: none'
+    rasd 2.0.0, rasd_fields 2.0.0, rasd_shadow_lab; vendor add-ons: none'
 inputs:
   results:
     file: emulation-results.json
-    sha256: a419daa49126dd03f6de9ec58f624d7e8bdbdf5b71de1fa4f065d4043e14001c
+    sha256: f684e7fa54a2afd6552e23a095f2092b4d53c1fd933b2ca70c234c0ce5a85693
   telemetry:
   - file: lab-export.jsonl
-    sha256: 9fad5d79ec2bc5328836f5994a7ee41a41299af0cd0a798c761131010f123741
+    sha256: b1f79a3f39f34d4ea570a38265c3a59c04637a372479c411bc2ccd38523cbd9e
+  - file: dc-export.jsonl
+    sha256: 7c8f608c5bb8cf218b0769f8444f8f7970b0bdcfab5dddcadf54fd001f815ac0
   profile: sysmon-native
   manifest:
     file: lab-run-manifest.json
-    sha256: c8b574fbc35a39a5fcadc18b5d3d3b34a4497e2e010e640bbff2b099532f3815
+    sha256: 0c7e9a7dece57239f694685029132e60ad9d93dcba52a06b96ce66f1a1a406c6
     verified:
     - emulation-results.json
     - lab-export.jsonl
   run:
-    file: lab-20261202-092202.zip
-    sha256: d53b8cba1111be37fbb1cd0fc1fde019bc82afe89085cf36f502fe7c89366842
+    file: lab-20261205-053556.zip
+    sha256: c42f3b400f4ed8b47d76248d672354be8c65f060615940d960288816ca93cd68
     sha256_file: matched
   verification: strict
   siem:
   - file: siem-alerts.csv
-    sha256: 1deeb92251fb8cab0e075c8d977fc21c86441bf1618c6550d5db5a52de43d6c4
+    sha256: ec23a998a318ec5670bac41ef868c81b33e62ff93fdcba16e871e0fcd0a8339e
   - file: siem.json
-    sha256: 14664d155ab5b21d950292131c8218461c5e13591ccb5cb3936c9f51b68b82d3
+    sha256: 17e8e4a8f6cf115fe83c4b33452060ffe4b4847e2d64501f9cb4c4fcd02b4e4d
 operational_score: 90
 ---
 
@@ -56,14 +58,14 @@ operational_score: 90
 |---|---|
 | Emulation step | wevtutil cl Security with a backup first (writes Security 1102) |
 | Host · user | FS01 · LAB\FS01$ |
-| Step window (UTC) | 2026-12-02T09:22:06.0453649Z → 2026-12-02T09:22:06.2640592Z |
-| First matching event (UTC) | 2026-12-02T09:22:06.248435 |
+| Step window (UTC) | 2026-12-05T05:36:22.6462888Z → 2026-12-05T05:36:22.7868997Z |
+| First matching event (UTC) | 2026-12-05T05:36:22.771273 |
 | Matching events | 1 |
-| SIEM alert | RASD - T1685.005_security_log_cleared at 2026-12-02T09:30:02Z |
-| SIEM | Splunk Enterprise 10.6.2.5 (build b07ce3b48d58), Trial licence; apps: rasd 2.0.0, rasd_fields 2.0.0; vendor add-ons: none |
-| Telemetry latency | 0.2 s - step start → the event is logged on the host |
-| SIEM alert latency | 476 s - step start → the SIEM alert (scored) |
-| SIEM pipeline delay | 476 s - event → alert: forwarding, indexing and the wait for the scheduled search |
+| SIEM alert | RASD - T1685.005_security_log_cleared at 2026-12-05T05:45:07Z |
+| SIEM | Splunk Enterprise 10.6.2.5 (build b07ce3b48d58), Trial licence; apps: rasd 2.0.0, rasd_fields 2.0.0, rasd_shadow_lab; vendor add-ons: none |
+| Telemetry latency | 0.1 s - step start → the event is logged on the host |
+| SIEM alert latency | 524 s - step start → the SIEM alert (scored) |
+| SIEM pipeline delay | 524 s - event → alert: forwarding, indexing and the wait for the scheduled search |
 | DFIR artifacts | 1 collected and hashed |
 | Cleanup | verified |
 | Alert user | SYSTEM |
@@ -86,7 +88,7 @@ operational_score: 90
   "Channel": "Security",
   "Provider_Name": "Microsoft-Windows-Eventlog",
   "EventID": 1102,
-  "TimeCreated": "2026-12-02T09:22:06.2484358Z",
+  "TimeCreated": "2026-12-05T05:36:22.7712739Z",
   "Computer": "FS01.lab.local"
 }
 ```
@@ -96,9 +98,9 @@ operational_score: 90
 Hash the raw files and compare them with `inputs` above, then re-run:
 
 ```bash
-rasd evidence --run lab-20261202-092202.zip siem-alerts.csv siem.json siem-searches.json --strict --dry-run
-rasd evidence --results emulation-results.json --logs lab-export.jsonl --siem-alerts siem-alerts.csv siem.json --dry-run
-rasd explain T1685.005_security_log_cleared --event '{"Channel": "Security", "Provider_Name": "Microsoft-Windows-Eventlog", "EventID": 1102, "TimeCreated": "2026-12-02T09:22:06.2484358Z", "Computer": "FS01.lab.local"}'
+rasd evidence --run lab-20261205-053556.zip dc-export.jsonl siem-alerts.csv siem.json siem-searches.json --strict --dry-run
+rasd evidence --results emulation-results.json --logs lab-export.jsonl dc-export.jsonl --siem-alerts siem-alerts.csv siem.json --dry-run
+rasd explain T1685.005_security_log_cleared --event '{"Channel": "Security", "Provider_Name": "Microsoft-Windows-Eventlog", "EventID": 1102, "TimeCreated": "2026-12-05T05:36:22.7712739Z", "Computer": "FS01.lab.local"}'
 ```
 
 <sub>Generated by RASD · Continuous Detection Assurance Framework</sub>

@@ -1100,6 +1100,7 @@ STORE = PURPLE / "lab_runs"            # lab runs whose every file may be public
 STORE_FORMAT = 1
 RUN_FILE = "run.yml"
 STORE_PAGE = "README.md"
+WITNESS_PAGE = "WITNESSES.md"         # which kept runs fire each detection today: one lab, or two independent ones
 KEEP_NAME = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}")
 
 
@@ -1262,6 +1263,7 @@ class Standing:
     unkept: list[str] = field(default_factory=list)              # detections whose run is not in the store
     unused: list[str] = field(default_factory=list)              # parts no evidence comes from
     problems: list[str] = field(default_factory=list)
+    fired_by: dict[str, list[str]] = field(default_factory=dict)  # detection -> the kept runs (labs) that fire it today
 
 
 def standing(store: Path = STORE, entries: list[tuple[str, Path]] | None = None) -> Standing:
@@ -1269,6 +1271,7 @@ def standing(store: Path = STORE, entries: list[tuple[str, Path]] | None = None)
     out = Standing(problems=problems)
     derived: dict[str, list[tuple[str, str, str]]] = {}          # detection -> [(step start, part, text)]
     by_results: dict[str, str] = {}
+    firing: set[str] = set()                                     # parts that fire at least one detection: witnesses
     for part in parts:
         try:
             bodies = derive(part)
@@ -1278,8 +1281,12 @@ def standing(store: Path = STORE, entries: list[tuple[str, Path]] | None = None)
         digest = results_digest(part)
         if digest:
             by_results[digest] = part.label
+        if bodies:
+            firing.add(part.label)
         for det_id, body in bodies.items():
             derived.setdefault(det_id, []).append((str(front_of(body).get("run_utc") or ""), part.label, body))
+            if part.run not in out.fired_by.setdefault(det_id, []):
+                out.fired_by[det_id] = sorted([*out.fired_by[det_id], part.run])
     used: set[str] = set()
     for det_id, folder in entries if entries is not None else library():
         path = folder / "evidence.md"
@@ -1302,7 +1309,8 @@ def standing(store: Path = STORE, entries: list[tuple[str, Path]] | None = None)
             out.broken[det_id] = cited
         else:
             out.unkept.append(det_id)
-    out.unused = [p.label for p in parts if p.label not in used and not any(x.startswith(p.label + ":") for x in out.problems)]
+    out.unused = [p.label for p in parts if p.label not in used and p.label not in firing
+                  and not any(x.startswith(p.label + ":") for x in out.problems)]
     return out
 
 
@@ -1322,7 +1330,7 @@ def check(store: Path = STORE, entries: list[tuple[str, Path]] | None = None) ->
         print(f"  {RED}✗{RESET} {det_id}: cites {label}, and the rule no longer fires on that run - "
               "the evidence no longer holds: fix the rule, or delete evidence.md")
     for label in st.unused:
-        print(f"  {RED}✗{RESET} {label}: kept, and no evidence.md comes from it - run: rasd evidence --prune")
+        print(f"  {RED}✗{RESET} {label}: kept, and fires no detection today - run: rasd evidence --prune")
     for problem in st.problems:
         print(f"  {RED}✗{RESET} {problem}")
     if st.unkept:
@@ -1332,6 +1340,13 @@ def check(store: Path = STORE, entries: list[tuple[str, Path]] | None = None) ->
     if page(store, entries) != (common_read_text(store / STORE_PAGE) if (store / STORE_PAGE).exists() else None):
         print(f"  {RED}✗{RESET} {where}/{STORE_PAGE} is out of date - run: rasd evidence --page")
         failed = True
+    if st.fired_by or (store / WITNESS_PAGE).exists():
+        if witness_page(st, store, entries) != (common_read_text(store / WITNESS_PAGE) if (store / WITNESS_PAGE).exists() else None):
+            print(f"  {RED}✗{RESET} {where}/{WITNESS_PAGE} is out of date - run: rasd evidence --refresh")
+            failed = True
+        else:
+            two = sum(1 for runs in st.fired_by.values() if len(runs) >= 2)
+            print(f"  {GREEN}✓{RESET} {two} of {len(st.fired_by)} detection(s) fire in two independent kept labs ({WITNESS_PAGE})")
     if failed:
         return 1
     if st.current:
@@ -1351,12 +1366,43 @@ def refresh(store: Path = STORE, entries: list[tuple[str, Path]] | None = None) 
     if not st.stale:
         print(f"{DIM}every evidence.md that comes from a kept run is already what the run gives today{RESET}")
     write_output(store / STORE_PAGE, page(store, entries))
+    if st.fired_by:
+        write_output(store / WITNESS_PAGE, witness_page(st, store, entries))
     return check(store, entries)
 
 
+def witness_page(st: Standing, store: Path = STORE, entries: list[tuple[str, Path]] | None = None) -> str:
+    """purple/lab_runs/WITNESSES.md: for every detection, the kept runs whose telemetry fires it today. A run is one
+    lab, made on its own machines; a detection two runs fire was reproduced by a second lab, not only recorded once."""
+    _parts, notes, _problems = kept_parts(store)
+    runs = sorted(notes)
+    folders = dict(entries if entries is not None else library())
+    rows = sorted(st.fired_by.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    two = [d for d, r in rows if len(r) >= 2]
+    lines = ["<!-- Generated by tools/evidence.py --refresh - do not edit by hand. -->", "",
+             "# Independent witnesses", "",
+             f"A detection is reproduced when a second lab, built on other machines, fires it again from its own "
+             f"telemetry. This page is what `rasd evidence --check` finds today in the {len(runs)} run(s) kept in this "
+             f"folder: each one is read again on every build, so a detection loses a witness here in the same build "
+             f"its rule stops firing on that run.", "",
+             f"**{len(two)} of {len(rows)} detection(s) fire in two independent labs.** The rest fire in one; "
+             "their evidence is a single recording.", "",
+             "| Detection | " + " | ".join(f"`{r}`" for r in runs) + " | Labs |",
+             "|---|" + "---|" * len(runs) + "---:|"]
+    for det_id, fired in rows:
+        link = (f"[{det_id}]({Path(os.path.relpath(folders[det_id] / 'evidence.md', store)).as_posix()})"
+                if det_id in folders else f"`{det_id}`")
+        lines.append(f"| {link} | " + " | ".join("fires" if r in fired else "-" for r in runs) + f" | {len(fired)} |")
+    lines += ["", "The labs, as each run's `run.yml` describes them:", ""]
+    lines += [f"- `{r}`: {md_note(notes[r])}" for r in runs if notes.get(r)]
+    lines += ["", "<sub>Generated by RASD · Continuous Detection Assurance Framework</sub>", ""]
+    return "\n".join(lines)
+
+
 def prune(store: Path = STORE, entries: list[tuple[str, Path]] | None = None) -> int:
-    """Remove every kept part no evidence comes from: a later run fires each of its detections, so it has
-    nothing left to prove. A part that cannot be read is a problem to look at, and is never removed here."""
+    """Remove every kept part that fires no detection today: it carries no evidence and witnesses nothing. A part a
+    later run superseded still fires what it fired, and stays as that detection's second witness (WITNESSES.md).
+    A part that cannot be read is a problem to look at, and is never removed here."""
     st = standing(store, entries)
     for label in st.unused:
         run, name = label.split("/", 1)
@@ -1369,11 +1415,14 @@ def prune(store: Path = STORE, entries: list[tuple[str, Path]] | None = None) ->
             path.write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True, width=1000), encoding="utf-8", newline="\n")
         else:
             shutil.rmtree(folder)
-        print(f"  {GREEN}removed{RESET} {label}: no evidence.md comes from it any more")
+        print(f"  {GREEN}removed{RESET} {label}: it fires no detection today")
     if not st.unused:
-        print(f"{DIM}every kept part carries at least one evidence.md: nothing to remove{RESET}")
+        print(f"{DIM}every kept part fires at least one detection: nothing to remove{RESET}")
     if store.is_dir():
         write_output(store / STORE_PAGE, page(store, entries))
+        after = standing(store, entries)
+        if after.fired_by or (store / WITNESS_PAGE).exists():
+            write_output(store / WITNESS_PAGE, witness_page(after, store, entries))
     return 0
 
 
@@ -1404,6 +1453,7 @@ def page(store: Path = STORE, entries: list[tuple[str, Path]] | None = None) -> 
              "them again on every build and fails unless each `evidence.md` that cites one is, byte for byte, what "
              "`rasd evidence` writes from it today, with today's rules. A rule edited until it no longer fires on its "
              "lab run loses its evidence in the same build.", "",
+             f"Which detections more than one kept lab fires: [{WITNESS_PAGE}]({WITNESS_PAGE}).", "",
              "A run is kept only when everything in it may be public: machines that existed for the run, accounts that "
              "mean nothing. A run made on your own lab VMs stays with you ([Privacy](../../red/lab/README.md)); its "
              "evidence is then taken as written, and listed at the end of this page.", ""]
@@ -1583,7 +1633,7 @@ def main() -> int:
                     help="fail unless every evidence.md that cites a kept run is what this command writes from it today (CI)")
     ap.add_argument("--refresh", action="store_true", help="rewrite the evidence of every kept run, then --check")
     ap.add_argument("--prune", action="store_true",
-                    help="remove every kept run no evidence.md comes from any more (a later run fires the same detections)")
+                    help="remove every kept part that fires no detection today (a part a later run superseded stays as a witness)")
     ap.add_argument("--page", action="store_true", help="write purple/lab_runs/README.md")
     args = ap.parse_args()
     if args.check or args.refresh or args.prune or args.page:

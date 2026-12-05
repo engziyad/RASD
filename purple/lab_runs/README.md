@@ -4,7 +4,25 @@
 
 The raw files of the lab runs behind the committed evidence, as the lab wrote them: the runner's results, the artifacts it collected and the exported telemetry. `rasd evidence --check`, a step of `rasd ci`, reads them again on every build and fails unless each `evidence.md` that cites one is, byte for byte, what `rasd evidence` writes from it today, with today's rules. A rule edited until it no longer fires on its lab run loses its evidence in the same build.
 
+Which detections more than one kept lab fires: [WITNESSES.md](WITNESSES.md).
+
 A run is kept only when everything in it may be public: machines that existed for the run, accounts that mean nothing. A run made on your own lab VMs stays with you ([Privacy](../../red/lab/README.md)); its evidence is then taken as written, and listed at the end of this page.
+
+## azure-20261205
+
+An Azure lab in the author's own subscription, with no production system in it: a Windows Server member FS01 and a domain controller LAB-DC01 in the lab domain lab.local (every account made for the lab), Sysmon and Microsoft Defender for Endpoint on both, and Splunk Enterprise in a container with the RASD apps and no vendor add-on. Run on 2026-12-05 with red/lab/Invoke-RasdLabRun.ps1 from commit c37659e through the Azure VM run command, so as SYSTEM; Defender blocked the LSASS and rundll32 steps. The honey file step was run again as a temporary local administrator, rasd_lab_analyst, removed after it, because the rule leaves out the machine account.
+
+| Part | Read as | Files | Size | Evidence it carries | Live SIEM |
+|---|---|---:|---:|---|---|
+| `lab-20261205-053556` | strict | 10 | 368 KB | 14: [T1021.006_wsmprovhost_suspicious_child](../../detect/detections/T1021.006_wsmprovhost_suspicious_child/evidence.md), [T1053.005_powershell_scheduled_task_creation](../../detect/detections/T1053.005_powershell_scheduled_task_creation/evidence.md), [T1053.005_schtasks_suspicious_creation](../../detect/detections/T1053.005_schtasks_suspicious_creation/evidence.md), [T1059.001_powershell_encoded_command](../../detect/detections/T1059.001_powershell_encoded_command/evidence.md), [T1078.002_honey_account_authentication](../../detect/detections/T1078.002_honey_account_authentication/evidence.md), [T1110.003_password_spray_burst](../../detect/correlations/T1110.003_password_spray_burst/evidence.md), [T1547.001_registry_run_key_persistence](../../detect/detections/T1547.001_registry_run_key_persistence/evidence.md), [T1558.003_honey_spn_ticket_request](../../detect/detections/T1558.003_honey_spn_ticket_request/evidence.md), [T1558.003_kerberoasting_rc4_tgs](../../detect/detections/T1558.003_kerberoasting_rc4_tgs/evidence.md), [T1558.003_kerberoasting_volume](../../detect/correlations/T1558.003_kerberoasting_volume/evidence.md), [T1569.002_suspicious_service_installation](../../detect/detections/T1569.002_suspicious_service_installation/evidence.md), [T1685.005_event_log_clearing](../../detect/detections/T1685.005_event_log_clearing/evidence.md), [T1685.005_security_log_cleared](../../detect/detections/T1685.005_security_log_cleared/evidence.md), [T1685.005_system_log_cleared](../../detect/detections/T1685.005_system_log_cleared/evidence.md) | Splunk Enterprise 10.6.2.5: alert raised for 14 of 14; alerts no step asked for: `T1552.001_honey_file_access` (1); 31/31 saved searches ran to the end |
+| `lab-honey-20261205` | standard | 7 | 70 KB | 1: [T1552.001_honey_file_access](../../detect/detections/T1552.001_honey_file_access/evidence.md) | Splunk Enterprise 10.6.2.5: alert raised for 1 of 1; alerts no step asked for: `T1021.006_wsmprovhost_suspicious_child` (1), `T1053.005_powershell_scheduled_task_creation` (1), `T1053.005_schtasks_suspicious_creation` (1), `T1059.001_powershell_encoded_command` (1), `T1078.002_honey_account_authentication` (1), `T1110.003_password_spray_burst` (1), `T1547.001_registry_run_key_persistence` (1), `T1558.003_honey_spn_ticket_request` (1), `T1558.003_kerberoasting_rc4_tgs` (1), `T1558.003_kerberoasting_volume` (1), `T1569.002_suspicious_service_installation` (1), `T1685.005_event_log_clearing` (1), `T1685.005_security_log_cleared` (1), `T1685.005_system_log_cleared` (1) |
+
+Read it yourself, from the repository root:
+
+```bash
+rasd evidence --run purple/lab_runs/azure-20261205/lab-20261205-053556/lab-20261205-053556.zip purple/lab_runs/azure-20261205/lab-20261205-053556/dc-export.jsonl purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv purple/lab_runs/azure-20261205/lab-20261205-053556/siem.json purple/lab_runs/azure-20261205/lab-20261205-053556/siem-searches.json --strict --dry-run
+rasd evidence --run purple/lab_runs/azure-20261205/lab-honey-20261205/lab-honey-20261205 purple/lab_runs/azure-20261205/lab-honey-20261205/siem-alerts.csv purple/lab_runs/azure-20261205/lab-honey-20261205/siem.json --dry-run
+```
 
 ## hosted-45453509158
 
@@ -14,7 +32,7 @@ GitHub-hosted runners (windows-2022 and ubuntu-24.04), each marked as a RASD lab
 |---|---|---:|---:|---|---|
 | `lab-linux` | standard | 15 | 296 KB | 3: [T1046_decoy_service_interaction](../../detect/detections/T1046_decoy_service_interaction/evidence.md), [T1053.003_crontab_noninteractive_install](../../detect/detections/T1053.003_crontab_noninteractive_install/evidence.md), [T1059.004_linux_suspicious_shell_execution](../../detect/detections/T1059.004_linux_suspicious_shell_execution/evidence.md) | Splunk Enterprise 10.4.5: alert raised for 3 of 3; 30/30 saved searches ran to the end |
 | `lab-web` | standard | 14 | 27 KB | 2: [T1190_object_id_enumeration](../../detect/correlations/T1190_object_id_enumeration/evidence.md), [T1595.003_api_auth_probing](../../detect/correlations/T1595.003_api_auth_probing/evidence.md) | Splunk Enterprise 10.4.5: alert raised for 2 of 2; 30/30 saved searches ran to the end |
-| `lab-windows` | strict | 8 | 64 KB | 10: [T1021.006_wsmprovhost_suspicious_child](../../detect/detections/T1021.006_wsmprovhost_suspicious_child/evidence.md), [T1053.005_powershell_scheduled_task_creation](../../detect/detections/T1053.005_powershell_scheduled_task_creation/evidence.md), [T1053.005_schtasks_suspicious_creation](../../detect/detections/T1053.005_schtasks_suspicious_creation/evidence.md), [T1059.001_powershell_encoded_command](../../detect/detections/T1059.001_powershell_encoded_command/evidence.md), [T1218.011_rundll32_suspicious_execution](../../detect/detections/T1218.011_rundll32_suspicious_execution/evidence.md), [T1547.001_registry_run_key_persistence](../../detect/detections/T1547.001_registry_run_key_persistence/evidence.md), [T1552.001_honey_file_access](../../detect/detections/T1552.001_honey_file_access/evidence.md), [T1569.002_suspicious_service_installation](../../detect/detections/T1569.002_suspicious_service_installation/evidence.md), [T1685.005_event_log_clearing](../../detect/detections/T1685.005_event_log_clearing/evidence.md), [T1685.005_system_log_cleared](../../detect/detections/T1685.005_system_log_cleared/evidence.md) | Splunk Enterprise 10.4.5: alert raised for 10 of 10; 30/30 saved searches ran to the end |
+| `lab-windows` | strict | 8 | 64 KB | 1: [T1218.011_rundll32_suspicious_execution](../../detect/detections/T1218.011_rundll32_suspicious_execution/evidence.md) | Splunk Enterprise 10.4.5: alert raised for 1 of 1; alerts no step asked for: `T1021.006_wsmprovhost_suspicious_child` (1), `T1053.005_powershell_scheduled_task_creation` (1), `T1053.005_schtasks_suspicious_creation` (1), `T1059.001_powershell_encoded_command` (1), `T1547.001_registry_run_key_persistence` (1), `T1552.001_honey_file_access` (1), `T1569.002_suspicious_service_installation` (1), `T1685.005_event_log_clearing` (1), `T1685.005_system_log_cleared` (1); 30/30 saved searches ran to the end |
 
 Read it yourself, from the repository root:
 
@@ -26,6 +44,6 @@ rasd evidence --run purple/lab_runs/hosted-45453509158/lab-windows/lab-windows.z
 
 ## Evidence whose run is not kept
 
-7 evidence file(s) cite a run that stayed with its lab, and are taken as written: `T1078.002_honey_account_authentication`, `T1110.002_crackable_decoy_correct_password`, `T1110.003_password_spray_burst`, `T1558.003_honey_spn_ticket_request`, `T1558.003_kerberoasting_rc4_tgs`, `T1558.003_kerberoasting_volume`, `T1685.005_security_log_cleared`.
+1 evidence file(s) cite a run that stayed with its lab, and are taken as written: `T1110.002_crackable_decoy_correct_password`.
 
 <sub>Generated by RASD · Continuous Detection Assurance Framework</sub>

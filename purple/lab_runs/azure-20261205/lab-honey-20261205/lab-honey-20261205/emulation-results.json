@@ -1,0 +1,40 @@
+[
+    {
+        "technique":  "T1552.001",
+        "test":  "honey_file_access",
+        "step":  "read_honey_file",
+        "name":  "Read the decoy service-accounts spreadsheet",
+        "detections":  [
+                           "T1552.001_honey_file_access"
+                       ],
+        "correlations":  [
+
+                         ],
+        "status":  "executed",
+        "reason":  null,
+        "host":  "FS01",
+        "host_netbios":  "FS01",
+        "host_ips":  [
+                         "fe80::2656:f8a6:db56:15e8",
+                         "192.168.56.132"
+                     ],
+        "user":  "FS01\\rasd_lab_analyst",
+        "marker":  "rasd_1640cbc0",
+        "bind":  {
+
+                 },
+        "utc_start":  "2026-12-05T05:50:16.9087558Z",
+        "utc_end":  "2026-12-05T05:50:18.6830541Z",
+        "error":  null,
+        "cleanup":  "verified",
+        "artifacts":  [
+                          {
+                              "path":  "C:\\Temp\\honey\\honey_file_access\\decoy-file-audit.txt",
+                              "sha256":  "d088d5c2d5dda0dac7e32ee26680bee1229e8ecb02f64b37d85194513d2a7915"
+                          }
+                      ],
+        "targets":  [
+
+                    ]
+    }
+]

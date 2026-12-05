@@ -4,9 +4,9 @@
 
 How every detection moves from SIEM-Ready to Validated: the lab machine, the offensive step that produces the attack, the logs to export and how `rasd evidence` binds them to the run. A status changes only when the detection's `evidence.md` is committed; nothing here is estimated.
 
-**Progress:** 22/23 detections Validated (lab evidence) · Operational Score 86/100.
+**Progress:** 22/23 detections Validated (lab evidence) · Operational Score 87/100.
 
-**A lab you do not have to build.** The Windows default run with the WinRM step, the Linux host with its decoy and the lab web application run on hosted runners that exist for one run: [`lab-run.yml`](../.github/workflows/lab-run.yml) ([how](../red/lab/README.md#a-lab-you-do-not-have-to-build)). 15 of 22 evidence files are recomputed from the raw lab runs kept in the repository on every build (3 parts of 1 run): a rule edited until it no longer fires on its run loses its evidence ([lab runs](../purple/lab_runs/README.md)). The opt-in steps and the domain controller need a lab that is yours: those runners have no domain, and the steps that dump LSASS memory or clear the Security log never run on a machine that is not ours. A live Splunk stands beside each of them when the person who starts the run accepts its terms, and its alerts come back with the run.
+**A lab you do not have to build.** The Windows default run with the WinRM step, the Linux host with its decoy and the lab web application run on hosted runners that exist for one run: [`lab-run.yml`](../.github/workflows/lab-run.yml) ([how](../red/lab/README.md#a-lab-you-do-not-have-to-build)). 21 of 22 evidence files are recomputed from the raw lab runs kept in the repository on every build (5 parts of 2 runs): a rule edited until it no longer fires on its run loses its evidence ([lab runs](../purple/lab_runs/README.md)). The opt-in steps and the domain controller need a lab that is yours: those runners have no domain, and the steps that dump LSASS memory or clear the Security log never run on a machine that is not ours. A live Splunk stands beside each of them when the person who starts the run accepts its terms, and its alerts come back with the run.
 
 ## 1 · Windows lab VM, default run
 
@@ -16,19 +16,19 @@ A Windows VM with Sysmon ([`sysmon-rasd.xml`](../red/lab/sysmon-rasd.xml)) and t
 
 | Detection | Red test · step | Bound to the run by | Status |
 |---|---|---|---|
-| [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/) | [crackable_decoy_use](../red/active_directory/crackable_decoy_use/) · `request_crackable_decoy_ticket` | client address is the lab host | FIRED · 2026-12-01 |
+| [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/) | [crackable_decoy_use](../red/active_directory/crackable_decoy_use/) · `request_crackable_decoy_ticket` | client address is the lab host | FIRED · 2026-12-05 |
 | [T1110.002_crackable_decoy_correct_password](../detect/detections/T1110.002_crackable_decoy_correct_password/) | [crackable_decoy_use](../red/active_directory/crackable_decoy_use/) · `present_crackable_decoy_password` | client address is the lab host | FIRED · 2026-12-01 |
-| [T1078.002_honey_account_authentication](../detect/detections/T1078.002_honey_account_authentication/) | [honey_account_use](../red/active_directory/honey_account_use/) · `bind_as_honey_account` | logged on the lab host | FIRED · 2026-12-01 |
-| [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/) | [honey_account_use](../red/active_directory/honey_account_use/) · `request_honey_spn_ticket` | client address is the lab host | FIRED · 2026-12-01 |
-| [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_test_log` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
-| [T1685.005_system_log_cleared](../detect/detections/T1685.005_system_log_cleared/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_test_log` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
-| [T1552.001_honey_file_access](../detect/detections/T1552.001_honey_file_access/) | [honey_file_access](../red/windows/honey_file_access/) · `read_honey_file` | logged on the lab host | FIRED · 2026-11-24 |
-| [T1059.001_powershell_encoded_command](../detect/detections/T1059.001_powershell_encoded_command/) | [powershell_encoded_command](../red/windows/powershell_encoded_command/) · `encoded_command` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
-| [T1547.001_registry_run_key_persistence](../detect/detections/T1547.001_registry_run_key_persistence/) | [run_key_persistence](../red/windows/run_key_persistence/) · `run_value` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
+| [T1078.002_honey_account_authentication](../detect/detections/T1078.002_honey_account_authentication/) | [honey_account_use](../red/active_directory/honey_account_use/) · `bind_as_honey_account` | logged on the lab host | FIRED · 2026-12-05 |
+| [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/) | [honey_account_use](../red/active_directory/honey_account_use/) · `request_honey_spn_ticket` | client address is the lab host | FIRED · 2026-12-05 |
+| [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_test_log` | logged on the lab host, carries the run token | FIRED · 2026-12-05 |
+| [T1685.005_system_log_cleared](../detect/detections/T1685.005_system_log_cleared/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_test_log` | logged on the lab host, carries the run token | FIRED · 2026-12-05 |
+| [T1552.001_honey_file_access](../detect/detections/T1552.001_honey_file_access/) | [honey_file_access](../red/windows/honey_file_access/) · `read_honey_file` | logged on the lab host | FIRED · 2026-12-05 |
+| [T1059.001_powershell_encoded_command](../detect/detections/T1059.001_powershell_encoded_command/) | [powershell_encoded_command](../red/windows/powershell_encoded_command/) · `encoded_command` | logged on the lab host, carries the run token | FIRED · 2026-12-05 |
+| [T1547.001_registry_run_key_persistence](../detect/detections/T1547.001_registry_run_key_persistence/) | [run_key_persistence](../red/windows/run_key_persistence/) · `run_value` | logged on the lab host, carries the run token | FIRED · 2026-12-05 |
 | [T1218.011_rundll32_suspicious_execution](../detect/detections/T1218.011_rundll32_suspicious_execution/) | [rundll32_execution](../red/windows/rundll32_execution/) · `javascript_proxy` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
-| [T1053.005_schtasks_suspicious_creation](../detect/detections/T1053.005_schtasks_suspicious_creation/) | [scheduled_task_creation](../red/windows/scheduled_task_creation/) · `schtasks` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
-| [T1053.005_powershell_scheduled_task_creation](../detect/detections/T1053.005_powershell_scheduled_task_creation/) | [scheduled_task_creation](../red/windows/scheduled_task_creation/) · `register_scheduledtask` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
-| [T1569.002_suspicious_service_installation](../detect/detections/T1569.002_suspicious_service_installation/) | [service_creation](../red/windows/service_creation/) · `create_service` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
+| [T1053.005_schtasks_suspicious_creation](../detect/detections/T1053.005_schtasks_suspicious_creation/) | [scheduled_task_creation](../red/windows/scheduled_task_creation/) · `schtasks` | logged on the lab host, carries the run token | FIRED · 2026-12-05 |
+| [T1053.005_powershell_scheduled_task_creation](../detect/detections/T1053.005_powershell_scheduled_task_creation/) | [scheduled_task_creation](../red/windows/scheduled_task_creation/) · `register_scheduledtask` | logged on the lab host, carries the run token | FIRED · 2026-12-05 |
+| [T1569.002_suspicious_service_installation](../detect/detections/T1569.002_suspicious_service_installation/) | [service_creation](../red/windows/service_creation/) · `create_service` | logged on the lab host, carries the run token | FIRED · 2026-12-05 |
 
 ## 2 · Windows lab VM, opt-in steps
 
@@ -38,16 +38,16 @@ The same VM, from a snapshot: these steps dump LSASS memory or clear the Securit
 
 | Detection | Red test · step | Bound to the run by | Status |
 |---|---|---|---|
-| [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_security_log` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
-| [T1685.005_security_log_cleared](../detect/detections/T1685.005_security_log_cleared/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_security_log` | logged on the lab host | FIRED · 2026-12-02 |
-| [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_system_log` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
-| [T1685.005_system_log_cleared](../detect/detections/T1685.005_system_log_cleared/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_system_log` | logged on the lab host | FIRED · 2026-11-24 |
-| [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_sysmon_log` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
-| [T1685.005_system_log_cleared](../detect/detections/T1685.005_system_log_cleared/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_sysmon_log` | logged on the lab host | FIRED · 2026-11-24 |
-| [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_powershell_logs` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
-| [T1685.005_system_log_cleared](../detect/detections/T1685.005_system_log_cleared/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_powershell_logs` | logged on the lab host | FIRED · 2026-11-24 |
-| [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_operational_logs` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
-| [T1685.005_system_log_cleared](../detect/detections/T1685.005_system_log_cleared/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_operational_logs` | logged on the lab host | FIRED · 2026-11-24 |
+| [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_security_log` | logged on the lab host, carries the run token | FIRED · 2026-12-05 |
+| [T1685.005_security_log_cleared](../detect/detections/T1685.005_security_log_cleared/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_security_log` | logged on the lab host | FIRED · 2026-12-05 |
+| [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_system_log` | logged on the lab host, carries the run token | FIRED · 2026-12-05 |
+| [T1685.005_system_log_cleared](../detect/detections/T1685.005_system_log_cleared/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_system_log` | logged on the lab host | FIRED · 2026-12-05 |
+| [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_sysmon_log` | logged on the lab host, carries the run token | FIRED · 2026-12-05 |
+| [T1685.005_system_log_cleared](../detect/detections/T1685.005_system_log_cleared/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_sysmon_log` | logged on the lab host | FIRED · 2026-12-05 |
+| [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_powershell_logs` | logged on the lab host, carries the run token | FIRED · 2026-12-05 |
+| [T1685.005_system_log_cleared](../detect/detections/T1685.005_system_log_cleared/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_powershell_logs` | logged on the lab host | FIRED · 2026-12-05 |
+| [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_operational_logs` | logged on the lab host, carries the run token | FIRED · 2026-12-05 |
+| [T1685.005_system_log_cleared](../detect/detections/T1685.005_system_log_cleared/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_operational_logs` | logged on the lab host | FIRED · 2026-12-05 |
 | [T1003.001_lsass_memory_access](../detect/detections/T1003.001_lsass_memory_access/) | [lsass_memory_access](../red/windows/lsass_memory_access/) · `comsvcs_minidump` | logged on the lab host | pending |
 | [T1218.011_rundll32_suspicious_execution](../detect/detections/T1218.011_rundll32_suspicious_execution/) | [lsass_memory_access](../red/windows/lsass_memory_access/) · `comsvcs_minidump` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
 
@@ -60,9 +60,9 @@ The lab DC with the audit policy `Test-LabReadiness.ps1 -Fix` sets. The events a
 
 | Detection | Red test · step | Bound to the run by | Status |
 |---|---|---|---|
-| [T1558.003_kerberoasting_rc4_tgs](../detect/detections/T1558.003_kerberoasting_rc4_tgs/) | [kerberoasting](../red/active_directory/kerberoasting/) · `request_tgs` | client address is the lab host | FIRED · 2026-12-01 |
-| [T1558.003_kerberoasting_volume](../detect/correlations/T1558.003_kerberoasting_volume/) (correlation) | [kerberoasting](../red/active_directory/kerberoasting/) · `request_tgs_burst` | enough base events from the lab host's address in one window | FIRED · 2026-12-01 |
-| [T1110.003_password_spray_burst](../detect/correlations/T1110.003_password_spray_burst/) (correlation) | [password_spray_simulation](../red/active_directory/password_spray_simulation/) · `spray` | enough base events from the lab host's address in one window | FIRED · 2026-12-01 |
+| [T1558.003_kerberoasting_rc4_tgs](../detect/detections/T1558.003_kerberoasting_rc4_tgs/) | [kerberoasting](../red/active_directory/kerberoasting/) · `request_tgs` | client address is the lab host | FIRED · 2026-12-05 |
+| [T1558.003_kerberoasting_volume](../detect/correlations/T1558.003_kerberoasting_volume/) (correlation) | [kerberoasting](../red/active_directory/kerberoasting/) · `request_tgs_burst` | enough base events from the lab host's address in one window | FIRED · 2026-12-05 |
+| [T1110.003_password_spray_burst](../detect/correlations/T1110.003_password_spray_burst/) (correlation) | [password_spray_simulation](../red/active_directory/password_spray_simulation/) · `spray` | enough base events from the lab host's address in one window | FIRED · 2026-12-05 |
 
 ## 4 · WinRM target
 
@@ -73,7 +73,7 @@ A second Windows VM with WinRM enabled and Sysmon. The target logs what the remo
 
 | Detection | Red test · step | Bound to the run by | Status |
 |---|---|---|---|
-| [T1021.006_wsmprovhost_suspicious_child](../detect/detections/T1021.006_wsmprovhost_suspicious_child/) | [winrm_access_validation](../red/active_directory/winrm_access_validation/) · `invoke_command` | logged on the target, carries the run token | FIRED · 2026-11-24 |
+| [T1021.006_wsmprovhost_suspicious_child](../detect/detections/T1021.006_wsmprovhost_suspicious_child/) | [winrm_access_validation](../red/active_directory/winrm_access_validation/) · `invoke_command` | logged on the target, carries the run token | FIRED · 2026-12-05 |
 
 ## 5 · Linux lab VM
 
