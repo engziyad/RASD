@@ -137,6 +137,36 @@ mde:
       User: {account: [InitiatingProcessAccountDomain, InitiatingProcessAccountName]}
 
 # --------------------------------------------------------------------------- #
+# Elasticsearch ES|QL (rasd convert --backend esql). Optional. The filter reads the rule's own
+# field names, so the index must hold the events under them: `rasd replay --profile elastic-ecs`
+# shows the renames an ECS export needs. tools/elasticlive.py proves the filter on a live
+# cluster against the engine.
+# --------------------------------------------------------------------------- #
+esql:
+  fields: {}
+  logsources:
+    process_creation: |
+      FROM rasd-sysmon
+      | WHERE EventID == 1
+    process_access: |
+      FROM rasd-sysmon
+      | WHERE EventID == 10
+    registry_set: |
+      FROM rasd-sysmon
+      | WHERE EventID == 13
+    windows/security: |
+      FROM rasd-windows-security
+    windows/system: |
+      FROM rasd-windows-system
+    linux/process_creation: |
+      FROM rasd-linux
+      | WHERE EventID == 1
+    webserver: |
+      FROM rasd-web
+    opencanary/honeypot: |
+      FROM rasd-deception
+
+# --------------------------------------------------------------------------- #
 # Correlation rules (detect/correlations): values are normalised before they are grouped or
 # counted - identically by the engine, the SPL (eval replace) and the KQL (extend
 # replace_regex), and `rasd correlate` proves the three agree. Kerberos events log an IPv4
