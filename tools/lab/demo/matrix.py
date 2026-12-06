@@ -50,6 +50,8 @@ _RE_CORR_ON_LAYER = r"and (\d+) correlation"
 
 def caps(inc: str, assets: str, users: str):
     def zero_divergent(t, rc):
+        if "No such file or directory: 'az'" in t or "command not found: az" in t:
+            return False, "live Sentinel push needs the Azure CLI, which the isolated lab omits; KQL generation itself is proven by the 'kql' capability"
         n = num(r"([\d,]+)\s+event verdicts|([\d,]+)\s+compared|compared\D+([\d,]+)", t) or num(r"([\d,]+)", t)
         div = num(r"(\d+)\s+diverg", t)
         ok = rc == 0 and div == 0
