@@ -14,7 +14,7 @@ and event id under test**, not just the token anywhere.
 | lab-fs01 | alive | alive | alive | alive | - | - |
 | lab-kali | - | - | - | - | missing | missing |
 
-Kali is missing, and the cause found later is not the one first written here: `rasd-relay` is only the lab's control service (`labd.py`, port 8000), not a log shipper. Kali has no Splunk forwarder and no Sysmon for Linux, and its isolated network cannot download them. The check reported the broken pipe correctly. The Linux sources are therefore **not demonstrated alive** in this run.
+Kali was missing at first, and the cause found later is not the one first written here: `rasd-relay` is only the lab's control service (`labd.py`, port 8000), not a log shipper. Kali now runs Sysmon for Linux and a Splunk Universal Forwarder (`tools/lab/setup-kali-telemetry.sh`), sending `sysmon:linux` and syslog to `index=linux`. The process and syslog canaries are demonstrated alive, and a Linux red run from Kali (marker rasd_c7eaae7d) raised the `T1059.004_linux_suspicious_shell_execution` alert in `rasd_alerts` on host kali. Not demonstrated on Linux: the cron persistence step (cron is not installed on Kali) and the decoy probe (no decoy host in the lab).
 
 What running it live taught (each one fixed in the repo):
 
