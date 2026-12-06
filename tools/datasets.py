@@ -2341,7 +2341,8 @@ IDENTITY_FIELDS = ("Computer", "Hostname", "TargetUserName", "SubjectUserName", 
                    "SourceProcessGUID", "TargetProcessGUID")
 PATH_FIELDS = ("Image", "ParentImage", "SourceImage", "TargetImage", "TargetFilename", "ImagePath")
 GENERIC = {"system", "local service", "network service", "administrator", "anonymous logon", "nt authority", "workgroup",
-           "builtin", "window manager", "font driver host", "localhost", "127.0.0.1", "::1", "s-1-5-18", "s-1-5-19", "s-1-5-20"}
+           "builtin", "window manager", "font driver host", "localhost", "127.0.0.1", "::1", "s-1-5-18", "s-1-5-19", "s-1-5-20",
+           "python.exe", "pythonw.exe"}
 _TOKEN = re.compile(r"[a-z0-9_$.\-]+")
 
 
