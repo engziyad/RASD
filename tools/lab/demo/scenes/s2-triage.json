@@ -1,0 +1,20 @@
+{
+  "title": "Act II - the SIEM answers, and RASD reads it (on the station, lab-splunk)",
+  "session": "soc",
+  "lead": 2.5,
+  "steps": [
+    {"mark": "every step above wrote a real event and a real alert on Splunk"},
+    {"cmd": "spl 'index=rasd_alerts | eval t=strftime(_time,\"%H:%M:%S\") | sort t | table t, host, ss_name, result_count'", "hold": 7.0, "timeout": 120, "label": "the alerts this intrusion raised, as the SIEM holds them"},
+    {"keys": "C-l", "hold": 1.0},
+    {"mark": "take the window out of the SIEM, every record whole, as the analyst would"},
+    {"cmd": "python3 /opt/rasd/tools/lab/demo/export-window.py --since -90m --out ~/case/incident.jsonl", "hold": 5.0, "timeout": 180, "label": "the incident window as the JSONL RASD reads"},
+    {"keys": "C-l", "hold": 1.0},
+    {"mark": "RASD replays every detection over the window: what fired, how noisy, and the whole storyline"},
+    {"cmd": "rasd replay ~/case/incident.jsonl --assets ~/case/assets.csv --users ~/case/users.csv --utc-offset 0 --html ~/case/report.html --case-dir ~/case/cases", "hold": 6.0, "timeout": 180, "label": "offline detection, storylines, risk scoring"},
+    {"page": "file:///home/analyst/case/report.html", "label": "the replay report: alerts ranked, correlated into one ATT&CK storyline", "moves": [["hold", 4], ["wheel", 7, 0.7], ["hold", 3], ["wheel", 6, 0.7], ["hold", 3]]},
+    {"keys": "C-l", "hold": 1.0},
+    {"mark": "the ticket that closes it: the observables and the pre-filled analyst notes RASD wrote from the evidence"},
+    {"cmd": "ls ~/case/cases/*/ && echo '---' && sed -n '1,22p' ~/case/cases/*/case_summary.md", "hold": 7.0, "label": "one folder per storyline: summary, timeline, observables, closure"}
+  ],
+  "tail": 2.5
+}

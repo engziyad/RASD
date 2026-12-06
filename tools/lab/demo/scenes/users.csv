@@ -1,0 +1,5 @@
+user,privileged
+c.harris,false
+svc_intranet_app,false
+Administrator,true
+krbtgt,true

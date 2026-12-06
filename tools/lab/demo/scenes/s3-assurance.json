@@ -1,0 +1,19 @@
+{
+  "title": "Act III - does the library actually work? (on the station)",
+  "session": "soc",
+  "lead": 2.5,
+  "steps": [
+    {"mark": "the single-event alerts are only half the picture - RASD correlates related events into scenarios"},
+    {"cmd": "rasd correlate --logs ~/case/incident.jsonl", "hold": 6.0, "timeout": 120, "label": "Sigma correlations over the real window"},
+    {"keys": "C-l", "hold": 1.0},
+    {"mark": "the verdict proven in code must hold on a real SIEM - every sample, mutation, fuzzer variant and automaton witness, sent through the generated SPL to the live Splunk"},
+    {"cmd": "rasd livediff run --url \"$SPLUNK_URL\"", "hold": 6.0, "timeout": 300, "label": "engine vs live Splunk: 0 divergent is the pass"},
+    {"keys": "C-l", "hold": 1.0},
+    {"mark": "the same corpus through the generated KQL, against a real Microsoft Log Analytics workspace"},
+    {"cmd": "rasd kqllive run", "hold": 6.0, "timeout": 300, "label": "engine vs live Kusto: what is proven in code behaves identically on two real SIEMs"},
+    {"keys": "C-l", "hold": 1.0},
+    {"mark": "not 'it looks right' - each rule as automata over every character, a firing event and its nearest quiet event built and replayed"},
+    {"cmd": "rasd certify --filter T1558", "hold": 7.0, "timeout": 180, "label": "exact to the character"}
+  ],
+  "tail": 2.5
+}

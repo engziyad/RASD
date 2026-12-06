@@ -1,0 +1,8 @@
+ip,host,role
+192.168.56.129,lab-dc01,domain-controller
+192.168.56.132,lab-fs01,server
+192.168.56.130,lab-web01,server
+192.168.56.131,lab-web01,server
+192.168.56.128,lab-kali,workstation
+192.168.57.4,lab-ndr,server
+192.168.57.5,lab-splunk,critical
