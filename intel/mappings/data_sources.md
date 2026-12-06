@@ -22,6 +22,12 @@ The telemetry each technique leaves, from the offensive tests' expected telemetr
 | Sysmon (target) | 1 · ProcessCreate | cmd.exe started by the session host to run the remote command | yes |
 | Sysmon (source) | 3 · NetworkConnect | Connection to the target on TCP 5985 (HTTP) or 5986 (HTTPS) | no |
 
+## [T1039](https://attack.mitre.org/techniques/T1039/)
+
+| Source | Event | What it shows | Rule uses it |
+|---|---|---|---|
+| Web access log (beacon server) | GET of the document's token path | The request the rendered document makes for its letterhead image, logged by the beacon server with the opener's address | yes |
+
 ## [T1046](https://attack.mitre.org/techniques/T1046/)
 
 | Source | Event | What it shows | Rule uses it |

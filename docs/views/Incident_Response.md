@@ -47,6 +47,28 @@ Preserve evidence **before** containment actions that destroy it (deleting tasks
 
 ---
 
+## Deception - Decoy Document Opened (Beacon Requested)
+
+**Technique:** [T1039](https://attack.mitre.org/techniques/T1039/) · **Rule:** [`T1039_decoy_document_beacon`](../../detect/detections/T1039_decoy_document_beacon/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | Build the client host's timeline around the request (share access on the file server, process creation, other decoy alerts) and find who opened the document and how it reached that host |
+| Incident response | Isolate the client host; when the client is outside the network, treat the document's share as exfiltrated and scope what else was taken from it |
+
+### Evidence to collect
+- The beacon request with client address, time, user agent and token
+- The file server's share access events (5140, 5145) for the decoy's folder in the hour before
+- The client host's process and logon telemetry around the request
+- The decoy's inventory entry (where it was planted and when)
+
+### Containment
+1. Isolate the client host
+2. Reset the credentials of the account that opened the share, when it is not its owner
+3. Keep the decoy and its token in place; record the touch in the deception log
+
+---
+
 ## Deception - Interaction With a Decoy Network Service
 
 **Technique:** [T1046](https://attack.mitre.org/techniques/T1046/) · **Rule:** [`T1046_decoy_service_interaction`](../../detect/detections/T1046_decoy_service_interaction/)

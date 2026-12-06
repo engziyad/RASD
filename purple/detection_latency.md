@@ -8,6 +8,7 @@ Measured from the start of the emulation step. *Telemetry* is the time until the
 |---|---|---|---|---|
 | T1003.001_lsass_memory_access | pending | pending | - | - |
 | T1021.006_wsmprovhost_suspicious_child | 0.992 s | 527.89 s | 526.898 s | 5/15 |
+| T1039_decoy_document_beacon | pending | pending | - | - |
 | T1046_decoy_service_interaction | 0.029 s | 487.605 s | 487.576 s | 5/15 |
 | T1053.003_crontab_noninteractive_install | 0.015 s | 486.646 s | 486.631 s | 5/15 |
 | T1053.005_powershell_scheduled_task_creation | 0.086 s | 503.682 s | 503.596 s | 5/15 |

@@ -57,6 +57,7 @@ Acceptance criteria: [docs/DETECTION_ACCEPTANCE_CRITERIA.md](../docs/DETECTION_A
 | [Kerberoasting - RC4 Service Ticket Requested for User Account](detections/T1558.003_kerberoasting_rc4_tgs/) | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | Windows |
 | [Deception - Interaction With a Decoy Network Service](detections/T1046_decoy_service_interaction/) | [T1046](https://attack.mitre.org/techniques/T1046/) | opencanary |
 | [Suspicious Child Process of a WinRM Session Host](detections/T1021.006_wsmprovhost_suspicious_child/) | [T1021.006](https://attack.mitre.org/techniques/T1021/006/) | Windows |
+| [Deception - Decoy Document Opened (Beacon Requested)](detections/T1039_decoy_document_beacon/) | [T1039](https://attack.mitre.org/techniques/T1039/) | Web access log |
 
 ## Correlation detections
 

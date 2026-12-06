@@ -23,6 +23,7 @@ Each alert runs every 5 minutes over one 5-minute slice that closed 5 minutes ea
 |---|---|---:|
 | `RASD - T1003.001_lsass_memory_access` | Suspicious Process Access to LSASS Memory | 5 |
 | `RASD - T1021.006_wsmprovhost_suspicious_child` | Suspicious Child Process of a WinRM Session Host | 4 |
+| `RASD - T1039_decoy_document_beacon` | Deception - Decoy Document Opened (Beacon Requested) | 5 |
 | `RASD - T1046_decoy_service_interaction` | Deception - Interaction With a Decoy Network Service | 5 |
 | `RASD - T1053.003_crontab_noninteractive_install` | Crontab Installed From Standard Input or a File | 4 |
 | `RASD - T1053.005_powershell_scheduled_task_creation` | Scheduled Task Registered via PowerShell ScheduledTasks Cmdlets | 4 |

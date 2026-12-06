@@ -1,6 +1,6 @@
 {
  "what": "every commit that changed a rule, certified with today's engine against today's behaviour specs: variants the rule then caught for certain, and variants it then missed",
- "specs": 18,
+ "specs": 19,
  "points": [
   {
    "commit": "4d243cfa96",
@@ -613,10 +613,10 @@
   }
  ],
  "now": {
-  "rules": 23,
+  "rules": 24,
   "unmodelled": 0,
-  "checked_variants": 104,
-  "caught": 49,
+  "checked_variants": 106,
+  "caught": 50,
   "missed": 22,
   "exclusions_broken": 0,
   "missed_by_rule": {

@@ -2673,7 +2673,7 @@ class Deceive(unittest.TestCase):
     def test_inventory_agrees_with_rules_tests_red_tests_and_configuration(self):
         doc = deceive.load_inventory()
         self.assertEqual(deceive.check(doc), [])
-        self.assertEqual(len(doc["decoys"]), 9)
+        self.assertEqual(len(doc["decoys"]), 10)
         self.assertEqual({d["kind"] for d in doc["decoys"]}, set(deceive.KINDS))
 
     def test_check_catches_a_decoy_missing_from_its_rule_and_from_its_tests(self):
@@ -2739,7 +2739,7 @@ class Deceive(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             for rel in ("deceive", "dfir/playbooks", "purple/scenarios", "docs", "red/active_directory/honey_account_use",
-                        "red/active_directory/crackable_decoy_use", "red/windows/honey_file_access", "red/linux/decoy_service_probe", "red/lab",
+                        "red/active_directory/crackable_decoy_use", "red/windows/honey_file_access", "red/windows/decoy_document_open", "red/linux/decoy_service_probe", "red/lab",
                         *sorted({f"detect/detections/{d['detection']}" for d in doc["decoys"]})):
                 shutil.copytree(ROOT / rel, root / rel, ignore=shutil.ignore_patterns("*.png", "*.svg"))
             patched = {"ROOT": root, "DECEIVE": root / "deceive", "INVENTORY": root / "deceive" / "decoys.yml",
@@ -3114,7 +3114,7 @@ class Advise(unittest.TestCase):
         self.assertIn("OpenCanary", blind.action)
         self.assertIn("replay.storylines", ids)
         self.assertEqual(summary["events"], 393)
-        self.assertEqual(summary["telemetry"]["blind"], 8)
+        self.assertEqual(summary["telemetry"]["blind"], 9)
         self.assertTrue(all(f.id.startswith(("telemetry.", "noise.", "replay.", "nearmiss.env.", "headroom.env.", "profile."))
                             for f in findings), ids)
 

@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **Engineering Score** | **100/100** average across 23 detections (19 single-event rules, 4 correlations) |
+| **Engineering Score** | **100/100** average across 24 detections (20 single-event rules, 4 correlations) |
 | **Operational Score** | **87/100** average across 22 Validated detections (lab evidence) |
 
 ## Engineering Score
@@ -13,6 +13,7 @@
 |---|---|---|---|---|---|---|---|---|---|
 | [Suspicious Process Access to LSASS Memory](../detections/T1003.001_lsass_memory_access/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Suspicious Child Process of a WinRM Session Host](../detections/T1021.006_wsmprovhost_suspicious_child/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
+| [Deception - Decoy Document Opened (Beacon Requested)](../detections/T1039_decoy_document_beacon/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Deception - Interaction With a Decoy Network Service](../detections/T1046_decoy_service_interaction/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Crontab Installed From Standard Input or a File](../detections/T1053.003_crontab_noninteractive_install/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Scheduled Task Registered via PowerShell ScheduledTasks Cmdlets](../detections/T1053.005_powershell_scheduled_task_creation/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
@@ -48,6 +49,7 @@ Scored on the same areas from what `rasd correlate` proves: scenarios and parame
 |---|---|---|---|---|---|---|
 | [Suspicious Process Access to LSASS Memory](../detections/T1003.001_lsass_memory_access/) | pending | - | - | - | - | - |
 | [Suspicious Child Process of a WinRM Session Host](../detections/T1021.006_wsmprovhost_suspicious_child/evidence.md) | **75** | 35 | 25 | 5 | 0 | 10 |
+| [Deception - Decoy Document Opened (Beacon Requested)](../detections/T1039_decoy_document_beacon/) | pending | - | - | - | - | - |
 | [Deception - Interaction With a Decoy Network Service](../detections/T1046_decoy_service_interaction/evidence.md) | **75** | 35 | 25 | 5 | 0 | 10 |
 | [Crontab Installed From Standard Input or a File](../detections/T1053.003_crontab_noninteractive_install/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Scheduled Task Registered via PowerShell ScheduledTasks Cmdlets](../detections/T1053.005_powershell_scheduled_task_creation/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |

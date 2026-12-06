@@ -16,7 +16,7 @@ The entries are documented behaviour, each with its source and its basis; none i
 <!-- rasd:trace:start -->
 **Position:** An administrator on the host where the technique ran, with no reach to the domain controller, the file server, the decoy host or the SIEM.
 
-19 detections modelled (4 not yet), 31 artifacts, 16 anti-forensic actions. Of 99 detection-question pairs: **43 out of reach**, **0 evident**, **56 exposed**.
+19 detections modelled (5 not yet), 31 artifacts, 16 anti-forensic actions. Of 99 detection-question pairs: **43 out of reach**, **0 evident**, **56 exposed**.
 
 | Detection | Alert | Ran | When | Who | How | Origin |
 |---|---|---|---|---|---|---|
@@ -147,4 +147,5 @@ The same search on a host that forwards nothing: how many actions remove every w
 | `T1059.004_linux_suspicious_shell_execution` | Linux artifacts are not in the model yet |
 | `T1190_object_id_enumeration` | Web server artifacts (access log rotation, reverse proxy and WAF copies) are not in the model yet |
 | `T1595.003_api_auth_probing` | Web server artifacts are not in the model yet |
+| `T1039_decoy_document_beacon` | Web server artifacts are not in the model yet; the beacon request is written on the beacon server, which the intruder on the file server cannot reach to erase |
 <!-- rasd:trace:end -->
