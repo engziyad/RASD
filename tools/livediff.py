@@ -143,8 +143,8 @@ class Splunk:
 
     def call(self, path: str, data: dict | None = None) -> bytes:
         body = None if data is None else urllib.parse.urlencode(data).encode()
-        req = urllib.request.Request(self.url + path, data=body, headers={"Authorization": self.auth})
-        with urllib.request.urlopen(req, context=self.ctx, timeout=300) as r:
+        req = urllib.request.Request(self.url + path, data=body, headers={"Authorization": self.auth})  # noqa: S310
+        with urllib.request.urlopen(req, context=self.ctx, timeout=300) as r:  # noqa: S310
             return r.read()
 
     def about(self) -> dict:
@@ -213,7 +213,7 @@ def run(args: argparse.Namespace) -> int:
     for p in plan:
         if args.control:
             p = {**p, "where": {"always": "1=1", "never": "1=0"}[args.control]}
-        got, problems = verdicts_model(p) if args.model else verdicts_live(p, splunk, args.batch)
+        got, problems = verdicts_model(p) if splunk is None else verdicts_live(p, splunk, args.batch)
         divergent = [{"event": p["items"][i]["label"], "engine": p["items"][i]["engine"], "siem": v,
                       "raw": p["items"][i]["event"]}
                      for i, v in sorted(got.items()) if v != p["items"][i]["engine"]]
@@ -353,10 +353,12 @@ def regex_cmd(args: argparse.Namespace) -> int:
     results = []
     for pattern, case in cases.items():
         strings, rx = case["strings"], case["rx"]
-        divergent, problems, compared = [], [], 0
+        divergent: list[dict[str, Any]] = []
+        problems: list[str] = []
+        compared = 0
         for start in range(0, len(strings), args.batch):
             chunk = list(enumerate(strings[start:start + args.batch], start))
-            if args.model:
+            if splunk is None:
                 hits = {i for i, v in chunk if rx.search(v)}
             else:
                 rows = ", ".join(spl_string(json.dumps({"v": v, INDEX_FIELD: str(i)}, sort_keys=True)) for i, v in chunk)
@@ -390,7 +392,7 @@ def regex_cmd(args: argparse.Namespace) -> int:
 
 def corpus_cmd(args: argparse.Namespace) -> int:
     plan = build_plan(args.filter)
-    summary = {"corpus_sha256": corpus_hash(plan),
+    summary: dict[str, Any] = {"corpus_sha256": corpus_hash(plan),
                "detections": {p["id"]: {"events": len(p["items"]),
                                         "engine_matches": sum(1 for it in p["items"] if it["engine"])}
                               for p in plan}}

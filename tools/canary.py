@@ -99,7 +99,7 @@ def emit(args: argparse.Namespace) -> int:
         mine = [r for r in rows if r["host"] == host]
         script = windows_script(mine) if os_ == "windows" else linux_script(mine)
         command = "RunPowerShellScript" if os_ == "windows" else "RunShellScript"
-        proc = subprocess.run(["az", "vm", "run-command", "invoke", "-g", args.rg, "-n", host, "--command-id",
+        proc = subprocess.run(["az", "vm", "run-command", "invoke", "-g", args.rg, "-n", host, "--command-id",  # noqa: S607
                                command, "--scripts", script, "--query", "value[0].message", "-o", "tsv"],
                               capture_output=True, text=True)
         stamp = proc.stdout.strip().splitlines()[-1] if proc.returncode == 0 and proc.stdout.strip() else ""

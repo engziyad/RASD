@@ -27,8 +27,7 @@ import json
 import os
 import subprocess
 import sys
-import time
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -79,11 +78,11 @@ Stop-Job $job; Remove-Job $job
 auditpol /restore /file:C:\Windows\Temp\rasd-audit-orig.csv | Out-Null
 Remove-Item $watch, C:\Windows\Temp\rasd-audit-orig.csv, C:\Windows\Temp\rasd-audit.csv -Force -ErrorAction SilentlyContinue
 $cuts | ConvertTo-Json -Compress
-''' % {"gap": GAP, "settle": SETTLE}
+'''.replace("%(gap)d", str(GAP)).replace("%(settle)d", str(SETTLE))
 
 
 def cut(args: argparse.Namespace) -> int:
-    proc = subprocess.run(["az", "vm", "run-command", "invoke", "-g", args.rg, "-n", args.host, "--command-id",
+    proc = subprocess.run(["az", "vm", "run-command", "invoke", "-g", args.rg, "-n", args.host, "--command-id",  # noqa: S607
                            "RunPowerShellScript", "--scripts", SCRIPT, "--query", "value[0].message", "-o", "tsv"],
                           capture_output=True, text=True)
     text = proc.stdout.strip()
@@ -161,7 +160,7 @@ def compare(args: argparse.Namespace) -> int:
 
     spans = [clock(s) for s in spans]
     rows, explained = [], set()
-    records = [json.loads(l) for l in Path(args.export).read_text(encoding="utf-8").splitlines() if l.strip()]
+    records = [json.loads(line) for line in Path(args.export).read_text(encoding="utf-8").splitlines() if line.strip()]
 
     def stray(c: dict) -> int:
         """Records of the cut channel that the SIEM holds inside a cut that should have silenced it."""
