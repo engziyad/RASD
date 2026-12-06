@@ -164,18 +164,27 @@ def terminal_up(session: str) -> dict:
 
 
 def sessions_up() -> None:
+    """Local shells only, one per host. 'soc' is this host's shell (the station, or Kali when the
+    attacker scene is recorded on Kali itself). A 'kali' SSH session is started only when STAGE_KALI
+    names a reachable host, so a scene never blocks on cross-subnet SSH that does not route."""
     CONF.write_text(TMUX_CONF)
     have = tmux("list-sessions", "-F", "#{session_name}", check=False).split()
     case = HOME / "case"
     case.mkdir(exist_ok=True)
+    rc = HOME / ".demo-bashrc"
+    sessions = ["soc"]
     if "soc" not in have:
-        tmux("new-session", "-d", "-s", "soc", "-c", str(case), "-x", "160", "-y", "45",
-             "bash", "--rcfile", str(HOME / ".demo-bashrc"), "-i")
-    if "kali" not in have:
+        args = ["new-session", "-d", "-s", "soc", "-c", str(case), "-x", "160", "-y", "45", "bash"]
+        if rc.exists():
+            args += ["--rcfile", str(rc)]
+        tmux(*args, "-i")
+    if os.environ.get("STAGE_KALI") and "kali" not in have:
         tmux("new-session", "-d", "-s", "kali", "-x", "160", "-y", "45",
-             "ssh", "-tt", "-o", "StrictHostKeyChecking=accept-new", "-o", "ServerAliveInterval=30", KALI)
-    for s in ("soc", "kali"):
-        wait_ready(s, after=-1, timeout=60)
+             "ssh", "-tt", "-o", "StrictHostKeyChecking=accept-new", "-o", "ConnectTimeout=10",
+             "-o", "ServerAliveInterval=30", os.environ["STAGE_KALI"])
+        sessions.append("kali")
+    for s in sessions:
+        wait_ready(s, after=-1, timeout=40)
 
 
 def up() -> int:
