@@ -67,13 +67,25 @@ CARDS = {
 ORDER = ["signature", "s1-intrusion", "s2-triage", "s3-assurance", "s4-blindspots", "s5-decision"]
 
 
+def _ev_start(e):
+    # A scene timeline marks a command's video time as "enter" (and "done"/"finished"),
+    # a mark/start/end as "t". Return whichever start time the event actually carries.
+    for k in ("t", "enter", "typed", "started", "finished", "done"):
+        v = e.get(k)
+        if isinstance(v, (int, float)):
+            return v
+    return None
+
+
 def captioned(scene: str, rec: Path):
     tl_path = rec / f"{scene}.timeline.json"
     if not tl_path.exists():
         return None
     tl = json.loads(tl_path.read_text())
-    events = [e for e in tl if e.get("event") in ("cmd", "mark")]
-    end = next((e["t"] for e in tl if e.get("event") == "end"), None) or (events[-1]["t"] + 6 if events else 6)
+    events = [e for e in tl if e.get("event") in ("cmd", "mark") and _ev_start(e) is not None]
+    end = next((e["t"] for e in tl if e.get("event") == "end" and "t" in e), None)
+    if end is None:
+        end = (_ev_start(events[-1]) + 6) if events else 6
     caps = []
     specs = CAPTIONS.get(scene, [])
     for match, cap in specs:
@@ -86,8 +98,8 @@ def captioned(scene: str, rec: Path):
         if not hit:
             continue
         i, e = hit
-        at = max(0.0, e["t"] + (0.4 if e["event"] == "cmd" else 0.1))
-        until = events[i + 1]["t"] - 0.2 if i + 1 < len(events) else end - 0.3
+        at = max(0.0, _ev_start(e) + (0.4 if e["event"] == "cmd" else 0.1))
+        until = _ev_start(events[i + 1]) - 0.2 if i + 1 < len(events) else end - 0.3
         if until - at < 2.2:
             until = min(end - 0.2, at + 4.0)
         caps.append({"at": round(at, 1), "until": round(until, 1), **cap})
