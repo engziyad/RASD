@@ -33,7 +33,15 @@ One of one judgeable cut was seen. Two were not judgeable, and the reasons are f
 - Clearing a log already forwarded loses nothing, and Silence is right to say so. Testing a loss needs a
   clear before the forwarder has sent the records.
 - The audit cut needs a workload that writes 4663 (a touched file under a SACL) before and after the cut.
-  Not run: it is the next step if 7.3 is repeated.
+  The tool now creates one (a file under a SACL read every 6 s) and the export held 177 4663 records. That
+  run, on lab-fs01, ended with Silence not flagging either cut: `MISSED` for the Sysmon unload and for the
+  audit cut, and 2 breaks no cut explains (the host restart, and a quiet PowerShell/System stretch before the
+  first cut). It is not a pass. Two things stand out: the Sysmon driver again came back not restored (the host
+  was restarted), and the export carries Sysmon records without the process fields (Image), so Silence grades
+  the process rules unreadable and cannot tell a quiet channel from a quiet process source. The earlier run
+  that saw the Sysmon cut had those fields. Silence not detecting these two cuts on this export is an open
+  defect of the evidence, not of the lab; the cut and export are in /var/lib/rasd-lab (cuts4663.json,
+  silence3-fs01.jsonl, silence3-compare.json d30fe9c347d1d61f).
 - A break at the edge of the window (quiet from the first record) is not a cut; it is counted as "no cut
   explains" and reads as an export boundary.
 - Sysmon unload leaves record numbers whole, so only the rhythm of the channel betrays it. A host that is
