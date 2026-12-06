@@ -14,7 +14,9 @@ The text lines carry the framework name, its three layers (Foundation, Assurance
 Under the banner runs a loading track, and a knight rides it from left to right: he rears, lands,
 gallops, draws his sword, waves it, points it forward and halts at the end. The frames are a sprite
 sheet (tools/knight/ride.png) sent as sixel images, so a terminal with sixel graphics, such as Windows
-Terminal 1.22 or later, shows the ride; any other terminal shows the track filling. NO_RIDE=1 prints
+Terminal 1.22 or later, shows the ride; any other terminal shows the track filling. The frames are drawn
+for a 10 x 20 pixel character cell; where the terminal reports a taller cell they are enlarged in step, so
+the knight keeps his size against the text. NO_RIDE=1 prints
 the finished track with no animation, as does --force when the output is piped. The banner above it does
 not change.
 """
@@ -286,6 +288,18 @@ def sixel(rows: Sequence[bytes], palette: Sequence[str], pad: int = 0, top: int 
     return "".join(out)
 
 
+def _scale(rows: Sequence[bytes], factor: float) -> list[bytes]:
+    """Nearest-neighbour resize of palette-indexed rows, so a frame keeps its size against larger text."""
+    h, w = len(rows), len(rows[0])
+    width, height = max(1, round(w * factor)), max(1, round(h * factor))
+    cols = [min(w - 1, int(x / factor)) for x in range(width)]
+    out = []
+    for y in range(height):
+        src = rows[min(h - 1, int(y / factor))]
+        out.append(bytes(map(src.__getitem__, cols)))
+    return out
+
+
 def track(filled: int, width: int, color: bool = True) -> str:
     """The loading track: `filled` solid cells, then dotted to its end."""
     behind = "▔" * filled
@@ -387,7 +401,9 @@ def ride(color: bool = True, animate: bool = True, out: TextIO | None = None, im
         except (OSError, ValueError, KeyError, zlib.error):
             knight = None
     cw, ch = cell or (cell_size() if knight else CELL)
-    if knight and 0 < screen.lines < -(-knight.size[1] // ch) + 3:
+    scale = ch / CELL[1] if ch > CELL[1] * 1.1 else 1.0
+    fw, fh = (round(v * scale) for v in knight.size) if knight else (0, 0)
+    if knight and 0 < screen.lines < -(-fh // ch) + 3:
         knight = None
     if knight is None:
         out.write(f"  {track(0, width, color)}\n\033[?25l")
@@ -401,12 +417,14 @@ def ride(color: bool = True, animate: bool = True, out: TextIO | None = None, im
             out.flush()
         out.write("\n")
         return
-    fw, fh = knight.size
     rows = -(-fh // ch)
     top = rows * ch - fh
     span = max(width * cw - fw, 0)
     reach = knight.x[-1] or 1
     last = len(knight.x) - 1
+    def frame(i: int) -> list[bytes]:
+        return knight.frame(i) if scale == 1.0 else _scale(knight.frame(i), scale)
+
     out.write("\n" * rows + f"  {track(0, width, color)}\n\033[?25l")
     started = time.monotonic()
     try:
@@ -414,7 +432,7 @@ def ride(color: bool = True, animate: bool = True, out: TextIO | None = None, im
             col, pad = divmod(x * span // reach, cw)
             filled = width if i == last else min(width, col + fw * 2 // 3 // cw)
             out.write(f"{SYNC_ON}\033[{rows + 1}A\r" + "\033[2K\n" * rows + f"\r  {track(filled, width, color)}\033[K\n"
-                      + f"\033[{rows + 1}A\r\033[{2 + col}C\0337{sixel(knight.frame(i), knight.palette, pad, top)}\0338"
+                      + f"\033[{rows + 1}A\r\033[{2 + col}C\0337{sixel(frame(i), knight.palette, pad, top)}\0338"
                       + f"\033[{rows + 1}B\r{SYNC_OFF}")
             out.flush()
             if delay is None:
