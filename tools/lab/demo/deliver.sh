@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Run this once in your own Azure Cloud Shell (Bash). It acts under your login, so it needs no
-# account key and nothing is stored. It mints a short-lived (2h) least-privilege user-delegation
-# SAS on the ops container and has the recording VM upload the three final deliverables straight
-# to ops/rec/. Afterwards download them from: portal -> Storage browser -> containers -> ops -> rec/.
+# Run this once in your own Azure Cloud Shell (Bash). It acts under your login, needs no account
+# key, and stores nothing. It mints a short-lived (2h) least-privilege user-delegation SAS on the
+# ops container and has the recording VM upload the three final deliverables to ops/rec/.
+# Afterwards download them from: portal -> Storage browser -> containers -> ops -> rec/.
 #
-#   curl -s https://raw.githubusercontent.com/engziyad/RASD/demo-live/tools/lab/demo/deliver.sh | bash
+#   curl -s https://raw.githubusercontent.com/engziyad/rasd/demo-live/tools/lab/demo/deliver.sh | bash
 set -uo pipefail
 ACC=rasdlabf0b64c; CT=ops; RG=rasd-lab; VM=lab-splunk
 EXP=$(date -u -d '+2 hours' '+%Y-%m-%dT%H:%MZ')
@@ -29,10 +29,19 @@ for f in RASD-demonstration.mp4 RASD-executive.mp4 RASD-deliverables.tgz; do
 done
 REOF
 )
-az vm run-command invoke -g "$RG" -n "$VM" --command-id RunShellScript \
-  --scripts "$REMOTE" --query 'value[0].message' -o tsv
+out=$(az vm run-command invoke -g "$RG" -n "$VM" --command-id RunShellScript \
+      --scripts "$REMOTE" --query 'value[0].message' -o tsv)
+echo "$out"
 
-echo
-echo ">> done. the three files are now in ops/rec/ :"
-echo "   RASD-demonstration.mp4   RASD-executive.mp4   RASD-deliverables.tgz"
-echo ">> download them from: portal -> Storage browser -> containers -> ops -> rec/"
+if echo "$out" | grep -q ' -> 201'; then
+  echo
+  echo ">> done. download the uploaded files from:"
+  echo "   portal -> Storage browser -> containers -> ops -> rec/"
+  echo "   RASD-demonstration.mp4   RASD-executive.mp4   RASD-deliverables.tgz"
+elif echo "$out" | grep -q ' -> 403'; then
+  echo
+  echo "!! 403: your login mints the SAS but lacks DATA-plane write on the account. Pick one, then re-run:"
+  echo "   A) portal -> rasdlabf0b64c -> Access Control (IAM) -> Add role assignment ->"
+  echo "      'Storage Blob Data Contributor' -> assign to yourself -> wait ~3 min -> re-run."
+  echo "   B) or tell Claude to proceed with a key-signed service SAS (the key stays internal, never printed)."
+fi
