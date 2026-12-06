@@ -29,6 +29,7 @@ import subprocess
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from livediff import Splunk
@@ -57,7 +58,7 @@ def role_of(c: dict) -> str:
 
 
 def ad(args: argparse.Namespace) -> int:
-    proc = subprocess.run(["az", "vm", "run-command", "invoke", "-g", args.rg, "-n", args.dc, "--command-id",
+    proc = subprocess.run(["az", "vm", "run-command", "invoke", "-g", args.rg, "-n", args.dc, "--command-id",  # noqa: S607
                            "RunPowerShellScript", "--scripts", AD_SCRIPT, "--query", "value[0].message", "-o", "tsv"],
                           capture_output=True, text=True)
     text = proc.stdout.strip()
@@ -123,7 +124,7 @@ def merge(args: argparse.Namespace) -> int:
         for h, c in sorted(comps.items()):
             if h not in stale:
                 w.writerow([c.get("ip") or "", c.get("dns") or c["host"], c["role"]])
-    report = {"computers": len(comps), "reporting": sum(1 for h in comps if h in seen), "dark_hosts": dark,
+    report: dict[str, Any] = {"computers": len(comps), "reporting": sum(1 for h in comps if h in seen), "dark_hosts": dark,
               "stale_duplicate_accounts": stale, "unmanaged_hosts": unmanaged, "sensor_gaps_against_role_peers": gaps, "usual_sensors_by_role": usual}
     Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"{report['computers']} computers in AD, {report['reporting']} sending to Splunk")

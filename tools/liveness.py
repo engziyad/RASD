@@ -50,7 +50,8 @@ def sha(text: str) -> str:
 
 
 def expected_searches(path: Path = CONF) -> dict[str, dict[str, str]]:
-    out, name = {}, None
+    out: dict[str, dict[str, str]] = {}
+    name = None
     for line in path.read_text(encoding="utf-8").splitlines():
         m = re.match(r"^\[(RASD - .+)\]$", line)
         if m:
@@ -240,7 +241,7 @@ def witnesses_cmd(args: argparse.Namespace) -> int:
     calls unseen must raise no alert in the SIEM. One that does means the model's claim is wrong."""
     splunk = Splunk(args.url, os.environ.get("SPLUNK_USER", "admin"), os.environ.get("SPLUNK_PASSWORD", ""))
     searches = {}
-    for name, exp in expected_searches().items():
+    for name in expected_searches():
         got = json.loads(splunk.call("/servicesNS/-/-/saved/searches/" + urllib.parse.quote(name, safe="") + "?output_mode=json"))
         searches[name] = got["entry"][0]["content"].get("search", "")
     events = [json.loads(line) for line in Path(args.file).read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -253,7 +254,7 @@ def witnesses_cmd(args: argparse.Namespace) -> int:
         readers = [n for n, text in searches.items() if any(reads(text, e) for e in evs)]
         fired = []
         for n in readers:
-            mine = [c for c, e in zip(clean, evs) if reads(searches[n], e)]
+            mine = [c for c, e in zip(clean, evs, strict=True) if reads(searches[n], e)]
             spl, _ = replay_spl(searches[n], mine)
             if spl and fires(splunk, spl):
                 fired.append(n.removeprefix("RASD - "))
@@ -262,7 +263,7 @@ def witnesses_cmd(args: argparse.Namespace) -> int:
                      "state": "confirmed unseen" if not fired else "WRONG: the SIEM alerts"})
     Path(args.out).write_text(json.dumps({"siem": splunk.about(), "witnesses": rows}, indent=2) + "\n", encoding="utf-8", newline="\n")
     for r in rows:
-        print(f"{r['state']:<18} {r['witness']:<4} {str(r['step']):<30} {r['events']:>2} ev, read by {len(r['searches_that_read_it'])}, fired {r['fired']}")
+        print(f"{r['state']:<18} {r['witness']:<4} {r['step']!s:<30} {r['events']:>2} ev, read by {len(r['searches_that_read_it'])}, fired {r['fired']}")
     ok = sum(r["state"] == "confirmed unseen" for r in rows)
     print(f"{ok} of {len(rows)} witnesses confirmed unseen on the live SIEM")
     return 0 if ok == len(rows) else 1
@@ -274,7 +275,7 @@ def show_plan(args: argparse.Namespace) -> int:
     bad = 0
     for item in plan:
         name = f"RASD - {item['id']}"
-        pos, neg = witnesses(item)
+        pos, _neg = witnesses(item)
         if name not in want:
             print(f"MISSING in conf  {item['id']}")
             bad += 1

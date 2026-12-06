@@ -285,7 +285,7 @@ def profile(accounts: list[dict]) -> dict:
 
 def generate_names(accounts: list[dict], count: int, seed: int | None = None, reserved: set[str] | None = None) -> list[str]:
     import random
-    rng = random.Random(seed) if seed is not None else random.SystemRandom()  # noqa: S311 - a seed makes the names reproducible; names are not secrets
+    rng = random.Random(seed)  # noqa: S311 if seed is not None else random.SystemRandom()  # noqa: S311 - a seed makes the names reproducible; names are not secrets
     prof = profile(accounts)
     if prof["n"] < 5:
         raise LabError("at least 5 real account names are needed to learn a shape from")
@@ -357,12 +357,13 @@ def rotation_plan(doc: dict, real: list[dict], week: str, spent: set[str] | None
     import hashlib
     spent = spent or set()
     held = {deceive.identity(d) for d in doc.get("decoys") or []}
-    plan, taken = [], set()
+    plan: list[dict] = []
+    taken: set[str] = set()
     for old in sorted({deceive.identity(d) for d in doc.get("decoys") or [] if d.get("kind") in ("account", "spn", "crackable")}):
         seed = int(hashlib.sha256(f"{week}:{old}".encode()).hexdigest()[:12], 16)
         klass = re.match(r"^(svc|adm)([_\-.])", old.lower())
         import random
-        rng = random.Random(seed)
+        rng = random.Random(seed)  # noqa: S311
         digits = sum(bool(re.search(r"\d$", a["name"])) for a in real) / max(len(real), 1)
         for extra in range(600):
             if klass and klass.group(1) == "svc":
@@ -813,7 +814,7 @@ def dispatch(args) -> int:
         for e in errs:
             print(f"  {RED}✗{RESET} {e}")
         print(f"{len(plan)} decoy account(s) {'rotated' if args.apply and not errs else 'planned'} for {args.week or rotation_week()}"
-              + (f"; the inventory, rules, tests and scripts still agree" if args.apply and not errs else ""))
+              + ("; the inventory, rules, tests and scripts still agree" if args.apply and not errs else ""))
         return 1 if errs else 0
     if args.cmd == "realism":
         rows = load_accounts(args.src)

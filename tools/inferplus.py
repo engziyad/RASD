@@ -184,12 +184,12 @@ def calibrate(world: World, steps: list[dict], model: dict | None = None, prior:
         rows[proof] = {"steps": t["n"], "confirmed": t["confirmed"], "rate": round(t["confirmed"] / t["n"], 3),
                        "weight_before": w0, "weight_after": round(new, 3)}
     n = len(flat_y)
-    brier = lambda ws: round(sum((w - y) ** 2 for w, y in zip(ws, flat_y)) / n, 4) if n else None
+    brier = lambda ws: round(sum((w - y) ** 2 for w, y in zip(ws, flat_y, strict=True)) / n, 4) if n else None
     after = [calibrated[p] for p, t in sorted(by_proof.items()) for _ in t["outcomes"]]
-    right = sum((w >= 0.5) == bool(y) for w, y in zip(flat_w, flat_y))
+    right = sum((w >= 0.5) == bool(y) for w, y in zip(flat_w, flat_y, strict=True))
     return {"steps_judged": n, "accuracy_at_half": round(right / n, 3) if n else None, "brier_before": brier(flat_w),
             "brier_after": brier(after), "by_proof": rows, "weights": calibrated,
-            "note": "weights move toward the verdicts by (confirmed + weight x %d) / (steps + %d); Brier is scored on the same verdicts, so it can only be read as fit, not as a forecast" % (prior, prior)}
+            "note": f"weights move toward the verdicts by (confirmed + weight x {prior}) / (steps + {prior}); Brier is scored on the same verdicts, so it can only be read as fit, not as a forecast"}
 
 
 def forward(world: World, alert: dict) -> list[dict]:
