@@ -64,7 +64,8 @@ set -g status off
 set -g escape-time 0
 set -g default-terminal "screen-256color"
 set -g history-limit 200000
-set -g allow-rename off
+set -g allow-rename on
+setw -g automatic-rename off
 set -g set-titles off
 set -g window-size latest
 setw -g aggressive-resize on
