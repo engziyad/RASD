@@ -89,7 +89,7 @@ def caps(inc: str, assets: str, users: str):
         ("siem_kql", "SIEM Integration (Sentinel)", "The same, on a second real SIEM - Microsoft Log Analytics", "Identical verdicts on two SIEMs",
          ["kqllive", "run"], zero_divergent),
         ("health", "Health Monitoring", "A rule alive in code can be dead in production - prove each is still being fed", "Confirms the Corvane detections are live",
-         ["liveness", "check", "--url", os.environ.get("SPLUNK_URL", "https://localhost:8089")], lambda t, rc: (rc == 0 and "alive" in t.lower(), (lambda m: f"{m.group(1)} detections alive")(re.search(r"(\d+)\s*/\s*\d+ .*alive", t)) if re.search(r"alive", t) else "liveness checked")),
+         ["liveness", "check", "--url", os.environ.get("SPLUNK_URL", "https://localhost:8089")], lambda t, rc: (rc == 0 and "alive" in t.lower(), (lambda n: f"{int(n)} detections alive" if n else "liveness checked")(num(r"(\d+)\s*(?:of|/)\s*\d+\s+detections?\s+alive", t)))),
         ("silence", "Silence (blind-spot proof)", "An absent alert is not proof of safety - prove the sensor was recording", "Catches the Sysmon unload the intruder used to go dark",
          ["silence", inc, "--profile", "auto"], lambda t, rc: (rc == 0, (lambda m: f"{m.group(1)} breaks found")(re.search(r"(\d+) break", t)) if re.search(r"break", t) else "silence judged")),
         ("blindpath", "Blindpath (unseen routes)", "A coverage map cannot say whether an intruder can walk host to host unseen", "The routes through Corvane with no alert",
