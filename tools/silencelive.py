@@ -11,7 +11,7 @@ compares what Silence says with what was done.
              sysmon   the Sysmon driver unloaded (fltmc), then loaded; Stop-Service is refused by Sysmon
              clear    the Security log cleared (event 1102)
              audit    the File System audit subcategory switched off, then restored (event 4719)
-           a process is started every few seconds throughout, so there is always something to record
+           a process is started and a file under a SACL is read every few seconds throughout, so there is always a process and a 4663 to record
   export   read the host's records from Splunk as JSONL: record id, channel, time and every extracted field
   compare  run Silence on that export, and say for each cut whether Silence reported a break (or the
            sensor down) on the right channel overlapping the cut, and which breaks no cut explains
@@ -40,7 +40,14 @@ SETTLE = 60        # seconds of normal recording between cuts
 
 SCRIPT = r'''
 $ErrorActionPreference = "Continue"
-$job = Start-Job { while ($true) { cmd.exe /c "echo rasd-silence-live" | Out-Null; Start-Sleep -Seconds 6 } }
+auditpol /backup /file:C:\Windows\Temp\rasd-audit-orig.csv | Out-Null
+$watch = "C:\Windows\Temp\rasd-watch.txt"
+"rasd" | Set-Content $watch
+$acl = Get-Acl $watch
+$acl.AddAuditRule((New-Object Security.AccessControl.FileSystemAuditRule("Everyone", "ReadData,WriteData", "None", "None", "Success")))
+Set-Acl $watch $acl
+auditpol /set /subcategory:"File System" /success:enable | Out-Null
+$job = Start-Job { while ($true) { cmd.exe /c "echo rasd-silence-live" | Out-Null; Get-Content "C:\Windows\Temp\rasd-watch.txt" | Out-Null; Start-Sleep -Seconds 6 } }
 function Now { [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() }
 $cuts = @()
 Start-Sleep -Seconds %(settle)d
@@ -69,6 +76,8 @@ auditpol /restore /file:C:\Windows\Temp\rasd-audit.csv | Out-Null; $t1 = Now
 $cuts += @{ cut = "audit"; channel = "Security"; start = $t0; end = $t1; effective = $true }
 Start-Sleep -Seconds %(settle)d
 Stop-Job $job; Remove-Job $job
+auditpol /restore /file:C:\Windows\Temp\rasd-audit-orig.csv | Out-Null
+Remove-Item $watch, C:\Windows\Temp\rasd-audit-orig.csv, C:\Windows\Temp\rasd-audit.csv -Force -ErrorAction SilentlyContinue
 $cuts | ConvertTo-Json -Compress
 ''' % {"gap": GAP, "settle": SETTLE}
 
