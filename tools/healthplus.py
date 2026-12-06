@@ -45,6 +45,7 @@ import copy
 import csv
 import hashlib
 import json
+import os
 import random
 import re
 import sys
@@ -65,7 +66,7 @@ from correlation import load_correlations
 HEALTH_DIR = PURPLE / "health"
 CALENDAR = HEALTH_DIR / "calendar.yml"
 ROUTING = HEALTH_DIR / "routing.yml"
-HISTORY = HEALTH_DIR / "history.jsonl"
+HISTORY = Path(os.environ.get("RASD_HEALTH_HISTORY") or HEALTH_DIR / "history.jsonl")
 SLO = HEALTH_DIR / "slo.yml"
 HOST_STATE = HEALTH_DIR / "host_state.yml"
 VERDICTS = ("healthy", "degraded", "blind", "unknown")

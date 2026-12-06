@@ -94,3 +94,110 @@ The same thing that is pending for every RASD detection: lab evidence. The four 
 ## Planned decoy classes
 
 `rasd deceive --gaps` ranks the classes in the inventory that are not built, the way [the detection backlog](../intel/outputs/detection_backlog.md) ranks techniques: first the ones whose telemetry RASD already maps and whose red test can produce today, then those that need a red test step, then those that need a new log source. Today: a honey account attribute read (Security 4662 through a SACL on the decoy accounts, the AD reconnaissance item of the [roadmap](RELEASE_ROADMAP.md), which turns the T1087.002 backlog entry into a detection), a document beacon on the lab web server's access log, a honey credential in Windows Credential Manager (5379), a decoy SMB share (5140 / 5145), and a canary cloud access key once a cloud log source exists.
+
+## Weekly rotation of decoy identities (2.3)
+
+`rasd decoylab rotate --from accounts.csv [--week 2026-W50] [--ledger FILE] [--apply]`
+
+A decoy whose name never changes is a decoy an attacker who read this repository, or an old export, already
+knows. Once a week every decoy account gets a new name:
+
+- drawn from the shape of the real directory (an account export), by family: `svc_` accounts get a service
+  word, `adm_` accounts a person-shaped name, the rest the directory's own shapes (prefix, separator, digit
+  suffix, length); never a name the directory, another decoy or an earlier rotation holds;
+- seeded by the week and the old name: running it twice in a week gives the same plan;
+- `--apply` rewrites the inventory, the detection rules, their tests and behaviour specs, the red tests and the
+  deployment scripts (`rasd deceive --rename`, once per decoy) and then re-proves them (`rasd deceive --check`);
+  it refuses a second rotation in the same week and writes nothing to the ledger when the proof fails;
+- the ledger keeps SHA-256 of the old and new names, never the names, so it can sit next to the deployment
+  and still not tell a reader which accounts are decoys. Keep it outside any public repository, with the
+  rotated inventory: a public repository holding the live names defeats the decoys;
+- the crackable decoy's password is new at every deployment already (`gen-password`); the plan marks it.
+
+Run it from a weekly scheduled task on a management host, then run the deployment script. Proven in the
+repository (tests: stability within a week, difference between weeks, the family kept, no spent name drawn
+again) and by an `--apply` on a copy of the repository, after which `rasd deceive --check` and
+`rasd decoylab --check` still pass. The shipped names are lab examples; a real deployment rotates from its
+own directory export. Limit: the draw needs a directory big enough to learn from (a lab of 15 accounts
+cannot give believable `adm_` names; it says so instead of inventing one).
+
+## Breadcrumb carriers and the routes to a decoy (2.6)
+
+A decoy nobody is led to is found only by enumeration, the route a hunter takes last. The inventory
+(`deceive/decoys.yml`) now has a `carriers` section: files an attacker reads for a reason of their own that
+name a decoy account and a plausible wrong password.
+
+- `carrier_gpo_logon_script`: a logon script in SYSVOL with a `net use` line for the backup service account.
+  Every authenticated user may read SYSVOL, and credentials in scripts are a documented first step (T1552.006).
+- `carrier_config_backup`: a configuration backup on the IT share with the reporting connection string
+  (T1552.001), leading to the reporting SPN account.
+- the honey files that already led to accounts and the decoy host.
+
+A carrier has no detection of its own: reading it is ordinary. The signal is the decoy account it names, whose
+use the existing rules already alert on. `Deploy-RasdDecoys.ps1 -Carriers` creates them (the SYSVOL script on
+a domain controller, the config backup under the decoy root), with an ordinary file history, and `-Remove`
+takes them away.
+
+`rasd decoylab paths` measures the routes: every route from a file or carrier to a decoy that alerts, the
+longest, how many of the account, SPN and host decoys something leads to, and which are found by enumeration
+alone. Today: 9 routes, longest 2, 5 of 6 decoys led to; `honey_spn_intranet` (the entry of the crackable
+pair) is found by enumeration only. `rasd decoylab --check` fails a carrier that names no decoy or one that
+does not exist.
+
+### The route walked live (2.6, lab of 2026-12-05)
+
+On the lab domain controller `Deploy-RasdDecoys.ps1 -Carriers` created the SYSVOL logon script and the config
+backup. From the file server, as an ordinary reader of SYSVOL, the walk read the script, took the account and
+password from its `net use` line and presented them to the domain controller: error 1326, the wrong password
+the lure carries. The domain controller wrote 4771 for the decoy account at 18:43:24; the scheduled search
+`T1078.002_honey_account_authentication` returned its hit at 18:50:08 and the alert reached `rasd_alerts`:
+6 min 44 s from the use of the credential to the alert, inside the search's own five-minute delay and window.
+Reading the script raised nothing, as designed.
+
+The live run found a bug no test could: `USERDNSDOMAIN` is empty for a SYSTEM or service session, so the
+script built a wrong SYSVOL path and skipped the carrier ("does not exist on this host"). The script now asks
+the machine for its domain. Not done: the configuration backup was created on the domain controller's
+`C:\Shares` (where an earlier lab run left the decoy root) and not walked.
+
+## A lure that looks privileged and holds nothing (2.7)
+
+Each honey account carries a lure of privilege in its description and claimed groups ("Backup service account",
+"Helpdesk tier 2 - legacy admin"), so a hunter sorting accounts by what they might reach picks it, and holds
+nothing: greed is caught with no risk.
+
+`deceive/Export-RasdDecoyRights.ps1` (read-only) reads each decoy account from the directory: direct groups,
+**token groups** (what a logon carries, nested groups included, read through ADSI because `tokenGroups` is a
+constructed attribute `Get-ADUser` cannot return), adminCount, delegation, enabled, logon hours.
+`rasd decoylab safety --from decoy-rights.csv` refuses a decoy that is in any group, carries anything beyond a
+user's default token, has an admin count, is trusted for delegation, or (for the crackable decoy) lacks its
+logon-hours lock, and reports a decoy of the inventory missing from the export.
+
+Live, on the lab domain (2026-12-05): all four decoy accounts hold no direct group, their token carries only
+`Users` and `Domain Users`, adminCount 0, no delegation, and the crackable decoy's logon hours are closed:
+"every decoy account in the export holds no rights". The first attempt failed on the directory itself
+("search operation is only supported for base searches": `tokenGroups` through `Get-ADUser`), which is why the
+export now asks ADSI. What this does not prove: a right granted by an ACL on some object to the account itself
+(a deny-all inventory of every ACL in the domain), only the rights a logon token carries.
+
+## The five planned classes against the real events (2.10)
+
+A draft that passes its own test events says it is well formed, not that Windows writes the event it reads.
+`tools/draftlive.py` runs a draft's rule as a search on the live Splunk over a *touch* window and a *control*
+window before it, and a class needs both: found in the first, quiet in the second.
+`tools/lab/Probe-RasdDecoyClasses.ps1` (lab only; it adds and then removes a throwaway user) touches each decoy as an
+ordinary domain user, since the rules ignore machine accounts and a touch by SYSTEM proves nothing.
+
+Live, 2026-12-05 (`draft-evidence-2026-12-05.json`, sha256 `838accdb067571d0`):
+
+| Class | Result | What the lab taught |
+|---|---|---|
+| share (5140/5145) | found, 8 events, control 0 | worked as drafted |
+| directory object (4662) | found, 2 events, control 0 | **the draft never fired as written**: Windows writes the object as a GUID (`%{47b9cda8-...}`), not `CN=...`. The rule now names the decoy by its objectGUID, bound at deploy time |
+| credential manager (5379) | found, 1 event, control 0 | **listing the vault writes 5379 with an empty TargetName**; only a read by name (as a saved RDP logon does) names the entry, so that is what the rule can catch |
+| document beacon | not run | needs a web server and a decoy document opened; the lab has no `web` index |
+| cloud token | not run | RASD has no Splunk mapping for cloud audit logs, and the lab has no cloud account |
+
+Both fixes would have shipped as silent decoys: the rule matched a field Windows does not fill. That is the reason a class
+stays `planned` until this run, and why the three that passed carry a `live_evidence` line but are not yet `built`:
+the share and the SACL are not created by `Deploy-RasdDecoys.ps1`, and the 4662/5379/5140 fields are not in
+`tools/fields.yml`. Left for the next step: those deploy steps, then promote the classes.

@@ -19,6 +19,10 @@ works on what the inventory cannot know by itself: what the real directory looks
                  length, description length, password age, a past logon
   adversary      a hunter that knows only what an attacker can read from the directory and ranks every
                  account by how decoy-like it looks; a decoy near the top is a decoy that will be skipped
+  rotate         the weekly rotation: a new name for every decoy account, drawn from the shape of the real
+                 directory; --apply rewrites the inventory, rules, tests and scripts and re-proves them
+  paths          the routes from what an attacker finds (honey files, SYSVOL scripts, config backups) to a decoy that
+                 alerts, how many decoys something leads to, and which are found by enumeration alone
   chains         the breadcrumb graph of `credentials_for`: entry points, depth, loops and dead ends
   safety         the decoy accounts in a directory export hold no rights: no group, no delegation, no
                  admin count, enabled only when the inventory says so; and the deployment scripts never
@@ -63,7 +67,7 @@ import subprocess
 import sys
 import tempfile
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 import yaml
@@ -236,6 +240,7 @@ def load_accounts(path: str | Path) -> list[dict]:
             "pwd_age_days": num(r.get("pwd_age_days")),
             "logon_count": num(r.get("logon_count")),
             "member_of": split_list(r.get("member_of")),
+            "token_groups": split_list(r.get("token_groups")),
             "admin_count": num(r.get("admin_count")),
             "delegation": truthy(r.get("trusted_for_delegation")),
             "enabled": r.get("enabled") is None or truthy(r.get("enabled")),
@@ -280,7 +285,7 @@ def profile(accounts: list[dict]) -> dict:
 
 def generate_names(accounts: list[dict], count: int, seed: int | None = None, reserved: set[str] | None = None) -> list[str]:
     import random
-    rng = random.Random(seed) if seed is not None else random.SystemRandom()  # noqa: S311 - a seed makes the names reproducible; names are not secrets
+    rng = random.Random(seed)  # noqa: S311 if seed is not None else random.SystemRandom()  # noqa: S311 - a seed makes the names reproducible; names are not secrets
     prof = profile(accounts)
     if prof["n"] < 5:
         raise LabError("at least 5 real account names are needed to learn a shape from")
@@ -328,6 +333,83 @@ def generate_names(accounts: list[dict], count: int, seed: int | None = None, re
         taken.add(name.lower())
         out.append(name)
     return out
+
+
+SERVICE_WORDS = ("sqlagent", "reports", "scheduler", "etl", "monitor", "relay", "gateway", "sync", "archive", "indexer", "scanner",
+                 "deploy", "build", "vault", "queue", "cache", "export", "intake", "billing", "payroll", "inventory", "mailgw",
+                 "webapp", "batch", "audit", "collector", "proxy", "ldapsync", "patch", "tickets")
+
+
+def rotation_week(when: datetime | None = None) -> str:
+    y, w, _ = (when or datetime.now(timezone.utc)).isocalendar()
+    return f"{y}-W{w:02d}"
+
+
+def _sha(text: str) -> str:
+    import hashlib
+    return hashlib.sha256(text.lower().encode("utf-8")).hexdigest()
+
+
+def rotation_plan(doc: dict, real: list[dict], week: str, spent: set[str] | None = None) -> list[dict]:
+    """A new name for every decoy account, for one week. The draw is seeded by the week and the old name, so
+    running it twice in a week gives the same plan, and it never returns a name the directory holds, another
+    decoy holds, or an earlier rotation used (`spent` holds their hashes: the ledger keeps no names)."""
+    import hashlib
+    spent = spent or set()
+    held = {deceive.identity(d) for d in doc.get("decoys") or []}
+    plan: list[dict] = []
+    taken: set[str] = set()
+    for old in sorted({deceive.identity(d) for d in doc.get("decoys") or [] if d.get("kind") in ("account", "spn", "crackable")}):
+        seed = int(hashlib.sha256(f"{week}:{old}".encode()).hexdigest()[:12], 16)
+        klass = re.match(r"^(svc|adm)([_\-.])", old.lower())
+        import random
+        rng = random.Random(seed)  # noqa: S311
+        digits = sum(bool(re.search(r"\d$", a["name"])) for a in real) / max(len(real), 1)
+        for extra in range(600):
+            if klass and klass.group(1) == "svc":
+                # a service account is named for what it runs, so the word comes from a vocabulary of services
+                new = f"svc{klass.group(2)}{rng.choice(SERVICE_WORDS)}" + (f"{rng.randrange(1, 10):02d}" if rng.random() < digits else "")
+            elif klass:
+                # an administrator account is a person's name behind the prefix, as the directory's own admins are
+                new = f"adm{klass.group(2)}" + generate_names([a for a in real if not re.match(r"^(svc|adm)[_\-.]", a["name"].lower())],
+                                                              1, seed + extra, held | taken)[0]
+            else:
+                new = generate_names(real, 1, seed + extra, held | taken)[0]
+            parts = [t for t in re.split(r"[._\-]", new.lower()) if t]
+            same_class = new.lower().startswith(klass.group(0)) if klass else not re.match(r"^(svc|adm)[_\-.]", new.lower())
+            # a name an adversary would shrug at: long enough, no repeated word, the same family as the one it replaces
+            if (len(new) >= 6 and len(set(parts)) == len(parts) and same_class and _sha(new) not in spent
+                    and new.lower() not in {a["name"].lower() for a in real} | {h.lower() for h in held | taken}):
+                break
+        else:
+            raise LabError(f"no believable unused name for {old} this week")
+        taken.add(new)
+        crackable = any(d.get("kind") == "crackable" and deceive.identity(d) == old for d in doc.get("decoys") or [])
+        plan.append({"week": week, "old": old, "new": new, "new_password": crackable})
+    return plan
+
+
+def read_ledger(path: Path | None) -> list[dict]:
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()] if path and path.exists() else []
+
+
+def rotate(real: list[dict], week: str, ledger: Path | None, apply: bool) -> tuple[list[dict], list[str]]:
+    doc = deceive.load_inventory()
+    rows = read_ledger(ledger)
+    plan = rotation_plan(doc, real, week, {r["new_sha256"] for r in rows})
+    if not apply:
+        return plan, []
+    if any(r.get("week") == week for r in rows):
+        raise LabError(f"{week} was already rotated (see {ledger}); one rotation a week")
+    for step in plan:
+        deceive.rename(deceive.load_inventory(), step["old"], step["new"])
+    errs = deceive.check(deceive.load_inventory())
+    if ledger and not errs:
+        with open(ledger, "a", encoding="utf-8", newline="\n") as f:
+            for step in plan:
+                f.write(json.dumps({"week": week, "old_sha256": _sha(step["old"]), "new_sha256": _sha(step["new"]),
+                                    "new_password": step["new_password"]}, sort_keys=True) + "\n")
+    return plan, errs
 
 
 def realism(decoy_rows: list[dict], real: list[dict]) -> list[dict]:
@@ -393,11 +475,13 @@ def adversary(accounts: list[dict], decoys: set[str], top_fraction: float = 0.10
 
 def chain_graph(doc: dict) -> dict:
     decoys = {d["id"]: d for d in doc.get("decoys") or []}
-    edges = {i: [t for t in (d.get("credentials_for") or []) if t in decoys] for i, d in decoys.items()}
+    carriers = {c["id"]: c for c in doc.get("carriers") or []}
+    nodes = {**decoys, **carriers}
+    edges = {i: [t for t in (d.get("credentials_for") or []) if t in decoys] for i, d in nodes.items()}
     pointed = {t for ts in edges.values() for t in ts}
-    entries = sorted(i for i in decoys if i not in pointed)
+    entries = sorted(i for i in nodes if i not in pointed)
     problems = []
-    for i, d in decoys.items():
+    for i, d in nodes.items():
         for t in d.get("credentials_for") or []:
             if t not in decoys:
                 problems.append(f"{i}: credentials_for names {t}, which is not a decoy")
@@ -419,11 +503,42 @@ def chain_graph(doc: dict) -> dict:
         depth[n] = best
         return best
 
-    for n in decoys:
+    for n in nodes:
         visit(n, [n])
     leaves = sorted(i for i in decoys if not edges[i])
     return {"entries": entries, "leaves": leaves, "depth": depth, "edges": edges, "problems": problems,
+            "carriers": sorted(carriers),
             "alerting": {i: bool(d.get("detection")) for i, d in decoys.items()}}
+
+
+def paths(doc: dict) -> dict:
+    """The routes an attacker can follow from what they find to a decoy that alerts: every simple route from a
+    node nothing points to, and, per decoy, how it is reached. A decoy no file or carrier names is found by
+    enumeration alone (a directory query, a scan), which is the route most hunters take last."""
+    g = chain_graph(doc)
+    decoys = {d["id"]: d for d in doc.get("decoys") or []}
+    routes: list[list[str]] = []
+
+    def walk(n: str, trail: list[str]) -> None:
+        nxt = [t for t in g["edges"][n] if t not in trail]
+        if not nxt:
+            routes.append(trail)
+        for t in nxt:
+            walk(t, trail + [t])
+
+    for e in g["entries"]:
+        walk(e, [e])
+    named_by: dict[str, list[str]] = {i: [] for i in decoys}
+    for src, targets in g["edges"].items():
+        for t in targets:
+            named_by[t].append(src)
+    people = [i for i, d in decoys.items() if d.get("kind") in ("account", "spn", "crackable", "service")]
+    led = [i for i in people if named_by[i]]
+    return {"routes": routes, "longest": max((len(r) for r in routes), default=0), "entries": g["entries"],
+            "carriers": g["carriers"], "named_by": named_by,
+            "found_by_enumeration_only": sorted(i for i in people if not named_by[i]),
+            "led_to": len(led), "of": len(people),
+            "reach": {c: sorted({n for r in routes if r[0] == c for n in r[1:]}) for c in g["entries"] if g["edges"][c]}}
 
 
 def chain_errors(doc: dict) -> list[str]:
@@ -432,6 +547,9 @@ def chain_errors(doc: dict) -> list[str]:
     for i, ok in g["alerting"].items():
         if not ok:
             errs.append(f"{i}: a decoy with no detection is a lure that nobody hears")
+    for c in doc.get("carriers") or []:
+        if not c.get("credentials_for"):
+            errs.append(f"{c['id']}: a carrier that leads to no decoy carries nothing")
     return errs
 
 
@@ -448,6 +566,11 @@ def script_lint(files: list[Path] | None = None) -> list[str]:
     return errs
 
 
+# the groups every domain user's token holds; anything else is a right the decoy should not have
+DEFAULT_TOKEN = {"domain users", "users", "everyone", "authenticated users", "this organization", "network", "interactive",
+                 "local", "none", "nt authority\\authenticated users"}
+
+
 def safety(rows: list[dict], doc: dict) -> list[str]:
     inventory = {str(d.get("name", "")).lower(): d for d in doc.get("decoys") or [] if d.get("kind") in ("account", "spn", "crackable")}
     errs = []
@@ -462,6 +585,10 @@ def safety(rows: list[dict], doc: dict) -> list[str]:
             errs.append(f"{r['name']}: member of {', '.join(held)}; a decoy holds no group")
         if any(g.lower() in PROTECTED for g in held):
             errs.append(f"{r['name']}: member of a protected group")
+        # the groups a logon would carry, nested ones included: this, not memberOf, is what a right is checked against
+        extra = [g for g in r.get("token_groups", []) if g and g.lower() not in DEFAULT_TOKEN]
+        if extra:
+            errs.append(f"{r['name']}: its logon token carries {', '.join(extra)}; a decoy holds nothing beyond a user's defaults")
         if r["admin_count"]:
             errs.append(f"{r['name']}: adminCount is {int(r['admin_count'])}")
         if r["delegation"]:
@@ -631,7 +758,13 @@ def main() -> int:
     p = sub.add_parser("adversary")
     p.add_argument("--from", dest="src", required=True)
     p.add_argument("--top", type=float, default=0.10)
+    p = sub.add_parser("rotate")
+    p.add_argument("--from", dest="src", required=True, help="the real directory: an accounts export")
+    p.add_argument("--week", help="ISO week, default this week")
+    p.add_argument("--ledger", help="the rotation ledger (hashes only); keep it outside any public repository")
+    p.add_argument("--apply", action="store_true", help="rewrite the repository with the new names and re-prove it")
     sub.add_parser("chains")
+    sub.add_parser("paths")
     p = sub.add_parser("safety")
     p.add_argument("--from", dest="src", required=True)
     p = sub.add_parser("enrich")
@@ -674,6 +807,15 @@ def dispatch(args) -> int:
         for n in generate_names(real, args.count, args.seed, reserved):
             print(n)
         return 0
+    if args.cmd == "rotate":
+        plan, errs = rotate(load_accounts(args.src), args.week or rotation_week(), Path(args.ledger) if args.ledger else None, args.apply)
+        for r in plan:
+            print(f"  {r['old']:<26} -> {r['new']}" + ("   (new password at deployment: rasd decoylab gen-password)" if r["new_password"] else ""))
+        for e in errs:
+            print(f"  {RED}✗{RESET} {e}")
+        print(f"{len(plan)} decoy account(s) {'rotated' if args.apply and not errs else 'planned'} for {args.week or rotation_week()}"
+              + ("; the inventory, rules, tests and scripts still agree" if args.apply and not errs else ""))
+        return 1 if errs else 0
     if args.cmd == "realism":
         rows = load_accounts(args.src)
         names = {deceive.identity(d).lower() for d in doc.get("decoys") or [] if d.get("kind") in ("account", "spn", "crackable")}
@@ -693,6 +835,14 @@ def dispatch(args) -> int:
             mark = f"{RED}exposed{RESET}" if r["exposed"] else f"{GREEN}hidden{RESET}"
             print(f"  {mark} {r['name']:<28} rank {r['rank']}/{r['of']}  {DIM}{'; '.join(r['tells'])}{RESET}")
         return 1 if res["exposed"] else 0
+    if args.cmd == "paths":
+        res = paths(doc)
+        for r in res["routes"]:
+            print("  " + "  ->  ".join(r))
+        print(f"{len(res['routes'])} route(s), longest {res['longest']} node(s); {res['led_to']} of {res['of']} decoys are named by a file or carrier")
+        if res["found_by_enumeration_only"]:
+            print(f"found by enumeration only (nothing leads to them): {', '.join(res['found_by_enumeration_only'])}")
+        return 0
     if args.cmd == "chains":
         g = chain_graph(doc)
         for i in sorted(g["edges"]):

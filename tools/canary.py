@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+"""
+canary.py - a synthetic event for every source of every host, followed end to end into the SIEM.
+
+A heartbeat proves the forwarder and the index are alive. It does not pass through the sensor, so it
+cannot tell that Sysmon stopped writing, that the Security channel is no longer collected, or that a
+channel reaches the index late. A canary is written by the source itself, with a token nobody else can
+guess, on every host, and the SIEM is asked for the token: no token is a break in that host's pipe for
+that source, whatever the baseline says.
+
+  plan     print, per host and source, the token and what writes it
+  emit     write the canaries on the lab hosts through Azure run-command (needs `az`, signed in)
+  verify   ask Splunk which tokens arrived, from which host, index and source, and how long after the event
+           was written they were searchable
+
+The token of a (host, source) is a hash of a run name, the host and the source, so `verify` needs only the
+run name and the hosts to know what to look for.
+
+Sources
+  sysmon        windows  a process start with the token in its command line (Sysmon event 1)
+  security      windows  a failed network logon of an account named with the token (Security 4625, or 4776 on a DC)
+  system        windows  an event written to the System log
+  application   windows  an event written to the Application log
+  process       linux    a process start with the token in its arguments (Sysmon for Linux)
+  syslog        linux    a line written with logger
+
+Usage
+  python3 tools/canary.py plan --run r1 --host lab-fs01:windows --host lab-kali:linux
+  python3 tools/canary.py emit --run r1 --rg rasd-lab --host lab-fs01:windows --host lab-kali:linux
+  SPLUNK_PASSWORD=... python3 tools/canary.py verify --run r1 --host lab-fs01:windows --out canary.json
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from livediff import Splunk
+
+SOURCES = {"windows": ("sysmon", "security", "system", "application"), "linux": ("process", "syslog")}
+INDEXES = {"sysmon": "sysmon", "security": "wineventlog", "system": "wineventlog", "application": "wineventlog",
+           "process": "linux", "syslog": "linux"}
+LAG_SECONDS = 120
+# The token also appears elsewhere: the process that writes it is itself logged by Sysmon and by process
+# auditing. Seeing the token anywhere proves nothing about the channel under test, so each source names
+# the channel and event ids that must carry it (None: any event of that channel). For Linux the "channel" is the end of the journald source.
+EXPECT = {"sysmon": ("Sysmon/Operational", ("1",)), "security": (":Security", ("4625", "4776")),
+          "system": (":System", None), "application": (":Application", None),
+          # Linux (seen live on lab-kali, 2026-12-06): the process start must come from the Sysmon input as event 1, and the
+          # syslog line from the system journal input with no event id: the logger process is itself a Sysmon event 1
+          # that carries the syslog token, which a looser check would take as the line having arrived
+          "process": ("sysmon", ("1",)), "syslog": ("rasd-system", ("",))}
+
+
+def token(run: str, host: str, source: str) -> str:
+    return hashlib.sha256(f"{run}|{host}|{source}".encode()).hexdigest()[:12]
+
+
+def parse_hosts(items: list[str]) -> list[tuple[str, str]]:
+    out = []
+    for item in items:
+        name, _, kind = item.partition(":")
+        out.append((name, kind or "windows"))
+    return out
+
+
+def plan(run: str, hosts: list[tuple[str, str]]) -> list[dict]:
+    return [{"host": h, "os": os_, "source": s, "token": token(run, h, s), "index": INDEXES[s]}
+            for h, os_ in hosts for s in SOURCES[os_]]
+
+
+def windows_script(rows: list[dict]) -> str:
+    t = {r["source"]: r["token"] for r in rows}
+    return "\n".join([
+        f'cmd.exe /c "echo RASD-CANARY-{t["sysmon"]}" | Out-Null',
+        f'net use \\\\127.0.0.1\\IPC$ /user:rasd-canary-{t["security"]} Canary-Not-A-Password-1 2>&1 | Out-Null',
+        f'eventcreate /L SYSTEM /T INFORMATION /ID 902 /SO RASDCanarySystem /D "RASD-CANARY-{t["system"]}" 2>&1 | Out-String | Write-Host',
+        f'eventcreate /L APPLICATION /T INFORMATION /ID 901 /SO RASDCanaryApp /D "RASD-CANARY-{t["application"]}" 2>&1 | Out-String | Write-Host',
+        "[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()"])
+
+
+def linux_script(rows: list[dict]) -> str:
+    t = {r["source"]: r["token"] for r in rows}
+    return "\n".join([f'/bin/echo RASD-CANARY-{t["process"]} > /dev/null',
+                      f'logger -t rasd-canary "RASD-CANARY-{t["syslog"]}"', "date -u +%s"])
+
+
+def emit(args: argparse.Namespace) -> int:
+    hosts = parse_hosts(args.host)
+    rows = plan(args.run, hosts)
+    failed = 0
+    for host, os_ in hosts:
+        mine = [r for r in rows if r["host"] == host]
+        script = windows_script(mine) if os_ == "windows" else linux_script(mine)
+        command = "RunPowerShellScript" if os_ == "windows" else "RunShellScript"
+        proc = subprocess.run(["az", "vm", "run-command", "invoke", "-g", args.rg, "-n", host, "--command-id",  # noqa: S607
+                               command, "--scripts", script, "--query", "value[0].message", "-o", "tsv"],
+                              capture_output=True, text=True)
+        stamp = proc.stdout.strip().splitlines()[-1] if proc.returncode == 0 and proc.stdout.strip() else ""
+        ok = proc.returncode == 0
+        failed += not ok
+        print(f"{'emitted' if ok else 'FAILED '} {host} ({os_}) {len(mine)} canaries  host clock {stamp}", flush=True)
+        if not ok:
+            print(proc.stderr.strip()[:300])
+    return 1 if failed else 0
+
+
+def verify(args: argparse.Namespace) -> int:
+    password = os.environ.get("SPLUNK_PASSWORD", "")
+    if not password:
+        print("SPLUNK_PASSWORD is not set", file=sys.stderr)
+        return 2
+    rows = plan(args.run, parse_hosts(args.host))
+    splunk = Splunk(args.url, os.environ.get("SPLUNK_USER", "admin"), password)
+    toks = ", ".join(f'"{r["token"]}"' for r in rows)
+    spl = ("search index=* earliest=-6h (RASD-CANARY OR rasd-canary) "
+           '| rex field=_raw "(?i)rasd-canary-(?<tok>[0-9a-f]{12})" '
+           f"| where tok IN ({toks}) "
+           '| rex field=_raw "<EventID[^>]*>(?<eid>\\d+)<" '
+           '| eval pair=source."|".coalesce(eid, "") '
+           "| stats min(_time) as event_time min(_indextime) as indexed values(host) as host "
+           "values(source) as source values(index) as index values(pair) as pairs by tok "
+           "| table tok event_time indexed host source index pairs")
+    raw = splunk.call("/services/search/jobs/export", {"search": spl, "output_mode": "json"})
+    seen = {}
+    for line in raw.decode("utf-8", "replace").splitlines():
+        if line.strip():
+            doc = json.loads(line)
+            if "result" in doc:
+                seen[doc["result"]["tok"]] = doc["result"]
+    result = []
+    for r in rows:
+        hit = seen.get(r["token"])
+        if hit is None:
+            result.append({**r, "state": "missing", "lag_seconds": None})
+            continue
+        lag = float(hit["indexed"]) - float(hit["event_time"])
+        chan, ids = EXPECT[r["source"]]
+        pairs = hit.get("pairs") or []
+        pairs = [pairs] if isinstance(pairs, str) else pairs
+        carried = chan is None or any(p.split("|")[0].endswith(chan) and (ids is None or p.split("|")[1] in ids)
+                                      for p in pairs)
+        state = "wrong-channel" if not carried else "late" if lag > args.max_lag else "alive"
+        result.append({**r, "state": state, "lag_seconds": round(lag, 1),
+                       "seen_pairs": pairs, "seen_host": hit.get("host"), "seen_source": hit.get("source"), "seen_index": hit.get("index")})
+    report = {"run": args.run, "siem": splunk.about(), "max_lag_seconds": args.max_lag,
+              "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "canaries": result}
+    Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
+    for r in result:
+        print(f"{r['state']:<8} {r['host']:<10} {r['source']:<12} lag {r['lag_seconds']}  {r.get('seen_pairs', '')}")
+    return 0 if all(r["state"] == "alive" for r in result) else 1
+
+
+def show_plan(args: argparse.Namespace) -> int:
+    for r in plan(args.run, parse_hosts(args.host)):
+        print(f"{r['host']:<12} {r['source']:<12} {r['token']}  index={r['index']}")
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    for name, fn in (("plan", show_plan), ("emit", emit), ("verify", verify)):
+        p = sub.add_parser(name)
+        p.add_argument("--run", required=True)
+        p.add_argument("--host", action="append", required=True, help="name:windows or name:linux")
+        if name == "emit":
+            p.add_argument("--rg", default="rasd-lab")
+        if name == "verify":
+            p.add_argument("--url", default="https://localhost:8089")
+            p.add_argument("--max-lag", type=float, default=LAG_SECONDS)
+            p.add_argument("--out", default="canary.json")
+        p.set_defaults(fn=fn)
+    args = ap.parse_args()
+    return args.fn(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

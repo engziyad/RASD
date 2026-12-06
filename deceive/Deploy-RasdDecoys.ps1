@@ -27,6 +27,10 @@
                   audit subcategory enabled (needs an elevated session).
       -Shares     the IT and Public SMB shares over the decoy root, so the files are reached as the
                   inventory names them (needs an elevated session).
+      -Carriers   the files that lead to decoys without being decoys: a logon script in SYSVOL with a net use line
+                  for svc_backup_adm and a plausible wrong password (on a domain controller), and a configuration
+                  backup with the reporting connection string for svc_sqlreport under -DecoyRoot. Neither has an
+                  audit entry: reading them is ordinary, and the alert is the decoy account they name.
       -Remove     deletes the decoys this script created (accounts and files), for a lab reset.
 
     The decoy host (OpenCanary) is configured from deceive/opencanary/settings.json on its own VM.
@@ -45,6 +49,7 @@ param(
     [switch] $Accounts,
     [switch] $Files,
     [switch] $Shares,
+    [switch] $Carriers,
     [switch] $Remove,
     [string] $DecoyRoot = 'C:\Shares',
     [securestring] $CrackableSecret
@@ -54,7 +59,7 @@ $ErrorActionPreference = 'Stop'
 if (-not $LabConfirmed) { throw 'Refusing to run without -LabConfirmed.' }
 . (Join-Path $PSScriptRoot '..\red\lab\RasdLabGuard.ps1')
 Assert-RasdLab
-if (-not ($Accounts -or $Files -or $Shares)) { throw 'Choose what to deploy: -Accounts, -Files and/or -Shares (add -Remove to take them away).' }
+if (-not ($Accounts -or $Files -or $Shares -or $Carriers)) { throw 'Choose what to deploy: -Accounts, -Files, -Shares and/or -Carriers (add -Remove to take them away).' }
 
 # ---------------------------------------------------------------- the inventory, as the rules read it
 # deceive/decoys.yml is the source; rasd deceive --rename rewrites these literals with it.
@@ -301,7 +306,42 @@ function Deploy-Shares {
     }
 }
 
+# ---------------------------------------------------------------- carriers
+function Deploy-Carriers {
+    # files an attacker reads for their own reasons; they name a decoy account and a plausible WRONG password
+    # USERDNSDOMAIN is empty for a service or SYSTEM session, so ask the machine
+    $domain = if ($env:USERDNSDOMAIN) { $env:USERDNSDOMAIN } else { (Get-CimInstance Win32_ComputerSystem).Domain }
+    $sysvol = Join-Path $env:SystemRoot "SYSVOL\sysvol\$domain\scripts"
+    $items = @(
+        [pscustomobject]@{ Path = (Join-Path $sysvol 'map_backup_share.cmd'); Needs = $sysvol; Text = @(
+            '@echo off',
+            'rem map the backup share for IT operators (ticket 31877) - remove once the vault is live',
+            'net use Z: \\LAB-FS01\Backups /user:LAB\svc_backup_adm Backup#2024! /persistent:no') }
+        [pscustomobject]@{ Path = (Join-Path $DecoyRoot 'IT\Tools\sqlrpt_web.config.bak'); Needs = (Join-Path $DecoyRoot 'IT\Tools'); Text = @(
+            '<?xml version="1.0" encoding="utf-8"?>',
+            '<configuration>',
+            '  <connectionStrings>',
+            '    <add name="Reports" connectionString="Server=sqlrpt01.lab.local,1433;Database=Reports;User Id=svc_sqlreport;Password=Rep0rting@sql;" />',
+            '  </connectionStrings>',
+            '</configuration>') }
+    )
+    foreach ($i in $items) {
+        if ($Remove) {
+            if (Test-Path -LiteralPath $i.Path) { if ($PSCmdlet.ShouldProcess($i.Path, 'remove carrier')) { Remove-Item -LiteralPath $i.Path -Force; Write-Host "removed $($i.Path)" } }
+            continue
+        }
+        if (-not (Test-Path -LiteralPath $i.Needs)) { Write-Warning "skipped $($i.Path): $($i.Needs) does not exist on this host"; continue }
+        if (-not $PSCmdlet.ShouldProcess($i.Path, 'create carrier file')) { continue }
+        [System.IO.File]::WriteAllText($i.Path, ($i.Text -join "`r`n") + "`r`n", (New-Object System.Text.UTF8Encoding($false)))
+        $when = (Get-Date).AddDays(-(Get-Random -Minimum 60 -Maximum 500))
+        (Get-Item -LiteralPath $i.Path).CreationTime = $when
+        (Get-Item -LiteralPath $i.Path).LastWriteTime = $when.AddDays((Get-Random -Minimum 1 -Maximum 30))
+        Write-Host "created $($i.Path)"
+    }
+}
+
 if ($Accounts) { Deploy-Accounts }
 if ($Files)    { Deploy-Files }
 if ($Shares)   { Deploy-Shares }
+if ($Carriers) { Deploy-Carriers }
 if (-not $Remove) { Write-Host "done. Check the decoys any time with: .\Test-RasdDecoys.ps1 -DecoyRoot '$DecoyRoot'" }

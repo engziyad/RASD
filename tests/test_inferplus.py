@@ -135,3 +135,30 @@ class BreakSelftestTests(unittest.TestCase):
         self.assertTrue({"alert removed", "log cleared", "sensor stopped"} <= kinds)
         self.assertEqual(res["caught"], res["cases"])
         self.assertTrue(all(r["proof"] == "break" for r in res["rows"] if r["break"] != "alert removed"))
+
+
+class CalibrateTests(unittest.TestCase):
+    def test_calibrate_moves_weights_toward_the_verdicts(self):
+        world = I.sample_world()
+        rows = I.confidence(world)
+        base = I.load_weights()["weights"]
+
+        def said(kind):
+            return [{"alert": r["alert"], "host": r["host"], "time": r["time"], "leg": r["leg"],
+                     "verdict": kind} for r in rows]
+
+        denied = I.calibrate(world, said("denied"))
+        confirmed = I.calibrate(world, said("confirmed"))
+        self.assertEqual(denied["steps_judged"], len(rows))
+        for proof in denied["by_proof"]:
+            self.assertLess(denied["weights"][proof], base[proof])
+            self.assertGreaterEqual(confirmed["weights"][proof], base[proof])
+        # a few verdicts cannot overturn a weight: the prior counts as ten
+        self.assertTrue(all(w > 0.5 * base[p] for p, w in denied["weights"].items() if p in denied["by_proof"] and base[p] > 0.5 and denied["by_proof"][p]["steps"] < 3))
+
+
+    def test_calibrate_ignores_unanswered_steps(self):
+        world = I.sample_world()
+        res = I.calibrate(world, [])
+        self.assertEqual(res["steps_judged"], 0)
+        self.assertIsNone(res["accuracy_at_half"])

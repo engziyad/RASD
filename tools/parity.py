@@ -256,6 +256,46 @@ class KQLTableFilter(KQLParser):
 # --------------------------------------------------------------------------- #
 # SPL
 # --------------------------------------------------------------------------- #
+def pcre_compile(pattern: str) -> re.Pattern:
+    """Compile a pattern the way Splunk's PCRE does, not the way Python's re does.
+
+    Measured against Splunk 10.6.2.5 (tools/livediff.py regex): PCRE folds case and
+    classes \\w \\b only for ASCII, folds case with Unicode simple folding (s~U+017F, k~U+212A), and its `$` also matches before a trailing \\r\\n.
+    Python's re defaults to Unicode for both, so the model diverged on 523 strings."""
+    fold = pattern.startswith("(?i)")
+    out, i, in_class, class_at = [], 0, False, 0
+    while i < len(pattern):
+        c = pattern[i]
+        if c == "\\" and i + 1 < len(pattern):
+            out.append(pattern[i:i + 2])
+            i += 2
+            continue
+        if fold and c in "sSkK":                       # the only ASCII letters with a non-ASCII case twin
+            twin = "\u017f" if c in "sS" else "\u212a"
+            out.append(c + twin if in_class else f"[{c}{twin}]")
+            i += 1
+            continue
+        if c == "[" and not in_class:
+            in_class, class_at = True, len(out)
+        elif c == "]" and in_class:
+            in_class = False
+            if fold:                                   # a range such as A-Za-z also folds to the twins
+                body = "".join(out[class_at:])
+                for lo, hi in re.findall(r"([A-Za-z])-([A-Za-z])", body):
+                    lo, hi = lo.lower(), hi.lower()
+                    if lo <= "s" <= hi and "\u017f" not in body:
+                        out.append("\u017f")
+                    if lo <= "k" <= hi and "\u212a" not in body:
+                        out.append("\u212a")
+        elif c == "$" and not in_class and i == len(pattern) - 1:
+            out.append(r"(?=(?:\r\n|\r|\n)?\Z)")
+            i += 1
+            continue
+        out.append(c)
+        i += 1
+    return re.compile("".join(out), re.ASCII)
+
+
 SPL_TOKEN = re.compile(r"""\s*("(?:[^"\\]|\\.)*"|'[^']*'|-?\d+(?:\.\d+)?(?![\w.])|!=|=|\(|\)|,|[A-Za-z_]\w*)""")
 
 
@@ -314,7 +354,7 @@ class SPLParser(Parser):
             self.take("(")
             value = self.value()
             self.take(",")
-            rx = re.compile(self.literal(self.take()))
+            rx = pcre_compile(self.literal(self.take()))
             self.take(")")
             return lambda ev: None if (v := value(ev)) is None else rx.search(v) is not None
         if tok in ("isnull", "isnotnull"):

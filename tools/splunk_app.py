@@ -117,14 +117,14 @@ index = wineventlog
 renderXml = true
 source = XmlWinEventLog:Microsoft-Windows-PowerShell/Operational
 
-# RASD-Health host state only: event 7101 that queries/health/host_state/Write-RasdHostState.ps1 writes
+# RASD-Health host state (7101) and the RASD-Canary event (901) only: event 7101 that queries/health/host_state/Write-RasdHostState.ps1 writes
 # every fifteen minutes (the Sysmon configuration and audit policy hashes, the services' state).
 [WinEventLog://Application]
 disabled = 0
 index = wineventlog
 renderXml = true
 source = XmlWinEventLog:Application
-whitelist = 7101
+whitelist = 7101,901
 """
 
 INPUTS_LINUX = """\
