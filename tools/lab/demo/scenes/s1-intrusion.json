@@ -14,7 +14,7 @@
     {"cmd": "python3 red/run_red.py --list --platform linux", "hold": 3.5, "label": "RASD red library: the Linux tests"},
     {"keys": "C-l", "hold": 0.8},
     {"cmd": "python3 red/run_red.py --lab-confirmed --target http://192.168.56.131 --platform linux --out-dir ~/op/run", "hold": 6.0, "timeout": 420, "label": "T1059.004 shell, T1053.003 cron persistence, T1046 decoy probe"},
-    {"cmd": "jq -r '.[] | \"\\(.status)\\t\\(.test)\\t\\(.detections | join(\",\"))\"' ~/op/run/emulation-results.json | column -t -s $'\\t'", "hold": 5.0, "label": "every step, and the detection each is meant to raise"},
+    {"cmd": "python3 tools/lab/demo/summarize.py ~/op/run/emulation-results.json", "hold": 5.0, "label": "every step, and the detection each is meant to raise"},
     {"keys": "C-l", "hold": 1.0},
     {"mark": "the intruder crosses into the Windows domain - those steps run on hosts with no screen to film; their real alerts are read back on the SIEM in Act II"},
     {"cmd": "echo 'domain steps committed via red/lab/Invoke-RasdLabRun.ps1 on lab-fs01 / lab-dc01 (headless): Kerberoast of the decoy SPN, offline crack, decoy logon, LSASS access, log clear, Sysmon unload'", "hold": 6.0, "label": "the rest of the chain, named"}

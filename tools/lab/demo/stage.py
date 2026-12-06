@@ -180,9 +180,12 @@ def sessions_up() -> None:
             args += ["--rcfile", str(rc)]
         tmux(*args, "-i")
     if os.environ.get("STAGE_KALI") and "kali" not in have:
+        # a plain, non-interactive-plugin bash on the remote host, so typed characters are not
+        # rewritten by a shell's autosuggestion/syntax plugins; its prompt emits the READY signal
         tmux("new-session", "-d", "-s", "kali", "-x", "160", "-y", "45",
              "ssh", "-tt", "-o", "StrictHostKeyChecking=accept-new", "-o", "ConnectTimeout=10",
-             "-o", "ServerAliveInterval=30", os.environ["STAGE_KALI"])
+             "-o", "ServerAliveInterval=30", os.environ["STAGE_KALI"],
+             "bash --rcfile ~/.demo-bashrc -i")
         sessions.append("kali")
     for s in sessions:
         wait_ready(s, after=-1, timeout=40)
