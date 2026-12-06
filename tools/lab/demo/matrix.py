@@ -34,7 +34,10 @@ RASD = [sys.executable, str(ROOT / "rasd.py")]
 
 def num(pattern: str, text: str, cast=float):
     m = re.search(pattern, text)
-    return cast(m.group(1).replace(",", "")) if m else None
+    if not m:
+        return None
+    g = next((x for x in m.groups() if x is not None), None)
+    return cast(g.replace(",", "")) if g is not None else None
 
 
 # Each capability: key, name, purpose (what problem it solves), scenario role, the argv (RASD
@@ -125,10 +128,13 @@ def main() -> int:
         stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
         try:
             text, rc, secs = run(argv, args.timeout)
+        except subprocess.TimeoutExpired:
+            text, rc, secs = "timed out", None, args.timeout
+        try:
             ok, outcome = check(text, rc)
             status = "PASS" if ok else "FAIL"
-        except subprocess.TimeoutExpired:
-            text, rc, secs, status, outcome = "timed out", None, args.timeout, "FAIL", "timed out"
+        except Exception as e:  # a single capability's parser must never abort the whole matrix
+            status, outcome = "FAIL", f"check error: {e}"
         ev = out / "evidence" / f"{key}.log"
         ev.write_text(text, encoding="utf-8")
         rows.append({"key": key, "capability": name, "purpose": purpose, "scenario_role": role,
