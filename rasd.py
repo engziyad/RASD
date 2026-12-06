@@ -164,7 +164,7 @@ COMMANDS = {
     "blindpath": ["blindpath.py"], "grow": ["grow.py"], "health": ["health.py"],
     "review": ["review.py"], "status": ["status.py"], "shadow": ["shadow.py"], "infer": ["infer.py"], "attest": ["attest.py"], "decoylab": ["decoylab.py"], "pathplan": ["pathplan.py"], "shadowops": ["shadowops.py"], "inferplus": ["inferplus.py"], "healthplus": ["healthplus.py"],
     "certifyplus": ["certifyplus.py"], "board": ["evasionboard.py"], "pipeline": ["pipeline.py"],
-    "livediff": ["livediff.py"], "liveness": ["liveness.py"], "silencelive": ["silencelive.py"], "assets": ["assets.py"],
+    "livediff": ["livediff.py"], "kqllive": ["kqllive.py"], "liveness": ["liveness.py"], "silencelive": ["silencelive.py"], "assets": ["assets.py"],
     "modelscore": ["modelscore.py"], "draftlive": ["draftlive.py"],
 }
 BUILD = [["convert.py", "--all", "--out", "queries"], ["correlate.py", "--write"], ["generate_views.py"], ["coverage.py"], ["score.py"],

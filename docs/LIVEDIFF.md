@@ -24,7 +24,19 @@ The first run: 523 of 39049 strings disagreed. Python `re` was the wrong dialect
 `parity.pcre_compile` now models all three. Re-run live: 523 → 302 → 11 → 0. Each step was a
 measurement, not a guess. Evidence report sha256 prefix: `4584294c17db559f`.
 
+## The same test on a live Kusto engine (2026-12-06)
+
+`rasd kqllive run` sends the same corpus through the `where` clause of the generated KQL to a real Log
+Analytics workspace, the store and query engine Microsoft Sentinel runs on. Nothing is ingested: each batch
+travels inside the query as a `datatable`, with every value base64-encoded and decoded in the query, so no
+escaping can change what Kusto sees. Result on the workspace `rasd-kql-lab`: **17,519 of 17,519 event
+verdicts compared, 0 divergent, 0 errors** (and 0 divergent against parity.py's own KQL model, which proves
+the harness before a workspace is involved). `--control always|never` replaces every where clause with one
+that keeps every event or none, the same negative controls as on Splunk.
+
 ## Limits
 
-Only Splunk was tested. KQL (Sentinel/Defender) and Elastic need a workspace and are not covered;
-their regex engines (RE2 / .NET) differ again. Run `red/lab/live_diff.sh regex` after every Splunk upgrade.
+Splunk and Kusto (Log Analytics) were tested. The regex-dialect differential was run on Splunk's PCRE only;
+Kusto's RE2 was exercised through the rules' own `matches regex` clauses, not through the generated pattern
+strings. Elastic needs a cluster and is not covered. Run `red/lab/live_diff.sh regex` after every Splunk
+upgrade.
