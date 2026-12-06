@@ -12,6 +12,7 @@ same act cards are reused, so edit.py assembles the executive cut exactly like t
 from __future__ import annotations
 
 import argparse
+import glob
 import json
 import subprocess
 from pathlib import Path
@@ -23,7 +24,24 @@ MIN_WAIT = 7.0    # only a wait longer than this is compressed
 TARGET = 4.0      # a compressed wait is sped up to about this many seconds...
 MAX_SPEED = 10.0  # ...but never faster than this, so streamed output stays followable
 SCENES = ["signature", "s1-intrusion", "s2-triage", "s3-assurance", "s4-blindspots", "s5-decision"]
-FONT = "/usr/share/fonts/opentype/inter/Inter-SemiBold.otf"
+
+
+def find_font() -> str:
+    for p in ("/usr/share/fonts/opentype/inter/Inter-SemiBold.otf",
+              "/usr/share/fonts/truetype/inter/Inter-SemiBold.ttf",
+              "/usr/share/fonts/opentype/inter/Inter-Bold.otf"):
+        if Path(p).exists():
+            return p
+    for pat in ("/usr/share/fonts/**/Inter*SemiBold*", "/usr/share/fonts/**/Inter*Bold*",
+                "/usr/share/fonts/**/Inter*", "/usr/share/fonts/**/DejaVuSans-Bold.ttf",
+                "/usr/share/fonts/**/DejaVuSans.ttf"):
+        hits = sorted(glob.glob(pat, recursive=True))
+        if hits:
+            return hits[0]
+    return "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+
+
+FONT = find_font()
 
 
 def probe_duration(path: Path) -> float:
