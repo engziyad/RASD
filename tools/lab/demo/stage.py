@@ -405,7 +405,9 @@ def signature(name: str, command: str = "python3 tools/banner.py") -> int:
     """RASD's own signature, as RASD draws it: the banner and the knight riding the loading track.
 
     A bare xterm (tmux would not pass the sixel images the ride is drawn with), set up as a VT340 so it
-    answers that it draws sixel, with 24-bit colour so the banner keeps its own colours."""
+    answers that it draws sixel, with 24-bit colour so the banner keeps its own colours. xterm 372 draws
+    sixel at the cursor with sixelScrolling false and pins it to the window's top-left with true;
+    sixelprobe.py measures this on the recording host."""
     OUT.mkdir(parents=True, exist_ok=True)
     display_up()
     state = load_state()
@@ -416,7 +418,7 @@ def signature(name: str, command: str = "python3 tools/banner.py") -> int:
     term = subprocess.Popen(xterm_args(f"{cols}x{rows}+{x}+{y}", None,
                                        ["bash", "--rcfile", str(HOME / ".demo-bashrc"), "-i"],
                                        ["-ti", "vt340", "-xrm", "XTerm*directColor: true",
-                                        "-xrm", "XTerm*sixelScrolling: true", "-xrm", "XTerm*maxGraphicSize: 1920x1080"]),
+                                        "-xrm", "XTerm*sixelScrolling: false", "-xrm", "XTerm*maxGraphicSize: 1920x1080"]),
                             env=env, cwd="/opt/rasd", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                             start_new_session=True)
     win = window_of(term.pid)
