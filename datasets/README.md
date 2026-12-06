@@ -31,6 +31,18 @@ rasd datasets check            # what CI runs, offline
 
 The EVTX files need `pip install python-evtx`. python-evtx writes hex values with every byte (`0x001fffff`, `0x00000018`); Windows, and every pipeline fed from Windows, writes them without leading zeros (`0x1fffff`, `0x18`), so the reader renders them the Windows way. Without that, the access mask of every LSASS handle and the status code of every Kerberos failure in those files would read differently from what a SIEM receives.
 
+## Run on a second machine
+
+On 2026-12-06 the steps above ran on a machine that had never held a copy of RASD: an Ubuntu 22.04 lab VM, Python 3.10.12, an unprivileged user, a fresh clone, `pip install -e ".[datasets]"`.
+
+| Step | Result |
+|---|---|
+| `rasd datasets fetch` | 219 files downloaded from their sources, every SHA-256 as pinned, 0 failed |
+| `rasd datasets run` | 16 of 23 detections fire on the public data that records their behaviour · 219 of 219 read · 0 problems |
+| `rasd datasets run --write` | the leak scan passes; `results.json`, every extract and every page come out byte for byte as committed (0 files changed) |
+
+It also found two things no earlier run had shown: `python3 -m venv` needs the `python3-venv` package on Ubuntu (the quick start says so now), and the leak scan refused to write over a program name that a public Sigma rule spells in `purple/sigmahq/` (the scan now leaves that record out). This run, like the first, was made by the author on infrastructure the author controls; a run by someone else is still to come.
+
 ## What `run` checks
 
 Each file is read, normalised with its profile (`nxlog-windows` for the OTRF JSON, `windows-security-4688` for a Security 4688 export, native names otherwise) and replayed through every detection and correlation. The run fails when:

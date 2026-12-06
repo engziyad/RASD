@@ -59,7 +59,7 @@ Code checks can fail a detection, never verify one. A thousand passing tests do 
 
 ## 🚀 Quick start
 
-Requires Python 3.10+ and PyYAML. On Windows, create the environment with `py -m venv .venv` and activate it with `.venv\Scripts\activate`.
+Requires Python 3.10+ and PyYAML. On Windows, create the environment with `py -m venv .venv` and activate it with `.venv\Scripts\activate`. On Debian and Ubuntu, `python3 -m venv` needs the `python3-venv` package first (`sudo apt install python3-venv`).
 
 ```bash
 git clone https://github.com/engziyad/RASD.git && cd RASD
@@ -74,7 +74,7 @@ rasd status
 |---|---|
 | `rasd ci` | Fail it in code: samples, evasions, exact automata, the SPL and KQL held to the tested rule |
 | `rasd evidence` | Verify it: a lab run on a live SIEM, read back as fired or missed for each detection ([lab runs](purple/lab_runs/README.md)) |
-| `rasd datasets fetch && rasd datasets run` | Attacks RASD did not write: public recordings pinned by commit and SHA-256, with a held-out set labelled before its first replay ([result](docs/PUBLIC_DATA_VALIDATION.md)) |
+| `rasd datasets fetch && rasd datasets run` | Attacks RASD did not write: public recordings pinned by commit and SHA-256, with a held-out set labelled before its first replay ([result](docs/PUBLIC_DATA_VALIDATION.md), [run on a second machine](datasets/README.md#run-on-a-second-machine)) |
 | `rasd status` | Decide: one record per detection, its verdict, what proves it, the gap and the next action (`--gaps`, `--next`, `--detection <id>`) |
 | `rasd advise` | The next move, computed from what the repository proves |
 
