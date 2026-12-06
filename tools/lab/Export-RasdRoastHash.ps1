@@ -56,9 +56,18 @@ function Get-Child([byte[]] $b, [int] $from, [int] $to, [int] $tag) {
     throw ("no child with tag 0x{0:x2} between {1} and {2}" -f $tag, $from, $to)
 }
 
+# GetRequest() returns the AP-REQ inside a GSS-API InitialContextToken ([APPLICATION 0] 0x60: the Kerberos
+# mechanism OID, a two-byte token id, then the AP-REQ). Step over the wrapper to the AP-REQ (0x6E).
+$apreqStart = 0
+if ($apreq[0] -eq 0x60) {
+    $wrap = Read-Tlv $apreq 0
+    $oid = Read-Tlv $apreq $wrap.Content         # the mechanism OID (1.2.840.113554.1.2.2)
+    $apreqStart = $oid.End + 2                    # skip the two-byte token id (01 00 = AP-REQ)
+}
 # AP-REQ [APPLICATION 14] -> SEQUENCE -> [3] ticket -> [APPLICATION 1] -> SEQUENCE -> [3] enc-part ->
 # SEQUENCE(EncryptedData) -> [0] etype, [2] cipher -> OCTET STRING
-$apreqTlv = Read-Tlv $apreq 0
+$apreqTlv = Read-Tlv $apreq $apreqStart
+if ($apreqTlv.Tag -ne 0x6e) { throw ("expected the AP-REQ (0x6e) but found tag 0x{0:x2}" -f $apreqTlv.Tag) }
 $seq      = Read-Tlv $apreq $apreqTlv.Content
 $ticket3  = Get-Child $apreq $seq.Content $seq.End 0xA3
 $ticketApp = Read-Tlv $apreq $ticket3.Content
