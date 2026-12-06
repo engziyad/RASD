@@ -74,7 +74,19 @@ def main() -> int:
     ap.add_argument("--to", dest="end", help="UTC end")
     ap.add_argument("--out", required=True)
     ap.add_argument("--url", default=os.environ.get("SPLUNK_URL", "https://localhost:8089"))
-    args = ap.parse_args()
+    # Accept leading-dash values (e.g. "--since -80m"): argparse would read "-80m" as an option,
+    # so splice "--opt value" into "--opt=value" for the relative-time flags before parsing.
+    raw_argv, argv = sys.argv[1:], []
+    i = 0
+    while i < len(raw_argv):
+        a = raw_argv[i]
+        if a in ("--since", "--from", "--to") and i + 1 < len(raw_argv) and raw_argv[i + 1].startswith("-"):
+            argv.append(f"{a}={raw_argv[i + 1]}")
+            i += 2
+        else:
+            argv.append(a)
+            i += 1
+    args = ap.parse_args(argv)
     if not (args.since or args.start):
         ap.error("give --since or --from")
     iso = lambda t: t.replace("Z", "+00:00")  # noqa: E731

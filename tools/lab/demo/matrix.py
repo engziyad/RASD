@@ -39,6 +39,12 @@ def num(pattern: str, text: str, cast=float):
 
 # Each capability: key, name, purpose (what problem it solves), scenario role, the argv (RASD
 # subcommand + args), and check(text, rc) -> (ok: bool, outcome: str). {INC} is the incident export.
+# Regexes are kept out of the f-strings below so no expression part contains a backslash:
+# Python <= 3.11 (the lab station's interpreter) forbids a backslash inside an f-string "{...}" part.
+_RE_VERIFIED = r"Verified\s+(\d+)"
+_RE_CORR_ON_LAYER = r"and (\d+) correlation"
+
+
 def caps(inc: str, assets: str, users: str):
     def zero_divergent(t, rc):
         n = num(r"([\d,]+)\s+event verdicts|([\d,]+)\s+compared|compared\D+([\d,]+)", t) or num(r"([\d,]+)", t)
@@ -48,13 +54,13 @@ def caps(inc: str, assets: str, users: str):
 
     return [
         ("detection_engineering", "Detection Engineering", "Know exactly what the library can detect and that it is internally consistent", "The library brought to bear on the Corvane incident",
-         ["status"], lambda t, rc: (rc == 0 and "Verified" in t, (lambda m: f"{m.group(1)} detections, {num(r'Verified\s+(\d+)', t)} verified")(re.search(r"(\d+) detections", t)) if re.search(r"(\d+) detections", t) else "status printed")),
+         ["status"], lambda t, rc: (rc == 0 and "Verified" in t, (lambda m: f"{m.group(1)} detections, {num(_RE_VERIFIED, t)} verified")(re.search(r"(\d+) detections", t)) if re.search(r"(\d+) detections", t) else "status printed")),
         ("sigma", "Sigma Rules", "Author detections once as Sigma, prove the engine supports each construct", "The decoy and Kerberoast rules are Sigma, proven in the engine",
          ["sigma", "--check"], lambda t, rc: (rc == 0, "Sigma subset proven in engine and SPL/KQL models")),
         ("correlation", "Detection Correlation", "Catch what no single event shows - a spray, a burst of service tickets", "Ties the Kerberoast ticket burst into one scenario",
          ["correlate", "--check"], lambda t, rc: (rc == 0 and "proven" in t.lower(), (lambda m: f"{m.group(1)} correlations, all proven")(re.search(r"(\d+) correlation", t)) if re.search(r"(\d+) correlation", t) else "correlations proven")),
         ("attack_mapping", "MITRE ATT&CK Mapping", "Show coverage and gaps on the ATT&CK matrix, not a wall of green", "Maps every step of the intrusion to a technique",
-         ["coverage"], lambda t, rc: (rc == 0, (lambda m: f"{m.group(1)} detections / {num(r'and (\d+) correlation', t)} correlations on the layer")(re.search(r"for (\d+) detections", t)) if re.search(r"for (\d+) detections", t) else "ATT&CK layer generated")),
+         ["coverage"], lambda t, rc: (rc == 0, (lambda m: f"{m.group(1)} detections / {num(_RE_CORR_ON_LAYER, t)} correlations on the layer")(re.search(r"for (\d+) detections", t)) if re.search(r"for (\d+) detections", t) else "ATT&CK layer generated")),
         ("spl", "SPL Query Generation", "Deploy the same logic to Splunk without re-writing it by hand", "The rules that run on the lab Splunk",
          ["convert", "--backend", "spl"], lambda t, rc: (rc == 0 and "search" in t.lower(), "SPL generated for every rule")),
         ("kql", "KQL Query Generation", "Deploy the same logic to Microsoft Sentinel", "The cross-SIEM proof uses this KQL",
