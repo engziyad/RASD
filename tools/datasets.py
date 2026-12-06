@@ -86,7 +86,7 @@ import profiles
 from common import (BOLD, CORRELATIONS, DETECTIONS, DIM, DOCS, GREEN, RED, RESET, ROOT, VERSION, YELLOW, attack_aliases,
                     load_detections, md_text, read_text)
 from convert import logsource_key, referenced_fields
-from correlation import Correlation, epoch, evaluate, iso, load_correlations, value_reader
+from correlation_engine import Correlation, epoch, evaluate, iso, load_correlations, value_reader
 from replay import HOST_FIELDS, TIME_FIELDS, USER_FIELDS, first, parse_time, route
 from sigma_engine import SigmaError, compile_rule
 
@@ -2343,6 +2343,10 @@ PATH_FIELDS = ("Image", "ParentImage", "SourceImage", "TargetImage", "TargetFile
 GENERIC = {"system", "local service", "network service", "administrator", "anonymous logon", "nt authority", "workgroup",
            "builtin", "window manager", "font driver host", "localhost", "127.0.0.1", "::1", "s-1-5-18", "s-1-5-19", "s-1-5-20"}
 _TOKEN = re.compile(r"[a-z0-9_$.\-]+")
+# the record of a public Sigma release (tools/sigmahq.py): every value in it is built by the certify engine from that
+# release's own rule text, read from an archive pinned by its SHA-256 and nothing else, so a program name a public rule
+# spells is not a value copied from a dataset file
+PUBLIC_RULE_RECORDS = ("purple/sigmahq/",)
 
 
 def _scalars(value: Any) -> Iterator[str]:
@@ -2434,6 +2438,8 @@ def leak_scan(cat: Catalog, cache: Path) -> list[str]:
     for path in _tracked_files():
         if path.suffix.lower() not in (".md", ".yml", ".yaml", ".json", ".jsonl", ".txt", ".csv", ".kql", ".spl", ".py",
                                        ".ps1", ".psm1", ".xml", ".html", ".conf", ".toml", ".cfg", ".sh"):
+            continue
+        if path.relative_to(ROOT).as_posix().startswith(PUBLIC_RULE_RECORDS):
             continue
         try:
             text = path.read_text(encoding="utf-8").lower()

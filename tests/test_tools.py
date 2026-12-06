@@ -1538,8 +1538,10 @@ class PublicDatasets(unittest.TestCase):
             files = {"copied.jsonl": json.dumps({"SourceImage": "C:\\Users\\Public\\x_tool77.exe"}) + "\n",
                      "host.md": "The host ws-77q.corp.example opened LSASS.\n",
                      "frame.yml": "CallTrace: 'C:\\Windows\\SYSTEM32\\ntdll.dll+abc12'\n",
-                     "generic.md": "svchost.exe on srv-01.lab.example, frame C:\\Windows\\System32\\KERNELBASE.dll+2d36e, lsass.exe\n"}
+                     "generic.md": "svchost.exe on srv-01.lab.example, frame C:\\Windows\\System32\\KERNELBASE.dll+2d36e, lsass.exe\n",
+                     "purple/sigmahq/r1.json": json.dumps({"fires": {"Image": "A:\\x_tool77.exe"}}) + "\n"}
             for name, text in files.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
                 (root / name).write_text(text, encoding="utf-8")
             with mock.patch.object(datasets, "ROOT", root), \
                     mock.patch.object(datasets, "_tracked_files", lambda: [root / n for n in files]):
