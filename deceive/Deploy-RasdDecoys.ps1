@@ -27,6 +27,10 @@
                   audit subcategory enabled (needs an elevated session).
       -Shares     the IT and Public SMB shares over the decoy root, so the files are reached as the
                   inventory names them (needs an elevated session).
+      -Documents  the decoy documents under -DecoyRoot: a saved web page whose letterhead image is a per-document
+                  token path on the beacon server (-BeaconHost), so rendering it fetches that one URL and the
+                  server's access log is the alert. No audit entry: the document is caught by its beacon, wherever
+                  the copy is opened.
       -Carriers   the files that lead to decoys without being decoys: a logon script in SYSVOL with a net use line
                   for svc_backup_adm and a plausible wrong password (on a domain controller), and a configuration
                   backup with the reporting connection string for svc_sqlreport under -DecoyRoot. Neither has an
@@ -41,6 +45,7 @@
     .\Deploy-RasdDecoys.ps1 -LabConfirmed -Accounts -Files -Shares
     .\Deploy-RasdDecoys.ps1 -LabConfirmed -Accounts -CrackableSecret (Read-Host -AsSecureString 'decoy password')
     .\Deploy-RasdDecoys.ps1 -LabConfirmed -Files -DecoyRoot D:\Shares -WhatIf
+    .\Deploy-RasdDecoys.ps1 -LabConfirmed -Documents -DecoyRoot D:\Shares -BeaconHost http://192.168.56.130
     .\Deploy-RasdDecoys.ps1 -LabConfirmed -Remove -Accounts -Files
 #>
 [CmdletBinding(SupportsShouldProcess)]
@@ -50,8 +55,10 @@ param(
     [switch] $Files,
     [switch] $Shares,
     [switch] $Carriers,
+    [switch] $Documents,
     [switch] $Remove,
     [string] $DecoyRoot = 'C:\Shares',
+    [string] $BeaconHost = 'http://intranet01.lab.local',
     [securestring] $CrackableSecret
 )
 Set-StrictMode -Version Latest
@@ -59,7 +66,7 @@ $ErrorActionPreference = 'Stop'
 if (-not $LabConfirmed) { throw 'Refusing to run without -LabConfirmed.' }
 . (Join-Path $PSScriptRoot '..\red\lab\RasdLabGuard.ps1')
 Assert-RasdLab
-if (-not ($Accounts -or $Files -or $Shares -or $Carriers)) { throw 'Choose what to deploy: -Accounts, -Files, -Shares and/or -Carriers (add -Remove to take them away).' }
+if (-not ($Accounts -or $Files -or $Shares -or $Carriers -or $Documents)) { throw 'Choose what to deploy: -Accounts, -Files, -Shares, -Carriers and/or -Documents (add -Remove to take them away).' }
 
 # ---------------------------------------------------------------- the inventory, as the rules read it
 # deceive/decoys.yml is the source; rasd deceive --rename rewrites these literals with it.
@@ -73,6 +80,9 @@ $HoneyFiles = @(
     [pscustomobject]@{ Path = '\IT\Passwords\service_accounts.xlsx';     Kind = 'xlsx' }
     [pscustomobject]@{ Path = '\IT\Tools\credentials_backup.kdbx';       Kind = 'kdbx' }
     [pscustomobject]@{ Path = '\Public\Onboarding\vpn_and_wifi_codes.txt'; Kind = 'txt' }
+)
+$DecoyDocuments = @(
+    [pscustomobject]@{ Path = '\IT\Passwords\firewall_admin_access.htm'; Beacon = '/assets/t/d32544814766adc7.png' }
 )
 $DecoyShares = @(
     [pscustomobject]@{ Name = 'IT';     Folder = 'IT' }
@@ -340,8 +350,39 @@ function Deploy-Carriers {
     }
 }
 
+# ---------------------------------------------------------------- documents
+function Deploy-Documents {
+    foreach ($d in $DecoyDocuments) {
+        $path = Join-Path $DecoyRoot $d.Path.TrimStart('\')
+        if ($Remove) {
+            if (Test-Path -LiteralPath $path) { if ($PSCmdlet.ShouldProcess($path, 'remove decoy document')) { Remove-Item -LiteralPath $path -Force; Write-Host "removed $path" } }
+            continue
+        }
+        if (-not $PSCmdlet.ShouldProcess($path, 'create decoy document')) { continue }
+        New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
+        $image = $BeaconHost.TrimEnd('/') + $d.Beacon
+        $html = @(
+            '<!DOCTYPE html>',
+            '<html><head><meta charset="utf-8"><title>Firewall management - admin access</title></head>',
+            '<body style="font-family:Calibri,Arial,sans-serif;font-size:11pt">',
+            "<p><img src=""$image"" width=""180"" height=""40"" alt=""IT Operations""></p>",
+            '<h2>Firewall management - admin access (internal)</h2>',
+            '<p>Management interface: https://fw-mgmt.lab.local:8443 (reach it from the jump host only)</p>',
+            '<p>Break-glass: the backup service account svc_backup_adm can also sign in; its temporary password is in \\LAB-FS01\IT\Passwords\service_accounts.xlsx until the vault is live.</p>',
+            '<p>Owner: IT Operations. Last reviewed 2024-03.</p>',
+            '</body></html>'
+        ) -join "`r`n"
+        [System.IO.File]::WriteAllText($path, $html + "`r`n", (New-Object System.Text.UTF8Encoding($false)))
+        $when = (Get-Date).AddDays(-(Get-Random -Minimum 40 -Maximum 400))
+        (Get-Item -LiteralPath $path).CreationTime = $when
+        (Get-Item -LiteralPath $path).LastWriteTime = $when.AddDays((Get-Random -Minimum 1 -Maximum 30))
+        Write-Host "created $path (its image calls $image)"
+    }
+}
+
 if ($Accounts) { Deploy-Accounts }
 if ($Files)    { Deploy-Files }
 if ($Shares)   { Deploy-Shares }
 if ($Carriers) { Deploy-Carriers }
+if ($Documents) { Deploy-Documents }
 if (-not $Remove) { Write-Host "done. Check the decoys any time with: .\Test-RasdDecoys.ps1 -DecoyRoot '$DecoyRoot'" }

@@ -28,24 +28,6 @@ drafts:
     true_negative:
       - {_case: the domain controller reads the object itself, EventID: 4662, Channel: Security, SubjectUserName: LAB-DC01$, ObjectName: 'CN=svc_backup_adm,OU=Service,DC=lab,DC=local', AccessMask: '0x10'}
       - {_case: another account read, EventID: 4662, Channel: Security, SubjectUserName: lab.user04, ObjectName: 'CN=lab.user05,OU=Users,DC=lab,DC=local', AccessMask: '0x10'}
-  - kind: document_beacon
-    status: draft
-    rule:
-      title: Deception - Decoy Document Beacon Requested
-      logsource: {category: webserver}
-      detection:
-        selection:
-          cs_method: GET
-          cs_uri_stem|startswith: '/assets/t/'
-        filter_crawler:
-          cs_user_agent|contains: 'bot'
-        condition: selection and not filter_crawler
-      level: high
-    true_positive:
-      - {_case: token image fetched when the decoy document is opened, cs_method: GET, cs_uri_stem: '/assets/t/7f3a91c2.png', c_ip: 10.0.0.21, cs_user_agent: Microsoft Office Word 16}
-    true_negative:
-      - {_case: ordinary asset, cs_method: GET, cs_uri_stem: '/assets/logo.png', c_ip: 10.0.0.21, cs_user_agent: Mozilla/5.0}
-      - {_case: the token path requested by a crawler, cs_method: GET, cs_uri_stem: '/assets/t/7f3a91c2.png', c_ip: 10.0.0.9, cs_user_agent: examplebot/2.1}
   - kind: credential_manager
     status: draft
     rule:

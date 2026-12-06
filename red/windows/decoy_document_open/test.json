@@ -1,0 +1,26 @@
+{
+  "id": "decoy_document_open",
+  "name": "Decoy document open - render the beacon document from the file share",
+  "platform": "windows",
+  "technique": "T1039",
+  "runner": "powershell",
+  "steps": [
+    {
+      "id": "open_decoy_document",
+      "name": "Render the decoy document from the share",
+      "script": "emulate_decoy_document_open.ps1",
+      "detections": [
+        "T1039_decoy_document_beacon"
+      ],
+      "needs_admin": null,
+      "opt_in": null,
+      "parameters": null,
+      "correlations": [],
+      "bind": {}
+    }
+  ],
+  "scripts": {
+    "cleanup": "cleanup.ps1",
+    "collect": "collect_artifacts.ps1"
+  }
+}

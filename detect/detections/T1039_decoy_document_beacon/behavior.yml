@@ -1,0 +1,49 @@
+# Behaviour spec: the request a decoy document makes when it is rendered, as the beacon server logs it.
+# rasd certify proves the rule fires on every event of each variant, or prints one that slips past
+# (docs/CERTIFY.md). Patterns are Python regular expressions matched in full; {l:text} is every spelling
+# the rule's case-insensitive comparison treats as text (where the spec mirrors one of the rule's values).
+behaviour: >-
+  A reader renders a decoy document and fetches the image the document points to, a path under the token
+  prefix that belongs to that document alone. The beacon server logs one record per request with the path
+  (cs-uri-stem) and the client (c-ip). Nothing else links to the path, so any request for it from a client
+  other than the authorised scanner is the signal, whatever its method, status or user agent.
+
+sources:
+  - id: apache-combined
+    title: Apache HTTP Server documentation, log files (the combined log format)
+    url: https://httpd.apache.org/docs/2.4/logs.html#combined
+  - id: d3fend-decoy-file
+    title: MITRE D3FEND, Decoy File (D3-DF)
+    url: https://d3fend.mitre.org/technique/d3f:DecoyFile/
+  - id: attack-network-shared-drive
+    title: MITRE ATT&CK, T1039 Data from Network Shared Drive
+    url: https://attack.mitre.org/techniques/T1039/
+
+define:
+  prefix: '{l:/assets/t/}'
+  token: '[0-9a-fA-F]{16}\.(png|PNG)'
+  excluded_client: '10\.0\.0\.9'
+
+variants:
+  - name: The document's image fetched when it is rendered
+    why: >-
+      A browser, Word or a preview pane renders the document and requests its image; the server writes the
+      request line's path into the log [apache-combined]. The document sits on a share, so whoever opened it
+      took it from there [attack-network-shared-drive] [d3fend-decoy-file].
+    sources: [apache-combined, d3fend-decoy-file, attack-network-shared-drive]
+    event:
+      cs-uri-stem: '{prefix}{token}'
+      c-ip: {not: '{excluded_client}', missing: true}
+    examples:
+      - cs-uri-stem: /assets/t/d32544814766adc7.png
+        c-ip: 192.168.56.132
+        cs-method: GET
+
+  - name: The authorised scanner crawling the token path
+    expect: quiet
+    why: The lab's vulnerability scanner requests every path it can reach on its schedule [apache-combined].
+    reason: The scanner's single address is filtered, a documented tuning.
+    sources: [apache-combined]
+    event:
+      cs-uri-stem: '{prefix}{token}'
+      c-ip: '{excluded_client}'

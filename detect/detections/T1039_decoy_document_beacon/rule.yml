@@ -1,0 +1,34 @@
+title: Deception - Decoy Document Opened (Beacon Requested)
+id: a5993db3-1e2d-4c9b-8318-3eb7dd3fadae
+status: test
+description: |
+  Detects the request a decoy document makes when it is opened: RASD-Deceive plants documents
+  (deceive/decoys.yml) whose embedded image lives on the lab web server under a per-document
+  token path, so rendering the document fetches that one URL and nothing else ever does. The web
+  server's access log records the fetch with the opener's address. The decoy sits on a file share
+  among real files; whoever opens it has browsed the share and chosen it (data from a network
+  shared drive). The token says which copy was opened, so a copy carried off the network still
+  calls home and names its source. The authorised scanner is filtered, a documented tuning.
+references:
+  - https://attack.mitre.org/techniques/T1039/
+  - https://attack.mitre.org/techniques/T1005/
+  - https://d3fend.mitre.org/technique/d3f:DecoyFile/
+  - https://httpd.apache.org/docs/2.4/logs.html#combined
+author: Ziyad (github.com/engziyad)
+date: 2026-12-06
+tags:
+  - attack.collection
+  - attack.t1039
+  - attack.t1005
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-stem|startswith: '/assets/t/'    # the beacon token paths of the decoy documents (deceive/decoys.yml)
+  filter_authorised_scanner:                # the lab's vulnerability scanner crawls every web server on its schedule
+    c-ip: '10.0.0.9'
+  condition: selection and not filter_authorised_scanner
+falsepositives:
+  - A web crawler or vulnerability scanner that is not the filtered one and reaches the token path by guessing
+  - A document preview or indexing service that renders the decoy on the file server
+level: high
