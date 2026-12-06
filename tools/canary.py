@@ -49,10 +49,13 @@ INDEXES = {"sysmon": "sysmon", "security": "wineventlog", "system": "wineventlog
 LAG_SECONDS = 120
 # The token also appears elsewhere: the process that writes it is itself logged by Sysmon and by process
 # auditing. Seeing the token anywhere proves nothing about the channel under test, so each source names
-# the channel and event ids that must carry it (None: any event of that channel, or any source for linux).
+# the channel and event ids that must carry it (None: any event of that channel). For Linux the "channel" is the end of the journald source.
 EXPECT = {"sysmon": ("Sysmon/Operational", ("1",)), "security": (":Security", ("4625", "4776")),
           "system": (":System", None), "application": (":Application", None),
-          "process": (None, None), "syslog": (None, None)}
+          # Linux (seen live on lab-kali, 2026-12-06): the process start must come from the Sysmon input as event 1, and the
+          # syslog line from the system journal input with no event id: the logger process is itself a Sysmon event 1
+          # that carries the syslog token, which a looser check would take as the line having arrived
+          "process": ("sysmon", ("1",)), "syslog": ("rasd-system", ("",))}
 
 
 def token(run: str, host: str, source: str) -> str:
