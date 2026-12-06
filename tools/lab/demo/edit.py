@@ -113,17 +113,48 @@ def main() -> int:
     rec = Path(args.rec)
     tmp = Path(tempfile.mkdtemp(prefix="rasdfilm_"))
     segs = []
+    index = []
+    offset = 0.0
+
+    def tc(sec: float) -> str:
+        return f"{int(sec // 60):02d}:{int(sec % 60):02d}"
+
     for idx, item in enumerate(script):
         seg = card_segment(item, tmp, idx) if "card" in item else scene_segment(item, rec, tmp, idx)
-        dur = run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(seg)]).strip()
-        print(f"seg {idx:02d}  {dur:>7}s  {item.get('card') or item.get('scene')}")
+        dur = float(run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(seg)]).strip())
+        name = item.get("card") or item.get("scene")
+        print(f"seg {idx:02d}  {tc(offset)}  {dur:6.1f}s  {name}")
+        kind = "card" if "card" in item else "scene"
+        index.append({"segment": name, "kind": kind, "start": round(offset, 1), "tc": tc(offset),
+                      "title": item.get("title") or item.get("scene") or (item.get("card", "").title() + " card")})
+        trim0 = (item.get("trim") or [0])[0]
+        for cap in item.get("captions", []):
+            at = offset + float(cap["at"]) - trim0
+            index.append({"segment": name, "kind": "capability", "start": round(at, 1), "tc": tc(at),
+                          "label": cap.get("label"), "text": cap.get("text"), "status": cap.get("status")})
         segs.append(seg)
+        offset += dur
     listing = tmp / "concat.txt"
     listing.write_text("".join(f"file '{s}'\n" for s in segs))
     run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(listing),
          "-c", "copy", "-movflags", "+faststart", args.out])
     total = run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", args.out]).strip()
     print(f"\nfinal {args.out}  {total}s")
+    out = Path(args.out)
+    Path(out.with_suffix(".timestamp_index.json")).write_text(json.dumps(index, indent=1) + "\n")
+    md = ["# RASD demonstration — timestamp index", "",
+          f"Final film: `{out.name}`, total {float(total) // 60:.0f}:{float(total) % 60:02.0f}.", "",
+          "| Timecode | What is on screen |", "|---|---|"]
+    for e in index:
+        if e["kind"] == "capability":
+            chip = f" — **{e['status']}**" if e.get("status") else ""
+            md.append(f"| **{e['tc']}** | {e.get('label')}: {e.get('text')}{chip} |")
+        elif e["kind"] == "card":
+            md.append(f"| {e['tc']} | — card — {e.get('title')} |")
+        else:
+            md.append(f"| {e['tc']} | ▶ scene: {e.get('title')} |")
+    Path(out.with_suffix(".timestamp_index.md")).write_text("\n".join(md) + "\n")
+    print(f"index  {out.with_suffix('.timestamp_index.md')}")
     if not args.keep:
         subprocess.run(["rm", "-rf", str(tmp)])
     return 0
