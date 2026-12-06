@@ -201,3 +201,29 @@ Both fixes would have shipped as silent decoys: the rule matched a field Windows
 stays `planned` until this run, and why the three that passed carry a `live_evidence` line but are not yet `built`:
 the share and the SACL are not created by `Deploy-RasdDecoys.ps1`, and the 4662/5379/5140 fields are not in
 `tools/fields.yml`. Left for the next step: those deploy steps, then promote the classes.
+
+## The crackable decoy, cracked for real (2.1, lab of 2026-12-06)
+
+Item 2.1 asks for the time from the ticket request to the crack to the alert, measured on a real crack,
+not a claim. It was run end to end in the isolated lab against the crackable decoy `svc_intranet_app`
+(an SPN, RC4 only, a dictionary-word-and-four-digits password, and no permitted logon hour, so the
+password opens nothing — a honeytoken by construction). The password was set at deployment with
+`-CrackableSecret`; the crack never saw it.
+
+The chain, on the domain controller's clock:
+
+| step | what | time (UTC) |
+| --- | --- | --- |
+| request | a service ticket for `svc_intranet_app` is requested from FS01 the way a Kerberoasting tool does; the DC issues it RC4 (4769, 0x17) | 03:20:30 |
+| detect (roast) | `T1558.003_honey_spn_ticket_request` and `T1558.003_kerberoasting_rc4_tgs` both fire on that request | 03:30:03 / 03:30:05 |
+| crack | `tools/lab/Export-RasdRoastHash.ps1` writes the roastable hash (`$krb5tgs$23$`, 1129 cipher bytes); hashcat `-m 13100 -a 6` with a 95-word capitalised-noun list and a four-digit mask recovers the password in **23.7 s** on the lab Kali (CPU), and it equals the deployed secret exactly | — |
+| use | the recovered password is presented once to the DC over NTLM; it is right, and the closed logon hours refuse it (4776, 0xC000006F; no session) | 03:32:40 |
+| detect (use) | `T1110.002_crackable_decoy_correct_password` fires on that 4776 (LAB-DC01) | 03:40:09 |
+
+Two independent catches stand on either side of the crack: the roast is seen when the ticket is requested
+(before any cracking), and the decoy's own password, once cracked and presented, is seen again — a right
+password that could belong to no one but an attacker who roasted and cracked the decoy. The offline crack
+is the only step the defender cannot see; its length is the window the decoy buys, and here it was seconds,
+because the decoy is weak on purpose. `red/active_directory/crackable_decoy_use` produces the request and
+the use; the crack in between is this lab exercise, and the extractor refuses any account but the decoy and
+any encryption but RC4.

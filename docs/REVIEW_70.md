@@ -5,7 +5,7 @@ What each group stands on after the lab runs, and what is still not shown. Writt
 | Group | State | Proven against the real thing | Still not shown |
 |---|---|---|---|
 | 1 Evidence | 10 of 10 | latency over 30 runs, sensor disabled, benign twins, evasion board (12 of 13 shadows fired), forwarder stopped | the 90-day number of 6.10 needs the check scheduled hourly |
-| 2 Decoys | 9 of 10, 2.1 held | real hashcat, rotation, carriers walked live (alert in 6 min 44 s), no-rights check on the live directory, three of the five planned classes against real events | 2.1 needs the cracked password used by the owner; document beacon and cloud key not run (no web index, no cloud) |
+| 2 Decoys | 10 of 10 | real hashcat crack of the decoy ticket in 23.7 s (request 4769 → roast alert in ~9.5 min → cracked → used → crackable-decoy alert), rotation, carriers walked live (alert in 6 min 44 s), no-rights check on the live directory, three of the five planned classes against real events | document beacon and cloud key not run (no web index, no cloud) |
 | 3 Blindpath | 10 of 10 | all six witnesses replayed on the deployed searches, assets from AD and Splunk, model scored (61% lower bound, held down by six witnesses) | more witnesses would raise the model score |
 | 4 Shadow | 10 of 10 | shadows fired live | the one LSASS step Defender blocks |
 | 5 Infer | 10 of 10 | calibration tool, tested | no real analyst verdicts yet, so shipped weights are defaults |
