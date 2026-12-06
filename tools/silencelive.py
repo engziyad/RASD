@@ -23,18 +23,24 @@ compares what Silence says with what was done.
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import os
+import re
 import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from livediff import Splunk
 
 ROOT = Path(__file__).resolve().parent.parent
-GAP = 150          # seconds each service or policy stays off
+DATA = re.compile(r"""<Data Name=['"]([^'"]+)['"]>([^<]*)</Data>""")
+AUDIT_READERS = {"T1552.001_honey_file_access"}   # the rules whose proof is a 4663 (dfir/trace/footprints.yml: server_4663)
+GAP = 150          # seconds the audit policy stays off
+SYSMON_GAP = 1200  # seconds Sysmon stays blind: longer than the 15 minutes Silence lets any channel be quiet by default
 SETTLE = 60        # seconds of normal recording between cuts
 
 SCRIPT = r'''
@@ -56,13 +62,14 @@ $drv = (fltmc filters | Select-String -Pattern "^\s*(Sysmon\w*)" | Select-Object
 if (-not $drv) { $drv = "SysmonDrv" }
 $t0 = Now; fltmc unload $drv | Out-Null; Start-Sleep -Seconds 2
 $off = -not (fltmc filters | Select-String -Pattern $drv -Quiet)
-Start-Sleep -Seconds %(gap)d
+Start-Sleep -Seconds %(sysmon_gap)d
 # fltmc load answers 0x80070420 (already running) once the filter is out of the list, and the host stays blind.
 # The driver service has to be stopped and started again, and the restore is checked, not assumed.
 fltmc load $drv | Out-Null
 if (-not (fltmc filters | Select-String -Pattern $drv -Quiet)) { sc.exe stop $drv | Out-Null; Start-Sleep -Seconds 3; sc.exe start $drv | Out-Null; fltmc load $drv | Out-Null }
 if (-not (fltmc filters | Select-String -Pattern $drv -Quiet)) { Restart-Service ($svc = (Get-Service | Where-Object { $_.Name -like "Sysmon*" -and $_.ServiceType -ne "KernelDriver" } | Select-Object -First 1).Name) -Force -ErrorAction Continue }
 $back = [bool](fltmc filters | Select-String -Pattern $drv -Quiet)
+# a driver that will not load again leaves the host blind for good: the host restarts once the cuts are done
 $t1 = Now
 $cuts += @{ cut = "sysmon"; channel = "Microsoft-Windows-Sysmon/Operational"; start = $t0; end = $t1; effective = [bool]$off; restored = $back }
 Start-Sleep -Seconds %(settle)d
@@ -78,7 +85,8 @@ Stop-Job $job; Remove-Job $job
 auditpol /restore /file:C:\Windows\Temp\rasd-audit-orig.csv | Out-Null
 Remove-Item $watch, C:\Windows\Temp\rasd-audit-orig.csv, C:\Windows\Temp\rasd-audit.csv -Force -ErrorAction SilentlyContinue
 $cuts | ConvertTo-Json -Compress
-'''.replace("%(gap)d", str(GAP)).replace("%(settle)d", str(SETTLE))
+if (-not $back) { shutdown.exe /r /t 120 /c "rasd silencelive: the Sysmon driver did not load again" }
+'''.replace("%(sysmon_gap)d", str(SYSMON_GAP)).replace("%(gap)d", str(GAP)).replace("%(settle)d", str(SETTLE))
 
 
 def cut(args: argparse.Namespace) -> int:
@@ -95,7 +103,7 @@ def cut(args: argparse.Namespace) -> int:
     for c in cuts:
         print(f"{c['cut']:<7} {c['channel']:<40} {c['end'] - c['start']:>4}s  {c['start']}..{c['end']}")
         if c.get("restored") is False:
-            print(f"WARNING: {c['cut']} was not restored on {args.host}: the host is still blind, restart it")
+            print(f"WARNING: {c['cut']} was not restored on {args.host}: the host restarts itself in two minutes to recover")
     return 0
 
 
@@ -110,7 +118,7 @@ def export(args: argparse.Namespace) -> int:
            '| rex field=_raw "<Channel>(?<Channel>[^<]+)</Channel>" '
            '| rex field=_raw "SystemTime=.(?<TimeCreated>[0-9T:.\\-]+)Z" '
            '| eval TimeCreated=TimeCreated."Z", EventID=coalesce(EventID, EventCode) '
-           '| fields - _raw, _bkt, _cd, _indextime, _kv, _serial, _si, _subsecond, punct, linecount, splunk_server, index, eventtype, tag '
+           '| fields - _bkt, _cd, _indextime, _kv, _serial, _si, _subsecond, punct, linecount, splunk_server, index, eventtype, tag '
            '| sort 0 _time')
     raw = splunk.call("/services/search/jobs/export", {"search": spl, "output_mode": "json"})
     n = 0
@@ -123,6 +131,9 @@ def export(args: argparse.Namespace) -> int:
             if not r:
                 continue
             row = {k: v for k, v in r.items() if not k.startswith("_") and v not in ("", None)}
+            # a Splunk without the Windows add-on extracts no EventData fields: read them from the record itself
+            for name, value in DATA.findall(str(r.get("_raw") or "")):
+                row.setdefault(name, html.unescape(value))
             row["Computer"] = r.get("Computer") or r.get("host")
             if "EventRecordID" in row:
                 row["EventRecordID"] = int(row["EventRecordID"])
@@ -145,8 +156,9 @@ def overlaps(span: dict, c: dict, pad: int = 90) -> bool:
 def compare(args: argparse.Namespace) -> int:
     cuts = json.loads(Path(args.cuts).read_text(encoding="utf-8"))["cuts"]
     out = Path(args.out).with_suffix(".silence.json")
-    proc = subprocess.run([sys.executable, str(ROOT / "tools" / "silence.py"), args.export, "--host", args.host,
-                           "--quiet", str(args.quiet), "--json", str(out)], capture_output=True, text=True)
+    quiet_arg = ["--quiet", str(args.quiet)] if args.quiet else []
+    proc = subprocess.run([sys.executable, str(ROOT / "tools" / "silence.py"), args.export, "--host", args.host, *quiet_arg,
+                           "--json", str(out)], capture_output=True, text=True)
     if not out.exists():
         print("silence failed:", (proc.stderr or proc.stdout)[-400:])
         return 2
@@ -159,7 +171,8 @@ def compare(args: argparse.Namespace) -> int:
         return {**span, "start": norm(span.get("start")), "end": norm(span.get("end"))}
 
     spans = [clock(s) for s in spans]
-    rows, explained = [], set()
+    rows: list[dict[str, Any]] = []
+    explained: set[int] = set()
     records = [json.loads(line) for line in Path(args.export).read_text(encoding="utf-8").splitlines() if line.strip()]
 
     def stray(c: dict) -> int:
@@ -195,6 +208,13 @@ def compare(args: argparse.Namespace) -> int:
         # With auditing off, the rules that read 4663 can only be judged if the export holds 4663 before and after
         if c["cut"] == "audit" and not any(eid(r) == "4663" for r in records):
             rows.append({**c, "seen": None, "by": [], "invalid": "not judgeable here: the export holds no 4663, so Silence grades the rules that read it unattested whether auditing was on or off"})
+            continue
+        # the Security channel goes on writing while one subcategory is off: the cut is seen when the rule that reads
+        # 4663 loses its proof across it (the policy change asks for a new 4663 before its quiet counts again)
+        if c["cut"] == "audit":
+            lost = [h for p in res.get("pairs", []) if p.get("detection") in AUDIT_READERS
+                    for h in p.get("holes", []) if overlaps(clock(h), c, 0)]
+            rows.append({**c, "seen": bool(lost), "by": [{k: h.get(k) for k in ("kind", "channel", "start", "end", "detail")} for h in lost]})
             continue
         leaked = stray(c)
         if c.get("effective") is False or leaked > 3:
@@ -236,7 +256,7 @@ def main() -> int:
     m.add_argument("--export", required=True)
     m.add_argument("--cuts", required=True)
     m.add_argument("--host", required=True)
-    m.add_argument("--quiet", type=int, default=1, help="minutes a channel may stay silent before Silence calls it a gap")
+    m.add_argument("--quiet", type=int, default=None, help="minutes a channel may stay silent before Silence calls it a gap (default: each channel's own rhythm)")
     m.add_argument("--out", default="compare.json")
     m.set_defaults(fn=compare)
     args = ap.parse_args()

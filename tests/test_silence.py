@@ -272,6 +272,18 @@ class Breaks(unittest.TestCase):
         s = sensors(events)[("h1", "security")]
         self.assertEqual((s.mode, s.holes, len(s.runs)), ("sequence", [], 1))
 
+    def test_with_whole_numbers_a_channel_quiet_while_the_host_writes_elsewhere_is_a_break(self):
+        """A sensor's driver unloaded: the service keeps running, writes no stop, and the numbers stay whole."""
+        sysmon = steady(SYSMON, 40, step=1, eid=1, **PROCESS) + steady(SYSMON, 40, start=100, step=1, first=1040, eid=1, **PROCESS)
+        security = steady(SECURITY, 140, step=1, first=5000, eid=4624)
+        s = sensors(sysmon + security)[("h1", SYSMON.lower())]
+        self.assertEqual(s.mode, "sequence")
+        self.assertEqual([(h.kind, h.severity) for h in s.holes], [("quiet", "high")])
+        self.assertIn("no record for 61 min", s.holes[0].detail)
+        self.assertIn("while the host wrote 60 records on its other channels", s.holes[0].detail)
+        idle = steady(SECURITY, 40, step=1, first=5000, eid=4624) + steady(SECURITY, 40, start=100, step=1, first=5040, eid=4624)
+        self.assertEqual(sensors(sysmon + idle)[("h1", SYSMON.lower())].holes, [], "the whole host was quiet: an idle host")
+
     def test_quiet_within_the_channels_own_rhythm_is_not_a_break(self):
         events = steady(SYSTEM, 20, first=None) + steady(SYSTEM, 20, start=107, first=None)          # one gap of 12 minutes
         self.assertEqual(sensors(events)[("h1", "system")].holes, [])

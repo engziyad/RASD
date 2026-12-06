@@ -458,6 +458,15 @@ class Fleet:
         self.start: datetime | None = min(every) if every else None
         self.end: datetime | None = max(every) if every else None
 
+    def awake(self, host: str, key: str, lo: datetime, hi: datetime, bound: timedelta) -> int:
+        """The records the host wrote on its other channels between lo and hi, when they show it awake throughout:
+        none of them fell silent there for longer than bound. 0 when the host was quiet too, as an idle host is."""
+        seen = sorted(t for (h, k), times in self.times.items() if h == host and k != key
+                      for t in times[bisect.bisect_right(times, lo):bisect.bisect_left(times, hi)])
+        if not seen or max(b - a for a, b in pairwise([lo, *seen, hi])) > bound:
+            return 0
+        return len(seen)
+
     def seen_by_others(self, host: str, lo: datetime, hi: datetime) -> str:
         """Who recorded the host inside a stretch its own channels have no record for."""
         calls = self.named.get(short(host), [])
@@ -820,8 +829,12 @@ def sense(fleet: Fleet, host: str, key: str, by_source: dict[str, list[Target]],
             got.append("missing")
         if i in inside or stops[i]:
             got.append("stopped")
-        if mode == "rhythm" and bound is not None and times[i + 1] - times[i] > bound:
-            got.append("quiet")              # with whole record numbers a long quiet is not a break: nothing was taken out
+        # with whole record numbers nothing was taken out, and an idle host writes nothing anywhere: the quiet of one
+        # channel breaks its run only while the host's other channels show it awake throughout, as when a sensor's
+        # driver is unloaded and the service, still running, writes no stop
+        if bound is not None and times[i + 1] - times[i] > bound and (
+                mode == "rhythm" or fleet.awake(host, key, times[i], times[i + 1], bound)):
+            got.append("quiet")
         if got:
             kinds[i], gone[i] = got, missing
 
@@ -1010,6 +1023,10 @@ def describe(fleet: Fleet, s: Sensor, h: Hole) -> None:
             h.detail = f"no record after {clock(h.start)}, for the last {took} of the window{limit}"
         else:
             h.detail = f"no record for {took}{limit}"
+            awake = fleet.awake(s.host, s.key, h.start, h.end, s.bound) if s.mode == "sequence" and s.bound else 0
+            if awake:
+                h.detail += f", while the host wrote {plural(awake, 'record')} on its other channels and no record says the sensor stopped"
+                h.severity = "high"
         if h.life:
             h.severity = "high"
 
