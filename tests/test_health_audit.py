@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-import healthplus as H  # noqa: E402
+import health_audit as H  # noqa: E402
 import health  # noqa: E402
 
 UTC = timezone.utc
@@ -207,7 +207,7 @@ class CommandLineTests(unittest.TestCase):
         import io
         from contextlib import redirect_stdout
         argv, buf = sys.argv, io.StringIO()
-        sys.argv = ["healthplus.py", *args]
+        sys.argv = ["health_audit.py", *args]
         try:
             with redirect_stdout(buf):
                 rc = H.main()

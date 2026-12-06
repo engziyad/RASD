@@ -42,13 +42,13 @@ bound is 61.0%, 90.8% and 100.0%. The model score is the lowest bound, 61.0%, he
 claim: six witnesses show it holds, but six cases cannot show more. Adding witnesses raises the score
 without changing a rule. Report: `/var/lib/rasd-lab/modelscore-2026-12-05.json` (prefix 3a09e0818b9e2f5f).
 
-## 5.9 The analyst feedback loop (tools/inferplus.py calibrate)
+## 5.9 The analyst feedback loop (tools/infer_audit.py calibrate)
 
-`rasd inferplus confidence --feedback` already took the analyst's verdict on an alert (true or benign) as a
+`rasd infer audit confidence --feedback` already took the analyst's verdict on an alert (true or benign) as a
 precision per rule. The missing half was the step: the analyst confirms or denies each inferred step, and the
 model's accuracy is computed and its weights calibrated.
 
-    rasd inferplus calibrate --steps steps.jsonl --out confidence.calibrated.yml
+    rasd infer audit calibrate --steps steps.jsonl --out confidence.calibrated.yml
 
 Each line of `steps.jsonl`: `alert`, `host`, `time`, `leg`, `verdict` (`confirmed` or `denied`). The command
 prints, per kind of proof, how often the step was real, the accuracy of the weights at 0.5 and the Brier score

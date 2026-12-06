@@ -1,4 +1,4 @@
-# State of every shadow and the digest of the rule it was proven against. `rasd shadowops --write` refreshes the
+# State of every shadow and the digest of the rule it was proven against. `rasd shadow ops --write` refreshes the
 # digests after `rasd shadow` proves the shadows again; a shadow becomes `promoted` only with an `evidence` path
 # (the lab run or the observation that supports it).
 version: 1

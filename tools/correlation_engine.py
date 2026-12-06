@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-correlation.py - Sigma correlation rules: detections no single event can express.
+correlation_engine.py - Sigma correlation rules: detections no single event can express.
 
 One failed logon is noise. One failed logon for each of many accounts, from one source,
 within minutes, is a password spray. Sigma v2 correlation rules describe exactly that: count

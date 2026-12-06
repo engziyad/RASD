@@ -740,7 +740,7 @@ class DomainSteps(unittest.TestCase):
         self.assertEqual(seen, 2, "the honey account bind and the spray")
 
     def test_the_volume_step_counts_what_the_correlation_counts(self):
-        from correlation import guaranteed_burst, load_correlations
+        from correlation_engine import guaranteed_burst, load_correlations
         corr = next(c for c in load_correlations() if c.id == "T1558.003_kerberoasting_volume")
         text = (self.AD / "kerberoasting" / "emulate_kerberoast_burst.ps1").read_text(encoding="utf-8")
         self.assertIn(f"$Threshold = {corr.params.threshold} ", text)

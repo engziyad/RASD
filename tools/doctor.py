@@ -205,7 +205,7 @@ def main() -> int:
     raw = [e for p in args.logs for e in load_jsonl(Path(p))]
     events, used = profiles.apply(raw, args.profile)
     from types import SimpleNamespace
-    from correlation import load_correlations         # imported here: correlation imports replay
+    from correlation_engine import load_correlations         # imported here: correlation_engine imports replay
     corrs = [SimpleNamespace(id=c.id, rule=c.base, contract=c.contract) for c in load_correlations(args.filter)]
     res = diagnose(events, [*load_detections(args.filter), *corrs], used)
     colour = {"READY": GREEN, "DEGRADED": YELLOW, "BLIND": RED}

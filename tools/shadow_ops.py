@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-shadowops.py - RASD-ShadowOps: run the shadows like a service, not like a file.
+shadow_ops.py - `rasd shadow ops`: run the shadows like a service, not like a file.
 
-`rasd shadow` proves a shadow closes its gap. ShadowOps answers what an operator asks next:
+`rasd shadow` proves a shadow closes its gap. `rasd shadow ops` answers what an operator asks next:
 
   lab-plan     the lab run that would show each shadow firing and its rule staying silent, one row per example
   lab-verify   check the results of that run against the plan (a shadow that did not alert, or a rule that did)
@@ -28,12 +28,12 @@ shadowops.py - RASD-ShadowOps: run the shadows like a service, not like a file.
                shadow fires on the library's benign events, the ledger holds and records every gap's state
 
 Usage
-  rasd shadowops price
-  rasd shadowops closers
-  rasd shadowops deeper
-  rasd shadowops propose --detection T1059.001 --gap "Base64 text shorter than 16 characters"
-  rasd shadowops intent --events alerts.jsonl
-  rasd shadowops --check
+  rasd shadow ops price
+  rasd shadow ops closers
+  rasd shadow ops deeper
+  rasd shadow ops propose --detection T1059.001 --gap "Base64 text shorter than 16 characters"
+  rasd shadow ops intent --events alerts.jsonl
+  rasd shadow ops --check
 """
 from __future__ import annotations
 
@@ -244,13 +244,13 @@ def propose_pr(d: dict, gap: str, shadow: dict | None = None, open_pr: bool = Fa
                 "shadows:\n")
         text = path.read_text(encoding="utf-8") if path.exists() else head
         path.write_text(with_shadow(text, entry, gap), encoding="utf-8", newline="\n")
-        steps = [["python3", "rasd.py", "shadow", "--write"], ["python3", "tools/shadowops.py", "--write"]]
+        steps = [["python3", "rasd.py", "shadow", "--write"], ["python3", "tools/shadow_ops.py", "--write"]]
         for cmd in steps:
             code, out = _run(cmd, work)
             if code != 0:
                 raise OpsError(f"{' '.join(cmd)} failed in the proposal: {out[-400:]}")
         code, proof = _run(["python3", "rasd.py", "shadow", "--check"], work)
-        _c, price = _run(["python3", "tools/shadowops.py", "price"], work)
+        _c, price = _run(["python3", "tools/shadow_ops.py", "price"], work)
         line = next((x for x in price.splitlines() if entry["name"] in x), "not priced")
         title = f"shadow: close '{gap}' of {d['id']}"
         body = "\n".join([
@@ -259,11 +259,11 @@ def propose_pr(d: dict, gap: str, shadow: dict | None = None, open_pr: bool = Fa
             "**What the shadow reads:**", "", "```yaml", shadow_block(entry).rstrip(), "```", "",
             f"**Proof (`rasd shadow --check` on this branch):** {'passed' if code == 0 else 'FAILED'}", "", "```",
             proof.splitlines()[-1] if proof else "", "```", "",
-            f"**Noise on the library's benign events (`rasd shadowops price`):** {line.strip()}", "",
+            f"**Noise on the library's benign events (`rasd shadow ops price`):** {line.strip()}", "",
             "**Review before merging:**",
             "- Does the widened condition describe the behaviour, not only the one spelling of the gap's example?",
             "- Would an administrator do this for a normal reason here? The shadow starts in `observe`.",
-            "- After merging, run the lab plan for it: `rasd shadowops lab-plan`."])
+            "- After merging, run the lab plan for it: `rasd shadow ops lab-plan`."])
         if code != 0:
             raise OpsError(f"the shadow does not hold on the branch:\n{proof[-800:]}")
         _run(["git", "add", "-A"], work)
@@ -470,7 +470,7 @@ def lifecycle_doc(ds: list[dict], old: dict | None = None) -> dict:
 
 
 def lifecycle_text(doc: dict) -> str:
-    head = ("# State of every shadow and the digest of the rule it was proven against. `rasd shadowops --write` refreshes the\n"
+    head = ("# State of every shadow and the digest of the rule it was proven against. `rasd shadow ops --write` refreshes the\n"
             "# digests after `rasd shadow` proves the shadows again; a shadow becomes `promoted` only with an `evidence` path\n"
             "# (the lab run or the observation that supports it).\n")
     return head + yaml.safe_dump(doc, sort_keys=False)
@@ -478,13 +478,13 @@ def lifecycle_text(doc: dict) -> str:
 
 def lifecycle_errors(ds: list[dict]) -> list[str]:
     if not LIFECYCLE.exists():
-        return [f"{LIFECYCLE.relative_to(ROOT)} is missing: run rasd shadowops --write"]
+        return [f"{LIFECYCLE.relative_to(ROOT)} is missing: run rasd shadow ops --write"]
     doc = yaml.safe_load(LIFECYCLE.read_text(encoding="utf-8")) or {}
     have = doc.get("shadows") or {}
     errs = []
     want = {key(d, s): d for d in ds for s in d["usable"]}
     for k in sorted(set(want) - set(have)):
-        errs.append(f"lifecycle.yml: {k} has no entry: run rasd shadowops --write")
+        errs.append(f"lifecycle.yml: {k} has no entry: run rasd shadow ops --write")
     for k in sorted(set(have) - set(want)):
         errs.append(f"lifecycle.yml: {k} is not a shadow")
     for k, d in want.items():
@@ -499,7 +499,7 @@ def lifecycle_errors(ds: list[dict]) -> list[str]:
         if now > int(e.get("second_order_missed", 0)):
             errs.append(f"lifecycle.yml: {k}: {now} spellings of its gap now slip past the rule and its shadows, up from {e.get('second_order_missed', 0)}")
         if e.get("rule_sha256") != digest(d["folder"]):
-            errs.append(f"lifecycle.yml: {k}: the rule changed after its shadow was proven against it: run rasd shadow --check, then rasd shadowops --write")
+            errs.append(f"lifecycle.yml: {k}: the rule changed after its shadow was proven against it: run rasd shadow --check, then rasd shadow ops --write")
     return errs
 
 
@@ -531,7 +531,7 @@ def ledger_errors(ds: list[dict], path: Path = LEDGER) -> list[str]:
     for subject, state in gap_states(ds).items():
         e = latest.get(f"gap:{subject}")
         if e is None or e["digest"] != hashlib.sha256(state.encode()).hexdigest():
-            errs.append(f"gap_ledger: the ledger does not record the state of {subject}: run rasd shadowops --write")
+            errs.append(f"gap_ledger: the ledger does not record the state of {subject}: run rasd shadow ops --write")
     return errs
 
 
@@ -548,7 +548,7 @@ def ledger_refresh(ds: list[dict], path: Path = LEDGER) -> int:
 
 
 def check() -> int:
-    print(f"{BOLD}ShadowOps · lifecycle, closers, noise, ledger{RESET}")
+    print(f"{BOLD}Shadow ops · lifecycle, closers, noise, ledger{RESET}")
     ds = dets()
     events = corpus()
     errs = lifecycle_errors(ds) + ledger_errors(ds)

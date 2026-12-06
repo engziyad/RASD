@@ -1,6 +1,6 @@
 # The library through time
 
-Every commit that changed a rule, certified again with today's engine and judged against today's behaviour specs (`rasd certifyplus timeline --write`). A variant is *caught* when the automaton proves the rule fires on every spelling of it, and *missed* when certify builds an event of that variant the rule does not fire on. A rule that did not exist yet adds nothing, so the bars grow as the library does.
+Every commit that changed a rule, certified again with today's engine and judged against today's behaviour specs (`rasd certify audit timeline --write`). A variant is *caught* when the automaton proves the rule fires on every spelling of it, and *missed* when certify builds an event of that variant the rule does not fire on. A rule that did not exist yet adds nothing, so the bars grow as the library does.
 
 18 detections have a behaviour spec today.
 

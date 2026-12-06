@@ -57,7 +57,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import BOLD, GREEN, RED, RESET, ROOT, VERSION, legacy_technique, load_detections
 from convert import MAPPINGS, convert, logsource_key, referenced_fields
-from correlation import load_correlations, to_spl
+from correlation_engine import load_correlations, to_spl
 
 OUT = ROOT / "queries" / "splunk_app"
 ALERT_PREFIX = "RASD - "

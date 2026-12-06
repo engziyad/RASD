@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-import inferplus as I  # noqa: E402
+import infer_audit as I  # noqa: E402
 
 W = I.sample_world()
 

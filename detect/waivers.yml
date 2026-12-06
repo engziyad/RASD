@@ -1,4 +1,4 @@
-# A rule whose strength numbers fell (rasd certifyplus strength) needs an entry here: rule, metric, the rule's
+# A rule whose strength numbers fell (rasd certify audit strength) needs an entry here: rule, metric, the rule's
 # digest when the waiver was written, who approved it, why, and an expiry within 180 days. The signature is
 # Ed25519 over rule, metric, digest, approver and expiry, made with the key of purple/keys/ledger.pub.
 waivers:

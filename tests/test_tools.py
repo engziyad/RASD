@@ -49,7 +49,7 @@ import advise  # noqa: E402
 import agent_model  # noqa: E402
 from common import find_detection, load_detections, load_jsonl  # noqa: E402
 from convert import logsource_key  # noqa: E402
-from correlation import load_correlations  # noqa: E402
+from correlation_engine import load_correlations  # noqa: E402
 from sigma_engine import compile_rule, explain, matches  # noqa: E402
 
 
@@ -907,7 +907,7 @@ class SplunkApp(unittest.TestCase):
             self.assertIn('first_event="$result.first_event$"', sec["action.logevent.param.event"])
 
     def test_one_alert_per_correlation_runs_once_per_window_over_that_window(self):
-        from correlation import to_spl
+        from correlation_engine import to_spl
         corrs = load_correlations()
         self.assertTrue(corrs)
         for corr in corrs:
@@ -2282,6 +2282,43 @@ class Packaging(unittest.TestCase):
         self.assertIn("pip install -e .", out.stderr)
 
 
+class FrontDoor(unittest.TestCase):
+    """`rasd` alone names the few commands that tell the story; `rasd help all` names every command; a companion runs
+    under the command it audits, and by its earlier name."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ROOT))
+        import rasd
+        cls.rasd = rasd
+
+    def test_the_front_door_is_short_and_every_command_on_it_exists(self):
+        front = self.rasd.FRONT
+        self.assertLessEqual(len(front.strip().splitlines()), 12)
+        named = re.findall(r"^  rasd (\w+)", front, re.M)
+        self.assertGreaterEqual(len(named), 5)
+        for cmd in named:
+            self.assertTrue(cmd in self.rasd.COMMANDS or cmd in ("ci", "help"), cmd)
+
+    def test_help_all_names_every_command_and_every_companion(self):
+        doc = self.rasd.__doc__
+        listed = {m.group(1) for line in doc.splitlines() if (m := re.match(r"^.{13} ([a-z]+)(?: |$)", line))}
+        self.assertEqual(sorted(set(self.rasd.COMMANDS) - listed), [])
+        for parent, sub in self.rasd.SECOND:
+            self.assertRegex(doc, rf"(?m)^ {{16}}{sub} ", f"{parent} {sub}")
+
+    def test_each_companion_runs_under_its_command_and_by_its_earlier_name(self):
+        resolve = self.rasd.resolve
+        self.assertEqual(resolve(["certify", "audit", "strength"]), ["certify_audit.py", "strength"])
+        self.assertEqual(resolve(["certifyplus", "strength"]), ["certify_audit.py", "strength"])
+        self.assertEqual(resolve(["shadow", "ops", "--check"]), ["shadow_ops.py", "--check"])
+        self.assertEqual(resolve(["healthplus"]), ["health_audit.py"])
+        self.assertEqual(resolve(["health", "today.jsonl"]), ["health.py", "today.jsonl"])
+        self.assertIsNone(resolve(["nosuch"]))
+        for script in self.rasd.SECOND.values():
+            self.assertTrue((ROOT / "tools" / script).is_file(), script)
+
+
 class Naming(unittest.TestCase):
     """One name per thing: the project is RASD and every run marker is rasd_ plus 8 hex characters."""
 
@@ -2647,7 +2684,7 @@ class WebTelemetry(unittest.TestCase):
         self.assertIsNone(self.ex.parse_line("not an access log line"))
 
     def test_lab_run_fires_the_api_probing_correlation(self):
-        from correlation import evaluate
+        from correlation_engine import evaluate
         lines = [self.line(i // 3, p, 401) for i, p in enumerate(q for q in self.PATHS for _ in range(3))]
         lines.append(self.line(30, "/api/Products", 200, agent="Mozilla/5.0"))
         evs = list(self.ex.read_events(lines, self.ex.parse_since("2026-10-13T10:00:00Z"), "rasd_1a2b3c4d"))

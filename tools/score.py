@@ -245,7 +245,7 @@ def score_correlation(corr, r: dict) -> dict:
 
 def score_correlations() -> list[dict]:
     from correlate import check as run_correlate          # imported here: correlate imports score's neighbours
-    from correlation import load_correlations
+    from correlation_engine import load_correlations
     corrs = load_correlations()
     report = run_correlate(None) if corrs else {}
     return sorted((score_correlation(cr, report.get(cr.id, {})) for cr in corrs), key=lambda r: (-r["total"], r["folder"]))

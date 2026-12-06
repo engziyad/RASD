@@ -70,7 +70,7 @@ from common import (BOLD, DIM, GREEN, PURPLE, RED, RESET, ROOT, VERSION, YELLOW,
                     write_output)
 import certify
 from convert import logsource_key
-from correlation import Correlation, burst_events, burst_values, evaluate, guaranteed_burst, iso, load_correlations
+from correlation_engine import Correlation, burst_events, burst_values, evaluate, guaranteed_burst, iso, load_correlations
 import deceive
 import profiles
 from replay import load_assets, parse_time, replay as run_replay, route

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-inferplus.py - RASD-InferPlus: make an inference something an analyst can act on and an engineer can test.
+infer_audit.py - `rasd infer audit`: make an inference something an analyst can act on and an engineer can test.
 
-`rasd infer` reads an alert as a statement about the past. InferPlus works on its answer:
+`rasd infer` reads an alert as a statement about the past. The audit works on its answer:
 
   selftest     break the sample on purpose under every step an alert saw: remove the events that raised it,
                clear their channel (the clear record in place, everything before it gone), stop the sensor
@@ -29,12 +29,12 @@ inferplus.py - RASD-InferPlus: make an inference something an analyst can act on
   --check      CI: the weights are complete, the selftest passes, every alert of the sample fuses, both exports are valid
 
 Usage
-  rasd inferplus selftest
-  rasd inferplus confidence
-  rasd inferplus requests
-  rasd inferplus export --navigator layer.json --stix bundle.json
-  rasd inferplus skew --pairs pairs.csv
-  rasd inferplus --check
+  rasd infer audit selftest
+  rasd infer audit confidence
+  rasd infer audit requests
+  rasd infer audit export --navigator layer.json --stix bundle.json
+  rasd infer audit skew --pairs pairs.csv
+  rasd infer audit --check
 """
 from __future__ import annotations
 
@@ -484,7 +484,7 @@ def stix_errors(bundle: dict) -> list[str]:
 
 
 def check() -> int:
-    print(f"{BOLD}InferPlus · weights, selftest, fusion, exports{RESET}")
+    print(f"{BOLD}Infer audit · weights, selftest, fusion, exports{RESET}")
     errs: list[str] = []
     try:
         load_weights()
@@ -603,7 +603,7 @@ def dispatch(args) -> int:
         print(f"{res['steps_judged']} steps judged: accuracy {res['accuracy_at_half']} at weight 0.5, Brier {res['brier_before']} -> {res['brier_after']}")
         if args.out:
             doc = {"version": 1, "half_life_hours": load_weights()["half_life_hours"], "weights": res["weights"]}
-            Path(args.out).write_text("# Calibrated from analyst verdicts: rasd inferplus calibrate\n" + yaml.safe_dump(doc, sort_keys=False), encoding="utf-8", newline="\n")
+            Path(args.out).write_text("# Calibrated from analyst verdicts: rasd infer audit calibrate\n" + yaml.safe_dump(doc, sort_keys=False), encoding="utf-8", newline="\n")
             print(f"{args.out} written")
         return 0
     if args.cmd == "forward":

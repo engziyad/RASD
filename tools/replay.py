@@ -252,7 +252,7 @@ def correlation_alerts(events: list[dict], corrs, assets: dict, risk: RiskContex
     """One alert per correlation window and group, at the event that made it reach its threshold.
     The entity is the group's client address resolved through the assets file, so a spray joins
     the storyline of the host it came from."""
-    from correlation import (  # imported here: correlation imports replay
+    from correlation_engine import (  # imported here: correlation_engine imports replay
         evaluate,
         group_label,
         human,
@@ -937,8 +937,8 @@ def main() -> int:
     events, used = profiles.apply([ev for p in args.logs for ev in load_jsonl(Path(p))], args.profile)
     if used != profiles.NATIVE:
         print(f"telemetry profile: {used}")
-    from correlation import (
-        load_correlations,  # imported here: correlation imports replay
+    from correlation_engine import (
+        load_correlations,  # imported here: correlation_engine imports replay
     )
     dets = load_detections(args.filter)
     corrs = load_correlations(args.filter)

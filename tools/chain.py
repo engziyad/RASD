@@ -64,7 +64,7 @@ from common import (ATTACK_ALIASES, ATTACK_TACTICS, ATTACK_VERSION, BOLD, DFIR, 
 from certify import behaviour_counts, certificate_slug, run as run_certify, summary as certify_summary
 from convert import logsource_key
 from correlate import check as run_correlate, failures as correlation_failures
-from correlation import Correlation, load_correlations
+from correlation_engine import Correlation, load_correlations
 from deceive import check as deceive_check, load_inventory as load_decoys
 from survivability import closure_summary
 from silence import sample_summary

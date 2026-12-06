@@ -23,7 +23,7 @@ import blindpath as bp  # noqa: E402
 import silence as sil  # noqa: E402
 import survivability  # noqa: E402
 from common import load_detections  # noqa: E402
-from correlation import evaluate, load_correlations  # noqa: E402
+from correlation_engine import evaluate, load_correlations  # noqa: E402
 from replay import load_assets, replay, route  # noqa: E402
 from sigma_engine import matches  # noqa: E402
 

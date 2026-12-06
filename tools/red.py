@@ -223,7 +223,7 @@ def check_test(test: dict, dets: dict, corrs: dict | None = None) -> list[str]:
 
 
 def evaluate_correlation(corr, events: list[dict]) -> list[dict]:
-    from correlation import evaluate                     # imported here: correlation imports replay
+    from correlation_engine import evaluate                     # imported here: correlation_engine imports replay
     return evaluate(corr, events)
 
 
@@ -504,7 +504,7 @@ def main() -> int:
     ap.add_argument("--check", action="store_true", help="validate and fail on stale generated files")
     ap.add_argument("--list", action="store_true")
     args = ap.parse_args()
-    from correlation import load_correlations             # imported here: correlation imports replay
+    from correlation_engine import load_correlations             # imported here: correlation_engine imports replay
     tests = load_tests()
     dets = {d.id: d for d in load_detections()}
     corrs = {c.id: c for c in load_correlations()}

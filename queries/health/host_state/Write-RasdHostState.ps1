@@ -10,7 +10,7 @@
 
     It reads and records; it changes nothing on the host. Register-RasdHostState.ps1 runs it every
     fifteen minutes, the RASD forwarder app sends event 7101 to the wineventlog index, and
-    `rasd healthplus cause` reads the records back to say what changed before a feed went silent.
+    `rasd health audit cause` reads the records back to say what changed before a feed went silent.
 #>
 [CmdletBinding()]
 param()

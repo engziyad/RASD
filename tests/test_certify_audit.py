@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import attest  # noqa: E402
 import certify  # noqa: E402
-import certifyplus as C  # noqa: E402
+import certify_audit as C  # noqa: E402
 
 RULE = {"title": "t", "detection": {"s": {"A|contains": "evil"}, "f": {"B": "ok"}, "condition": "s and not f"}}
 

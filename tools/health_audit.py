@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-healthplus.py - RASD-HealthPlus: prove the watch works, and keep the record of how long it was blind.
+health_audit.py - `rasd health audit`: prove the watch works, and keep the record of how long it was blind.
 
-`rasd health` compares today's telemetry with a baseline and says which detections are blind. HealthPlus
+`rasd health` compares today's telemetry with a baseline and says which detections are blind. The audit
 adds what makes that watch trustworthy and accountable:
 
   chaos        break a healthy day on purpose (silence a host, drop a log, rename a field, cut command
@@ -29,14 +29,14 @@ adds what makes that watch trustworthy and accountable:
                tables are valid
 
 Usage
-  rasd healthplus chaos
-  rasd healthplus peers --export today.jsonl
-  rasd healthplus drift --baseline last-week.jsonl --export today.jsonl
-  rasd healthplus heartbeat plan --hosts hosts.csv
-  rasd healthplus record --health health.json
-  rasd healthplus slo --target 0.99
-  rasd healthplus ledger --days 90
-  rasd healthplus --check
+  rasd health audit chaos
+  rasd health audit peers --export today.jsonl
+  rasd health audit drift --baseline last-week.jsonl --export today.jsonl
+  rasd health audit heartbeat plan --hosts hosts.csv
+  rasd health audit record --health health.json
+  rasd health audit slo --target 0.99
+  rasd health audit ledger --days 90
+  rasd health audit --check
 """
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ import generate
 import health
 import red
 from common import BOLD, DIM, GREEN, PURPLE, RED, RESET, ROOT, YELLOW, load_detections, load_jsonl
-from correlation import load_correlations
+from correlation_engine import load_correlations
 
 HEALTH_DIR = PURPLE / "health"
 CALENDAR = HEALTH_DIR / "calendar.yml"
@@ -523,7 +523,7 @@ def slo(history: list[dict], now: datetime, target: float = 0.99, days: int = 30
 
 
 def check() -> int:
-    print(f"{BOLD}HealthPlus · chaos, calendar, routing{RESET}")
+    print(f"{BOLD}Health audit · chaos, calendar, routing{RESET}")
     errs: list[str] = []
     try:
         calendar = load_calendar()

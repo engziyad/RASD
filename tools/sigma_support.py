@@ -27,7 +27,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import BOLD, GREEN, RED, RESET, ROOT
 from convert import convert
-from correlation import OPS, SUPPORTED as CORRELATION_TYPES
+from correlation_engine import OPS, SUPPORTED as CORRELATION_TYPES
 from parity import ParseError, compile_query
 from sigma_engine import RE_FLAGS, SUPPORTED_MODIFIERS, SigmaError, compile_rule, matches
 

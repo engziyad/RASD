@@ -47,7 +47,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import automata as fa
 from common import BOLD, DIM, GREEN, RED, RESET, ROOT, YELLOW, load_detections
-from correlation import load_correlations
+from correlation_engine import load_correlations
 from sigma_engine import (
     RE_FLAGS,
     SigmaError,

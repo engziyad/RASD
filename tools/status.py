@@ -215,23 +215,23 @@ def context(store: Path | None = None, entries: list | None = None, health_file:
 
 
 def recorded_availability(path: Path | None = None) -> dict[str, dict]:
-    """detection -> its availability over the recorded production verdicts (`rasd healthplus record` appends one
+    """detection -> its availability over the recorded production verdicts (`rasd health audit record` appends one
     row per detection each time health runs). The window ends at the last recorded verdict, so the same record
     always gives the same answer. Nothing recorded, nothing read."""
-    import healthplus
-    path = path or healthplus.HISTORY
+    import health_audit
+    path = path or health_audit.HISTORY
     if not path.is_file():
         return {}
-    history = healthplus.read_history(path)
+    history = health_audit.read_history(path)
     if not history:
         return {}
-    until = max(healthplus.to_time(r["time"]) for r in history)
-    target = float((yaml.safe_load(healthplus.SLO.read_text(encoding="utf-8")) or {}).get("target", 0.99)) \
-        if healthplus.SLO.is_file() else 0.99
+    until = max(health_audit.to_time(r["time"]) for r in history)
+    target = float((yaml.safe_load(health_audit.SLO.read_text(encoding="utf-8")) or {}).get("target", 0.99)) \
+        if health_audit.SLO.is_file() else 0.99
     latest = {r["detection"]: r["verdict"] for r in sorted(history, key=lambda r: r["time"])}
     rel = path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else str(path)
     return {r["detection"]: {**r, "latest": latest.get(r["detection"]), "file": rel, "until": until.strftime("%Y-%m-%d")}
-            for r in healthplus.slo(history, until, target)}
+            for r in health_audit.slo(history, until, target)}
 
 
 def production_health(path: Path) -> dict[str, dict]:
@@ -255,7 +255,7 @@ def production_health(path: Path) -> dict[str, dict]:
 # ---- the stages -----------------------------------------------------------------------------------------------------
 def code_checks(repo, d, f: dict) -> list[Check]:
     import chain
-    from correlation import Correlation
+    from correlation_engine import Correlation
     det = chain.det_path(d)
     out = []
     tp, tn = f["tp"], f["tn"]
@@ -555,7 +555,7 @@ def conflicts(rec: Record, repo, d, ctx: Context) -> list[str]:
 def record(repo, d, ctx: Context, as_of: date | None) -> Record:
     import chain
     import evidence
-    from correlation import Correlation
+    from correlation_engine import Correlation
     f = repo.det_facts(d)
     ev = repo.evidence[d.id]
     rec = Record(id=d.id, kind="correlation" if isinstance(d, Correlation) else "rule", technique=d.technique, title=d.title,

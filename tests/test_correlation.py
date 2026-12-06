@@ -17,7 +17,7 @@ import evidence  # noqa: E402
 import replay  # noqa: E402
 import validate  # noqa: E402
 from common import load_jsonl  # noqa: E402
-from correlation import (CorrelationError, Correlation, alert_signature, evaluate,  # noqa: E402
+from correlation_engine import (CorrelationError, Correlation, alert_signature, evaluate,  # noqa: E402
                          expand_scenarios, guaranteed_burst, iso, load_correlations, param_mutants,
                          timespan_seconds, to_kql, to_spl)
 

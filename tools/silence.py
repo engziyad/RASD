@@ -81,7 +81,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import (BOLD, DFIR, DIM, GREEN, RED, RESET, ROOT, VERSION, YELLOW, load_detections, load_jsonl, md_text,
                     selected, write_output)
 from convert import logsource_key
-from correlation import load_correlations
+from correlation_engine import load_correlations
 import doctor
 import profiles
 from replay import HOST_FIELDS, first, load_assets, parse_time, replay as run_replay, route

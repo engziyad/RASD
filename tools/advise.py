@@ -65,7 +65,7 @@ from agent_model import Model, ModelError, redact, status as model_status
 from common import (ATTACK_TACTICS, BOLD, DIM, GOLD, GREEN, RED, RESET, ROOT, TECHNIQUE_NAMES, TECHNIQUE_TACTICS, YELLOW,
                     Detection, find_detection, load_detections, load_jsonl, md_text, write_output)
 from convert import convert
-from correlation import Correlation, load_correlations
+from correlation_engine import Correlation, load_correlations
 from deceive import TIERS as DECOY_TIERS, load_inventory, tier as decoy_tier
 from explain import print_selection
 from red import covers

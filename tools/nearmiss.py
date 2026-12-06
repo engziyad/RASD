@@ -55,7 +55,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import BOLD, DIM, GREEN, RED, RESET, YELLOW, load_detections, load_jsonl, write_output
 from convert import logsource_key
-from correlation import EPOCH, OPS, epoch, human, load_correlations, value_reader
+from correlation_engine import EPOCH, OPS, epoch, human, load_correlations, value_reader
 from parity import REPLAY_CORPUS
 from prove import parse_condition
 from replay import parse_time, route

@@ -50,7 +50,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import BOLD, DFIR, DIM, GREEN, RED, RESET, ROOT, YELLOW, find_detection, load_detections, md_text
 from convert import logsource_key
-from correlation import load_correlations
+from correlation_engine import load_correlations
 from replay import route
 from sigma_engine import SigmaError, matches
 

@@ -1,5 +1,5 @@
 # For every known gap that no shadow closes, what closes it and how that was tried against the engine.
-# `rasd shadowops closers` runs each entry: a normalization must make the rule fire on the gap's events and
+# `rasd shadow ops closers` runs each entry: a normalization must make the rule fire on the gap's events and
 # leave every benign event of the library as it was; a floor and an added alternative are priced the same way.
 closers:
   - detection: T1003.001_lsass_memory_access

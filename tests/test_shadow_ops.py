@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-import shadowops as S  # noqa: E402
+import shadow_ops as S  # noqa: E402
 
 DS = S.dets()
 EVENTS = S.corpus()

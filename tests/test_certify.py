@@ -13,7 +13,7 @@ import automata as fa  # noqa: E402
 import certify  # noqa: E402
 from benchmark import generate  # noqa: E402
 from common import load_detections, load_jsonl  # noqa: E402
-from correlation import load_correlations  # noqa: E402
+from correlation_engine import load_correlations  # noqa: E402
 from fuzz import variants  # noqa: E402
 from mutation_test import generic_mutations, technique_mutations  # noqa: E402
 from sigma_engine import _match_single, matches  # noqa: E402

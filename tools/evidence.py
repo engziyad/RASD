@@ -99,7 +99,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import (BOLD, DIM, GREEN, PURPLE, RED, RESET, ROOT, YELLOW, carries_token, expand_token, load_detections,
                     load_jsonl, write_output)
 from common import read_text as common_read_text
-from correlation import (CorrelationError, evaluate as evaluate_correlation, group_label, iso,
+from correlation_engine import (CorrelationError, evaluate as evaluate_correlation, group_label, iso,
                          load_correlations, value_reader)
 from convert import logsource_key
 import profiles

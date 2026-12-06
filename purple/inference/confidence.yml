@@ -1,6 +1,6 @@
 # Weights for the kind of proof under an implied step, from 0 to 1. They rank steps; they are not probabilities.
 # `alert` is the weight of a step an earlier alert saw; it halves every `half_life_hours` the alert came before.
-# Replace them with the weights your team's feedback supports (rasd inferplus confidence --feedback FILE).
+# Replace them with the weights your team's feedback supports (rasd infer audit confidence --feedback FILE).
 version: 1
 half_life_hours: 24
 weights:

@@ -177,7 +177,7 @@ def rule_reads() -> dict[str, tuple[frozenset[str] | None, frozenset[str]]]:
     event of the source) and the fields they read."""
     from common import load_detections
     from convert import logsource_key, referenced_fields
-    from correlation import load_correlations           # imported here: correlation imports replay too
+    from correlation_engine import load_correlations           # imported here: correlation_engine imports replay too
     ids_of: dict[str, frozenset[str] | None] = {}
     fields_of: dict[str, frozenset[str]] = {}
     for rule in [d.rule for d in load_detections()] + [c.base for c in load_correlations()]:

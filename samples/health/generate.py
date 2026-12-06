@@ -155,7 +155,7 @@ def build() -> tuple[list[dict], list[dict], list[dict]]:
     today = day(rng, TODAY, END, broken=True)
     sys.path.insert(0, str(ROOT / "tools"))
     from common import load_detections
-    from correlation import load_correlations
+    from correlation_engine import load_correlations
     runs = []
     names = [d.id for d in load_detections()] + [c.id for c in load_correlations()]
     for det_id in names:

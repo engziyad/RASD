@@ -314,7 +314,7 @@ def correlation_throughput(events: list[dict], corrs, repeat: int = 3) -> dict |
     """Every correlation over all events, as replay and evidence run them: best of `repeat`."""
     if not corrs:
         return None
-    from correlation import evaluate                     # imported here: correlation imports replay
+    from correlation_engine import evaluate                     # imported here: correlation_engine imports replay
     fns = {c.id: compile_rule(c.base) for c in corrs}
     best, alerts = math.inf, 0
     for _ in range(max(1, repeat)):
@@ -401,7 +401,7 @@ def main() -> int:
         else:
             events, used = profiles.apply([e for p in args.logs for e in load_jsonl(Path(p))], args.profile)
         prepare = time.perf_counter() - t0
-        from correlation import load_correlations       # imported here: correlation imports replay
+        from correlation_engine import load_correlations       # imported here: correlation_engine imports replay
         res = benchmark(events, dets, args.repeat, args.compare, load_correlations(args.filter))
         res["prepare_seconds"], res["profile"] = round(prepare, 3), used
 

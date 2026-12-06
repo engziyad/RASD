@@ -68,13 +68,15 @@ pip install -e .
 rasd status
 ```
 
+`rasd` on its own prints the five commands that carry the story; `rasd help all` lists every command by layer ([reference](docs/COMMANDS.md)).
+
 | Command | What it answers |
 |---|---|
-| `rasd status` | The five questions, from the record every build writes |
-| `rasd status --gaps` | Every detection short of Verified, and why |
-| `rasd status --next` | What to do next, and the detections each action moves on |
-| `rasd status --detection <id>` | One detection, stage by stage, each stage with the file it rests on |
-| `rasd ci` | Everything the CI workflow proves, in order |
+| `rasd ci` | Fail it in code: samples, evasions, exact automata, the SPL and KQL held to the tested rule |
+| `rasd evidence` | Verify it: a lab run on a live SIEM, read back as fired or missed for each detection ([lab runs](purple/lab_runs/README.md)) |
+| `rasd datasets fetch && rasd datasets run` | Attacks RASD did not write: public recordings pinned by commit and SHA-256, with a held-out set labelled before its first replay ([result](docs/PUBLIC_DATA_VALIDATION.md)) |
+| `rasd status` | Decide: one record per detection, its verdict, what proves it, the gap and the next action (`--gaps`, `--next`, `--detection <id>`) |
+| `rasd advise` | The next move, computed from what the repository proves |
 
 ## 🚪 Four doors
 

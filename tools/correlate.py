@@ -63,7 +63,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import BOLD, DIM, GREEN, RED, RESET, ROOT, YELLOW, load_detections, load_jsonl, attack_tag_errors
 from convert import BACKENDS, MAPPINGS, logsource_key
-from correlation import (CorrelationError, Correlation, Params, alert_signature, check_guarantee, epoch,
+from correlation_engine import (CorrelationError, Correlation, Params, alert_signature, check_guarantee, epoch,
                          evaluate, group_label, human, iso, load_correlations, param_mutants, to_kql, to_spl)
 from fuzz import load_baseline, variants
 from parity import (REPLAY_CORPUS, KQLParser, ParseError, SPLParser, base_errors, compile_query,

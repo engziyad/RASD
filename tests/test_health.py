@@ -18,7 +18,7 @@ import health  # noqa: E402
 import splunk_app  # noqa: E402
 from common import load_detections  # noqa: E402
 from convert import MAPPINGS  # noqa: E402
-from correlation import load_correlations  # noqa: E402
+from correlation_engine import load_correlations  # noqa: E402
 
 SYSMON, SECURITY = "Microsoft-Windows-Sysmon/Operational", "Security"
 TUESDAY = datetime(2026, 11, 3, 6, 0, 0)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-certifyplus.py - RASD-CertifyPlus: make the proofs checkable by someone other than the prover, and keep a rule from
+certify_audit.py - `rasd certify audit`: make the proofs checkable by someone other than the prover, and keep a rule from
 getting weaker without anyone saying so.
 
 `rasd certify` proves what a rule catches. `rasd silence` says when a quiet detector is evidence. The rest of the
@@ -29,16 +29,16 @@ assurance rests on both, so this tool adds the ways to doubt them:
              without a waiver
 
 Usage
-  rasd certifyplus corpus [--out cases.jsonl] [--verify results.jsonl]
-  rasd certifyplus dialects
-  rasd certifyplus cuts [--verify EXPORT]
-  rasd certifyplus mini
-  rasd certifyplus strength [--write]
-  rasd certifyplus gaps RULE.yml
-  rasd certifyplus selftest
-  rasd certifyplus ids EXPORT
-  rasd certifyplus shrink RULE_ID [--variant NAME]
-  rasd certifyplus history RULE_ID [--steps N]
+  rasd certify audit corpus [--out cases.jsonl] [--verify results.jsonl]
+  rasd certify audit dialects
+  rasd certify audit cuts [--verify EXPORT]
+  rasd certify audit mini
+  rasd certify audit strength [--write]
+  rasd certify audit gaps RULE.yml
+  rasd certify audit selftest
+  rasd certify audit ids EXPORT
+  rasd certify audit shrink RULE_ID [--variant NAME]
+  rasd certify audit history RULE_ID [--steps N]
 """
 from __future__ import annotations
 
@@ -986,7 +986,7 @@ def render_timeline(doc: dict) -> str:
     top = max([r["caught"] + r["missed"] for r in rows] + [1])
     lines = ["# The library through time", "",
              "Every commit that changed a rule, certified again with today's engine and judged against today's behaviour "
-             "specs (`rasd certifyplus timeline --write`). A variant is *caught* when the automaton proves the rule fires on "
+             "specs (`rasd certify audit timeline --write`). A variant is *caught* when the automaton proves the rule fires on "
              "every spelling of it, and *missed* when certify builds an event of that variant the rule does not fire on. "
              "A rule that did not exist yet adds nothing, so the bars grow as the library does.", "",
              f"{doc['specs']} detections have a behaviour spec today.", "",
@@ -1256,7 +1256,7 @@ def seal_problems() -> list[str]:
             continue
         if not path.exists() or path.read_text(encoding="utf-8") != cert_text(doc):
             out.append(f"{path.relative_to(ROOT).as_posix()} is not current{seal_difference(path, doc)}: "
-                       "run `rasd certifyplus seal --write`")
+                       "run `rasd certify audit seal --write`")
     extra = {p.stem for p in CERTS.glob("*.json")} - {d["rule"] for d in docs}
     out += [f"detect/certificates/{x}.json names no rule" for x in sorted(extra)]
     if not out:
@@ -1284,25 +1284,25 @@ def check() -> int:
     problems += [f"{x['case']}: {x['backend']} returned {x['got']}, expected {x['expect']}" for x in b["mismatch"]]
     base = read_strength()
     if not base:
-        problems.append("detect/strength.json is missing: run `rasd certifyplus strength --write`")
+        problems.append("detect/strength.json is missing: run `rasd certify audit strength --write`")
     else:
         a = alarm(base, strength(), load_waivers(), public_key=attest.ledger_public_key())
         problems += [f"{x['rule']}: {x['metric']} fell from {x['was']} to {x['now']} with no waiver" for x in a["unwaived"]]
         problems += [f"{x['rule']}: {'; '.join(x['problems'])}" for x in a["bad_waivers"]]
     problems += seal_problems()
     if not TIMELINE.exists():
-        problems.append("purple/certify_timeline.json is missing: run `rasd certifyplus timeline --write`")
+        problems.append("purple/certify_timeline.json is missing: run `rasd certify audit timeline --write`")
     elif json.loads(TIMELINE.read_text(encoding="utf-8"))["now"] != current_point():
-        problems.append("purple/certify_timeline.json does not end at today's library: run `rasd certifyplus timeline --write`")
+        problems.append("purple/certify_timeline.json does not end at today's library: run `rasd certify audit timeline --write`")
     rnd = random_selftest(300, 20)
     problems += [f"random rule: {json.dumps(w, ensure_ascii=False)[:200]}" for w in rnd["wrong"]]
     if not RANDOM_RECORD.exists():
-        problems.append("detect/certify_random.json is missing: run `rasd certifyplus random --seeds 20261205 7 424242 --write`")
+        problems.append("detect/certify_random.json is missing: run `rasd certify audit random --seeds 20261205 7 424242 --write`")
     if problems:
         for p in problems:
             print(f"{RED}✗{RESET} {p}")
         return 1
-    print(f"{GREEN}✓{RESET} certifyplus: {len(list(CERTS.glob('*.json')))} certificates current and verified apart from the engine, {rnd['verdicts']} random-rule verdicts agree, {m['agree']} verdicts agree between the engine and the second evaluator, "
+    print(f"{GREEN}✓{RESET} certify audit: {len(list(CERTS.glob('*.json')))} certificates current and verified apart from the engine, {rnd['verdicts']} random-rule verdicts agree, {m['agree']} verdicts agree between the engine and the second evaluator, "
           f"{s['cases']} synthetic cases hold, {len(plan)} cuts planned, {d['patterns']} regexes read, "
           f"{b['cases']} cases agree across the engine, KQL and SPL")
     return 0
@@ -1407,7 +1407,7 @@ def dispatch(args) -> int:
         if args.write and not any(r["wrong"] for r in runs):
             doc = {"what": "random rules from the supported Sigma subset; every event judged by the automaton, the engine "
                            "and the second evaluator, and every witness replayed through the engine",
-                   "command": f"rasd certifyplus random --rules {args.rules} --events {args.events} --seeds "
+                   "command": f"rasd certify audit random --rules {args.rules} --events {args.events} --seeds "
                               + " ".join(str(x) for x in args.seeds),
                    "runs": [{k: v for k, v in r.items() if k != "wrong"} | {"disagreements": 0} for r in runs]}
             write_output(RANDOM_RECORD, json.dumps(doc, indent=1) + "\n")

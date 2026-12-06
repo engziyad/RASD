@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """rasd_verify.py - check RASD rule certificates without trusting RASD.
 
-A certificate (detect/certificates/<id>.json) is written by `rasd certifyplus seal`. It names one rule
+A certificate (detect/certificates/<id>.json) is written by `rasd certify audit seal`. It names one rule
 file by SHA-256 and lists events with the verdict the rule must give each: the shortest event that
 fires, the nearest one that stays quiet, every behaviour example and every test case.
 
@@ -11,7 +11,7 @@ Python and PyYAML. It checks three things, and nothing else:
   2. the rule file on disk is the one the certificate names (SHA-256 of its bytes)
   3. every listed event gets the listed verdict from the small Sigma evaluator below
 
-The automaton digest in a certificate is recomputed by `rasd certifyplus --check`, which needs the
+The automaton digest in a certificate is recomputed by `rasd certify audit --check`, which needs the
 engine; this verifier reports it and does not recompute it.
 
 Usage
@@ -195,7 +195,7 @@ def verify(path: Path) -> list[str]:
 def main(argv: list[str]) -> int:
     paths = [Path(a) for a in argv] or sorted(FOLDER.glob("*.json"))
     if not paths:
-        print("no certificates found: run rasd certifyplus seal --write")
+        print("no certificates found: run rasd certify audit seal --write")
         return 1
     problems, witnesses = [], 0
     for p in paths:

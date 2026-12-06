@@ -49,7 +49,7 @@ and health searches are not replayed. Schedule `check` hourly and alert on anyth
 ## 6.10 The blind-window ledger, fed by real checks
 
 `liveness.py check --record FILE` appends one verdict per detection (`healthy`, `degraded`, `blind`) to
-the health history, and `healthplus.py ledger --days 90` turns it into the share of time each detection
+the health history, and `rasd health audit ledger --days 90` turns it into the share of time each detection
 could not see (set `RASD_HEALTH_HISTORY=FILE` to point the ledger at a history outside the repo).
 
 Lab run (history sha256 prefix `498f54743150b9bd`): a baseline of all 19 detections, then the control broke

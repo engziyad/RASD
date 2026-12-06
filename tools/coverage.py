@@ -71,7 +71,7 @@ def collect() -> list[dict]:
 
 def collect_correlations() -> list[dict]:
     from correlate import problem                          # imported here: correlate imports run_tests' neighbours
-    from correlation import evaluate, load_correlations
+    from correlation_engine import evaluate, load_correlations
     rows = []
     for corr in load_correlations():
         fn = compile_rule(corr.base)

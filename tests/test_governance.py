@@ -25,7 +25,7 @@ import review  # noqa: E402
 import splunk_app  # noqa: E402
 import test_grow as tg  # noqa: E402
 from common import load_detections  # noqa: E402
-from correlation import load_correlations  # noqa: E402
+from correlation_engine import load_correlations  # noqa: E402
 
 CANDIDATE = "T1482_nltest_trust_listing"
 REVIEWER = "Noura Al-Harbi"

@@ -138,7 +138,7 @@ def _minutes(offset: str) -> int:
 
 def needs(filter_: str | None = None) -> list[Need]:
     import splunk_app                                   # imported here: splunk_app schedules the watchdogs
-    from correlation import load_correlations           # imported here: correlation imports replay
+    from correlation_engine import load_correlations           # imported here: correlation_engine imports replay
     single = _minutes(splunk_app.WINDOW_END) * 60
     every = re.fullmatch(r"\*/(\d+) \* \* \* \*", splunk_app.SCHEDULE)
     if not every:
