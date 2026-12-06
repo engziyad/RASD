@@ -102,7 +102,7 @@ class Workspace:
         self.url = API.format(workspace)
         self.workspace = workspace
         ask = ["az", "account", "get-access-token", "--resource", "https://api.loganalytics.io", "--query", "accessToken", "-o", "tsv"]
-        self.token = os.environ.get("KQL_TOKEN") or subprocess.run(ask, capture_output=True, text=True, check=True).stdout.strip()  # noqa: S607
+        self.token = os.environ.get("KQL_TOKEN") or subprocess.run(ask, capture_output=True, text=True, check=True).stdout.strip()
 
     def query(self, kql: str) -> tuple[set[int], list[str]]:
         body = json.dumps({"query": kql}).encode()
