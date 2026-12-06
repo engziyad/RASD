@@ -81,7 +81,11 @@ def replay_spl(deployed: str, event: dict | list[dict]) -> tuple[str | None, str
     events = event if isinstance(event, list) else [event]
     rows = ", ".join(spl_string(json.dumps(siem_event(e), sort_keys=True)) for e in events)
     rest = head["rest"].strip()
-    spl = (f"| makeresults | eval data=mvappend({rows}) | mvexpand data | eval _raw=data | spath "
+    # one event is set as _raw directly: mvexpand over a single value returned nothing on Splunk 10.6.2.5 after a restart
+    # (seen 2026-12-06, every detection reported dead), while a group still needs it to become one row per event
+    make = f"| makeresults | eval _raw={rows} | spath " if len(events) == 1 else \
+        f"| makeresults | eval data=mvappend({rows}) | mvexpand data | eval _raw=data | spath "
+    spl = (make +
            '| eval _time=coalesce(strptime(TimeCreated, "%Y-%m-%dT%H:%M:%S.%3NZ"), _time) '
            f"| eval index={spl_string(head['index'])}, {head['key']}={spl_string(head['val'].strip(chr(34)))}")
     if rest:                      # the corpus names the id EventCode on every platform, a real Linux log says EventID
