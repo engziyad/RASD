@@ -14,6 +14,7 @@ command took. Every shot leaves, beside its video:
   stage.py shot NAME SCENE.json     record one scene (scenes/*.json)
   stage.py signature NAME           RASD's banner and the knight's ride, drawn by RASD in a bare xterm
   stage.py still NAME               one PNG of the display as it is now, to check a frame
+  stage.py check PATH               frame QA: size, palette and ink of a PNG or a video frame
   stage.py run SESSION 'command'    type one command in a session without recording (preparation)
   stage.py down
 
@@ -450,6 +451,33 @@ def signature(name: str, command: str = "python3 tools/banner.py") -> int:
     return 0
 
 
+def check(path: str) -> int:
+    """Frame QA: size, the few colours that cover it, and whether the station background and ink are
+    present - an objective look at a still or a video frame, no screen needed (requirement 9)."""
+    from PIL import Image  # noqa: PLC0415
+    import collections  # noqa: PLC0415
+    src = Path(path)
+    if src.suffix.lower() in (".mp4", ".mkv", ".mov"):
+        png = src.with_suffix(".frame.png")
+        sh("ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-frames:v", "1", "-q:v", "2", str(png))
+        src = png
+    im = Image.open(src).convert("RGB")
+    hexof = lambda c: "#%02X%02X%02X" % c  # noqa: E731
+    counts = collections.Counter(im.getdata())
+    total = im.size[0] * im.size[1]
+    want_bg = tuple(int(BG[i:i + 2], 16) for i in (1, 3, 5))
+    near = lambda a, b: all(abs(x - y) <= 6 for x, y in zip(a, b))  # noqa: E731
+    bg = sum(n for c, n in counts.items() if near(c, want_bg))
+    nonbg = total - bg
+    print(f"size {im.size[0]}x{im.size[1]}  colours {len(counts)}")
+    print(f"background {hexof(want_bg)}: {100 * bg / total:.1f}%   ink: {100 * nonbg / total:.1f}%")
+    for c, n in counts.most_common(6):
+        print(f"  {hexof(c)}  {100 * n / total:5.2f}%")
+    ok = im.size == (W, H) and bg / total > 0.5 and nonbg > 2000
+    print("FRAME OK" if ok else "FRAME CHECK FAILED")
+    return 0 if ok else 1
+
+
 def still(name: str) -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     target = OUT / f"{name}.png"
@@ -472,6 +500,8 @@ def main(argv: list[str]) -> int:
         return shot(rest[0], rest[1])
     if cmd == "signature" and rest:
         return signature(rest[0], *rest[1:2])
+    if cmd == "check" and rest:
+        return check(rest[0])
     if cmd == "still" and rest:
         return still(rest[0])
     if cmd == "run" and len(rest) == 2:
