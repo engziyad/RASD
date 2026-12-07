@@ -215,3 +215,27 @@ class Adoption(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Reproduction(unittest.TestCase):
+    """The published fingerprint is the committed files', and a result names its files the same on every platform."""
+
+    def test_the_published_fingerprint_is_current(self):
+        import reproduce
+        self.assertEqual(reproduce.EXPECTED.read_text(encoding="utf-8"), reproduce.expected_text())
+
+    def test_no_recorded_path_carries_a_platform_separator(self):
+        import json
+        doc = json.loads((ROOT / "datasets" / "results.json").read_text(encoding="utf-8"))
+        files = [d["extract"]["file"] for d in doc["datasets"].values() if d.get("extract")]
+        self.assertTrue(files)
+        self.assertEqual([f for f in files if "\\" in f], [])
+        source = (ROOT / "tools" / "datasets.py").read_text(encoding="utf-8")
+        self.assertIn('"file": ds.extract.relative_to(ROOT).as_posix()', source)
+
+    def test_a_difference_is_named_by_its_json_path_or_its_line(self):
+        import reproduce
+        self.assertEqual(reproduce.where_they_differ(b'{"a": {"b": 1}}', b'{"a": {"b": 2}}'), ["/a/b: 1 became 2"])
+        self.assertIn("line endings", reproduce.where_they_differ(b"x\ny\n", b"x\r\ny\r\n")[0])
+        self.assertEqual(reproduce.where_they_differ(b"x\ny\n", b"x\nz\n"), ["line 2: 'y' became 'z'"])
+        self.assertEqual(reproduce.where_they_differ(None, b"x"), ["the file is missing on one side"])

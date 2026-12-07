@@ -1464,7 +1464,7 @@ def run_all(cat: Catalog, cache: Path, only: str | None, verbose: bool, write: b
                 keep = plan.keep | profile_sources(ds.profile)
                 prof = profiles.load(ds.profile)
                 extracts[ds.id] = [extract_line(h, keep, plan, prof, ds) for h in hits]
-                result["extract"] = {"file": str(ds.extract.relative_to(ROOT)), "events": len(hits)}
+                result["extract"] = {"file": ds.extract.relative_to(ROOT).as_posix(), "events": len(hits)}
             else:
                 result["extract"] = None
         except RunError as e:
