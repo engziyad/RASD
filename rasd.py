@@ -7,9 +7,18 @@ that reaches it, its triage and response. The Assurance layer is everything that
 The Decision layer keeps one record per detection: its verdict, what proves it, the reason for every gap and the
 next action. Code checks can fail a detection; only a lab run with a live SIEM can verify one.
 
+One question runs through all of it: when a detection is quiet, is that evidence that nothing happened? Only while
+five links hold (Seen, Delivered, Matched, Carried, Raised). `rasd model` shows each link, the commands that state
+it, try to break it and control it, and every detection's weakest link.
+
   decision    status     where every detection stands, what proves it, and what to do next: one record
                          (status/status.json) for its page, the front page and this command; --gaps, --critical,
                          --next, --detection ID, --health FILE (production health), --as-of today, --json
+              model      the one model behind every command: five links between a behaviour and an alert, each
+                         detection's grade on every link, its weakest link and what its quiet is worth; --chains,
+                         --detection ID, --where COMMAND
+              adopt      your own export against the library, one decision per detection: deploy, deploy silent,
+                         fix the telemetry first, or hold; --out writes the adoption report
               advise     RASD-Agent: what to do next, computed from what the repository proves, for the analyst, the
                          engineer, the purple team and the executive; --logs reads your own telemetry, --explain reads an
                          alert, --propose drafts a verified change, --decide records what you decided (the agent learns),
@@ -24,6 +33,8 @@ next action. Code checks can fail a detection; only a lab run with a live SIEM c
                          replayed; each behaviour spec proven for every event, or its gaps shown
                 audit    the proofs checked apart from their prover: a second evaluator, each regular expression
                          under PCRE, RE2 and Lucene, the shortest evading event, an alarm for a rule weakened unannounced
+              verify     a rule's certificate checked by a small verifier that shares no code with the engine
+              sigmahq    a public Sigma library through the same proofs: what RASD reads, and where a rule slips
               shadow     RASD-Shadow: a second rule for each known gap a rule can close, composed to fire only where
                          the rule is blind; proven to close the gap, stay apart from the rule and quiet on its exclusions
                 ops      the shadows run as a service: the lab plan, what each closer costs against the true negatives,
@@ -56,6 +67,8 @@ next action. Code checks can fail a detection; only a lab run with a live SIEM c
                          their peers, the blind-window ledger and each detection's availability
               livediff   every witness event judged by the engine and by a live Splunk, and the PCRE differential
               kqllive    the same differential on a live Log Analytics workspace (Elastic is not covered)
+              canary     one synthetic event per source and host, written by the source itself and followed into the
+                         SIEM: no token is a break in that host's pipe, whatever the baseline says
               liveness   every deployed detection alive on the live SIEM, with a control that breaks a search and must
                          be caught
               silencelive
@@ -122,6 +135,9 @@ Examples
   rasd status --gaps
   rasd status --next
   rasd status --detection T1558.003_kerberoasting_rc4_tgs
+  rasd model --detection T1003.001
+  rasd model --where blindpath
+  rasd adopt my-export.jsonl --profile auto --out adoption.md
   rasd health my-export.jsonl --baseline last-week.jsonl --json health.json && rasd status --health health.json
   rasd ci
   rasd chain
@@ -180,7 +196,8 @@ Foundation → Assurance → Decision. Code checks can fail a detection; only a 
   rasd status          decide: one record per detection, with its verdict, what proves it, the gap and the next action
   rasd advise          the next move, computed from what the repository proves
 
-  rasd doctor EXPORT   your own logs: READY, DEGRADED or BLIND for each rule
+  rasd model           the question behind all of it: is a detection's quiet evidence? five links, each one's grade
+  rasd adopt EXPORT    your own logs against the library: deploy, deploy silent or hold, for each detection
   rasd help all        every command, by layer
 """
 
@@ -207,6 +224,8 @@ COMMANDS = {
     "board": ["evasionboard.py"], "pipeline": ["pipeline.py"],
     "livediff": ["livediff.py"], "kqllive": ["kqllive.py"], "liveness": ["liveness.py"], "silencelive": ["silencelive.py"], "assets": ["assets.py"],
     "modelscore": ["modelscore.py"], "draftlive": ["draftlive.py"],
+    "model": ["model.py"], "adopt": ["adopt.py"], "verify": ["rasd_verify.py"], "sigmahq": ["sigmahq.py"],
+    "canary": ["canary.py"],
 }
 SECOND = {("certify", "audit"): "certify_audit.py", ("health", "audit"): "health_audit.py",
           ("infer", "audit"): "infer_audit.py", ("shadow", "ops"): "shadow_ops.py"}
@@ -216,11 +235,11 @@ BUILD = [["convert.py", "--all", "--out", "queries"], ["correlate.py", "--write"
          ["sigma_support.py"],
          ["banner.py", "--svg", "docs/assets/banner.svg"], ["red.py"], ["deceive.py"], ["splunk_app.py"], ["profiles.py", "--readme"],
          ["datasets.py", "render"], ["certify.py", "--write"], ["shadow.py", "--write"], ["evasionboard.py", "--write"], ["pipeline.py", "--write"], ["survivability.py", "--write"], ["silence.py", "--write"], ["blindpath.py", "--write"], ["infer.py", "--write"], ["grow.py", "--write"], ["evidence.py", "--page"], ["health.py", "--write"], ["attest.py", "--refresh"], ["shadow_ops.py", "--write"], ["chain.py"],
-         ["status.py", "--write"], ["advise.py", "--write"]]
+         ["status.py", "--write"], ["model.py", "--write"], ["advise.py", "--write"]]
 CI = [["validate.py"], ["sigma_support.py", "--check"], ["-m", "unittest", "discover", "-s", "tests"], ["run_tests.py"], ["mutation_test.py"],
       ["fuzz.py", "--check"], ["prove.py"], ["parity.py"], ["certify.py", "--check"], ["shadow.py", "--check"], ["evasionboard.py", "--check"], ["pipeline.py", "--check"], ["correlate.py", "--check"], ["nearmiss.py", "--check"], ["tune.py", "--check"], ["red.py", "--check"], ["deceive.py", "--check"], ["survivability.py", "--check"], ["silence.py", "--check"], ["blindpath.py", "--check"], ["infer.py", "--check"], ["grow.py", "--check"], ["splunk_app.py", "--check"], ["profiles.py", "--check"],
       ["datasets.py", "check"], ["evidence.py", "--check"], ["health.py", "--check"], ["review.py", "--check"],
-      *BUILD, ["chain.py", "--check"], ["status.py", "--check"], ["advise.py", "--check"], ["attest.py", "--check"], ["decoylab.py", "--check"], ["pathplan.py", "--check"], ["shadow_ops.py", "--check"], ["infer_audit.py", "--check"], ["health_audit.py", "--check"],
+      *BUILD, ["chain.py", "--check"], ["status.py", "--check"], ["model.py", "--check"], ["advise.py", "--check"], ["attest.py", "--check"], ["decoylab.py", "--check"], ["pathplan.py", "--check"], ["shadow_ops.py", "--check"], ["infer_audit.py", "--check"], ["health_audit.py", "--check"],
     ["certify_audit.py", "--check"], ["links.py"]]
 
 

@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""
+adopt.py - your own export against the library: one decision per detection.
+
+A lab witness of a detection travels with this repository: the rule matched its attack step, the query
+carried the rule, a live SIEM raised the alert. Two links do not travel. Whether the behaviour is Seen on
+your hosts and whether its record is Delivered to your SIEM can only be read from your own telemetry
+(docs/MODEL.md). `rasd adopt` reads an export of it and gives every detection one of four decisions:
+
+  deploy          the record is there, the library's chain is witnessed, and the export raised no alert
+  deploy silent   schedule it to record results only: it alerted in the export, or a link of its chain is
+                  not witnessed yet
+  fix first       the source is there but a field the rule reads is missing or cut short, or health says
+                  its events stopped arriving
+  hold            the source the rule reads is not in the export at all
+
+  rasd adopt EXPORT.jsonl [...]         JSON lines exported from the SIEM
+    --profile NAME|auto                 the schema the export is written in (ECS, CIM, ASIM ...)
+    --assets FILE --users FILE          as for `rasd replay`
+    --health FILE                       the JSON of `rasd health --json`: reads Delivered from production
+    --noisy N                           alerts in the export above which a rule is deployed silent (default 20)
+    --out FILE.md                       write the adoption report
+    --json FILE                         write the decisions as JSON
+  rasd adopt --sample                   run on the bundled sample day
+
+Nothing leaves the machine: the export is read by `rasd doctor` and `rasd replay` in place.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import model as chain_model
+
+ROOT = Path(__file__).resolve().parent.parent
+TOOLS = Path(__file__).resolve().parent
+SAMPLE = ROOT / "samples" / "replay"
+ORDER = ["deploy", "deploy silent", "fix first", "hold"]
+MEANING = {
+    "deploy": "turn alerting on, starting with the highest severity",
+    "deploy silent": "schedule it to record results only, read what it returns, then decide",
+    "fix first": "repair the telemetry it names, then run `rasd adopt` again",
+    "hold": "bring the source into the SIEM before this detection can mean anything",
+}
+
+
+def run_tool(script: str, argv: list[str], out: Path) -> object:
+    """Run one sibling tool with `--json out` and return what it wrote; its own text goes to stderr only
+    when it fails."""
+    done = subprocess.run([sys.executable, str(TOOLS / script), *argv, "--json", str(out)],
+                          capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
+    if not out.exists():
+        sys.stderr.write(done.stdout[-2000:] + done.stderr[-2000:])
+        raise SystemExit(f"rasd adopt: {script.removesuffix('.py')} could not read the export")
+    return json.loads(out.read_text(encoding="utf-8"))
+
+
+def read_health(path: Path) -> dict[str, dict]:
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"rasd adopt: cannot read {path}: {exc}") from exc
+    if not isinstance(doc, dict) or "rasd_health" not in doc:
+        raise SystemExit(f"rasd adopt: {path} is not the JSON of `rasd health --json`")
+    return {str(r["detection"]): r for r in doc.get("detections") or [] if isinstance(r, dict) and r.get("detection")}
+
+
+def decide(seen: dict, forecast: dict | None, chain: dict, health: dict | None, noisy: float) -> dict:
+    """One detection's decision from what the export shows (Seen), what health says (Delivered), what the
+    library has witnessed (its chain) and how often the rule fired on the export."""
+    alerts = int((forecast or {}).get("alerts") or 0)
+    rate = (forecast or {}).get("per_day")
+    volume = float(rate) if rate is not None else float(alerts)
+    issue = "; ".join(seen.get("issues") or []) or "its source is not in the export"
+    fix = "; ".join(seen.get("fixes") or [])
+    verdict = str((health or {}).get("verdict") or "")
+    if seen["verdict"] == "BLIND":
+        decision, why = "hold", issue
+    elif seen["verdict"] == "DEGRADED":
+        decision, why = "fix first", issue + (f" ({fix})" if fix else "")
+    elif verdict in ("blind", "degraded"):
+        finding = next((f.get("text", "") for f in (health or {}).get("findings") or []), "")
+        decision, why = "fix first", f"health reads it as {verdict}" + (f": {finding}" if finding else "")
+    elif chain["weakest"] is not None:
+        link = chain["links"][chain["weakest"]]
+        decision = "deploy silent"
+        why = f"the library has not witnessed its chain: {chain['weakest'].capitalize()} is {link['grade']}; prove it in a lab of your own"
+    elif volume > noisy:
+        decision = "deploy silent"
+        why = f"{alerts} alerts in the export" + (f" (about {rate:g} a day)" if rate is not None else "") + ": tune it through tuning.yml first"
+    elif alerts:
+        decision, why = "deploy silent", f"{alerts} alert{'' if alerts == 1 else 's'} in the export: read each one, it is an intrusion or a tuning case"
+    else:
+        decision, why = "deploy", "every field it reads is in the export, its chain is witnessed, and it stayed quiet"
+    if verdict == "healthy":
+        delivered = "standing"
+    elif verdict in ("blind", "degraded"):
+        delivered = "broken"
+    else:
+        delivered = "open"
+    return {"detection": seen["detection"], "decision": decision, "why": why, "alerts": alerts, "per_day": rate,
+            "seen": {"READY": "standing", "DEGRADED": "broken", "BLIND": "open"}[seen["verdict"]],
+            "delivered": delivered, "events": seen.get("events", 0), "logsource": seen.get("logsource", ""),
+            "library": chain["verdict"], "library_weakest": chain["weakest"]}
+
+
+def assess(logs: list[str], profile: str | None, assets: str | None, users: str | None,
+           health_file: str | None, noisy: float) -> dict:
+    extra = ["--profile", profile] if profile else []
+    with tempfile.TemporaryDirectory() as tmp:
+        seen_rows = run_tool("doctor.py", [*logs, *extra], Path(tmp) / "doctor.json")
+        replay_argv = [*logs, *extra, *(["--assets", assets] if assets else []), *(["--users", users] if users else [])]
+        replay = run_tool("replay.py", replay_argv, Path(tmp) / "replay.json")
+    if not isinstance(seen_rows, list) or not isinstance(replay, dict):
+        raise SystemExit("rasd adopt: doctor or replay wrote something this version cannot read")
+    forecast = {r["rule"]: r for r in replay.get("forecast") or []}
+    health = read_health(Path(health_file)) if health_file else {}
+    library = {row["id"]: row for row in chain_model.chains(chain_model.load_model())["detections"]}
+    rows = [decide(seen, forecast.get(seen["detection"]), library[seen["detection"]], health.get(seen["detection"]), noisy)
+            for seen in seen_rows if seen["detection"] in library]
+    rows.sort(key=lambda r: (ORDER.index(r["decision"]), r["detection"]))
+    counts = {d: sum(1 for r in rows if r["decision"] == d) for d in ORDER}
+    return {"rasd_adopt": 1, "export": {**(replay.get("stats") or {}), "files": [Path(p).name for p in logs], "profile": profile},
+            "health_read": bool(health_file), "noisy": noisy, "counts": counts, "detections": rows,
+            "storylines": len(replay.get("storylines") or [])}
+
+
+def report(doc: dict) -> str:
+    ex, counts = doc["export"], doc["counts"]
+    out = ["# Adoption report", "",
+           f"Export: {', '.join(ex['files'])} · {ex.get('events', 0)} events · {str(ex.get('start', ''))[:16]} to "
+           f"{str(ex.get('end', ''))[:16]}" + (f" · profile {ex['profile']}" if ex.get("profile") else ""), "",
+           "| Decision | Detections | What to do |", "|---|---:|---|"]
+    out += [f"| **{d}** | {counts[d]} | {MEANING[d]} |" for d in ORDER]
+    out += ["", "## Each detection", "",
+            "Seen and Delivered are read from this export and from health; the library column is the verdict the "
+            "repository's own lab evidence gives the detection (the model: docs/MODEL.md in the repository).", "",
+            "| Detection | Decision | Seen here | Delivered here | Library | Alerts | Why |", "|---|---|---|---|---|---:|---|"]
+    out += [f"| `{r['detection']}` | {r['decision']} | {r['seen']} | {r['delivered']} | {r['library']} | {r['alerts']} | {r['why']} |"
+            for r in doc["detections"]]
+    out += ["", "## What this report cannot say", "",
+            "- An export shows that a record was written on the days it covers. It does not show the record will keep "
+            "arriving: that is Delivered, and it is `open` for every detection until `rasd health` reads the SIEM against "
+            "a baseline" + (" (read here from the health file given)." if doc["health_read"] else
+                            " (`rasd health EXPORT --save-baseline baseline.json`, then `rasd health` each day)."),
+            "- A detection that stayed quiet on the export has not been shown to fire on your hosts. Run its attack step "
+            "in a lab of your own and give the run to `rasd evidence --run`.",
+            "- Alert counts are what the rules return on this export, before any tuning of yours.", "",
+            "## The first thirty days", "",
+            f"1. Week 1: bring in the sources of the {counts['hold']} held detection{'' if counts['hold'] == 1 else 's'} and repair "
+            f"the {counts['fix first']} marked fix first. Save a health baseline from a normal week.",
+            f"2. Week 2: schedule the {counts['deploy silent']} silent detection{'' if counts['deploy silent'] == 1 else 's'} to record "
+            "results only. Read every result; close each as an intrusion or as a true-negative test added to the rule.",
+            f"3. Week 3: turn alerting on for the {counts['deploy']} marked deploy, highest severity first. Name each SIEM "
+            "search after its detection id.",
+            "4. Week 4: run the attack steps in a lab of your own, keep the run with `rasd evidence --keep`, and read "
+            "`rasd status --health` daily. Run `rasd adopt` again and compare the counts.", ""]
+    return "\n".join(out)
+
+
+def show(doc: dict) -> None:
+    width = max((len(r["detection"]) for r in doc["detections"]), default=20)
+    ex = doc["export"]
+    print(f"{ex.get('events', 0)} events, {str(ex.get('start', ''))[:16]} to {str(ex.get('end', ''))[:16]}\n")
+    last = None
+    for r in doc["detections"]:
+        if r["decision"] != last:
+            last = r["decision"]
+            print(f"  {last.upper()}  ({doc['counts'][last]})  {MEANING[last]}")
+        print(f"    {r['detection']:<{width}}  {r['why']}")
+    print("\n  " + " · ".join(f"{doc['counts'][d]} {d}" for d in ORDER))
+    if not doc["health_read"]:
+        print("  Delivered is open for all of them until health reads your SIEM: "
+              "rasd health EXPORT --save-baseline baseline.json")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("logs", nargs="*")
+    ap.add_argument("--profile")
+    ap.add_argument("--assets")
+    ap.add_argument("--users")
+    ap.add_argument("--health")
+    ap.add_argument("--noisy", type=float, default=20)
+    ap.add_argument("--out")
+    ap.add_argument("--json")
+    ap.add_argument("--sample", action="store_true")
+    args = ap.parse_args()
+    if args.sample:
+        args.logs = [str(SAMPLE / "lab-day.jsonl")]
+        args.assets, args.users = str(SAMPLE / "assets.csv"), str(SAMPLE / "users.csv")
+    if not args.logs:
+        ap.error("give an export (JSON lines), or --sample")
+    missing = [p for p in args.logs if not Path(p).is_file()]
+    if missing:
+        raise SystemExit(f"rasd adopt: no such file: {', '.join(missing)}")
+    doc = assess(args.logs, args.profile, args.assets, args.users, args.health, args.noisy)
+    show(doc)
+    if args.out:
+        Path(args.out).write_text(report(doc), encoding="utf-8", newline="\n")
+        print(f"[+] report: {args.out}")
+    if args.json:
+        Path(args.json).write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+        print(f"[+] JSON: {args.json}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

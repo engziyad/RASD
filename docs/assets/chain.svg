@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1520 760" width="1520" height="760" role="img" aria-label="RASD: five links between a behaviour and an alert, and the route between detections">
+<rect width="100%" height="100%" rx="18" fill="#0d0d12"/>
+<text x="760.0" y="70" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="30" font-weight="bold" fill="#eeeeee" text-anchor="middle">When a detection is quiet, is that evidence that nothing happened?</text>
+<text x="760.0" y="108" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="20" font-weight="normal" fill="#9e9e9e" text-anchor="middle">Only while five links hold. RASD states each one, tries to break it, and decides on what survived.</text>
+<text x="40" y="176" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="19" font-weight="normal" fill="#9e9e9e" text-anchor="start">the behaviour</text>
+<text x="1480" y="176" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="19" font-weight="normal" fill="#9e9e9e" text-anchor="end">the alert</text>
+<line x1="180" y1="170" x2="1380" y2="170" stroke="#9e9e9e" stroke-width="1.5" stroke-dasharray="3 7"/>
+<rect x="40.0" y="200" width="265.6" height="330" rx="14" fill="#16161d" stroke="#d7af87" stroke-width="3"/>
+<text x="64.0" y="250" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="22" font-weight="bold" fill="#d7af87" text-anchor="start">1</text>
+<text x="92.0" y="250" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="28" font-weight="bold" fill="#eeeeee" text-anchor="start">Seen</text>
+<text x="64.0" y="292" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="18" font-weight="normal" fill="#eeeeee" text-anchor="start">The behaviour leaves a</text>
+<text x="64.0" y="318" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="18" font-weight="normal" fill="#eeeeee" text-anchor="start">record on the host.</text>
+<text x="64.0" y="400" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" fill="#d7af87" text-anchor="start">breaks when</text>
+<text x="64.0" y="426" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="normal" fill="#9e9e9e" text-anchor="start">the sensor is not installed,</text>
+<text x="64.0" y="448" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="normal" fill="#9e9e9e" text-anchor="start">not configured for this</text>
+<text x="64.0" y="470" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="normal" fill="#9e9e9e" text-anchor="start">event, or an intruder</text>
+<text x="64.0" y="492" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="normal" fill="#9e9e9e" text-anchor="start">removes the record</text>
+<path d="M309.6 365 h16 m-8 -7 l8 7 l-8 7" stroke="#eeeeee" stroke-width="2.5" fill="none"/>
+<rect x="333.6" y="200" width="265.6" height="330" rx="14" fill="#16161d" stroke="#d7af87" stroke-width="3"/>
+<text x="357.6" y="250" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="22" font-weight="bold" fill="#d7af87" text-anchor="start">2</text>
+<text x="385.6" y="250" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="28" font-weight="bold" fill="#eeeeee" text-anchor="start">Delivered</text>
+<text x="357.6" y="292" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="18" font-weight="normal" fill="#eeeeee" text-anchor="start">The record reaches the</text>
+<text x="357.6" y="318" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="18" font-weight="normal" fill="#eeeeee" text-anchor="start">SIEM whole and in time.</text>
+<text x="357.6" y="400" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" fill="#d7af87" text-anchor="start">breaks when</text>
+<text x="357.6" y="426" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="normal" fill="#9e9e9e" text-anchor="start">a forwarder stops, a field</text>
+<text x="357.6" y="448" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="normal" fill="#9e9e9e" text-anchor="start">is cut short, a channel</text>
+<text x="357.6" y="470" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="normal" fill="#9e9e9e" text-anchor="start">arrives late or a log is</text>
+<text x="357.6" y="492" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="normal" fill="#9e9e9e" text-anchor="start">cleared on the way</text>
+<path d="M603.2 365 h16 m-8 -7 l8 7 l-8 7" stroke="#eeeeee" stroke-width="2.5" fill="none"/>
+<rect x="627.2" y="200" width="265.6" height="330" rx="14" fill="#16161d" stroke="#87afaf" stroke-width="3"/>
+<text x="651.2" y="250" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="22" font-weight="bold" fill="#87afaf" text-anchor="start">3</text>
+<text x="679.2" y="250" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="28" font-weight="bold" fill="#eeeeee" text-anchor="start">Matched</text>
+<text x="651.2" y="292" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="18" font-weight="normal" fill="#eeeeee" text-anchor="start">The rule matches the</text>
+<text x="651.2" y="318" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="18" font-weight="normal" fill="#eeeeee" text-anchor="start">record, however the</text>
+<text x="651.2" y="344" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="18" font-weight="normal" fill="#eeeeee" text-anchor="start">intruder writes the</text>
+<text x="651.2" y="370" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="18" font-weight="normal" fill="#eeeeee" text-anchor="start">command.</text>
+<text x="651.2" y="400" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" fill="#87afaf" text-anchor="start">breaks when</text>
+<text x="651.2" y="426" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="normal" fill="#9e9e9e" text-anchor="start">one spelling, one renamed</text>
+<text x="651.2" y="448" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="normal" fill="#9e9e9e" text-anchor="start">program or one field edit</text>
+<text x="651.2" y="470" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="normal" fill="#9e9e9e" text-anchor="start">steps outside the rule</text>
+<path d="M896.8000000000001 365 h16 m-8 -7 l8 7 l-8 7" stroke="#eeeeee" stroke-width="2.5" fill="none"/>
+<rect x="920.8000000000001" y="200" width="265.6" height="330" rx="14" fill="#16161d" stroke="#87afaf" stroke-width="3"/>
+<text x="944.8000000000001" y="250" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="22" font-weight="bold" fill="#87afaf" text-anchor="start">4</text>
+<text x="972.8000000000001" y="250" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="28" font-weight="bold" fill="#eeeeee" text-anchor="start">Carried</text>
+<text x="944.8000000000001" y="292" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="18" font-weight="normal" fill="#eeeeee" text-anchor="start">The query the SIEM runs</text>
+<text x="944.8000000000001" y="318" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="18" font-weight="normal" fill="#eeeeee" text-anchor="start">is the rule that was</text>
+<text x="944.8000000000001" y="344" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="18" font-weight="normal" fill="#eeeeee" text-anchor="start">tested.</text>
+<text x="944.8000000000001" y="400" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" fill="#87afaf" text-anchor="start">breaks when</text>
+<text x="944.8000000000001" y="426" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="normal" fill="#9e9e9e" text-anchor="start">the translation, the regex</text>
+<text x="944.8000000000001" y="448" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="normal" fill="#9e9e9e" text-anchor="start">dialect or the field mapping</text>
+<text x="944.8000000000001" y="470" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="normal" fill="#9e9e9e" text-anchor="start">changes the verdict</text>
+<path d="M1190.4 365 h16 m-8 -7 l8 7 l-8 7" stroke="#eeeeee" stroke-width="2.5" fill="none"/>
+<rect x="1214.4" y="200" width="265.6" height="330" rx="14" fill="#16161d" stroke="#87afaf" stroke-width="3"/>
+<text x="1238.4" y="250" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="22" font-weight="bold" fill="#87afaf" text-anchor="start">5</text>
+<text x="1266.4" y="250" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="28" font-weight="bold" fill="#eeeeee" text-anchor="start">Raised</text>
+<text x="1238.4" y="292" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="18" font-weight="normal" fill="#eeeeee" text-anchor="start">The live SIEM raises</text>
+<text x="1238.4" y="318" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="18" font-weight="normal" fill="#eeeeee" text-anchor="start">the alert on the real</text>
+<text x="1238.4" y="344" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="18" font-weight="normal" fill="#eeeeee" text-anchor="start">attack step.</text>
+<text x="1238.4" y="400" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" fill="#87afaf" text-anchor="start">breaks when</text>
+<text x="1238.4" y="426" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="normal" fill="#9e9e9e" text-anchor="start">the search is disabled,</text>
+<text x="1238.4" y="448" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="normal" fill="#9e9e9e" text-anchor="start">rewritten, scheduled past</text>
+<text x="1238.4" y="470" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="normal" fill="#9e9e9e" text-anchor="start">its window or never ran</text>
+<text x="1238.4" y="492" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="normal" fill="#9e9e9e" text-anchor="start">against the attack</text>
+<rect x="40" y="556" width="1440" height="74" rx="14" fill="#16161d" stroke="#87af87" stroke-width="3"/>
+<text x="64" y="602" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="26" font-weight="bold" fill="#eeeeee" text-anchor="start">The route</text>
+<text x="230" y="601" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="19" font-weight="normal" fill="#eeeeee" text-anchor="start">An intruder walks between detections: every step is alerted, or its quiet is explained.</text>
+<rect x="40" y="668" width="18" height="18" rx="4" fill="none" stroke="#d7af87" stroke-width="3"/>
+<text x="70" y="683" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="normal" fill="#9e9e9e" text-anchor="start">only your estate can witness it</text>
+<rect x="370" y="668" width="18" height="18" rx="4" fill="none" stroke="#87afaf" stroke-width="3"/>
+<text x="400" y="683" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="normal" fill="#9e9e9e" text-anchor="start">a lab witness travels with the library</text>
+<text x="1480" y="683" font-family="DejaVu Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="normal" fill="#d7af87" text-anchor="end">Foundation states it  →  Assurance tries to break it  →  Decision acts on what survived</text>
+</svg>
