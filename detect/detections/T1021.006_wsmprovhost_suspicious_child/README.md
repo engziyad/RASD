@@ -5,7 +5,7 @@
 |---|---|
 | **ATT&CK** | [T1021.006](https://attack.mitre.org/techniques/T1021/006/) Remote Services: Windows Remote Management (lateral-movement) |
 | **Severity** | `medium` |
-| **Maturity** | **Validated** ([model](../../../docs/RASD_MATURITY_MODEL.md)) |
+| **Maturity** | **Verified** ([model](../../../docs/RASD_MATURITY_MODEL.md)) |
 | **Engineering Score** | 100/100 · operational 75/100 |
 | **Tests** | 18 true positive · 7 true negative · 7 technique mutations |
 | **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 193 variants |

@@ -130,4 +130,4 @@ The Splunk columns come from the live Splunk of the hosted lab: Splunk Enterpris
 
 ## Sign-off
 
-A row is complete when both SIEM columns carry an alert bound to the run, the false-positive cell holds the baseline count, and telemetry coverage is 100% (or the gap is explained). Commit the `evidence.md` files and run `rasd build && rasd chain`: the Operational Score and the latency and evidence matrices update from the committed evidence, moving each detection from *SIEM-Ready* to *Validated*. Until then this page is the honest statement of what remains to be measured.
+A row is complete when both SIEM columns carry an alert bound to the run, the false-positive cell holds the baseline count, and telemetry coverage is 100% (or the gap is explained). Commit the `evidence.md` files and run `rasd build && rasd chain`: the Operational Score and the latency and evidence matrices update from the committed evidence, moving each detection from *SIEM-Ready* to *Verified*. Until then this page is the honest statement of what remains to be measured.

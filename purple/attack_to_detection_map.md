@@ -34,7 +34,7 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 | Detection | Maturity | KQL | SPL | Triage | Response |
 |---|---|---|---|---|---|
-| [T1021.006_wsmprovhost_suspicious_child](../detect/detections/T1021.006_wsmprovhost_suspicious_child/) | Validated | [kql](../queries/kql/T1021.006_wsmprovhost_suspicious_child.kql) | [spl](../queries/spl/T1021.006_wsmprovhost_suspicious_child.spl) | [triage](../detect/detections/T1021.006_wsmprovhost_suspicious_child/triage.md) | [response](../detect/detections/T1021.006_wsmprovhost_suspicious_child/response.md) |
+| [T1021.006_wsmprovhost_suspicious_child](../detect/detections/T1021.006_wsmprovhost_suspicious_child/) | Verified | [kql](../queries/kql/T1021.006_wsmprovhost_suspicious_child.kql) | [spl](../queries/spl/T1021.006_wsmprovhost_suspicious_child.spl) | [triage](../detect/detections/T1021.006_wsmprovhost_suspicious_child/triage.md) | [response](../detect/detections/T1021.006_wsmprovhost_suspicious_child/response.md) |
 
 **DFIR:** [lateral_movement](../dfir/playbooks/lateral_movement.md) · **Purple:** [T1021.006_winrm](scenarios/T1021.006_winrm.md) · **Intel:** Wizard Spider
 
@@ -49,7 +49,7 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 | Detection | Maturity | KQL | SPL | Triage | Response |
 |---|---|---|---|---|---|
-| [T1046_decoy_service_interaction](../detect/detections/T1046_decoy_service_interaction/) | Validated | [kql](../queries/kql/T1046_decoy_service_interaction.kql) | [spl](../queries/spl/T1046_decoy_service_interaction.spl) | [triage](../detect/detections/T1046_decoy_service_interaction/triage.md) | [response](../detect/detections/T1046_decoy_service_interaction/response.md) |
+| [T1046_decoy_service_interaction](../detect/detections/T1046_decoy_service_interaction/) | Verified | [kql](../queries/kql/T1046_decoy_service_interaction.kql) | [spl](../queries/spl/T1046_decoy_service_interaction.spl) | [triage](../detect/detections/T1046_decoy_service_interaction/triage.md) | [response](../detect/detections/T1046_decoy_service_interaction/response.md) |
 
 **DFIR:** [decoy_service_interaction](../dfir/playbooks/decoy_service_interaction.md) · **Purple:** [T1046_decoy_service](scenarios/T1046_decoy_service.md) · **Intel:** OilRig, Lazarus Group, APT41, Rocke, Fox Kitten, APT39, Volt Typhoon
 
@@ -115,7 +115,7 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 | Detection | Maturity | KQL | SPL | Triage | Response |
 |---|---|---|---|---|---|
-| [T1059.004_linux_suspicious_shell_execution](../detect/detections/T1059.004_linux_suspicious_shell_execution/) | Validated | [kql](../queries/kql/T1059.004_linux_suspicious_shell_execution.kql) | [spl](../queries/spl/T1059.004_linux_suspicious_shell_execution.spl) | [triage](../detect/detections/T1059.004_linux_suspicious_shell_execution/triage.md) | [response](../detect/detections/T1059.004_linux_suspicious_shell_execution/response.md) |
+| [T1059.004_linux_suspicious_shell_execution](../detect/detections/T1059.004_linux_suspicious_shell_execution/) | Verified | [kql](../queries/kql/T1059.004_linux_suspicious_shell_execution.kql) | [spl](../queries/spl/T1059.004_linux_suspicious_shell_execution.spl) | [triage](../detect/detections/T1059.004_linux_suspicious_shell_execution/triage.md) | [response](../detect/detections/T1059.004_linux_suspicious_shell_execution/response.md) |
 
 **DFIR:** [linux_persistence](../dfir/playbooks/linux_persistence.md) · **Purple:** [T1059.004_unix_shell](scenarios/T1059.004_unix_shell.md) · **Intel:** Rocke
 
@@ -163,7 +163,7 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 | Detection | Maturity | KQL | SPL | Triage | Response |
 |---|---|---|---|---|---|
-| [T1110.003_password_spray_burst](../detect/correlations/T1110.003_password_spray_burst/) (correlation) | Validated | [kql](../queries/kql/correlations/T1110.003_password_spray_burst.kql) | [spl](../queries/spl/correlations/T1110.003_password_spray_burst.spl) | [triage](../detect/correlations/T1110.003_password_spray_burst/triage.md) | [response](../detect/correlations/T1110.003_password_spray_burst/response.md) |
+| [T1110.003_password_spray_burst](../detect/correlations/T1110.003_password_spray_burst/) (correlation) | Verified | [kql](../queries/kql/correlations/T1110.003_password_spray_burst.kql) | [spl](../queries/spl/correlations/T1110.003_password_spray_burst.spl) | [triage](../detect/correlations/T1110.003_password_spray_burst/triage.md) | [response](../detect/correlations/T1110.003_password_spray_burst/response.md) |
 
 **DFIR:** [honey_account_use](../dfir/playbooks/honey_account_use.md) · **DFIR:** [password_spray](../dfir/playbooks/password_spray.md) · **Purple:** [T1110.003_password_spray](scenarios/T1110.003_password_spray.md) · **Intel:** APT33, APT28
 
@@ -192,7 +192,7 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 | Detection | Maturity | KQL | SPL | Triage | Response |
 |---|---|---|---|---|---|
-| [T1218.011_rundll32_suspicious_execution](../detect/detections/T1218.011_rundll32_suspicious_execution/) | Validated | [kql](../queries/kql/T1218.011_rundll32_suspicious_execution.kql) | [spl](../queries/spl/T1218.011_rundll32_suspicious_execution.spl) | [triage](../detect/detections/T1218.011_rundll32_suspicious_execution/triage.md) | [response](../detect/detections/T1218.011_rundll32_suspicious_execution/response.md) |
+| [T1218.011_rundll32_suspicious_execution](../detect/detections/T1218.011_rundll32_suspicious_execution/) | Verified | [kql](../queries/kql/T1218.011_rundll32_suspicious_execution.kql) | [spl](../queries/spl/T1218.011_rundll32_suspicious_execution.spl) | [triage](../detect/detections/T1218.011_rundll32_suspicious_execution/triage.md) | [response](../detect/detections/T1218.011_rundll32_suspicious_execution/response.md) |
 
 **DFIR:** [lsass_access](../dfir/playbooks/lsass_access.md) · **DFIR:** [rundll32_proxy_execution](../dfir/playbooks/rundll32_proxy_execution.md) · **Purple:** [T1218.011_rundll32](scenarios/T1218.011_rundll32.md) · **Intel:** APT28, Lazarus Group
 

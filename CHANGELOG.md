@@ -10,7 +10,10 @@ What changed in RASD, newest first. Earlier history is in the commit log.
 - `rasd verify`, `rasd sigmahq` and `rasd canary`: three tools that could only be run by path are now commands.
 - `SECURITY.md`, this changelog and a code owners file.
 
+- `rasd terms` and `docs/GLOSSARY.md`: every verdict, grade, maturity level and adoption decision defined once. `rasd terms --check` runs in `rasd ci`.
+
 ### Changed
+- The maturity level that was called Validated is now Verified, and it rests on the same fact as the Verified verdict: lab evidence and an alert from a live SIEM. Lab runs, attestations and evidence files keep their bytes.
 - The front page opens with the model and its diagram, and gives counts where it used to list every detection id; the lists stay on the status page.
 - `docs/ENTERPRISE_ADOPTION.md` starts from the two links only an organisation can witness, and adds a pilot with exit criteria and the answers a security review asks for.
 - The command reference lists the live checks under the lab, where they run.

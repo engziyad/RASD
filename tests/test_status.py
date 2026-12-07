@@ -313,10 +313,10 @@ class OneRecordEverywhere(unittest.TestCase):
         (tmp / "docs").mkdir()
         folder = tmp / "detect" / "detections" / "T0000_example"
         folder.mkdir(parents=True)
-        (folder / "public_evidence.md").write_text("| Validated (lab evidence) | pending ([evidence plan](x)) |\n",
+        (folder / "public_evidence.md").write_text("| Verified (lab evidence) | pending ([evidence plan](x)) |\n",
                                                   encoding="utf-8")
         (tmp / "docs" / "PUBLIC_DATA_VALIDATION.md").write_text(
-            "**Validated (lab evidence): 0 of 1** ([status](../status/README.md))", encoding="utf-8")
+            "**Verified (lab evidence): 0 of 1** ([status](../status/README.md))", encoding="utf-8")
         doc = {"detections": [{"id": "T0000_example", "folder": "detect/detections/T0000_example",
                                "evidence": {"run_utc": "2026-11-21"},
                                "checks": [{"stage": "Lab run", "state": "passed"}]}]}

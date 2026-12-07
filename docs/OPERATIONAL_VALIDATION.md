@@ -1,13 +1,13 @@
 # Operational Validation
 
-How to move a detection from *SIEM-Ready* to *Validated*: run the attack in a lab, export the telemetry, and let `rasd evidence` decide whether the rule really fired.
+How to move a detection from *SIEM-Ready* to *Verified*: run the attack in a lab, export the telemetry, and let `rasd evidence` decide whether the rule really fired.
 
 RASD tracks four validation levels, and only the lab run moves the maturity level:
 
 | Level | What proves it | Where |
 |---|---|---|
 | Public datasets | Every rule replayed on pinned public attack recordings, every alert explained | [PUBLIC_DATA_VALIDATION](PUBLIC_DATA_VALIDATION.md) (`rasd datasets`) |
-| Validated (lab evidence) | The attack run on your lab VM and the rule firing on events bound to that run | this page (`rasd evidence`) |
+| Verified (lab evidence) | The attack run on your lab VM and the rule firing on events bound to that run | this page (`rasd evidence`) |
 | SIEM replay | The generated query run in your Splunk or Sentinel over replayed data, counts compared with the engine | [checklist](PUBLIC_DATA_VALIDATION.md#siem-replay-checklist), SIEM alerts in `rasd evidence` |
 | Production | The detection tuned and running on an estate's own telemetry | [ENTERPRISE_ADOPTION](ENTERPRISE_ADOPTION.md) |
 

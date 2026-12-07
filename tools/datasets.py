@@ -1876,7 +1876,7 @@ def render_page(rid: str, item: Any, cat: Catalog, res: dict, s: dict) -> str:
     langs = "KQL, SPL and Defender" if _defender(item) else "KQL and SPL"
     out += (f"| Query parity on these events | `rasd parity` evaluates the generated {langs} queries on every committed "
             "extract event of this log source, with RASD's model of each language's semantics (not on a SIEM) |\n")
-    out += f"| Validated (lab evidence) | {lab_cell(rid, up)} |\n"
+    out += f"| Verified (lab evidence) | {lab_cell(rid, up)} |\n"
     out += f"| SIEM replay | pending ([replay checklist]({up}docs/PUBLIC_DATA_VALIDATION.md#siem-replay-checklist)) |\n"
     out += "| Production | pending |\n\n"
     who = "Client (group)" if isinstance(item, Correlation) else "Host"
@@ -2129,7 +2129,7 @@ def render_doc(cat: Catalog, res: dict) -> str:
             f"of {sc['holdout_files']} files labelled before their first replay, {sc['holdout_detections']} of {sc['total']} detections)"
             if sc["holdout_expected"] else "")
     out += (f"**Public dataset replay: {sc['validated']} of {sc['total']} detections** fire on the pinned public attack data "
-            f"that records their behaviour{held} · **Validated (lab evidence): {lab_count()} of {sc['total']}** "
+            f"that records their behaviour{held} · **Verified (lab evidence): {lab_count()} of {sc['total']}** "
             "([status](../status/README.md)) · "
             "**SIEM replay: pending** · **Production: pending**\n\n")
     out += ("A dataset is not evidence; a dataset every rule ran on, with the result recorded where anyone can check it, is. "

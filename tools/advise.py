@@ -659,7 +659,7 @@ def coverage_findings(repo) -> list[Finding]:
         evidence=f"ATT&CK Enterprise lists far more techniques than RASD detects; the core grows one proven rule at a time, and the backlog "
                  f"ranks the next {len(repo.backlog)}. Uncovered tactics: {', '.join(uncovered) or 'none'}. The candidates of RASD-Agent's "
                  f"lane are not counted here.",
-        action="Fund the lab run first (evidence turns SIEM-Ready into Validated), then the backlog in its order; "
+        action="Fund the lab run first (evidence turns SIEM-Ready into Verified), then the backlog in its order; "
                "docs/WRITING_DETECTIONS.md is the bar every new rule meets.", weight=0,
         data={"detections": n, "techniques": len(techs), "tactics": len(covered_tactics), "uncovered_tactics": uncovered}))
     return out

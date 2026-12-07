@@ -67,7 +67,7 @@ MARK = {"Verified": "✅", "Partially Verified": "🟡", "Unverified": "⚪", "F
         "Degraded": "🟠", "Stale": "⏳", "Unknown": "❔"}
 CODE_LAYERS = ("code", "replay")
 LIVE_LAYERS = ("lab", "siem", "health", "noise")
-MATURITY = ["draft", "tested", "hardened", "siem-ready", "validated", "reference"]
+MATURITY = ["draft", "tested", "hardened", "siem-ready", "verified", "reference"]
 CRITICAL_LEVELS = ("high", "critical")
 
 # What stops a step on a lab, read from the reason or error its run recorded: (pattern, blocker kind).
@@ -632,8 +632,8 @@ def records(doc: dict) -> list[Record]:
 
 
 # ---- pages that state what the record states ---------------------------------------------------------------------------
-LAB_ROW = re.compile(r"^\| Validated \(lab evidence\) \| (.+?) \|$", re.M)
-LAB_COUNT = re.compile(r"\*\*Validated \(lab evidence\): (\d+) of (\d+)\*\*")
+LAB_ROW = re.compile(r"^\| Verified \(lab evidence\) \| (.+?) \|$", re.M)
+LAB_COUNT = re.compile(r"\*\*Verified \(lab evidence\): (\d+) of (\d+)\*\*")
 
 
 def page_claims(doc: dict) -> list[str]:

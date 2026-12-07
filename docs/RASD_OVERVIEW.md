@@ -88,6 +88,6 @@ The status record turns every check into one verdict, its reason and the next ac
 ## Two honest scores
 
 - **Engineering Score**: is the detection built right? Tests, contract, false-positive handling, evasion awareness, SIEM portability, response, documentation. It can reach 100 inside the repository, and it never makes a detection Verified.
-- **Operational Score**: was it proven in a real lab telemetry flow? Lab evidence, SIEM result, detection latency, DFIR evidence, cleanup. It stays **pending** until a real run is committed, and no detection reaches the *Validated* or *Reference* maturity level without it.
+- **Operational Score**: was it proven in a real lab telemetry flow? Lab evidence, SIEM result, detection latency, DFIR evidence, cleanup. It stays **pending** until a real run is committed, and no detection reaches the *Verified* or *Reference* maturity level without it.
 
 Then: the [status](../status/README.md) of every detection, the [architecture](RASD_ARCHITECTURE.md), and [every page by layer](README.md).

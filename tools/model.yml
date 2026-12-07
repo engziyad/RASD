@@ -157,6 +157,7 @@ commands:
   grow:         {place: whole, verb: foundation, role: "a lane where new detections are drafted and kept only if every gate accepts them"}
   review:       {place: whole, verb: decision, role: "a person's verdict on each candidate, recorded against the exact rule text"}
   benchmark:    {place: whole, verb: assurance, role: "events per second, memory, the slowest rule"}
+  terms:        {place: whole, verb: foundation, role: "one word for one thing: every state defined once, retired words kept out"}
   links:        {place: whole, verb: assurance, role: "every relative link in every page resolves"}
   build:        {place: whole, verb: foundation, role: "every generated file"}
   ci:           {place: whole, verb: assurance, role: "the full pipeline, in order"}

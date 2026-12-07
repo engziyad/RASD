@@ -26,7 +26,7 @@ Names from outside the mapping are kept as published, in ATT&CK v18 terms: `defe
 | Public datasets | fires on 25 of 27 recordings |
 | Held-out public files | fires on 2 of 2 |
 | Query parity on these events | `rasd parity` evaluates the generated KQL and SPL queries on every committed extract event of this log source, with RASD's model of each language's semantics (not on a SIEM) |
-| Validated (lab evidence) | pending ([evidence plan](../../../docs/EVIDENCE_PLAN.md)) |
+| Verified (lab evidence) | pending ([evidence plan](../../../docs/EVIDENCE_PLAN.md)) |
 | SIEM replay | pending ([replay checklist](../../../docs/PUBLIC_DATA_VALIDATION.md#siem-replay-checklist)) |
 | Production | pending |
 

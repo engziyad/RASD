@@ -32,7 +32,7 @@ Without a lab run the score is **pending**, shown as such everywhere, and never 
 
 ## Rules
 - A detection does not get 100/100 without a real `evidence.md`: the Engineering Score can reach 100 on its own, the Operational Score cannot.
-- A detection cannot be marked Validated or Reference without lab evidence ([maturity model](RASD_MATURITY_MODEL.md)).
+- A detection cannot be marked Verified or Reference without lab evidence ([maturity model](RASD_MATURITY_MODEL.md)).
 - The weights are a published opinion about what matters, not a law. Change them in `tools/score.py` and `tools/evidence.py` and every table recomputes. The principle does not change: no points without verifiable evidence.
 
 ## What the scores are not

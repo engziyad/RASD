@@ -33,7 +33,7 @@ flowchart LR
 ## Metrics worth reporting
 | Metric | Where |
 |---|---|
-| Validated technique coverage | [validation_matrix.md](validation_matrix.md) - techniques whose detections are Validated or Reference |
+| Verified technique coverage | [validation_matrix.md](validation_matrix.md) - techniques whose detections are Verified or Reference |
 | Mean detection latency | [detection_latency.md](detection_latency.md) |
 | Telemetry gap rate | MISSED detections in `rasd evidence`, and the gaps section of the matrix |
 | Rule regression rate | Pull requests blocked by `rasd diff` (REGRESSION / NEW FALSE POSITIVE) |

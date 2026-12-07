@@ -6,6 +6,8 @@ Every page, module and command of RASD, by the layer it belongs to. New here: re
 
 One question sits behind every page: when a detection is quiet, is that evidence that nothing happened? Only while five links hold: **Seen**, **Delivered**, **Matched**, **Carried**, **Raised**. [The model](MODEL.md) gives the three laws, the commands that state, break and control each link, and every detection's weakest link (`rasd model`).
 
+Every state named anywhere in these pages is defined once in the [glossary](GLOSSARY.md).
+
 ## How a detection moves through the layers
 
 ```text

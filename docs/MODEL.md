@@ -195,6 +195,7 @@ One place each. A command that states a link belongs to the Foundation, one that
 | `rasd grow` | Foundation | a lane where new detections are drafted and kept only if every gate accepts them |
 | `rasd review` | Decision | a person's verdict on each candidate, recorded against the exact rule text |
 | `rasd benchmark` | Assurance | events per second, memory, the slowest rule |
+| `rasd terms` | Foundation | one word for one thing: every state defined once, retired words kept out |
 | `rasd links` | Assurance | every relative link in every page resolves |
 | `rasd build` | Foundation | every generated file |
 | `rasd ci` | Assurance | the full pipeline, in order |

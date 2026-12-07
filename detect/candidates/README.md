@@ -2,7 +2,7 @@
 
 # RASD-Agent's lane: candidates
 
-The detections below were drafted by a language model working for RASD-Agent, and kept because every gate of `rasd grow` accepted them: the engine, the field vocabulary of the log source, every attacker variation of the fuzzer, the events the repository records as benign, KQL and SPL parity, and a complete rule mutation proof. What the gates cannot know is whether a rule means what its technique means: that is a person's judgement, recorded in the Review column below, and no lab run has validated any of them. So they are a second library beside the core, never counted in the core's scores, proofs or certificates. [How the lane works, and its limits](../../docs/GROW.md).
+The detections below were drafted by a language model working for RASD-Agent, and kept because every gate of `rasd grow` accepted them: the engine, the field vocabulary of the log source, every attacker variation of the fuzzer, the events the repository records as benign, KQL and SPL parity, and a complete rule mutation proof. What the gates cannot know is whether a rule means what its technique means: that is a person's judgement, recorded in the Review column below, and no lab run has verified any of them. So they are a second library beside the core, never counted in the core's scores, proofs or certificates. [How the lane works, and its limits](../../docs/GROW.md).
 
 **Reviewed by a person: 0 of 28** (0 approved, 0 to revise; 28 not reviewed). A candidate reaches the core only through `rasd review --promote`, which needs a person's approval of the exact rule text; the agent can do neither ([governance](../../docs/GOVERNANCE.md)).
 
