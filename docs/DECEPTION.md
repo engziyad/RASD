@@ -236,6 +236,8 @@ the request; the opener is `clientip` in the event, here LAB-FS01. The same run 
 aimed at: creating the scheduled task that opened the document fired `T1053.005_schtasks_suspicious_creation` on
 FS01 at 18:55:06.
 
+Since that run the deploy script also gives the document the audit entry the honey files carry (`Set-DecoyAudit`, and the File System audit subcategory), so opening it writes Security 4663 on the file server as well: a second record that does not depend on the opener reaching the beacon server. That record has not been read in the lab yet, and no rule alerts on it: the honey-file rule names its own files, and a rule for the document needs a lab run of its own.
+
 What this does not show: the document was opened by a browser. Word fetches a linked image the same way when the
 file is a .docx with an external relationship, but the lab has no Office, so a Word decoy is not claimed. A reader
 that blocks remote content (Protected View, a mail client) opens the document and nothing is requested.

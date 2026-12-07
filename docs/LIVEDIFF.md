@@ -54,6 +54,26 @@ single node in Docker on the lab Splunk host, bound to 127.0.0.1 only.
 | not translatable | 4 detections whose patterns use `\b` (T1059.004, T1218.011, T1547.001, T1569.002): 2,802 events not compared |
 | `--control always` / `--control never` | 10,917 and 3,800 divergent: exactly the events the engine rejects and accepts (10,917 + 3,800 = 14,717), so the harness sees a wrong filter |
 
+Since that run, not yet run on a live Elasticsearch:
+
+- **The four rules with a word boundary now translate.** A `\b` whose neighbours are decidable is rewritten into a
+  character class (`tools/wordboundary.py`): after a word character the next one is not a word character or the
+  value ends; before a word character the previous one is not one or the value starts. Anything it cannot decide
+  is still refused with the reason. The unit tests hold the rewrite against the original pattern on generated
+  strings (0 different verdicts). Two limits are stated: the comparison is under ASCII word characters, the set the
+  Lucene form gives `\w`, while the engine's `\b` is Unicode, so a non-ASCII letter beside a boundary can read
+  differently; and only a live run shows Lucene agrees. Until `rasd elasticlive run` is repeated, the table below
+  stands as measured: 15 detections compared, 4 not.
+- **ES|QL on Elastic Common Schema.** `rasd convert --backend esql-ecs` writes the same filters over the data streams
+  of the Elastic Agent integrations, with field names from [`profiles/elastic-ecs.yml`](../profiles/elastic-ecs.yml)
+  (`process.command_line`, `winlog.event_data.*`, `event.code` compared as text, `source.ip` through `TO_STRING`).
+  `rasd elasticlive run --schema ecs` indexes each event under those columns as keywords and compares the same
+  way. It has not been run live yet. OpenCanary has no Elastic integration, so its rule has no ECS query. ES|QL
+  fails a query that names a column no index maps: on a cluster where an integration never wrote a
+  `winlog.event_data` field a rule reads, that rule's query errors until the field exists.
+- **A setup script.** [`red/lab/start_elasticsearch.sh`](../red/lab/start_elasticsearch.sh) starts the single node
+  the run above used (8.17.0, security off, 127.0.0.1 only), so the run can be repeated by anyone.
+
 What the live run found in the new backend, each fixed before the result above:
 
 1. ES|QL's triple-quoted strings refuse a line break, and `\s` expands to a class that contains one. Six detections
@@ -69,5 +89,5 @@ and RASD says so instead of shipping a query that would match differently.
 
 Splunk, Kusto (Log Analytics) and Elasticsearch (ES|QL) were tested. The regex-dialect differential was run on
 Splunk's PCRE only; Kusto's RE2 and Lucene were exercised through the rules' own `matches regex` and `RLIKE` clauses,
-not through the 109 generated pattern strings. Four rules have no Elastic form (above). Run `red/lab/live_diff.sh
+not through the 109 generated pattern strings. Four rules had no Elastic form in that run and have one since (above), not yet run live. Run `red/lab/live_diff.sh
 regex` after every Splunk upgrade.
