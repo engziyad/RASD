@@ -269,7 +269,7 @@ class OneRecordEverywhere(unittest.TestCase):
             self.assertIn(answer, printed)
             self.assertIn(status._cell(answer), page)
         for _question, answer, _where in status.answers(self.doc, up="", page_link="status/README.md"):
-            self.assertIn(status._cell(answer), front)
+            self.assertIn(status._cell(status._without_ids(answer)), front)
         for verdict, n in self.doc["counts"].items():
             if n:
                 self.assertRegex(printed, rf"{verdict}\s+{n}\b")

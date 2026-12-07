@@ -4,6 +4,10 @@
 
 > A detection is not working because its tests pass. RASD calls a detection **Verified** only when its attack step fired in a lab and a live SIEM raised the alert, and it names everything short of that with the reason the lab recorded.
 
+## The model behind it
+
+When a detection is quiet, is that evidence that nothing happened? Only while five links hold between the behaviour and the alert: it is Seen, Delivered, Matched, Carried and Raised. The Foundation states each link, the Assurance layer tries to break it, and the Decision layer acts on what survived. [The model](MODEL.md) places every command on one link and grades every detection's chain.
+
 ## The problem it answers
 
 Most detection repositories stop at a rule file. Nobody can say whether the rule fires on the real attack, whether the SIEM query behaves like the rule, whether the alert is actionable, or whether anyone ever ran the attack to check. RASD answers each of those questions with something a script can verify.

@@ -988,9 +988,14 @@ def front_status(doc: dict) -> str:
     return STATUS_START + "\n" + "\n".join(badges) + "\n\n" + sentence(doc, "status/README.md") + "\n" + STATUS_END
 
 
+def _without_ids(answer: str) -> str:
+    """The front page gives the counts; the lists of detection ids stay on the status page it links to."""
+    return re.sub(r" \((?:T\d{4}[\w.]*(?:, )?)+\)", "", answer)
+
+
 def front_questions(doc: dict) -> str:
     rows = ["| | Question | Answer | Proof |", "|:-:|---|---|---|"]
-    rows += [f"| {i} | **{q}** | {_cell(a)} | [open]({where}) |"
+    rows += [f"| {i} | **{q}** | {_cell(_without_ids(a))} | [open]({where}) |"
              for i, (q, a, where) in enumerate(answers(doc, up="", page_link="status/README.md"), 1)]
     return (QUESTIONS_START + "\n" + "\n".join(rows) + "\n\n<sub>Answered by `rasd status` from the record every build "
             "writes: [status/status.json](status/status.json)</sub>\n" + QUESTIONS_END)

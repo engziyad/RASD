@@ -1,0 +1,17 @@
+# Changelog
+
+What changed in RASD, newest first. Earlier history is in the commit log.
+
+## Unreleased
+
+### Added
+- `rasd model`: the one model behind every command. One question (when a detection is quiet, is that evidence that nothing happened?), three laws, five links between a behaviour and an alert (Seen, Delivered, Matched, Carried, Raised) and the route between detections. Every command has one place in `tools/model.yml`; every detection gets a grade on every link, a weakest link and a statement of what its quiet is worth (`docs/MODEL.md`, `status/chain.json`). `rasd model --check` runs in `rasd ci` and fails when a command has no place, a link has no control, or a status stage maps to no link.
+- `rasd adopt`: an export of your own telemetry against the library, with one decision per detection (deploy, deploy silent, fix first, hold) and an adoption report with a thirty-day plan.
+- `rasd verify`, `rasd sigmahq` and `rasd canary`: three tools that could only be run by path are now commands.
+- `SECURITY.md`, this changelog and a code owners file.
+
+### Changed
+- The front page opens with the model and its diagram, and gives counts where it used to list every detection id; the lists stay on the status page.
+- `docs/ENTERPRISE_ADOPTION.md` starts from the two links only an organisation can witness, and adds a pilot with exit criteria and the answers a security review asks for.
+- The command reference lists the live checks under the lab, where they run.
+- The CI drift check also covers `status/`.

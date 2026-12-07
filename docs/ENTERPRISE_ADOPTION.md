@@ -2,6 +2,30 @@
 
 How an organisation brings RASD's detections into its own SIEM without importing risk: check the telemetry first, measure noise on its own logs, deploy in stages, and prove each rule in a lab before relying on it.
 
+## What an organisation has to witness itself
+
+RASD asks one question of every detection: when it is quiet, is that evidence that nothing happened? Only while five links hold ([the model](MODEL.md)). Three of them are properties of the rule, its query and the SIEM product, and a lab witness of them travels with this repository: **Matched**, **Carried**, **Raised**. Two are properties of the place a detection runs, and no lab can witness them for you:
+
+| Link | The claim | What reads it on your estate |
+|---|---|---|
+| **Seen** | The behaviour leaves a record on your hosts | `rasd doctor`, `rasd assets` |
+| **Delivered** | The record reaches your SIEM whole and in time | `rasd health`, `rasd canary`, `rasd silence` |
+
+Adoption is the work of closing those two links, detection by detection. `rasd adopt` does the first reading in one command:
+
+```bash
+rasd adopt export.jsonl --profile auto --assets assets.csv --out adoption.md
+```
+
+| Decision | Meaning | Next |
+|---|---|---|
+| **deploy** | every field the rule reads is in the export, the library's chain is witnessed, and the rule stayed quiet | turn alerting on, highest severity first |
+| **deploy silent** | it alerted in the export, or a link of its chain is not witnessed in the library yet | schedule it to record results only and read them |
+| **fix first** | the source is there but a field is missing or cut short, or health reads it as blind or degraded | repair what the row names, run `rasd adopt` again |
+| **hold** | the source the rule reads is not in the export | bring the source in |
+
+The report it writes carries the same table per detection and a thirty-day plan computed from the counts. The sections below are the same work, step by step.
+
 ## Before you start
 
 | Need | Why |
@@ -46,7 +70,30 @@ Table and field names live in one file, [`tools/mappings.yml`](../tools/mappings
 
 ## 5 · Prove each rule
 
-Run the detection's offensive step in the lab and give the run's zip and exports to `rasd evidence --run` ([evidence plan](EVIDENCE_PLAN.md)). A detection reaches Validated only when its `evidence.md` is committed, and the evidence file names the run, the host, the matching event and the hash of every input.
+Run the detection's offensive step in the lab and give the run's zip and exports to `rasd evidence --run` ([evidence plan](EVIDENCE_PLAN.md)). A detection reaches the verdict Verified only when its lab run fired the rule and a live SIEM raised the alert; the evidence file names the run, the host, the matching event and the hash of every input. `rasd model --detection <id>` then shows the chain link by link, and `rasd status --health health.json` lifts Delivered from `witnessed` in the lab to `standing` on your estate.
+
+## A pilot, and when it is over
+
+| Week | Work | Done when |
+|---|---|---|
+| 1 | `rasd adopt` on a normal week's export; bring in held sources, repair the fields marked fix first; save a health baseline | no detection the pilot cares about is `hold` or `fix first` |
+| 2 | schedule the silent detections to record results only; close every result as an intrusion or as a true-negative test added to the rule | every result of the week has a closure, and each false positive has a test |
+| 3 | turn alerting on for the detections marked deploy; name each SIEM search after its detection id | an analyst can go from an alert to its triage card by its name |
+| 4 | run the attack steps in a lab of your own, keep the runs, read `rasd status --health` daily | `rasd model --chains` shows Delivered `standing` for the deployed detections |
+
+The pilot has succeeded when three numbers can be read from the record and not from memory: detections whose chain is witnessed end to end in your own lab, detections whose Delivered link is standing, and the hours each detection was blind during the month (`rasd health audit`).
+
+## What a security review will ask
+
+| Question | Answer |
+|---|---|
+| Does it send data anywhere? | No. Every command reads files on the machine it runs on. The commands that open a connection are the ones asked to: `rasd datasets fetch` downloads public attack recordings pinned by commit and SHA-256; `rasd livediff`, `rasd kqllive`, `rasd liveness` and `rasd canary verify` query the SIEM whose address you give them; `rasd advise` and `rasd grow` call a language model only when one is configured, and run without one |
+| What does it need installed? | Python 3.10 or later and PyYAML. `cryptography` only to sign the evidence ledger, `python-evtx` only to read EVTX files among the public datasets |
+| Does it run anything on production hosts? | No. The offensive steps refuse any host its owner has not marked as a lab ([lab guard](../red/lab/README.md#lab-guard)). On production RASD reads exports |
+| Does it change the SIEM? | Not by itself. It generates queries and a Splunk app; deploying them is your change, under your change control. `rasd liveness` breaks a search on purpose only in a lab, and restores it |
+| What is in the repository? | Synthetic samples, raw files of runs made on lab machines that existed for the run, and reduced public datasets under their own licences. No production logs belong in it |
+| How is a change to a rule controlled? | The full pipeline runs on every change; `rasd diff` lists the events whose verdict changes; a rule made quieter needs a signed waiver (`rasd certify audit`) |
+| How are flaws reported? | [SECURITY](../SECURITY.md) |
 
 ## Roles
 
