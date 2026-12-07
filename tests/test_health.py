@@ -371,7 +371,7 @@ class Sample(unittest.TestCase):
         tally = {}
         for v in self.verdicts.values():
             tally[v.verdict] = tally.get(v.verdict, 0) + 1
-        self.assertEqual(tally, {"blind": 4, "degraded": 14, "healthy": 4, "unknown": 1})
+        self.assertEqual(tally, {"blind": 4, "degraded": 14, "healthy": 5, "unknown": 1})
         self.assertEqual(self.verdicts["T1003.001_lsass_memory_access"].verdict, "blind")
         self.assertIn("process_access: every host that sent it is silent", self.verdicts["T1003.001_lsass_memory_access"].findings[0].text)
         for linux in ("T1053.003_crontab_noninteractive_install", "T1059.004_linux_suspicious_shell_execution"):
@@ -392,7 +392,7 @@ class Sample(unittest.TestCase):
 
     def test_the_numbers_the_pages_quote(self):
         counts = health.sample_counts()
-        self.assertEqual((counts["blind"], counts["degraded"], counts["healthy"], counts["unknown"]), (4, 14, 4, 1))
+        self.assertEqual((counts["blind"], counts["degraded"], counts["healthy"], counts["unknown"]), (4, 14, 5, 1))
         self.assertEqual(counts["checks"], ["silent", "fields", "truncation", "delay", "schedule"])
         self.assertEqual((counts["watchdogs"], counts["detections"]), (5, len(health.needs())))
 
@@ -464,7 +464,7 @@ class Watchdogs(unittest.TestCase):
         self.assertIn(f"SecurityEvent | where (TimeGenerated > ago(24h) or TimeGenerated between (ago(8d) .. ago(7d))) and EventID in "
                       f"({', '.join(ids)})", self.kql["volume"])
         self.assertIn('feed=="windows/security#4769", "EventCode,ServiceName,TicketEncryptionType,Status,IpAddress"', self.spl["fields"])
-        self.assertIn('feed=="webserver", "clientip,method,uri_path,status"', self.spl["fields"])
+        self.assertIn('feed=="webserver", "uri_path,clientip,method,status"', self.spl["fields"])
         self.assertIn("count(TicketEncryptionType) as TicketEncryptionType", self.spl["fields"])
         self.assertIn('field = pack_array("c-ip", "cs-method", "cs-uri-stem", "sc-status"), filled = pack_array(cIP_, csMethod_, '
                       "csUriStem_, scStatus_)", self.kql["fields"])
@@ -597,7 +597,7 @@ class CommandLine(unittest.TestCase):
         r = self.run_rasd("--sample")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("What broke, and what it takes with it", r.stdout)
-        self.assertIn("4 blind · 14 degraded · 4 healthy · 1 unknown", r.stdout)
+        self.assertIn("4 blind · 14 degraded · 5 healthy · 1 unknown", r.stdout)
         self.assertIn("BLIND T1003.001_lsass_memory_access", r.stdout)
         self.assertEqual(self.run_rasd("--sample", "--strict").returncode, 1)
         self.assertIn("too rare to judge by its own volume", self.run_rasd("--sample", "--detail").stdout)

@@ -2,7 +2,7 @@
 
 Every commit that changed a rule, certified again with today's engine and judged against today's behaviour specs (`rasd certify audit timeline --write`). A variant is *caught* when the automaton proves the rule fires on every spelling of it, and *missed* when certify builds an event of that variant the rule does not fire on. A rule that did not exist yet adds nothing, so the bars grow as the library does.
 
-18 detections have a behaviour spec today.
+19 detections have a behaviour spec today.
 
 | Commit | Date | Rules | Caught | Missed | Exclusions broken | |
 |---|---|---|---|---|---|---|
@@ -35,6 +35,6 @@ Every commit that changed a rule, certified again with today's engine and judged
 | 5cef067571 | 2026-12-05 | 23 | 49 | 22 | 0 | `██████████████░░░░░░` |
 | c5789dca5c | 2026-12-05 | 23 | 49 | 22 | 0 | `██████████████░░░░░░` |
 | 50c2c0f4e4 | 2026-12-05 | 23 | 49 | 22 | 0 | `██████████████░░░░░░` |
-| working tree | now | 23 | 49 | 22 | 0 | `██████████████░░░░░░` |
+| working tree | now | 24 | 50 | 22 | 0 | `██████████████░░░░░░` |
 
 The filled part of a bar is what was caught, the shaded part what was missed.

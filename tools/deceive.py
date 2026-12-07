@@ -44,7 +44,7 @@ DECEIVE = ROOT / "deceive"
 INVENTORY = DECEIVE / "decoys.yml"
 README = DECEIVE / "README.md"
 CATALOG_START, CATALOG_END = "<!-- rasd:deceive-catalog:start -->", "<!-- rasd:deceive-catalog:end -->"
-KINDS = ("account", "spn", "crackable", "file", "service")
+KINDS = ("account", "spn", "crackable", "file", "service", "document_beacon")
 # The event codes each OpenCanary module writes (opencanary/logger.py, LOG_* constants; the https module
 # reuses the http codes). The decoy host's rule must list exactly the codes of the modules the inventory enables.
 MODULE_CODES = {
@@ -85,6 +85,8 @@ def identity(decoy: dict) -> str:
         return str(decoy.get("path", ""))
     if kind == "service":
         return str(decoy.get("node_id", ""))
+    if kind == "document_beacon":
+        return str(decoy.get("beacon", ""))
     return ""
 
 
@@ -193,6 +195,8 @@ def check(doc: dict) -> list[str]:
             if have - want:
                 errs.append(f"{det_id}: rule.yml lists the event codes {sorted(have - want, key=int)} of modules the inventory does not enable")
             errs += settings_errors(d, modules)
+        elif d["kind"] == "document_beacon":
+            errs += beacon_errors(d, rule, det_id)
         if not any(event_mentions(ev, ident) for ev in tp_events(det_id)):
             errs.append(f"{det_id}: no true positive carries the decoy '{ident}' ({did})")
         t = red_test(str(d.get("red_test")))
@@ -205,6 +209,31 @@ def check(doc: dict) -> list[str]:
                 errs.append(f"{where}: {did}: credentials_for names '{ref}', which is not a decoy")
         _ = values
     errs += class_errors(doc)
+    return errs
+
+
+def beacon_errors(decoy: dict, rule: dict, det_id: str) -> list[str]:
+    """A document beacon is caught only when the rule's token prefix covers the document's token path, and it is a
+    decoy only when the inventory says where the document is planted and which server its image calls."""
+    where = INVENTORY.relative_to(ROOT)
+    did = decoy.get("id")
+    errs: list[str] = []
+    beacon = str(decoy.get("beacon", ""))
+    if not beacon.startswith("/"):
+        errs.append(f"{where}: {did}: beacon must be the token's URL path, starting with /")
+    for key in ("path", "beacon_host"):
+        if not decoy.get(key):
+            errs.append(f"{where}: {did}: missing '{key}' (where the document is planted, which server its image calls)")
+    prefixes: set[str] = set()
+    for name, sel in (rule.get("detection") or {}).items():
+        if name == "condition" or not name.startswith("selection"):
+            continue
+        for block in (sel if isinstance(sel, list) else [sel]):
+            for key, value in (block.items() if isinstance(block, dict) else []):
+                if key.split("|")[0] == "cs-uri-stem" and "startswith" in key.split("|")[1:]:
+                    prefixes |= {str(v).lower() for v in (value if isinstance(value, list) else [value])}
+    if not any(beacon.lower().startswith(p) for p in prefixes):
+        errs.append(f"{det_id}: rule.yml has no cs-uri-stem|startswith prefix that covers the beacon '{beacon}'")
     return errs
 
 
@@ -301,6 +330,8 @@ def render_catalog(doc: dict) -> str:
             shown = f"`{cell(d.get('unc') or ident)}`<br>rule reads `{cell(ident)}`"
         if d.get("kind") == "service":
             shown = f"`{cell(ident)}` · {cell(d.get('address', ''))}<br>" + ", ".join(str(m) for m in d.get("modules") or [])
+        if d.get("kind") == "document_beacon":
+            shown = f"`{cell(d.get('unc') or d.get('path'))}`<br>calls `{cell(d.get('beacon_host', ''))}{cell(ident)}`"
         t = tests.get(str(d.get("red_test")))
         red_link = f"[{d.get('red_test')}](../red/{t['platform']}/{t['id']}/)" if t else cell(d.get("red_test"))
         out.append(f"| **{cell(d.get('id'))}** ({cell(d.get('kind'))})<br>{shown} | {cell(d.get('looks_like'))} | {cell(d.get('lure'))} | "
@@ -429,6 +460,8 @@ def rename(doc: dict, old: str, new: str) -> list[str]:
         raise DeceiveError("the new identity is the old one")
     if any(ch in new for ch in "*?\""):
         raise DeceiveError("the new identity must not contain Sigma wildcards (* ?) or a double quote")
+    if known[old].get("kind") == "document_beacon" and not new.startswith("/"):
+        raise DeceiveError("a beacon token is a URL path that starts with /, as in /assets/t/0123456789abcdef.png")
     if known[old].get("kind") == "file" and not new.startswith("\\"):
         raise DeceiveError("a decoy file path starts with a backslash and is relative to the share root, as in \\IT\\Passwords\\file.xlsx")
     targets = rename_targets(doc)

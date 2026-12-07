@@ -1,0 +1,67 @@
+name: Reproduce the public results
+
+# From nothing: a clean runner downloads the pinned public datasets, verifies every SHA-256, replays every
+# rule and compares what it wrote with the fingerprint published in datasets/expected.json. The result is
+# in the run's summary and in the reproduction-<os> artifact.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * 1"
+  pull_request:
+    paths:
+      - "datasets/**"
+      - "detect/**"
+      - "profiles/**"
+      - "tools/datasets.py"
+      - "tools/reproduce.py"
+      - "tools/sigma_engine.py"
+      - ".github/workflows/reproduce.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reproduce-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reproduce:
+    name: ${{ matrix.os }} · clean runner
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    env:
+      NO_BANNER: "1"
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install from the checkout
+        run: pip install -e ".[datasets]"
+      - name: Reproduce
+        run: rasd reproduce --out reproduction.json
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reproduction-${{ matrix.os }}
+          path: reproduction.json
+          if-no-files-found: warn
+
+  container:
+    name: one command in a container
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker build and run
+        run: |
+          docker build --build-arg RASD_COMMIT=${{ github.sha }} -t rasd-reproduce .
+          docker run --rm rasd-reproduce | tee container.log
+          tail -n 3 container.log >> "$GITHUB_STEP_SUMMARY"

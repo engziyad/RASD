@@ -224,6 +224,9 @@ tripwires:
   - detection: T1046_decoy_service_interaction
     catches: A scan or a connection that touches the decoy host
     misses: An intruder who goes straight to the hosts it already knows
+  - detection: T1039_decoy_document_beacon
+    catches: Opening the decoy document from the share in a reader that fetches its image, on any host with a route to the beacon server
+    misses: An intruder who copies the document without opening it, or opens it where remote content is blocked
 
 # Detections that are neither an observer nor a tripwire, each with the reason. None today.
 apart: {}

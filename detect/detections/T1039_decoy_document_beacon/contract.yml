@@ -1,0 +1,85 @@
+# yaml-language-server: $schema=../../../schemas/contract.schema.json
+detection_id: T1039_decoy_document_beacon
+name: Deception - Decoy Document Opened (Beacon Requested)
+maturity: siem-ready
+owner: detection-engineering
+primary_technique: attack.t1039
+related_techniques:
+- attack.t1005
+data_contract:
+  required_logsource:
+    category: webserver
+  required_events:
+  - The access log of the web server that hosts the beacon tokens (Apache combined or IIS W3C), forwarded to the SIEM; one record per request
+  required_fields:
+  - cs-uri-stem
+  - c-ip
+  optional_fields:
+  - cs-method
+  - sc-status
+  - cs-user-agent
+  - cs-referer
+  - cs-host
+  telemetry_risk:
+    beacon_server_log_not_forwarded: critical
+    beacon_server_down: critical
+    egress_blocked_from_reader: high
+detection_logic:
+  type: single-event
+  confidence: high
+  severity: high
+  expected_noise: low
+  blind_spots:
+  - A reader that does not fetch remote content - Office in Protected View, a viewer with external images blocked, a text editor or a hex dump of the file - opens the document and nothing is requested
+  - An opener with no route to the beacon server (an isolated host, a laptop off the network with the server internal only) fetches nothing until it reconnects
+  - The access log records the address that reached the server, which behind a proxy or NAT is the proxy's; the token still names the document, the host must come from the proxy's log
+  - Copying the file is not opening it; a copy taken from the share alerts only when it is rendered somewhere with a route to the server
+coverage_depth:
+  level: medium
+  reason: Every rendering of a decoy document by a reader that fetches remote images is seen; copying, and opening in a reader that blocks remote content, are not
+risk_model:
+  base_score: 75
+  increase_if:
+  - condition: outside_business_hours
+    add: 10
+  - condition: host_is_critical
+    add: 5
+  decrease_if:
+  - condition: approved_admin_activity
+    subtract: 40
+validation:
+  mutation_tests_required: true
+  lab_emulation_available: true
+  siem_backends:
+  - splunk
+  - kql
+triage:
+  first_checks:
+  - Match the token in the path to its document in deceive/decoys.yml (where the copy was planted) and confirm no declared scan or migration explains the time
+  - Resolve the client address to a host and its logged-on user (DHCP lease, 4624, EDR); behind a proxy, take the client from the proxy's log
+  - Look for the share access that preceded the opening on the file server (5140, 5145 from the same host or account)
+  escalate_if:
+  - No declared preview, indexing or scan service explains the client address
+  - The client address is outside the organisation, which means a copy left the network (seen only when the beacon server is published outside it)
+  - Several decoy documents, or other decoys, were touched from the same source
+response:
+  l1_action: Match the token to its decoy document and confirm no declared scan explains the source; open an incident otherwise
+  l2_action: Build the client host's timeline around the request (share access on the file server, process creation, other decoy alerts) and find who opened the document and how it reached that host
+  ir_action: Isolate the client host; when the client is outside the network (possible only with a beacon server published outside it), treat the document's share as exfiltrated and scope what else was taken from it
+  evidence:
+  - The beacon request with client address, time, user agent and token
+  - The file server's share access events (5140, 5145) for the decoy's folder in the hour before
+  - The client host's process and logon telemetry around the request
+  - The decoy's inventory entry (where it was planted and when)
+  containment:
+  - Isolate the client host
+  - Reset the credentials of the account that opened the share, when it is not its owner
+  - Keep the decoy and its token in place; record the touch in the deception log
+governance:
+  evidence_type:
+  - detection rule
+  - test results
+  - generated SIEM query
+  - ATT&CK mapping
+  - response playbook
+  - decoy inventory

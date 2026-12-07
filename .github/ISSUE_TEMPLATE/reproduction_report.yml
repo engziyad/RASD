@@ -1,0 +1,61 @@
+name: Reproduction report
+description: You ran `rasd reproduce` on your own machine. Tell us what it gave, whether it matched or not.
+title: "Reproduction: <REPRODUCED or DIFFERENT> on <your platform>"
+labels: ["reproduction"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A second party running the public results is worth more than anything this repository says about itself.
+        A report that says DIFFERENT is as welcome as one that says REPRODUCED. No logs of yours are needed: the
+        command reads public datasets only.
+  - type: dropdown
+    id: verdict
+    attributes:
+      label: What did the last line say?
+      options:
+        - REPRODUCED
+        - DIFFERENT
+        - It did not finish
+    validations:
+      required: true
+  - type: input
+    id: fingerprint
+    attributes:
+      label: Obtained fingerprint
+      description: The line that starts with "obtained fingerprint".
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: Commit
+      description: The commit the first line printed, or the tag or branch you checked out.
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      description: Operating system, Python version, and whether you used the container.
+      placeholder: Ubuntu 24.04, Python 3.12, docker
+    validations:
+      required: true
+  - type: input
+    id: seconds
+    attributes:
+      label: How long it took
+      placeholder: 412 s
+  - type: textarea
+    id: report
+    attributes:
+      label: reproduction.json
+      description: Paste the file the command wrote. It holds no data of yours.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything that got in the way
+      description: A step that failed, a host you could not reach, an instruction that was unclear.

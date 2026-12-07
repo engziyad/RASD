@@ -24,8 +24,8 @@ Quiet is evidence only while all five hold. Each link has a claim, a way it brea
 |:-:|---|---|---|---|---|---|
 | 1 | **Seen** | The behaviour leaves a record on the host. | the sensor is not installed, not configured for this event, or an intruder removes the record | [detect/detections](../detect/detections) · [red](../red) · [deceive](../deceive) · [profiles](../profiles) | `doctor` · `assets` · `trace` · `decoylab` | `silencelive` |
 | 2 | **Delivered** | The record reaches the SIEM whole and in time. | a forwarder stops, a field is cut short, a channel arrives late or a log is cleared on the way | [queries/splunk_app](../queries/splunk_app) · [purple/health](../purple/health) | `canary` · `health` · `silence` | `health audit` · `pipeline` |
-| 3 | **Matched** | The rule matches the record, however the intruder writes the command. | one spelling, one renamed program or one field edit steps outside the rule | [detect/detections](../detect/detections) · [detect/correlations](../detect/correlations) · [detect/shadows](../detect/shadows) | `test` · `mutate` · `fuzz` · `certify` · `shadow` · `shadow ops` · `board` · `correlate` · `nearmiss` · `tune` · `diff` · `overlap` · `explain` · `datasets` · `sigmahq` | `prove` · `certify audit` · `verify` |
-| 4 | **Carried** | The query the SIEM runs is the rule that was tested. | the translation, the regex dialect or the field mapping changes the verdict | [queries](../queries) · [tools/mappings.yml](../tools/mappings.yml) | `parity` · `kqllive` | `livediff` |
+| 3 | **Matched** | The rule matches the record, however the intruder writes the command. | one spelling, one renamed program or one field edit steps outside the rule | [detect/detections](../detect/detections) · [detect/correlations](../detect/correlations) · [detect/shadows](../detect/shadows) | `test` · `mutate` · `fuzz` · `certify` · `shadow` · `shadow ops` · `board` · `correlate` · `nearmiss` · `tune` · `diff` · `overlap` · `explain` · `datasets` · `sigmahq` | `prove` · `certify audit` · `verify` · `reproduce` |
+| 4 | **Carried** | The query the SIEM runs is the rule that was tested. | the translation, the regex dialect or the field mapping changes the verdict | [queries](../queries) · [tools/mappings.yml](../tools/mappings.yml) | `parity` · `kqllive` · `elasticlive` | `livediff` |
 | 5 | **Raised** | The live SIEM raises the alert on the real attack step. | the search is disabled, rewritten, scheduled past its window or never ran against the attack | [purple/lab_runs](../purple/lab_runs) · [purple/attestations](../purple/attestations) | `evidence` · `attest` · `draftlive` | `liveness` |
 
 ## The route
@@ -67,12 +67,13 @@ A link carries one grade, and a chain is as strong as its weakest link.
 
 ## Where the library stands
 
-22 of 23 chains witnessed end to end in a lab; 0 of 23 watched where they run. Of 115 links: 2 open, 1 claimed, 2 modelled, 110 witnessed.
+22 of 24 chains witnessed end to end in a lab; 0 of 24 watched where they run. Of 120 links: 4 open, 2 claimed, 4 modelled, 110 witnessed.
 
 | Detection | Verdict | Seen | Delivered | Matched | Carried | Raised | Weakest link |
 |---|---|---|---|---|---|---|---|
 | `T1003.001_lsass_memory_access` | Blocked | claimed | open | modelled | modelled | open | Raised |
 | `T1021.006_wsmprovhost_suspicious_child` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
+| `T1039_decoy_document_beacon` | Unverified | claimed | open | modelled | modelled | open | Raised |
 | `T1046_decoy_service_interaction` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1053.003_crontab_noninteractive_install` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1053.005_powershell_scheduled_task_creation` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
@@ -149,6 +150,7 @@ One place each. A command that states a link belongs to the Foundation, one that
 | `rasd explain` | Assurance | why a rule matched an event, field by field |
 | `rasd datasets` | Assurance | attacks RASD did not write: public recordings, with a held-out set |
 | `rasd sigmahq` | Assurance | a public Sigma library through the same proofs |
+| `rasd reproduce` | Assurance · control | the public results rebuilt from their sources on someone else's machine, against the published fingerprint |
 
 ### Carried
 
@@ -159,6 +161,7 @@ One place each. A command that states a link belongs to the Foundation, one that
 | `rasd parity` | Assurance | the generated query against the rule, in RASD's model of each language |
 | `rasd livediff` | Assurance · control | every witness event judged by the engine and by a live Splunk, with always-true and always-false controls |
 | `rasd kqllive` | Assurance | the same differential on a live Log Analytics workspace |
+| `rasd elasticlive` | Assurance | the same differential on a live Elasticsearch, through ES|QL |
 
 ### Raised
 

@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import base64
 import os
 import re
 import subprocess
@@ -37,6 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from livediff import Splunk
 
 ROOT = Path(__file__).resolve().parent.parent
+LAB_SYSMON = ROOT / "red" / "lab" / "sysmon-rasd.xml"
 DATA = re.compile(r"""<Data Name=['"]([^'"]+)['"]>([^<]*)</Data>""")
 AUDIT_READERS = {"T1552.001_honey_file_access"}   # the rules whose proof is a 4663 (dfir/trace/footprints.yml: server_4663)
 GAP = 150          # seconds the audit policy stays off
@@ -63,15 +65,46 @@ if (-not $drv) { $drv = "SysmonDrv" }
 $t0 = Now; fltmc unload $drv | Out-Null; Start-Sleep -Seconds 2
 $off = -not (fltmc filters | Select-String -Pattern $drv -Quiet)
 Start-Sleep -Seconds %(sysmon_gap)d
-# fltmc load answers 0x80070420 (already running) once the filter is out of the list, and the host stays blind.
-# The driver service has to be stopped and started again, and the restore is checked, not assumed.
+# After the unload, fltmc load answers 0x80070420 (the driver service still counts as running) and the host
+# stays blind. The restore climbs a ladder and stops at the first rung that works: load the filter; stop and
+# start the driver service; reinstall Sysmon in place from a copy of its own binary with the lab configuration
+# this tool carries. A rung works only when a new process shows up as a fresh Sysmon event 1, not when the
+# filter is merely back in the list.
+function Sees {
+  $mark = "rasd-sysmon-probe-" + [guid]::NewGuid().ToString("N").Substring(0, 8)
+  cmd.exe /c "echo $mark" | Out-Null
+  foreach ($i in 1..10) {
+    Start-Sleep -Seconds 1
+    $hit = Get-WinEvent -FilterHashtable @{ LogName = "Microsoft-Windows-Sysmon/Operational"; Id = 1; StartTime = (Get-Date).AddSeconds(-30) } -ErrorAction SilentlyContinue |
+      Where-Object { $_.Message -like "*$mark*" } | Select-Object -First 1
+    if ($hit) { return $true }
+  }
+  return $false
+}
+$recovery = "none"
 fltmc load $drv | Out-Null
-if (-not (fltmc filters | Select-String -Pattern $drv -Quiet)) { sc.exe stop $drv | Out-Null; Start-Sleep -Seconds 3; sc.exe start $drv | Out-Null; fltmc load $drv | Out-Null }
-if (-not (fltmc filters | Select-String -Pattern $drv -Quiet)) { Restart-Service ($svc = (Get-Service | Where-Object { $_.Name -like "Sysmon*" -and $_.ServiceType -ne "KernelDriver" } | Select-Object -First 1).Name) -Force -ErrorAction Continue }
-$back = [bool](fltmc filters | Select-String -Pattern $drv -Quiet)
-# a driver that will not load again leaves the host blind for good: the host restarts once the cuts are done
+if (Sees) { $recovery = "filter loaded" }
+if ($recovery -eq "none") {
+  sc.exe stop $drv | Out-Null; Start-Sleep -Seconds 3; sc.exe start $drv | Out-Null; fltmc load $drv | Out-Null
+  if (Sees) { $recovery = "driver service restarted" }
+}
+if ($recovery -eq "none") {
+  $service = Get-CimInstance Win32_Service | Where-Object { $_.Name -like "Sysmon*" -and $_.ServiceType -notlike "*Driver*" } | Select-Object -First 1
+  $binary = if ($service) { ($service.PathName -replace '"', '').Trim() } else { "" }
+  if ($binary -and (Test-Path $binary)) {
+    $copy = "C:\Windows\Temp\rasd-" + (Split-Path $binary -Leaf)
+    $config = "C:\Windows\Temp\rasd-sysmon-lab.xml"
+    Copy-Item $binary $copy -Force
+    [IO.File]::WriteAllBytes($config, [Convert]::FromBase64String("%(sysmon_config)s"))
+    & $copy -u force 2>&1 | Out-Null; Start-Sleep -Seconds 5
+    & $copy -accepteula -i $config 2>&1 | Out-Null; Start-Sleep -Seconds 5
+    if (Sees) { $recovery = "reinstalled in place" }
+    Remove-Item $copy, $config -Force -ErrorAction SilentlyContinue
+  }
+}
+$back = $recovery -ne "none"
 $t1 = Now
-$cuts += @{ cut = "sysmon"; channel = "Microsoft-Windows-Sysmon/Operational"; start = $t0; end = $t1; effective = [bool]$off; restored = $back }
+$cuts += @{ cut = "sysmon"; channel = "Microsoft-Windows-Sysmon/Operational"; start = $t0; end = $t1; effective = [bool]$off; restored = $back; recovery = $recovery }
 Start-Sleep -Seconds %(settle)d
 $t0 = Now; wevtutil cl Security; $t1 = Now
 $cuts += @{ cut = "clear"; channel = "Security"; start = $t0; end = $t1; effective = $true }
@@ -85,8 +118,8 @@ Stop-Job $job; Remove-Job $job
 auditpol /restore /file:C:\Windows\Temp\rasd-audit-orig.csv | Out-Null
 Remove-Item $watch, C:\Windows\Temp\rasd-audit-orig.csv, C:\Windows\Temp\rasd-audit.csv -Force -ErrorAction SilentlyContinue
 $cuts | ConvertTo-Json -Compress
-if (-not $back) { shutdown.exe /r /t 120 /c "rasd silencelive: the Sysmon driver did not load again" }
-'''.replace("%(sysmon_gap)d", str(SYSMON_GAP)).replace("%(gap)d", str(GAP)).replace("%(settle)d", str(SETTLE))
+if (-not $back) { shutdown.exe /r /t 120 /c "rasd silencelive: Sysmon could not be brought back without a restart" }
+'''.replace("%(sysmon_config)s", base64.b64encode(LAB_SYSMON.read_bytes()).decode("ascii")).replace("%(sysmon_gap)d", str(SYSMON_GAP)).replace("%(gap)d", str(GAP)).replace("%(settle)d", str(SETTLE))
 
 
 def cut(args: argparse.Namespace) -> int:
@@ -104,6 +137,8 @@ def cut(args: argparse.Namespace) -> int:
         print(f"{c['cut']:<7} {c['channel']:<40} {c['end'] - c['start']:>4}s  {c['start']}..{c['end']}")
         if c.get("restored") is False:
             print(f"WARNING: {c['cut']} was not restored on {args.host}: the host restarts itself in two minutes to recover")
+        elif c.get("recovery"):
+            print(f"        restored without a restart: {c['recovery']}, confirmed by a fresh Sysmon event 1")
     return 0
 
 

@@ -127,12 +127,14 @@ commands:
   explain:      {place: matched, verb: assurance, role: "why a rule matched an event, field by field"}
   datasets:     {place: matched, verb: assurance, role: "attacks RASD did not write: public recordings, with a held-out set"}
   sigmahq:      {place: matched, verb: assurance, role: "a public Sigma library through the same proofs"}
+  reproduce:    {place: matched, verb: assurance, control: true, role: "the public results rebuilt from their sources on someone else's machine, against the published fingerprint"}
 
   convert:      {place: carried, verb: foundation, role: "the rule written as SPL and KQL"}
   splunk:       {place: carried, verb: foundation, role: "the detections as a Splunk app: searches, indexes, inputs"}
   parity:       {place: carried, verb: assurance, role: "the generated query against the rule, in RASD's model of each language"}
   livediff:     {place: carried, verb: assurance, control: true, role: "every witness event judged by the engine and by a live Splunk, with always-true and always-false controls"}
   kqllive:      {place: carried, verb: assurance, role: "the same differential on a live Log Analytics workspace"}
+  elasticlive:  {place: carried, verb: assurance, role: "the same differential on a live Elasticsearch, through ES|QL"}
 
   evidence:     {place: raised, verb: assurance, role: "a lab run read back as fired or missed, for each detection"}
   attest:       {place: raised, verb: assurance, role: "what each proof rests on, signed and hash-chained, with its age"}

@@ -7,6 +7,7 @@
 # The T1046, T1078.002 and T1552.001 rows (the deception detections' techniques) were confirmed on
 # 2026-10-28 against the procedure examples of the technique pages, not the group pages.
 # The T1110.002 row was confirmed on 2026-12-01 against the procedure examples of the technique page.
+# The T1039 rows (APT28, Fox Kitten) were confirmed on 2026-12-06 against the procedure examples of the technique page.
 # Technique IDs follow ATT&CK v19.2, like the rules; the v18 aliases are in attack_v18_aliases.yml.
 last_checked: 2026-10-13
 actors:
@@ -81,6 +82,8 @@ actors:
         note: A modified, obfuscated reGeorg web shell for persistence
       - id: T1083
         note: Forfiles to locate PDF, Excel and Word documents
+      - id: T1039
+        note: Collected files from network shared drives
   - group: Lazarus Group
     id: G0032
     source: https://attack.mitre.org/groups/G0032/
@@ -156,6 +159,8 @@ actors:
         note: Web shells on compromised hosts to maintain access
       - id: T1083
         note: WizTree to list network files and directories
+      - id: T1039
+        note: Searched network shares to access sensitive documents
       - id: T1552.001
         note: Accessed files to gain valid credentials
       - id: T1046

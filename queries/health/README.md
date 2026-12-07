@@ -26,7 +26,7 @@ The Splunk app schedules the five SPL searches as `RASD Health - <name>` and wri
 
 ## What is watched
 
-16 kinds of event, read by 23 detections. A watchdog row for one of them means the detections beside it cannot be trusted until it clears.
+16 kinds of event, read by 24 detections. A watchdog row for one of them means the detections beside it cannot be trusted until it clears.
 
 | Events | Fields the rules read on them | Detections they feed |
 |---|---|---|
@@ -35,7 +35,7 @@ The Splunk app schedules the five SPL searches as `RASD Health - <name>` and wri
 | `process_access` | `TargetImage`, `SourceImage`, `GrantedAccess` | `T1003.001_lsass_memory_access` |
 | `process_creation` | `ParentImage`, `Image`, `OriginalFileName`, `CommandLine` | `T1021.006_wsmprovhost_suspicious_child`, `T1053.005_powershell_scheduled_task_creation`, `T1053.005_schtasks_suspicious_creation`, `T1059.001_powershell_encoded_command`, `T1218.011_rundll32_suspicious_execution`, `T1685.005_event_log_clearing` |
 | `registry_set` | `TargetObject`, `Details` | `T1547.001_registry_run_key_persistence` |
-| `webserver` | `c-ip`, `cs-method`, `cs-uri-stem`, `sc-status` | `T1190_object_id_enumeration`, `T1595.003_api_auth_probing` |
+| `webserver` | `cs-uri-stem`, `c-ip`, `cs-method`, `sc-status` | `T1039_decoy_document_beacon`, `T1190_object_id_enumeration`, `T1595.003_api_auth_probing` |
 | `windows/security#1102` | `EventID` | `T1685.005_security_log_cleared` |
 | `windows/security#4624` | `EventID`, `TargetUserName` | `T1078.002_honey_account_authentication`, `T1110.002_crackable_decoy_correct_password` |
 | `windows/security#4625` | `EventID`, `TargetUserName`, `SubStatus`, `AuthenticationPackageName`, `IpAddress` | `T1078.002_honey_account_authentication`, `T1110.002_crackable_decoy_correct_password`, `T1110.003_password_spray_burst` |
@@ -57,7 +57,7 @@ rasd health last-week.jsonl --save-baseline health-baseline.json
 rasd health today.jsonl --baseline health-baseline.json --scheduler scheduler.jsonl
 ```
 
-On the bundled sample (`samples/health`: a baseline of 3.0 d from 8 hosts, then a day in which the pipeline breaks in several places without a sound), **4 detections are blind and 14 degraded**, 4 healthy, 1 with nothing to compare:
+On the bundled sample (`samples/health`: a baseline of 3.0 d from 8 hosts, then a day in which the pipeline breaks in several places without a sound), **4 detections are blind and 14 degraded**, 5 healthy, 1 with nothing to compare:
 
 | Check | What broke | Blind | Degraded |
 |---|---|---|---|

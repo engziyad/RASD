@@ -28,6 +28,31 @@ One of one judgeable cut was seen. Two were not judgeable, and the reasons are f
    (Sysmon wrote event 255 and then nothing for 20 minutes). The tool now restarts the driver service and
    reports `restored`; if it is still blind it prints a warning. The lab host was restarted to recover.
 
+## Re-run after the fix (lab-fs01, 6 December 2026)
+
+The run above ended with Silence missing both cuts: the Sysmon driver unload leaves record numbers whole, and
+Silence only broke a channel on a missing record number. Silence now also breaks a channel's run on a quiet
+far beyond its own rhythm when the host's other channels show it awake throughout, and the tool judges the
+audit cut by the honey-file rule losing its 4663 proof. The same three cuts were made again on the same host
+(Sysmon blind 1,206 s from 19:16:17, the Security log cleared at 19:37:24 after forwarding, File System
+auditing off 150 s from 19:38:24, all UTC), 5,279 records of FS01 were exported from the lab Splunk for
+19:11:46 to 19:46:36, and Silence was run on them:
+
+| Cut | What Silence said | Verdict |
+|---|---|---|
+| sysmon | Sysmon channel stopped at 19:16:17 | seen |
+| clear | cleared after forwarding: nothing lost, and Silence reported no loss | correct, not judged |
+| audit | the rule reading 4663 unproven from 19:38:24 | seen |
+
+Two of two judgeable cuts seen. The two breaks no cut explains are both the host's start-up at 19:11:46, when
+the VM was started for this run: 13 System records missing (#7484 to #7498) at 19:11:55, and Sysmon starting at
+19:12, before which the export holds nothing. Both are real gaps in the record, not false alarms.
+
+What the re-run did not fix: the Sysmon driver again did not come back after `fltmc load` (the tool warned and
+restarted the host), so the restore step is still a lab nuisance, not a Silence defect. Evidence in
+/var/lib/rasd-lab on the lab SIEM host: cuts6.json (sha256 prefix c40d59b1f1a3d4e4), silence6-fs01.jsonl
+(e7a28d0bbc10a2c9), silence6-compare.json (93e1daee1e3de6a0).
+
 ## Limits
 
 - Clearing a log already forwarded loses nothing, and Silence is right to say so. Testing a loss needs a
@@ -41,7 +66,7 @@ One of one judgeable cut was seen. Two were not judgeable, and the reasons are f
   the process rules unreadable and cannot tell a quiet channel from a quiet process source. The earlier run
   that saw the Sysmon cut had those fields. Silence not detecting these two cuts on this export is an open
   defect of the evidence, not of the lab; the cut and export are in /var/lib/rasd-lab (cuts4663.json,
-  silence3-fs01.jsonl, silence3-compare.json d30fe9c347d1d61f).
+  silence3-fs01.jsonl, silence3-compare.json d30fe9c347d1d61f). The re-run after the fix (above) saw both.
 - A break at the edge of the window (quiet from the first record) is not a cut; it is counted as "no cut
   explains" and reads as an export boundary.
 - Sysmon unload leaves record numbers whole, so only the rhythm of the channel betrays it. A host that is

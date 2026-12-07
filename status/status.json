@@ -6,7 +6,7 @@
  "counts": {
   "Verified": 22,
   "Partially Verified": 0,
-  "Unverified": 0,
+  "Unverified": 1,
   "Failed": 0,
   "Blocked": 1,
   "Degraded": 0,
@@ -18,10 +18,10 @@
   "attested": 1
  },
  "library": {
-  "detections": 23,
-  "rules": 19,
+  "detections": 24,
+  "rules": 20,
   "correlations": 4,
-  "techniques": 18
+  "techniques": 19
  },
  "detections": [
   {
@@ -261,6 +261,111 @@
     "False positives: 7 true-negative tests quiet; 0 labelled false positives in the public lab captures; 2 alerts in the lab with no step asking for it; tuning proposed, not applied: management_script_share",
     "DFIR evidence: the lab run collected no artifact for the investigation (its closure note names what to collect)"
    ],
+   "conflicts": []
+  },
+  {
+   "id": "T1039_decoy_document_beacon",
+   "kind": "rule",
+   "technique": "T1039",
+   "title": "Deception - Decoy Document Opened (Beacon Requested)",
+   "level": "high",
+   "folder": "detect/detections/T1039_decoy_document_beacon",
+   "verdict": "Unverified",
+   "why": "Passes every code check; no lab run has fired it on its attack step yet.",
+   "critical": true,
+   "blocker": null,
+   "next": "Run the lab: the `lab-run.yml` workflow (hosted runners, a live Splunk when its terms are accepted), or `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed` on a lab of your own, then `rasd evidence --run`",
+   "next_key": "lab",
+   "also": [],
+   "evidence": null,
+   "foundation": {
+    "rule": "detect/detections/T1039_decoy_document_beacon/rule.yml",
+    "contract": [
+     "The access log of the web server that hosts the beacon tokens (Apache combined or IIS W3C), forwarded to the SIEM; one record per request"
+    ],
+    "tests": 9,
+    "response": [
+     "triage.md",
+     "response.md",
+     "closure.md"
+    ],
+    "steps": [
+     "decoy_document_open/open_decoy_document"
+    ]
+   },
+   "checks": [
+    {
+     "stage": "Tests",
+     "layer": "code",
+     "state": "passed",
+     "detail": "5 true positives and 4 true negatives, all pass",
+     "proof": "detect/detections/T1039_decoy_document_beacon/tests/"
+    },
+    {
+     "stage": "Mutations",
+     "layer": "code",
+     "state": "passed",
+     "detail": "9 evasion mutations caught; every value, field and branch of the rule proven by a test (100%)",
+     "proof": "detect/detections/T1039_decoy_document_beacon/tests/mutations.yml"
+    },
+    {
+     "stage": "Evasion fuzzer",
+     "layer": "code",
+     "state": "passed",
+     "detail": "0 generated evasions, resistance 100%",
+     "proof": "docs/PROOFS.md"
+    },
+    {
+     "stage": "Query parity",
+     "layer": "code",
+     "state": "passed",
+     "detail": "the generated KQL and SPL return the rule's verdict on 64 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/T1039_decoy_document_beacon.spl"
+    },
+    {
+     "stage": "Exact automaton",
+     "layer": "code",
+     "state": "passed",
+     "detail": "compiled to 22 states over 2 fields; a firing event and its nearest quiet event built and replayed",
+     "proof": "docs/CERTIFICATES.md"
+    },
+    {
+     "stage": "Public attack data",
+     "layer": "replay",
+     "state": "n/a",
+     "detail": "no public recording of this behaviour",
+     "proof": "detect/detections/T1039_decoy_document_beacon/public_evidence.md"
+    },
+    {
+     "stage": "Lab run",
+     "layer": "lab",
+     "state": "pending",
+     "detail": "no kept lab run has run its step yet",
+     "proof": "docs/EVIDENCE_PLAN.md"
+    },
+    {
+     "stage": "Live SIEM",
+     "layer": "siem",
+     "state": "pending",
+     "detail": "needs the lab step first",
+     "proof": null
+    },
+    {
+     "stage": "Telemetry health",
+     "layer": "health",
+     "state": "unknown",
+     "detail": "production: unknown until its SIEM's numbers are read (`rasd health --json`, then `rasd status --health`)",
+     "proof": "docs/HEALTH.md"
+    },
+    {
+     "stage": "False positives",
+     "layer": "noise",
+     "state": "unknown",
+     "detail": "4 true-negative tests quiet; tuning proposed, not applied: share_preview_service; no benign baseline of a real environment yet",
+     "proof": "detect/detections/T1039_decoy_document_beacon/tuning.yml"
+    }
+   ],
+   "gaps": [],
    "conflicts": []
   },
   {
@@ -2535,7 +2640,7 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 80 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 89 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/correlations/T1190_object_id_enumeration.spl"
     },
     {
@@ -2775,7 +2880,7 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 76 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 85 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/correlations/T1595.003_api_auth_probing.spl"
     },
     {

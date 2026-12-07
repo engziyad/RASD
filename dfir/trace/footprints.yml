@@ -139,3 +139,4 @@ not_modelled:
   T1059.004_linux_suspicious_shell_execution: Linux artifacts are not in the model yet
   T1190_object_id_enumeration: Web server artifacts (access log rotation, reverse proxy and WAF copies) are not in the model yet
   T1595.003_api_auth_probing: Web server artifacts are not in the model yet
+  T1039_decoy_document_beacon: Web server artifacts are not in the model yet; the beacon request is written on the beacon server, which the intruder on the file server cannot reach to erase

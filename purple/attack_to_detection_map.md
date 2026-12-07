@@ -38,6 +38,20 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 **DFIR:** [lateral_movement](../dfir/playbooks/lateral_movement.md) · **Purple:** [T1021.006_winrm](scenarios/T1021.006_winrm.md) · **Intel:** Wizard Spider
 
+## [T1039](https://attack.mitre.org/techniques/T1039/) Data from Network Shared Drive
+
+**Red:** [Decoy document open - render the beacon document from the file share](../red/windows/decoy_document_open/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Web access log (beacon server) | GET of the document's token path | The request the rendered document makes for its letterhead image, logged by the beacon server with the opener's address | `T1039_decoy_document_beacon` |
+
+| Detection | Maturity | KQL | SPL | Triage | Response |
+|---|---|---|---|---|---|
+| [T1039_decoy_document_beacon](../detect/detections/T1039_decoy_document_beacon/) | SIEM-Ready | [kql](../queries/kql/T1039_decoy_document_beacon.kql) | [spl](../queries/spl/T1039_decoy_document_beacon.spl) | [triage](../detect/detections/T1039_decoy_document_beacon/triage.md) | [response](../detect/detections/T1039_decoy_document_beacon/response.md) |
+
+**DFIR:** [decoy_document_beacon](../dfir/playbooks/decoy_document_beacon.md) · **DFIR:** [honey_file_access](../dfir/playbooks/honey_file_access.md) · **Purple:** [T1039_decoy_document](scenarios/T1039_decoy_document.md) · **Intel:** APT28, Fox Kitten
+
 ## [T1046](https://attack.mitre.org/techniques/T1046/) Network Service Discovery
 
 **Red:** [Decoy service probe - connect to the decoy host and guess one credential on its portal](../red/linux/decoy_service_probe/)

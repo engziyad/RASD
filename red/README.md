@@ -62,6 +62,7 @@ Safety is part of each test, not an afterthought: `-LabConfirmed` is mandatory a
 | [Object-level authorization (IDOR / BOLA)](web/idor_testing/) | web | [T1190](https://attack.mitre.org/techniques/T1190/) | covered | python |
 | [JWT validation (unsigned and tampered tokens)](web/jwt_testing/) | web | [T1606](https://attack.mitre.org/techniques/T1606/) | gap | python |
 | [HTTP security headers and cookie flags](web/security_headers_testing/) | web | - | posture | python |
+| [Decoy document open - render the beacon document from the file share](windows/decoy_document_open/) | windows | [T1039](https://attack.mitre.org/techniques/T1039/) | covered | powershell |
 | [Event log clearing (dedicated test log, optional Security log)](windows/event_log_clearing/) | windows | [T1685.005](https://attack.mitre.org/techniques/T1685/005/) | covered | powershell |
 | [Honey file access - read the decoy credentials spreadsheet](windows/honey_file_access/) | windows | [T1552.001](https://attack.mitre.org/techniques/T1552/001/) | covered | powershell |
 | [LSASS memory dump with comsvcs.dll MiniDump](windows/lsass_memory_access/) | windows | [T1003.001](https://attack.mitre.org/techniques/T1003/001/) | covered | powershell |

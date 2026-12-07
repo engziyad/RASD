@@ -93,7 +93,7 @@ The same thing that is pending for every RASD detection: lab evidence. The four 
 
 ## Planned decoy classes
 
-`rasd deceive --gaps` ranks the classes in the inventory that are not built, the way [the detection backlog](../intel/outputs/detection_backlog.md) ranks techniques: first the ones whose telemetry RASD already maps and whose red test can produce today, then those that need a red test step, then those that need a new log source. Today: a honey account attribute read (Security 4662 through a SACL on the decoy accounts, the AD reconnaissance item of the [roadmap](RELEASE_ROADMAP.md), which turns the T1087.002 backlog entry into a detection), a document beacon on the lab web server's access log, a honey credential in Windows Credential Manager (5379), a decoy SMB share (5140 / 5145), and a canary cloud access key once a cloud log source exists.
+`rasd deceive --gaps` ranks the classes in the inventory that are not built, the way [the detection backlog](../intel/outputs/detection_backlog.md) ranks techniques: first the ones whose telemetry RASD already maps and whose red test can produce today, then those that need a red test step, then those that need a new log source. Today: a honey account attribute read (Security 4662 through a SACL on the decoy accounts, the AD reconnaissance item of the [roadmap](RELEASE_ROADMAP.md), which turns the T1087.002 backlog entry into a detection), a honey credential in Windows Credential Manager (5379), a decoy SMB share (5140 / 5145), and a canary cloud access key once a cloud log source exists.
 
 ## Weekly rotation of decoy identities (2.3)
 
@@ -194,13 +194,61 @@ Live, 2026-12-05 (`draft-evidence-2026-12-05.json`, sha256 `838accdb067571d0`):
 | share (5140/5145) | found, 8 events, control 0 | worked as drafted |
 | directory object (4662) | found, 2 events, control 0 | **the draft never fired as written**: Windows writes the object as a GUID (`%{47b9cda8-...}`), not `CN=...`. The rule now names the decoy by its objectGUID, bound at deploy time |
 | credential manager (5379) | found, 1 event, control 0 | **listing the vault writes 5379 with an empty TargetName**; only a read by name (as a saved RDP logon does) names the entry, so that is what the rule can catch |
-| document beacon | not run | needs a web server and a decoy document opened; the lab has no `web` index |
-| cloud token | not run | RASD has no Splunk mapping for cloud audit logs, and the lab has no cloud account |
+| document beacon | found, 1 request, alert raised | built and proven end to end on 2026-12-06 (below): the class is now `built` |
+| cloud token | not run | still planned (below): the canary is a live cloud credential, and RASD maps no cloud audit log |
 
 Both fixes would have shipped as silent decoys: the rule matched a field Windows does not fill. That is the reason a class
 stays `planned` until this run, and why the three that passed carry a `live_evidence` line but are not yet `built`:
 the share and the SACL are not created by `Deploy-RasdDecoys.ps1`, and the 4662/5379/5140 fields are not in
 `tools/fields.yml`. Left for the next step: those deploy steps, then promote the classes.
+
+## The document beacon, built and opened for real (2.10, lab of 2026-12-06)
+
+The fourth class left `planned` only after the whole chain ran on the lab. What was built:
+
+- **The beacon server and its log.** `tools/lab/beacon_web.py` on the lab web host (192.168.56.130:80, a
+  systemd service installed by `tools/lab/setup-beacon-web.sh`) answers every path under `/assets/t/` with a
+  1x1 image and writes each request in the Apache combined format; the host's forwarder sends that log to the lab
+  Splunk as index `web`, sourcetype `access_combined`, the `webserver` log source RASD already mapped.
+- **The decoy.** `deceive/decoys.yml` gains a `document_beacon` decoy: `\IT\Passwords\firewall_admin_access.htm`,
+  the firewall team's access notes beside the service-accounts spreadsheet, whose letterhead image is the token
+  path `/assets/t/d32544814766adc7.png` on the beacon server. `Deploy-RasdDecoys.ps1 -Documents -BeaconHost`
+  plants it; `rasd deceive --check` fails when the rule's token prefix does not cover the document's token.
+- **The rule.** `T1039_decoy_document_beacon`: any request under the token prefix, any method, status or user
+  agent, except the authorised scanner. The old draft read `cs_method` and `cs_uri_stem`, names no `webserver`
+  mapping has; it would never have fired, and it filtered on the user agent, which the opener chooses. Both are gone.
+- **The red test.** `red/windows/decoy_document_open` renders the document once with Microsoft Edge (no window,
+  a throwaway profile the cleanup removes).
+
+The run, on the lab clocks (all UTC):
+
+| step | what | time |
+| --- | --- | --- |
+| plant | `Deploy-RasdDecoys.ps1 -Documents` writes the document under `C:\Shares` on LAB-FS01 | before 18:50 |
+| open | a throwaway domain user (`LAB\rasd_probe`) runs the red step through a scheduled task; Edge renders the document, exit 0, cleanup verified | 18:50:01 |
+| beacon | the lab web server logs `192.168.56.132 GET /assets/t/d32544814766adc7.png 200`, user agent HeadlessChrome/158 Edg | 18:50:26 |
+| index | the request is in `index=web` (index time equal to event time) | 18:50:26 |
+| alert | `RASD - T1039_decoy_document_beacon` in `rasd_alerts`, alert host lab-web01, one result, first event 18:50:26 | 19:00:07 |
+
+The request reached the SIEM in under a second; the 9 min 41 s to the alert is the schedule (every 5 minutes over
+the slice 10 to 5 minutes back, so late events are never skipped). The alert's host is the web server that logged
+the request; the opener is `clientip` in the event, here LAB-FS01. The same run also tripped a detection nobody
+aimed at: creating the scheduled task that opened the document fired `T1053.005_schtasks_suspicious_creation` on
+FS01 at 18:55:06.
+
+What this does not show: the document was opened by a browser. Word fetches a linked image the same way when the
+file is a .docx with an external relationship, but the lab has no Office, so a Word decoy is not claimed. A reader
+that blocks remote content (Protected View, a mail client) opens the document and nothing is requested.
+
+## The cloud token, still planned (2.10)
+
+Not run, and not built. A canary cloud access key is a working credential of a real cloud account that is
+handed out on purpose and must be alarmed on use. Doing it honestly in the owner's Azure subscription means
+creating such a credential (a service principal secret, or a storage key or token) and presenting it, and this run
+creates no credential and types none. Checked rather than assumed: the tenant has no Microsoft Entra licence
+(`subscribedSkus` is empty), so whether its service principal sign-in log can be exported was not tested, and
+RASD maps no Azure or AWS audit log in `tools/mappings.yml`. The class stays `planned` with those three missing
+pieces; building it needs the owner's go-ahead for the credential.
 
 ## The crackable decoy, cracked for real (2.1, lab of 2026-12-06)
 

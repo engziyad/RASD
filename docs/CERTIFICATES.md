@@ -9,11 +9,12 @@ Each detection with a behaviour spec (`behavior.yml` beside its rule) lists the 
 
 CI fails when a gap appears that the spec does not list, when a listed gap closes (the spec must then say `fires`), and when an exclusion fires.
 
-**104 variants over 18 detections: 49 proven for every event, 22 known gaps, 33 exclusions proven quiet.**
+**106 variants over 19 detections: 50 proven for every event, 22 known gaps, 34 exclusions proven quiet.**
 
 | Detection | Variants | Proven | Known gaps | Exclusions proven quiet |
 |---|---:|---:|---:|---:|
 | [T1003.001_lsass_memory_access](#t1003001-suspicious-process-access-to-lsass-memory) | 16 | 9 | 2 | 5 |
+| [T1039_decoy_document_beacon](#t1039-deception---decoy-document-opened-beacon-requested) | 2 | 1 | 0 | 1 |
 | [T1046_decoy_service_interaction](#t1046-deception---interaction-with-a-decoy-network-service) | 7 | 3 | 0 | 4 |
 | [T1053.005_powershell_scheduled_task_creation](#t1053005-scheduled-task-registered-via-powershell-scheduledtasks-cmdlets) | 7 | 2 | 5 | 0 |
 | [T1053.005_schtasks_suspicious_creation](#t1053005-scheduled-task-created-with-suspicious-action) | 2 | 1 | 1 | 0 |
@@ -103,6 +104,30 @@ Sources:
 - [splunk-lsass](https://www.splunk.com/en_us/blog/security/you-bet-your-lsass-hunting-lsass-access.html): Splunk Threat Research, You Bet Your Lsass (the masks dumping tools ask for, as Sysmon writes them, 0x1010, 0x1410, 0x1fffff)
 - [splunk-instrumentation](https://help.splunk.com/en/splunk-enterprise/administer/troubleshoot/10.4/platform-instrumentation/configure-platform-instrumentation): Splunk Enterprise documentation, Configure platform instrumentation (on by default on every instance but a universal forwarder; per-process resource usage every 10 seconds)
 - [azure-agent](https://learn.microsoft.com/azure/virtual-machines/extensions/agent-windows): Microsoft Learn, Azure Windows VM Agent (CollectGuestLogs.exe collects logs automatically on every Azure virtual machine)
+
+## T1039 Deception - Decoy Document Opened (Beacon Requested)
+
+**Behaviour.** A reader renders a decoy document and fetches the image the document points to, a path under the token prefix that belongs to that document alone. The beacon server logs one record per request with the path (cs-uri-stem) and the client (c-ip). Nothing else links to the path, so any request for it from a client other than the authorised scanner is the signal, whatever its method, status or user agent.
+
+[`T1039_decoy_document_beacon`](../detect/detections/T1039_decoy_document_beacon/) · [spec](../detect/detections/T1039_decoy_document_beacon/behavior.yml) · [rule](../detect/detections/T1039_decoy_document_beacon/rule.yml)
+
+| Variant | Expected | Result |
+|---|---|---|
+| The document's image fetched when it is rendered | fires | **proven** for every event |
+| The authorised scanner crawling the token path | stays quiet | **proven** for every event |
+
+<details><summary>Why each variant, the gaps and the planned fixes</summary>
+
+- **The document's image fetched when it is rendered.** A browser, Word or a preview pane renders the document and requests its image; the server writes the request line's path into the log [[apache-combined](https://httpd.apache.org/docs/2.4/logs.html#combined)]. The document sits on a share, so whoever opened it took it from there [[attack-network-shared-drive](https://attack.mitre.org/techniques/T1039/)] [[d3fend-decoy-file](https://d3fend.mitre.org/technique/d3f:DecoyFile/)].
+- **The authorised scanner crawling the token path.** The lab's vulnerability scanner requests every path it can reach on its schedule [[apache-combined](https://httpd.apache.org/docs/2.4/logs.html#combined)]. *Why quiet:* The scanner's single address is filtered, a documented tuning.
+
+</details>
+
+Sources:
+
+- [apache-combined](https://httpd.apache.org/docs/2.4/logs.html#combined): Apache HTTP Server documentation, log files (the combined log format)
+- [d3fend-decoy-file](https://d3fend.mitre.org/technique/d3f:DecoyFile/): MITRE D3FEND, Decoy File (D3-DF)
+- [attack-network-shared-drive](https://attack.mitre.org/techniques/T1039/): MITRE ATT&CK, T1039 Data from Network Shared Drive
 
 ## T1046 Deception - Interaction With a Decoy Network Service
 

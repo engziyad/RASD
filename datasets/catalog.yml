@@ -4021,6 +4021,8 @@ gaps:
     (red/active_directory/crackable_decoy_use, against the deployed decoy) is the evidence path.
   T1552.001_honey_file_access: No public dataset holds 4663 object-access events for the decoy file paths of deceive/decoys.yml,
     which exist only where the decoys are deployed. The lab run (red/windows/honey_file_access) is the evidence path.
+  T1039_decoy_document_beacon: The rule fires only on the token paths of the decoy documents of deceive/decoys.yml, which exist in no
+    public web log. The lab run (red/windows/decoy_document_open) is the evidence path.
   T1046_decoy_service_interaction: No public dataset holds OpenCanary records, and the rule reads the inventory's decoy host only.
     The lab run (red/linux/decoy_service_probe, against the decoy host) is the evidence path.
 next:

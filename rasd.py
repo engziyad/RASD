@@ -35,6 +35,8 @@ it, try to break it and control it, and every detection's weakest link.
                          replayed; each behaviour spec proven for every event, or its gaps shown
                 audit    the proofs checked apart from their prover: a second evaluator, each regular expression
                          under PCRE, RE2 and Lucene, the shortest evading event, an alarm for a rule weakened unannounced
+              reproduce  the public results rebuilt from their sources on your own machine and held against the
+                         published fingerprint: REPRODUCED or DIFFERENT, with a report to send back
               verify     a rule's certificate checked by a small verifier that shares no code with the engine
               sigmahq    a public Sigma library through the same proofs: what RASD reads, and where a rule slips
               shadow     RASD-Shadow: a second rule for each known gap a rule can close, composed to fire only where
@@ -68,7 +70,9 @@ it, try to break it and control it, and every detection's weakest link.
                 audit    the watch tested: a healthy day broken on purpose, field shapes that drift, hosts far below
                          their peers, the blind-window ledger and each detection's availability
               livediff   every witness event judged by the engine and by a live Splunk, and the PCRE differential
-              kqllive    the same differential on a live Log Analytics workspace (Elastic is not covered)
+              kqllive    the same differential on a live Log Analytics workspace
+              elasticlive  the same differential on a live Elasticsearch through ES|QL, with ECS field names; a
+                         control that must diverge shows the comparison can fail
               canary     one synthetic event per source and host, written by the source itself and followed into the
                          SIEM: no token is a break in that host's pipe, whatever the baseline says
               liveness   every deployed detection alive on the live SIEM, with a control that breaks a search and must
@@ -224,10 +228,10 @@ COMMANDS = {
     "blindpath": ["blindpath.py"], "grow": ["grow.py"], "health": ["health.py"],
     "review": ["review.py"], "status": ["status.py"], "shadow": ["shadow.py"], "infer": ["infer.py"], "attest": ["attest.py"], "decoylab": ["decoylab.py"], "pathplan": ["pathplan.py"],
     "board": ["evasionboard.py"], "pipeline": ["pipeline.py"],
-    "livediff": ["livediff.py"], "kqllive": ["kqllive.py"], "liveness": ["liveness.py"], "silencelive": ["silencelive.py"], "assets": ["assets.py"],
+    "livediff": ["livediff.py"], "kqllive": ["kqllive.py"], "elasticlive": ["elasticlive.py"], "liveness": ["liveness.py"], "silencelive": ["silencelive.py"], "assets": ["assets.py"],
     "modelscore": ["modelscore.py"], "draftlive": ["draftlive.py"],
     "model": ["model.py"], "adopt": ["adopt.py"], "verify": ["rasd_verify.py"], "sigmahq": ["sigmahq.py"],
-    "canary": ["canary.py"], "terms": ["terms.py"],
+    "canary": ["canary.py"], "terms": ["terms.py"], "reproduce": ["reproduce.py"],
 }
 SECOND = {("certify", "audit"): "certify_audit.py", ("health", "audit"): "health_audit.py",
           ("infer", "audit"): "infer_audit.py", ("shadow", "ops"): "shadow_ops.py"}
@@ -237,11 +241,11 @@ BUILD = [["convert.py", "--all", "--out", "queries"], ["correlate.py", "--write"
          ["sigma_support.py"],
          ["banner.py", "--svg", "docs/assets/banner.svg"], ["red.py"], ["deceive.py"], ["splunk_app.py"], ["profiles.py", "--readme"],
          ["datasets.py", "render"], ["certify.py", "--write"], ["shadow.py", "--write"], ["evasionboard.py", "--write"], ["pipeline.py", "--write"], ["survivability.py", "--write"], ["silence.py", "--write"], ["blindpath.py", "--write"], ["infer.py", "--write"], ["grow.py", "--write"], ["evidence.py", "--page"], ["health.py", "--write"], ["attest.py", "--refresh"], ["shadow_ops.py", "--write"], ["chain.py"],
-         ["status.py", "--write"], ["model.py", "--write"], ["terms.py", "--write"], ["advise.py", "--write"]]
+         ["status.py", "--write"], ["model.py", "--write"], ["terms.py", "--write"], ["reproduce.py", "--write"], ["advise.py", "--write"]]
 CI = [["validate.py"], ["sigma_support.py", "--check"], ["-m", "unittest", "discover", "-s", "tests"], ["run_tests.py"], ["mutation_test.py"],
       ["fuzz.py", "--check"], ["prove.py"], ["parity.py"], ["certify.py", "--check"], ["shadow.py", "--check"], ["evasionboard.py", "--check"], ["pipeline.py", "--check"], ["correlate.py", "--check"], ["nearmiss.py", "--check"], ["tune.py", "--check"], ["red.py", "--check"], ["deceive.py", "--check"], ["survivability.py", "--check"], ["silence.py", "--check"], ["blindpath.py", "--check"], ["infer.py", "--check"], ["grow.py", "--check"], ["splunk_app.py", "--check"], ["profiles.py", "--check"],
       ["datasets.py", "check"], ["evidence.py", "--check"], ["health.py", "--check"], ["review.py", "--check"],
-      *BUILD, ["chain.py", "--check"], ["status.py", "--check"], ["model.py", "--check"], ["terms.py", "--check"], ["advise.py", "--check"], ["attest.py", "--check"], ["decoylab.py", "--check"], ["pathplan.py", "--check"], ["shadow_ops.py", "--check"], ["infer_audit.py", "--check"], ["health_audit.py", "--check"],
+      *BUILD, ["chain.py", "--check"], ["status.py", "--check"], ["model.py", "--check"], ["terms.py", "--check"], ["reproduce.py", "--check"], ["advise.py", "--check"], ["attest.py", "--check"], ["decoylab.py", "--check"], ["pathplan.py", "--check"], ["shadow_ops.py", "--check"], ["infer_audit.py", "--check"], ["health_audit.py", "--check"],
     ["certify_audit.py", "--check"], ["links.py"]]
 
 

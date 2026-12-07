@@ -12,7 +12,14 @@ What changed in RASD, newest first. Earlier history is in the commit log.
 
 - `rasd terms` and `docs/GLOSSARY.md`: every verdict, grade, maturity level and adoption decision defined once. `rasd terms --check` runs in `rasd ci`.
 
+- `rasd reproduce`, a `Dockerfile`, a dev container, a `Reproduce the public results` workflow on clean Ubuntu and Windows runners, and an issue form for reproduction reports. `datasets/expected.json` publishes the fingerprint a reproduction must give.
+- Elasticsearch as a third live backend: `rasd convert --backend esql`, `rasd elasticlive`, and `--backend esql-ecs` / `--schema ecs` for Elastic Common Schema field names. A `\b` at a decidable position is rewritten exactly into a character class; `red/lab/start_elasticsearch.sh` starts the lab node.
+- A document beacon decoy and its detection, `T1039_decoy_document_beacon`.
+- `docs/POSITIONING.md`: what exists in this field, what RASD shares with it, adds to it, and does not do.
+
 ### Changed
+- An attestation keeps the environment it was first drawn in. A later build no longer re-stamps an old run with today's Splunk app or sensor configuration; `rasd attest` reports that the environment has since changed.
+- `rasd silencelive` restores Sysmon after its driver cut by a ladder that ends in an in-place reinstall, and counts the restore only when a fresh event 1 arrives.
 - The maturity level that was called Validated is now Verified, and it rests on the same fact as the Verified verdict: lab evidence and an alert from a live SIEM. Lab runs, attestations and evidence files keep their bytes.
 - The front page opens with the model and its diagram, and gives counts where it used to list every detection id; the lists stay on the status page.
 - `docs/ENTERPRISE_ADOPTION.md` starts from the two links only an organisation can witness, and adds a pilot with exit criteria and the answers a security review asks for.
