@@ -7,7 +7,7 @@ on, a generator makes the activity ordinary users make, and every hour the last 
 from the lab SIEM and given to `rasd health`. It is still a lab. Nothing here is a production reading, and
 every file this tool writes says "pilot".
 
-  export   the last closed hour (or --earliest/--latest) of every index the library reads, from the lab
+  export   the last closed hour (or --earliest=/--latest=) of every index the library reads, from the lab
            Splunk, as the JSON lines `rasd health`, `rasd doctor` and `rasd adopt` read
   read     one hourly reading: before a baseline exists, what `rasd doctor` says of the hour; once the
            first day is in, `rasd health` against the baseline that day gave. Appends one line to the
@@ -74,16 +74,18 @@ def row_of(result: dict) -> dict:
     if code is not None and str(code).isdigit():
         row["EventID"] = int(code)
     row["Computer"] = row.get("Computer") or result.get("host")
-    row["TimeCreated"] = stamp(float(result["_time"])) if result.get("_time") else None
-    if result.get("_indextime"):
-        row["IngestionTime"] = stamp(float(result["_indextime"]))
+    row.pop("rasd_epoch", None)
+    row.pop("rasd_indexed", None)
+    row["TimeCreated"] = stamp(float(result["rasd_epoch"])) if result.get("rasd_epoch") else None
+    if result.get("rasd_indexed"):
+        row["IngestionTime"] = stamp(float(result["rasd_indexed"]))
     return {k: v for k, v in row.items() if v is not None}
 
 
 def export(args: argparse.Namespace) -> int:
     splunk = Splunk(args.url, os.environ.get("SPLUNK_USER", "admin"), os.environ.get("SPLUNK_PASSWORD", ""))
     where = " OR ".join(f"index={i}" for i in INDEXES)
-    spl = f"search ({where}) earliest={args.earliest} latest={args.latest} | fields * | sort 0 _time"
+    spl = f"search ({where}) earliest={args.earliest} latest={args.latest} | eval rasd_epoch=_time, rasd_indexed=_indextime | fields * | sort 0 _time"
     raw = splunk.call("/services/search/jobs/export", {"search": spl, "output_mode": "json"})
     count, by_index = 0, dict.fromkeys(INDEXES, 0)
     with open(args.out, "w", encoding="utf-8", newline="\n") as handle:

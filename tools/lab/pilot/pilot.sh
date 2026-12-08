@@ -32,7 +32,7 @@ case "${1:-}" in
   hourly)
     run_sh "$SIEM" "set -e; rm -rf /opt/rasd-pilot; git clone -q -b $BRANCH --depth 1 https://github.com/engziyad/RASD /opt/rasd-pilot; chmod +x /opt/rasd-pilot/tools/lab/pilot/*.sh; mkdir -p /var/lib/rasd-lab/pilot; printf '7 * * * * root /opt/rasd-pilot/tools/lab/pilot/rasd-pilot-hourly.sh >/dev/null 2>&1\n37 * * * * root /opt/rasd-pilot/tools/lab/pilot/rasd-pilot-stop.sh >/dev/null 2>&1\n' > /etc/cron.d/rasd-pilot; git -C /opt/rasd-pilot log --oneline -1; docker ps --format '{{.Names}} {{.Status}}'" ;;
   first)
-    run_sh "$SIEM" "/opt/rasd-pilot/tools/lab/pilot/rasd-pilot-hourly.sh --earliest -30m@m --latest now; cd /opt/rasd-pilot; python3 rasd.py adopt /var/lib/rasd-lab/pilot/last-hour.jsonl --out /var/lib/rasd-lab/pilot/adopt-first.md | tail -n 12" ;;
+    run_sh "$SIEM" "/opt/rasd-pilot/tools/lab/pilot/rasd-pilot-hourly.sh --earliest=-30m@m --latest=now; cd /opt/rasd-pilot; python3 rasd.py adopt /var/lib/rasd-lab/pilot/last-hour.jsonl --out /var/lib/rasd-lab/pilot/adopt-first.md | tail -n 12" ;;
   stop-on)
     date=${2:?give the end date, YYYY-MM-DD (UTC)}
     principal=$(az vm identity assign -g "$RG" -n "$SIEM" --query systemAssignedIdentity -o tsv)
