@@ -866,13 +866,23 @@ def sense(fleet: Fleet, host: str, key: str, by_source: dict[str, list[Target]],
         said = sorted([(t, 0, "stop") for t in ends] + [(t, 1, "start") for t in begins])
         lo, hi = times[k0], times[k1 + 1]
         start, end = lo, hi
+        # a stop on record does not vouch for the time before it. Where the channel had already fallen quiet beyond
+        # its rhythm while the host's other channels kept writing, the sensor was gone before the stop was written,
+        # whole numbers or not: a driver unloaded half an hour before a restart. The same holds after a start
+        def left_early(a: datetime, b: datetime) -> bool:
+            return mode == "sequence" and bound is not None and b - a > bound and bool(fleet.awake(host, key, a, b, bound))
+
         if said and said[0][2] == "stop" and (whole or (mode == "rhythm" and bound is not None and said[0][0] - lo <= bound)):
-            start = min(hi, max(lo, said[0][0]))
+            first_stop = min(hi, max(lo, said[0][0]))
+            if not left_early(lo, first_stop):
+                start = first_stop
         answered = {ident for _t, c in cuts if c.edge == "start" for ident in c.answers}
         unanswered = any(c.edge == "stop" and c.id not in answered for _t, c in cuts)
         if said and said[-1][2] == "start" and not unanswered and (
                 whole or (mode == "rhythm" and bound is not None and hi - said[-1][0] <= bound)):
-            end = max(start, min(hi, said[-1][0]))
+            last_start = max(start, min(hi, said[-1][0]))
+            if not left_early(last_start, hi):
+                end = last_start
         odd = next((i for i in pairs if gone[i] or (i + 1) in setbacks), k0)
         numbers = f"between #{recs[odd].rid} and #{recs[odd + 1].rid}" if recs[odd].rid is not None and recs[odd + 1].rid is not None else ""
         if k0 == k1 and whole and not cuts and sum(what == "stop" for _t, _o, what in said) > 1:

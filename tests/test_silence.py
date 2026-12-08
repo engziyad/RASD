@@ -284,6 +284,24 @@ class Breaks(unittest.TestCase):
         idle = steady(SECURITY, 40, step=1, first=5000, eid=4624) + steady(SECURITY, 40, start=100, step=1, first=5040, eid=4624)
         self.assertEqual(sensors(sysmon + idle)[("h1", SYSMON.lower())].holes, [], "the whole host was quiet: an idle host")
 
+    def test_a_sensor_that_fell_quiet_before_a_shutdown_is_not_credited_up_to_it(self):
+        """Seen in the lab: Sysmon's driver was unloaded, the host kept writing its other logs for half an hour and
+        was then restarted. The numbers stayed whole and the shutdown is on record, so the stretch was read as time
+        off from the shutdown on, and the half hour before it as recorded."""
+        sysmon = steady(SYSMON, 40, step=1, eid=1, **PROCESS) + steady(SYSMON, 40, start=100, step=1, first=1040, eid=1, **PROCESS)
+        security = steady(SECURITY, 70, step=1, first=5000, eid=4624) + steady(SECURITY, 68, start=72, step=1, first=5070, eid=4624)
+        restart = numbered([ev(70, SYSTEM, 6006, Provider_Name=EVENTLOG), ev(70.1, SYSTEM, 13, Provider_Name=KERNEL),
+                            ev(71, SYSTEM, 12, Provider_Name=KERNEL), ev(71.1, SYSTEM, 6009, Provider_Name=EVENTLOG),
+                            ev(71.2, SYSTEM, 6005, Provider_Name=EVENTLOG)], first=9000)
+        holes = sensors(sysmon + security + restart)[("h1", SYSMON.lower())].holes
+        self.assertEqual(len(holes), 1)
+        kind, start, end = span(holes[0])
+        self.assertEqual((start, end, holes[0].severity), (39, 100, "high"), kind)
+        self.assertIn("no record for 61 min", holes[0].detail)
+        idle = steady(SECURITY, 40, step=1, first=5000, eid=4624) + steady(SECURITY, 68, start=72, step=1, first=5040, eid=4624)
+        quiet_host = sensors(sysmon + idle + restart)[("h1", SYSMON.lower())].holes
+        self.assertEqual([span(h)[1] for h in quiet_host], [70], "the whole host was quiet before it went down: time off from the shutdown")
+
     def test_quiet_within_the_channels_own_rhythm_is_not_a_break(self):
         events = steady(SYSTEM, 20, first=None) + steady(SYSTEM, 20, start=107, first=None)          # one gap of 12 minutes
         self.assertEqual(sensors(events)[("h1", "system")].holes, [])
@@ -826,14 +844,18 @@ class Soundness(unittest.TestCase):
         for name, events in (("no record numbers", bare), ("the kernel's records first", by_clock)):
             self.assertEqual([span(h) for h in sensors(events)[("h1", "system")].holes], [("down", 172, 172.45)], name)
 
-    def test_a_log_that_was_full_and_went_on_is_a_short_break_and_the_idle_hours_after_it_are_not(self):
-        """Security is full at 09:37, writes two more records, has nothing to say until a clean restart at 12:00."""
+    def test_a_log_that_was_full_and_went_quiet_while_the_host_wrote_on_is_one_break_up_to_the_restart(self):
+        """Security is full at 09:37, writes two more records and then nothing until a clean restart at 12:00, while
+        System writes every five minutes. The restart's shutdown record does not vouch for those hours: a channel
+        quiet beyond its rhythm on a host that is awake is a break whether or not a shutdown follows it."""
         events = (numbered(steady(SECURITY, 20, eid=4624, first=None) + [ev(97, SECURITY, 1104), ev(97.1, SECURITY, 1105), ev(98, SECURITY, 4624)]
                            + steady(SECURITY, 35, start=241, eid=4624, first=None), first=3000, by_time=False)
                   + numbered(steady(SYSTEM, 48, first=None)
                              + [ev(240, SYSTEM, 6006, **LOG), ev(240.08, SYSTEM, 13, **KRN), ev(240.3, SYSTEM, 12, **KRN), ev(240.5, SYSTEM, 6005, **LOG)]
                              + steady(SYSTEM, 35, start=241, first=None), first=5000, by_time=False))
-        self.assertEqual([span(h) for h in sensors(events)[("h1", "security")].holes], [("stopped", 97, 98), ("down", 240, 240.5)])
+        self.assertEqual([span(h) for h in sensors(events)[("h1", "security")].holes], [("stopped", 97, 240.5)])
+        alone = [e for e in events if e["Channel"] != SYSTEM or e["EventID"] != 7036]       # the host wrote nothing else: idle
+        self.assertEqual([span(h) for h in sensors(alone)[("h1", "security")].holes], [("stopped", 97, 98), ("down", 240, 240.5)])
 
     def test_a_log_that_was_full_is_not_answered_by_a_service_that_starts(self):
         """Security is full at 10:52, the host restarts two minutes later, and Security has no record until 19:00
