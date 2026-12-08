@@ -11,6 +11,8 @@
 # request signed with it is an alert. The blob service's read, write and delete logs go to a Log Analytics
 # workspace, and a scheduled query rule fires on any request to the account that authenticated with a
 # signature, accepted or refused.
+# The rule looks back 30 minutes every 5. A 5-minute window missed the first use in the lab: the record reached
+# the workspace 4 minutes 41 seconds after the request, and by then the window that held its time had been read.
 #
 # The token is written to a file (mode 600) and never printed: plant that file's line where the lure belongs.
 # It creates a working credential, so it runs only when CANARY_CONFIRM names the resource group it may use:
@@ -47,7 +49,7 @@ case "${1:-}" in
     unset key
     ( umask 077; printf 'https://%s.blob.core.windows.net/%s?%s\n' "$NAME" "$CONTAINER" "$sas" > "$LURE" )
     az monitor scheduled-query create -g "$RG" -n "$RULE" --scopes "$ws" --location "$(az monitor log-analytics workspace show --ids "$ws" --query location -o tsv)" \
-      --condition "count 'used' > 0" --condition-query used="$query" --evaluation-frequency 5m --window-size 5m --severity 1 \
+      --condition "count 'used' > 0" --condition-query used="$query" --evaluation-frequency 5m --window-size 30m --severity 1 \
       --description "RASD decoy: the canary storage token was presented. Nothing legitimate uses it." -o none
     echo "decoy account $NAME, container $CONTAINER, logs to $WORKSPACE, alert rule $RULE"
     echo "token written to $LURE (sha256 of the signature: $(printf '%s' "$sas" | sha256sum | cut -c1-16))" ;;
