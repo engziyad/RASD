@@ -98,6 +98,8 @@ After the baseline day `rasd health` judges these five by the log that carries t
 - **`rasd infer` read the canary alerts as steps of an intrusion** (17 alerts "implying" 60 earlier steps). It leaves alerts on canary records out now.
 - After the second round of canaries (18 of 18 arrived), the 30 minutes around them read 19 deploy · 2 deploy silent · 1 prove first · 2 hold. Deploy silent: the LSASS rule and the decoy document, whose Raised link the library has not witnessed. Prove first: `T1685.005_security_log_cleared`, since only clearing the Security log writes event 1102 and no canary does that. Hold: the two Linux rules, with the attacker machine out of the pilot.
 
+- **The lab SIEM was still running the old LSASS search.** `rasd liveness` asked the lab Splunk for every deployed search and compared it with the repository: 19 alive, 1 not, the one whose rule had just changed. With the app redeployed it reads 20 of 20 alive.
+
 The whole day read again after these changes (81,207 records): 31 alerts, of which 28 on canary records, 2 on Sysmon's installer and 1 on the Security log cleared on purpose. No shadow rule fired on any ordinary record. The route from the file server to the domain controller is seen at its third leg.
 
 ### A deliberate gap on the first day
