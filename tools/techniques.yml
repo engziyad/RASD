@@ -1,0 +1,100 @@
+question: Which question do you have?
+
+techniques:
+  - id: certify
+    name: RASD-Certify
+    asks: Can this rule be walked around?
+    takes: one Sigma rule file, yours or the library's
+    run: rasd certify RULE.yml
+    gives: >-
+      The shortest event that fires the rule, the nearest event that leaves it quiet, every spelling of a
+      realistic firing event that Windows treats as the same action and the rule no longer catches, and what
+      in the file RASD cannot read.
+    alone: reads one file and needs nothing else of the library
+    then: shadow
+
+  - id: shadow
+    name: RASD-Shadow
+    asks: What closes a gap a rule is proven to have?
+    takes: a detection of the library whose behaviour spec lists a gap
+    run: rasd shadow --filter ID -v
+    gives: >-
+      A second rule that fires only where the first is blind, with the proofs that it closes the gap, never
+      repeats the first rule's alert and stays quiet on its exclusions.
+    alone: works on the library's own detections; a rule from outside is certified first and brought in with `rasd new`
+    then: blindpath
+
+  - id: blindpath
+    name: RASD-Blindpath
+    asks: Where can an intruder walk with no alert?
+    takes: an export of your logs, and the hosts' roles if you have them
+    run: rasd blindpath EXPORT --assets assets.csv
+    gives: >-
+      Every route from an origin to a target that can be walked unseen, each unseen step proven by a replayed
+      event or by a sensor the export does not hold, and the fewest changes that end it.
+    alone: reads the export and the library's rules; the roles file only sharpens the origins and targets
+    then: deceive
+
+  - id: deceive
+    name: RASD-Deceive
+    asks: What catches whoever walks where the rules are blind?
+    takes: nothing to read the catalogue; your own names to adopt it
+    run: rasd deceive
+    gives: >-
+      The decoys the library plants, each with the rule that reads it, the test that proves the rule and the
+      script that creates it, and the decoy classes not built yet.
+    alone: the catalogue and its checks need no export; `--rename` adopts your own identities with the proofs intact
+    then: evidence
+
+  - id: evidence
+    name: RASD-Evidence
+    asks: Did the alert fire when the attack really ran?
+    takes: the files of a lab run, the step results, the host's export and the alerts the SIEM raised
+    run: rasd evidence --run RUN.zip
+    gives: >-
+      For every step that ran, the detection that fired or missed, bound to that run by host, time window
+      and marker, and the evidence file written only when the rule really fired.
+    alone: needs a lab run you made; the library's own kept runs are checked with `rasd evidence --check`
+    then: health
+
+  - id: health
+    name: RASD-Health
+    asks: Is every detection still fed today?
+    takes: today's export and an earlier one to compare it with
+    run: rasd health TODAY --baseline EARLIER
+    gives: >-
+      A verdict for each detection, healthy, degraded, blind or nothing to compare, and each break named
+      once with the detections it takes with it.
+    alone: two exports are enough; kept running, the same watch is scheduled inside the SIEM with `rasd health --write`
+    then: silence
+
+  - id: silence
+    name: RASD-Silence
+    asks: Is this quiet evidence, or a sensor that was not recording?
+    takes: an export of your logs; on Windows, nothing, and it reads the host's own logs
+    run: rasd silence EXPORT
+    gives: >-
+      For every detection on every host, fired, attested or unattested, the share of the watched time the
+      quiet is evidence for, and every break in the record with its time.
+    alone: reads the export and nothing else
+    then: infer
+
+  - id: infer
+    name: RASD-Infer
+    asks: An alert fired. What came before it, and what passed unseen?
+    takes: an export of your logs that holds the alert's hours
+    run: rasd infer EXPORT
+    gives: >-
+      For each alert, the steps the route puts before it, and for each step that raised nothing, what is
+      proven there, a break in the record, a dark sensor, a way past the rules, or no way known.
+    alone: reads the export and the library's route
+    then: certify
+
+together:
+  run: rasd scan EXPORT
+  gives: >-
+    Every technique that reads an export, once, in one report, doctor, adopt, silence, blindpath and infer,
+    each with its own result and the step it points to. Nothing is left running.
+  continuous: >-
+    Kept running, the watch is `rasd health` every hour against a baseline, `rasd canary` for each source and
+    `rasd liveness` for each deployed search (docs/PILOT.md).

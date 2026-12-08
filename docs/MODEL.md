@@ -200,6 +200,8 @@ One place each. A command that states a link belongs to the Foundation, one that
 | `rasd review` | Decision | a person's verdict on each candidate, recorded against the exact rule text |
 | `rasd benchmark` | Assurance | events per second, memory, the slowest rule |
 | `rasd terms` | Foundation | one word for one thing: every state defined once, retired words kept out |
+| `rasd techniques` | Foundation | the eight techniques by the question each answers, and the step each answer leads to |
+| `rasd scan` | Decision | every technique that reads an export, once, in one report |
 | `rasd links` | Assurance | every relative link in every page resolves |
 | `rasd build` | Foundation | every generated file |
 | `rasd ci` | Assurance | the full pipeline, in order |

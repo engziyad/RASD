@@ -42,6 +42,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import BOLD, DIM, GREEN, RED, RESET, YELLOW, load_detections, load_jsonl, write_output
 from convert import logsource_key
 import profiles
+import techniques
 from replay import route
 
 ALIASES = {
@@ -281,6 +282,7 @@ def main() -> int:
             print(f"  rasd doctor {' '.join(args.logs)} --profile {best}")
     if args.json:
         write_output(args.json, json.dumps(res, indent=2) + "\n")
+    print(techniques.after("doctor", {"rows": res}, " ".join(args.logs)))
     return 0
 
 

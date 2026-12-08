@@ -2345,7 +2345,7 @@ class FrontDoor(unittest.TestCase):
 
     def test_the_front_door_is_short_and_every_command_on_it_exists(self):
         front = self.rasd.FRONT
-        self.assertLessEqual(len(front.strip().splitlines()), 12)
+        self.assertLessEqual(len(front.strip().splitlines()), 18)
         named = re.findall(r"^  rasd (\w+)", front, re.M)
         self.assertGreaterEqual(len(named), 5)
         for cmd in named:

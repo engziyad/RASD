@@ -21,6 +21,11 @@ it, try to break it and control it, and every detection's weakest link.
                          when a retired word comes back or the code uses a state with no definition
               adopt      your own export against the library, one decision per detection: deploy, deploy silent,
                          prove first, fix first or hold; --out writes the adoption report
+              scan       every technique that reads an export, once, in one report: doctor, adopt, silence,
+                         blindpath and infer, each with its own result and the step it points to; --baseline
+                         adds health, --out writes the report; nothing is left running
+              techniques the eight techniques by the question each answers: what it takes, what it gives,
+                         whether it stands alone, and the technique its answer leads to
               advise     RASD-Agent: what to do next, computed from what the repository proves, for the analyst, the
                          engineer, the purple team and the executive; --logs reads your own telemetry, --explain reads an
                          alert, --propose drafts a verified change, --decide records what you decided (the agent learns),
@@ -146,6 +151,9 @@ Examples
   rasd model --detection T1003.001
   rasd model --where blindpath
   rasd adopt my-export.jsonl --profile auto --out adoption.md
+  rasd scan my-export.jsonl --profile auto --assets assets.csv --out scan.md
+  rasd techniques silence
+  rasd certify my-rule.yml
   rasd health my-export.jsonl --baseline last-week.jsonl --json health.json && rasd status --health health.json
   rasd ci
   rasd chain
@@ -196,17 +204,22 @@ from pathlib import Path
 
 FRONT = """\
 RASD - Continuous Detection Assurance Framework
-Foundation → Assurance → Decision. Code checks can fail a detection; only a run on a live SIEM can verify one.
+Foundation → Assurance → Decision. Start from the question you have: each command answers it by itself.
 
-  rasd ci              fail it in code: samples, evasions, exact automata, the SPL and KQL held to the tested rule
-  rasd evidence        verify it: a lab run on a live SIEM, read back as fired or missed for each detection
-  rasd datasets        attacks RASD did not write: public recordings pinned by commit and hash, with a held-out set
-  rasd status          decide: one record per detection, with its verdict, what proves it, the gap and the next action
-  rasd advise          the next move, computed from what the repository proves
+  rasd certify RULE.yml                       Can this rule be walked around?
+  rasd shadow --filter ID -v                  What closes a gap a rule is proven to have?
+  rasd blindpath EXPORT --assets assets.csv   Where can an intruder walk with no alert?
+  rasd deceive                                What catches whoever walks where the rules are blind?
+  rasd evidence --run RUN.zip                 Did the alert fire when the attack really ran?
+  rasd health TODAY --baseline EARLIER        Is every detection still fed today?
+  rasd silence EXPORT                         Is this quiet evidence, or a sensor that was not recording?
+  rasd infer EXPORT                           An alert fired. What came before it, and what passed unseen?
 
-  rasd model           the question behind all of it: is a detection's quiet evidence? five links, each one's grade
-  rasd adopt EXPORT    your own logs against the library: deploy, deploy silent or hold, for each detection
-  rasd help all        every command, by layer
+  rasd scan EXPORT                            all that read an export, once, in one report
+
+  rasd techniques NAME                        what one of them takes, what it gives, and the step after it
+  rasd status                                 where the library's own detections stand (rasd ci proves them again)
+  rasd help all                               every command, by layer
 """
 
 for _stream in (sys.stdout, sys.stderr):    # UTF-8 on every platform: a Windows pipe takes the ANSI code page
@@ -234,6 +247,7 @@ COMMANDS = {
     "modelscore": ["modelscore.py"], "draftlive": ["draftlive.py"],
     "model": ["model.py"], "adopt": ["adopt.py"], "verify": ["rasd_verify.py"], "sigmahq": ["sigmahq.py"],
     "canary": ["canary.py"], "terms": ["terms.py"], "reproduce": ["reproduce.py"], "pilot": ["pilot.py"],
+    "scan": ["scan.py"], "techniques": ["techniques.py"],
 }
 SECOND = {("certify", "audit"): "certify_audit.py", ("health", "audit"): "health_audit.py",
           ("infer", "audit"): "infer_audit.py", ("shadow", "ops"): "shadow_ops.py"}
@@ -243,11 +257,11 @@ BUILD = [["convert.py", "--all", "--out", "queries"], ["correlate.py", "--write"
          ["sigma_support.py"],
          ["banner.py", "--svg", "docs/assets/banner.svg"], ["red.py"], ["deceive.py"], ["splunk_app.py"], ["profiles.py", "--readme"],
          ["datasets.py", "render"], ["certify.py", "--write"], ["shadow.py", "--write"], ["evasionboard.py", "--write"], ["pipeline.py", "--write"], ["survivability.py", "--write"], ["silence.py", "--write"], ["blindpath.py", "--write"], ["infer.py", "--write"], ["grow.py", "--write"], ["evidence.py", "--page"], ["health.py", "--write"], ["attest.py", "--refresh"], ["shadow_ops.py", "--write"], ["chain.py"],
-         ["status.py", "--write"], ["model.py", "--write"], ["terms.py", "--write"], ["reproduce.py", "--write"], ["advise.py", "--write"]]
+         ["status.py", "--write"], ["model.py", "--write"], ["terms.py", "--write"], ["techniques.py", "--write"], ["reproduce.py", "--write"], ["advise.py", "--write"]]
 CI = [["validate.py"], ["sigma_support.py", "--check"], ["-m", "unittest", "discover", "-s", "tests"], ["run_tests.py"], ["mutation_test.py"],
       ["fuzz.py", "--check"], ["prove.py"], ["parity.py"], ["certify.py", "--check"], ["shadow.py", "--check"], ["evasionboard.py", "--check"], ["pipeline.py", "--check"], ["correlate.py", "--check"], ["nearmiss.py", "--check"], ["tune.py", "--check"], ["red.py", "--check"], ["deceive.py", "--check"], ["survivability.py", "--check"], ["silence.py", "--check"], ["blindpath.py", "--check"], ["infer.py", "--check"], ["grow.py", "--check"], ["splunk_app.py", "--check"], ["profiles.py", "--check"],
       ["datasets.py", "check"], ["evidence.py", "--check"], ["health.py", "--check"], ["review.py", "--check"],
-      *BUILD, ["chain.py", "--check"], ["status.py", "--check"], ["model.py", "--check"], ["terms.py", "--check"], ["reproduce.py", "--check"], ["advise.py", "--check"], ["attest.py", "--check"], ["decoylab.py", "--check"], ["pathplan.py", "--check"], ["shadow_ops.py", "--check"], ["infer_audit.py", "--check"], ["health_audit.py", "--check"],
+      *BUILD, ["chain.py", "--check"], ["status.py", "--check"], ["model.py", "--check"], ["terms.py", "--check"], ["techniques.py", "--check"], ["reproduce.py", "--check"], ["advise.py", "--check"], ["attest.py", "--check"], ["decoylab.py", "--check"], ["pathplan.py", "--check"], ["shadow_ops.py", "--check"], ["infer_audit.py", "--check"], ["health_audit.py", "--check"],
     ["certify_audit.py", "--check"], ["links.py"]]
 
 

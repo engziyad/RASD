@@ -87,6 +87,7 @@ import profiles
 from replay import HOST_FIELDS, canary_of, first, load_assets, parse_time, replay as run_replay, route
 from sigma_engine import SigmaError, matches
 import survivability
+import techniques
 
 SILENCE = DFIR / "silence"
 MODEL = SILENCE / "model.yml"
@@ -1973,6 +1974,7 @@ def main() -> int:
     if args.json:
         write_output(args.json, json.dumps({**res, "inputs": inputs, "channels_read": notes or []}, indent=2, ensure_ascii=False) + "\n")
         print(f"[+] JSON: {args.json}")
+    print(techniques.after("silence", res, " ".join(args.logs) or "EXPORT"))
     return 0
 
 

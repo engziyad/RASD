@@ -17,6 +17,10 @@ What changed in RASD, newest first. Earlier history is in the commit log.
 - A document beacon decoy and its detection, `T1039_decoy_document_beacon`.
 - `docs/POSITIONING.md`: what exists in this field, what RASD shares with it, adds to it, and does not do.
 
+- Each technique answers its question by itself. `rasd` opens on eight questions and the command for each; `rasd techniques` says what each takes, what it gives, whether it stands alone and what its answer leads to (`docs/TECHNIQUES.md`). `doctor`, `adopt`, `silence`, `blindpath`, `infer` and `health` end with the step their own result points to.
+- `rasd scan EXPORT`: every technique that reads an export, once, in one report. Nothing is installed or left running; `--baseline` adds health.
+- `rasd certify RULE.yml` on a rule from outside the library now also builds a realistic firing event, rewrites it every way the fuzzer knows and lists each spelling the rule no longer catches, with what in the file RASD does not read.
+
 ### Changed
 - An attestation keeps the environment it was first drawn in. A later build no longer re-stamps an old run with today's Splunk app or sensor configuration; `rasd attest` reports that the environment has since changed.
 - `rasd doctor` has a fourth verdict, QUIET: the log arrives and the sample holds no record of the kind the rule reads. `rasd adopt` answers it with a fifth decision, prove first. Found by the lab pilot, where five detections were being called BLIND on a healthy pipe.

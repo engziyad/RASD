@@ -67,6 +67,7 @@ from common import BOLD, DIM, GREEN, RED, RESET, ROOT, YELLOW, load_detections, 
 from convert import MAPPINGS, kql_eventdata, logsource_key
 import doctor
 import profiles
+import techniques
 from replay import HOST_FIELDS, TIME_FIELDS, parse_time, route
 
 FORMAT = 1
@@ -1292,6 +1293,7 @@ def main() -> int:
     if args.json:
         write_output(args.json, json.dumps(to_json(base, cur, verdicts), indent=2) + "\n")
     bad = any(v.verdict in ("blind", "degraded") for v in verdicts)
+    print(techniques.after("health", {"verdicts": [v.verdict for v in verdicts]}, " ".join(str(p) for p in logs)))
     return 1 if args.strict and bad else 0
 
 

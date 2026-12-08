@@ -80,7 +80,17 @@ rasd status
 rasd model
 ```
 
-`rasd` on its own prints the five commands that carry the story; `rasd help all` lists every command by layer ([reference](docs/COMMANDS.md)).
+`rasd` on its own prints eight questions and the command that answers each; `rasd help all` lists every command by layer ([reference](docs/COMMANDS.md)).
+
+RASD is used in three ways, and they give the same verdicts:
+
+| You want | Run | What you get |
+|---|---|---|
+| One answer | one technique, with the one file it takes ([the eight](docs/TECHNIQUES.md)) | That technique's result, and the step it points to |
+| Everything one export can say | `rasd scan EXPORT` | `doctor`, `adopt`, `silence`, `blindpath` and `infer` once, in one report; nothing left running |
+| A standing watch | `rasd health` every hour, `rasd canary`, `rasd liveness` ([pilot](docs/PILOT.md)) | Each detection fed, alive and proven, hour by hour |
+
+The library's own state is read with these:
 
 | Command | What it answers |
 |---|---|

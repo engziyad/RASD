@@ -77,6 +77,7 @@ from replay import load_assets, parse_time, replay as run_replay, route
 from sigma_engine import compile_rule
 import silence
 import survivability
+import techniques
 
 BLINDPATH = PURPLE / "blindpath"
 MODEL = BLINDPATH / "model.yml"
@@ -1482,6 +1483,7 @@ def main() -> int:
         events = witness_events(res)
         write_output(args.witnesses, "".join(json.dumps(ev, ensure_ascii=False) + "\n" for ev in events))
         print(f"[+] witnesses: {args.witnesses} ({silence.plural(len(events), 'event')})")
+    print(techniques.after("blindpath", res, " ".join(args.logs) or "EXPORT"))
     worse = bool(res.get("since") and res["since"]["worse"])
     return 1 if worse or (args.strict and res["counts"]["routes_unseen"]) else 0
 

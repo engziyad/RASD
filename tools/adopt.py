@@ -42,6 +42,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import model as chain_model
+import techniques
 
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS = Path(__file__).resolve().parent
@@ -253,6 +254,7 @@ def main() -> int:
     if args.json:
         Path(args.json).write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
         print(f"[+] JSON: {args.json}")
+    print(techniques.after("adopt", doc, " ".join(args.logs)))
     return 0
 
 

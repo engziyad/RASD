@@ -51,6 +51,7 @@ from common import BOLD, DIM, GREEN, PURPLE, RED, RESET, ROOT, VERSION, YELLOW, 
 from convert import logsource_key
 from replay import HOST_FIELDS, first, load_assets, parse_time, route
 from sigma_engine import compile_rule
+import techniques
 
 MODEL = PURPLE / "inference" / "model.yml"
 README = PURPLE / "inference" / "README.md"
@@ -421,6 +422,7 @@ def main() -> int:
     if args.json:
         Path(args.json).write_text(json.dumps(answer, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8", newline="\n")
         print(f"wrote {args.json}")
+    print(techniques.after("infer", answer, " ".join(args.logs)))
     return 1 if args.strict and answer["counts"]["unseen"] else 0
 
 

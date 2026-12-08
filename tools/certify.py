@@ -1420,6 +1420,55 @@ def equiv_main(ref: str, filter_: str | None, as_json: bool, verbose: bool) -> i
     return 0
 
 
+def outside(path: str) -> dict:
+    """What a rule file from outside the library is told beyond its automata: the spellings of a realistic
+    firing event that slip past it, and what in the file RASD does not read."""
+    import certify_audit
+    import sigmahq
+    rule = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    judged = sigmahq.judge(Path(path).name, rule)
+    tried = len(list(fuzz_variants(judged["fires"]))) if judged.get("fires") else 0
+    return {**judged, "tried": tried, "unread": certify_audit.import_gaps(rule)}
+
+
+def fuzz_variants(event: dict):
+    import fuzz
+    return fuzz.variants(event)
+
+
+def outside_lines(path: str, row: dict) -> list[str]:
+    import techniques
+    if row.get("refused"):
+        return [f"        {techniques.after('certify', {'state': 'refused'})}"]
+    told = outside(path)
+    out = [f"        fires on  {json.dumps(row['fires'], ensure_ascii=False)}",
+           f"        quiet on  {json.dumps(row['quiet'], ensure_ascii=False)} ({row['quiet_edits']} edit(s) away)"]
+    state = told["state"]
+    if state in ("held", "evaded"):
+        out.append(f"        realistic {json.dumps(told['fires'], ensure_ascii=False)}")
+        slips = told["evasions"]
+        out.append(f"        spellings {told['tried']} tried on that event: "
+                   + (f"{RED}{len(slips)} slip past{RESET}" if slips else f"{GREEN}none slips past{RESET}"))
+        for e in slips:
+            out.append(f"          {RED}slips{RESET}  {e['variant']}: {json.dumps(e['changed'], ensure_ascii=False)}")
+        for e in told["plausible"]:
+            out.append(f"          {YELLOW}may slip{RESET}  {e['variant']} (depends on the program): "
+                       f"{json.dumps(e['changed'], ensure_ascii=False)}")
+        if not slips:
+            out.append(f"        {DIM}held against the spellings RASD knows, which is not every spelling there is{RESET}")
+    elif state == "not judged":
+        out.append(f"        spellings not tried: {told['why']}")
+    else:
+        out.append(f"        spellings not tried: {state}" + (f" ({told['why']})" if told.get("why") else ""))
+    unread = told["unread"]
+    for key, label in (("engine", "not read by the engine"), ("fields", "field outside tools/fields.yml"),
+                       ("dialects", "regular expression a SIEM reads differently")):
+        for item in unread.get(key) or []:
+            out.append(f"        {YELLOW}{label}{RESET}: {item if isinstance(item, str) else json.dumps(item, ensure_ascii=False)}")
+    out.append(f"        {techniques.after('certify', told)}")
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Exact automata and proofs for every Sigma rule.")
     ap.add_argument("paths", nargs="*", help="Sigma rule files to certify instead of the repository's rules")
@@ -1437,13 +1486,17 @@ def main() -> int:
     if args.json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:
-        for r in report:
+        for n, r in enumerate(report):
             if r.get("refused"):
                 print(f"  {RED}REFUSED{RESET} {r['id']}: {r['refused']}")
+                if args.paths:
+                    print("\n".join(outside_lines(args.paths[n], r)))
                 continue
             print(f"  {GREEN}OK{RESET}  {r['id']:<48} {r['atoms']:>3} atoms {r['states']:>5} states "
                   f"{DIM}{r['fields']} fields, {r['classes']} classes{RESET}")
-            if args.verbose:
+            if args.paths:
+                print("\n".join(outside_lines(args.paths[n], r)))
+            elif args.verbose:
                 print(f"        fires on {json.dumps(r['fires'], ensure_ascii=False)}")
                 print(f"        quiet on {json.dumps(r['quiet'], ensure_ascii=False)} ({r['quiet_edits']} edit(s) away)")
             for v in (r.get("behaviour") or {}).get("variants") or []:
