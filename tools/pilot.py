@@ -44,7 +44,9 @@ DATA = re.compile(r"""<Data Name=['"]([^'"]+)['"]>([^<]*)</Data>""")
 INDEXES = ("sysmon", "wineventlog", "web", "deception", "linux")
 WEB = {"clientip": "c-ip", "uri_path": "cs-uri-stem", "uri_query": "cs-uri-query", "method": "cs-method",
        "status": "sc-status", "useragent": "cs-user-agent", "referer": "cs-referer", "user": "cs-username"}
-DROP = ("punct", "linecount", "splunk_server", "eventtype", "tag", "timestartpos", "timeendpos", "date_")
+DROP = ("punct", "linecount", "splunk_server", "eventtype", "tag", "timestartpos", "timeendpos", "date_",
+        "source", "sourcetype", "index", "rasd_epoch", "rasd_indexed")
+SECURITY_PROCESS = 4688   # the deployed process rules read Sysmon event 1; the Security copy would count as half-empty
 READ_SHARE, HEALTHY_SHARE, LAST_HOURS = 0.95, 0.95, 24
 
 
@@ -58,7 +60,9 @@ def stamp(epoch: float) -> str:
 
 def row_of(result: dict) -> dict:
     """One Splunk result as the event the engine reads: EventData fields from the record itself where the SIEM
-    extracted none, web access fields under their W3C names, the event time and the time it was indexed."""
+    extracted none, web access fields under their W3C names, the event time and the time it was indexed.
+    Splunk's own source, sourcetype and index are left out: a rule routes an event by its channel, and a file
+    path in `source` would be read as one."""
     row = {k: v for k, v in result.items()
            if not k.startswith("_") and v not in ("", None) and not k.startswith(DROP)}
     raw = str(result.get("_raw") or "")
@@ -73,9 +77,7 @@ def row_of(result: dict) -> dict:
     code = row.get("EventID") or row.get("EventCode")
     if code is not None and str(code).isdigit():
         row["EventID"] = int(code)
-    row["Computer"] = row.get("Computer") or result.get("host")
-    row.pop("rasd_epoch", None)
-    row.pop("rasd_indexed", None)
+    row["Computer"] = row.get("Computer") or row.get("node_id") or result.get("host")
     row["TimeCreated"] = stamp(float(result["rasd_epoch"])) if result.get("rasd_epoch") else None
     if result.get("rasd_indexed"):
         row["IngestionTime"] = stamp(float(result["rasd_indexed"]))
@@ -93,7 +95,10 @@ def export(args: argparse.Namespace) -> int:
             result = json.loads(line).get("result") if line.strip() else None
             if not result:
                 continue
-            handle.write(json.dumps(row_of(result), sort_keys=True) + "\n")
+            row = row_of(result)
+            if row.get("EventID") == SECURITY_PROCESS and str(row.get("Channel", "")).lower() == "security":
+                continue
+            handle.write(json.dumps(row, sort_keys=True) + "\n")
             count += 1
             by_index[result.get("index", "")] = by_index.get(result.get("index", ""), 0) + 1
     print(f"{count} events written to {args.out}: " + ", ".join(f"{i} {n}" for i, n in by_index.items()))

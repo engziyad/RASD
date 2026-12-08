@@ -37,6 +37,17 @@ class Rows(unittest.TestCase):
         self.assertEqual((row["c-ip"], row["cs-uri-stem"], row["sc-status"], row["cs-method"]),
                          ("192.168.56.132", "/about", "200", "GET"))
 
+    def test_splunk_metadata_is_left_out_so_an_event_routes_by_what_it_is(self):
+        from replay import route
+        web = pilot.row_of({"rasd_epoch": "1796690000", "index": "web", "host": "web01", "source": "/var/log/rasd-web/access.log",
+                            "sourcetype": "access_combined", "clientip": "192.168.56.132", "uri_path": "/", "status": "200", "_raw": "x"})
+        decoy = pilot.row_of({"rasd_epoch": "1796690000", "index": "deception", "host": "lab-web01", "source": "/lab/canary/opencanary.log",
+                              "logtype": "4000", "node_id": "lab-canary-01", "src_host": "192.168.56.128", "_raw": "{}"})
+        self.assertNotIn("source", web)
+        self.assertEqual(route(web), "webserver")
+        self.assertEqual(route(decoy), "opencanary/honeypot")
+        self.assertEqual(decoy["Computer"], "lab-canary-01")
+
     def test_web_names_are_not_given_to_other_indexes(self):
         row = pilot.row_of({"rasd_epoch": "1796690000", "index": "sysmon", "host": "FS01", "status": "0x0", "_raw": "x"})
         self.assertNotIn("sc-status", row)
