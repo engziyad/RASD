@@ -30,6 +30,9 @@ workspace_id() { az monitor log-analytics workspace list --query "[?name=='$WORK
 case "${1:-}" in
   create)
     az config set extension.use_dynamic_install=yes_without_prompt 2>/dev/null
+    for provider in Microsoft.Storage Microsoft.Insights Microsoft.AlertsManagement; do   # a new subscription has none
+      [[ "$(az provider show -n "$provider" --query registrationState -o tsv)" == Registered ]] || az provider register -n "$provider" --wait
+    done
     ws=$(workspace_id); [[ -n "$ws" ]] || { echo "no Log Analytics workspace named $WORKSPACE" >&2; exit 1; }
     loc=$(az group show -n "$RG" --query location -o tsv)
     az storage account create -g "$RG" -n "$NAME" -l "$loc" --sku Standard_LRS --kind StorageV2 --min-tls-version TLS1_2 \
