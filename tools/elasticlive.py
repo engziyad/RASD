@@ -98,6 +98,8 @@ def doc_of(ev: dict, fields: list[str], numeric: set[str], idx: int,
         if v is None:
             continue
         name = columns[f][0] if columns else f
+        if columns and columns[f][1] == "ip" and str(v).strip() in ("", "-"):
+            continue          # an ip column refuses a value that is no address; an integration leaves the field out
         if columns:
             doc[name] = [text_of(x) for x in v if x is not None] if isinstance(v, list) else text_of(v)
         elif f in numeric:

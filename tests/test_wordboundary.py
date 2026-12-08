@@ -150,6 +150,14 @@ class Ecs(unittest.TestCase):
         doc = elasticlive.doc_of(event, ["EventID", "TicketEncryptionType"], {"EventID"}, 3, columns)
         self.assertEqual(doc, {"rasd_idx": 3, "event.code": "4769", "winlog.event_data.TicketEncryptionType": "0x17"})
 
+    def test_an_empty_address_is_left_out_of_an_ip_column(self):
+        # found live: Elasticsearch refuses "" in a field mapped as ip, and nine corpus events went uncompared
+        columns = {"c-ip": ("source.ip", "ip"), "cs-uri-stem": ("url.path", "keyword")}
+        doc = elasticlive.doc_of({"c-ip": "", "cs-uri-stem": "/a"}, ["c-ip", "cs-uri-stem"], set(), 1, columns)
+        self.assertEqual(doc, {"rasd_idx": 1, "url.path": "/a"})
+        doc = elasticlive.doc_of({"c-ip": "10.0.0.5", "cs-uri-stem": "/a"}, ["c-ip", "cs-uri-stem"], set(), 1, columns)
+        self.assertEqual(doc["source.ip"], "10.0.0.5")
+
 
 class AttestationKeepsItsEnvironment(unittest.TestCase):
     def test_a_later_build_does_not_restamp_the_environment_of_an_existing_attestation(self):
