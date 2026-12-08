@@ -6,23 +6,24 @@
   A lab that only ever sees attack steps says nothing about a detection among ordinary noise. This script
   makes that noise on a lab member server, with accounts that exist for the pilot and hold no rights.
 
-    -CreateUsers   on the domain controller: creates the pilot users (pilot_u1 ...) with the password given
-    -Install       on a member server: writes the activity script and a few ordinary documents, and registers
-                   one scheduled task per pilot user, which logs that user on every few minutes to read files,
-                   run everyday programs and fetch pages from the lab web server
-    -Remove        unregisters the tasks and deletes what -Install wrote; with -CreateUsers, deletes the users
+    -Mode users          on the domain controller: creates the pilot users (pilot_u1 ...) with the password given
+    -Mode install        on a member server: writes the activity script and a few ordinary documents, and
+                         registers one scheduled task per pilot user, which logs that user on every few minutes
+                         to read files, run everyday programs and fetch pages from the lab web server
+    -Mode remove         unregisters the tasks and deletes what install wrote
+    -Mode remove-users   on the domain controller: deletes the pilot users
+
+  The mode is a word and not a switch because Azure run-command passes every parameter as name and value.
 
   It refuses any host its owner has not marked as a RASD lab. The activity touches nothing but its own folder.
 
 .EXAMPLE
-  .\Install-RasdPilotActivity.ps1 -CreateUsers -Password $secret
-  .\Install-RasdPilotActivity.ps1 -Install -Password $secret -WebHost 192.168.56.130
+  .\Install-RasdPilotActivity.ps1 -Mode users -Password $secret
+  .\Install-RasdPilotActivity.ps1 -Mode install -Password $secret -WebHost 192.168.56.130
 #>
 [CmdletBinding()]
 param(
-    [switch]$CreateUsers,
-    [switch]$Install,
-    [switch]$Remove,
+    [Parameter(Mandatory)][ValidateSet('users', 'install', 'remove', 'remove-users')][string]$Mode,
     [string]$Password,
     [int]$Users = 3,
     [string]$WebHost = '',
@@ -35,6 +36,9 @@ if ([Environment]::GetEnvironmentVariable('RASD_LAB_HOST', 'Machine') -ne $env:C
 $home_ = 'C:\ProgramData\RasdPilot'
 $names = 1..$Users | ForEach-Object { "pilot_u$_" }
 
+$CreateUsers = $Mode -in 'users', 'remove-users'
+$Remove = $Mode -in 'remove', 'remove-users'
+$Install = $Mode -eq 'install'
 if ($CreateUsers) {
     Import-Module ActiveDirectory
     foreach ($n in $names) {

@@ -26,8 +26,8 @@ case "${1:-}" in
     az vm list -g "$RG" -d --query "[].[name,powerState]" -o tsv ;;
   activity)
     secret="$(openssl rand -base64 18)aA1!"
-    run_ps "$DC" "$here/Install-RasdPilotActivity.ps1" "CreateUsers=true" "Password=$secret"
-    run_ps "$FS" "$here/Install-RasdPilotActivity.ps1" "Install=true" "Password=$secret" "WebHost=$WEBIP"
+    run_ps "$DC" "$here/Install-RasdPilotActivity.ps1" "Mode=users" "Password=$secret"
+    run_ps "$FS" "$here/Install-RasdPilotActivity.ps1" "Mode=install" "Password=$secret" "WebHost=$WEBIP"
     unset secret ;;
   hourly)
     run_sh "$SIEM" "set -e; rm -rf /opt/rasd-pilot; git clone -q -b $BRANCH --depth 1 https://github.com/engziyad/RASD /opt/rasd-pilot; chmod +x /opt/rasd-pilot/tools/lab/pilot/*.sh; mkdir -p /var/lib/rasd-lab/pilot; printf '7 * * * * root /opt/rasd-pilot/tools/lab/pilot/rasd-pilot-hourly.sh >/dev/null 2>&1\n37 * * * * root /opt/rasd-pilot/tools/lab/pilot/rasd-pilot-stop.sh >/dev/null 2>&1\n' > /etc/cron.d/rasd-pilot; git -C /opt/rasd-pilot log --oneline -1; docker ps --format '{{.Names}} {{.Status}}'" ;;
