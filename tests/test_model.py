@@ -1,5 +1,6 @@
 """The model: one place for every command, a control on every link, and a chain per detection whose grades
 follow the three laws."""
+import json
 import copy
 import sys
 import unittest
@@ -180,6 +181,46 @@ class Adoption(unittest.TestCase):
         row = self.decide("QUIET", issues=["EventID 1102 never appears among 900 events of its log"], health={"verdict": "healthy"})
         self.assertEqual((row["decision"], row["seen"]), ("prove first", "open"))
         self.assertIn("1102", row["why"])
+
+    QUIET_7045 = MappingProxyType({"detection": "T0000_example", "verdict": "QUIET", "events": 900, "fixes": [],
+                                   "issues": ["EventID 7045 never appears among 900 events of its log"],
+                                   "lacks": {"logsource": "windows/system", "event_ids": ["7045"]}})
+
+    def proofs(self, age_days=0, **over):
+        import tempfile
+        from datetime import datetime, timedelta, timezone
+        made = (datetime.now(timezone.utc) - timedelta(days=age_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        row = {"host": "lab-fs01", "source": "service", "state": "alive", "proves": {"logsource": "windows/system", "event_id": "7045"}}
+        row.update(over)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "canary.json"
+            path.write_text(json.dumps({"run": "r1", "generated_utc": made, "canaries": [row]}), encoding="utf-8")
+            return adopt.read_proofs(path)
+
+    def lifted(self, proofs):
+        return adopt.decide(dict(self.QUIET_7045), {"alerts": 0, "per_day": None}, dict(self.WITNESSED), None, 20, proofs)
+
+    def test_a_canary_that_arrived_lifts_prove_first(self):
+        row = self.lifted(self.proofs())
+        self.assertEqual((row["decision"], row["seen"]), ("deploy", "witnessed"))
+        self.assertIn("run r1, lab-fs01", row["why"])
+
+    def test_a_canary_that_never_arrived_proves_nothing(self):
+        self.assertEqual(self.lifted(self.proofs(state="missing"))["decision"], "prove first")
+        self.assertEqual(self.lifted(self.proofs(state="wrong-channel"))["decision"], "prove first")
+
+    def test_a_canary_of_another_kind_proves_nothing(self):
+        other = self.proofs(proves={"logsource": "windows/system", "event_id": "104"})
+        self.assertEqual(self.lifted(other)["decision"], "prove first")
+
+    def test_an_old_proof_has_expired(self):
+        self.assertEqual(self.proofs(age_days=8), [])
+        self.assertEqual(self.lifted(self.proofs(age_days=8))["decision"], "prove first")
+
+    def test_a_proof_does_not_excuse_an_unwitnessed_chain(self):
+        row = adopt.decide(dict(self.QUIET_7045), {"alerts": 0, "per_day": None}, dict(self.OPEN), None, 20, self.proofs())
+        self.assertEqual(row["decision"], "deploy silent")
+        self.assertIn("Raised is open", row["why"])
 
     def test_a_cut_field_is_fixed_first(self):
         row = self.decide("DEGRADED", issues=["command lines truncated"])

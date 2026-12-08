@@ -84,3 +84,35 @@ class Standing(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RareCanaries(unittest.TestCase):
+    def setUp(self):
+        import canary
+        self.canary = canary
+        self.rows = canary.plan("r1", [("lab-fs01", "windows"), ("lab-kali", "linux")], rare=True)
+
+    def test_rare_kinds_are_planned_for_windows_only_and_only_on_request(self):
+        rare = [r for r in self.rows if r["source"] in self.canary.RARE]
+        self.assertEqual({r["host"] for r in rare}, {"lab-fs01"})
+        self.assertEqual(len(rare), len(self.canary.RARE))
+        plain = self.canary.plan("r1", [("lab-fs01", "windows")])
+        self.assertFalse([r for r in plain if r["source"] in self.canary.RARE])
+
+    def test_every_rare_kind_says_what_it_proves_and_where_it_must_arrive(self):
+        for kind in self.canary.RARE:
+            self.assertIn(kind, self.canary.PROVES)
+            self.assertIn(kind, self.canary.EXPECT)
+            self.assertIn(kind, self.canary.INDEXES)
+
+    def test_whatever_a_rare_canary_creates_it_removes(self):
+        script = self.canary.windows_script([r for r in self.rows if r["host"] == "lab-fs01"])
+        for made, removed in (("sc.exe create", "sc.exe delete"), ("New-EventLog", "Remove-EventLog"),
+                              ("Set-Content", "Remove-Item"), ("Set-ItemProperty", "Remove-ItemProperty")):
+            self.assertIn(made, script)
+            self.assertGreater(script.index(removed), script.index(made))
+
+    def test_the_security_log_is_never_cleared(self):
+        script = self.canary.windows_script([r for r in self.rows if r["host"] == "lab-fs01"])
+        self.assertNotIn("Clear-EventLog", script)
+        self.assertNotRegex(script, r"(?i)wevtutil(\.exe)? cl (security|system|application)\b")

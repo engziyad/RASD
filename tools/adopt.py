@@ -21,6 +21,8 @@ your hosts and whether its record is Delivered to your SIEM can only be read fro
     --profile NAME|auto                 the schema the export is written in (ECS, CIM, ASIM ...)
     --assets FILE --users FILE          as for `rasd replay`
     --health FILE                       the JSON of `rasd health --json`: reads Delivered from production
+    --proved FILE                       the report of `rasd canary verify --rare`: a rare record seen written and
+                                        delivered once lifts "prove first" for the rules that read it
     --noisy N                           alerts in the export above which a rule is deployed silent (default 20)
     --out FILE.md                       write the adoption report
     --json FILE                         write the decisions as JSON
@@ -35,6 +37,7 @@ import json
 import subprocess
 import sys
 import tempfile
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import model as chain_model
@@ -42,6 +45,7 @@ import model as chain_model
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS = Path(__file__).resolve().parent
 SAMPLE = ROOT / "samples" / "replay"
+PROOF_AGE = timedelta(days=7)
 ORDER = ["deploy", "deploy silent", "prove first", "fix first", "hold"]
 MEANING = {
     "deploy": "turn alerting on, starting with the highest severity",
@@ -73,7 +77,27 @@ def read_health(path: Path) -> dict[str, dict]:
     return {str(r["detection"]): r for r in doc.get("detections") or [] if isinstance(r, dict) and r.get("detection")}
 
 
-def decide(seen: dict, forecast: dict | None, chain: dict, health: dict | None, noisy: float) -> dict:
+def read_proofs(path: Path) -> list[dict]:
+    """The rare canaries of a `rasd canary verify --rare` report that arrived through the right log."""
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        made = datetime.strptime(str(doc.get("generated_utc")), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return []
+    if datetime.now(timezone.utc) - made > PROOF_AGE:
+        return []                                  # a record seen written last season says nothing about today
+    return [{"run": doc.get("run"), "host": c["host"], "state": c["state"], **c["proves"]}
+            for c in doc.get("canaries") or [] if c.get("proves") and c.get("state") in ("alive", "late")]
+
+
+def proof_of(seen: dict, proofs: list[dict]) -> list[dict]:
+    lacks = seen.get("lacks") or {}
+    ids = set(lacks.get("event_ids") or [])
+    return [p for p in proofs if p["logsource"] == lacks.get("logsource") and (p["event_id"] is None or p["event_id"] in ids)]
+
+
+def decide(seen: dict, forecast: dict | None, chain: dict, health: dict | None, noisy: float,
+           proofs: list[dict] | None = None) -> dict:
     """One detection's decision from what the export shows (Seen), what health says (Delivered), what the
     library has witnessed (its chain) and how often the rule fired on the export."""
     alerts = int((forecast or {}).get("alerts") or 0)
@@ -82,6 +106,11 @@ def decide(seen: dict, forecast: dict | None, chain: dict, health: dict | None, 
     issue = "; ".join(seen.get("issues") or []) or "its source is not in the export"
     fix = "; ".join(seen.get("fixes") or [])
     verdict = str((health or {}).get("verdict") or "")
+    proved = proof_of(seen, proofs or []) if seen["verdict"] == "QUIET" else []
+    if proved:
+        hosts = ", ".join(sorted({p["host"] for p in proved}))
+        seen = {**seen, "verdict": "PROVED", "issues": []}
+        note = f"its record was made once by a canary and arrived (run {proved[0]['run']}, {hosts}); the export itself holds none"
     if seen["verdict"] == "BLIND":
         decision, why = "hold", issue
     elif seen["verdict"] == "QUIET":
@@ -102,6 +131,8 @@ def decide(seen: dict, forecast: dict | None, chain: dict, health: dict | None, 
         decision, why = "deploy silent", f"{alerts} alert{'' if alerts == 1 else 's'} in the export: read each one, it is an intrusion or a tuning case"
     else:
         decision, why = "deploy", "every field it reads is in the export, its chain is witnessed, and it stayed quiet"
+    if proved:
+        why = note + ("" if decision == "deploy" else f"; {why}")
     if verdict == "healthy":
         delivered = "standing"
     elif verdict in ("blind", "degraded"):
@@ -109,13 +140,13 @@ def decide(seen: dict, forecast: dict | None, chain: dict, health: dict | None, 
     else:
         delivered = "open"
     return {"detection": seen["detection"], "decision": decision, "why": why, "alerts": alerts, "per_day": rate,
-            "seen": {"READY": "standing", "DEGRADED": "broken", "QUIET": "open", "BLIND": "open"}[seen["verdict"]],
+            "seen": {"READY": "standing", "DEGRADED": "broken", "QUIET": "open", "BLIND": "open", "PROVED": "witnessed"}[seen["verdict"]],
             "delivered": delivered, "events": seen.get("events", 0), "logsource": seen.get("logsource", ""),
             "library": chain["verdict"], "library_weakest": chain["weakest"]}
 
 
 def assess(logs: list[str], profile: str | None, assets: str | None, users: str | None,
-           health_file: str | None, noisy: float) -> dict:
+           health_file: str | None, noisy: float, proved_file: str | None = None) -> dict:
     extra = ["--profile", profile] if profile else []
     with tempfile.TemporaryDirectory() as tmp:
         seen_rows = run_tool("doctor.py", [*logs, *extra], Path(tmp) / "doctor.json")
@@ -126,7 +157,8 @@ def assess(logs: list[str], profile: str | None, assets: str | None, users: str 
     forecast = {r["rule"]: r for r in replay.get("forecast") or []}
     health = read_health(Path(health_file)) if health_file else {}
     library = {row["id"]: row for row in chain_model.chains(chain_model.load_model())["detections"]}
-    rows = [decide(seen, forecast.get(seen["detection"]), library[seen["detection"]], health.get(seen["detection"]), noisy)
+    proofs = read_proofs(Path(proved_file)) if proved_file else []
+    rows = [decide(seen, forecast.get(seen["detection"]), library[seen["detection"]], health.get(seen["detection"]), noisy, proofs)
             for seen in seen_rows if seen["detection"] in library]
     rows.sort(key=lambda r: (ORDER.index(r["decision"]), r["detection"]))
     counts = {d: sum(1 for r in rows if r["decision"] == d) for d in ORDER}
@@ -192,6 +224,7 @@ def main() -> int:
     ap.add_argument("--assets")
     ap.add_argument("--users")
     ap.add_argument("--health")
+    ap.add_argument("--proved")
     ap.add_argument("--noisy", type=float, default=20)
     ap.add_argument("--out")
     ap.add_argument("--json")
@@ -205,7 +238,7 @@ def main() -> int:
     missing = [p for p in args.logs if not Path(p).is_file()]
     if missing:
         raise SystemExit(f"rasd adopt: no such file: {', '.join(missing)}")
-    doc = assess(args.logs, args.profile, args.assets, args.users, args.health, args.noisy)
+    doc = assess(args.logs, args.profile, args.assets, args.users, args.health, args.noisy, args.proved)
     show(doc)
     if args.out:
         Path(args.out).write_text(report(doc), encoding="utf-8", newline="\n")

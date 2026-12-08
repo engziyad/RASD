@@ -24,6 +24,19 @@ Sources
   process       linux    a process start with the token in its arguments (Sysmon for Linux)
   syslog        linux    a line written with logger
 
+Rare kinds (--rare, Windows)
+A rule can read a record that exists only when the thing it records happens. `rasd doctor` calls such a rule
+QUIET on a sample where its log arrives without it, and `rasd adopt` answers "prove first". These canaries make
+each kind happen once, harmlessly, and `rasd adopt --proved canary.json` then lifts the decision.
+
+  service       a service created and deleted at once, its command a comment           (System 7045)
+  logclear      a log of its own, created, cleared and removed                          (System 104)
+  audit         a file of its own with an audit entry, read once and deleted            (Security 4663)
+  registry      a Run value that names nothing, written and removed                     (Sysmon 13)
+
+No canary exists for Security 1102: only clearing the Security log writes it, and that destroys the record
+the estate keeps. It is proved by a lab run or not at all.
+
 Usage
   python3 tools/canary.py plan --run r1 --host lab-fs01:windows --host lab-kali:linux
   python3 tools/canary.py emit --run r1 --rg rasd-lab --host lab-fs01:windows --host lab-kali:linux
@@ -46,6 +59,11 @@ from livediff import Splunk
 SOURCES = {"windows": ("sysmon", "security", "system", "application"), "linux": ("process", "syslog")}
 INDEXES = {"sysmon": "sysmon", "security": "wineventlog", "system": "wineventlog", "application": "wineventlog",
            "process": "linux", "syslog": "linux"}
+RARE = ("service", "logclear", "audit", "registry")
+INDEXES.update({"service": "wineventlog", "logclear": "wineventlog", "audit": "wineventlog", "registry": "sysmon"})
+# what each rare canary proves is written and delivered: the log source a rule names, and the event id it reads
+PROVES = {"service": ("windows/system", "7045"), "logclear": ("windows/system", "104"),
+          "audit": ("windows/security", "4663"), "registry": ("registry_set", None)}
 LAG_SECONDS = 120
 # The token also appears elsewhere: the process that writes it is itself logged by Sysmon and by process
 # auditing. Seeing the token anywhere proves nothing about the channel under test, so each source names
@@ -55,7 +73,9 @@ EXPECT = {"sysmon": ("Sysmon/Operational", ("1",)), "security": (":Security", ("
           # Linux (seen live on lab-kali, 2026-12-06): the process start must come from the Sysmon input as event 1, and the
           # syslog line from the system journal input with no event id: the logger process is itself a Sysmon event 1
           # that carries the syslog token, which a looser check would take as the line having arrived
-          "process": ("sysmon", ("1",)), "syslog": ("rasd-system", ("",))}
+          "process": ("sysmon", ("1",)), "syslog": ("rasd-system", ("",)),
+          "service": (":System", ("7045",)), "logclear": (":System", ("104",)), "audit": (":Security", ("4663",)),
+          "registry": ("Sysmon/Operational", ("13",))}
 
 
 def token(run: str, host: str, source: str) -> str:
@@ -70,9 +90,29 @@ def parse_hosts(items: list[str]) -> list[tuple[str, str]]:
     return out
 
 
-def plan(run: str, hosts: list[tuple[str, str]]) -> list[dict]:
+def plan(run: str, hosts: list[tuple[str, str]], rare: bool = False) -> list[dict]:
     return [{"host": h, "os": os_, "source": s, "token": token(run, h, s), "index": INDEXES[s]}
-            for h, os_ in hosts for s in SOURCES[os_]]
+            for h, os_ in hosts for s in (*SOURCES[os_], *(RARE if rare and os_ == "windows" else ()))]
+
+
+def rare_script(t: dict[str, str]) -> list[str]:
+    """One harmless occurrence of each rare kind. Every object is named with its token and removed again."""
+    name = {k: f"rasd-canary-{t[k]}" for k in RARE}
+    run_key = "HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run"
+    return [
+        f'sc.exe create {name["service"]} binPath= "cmd.exe /c rem {name["service"]}" start= demand | Out-Null',
+        f'sc.exe delete {name["service"]} | Out-Null',
+        f'New-EventLog -LogName {name["logclear"]} -Source {name["logclear"]}',
+        f'Write-EventLog -LogName {name["logclear"]} -Source {name["logclear"]} -EventId 1 -Message {name["logclear"]}',
+        f'wevtutil.exe cl {name["logclear"]}',
+        f'Remove-EventLog -LogName {name["logclear"]}',
+        f'$f = Join-Path $env:SystemRoot "Temp\\{name["audit"]}.txt"; Set-Content -Path $f -Value canary',
+        '$acl = Get-Acl -Path $f -Audit',
+        '$acl.AddAuditRule((New-Object Security.AccessControl.FileSystemAuditRule("Everyone", "ReadData", "Success")))',
+        'Set-Acl -Path $f -AclObject $acl; Get-Content -Path $f | Out-Null; Start-Sleep -Seconds 1; Remove-Item -Path $f -Force',
+        f'Set-ItemProperty -Path "{run_key}" -Name {name["registry"]} -Value {name["registry"]}',
+        f'Remove-ItemProperty -Path "{run_key}" -Name {name["registry"]}',
+    ]
 
 
 def windows_script(rows: list[dict]) -> str:
@@ -82,6 +122,7 @@ def windows_script(rows: list[dict]) -> str:
         f'net use \\\\127.0.0.1\\IPC$ /user:rasd-canary-{t["security"]} Canary-Not-A-Password-1 2>&1 | Out-Null',
         f'eventcreate /L SYSTEM /T INFORMATION /ID 902 /SO RASDCanarySystem /D "RASD-CANARY-{t["system"]}" 2>&1 | Out-String | Write-Host',
         f'eventcreate /L APPLICATION /T INFORMATION /ID 901 /SO RASDCanaryApp /D "RASD-CANARY-{t["application"]}" 2>&1 | Out-String | Write-Host',
+        *(rare_script(t) if "service" in t else []),
         "[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()"])
 
 
@@ -93,7 +134,7 @@ def linux_script(rows: list[dict]) -> str:
 
 def emit(args: argparse.Namespace) -> int:
     hosts = parse_hosts(args.host)
-    rows = plan(args.run, hosts)
+    rows = plan(args.run, hosts, args.rare)
     failed = 0
     for host, os_ in hosts:
         mine = [r for r in rows if r["host"] == host]
@@ -116,7 +157,7 @@ def verify(args: argparse.Namespace) -> int:
     if not password:
         print("SPLUNK_PASSWORD is not set", file=sys.stderr)
         return 2
-    rows = plan(args.run, parse_hosts(args.host))
+    rows = plan(args.run, parse_hosts(args.host), args.rare)
     splunk = Splunk(args.url, os.environ.get("SPLUNK_USER", "admin"), password)
     toks = ", ".join(f'"{r["token"]}"' for r in rows)
     spl = ("search index=* earliest=-6h (RASD-CANARY OR rasd-canary) "
@@ -147,8 +188,11 @@ def verify(args: argparse.Namespace) -> int:
         carried = chan is None or any(p.split("|")[0].endswith(chan) and (ids is None or p.split("|")[1] in ids)
                                       for p in pairs)
         state = "wrong-channel" if not carried else "late" if lag > args.max_lag else "alive"
-        result.append({**r, "state": state, "lag_seconds": round(lag, 1),
+        result.append({**r, "state": state, "lag_seconds": round(lag, 1), "event_time": float(hit["event_time"]),
                        "seen_pairs": pairs, "seen_host": hit.get("host"), "seen_source": hit.get("source"), "seen_index": hit.get("index")})
+    for r in result:
+        if r["source"] in PROVES:
+            r["proves"] = {"logsource": PROVES[r["source"]][0], "event_id": PROVES[r["source"]][1]}
     report = {"run": args.run, "siem": splunk.about(), "max_lag_seconds": args.max_lag,
               "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "canaries": result}
     Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
@@ -158,7 +202,7 @@ def verify(args: argparse.Namespace) -> int:
 
 
 def show_plan(args: argparse.Namespace) -> int:
-    for r in plan(args.run, parse_hosts(args.host)):
+    for r in plan(args.run, parse_hosts(args.host), args.rare):
         print(f"{r['host']:<12} {r['source']:<12} {r['token']}  index={r['index']}")
     return 0
 
@@ -170,6 +214,7 @@ def main() -> int:
         p = sub.add_parser(name)
         p.add_argument("--run", required=True)
         p.add_argument("--host", action="append", required=True, help="name:windows or name:linux")
+        p.add_argument("--rare", action="store_true", help="also the kinds that exist only when something happens (Windows)")
         if name == "emit":
             p.add_argument("--rg", default="rasd-lab")
         if name == "verify":

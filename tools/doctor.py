@@ -174,6 +174,7 @@ def diagnose(events: list[dict], dets, profile: str | None = None) -> list[dict]
             if (log and logs[log] and src not in ROUTINE_SOURCES and not rule_event_ids(d.rule) & ROUTINE_IDS
                     and not (covers is not None and src not in covers)):
                 results.append({"detection": d.id, "logsource": src, "events": 0, "verdict": "QUIET", "coverage": {},
+                                "lacks": {"logsource": src, "event_ids": sorted(rule_event_ids(d.rule))},
                                 "issues": [f"no '{src}' record among {logs[log]} events of the {log.capitalize()} log: "
                                            "nothing of the kind happened in the sample, or the sensor does not record it"],
                                 "fixes": [PROVE]})
@@ -194,6 +195,7 @@ def diagnose(events: list[dict], dets, profile: str | None = None) -> list[dict]
                     issues.append(f"EventID {named} never appears in the sample")
                 else:
                     results.append({"detection": d.id, "logsource": src, "events": len(evs), "verdict": "QUIET", "coverage": {},
+                                    "lacks": {"logsource": src, "event_ids": sorted(missing_ids)},
                                     "issues": [f"EventID {named} never appears among {len(evs)} events of its log: nothing "
                                                "of the kind happened in the sample, or it is not audited"],
                                     "fixes": [PROVE]})

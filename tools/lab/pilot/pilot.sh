@@ -5,6 +5,7 @@
 #   tools/lab/pilot/pilot.sh activity        pilot users on the domain controller, their activity on the file server
 #   tools/lab/pilot/pilot.sh hourly          this branch on the SIEM host and an hourly reading from cron
 #   tools/lab/pilot/pilot.sh first           one reading now, from the last 30 minutes
+#   tools/lab/pilot/pilot.sh prove [RUN]     make each rare record once on the Windows hosts and let it lift "prove first"
 #   tools/lab/pilot/pilot.sh stop-on DATE    the SIEM host deallocates every pilot machine on DATE (UTC), itself last
 #   tools/lab/pilot/pilot.sh status          power states, the last readings, spend since SINCE
 #   tools/lab/pilot/pilot.sh down            deallocate now
@@ -33,6 +34,11 @@ case "${1:-}" in
     run_sh "$SIEM" "set -e; rm -rf /opt/rasd-pilot; git clone -q -b $BRANCH --depth 1 https://github.com/engziyad/RASD /opt/rasd-pilot; chmod +x /opt/rasd-pilot/tools/lab/pilot/*.sh; mkdir -p /var/lib/rasd-lab/pilot; printf '7 * * * * root /opt/rasd-pilot/tools/lab/pilot/rasd-pilot-hourly.sh >/dev/null 2>&1\n37 * * * * root /opt/rasd-pilot/tools/lab/pilot/rasd-pilot-stop.sh >/dev/null 2>&1\n' > /etc/cron.d/rasd-pilot; git -C /opt/rasd-pilot log --oneline -1; docker ps --format '{{.Names}} {{.Status}}'" ;;
   first)
     run_sh "$SIEM" "/opt/rasd-pilot/tools/lab/pilot/rasd-pilot-hourly.sh --earliest=-30m@m --latest=now; cd /opt/rasd-pilot; python3 rasd.py adopt /var/lib/rasd-lab/pilot/last-hour.jsonl --out /var/lib/rasd-lab/pilot/adopt-first.md | tail -n 12" ;;
+  prove)
+    run=${2:-pilot-$(date -u +%Y%m%d%H%M)}
+    python3 tools/canary.py emit --rare --run "$run" --rg "$RG" --host "$FS:windows" --host "$DC:windows"
+    sleep 150
+    run_sh "$SIEM" "/opt/rasd-pilot/tools/lab/pilot/rasd-pilot-prove.sh $run $FS:windows $DC:windows" ;;
   stop-on)
     date=${2:?give the end date, YYYY-MM-DD (UTC)}
     principal=$(az vm identity assign -g "$RG" -n "$SIEM" --query systemAssignedIdentity -o tsv)
