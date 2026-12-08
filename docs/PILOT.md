@@ -88,3 +88,38 @@ On 8 December the file server's Sysmon was cut on purpose for [the Silence test]
 ### Cost
 
 Spent on the lab from 1 November to the pilot's start: 84.64 USD (Cost Management, read 8 December). The five machines at list price come to about 19 USD a day, so about 155 USD for the pilot and about 240 USD in all, under the 400 USD ceiling. `pilot.sh status` prints the figure Cost Management holds on the day it is run; the estimate is replaced by that reading when the pilot ends.
+
+## The same commands on the pinned public data
+
+`rasd adopt` over the extracts the repository keeps of the pinned public datasets ([how they are pinned](REPRODUCE.md)): 1,604 events in 181 files, recorded between 2020 and 2026 by other people's labs. Result: 3 deploy · 8 deploy silent · 8 fix first · 5 hold.
+
+| Detection | Decision | Alerts | Why |
+|---|---|---:|---|
+| `T1078.002_honey_account_authentication` | deploy | 0 | every field it reads is in the export, its chain is witnessed, and it stayed quiet |
+| `T1110.002_crackable_decoy_correct_password` | deploy | 0 | every field it reads is in the export, its chain is witnessed, and it stayed quiet |
+| `T1558.003_honey_spn_ticket_request` | deploy | 0 | every field it reads is in the export, its chain is witnessed, and it stayed quiet |
+| `T1003.001_lsass_memory_access` | deploy silent | 197 | the library has not witnessed its chain: Raised is open |
+| `T1053.003_crontab_noninteractive_install` | deploy silent | 1 | 1 alert in the export: read each one, it is an intrusion or a tuning case |
+| `T1059.004_linux_suspicious_shell_execution` | deploy silent | 4 | 4 alerts in the export: read each one, it is an intrusion or a tuning case |
+| `T1110.003_password_spray_burst` | deploy silent | 7 | 7 alerts in the export: read each one, it is an intrusion or a tuning case |
+| `T1547.001_registry_run_key_persistence` | deploy silent | 7 | 7 alerts in the export: read each one, it is an intrusion or a tuning case |
+| `T1558.003_kerberoasting_rc4_tgs` | deploy silent | 13 | 13 alerts in the export: read each one, it is an intrusion or a tuning case |
+| `T1558.003_kerberoasting_volume` | deploy silent | 1 | 1 alert in the export: read each one, it is an intrusion or a tuning case |
+| `T1685.005_security_log_cleared` | deploy silent | 4 | 4 alerts in the export: read each one, it is an intrusion or a tuning case |
+| `T1021.006_wsmprovhost_suspicious_child` | fix first | 438 | 'ParentImage' empty in 14% of events (those events carry it as 'ParentProcessName') |
+| `T1053.005_powershell_scheduled_task_creation` | fix first | 2 | 'Image' empty in 14% of events (those events carry it as 'NewProcessName') |
+| `T1053.005_schtasks_suspicious_creation` | fix first | 12 | 'Image' empty in 14% of events (those events carry it as 'NewProcessName') |
+| `T1059.001_powershell_encoded_command` | fix first | 455 | 'Image' empty in 14% of events (those events carry it as 'NewProcessName') |
+| `T1218.011_rundll32_suspicious_execution` | fix first | 13 | 'Image' empty in 14% of events (those events carry it as 'NewProcessName') |
+| `T1569.002_suspicious_service_installation` | fix first | 7 | 'Provider_Name' empty in 36% of events (those events carry it as 'SourceName') |
+| `T1685.005_event_log_clearing` | fix first | 4 | 'Image' empty in 14% of events (those events carry it as 'NewProcessName') |
+| `T1685.005_system_log_cleared` | fix first | 5 | 'Provider_Name' empty in 72% of events (those events carry it as 'SourceName') |
+| `T1039_decoy_document_beacon` | hold | 0 | no events for log source 'webserver' in the sample |
+| `T1046_decoy_service_interaction` | hold | 0 | no events for log source 'opencanary/honeypot' in the sample |
+| `T1190_object_id_enumeration` | hold | 0 | no events for log source 'webserver' in the sample |
+| `T1552.001_honey_file_access` | hold | 0 | EventID 4663 never appears in the sample |
+| `T1595.003_api_auth_probing` | hold | 0 | no events for log source 'webserver' in the sample |
+
+Read it for what it is. These files are recordings of attacks, so the alerts are the rules finding them, and "deploy silent" here means "it fired", which is the wanted result on such data. Six of the eight "fix first" have one cause: several datasets carry process creation as Security 4688, whose fields have other names. The other two read `Provider_Name` where some files write `SourceName`. The report names the mapping to add for each. The five held detections read web, decoy and file-audit records no public dataset in the catalogue holds.
+
+`rasd health` was run on the same files against a baseline saved from them: 0 blind · 12 degraded · 8 healthy · 4 unknown. That reading is not a Delivered result and is not used as one. Health asks whether today's feed still looks like the baseline's, and a set of recordings from 53 hosts across six years has no today: every host that last wrote in 2020 reads as silent. Delivered can only be read where records keep arriving, which is what the pilot above is for.
