@@ -105,6 +105,7 @@ commands:
   health audit: {place: delivered, verb: assurance, control: true, role: "a healthy day broken on purpose: the watch must notice"}
   pipeline:     {place: delivered, verb: assurance, control: true, role: "event-to-alert delay measured, and the same step with the forwarder stopped"}
   silence:      {place: delivered, verb: assurance, role: "every break in a host's record, and whether its quiet is attested"}
+  pilot:        {place: delivered, verb: assurance, role: "a lab kept running under ordinary activity, read by health every hour: still a lab, never production"}
 
   new:          {place: matched, verb: foundation, role: "a detection scaffold that fails until it is complete"}
   lint:         {place: matched, verb: foundation, role: "rule, contract, guides and evidence are present and well formed"}

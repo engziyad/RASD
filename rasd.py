@@ -73,6 +73,8 @@ it, try to break it and control it, and every detection's weakest link.
               kqllive    the same differential on a live Log Analytics workspace
               elasticlive  the same differential on a live Elasticsearch through ES|QL, with ECS field names; a
                          control that must diverge shows the comparison can fail
+              pilot      a lab kept running under ordinary activity and read every hour: export the last hour
+                         from the lab SIEM, read it with health, report who has reached standing in the pilot
               canary     one synthetic event per source and host, written by the source itself and followed into the
                          SIEM: no token is a break in that host's pipe, whatever the baseline says
               liveness   every deployed detection alive on the live SIEM, with a control that breaks a search and must
@@ -231,7 +233,7 @@ COMMANDS = {
     "livediff": ["livediff.py"], "kqllive": ["kqllive.py"], "elasticlive": ["elasticlive.py"], "liveness": ["liveness.py"], "silencelive": ["silencelive.py"], "assets": ["assets.py"],
     "modelscore": ["modelscore.py"], "draftlive": ["draftlive.py"],
     "model": ["model.py"], "adopt": ["adopt.py"], "verify": ["rasd_verify.py"], "sigmahq": ["sigmahq.py"],
-    "canary": ["canary.py"], "terms": ["terms.py"], "reproduce": ["reproduce.py"],
+    "canary": ["canary.py"], "terms": ["terms.py"], "reproduce": ["reproduce.py"], "pilot": ["pilot.py"],
 }
 SECOND = {("certify", "audit"): "certify_audit.py", ("health", "audit"): "health_audit.py",
           ("infer", "audit"): "infer_audit.py", ("shadow", "ops"): "shadow_ops.py"}
