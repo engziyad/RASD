@@ -48,6 +48,8 @@ Started 8 December 2026, 02:05 UTC. Five machines: the router, the domain contro
 | 8 Dec 03:05 | the last 30 minutes, `rasd adopt` | 2,914 events · 14 deploy · 2 deploy silent · 0 fix first · 8 hold |
 | 8 Dec 03:07 | hour 1 (02:00 to 03:00), `rasd doctor` | 5,927 events (Sysmon 2,982 · Windows logs 2,925 · web 20 · decoy service 0 · Linux 0) · 16 READY · 8 BLIND |
 | 8 Dec 04:07 | hour 2 (03:00 to 04:00), `rasd doctor` | 3,684 events (Sysmon 1,811 · Windows logs 1,834 · web 39) · 17 READY · 7 BLIND; the file server's Sysmon was cut for part of it (below) |
+| 8 Dec 10:07 | hour 8 (09:00 to 10:00), `rasd doctor` | 3,505 events (Sysmon 2,125 · Windows logs 1,339 · web 41) · 16 READY · 8 BLIND |
+| 8 Dec 11:05 | the last 30 minutes, with the QUIET verdict | 2,007 events · 16 READY · 5 QUIET · 3 BLIND |
 
 The baseline day closes with the reading of 9 December 02:07. Health readings run from 9 December 03:07 to 16 December 00:07, 166 of them if none is missed. Standing in the pilot needs 160, so the earliest a detection can reach it is the reading of 15 December 21:07.
 
