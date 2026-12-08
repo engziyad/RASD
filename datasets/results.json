@@ -3,8 +3,8 @@
  "rasd": "2.0.0",
  "fingerprints": {
   "reader": "5",
-  "rule:T1003.001_lsass_memory_access": "71b3496c61642616258e6a1421910cae260d5158dc72972da1c318f7c8519e2c",
-  "tuning:T1003.001_lsass_memory_access": "37b632dc56fb9510a6c0d4e221d5fd64ff838e338b6b57bb957e6e391ef39f74",
+  "rule:T1003.001_lsass_memory_access": "3df55103e7495cff0731f440a4529b54d2fd755ec88c43d2c7f59e01e7415f3d",
+  "tuning:T1003.001_lsass_memory_access": "3402913be04c3ee5e88d06c03d8ede485c0e1280b8e9d3839c5350be8f569b17",
   "rule:T1021.006_wsmprovhost_suspicious_child": "cb68984b2b425e9f1e4c8e6e2981e87c64344142f980f15ca1bea4590a2dc069",
   "tuning:T1021.006_wsmprovhost_suspicious_child": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1039_decoy_document_beacon": "9997b2fd440b659498439a460c2e24b969273d2d6e067a3c2241a0e766e842b3",
