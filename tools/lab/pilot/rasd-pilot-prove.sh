@@ -18,7 +18,7 @@ SPLUNK_PASSWORD=$(docker exec "$SP" printenv SPLUNK_PASSWORD)
 export SPLUNK_PASSWORD
 cd "$REPO"
 # shellcheck disable=SC2086
-python3 tools/canary.py verify --rare --run "$run" $hosts --url "https://$IP:8089" --out "$STATE/canary-$run.json" || true
+python3 tools/canary.py verify --rare ${RASD_PILOT_DECOY:+--decoy "$RASD_PILOT_DECOY"} --run "$run" $hosts --url "https://$IP:8089" --out "$STATE/canary-$run.json" || true
 python3 tools/pilot.py export --url "https://$IP:8089" --out "$STATE/prove-export.jsonl" --earliest=-30m@m --latest=now | tail -n 1
 python3 rasd.py adopt "$STATE/prove-export.jsonl" --json "$STATE/adopt-before.json" | tail -n 1
 python3 rasd.py adopt "$STATE/prove-export.jsonl" --proved "$STATE/canary-$run.json" \

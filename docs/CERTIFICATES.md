@@ -9,11 +9,11 @@ Each detection with a behaviour spec (`behavior.yml` beside its rule) lists the 
 
 CI fails when a gap appears that the spec does not list, when a listed gap closes (the spec must then say `fires`), and when an exclusion fires.
 
-**106 variants over 19 detections: 50 proven for every event, 22 known gaps, 34 exclusions proven quiet.**
+**114 variants over 19 detections: 56 proven for every event, 22 known gaps, 36 exclusions proven quiet.**
 
 | Detection | Variants | Proven | Known gaps | Exclusions proven quiet |
 |---|---:|---:|---:|---:|
-| [T1003.001_lsass_memory_access](#t1003001-suspicious-process-access-to-lsass-memory) | 16 | 9 | 2 | 5 |
+| [T1003.001_lsass_memory_access](#t1003001-suspicious-process-access-to-lsass-memory) | 24 | 15 | 2 | 7 |
 | [T1039_decoy_document_beacon](#t1039-deception---decoy-document-opened-beacon-requested) | 2 | 1 | 0 | 1 |
 | [T1046_decoy_service_interaction](#t1046-deception---interaction-with-a-decoy-network-service) | 7 | 3 | 0 | 4 |
 | [T1053.005_powershell_scheduled_task_creation](#t1053005-scheduled-task-registered-via-powershell-scheduledtasks-cmdlets) | 7 | 2 | 5 | 0 |
@@ -57,6 +57,14 @@ CI fails when a gap appears that the spec does not list, when a listed gap close
 | The Azure agent's collectors under any other account | fires | **proven** for every event |
 | A file named like the Azure agent's collectors anywhere else | fires | **proven** for every event |
 | The Azure VM agent's log collectors listing processes | stays quiet | **proven** for every event |
+| The Defender for Endpoint sensor's path with any other access mask | fires | **proven** for every event |
+| The Defender for Endpoint sensor's path under any other account | fires | **proven** for every event |
+| Any other call stack from The Defender for Endpoint sensor's path | fires | **proven** for every event |
+| The Defender for Endpoint sensor reading process details | stays quiet | **proven** for every event |
+| netstat.exe in System32 with any other access mask | fires | **proven** for every event |
+| netstat.exe in System32 under any other account | fires | **proven** for every event |
+| Any other call stack from netstat.exe in System32 | fires | **proven** for every event |
+| netstat naming the program behind each connection, run as Local System | stays quiet | **proven** for every event |
 
 Events found, each replayed through the engine and checked against its variant:
 
@@ -94,6 +102,14 @@ TargetImage:   C:\Windows\system32\lsass.exe
 - **The Azure agent's collectors under any other account.** The agent starts its collectors as Local System. An administrator who starts one of them, or a copy put in their place, runs it under another account, and an event without the account is not excepted either [[access-rights](https://learn.microsoft.com/windows/win32/procthread/process-security-and-access-rights), [azure-agent](https://learn.microsoft.com/azure/virtual-machines/extensions/agent-windows)].
 - **A file named like the Azure agent's collectors anywhere else.** The exception names the full path, so a CollectGuestLogs.exe or OpenHandleCollector.exe outside the agent's version folder, in a subfolder of it or in a folder that only resembles it, is any other process, whatever its account and mask [[access-rights](https://learn.microsoft.com/windows/win32/procthread/process-security-and-access-rights)].
 - **The Azure VM agent's log collectors listing processes.** On an Azure virtual machine the guest agent collects logs by itself [[azure-agent](https://learn.microsoft.com/azure/virtual-machines/extensions/agent-windows)]; a few minutes after a boot its two collectors read every process, lsass.exe among them. *Why quiet:* filter_azure_guest_agent excludes a collector only when all three hold: its full path in the agent's version folder, the account Local System and the mask 0x1410 (5136 in decimal). An intruder who is already Local System and puts a dumper under one of the two names inside that folder, asking for exactly this mask, is excluded with it.
+- **The Defender for Endpoint sensor's path with any other access mask.** The exception is for the one mask this read asks for, 0x1450; any other mask that grants PROCESS_VM_READ from that path is not that read [[access-rights](https://learn.microsoft.com/windows/win32/procthread/process-security-and-access-rights), [mde-sensor](https://learn.microsoft.com/defender-endpoint/microsoft-defender-endpoint)].
+- **The Defender for Endpoint sensor's path under any other account.** Only Local System is excepted. The same program under another account is someone running it, and an event without the account is not excepted either [[access-rights](https://learn.microsoft.com/windows/win32/procthread/process-security-and-access-rights), [mde-sensor](https://learn.microsoft.com/defender-endpoint/microsoft-defender-endpoint)].
+- **Any other call stack from The Defender for Endpoint sensor's path.** Code placed inside the process leaves a frame with no module, a dump through dbgcore or a side-loaded library leaves that module's frame, and a pipeline without CallTrace shows no stack at all: none of them is the stack of the program's own read [[access-rights](https://learn.microsoft.com/windows/win32/procthread/process-security-and-access-rights), [mde-sensor](https://learn.microsoft.com/defender-endpoint/microsoft-defender-endpoint)].
+- **The Defender for Endpoint sensor reading process details.** On a host onboarded to Defender for Endpoint the sensor [[mde-sensor](https://learn.microsoft.com/defender-endpoint/microsoft-defender-endpoint)] opens lsass.exe with 0x1450 throughout the day; a lab pilot recorded it 104 times in under 13 hours on two hosts. *Why quiet:* filter_defender_endpoint_sensor excludes the sensor only when all four hold: MsSense.exe in its versioned platform folder, the account Local System, the mask 0x1450 (5200 in decimal) and a call stack of the sensor's own library and the system's thread start, nothing else. An intruder who replaces that binary, or forges this stack inside the sensor, is excluded with it.
+- **netstat.exe in System32 with any other access mask.** The exception is for the one mask this read asks for, 0x1410; any other mask that grants PROCESS_VM_READ from that path is not that read [[access-rights](https://learn.microsoft.com/windows/win32/procthread/process-security-and-access-rights), [netstat](https://learn.microsoft.com/windows-server/administration/windows-commands/netstat)].
+- **netstat.exe in System32 under any other account.** Only Local System is excepted. The same program under another account is someone running it, and an event without the account is not excepted either [[access-rights](https://learn.microsoft.com/windows/win32/procthread/process-security-and-access-rights), [netstat](https://learn.microsoft.com/windows-server/administration/windows-commands/netstat)].
+- **Any other call stack from netstat.exe in System32.** Code placed inside the process leaves a frame with no module, a dump through dbgcore or a side-loaded library leaves that module's frame, and a pipeline without CallTrace shows no stack at all: none of them is the stack of the program's own read [[access-rights](https://learn.microsoft.com/windows/win32/procthread/process-security-and-access-rights), [netstat](https://learn.microsoft.com/windows-server/administration/windows-commands/netstat)].
+- **netstat naming the program behind each connection, run as Local System.** netstat -b opens every process to name the executable behind each connection [[netstat](https://learn.microsoft.com/windows-server/administration/windows-commands/netstat)], lsass.exe among them; the Azure VM agent runs it as Local System, and a lab pilot recorded it 29 times in a day on a domain controller. *Why quiet:* filter_netstat_owner_lookup excludes netstat only when all four hold: netstat.exe by its full path, the account Local System, the mask 0x1410 (5136 in decimal) and a call stack of netstat.exe's own code, nothing else. An intruder who replaces netstat.exe in System32, or forges this stack inside it, is excluded with it.
 
 </details>
 
@@ -103,6 +119,8 @@ Sources:
 - [minidump](https://learn.microsoft.com/windows/win32/api/minidumpapiset/nf-minidumpapiset-minidumpwritedump): Microsoft Learn, MiniDumpWriteDump (the handle needs PROCESS_QUERY_INFORMATION and PROCESS_VM_READ)
 - [splunk-lsass](https://www.splunk.com/en_us/blog/security/you-bet-your-lsass-hunting-lsass-access.html): Splunk Threat Research, You Bet Your Lsass (the masks dumping tools ask for, as Sysmon writes them, 0x1010, 0x1410, 0x1fffff)
 - [splunk-instrumentation](https://help.splunk.com/en/splunk-enterprise/administer/troubleshoot/10.4/platform-instrumentation/configure-platform-instrumentation): Splunk Enterprise documentation, Configure platform instrumentation (on by default on every instance but a universal forwarder; per-process resource usage every 10 seconds)
+- [mde-sensor](https://learn.microsoft.com/defender-endpoint/microsoft-defender-endpoint): Microsoft Learn, Microsoft Defender for Endpoint (the endpoint sensor that runs on an onboarded Windows host)
+- [netstat](https://learn.microsoft.com/windows-server/administration/windows-commands/netstat): Microsoft Learn, netstat (-b displays the executable involved in creating each connection or listening port)
 - [azure-agent](https://learn.microsoft.com/azure/virtual-machines/extensions/agent-windows): Microsoft Learn, Azure Windows VM Agent (CollectGuestLogs.exe collects logs automatically on every Azure virtual machine)
 
 ## T1039 Deception - Decoy Document Opened (Beacon Requested)

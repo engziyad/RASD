@@ -108,7 +108,8 @@ def decide(seen: dict, forecast: dict | None, chain: dict, health: dict | None, 
     issue = "; ".join(seen.get("issues") or []) or "its source is not in the export"
     fix = "; ".join(seen.get("fixes") or [])
     verdict = str((health or {}).get("verdict") or "")
-    proved = proof_of(seen, proofs or []) if seen["verdict"] == "QUIET" else []
+    # a source with no record at all is lifted too when its own canary arrived: a decoy writes only when touched
+    proved = proof_of(seen, proofs or []) if seen["verdict"] == "QUIET" or (seen["verdict"] == "BLIND" and not seen.get("events")) else []
     if proved:
         hosts = ", ".join(sorted({p["host"] for p in proved}))
         seen = {**seen, "verdict": "PROVED", "issues": []}

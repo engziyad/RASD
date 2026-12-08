@@ -68,7 +68,7 @@ Code checks are what the build proves without a lab: tests, mutations, the fuzze
 ## Gaps, and why
 
 - ⛔ **T1003.001_lsass_memory_access** (Blocked, critical): Its step is opt-in (it dumps LSASS memory), so it runs only on a lab VM of your own, from a snapshot; the run hosted-45453509158/lab-windows recorded for lsass_memory_access/comsvcs_minidump: skipped, "opt-in: add -IncludeCredentialAccess".
-  - False positives: 17 true-negative tests quiet; 1 labelled false positive in the public lab captures; tuning proposed, not applied: edr_agent_by_full_path, defender_program_files
+  - False positives: 21 true-negative tests quiet; 1 labelled false positive in the public lab captures; tuning proposed, not applied: edr_agent_by_full_path, defender_program_files
 - ⚪ **T1039_decoy_document_beacon** (Unverified, critical): Passes every code check; no lab run has fired it on its attack step yet.
 - ✅ **T1021.006_wsmprovhost_suspicious_child** (Verified): Fired on its step in the lab on 2026-12-05; Splunk Enterprise 10.6.2.5 raised `RASD - T1021.006_wsmprovhost_suspicious_child` 9 min after the step.
   - False positives: 7 true-negative tests quiet; 0 labelled false positives in the public lab captures; 2 alerts in the lab with no step asking for it; tuning proposed, not applied: management_script_share

@@ -84,7 +84,7 @@ from convert import logsource_key
 from correlation_engine import load_correlations
 import doctor
 import profiles
-from replay import HOST_FIELDS, first, load_assets, parse_time, replay as run_replay, route
+from replay import HOST_FIELDS, canary_of, first, load_assets, parse_time, replay as run_replay, route
 from sigma_engine import SigmaError, matches
 import survivability
 
@@ -1276,7 +1276,8 @@ def assess(events: list[dict], sm: Model | None = None, trace: survivability.Mod
         "detections": detections, "pairs": rows, "breaks": breaks_of(fleet, sensors, w0, w1), "down": downs_of(fleet, sensors, w0, w1),
         "sensors": [sensor_json(fleet, s) for _k, s in sorted(sensors.items())],
         "alerts": [{"time": stamp(a["at"]), "stamped": stamp(a.get("time")), "rule": a["rule"], "host": a.get("host"),
-                    "entity": a.get("entity"), "summary": a.get("summary", "")} for a in alerts],
+                    "entity": a.get("entity"), "summary": a.get("summary", ""),
+                    **({"canary": canary_of(a)} if canary_of(a) else {})} for a in alerts],
     }
 
 

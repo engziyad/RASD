@@ -34,6 +34,10 @@ each kind happen once, harmlessly, and `rasd adopt --proved canary.json` then li
   audit         a file of its own with an audit entry, read once and deleted            (Security 4663)
   registry      a Run value that names nothing, written and removed                     (Sysmon 13)
 
+  decoy         --decoy URL: one login attempt on a decoy's web portal, the token as the user name
+                (the decoy's own log, logtype 3001). A decoy writes only when it is touched, so this is
+                the only way to see that it is armed and that its log arrives
+
 No canary exists for Security 1102: only clearing the Security log writes it, and that destroys the record
 the estate keeps. It is proved by a lab run or not at all.
 
@@ -49,6 +53,7 @@ import hashlib
 import json
 import os
 import subprocess
+import re
 import sys
 import time
 from pathlib import Path
@@ -60,9 +65,9 @@ SOURCES = {"windows": ("sysmon", "security", "system", "application"), "linux": 
 INDEXES = {"sysmon": "sysmon", "security": "wineventlog", "system": "wineventlog", "application": "wineventlog",
            "process": "linux", "syslog": "linux"}
 RARE = ("service", "logclear", "audit", "registry")
-INDEXES.update({"service": "wineventlog", "logclear": "wineventlog", "audit": "wineventlog", "registry": "sysmon"})
+INDEXES.update({"decoy": "deception", "service": "wineventlog", "logclear": "wineventlog", "audit": "wineventlog", "registry": "sysmon"})
 # what each rare canary proves is written and delivered: the log source a rule names, and the event id it reads
-PROVES = {"service": ("windows/system", "7045"), "logclear": ("windows/system", "104"),
+PROVES = {"decoy": ("opencanary/honeypot", None), "service": ("windows/system", "7045"), "logclear": ("windows/system", "104"),
           "audit": ("windows/security", "4663"), "registry": ("registry_set", None)}
 LAG_SECONDS = 120
 # The token also appears elsewhere: the process that writes it is itself logged by Sysmon and by process
@@ -74,7 +79,7 @@ EXPECT = {"sysmon": ("Sysmon/Operational", ("1",)), "security": (":Security", ("
           # syslog line from the system journal input with no event id: the logger process is itself a Sysmon event 1
           # that carries the syslog token, which a looser check would take as the line having arrived
           "process": ("sysmon", ("1",)), "syslog": ("rasd-system", ("",)),
-          "service": (":System", ("7045",)), "logclear": (":System", ("104",)), "audit": (":Security", ("4663",)),
+          "decoy": ("opencanary.log", None), "service": (":System", ("7045",)), "logclear": (":System", ("104",)), "audit": (":Security", ("4663",)),
           "registry": ("Sysmon/Operational", ("13",))}
 
 
@@ -90,9 +95,10 @@ def parse_hosts(items: list[str]) -> list[tuple[str, str]]:
     return out
 
 
-def plan(run: str, hosts: list[tuple[str, str]], rare: bool = False) -> list[dict]:
+def plan(run: str, hosts: list[tuple[str, str]], rare: bool = False, decoy: str | None = None) -> list[dict]:
     return [{"host": h, "os": os_, "source": s, "token": token(run, h, s), "index": INDEXES[s]}
-            for h, os_ in hosts for s in (*SOURCES[os_], *(RARE if rare and os_ == "windows" else ()))]
+            for h, os_ in hosts
+            for s in (*SOURCES[os_], *(RARE if rare and os_ == "windows" else ()), *(("decoy",) if decoy and os_ == "windows" else ()))]
 
 
 def rare_script(t: dict[str, str]) -> list[str]:
@@ -115,7 +121,14 @@ def rare_script(t: dict[str, str]) -> list[str]:
     ]
 
 
-def windows_script(rows: list[dict]) -> str:
+def decoy_script(token_: str, url: str) -> list[str]:
+    if not re.fullmatch(r"https?://[A-Za-z0-9.\-]+(:\d+)?", url):
+        raise SystemExit("--decoy takes the decoy's address as http://host[:port]")
+    return [f'try {{ Invoke-WebRequest -UseBasicParsing -Method Post -Uri "{url}/index.html" -TimeoutSec 10 '
+            f'-Body @{{username="rasd-canary-{token_}"; password="canary"}} | Out-Null }} catch {{ }}']
+
+
+def windows_script(rows: list[dict], decoy: str | None = None) -> str:
     t = {r["source"]: r["token"] for r in rows}
     return "\n".join([
         f'cmd.exe /c "echo RASD-CANARY-{t["sysmon"]}" | Out-Null',
@@ -123,6 +136,7 @@ def windows_script(rows: list[dict]) -> str:
         f'eventcreate /L SYSTEM /T INFORMATION /ID 902 /SO RASDCanarySystem /D "RASD-CANARY-{t["system"]}" 2>&1 | Out-String | Write-Host',
         f'eventcreate /L APPLICATION /T INFORMATION /ID 901 /SO RASDCanaryApp /D "RASD-CANARY-{t["application"]}" 2>&1 | Out-String | Write-Host',
         *(rare_script(t) if "service" in t else []),
+        *(decoy_script(t["decoy"], decoy) if decoy and "decoy" in t else []),
         "[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()"])
 
 
@@ -134,11 +148,11 @@ def linux_script(rows: list[dict]) -> str:
 
 def emit(args: argparse.Namespace) -> int:
     hosts = parse_hosts(args.host)
-    rows = plan(args.run, hosts, args.rare)
+    rows = plan(args.run, hosts, args.rare, args.decoy)
     failed = 0
     for host, os_ in hosts:
         mine = [r for r in rows if r["host"] == host]
-        script = windows_script(mine) if os_ == "windows" else linux_script(mine)
+        script = windows_script(mine, args.decoy) if os_ == "windows" else linux_script(mine)
         command = "RunPowerShellScript" if os_ == "windows" else "RunShellScript"
         proc = subprocess.run(["az", "vm", "run-command", "invoke", "-g", args.rg, "-n", host, "--command-id",  # noqa: S607
                                command, "--scripts", script, "--query", "value[0].message", "-o", "tsv"],
@@ -157,7 +171,7 @@ def verify(args: argparse.Namespace) -> int:
     if not password:
         print("SPLUNK_PASSWORD is not set", file=sys.stderr)
         return 2
-    rows = plan(args.run, parse_hosts(args.host), args.rare)
+    rows = plan(args.run, parse_hosts(args.host), args.rare, args.decoy)
     splunk = Splunk(args.url, os.environ.get("SPLUNK_USER", "admin"), password)
     toks = ", ".join(f'"{r["token"]}"' for r in rows)
     spl = ("search index=* earliest=-6h (RASD-CANARY OR rasd-canary) "
@@ -202,7 +216,7 @@ def verify(args: argparse.Namespace) -> int:
 
 
 def show_plan(args: argparse.Namespace) -> int:
-    for r in plan(args.run, parse_hosts(args.host), args.rare):
+    for r in plan(args.run, parse_hosts(args.host), args.rare, args.decoy):
         print(f"{r['host']:<12} {r['source']:<12} {r['token']}  index={r['index']}")
     return 0
 
@@ -215,6 +229,7 @@ def main() -> int:
         p.add_argument("--run", required=True)
         p.add_argument("--host", action="append", required=True, help="name:windows or name:linux")
         p.add_argument("--rare", action="store_true", help="also the kinds that exist only when something happens (Windows)")
+        p.add_argument("--decoy", help="http://host of a decoy web portal: one login attempt from each Windows host")
         if name == "emit":
             p.add_argument("--rg", default="rasd-lab")
         if name == "verify":

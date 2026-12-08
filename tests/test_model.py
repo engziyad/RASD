@@ -217,6 +217,15 @@ class Adoption(unittest.TestCase):
         self.assertEqual(self.proofs(age_days=8), [])
         self.assertEqual(self.lifted(self.proofs(age_days=8))["decision"], "prove first")
 
+    def test_a_decoy_with_no_record_is_lifted_by_its_own_canary_and_by_no_other(self):
+        held = {"detection": "T0000_example", "verdict": "BLIND", "events": 0, "fixes": [],
+                "issues": ["no events for log source 'opencanary/honeypot' in the sample"],
+                "lacks": {"logsource": "opencanary/honeypot", "event_ids": []}}
+        touch = self.proofs(source="decoy", proves={"logsource": "opencanary/honeypot", "event_id": None})
+        row = adopt.decide(dict(held), {"alerts": 0, "per_day": None}, dict(self.WITNESSED), None, 20, touch)
+        self.assertEqual((row["decision"], row["seen"]), ("deploy", "witnessed"))
+        self.assertEqual(adopt.decide(dict(held), {"alerts": 0, "per_day": None}, dict(self.WITNESSED), None, 20, self.proofs())["decision"], "hold")
+
     def test_a_proof_does_not_excuse_an_unwitnessed_chain(self):
         row = adopt.decide(dict(self.QUIET_7045), {"alerts": 0, "per_day": None}, dict(self.OPEN), None, 20, self.proofs())
         self.assertEqual(row["decision"], "deploy silent")

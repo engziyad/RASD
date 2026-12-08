@@ -1,0 +1,64 @@
+{
+  "tuning": [
+    "defender_endpoint_sensor",
+    "netstat_owner_lookup"
+  ],
+  "question": "What opens LSASS with a memory-read mask on a host where nobody is taking credentials?",
+  "method": "A lab pilot of five machines under scripted ordinary activity (logons, file opens, browsing), read through the lab SIEM. Every Sysmon 10 on lsass.exe that the rule alerted on was grouped by source image, access mask, account and the order of modules on its call stack.",
+  "measured_on": "2026-12-08",
+  "window_utc": [
+    "2026-12-08T01:58:46Z",
+    "2026-12-08T14:48:01Z"
+  ],
+  "records_in_window": 72285,
+  "hosts": [
+    "LAB-DC01.lab.local",
+    "FS01.lab.local"
+  ],
+  "alerts": 135,
+  "groups": [
+    {
+      "source_image": "C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.exe",
+      "granted_access": "0x1450",
+      "source_user": "NT AUTHORITY\\SYSTEM",
+      "call_stack_modules": [
+        "ntdll.dll",
+        "KERNELBASE.dll",
+        "MsSense.dll (one or more frames)",
+        "ntdll.dll (one or more frames)",
+        "KERNEL32.DLL",
+        "ntdll.dll"
+      ],
+      "alerts": {
+        "LAB-DC01.lab.local": 96,
+        "FS01.lab.local": 8
+      }
+    },
+    {
+      "source_image": "C:\\Windows\\system32\\netstat.exe",
+      "granted_access": "0x1410",
+      "source_user": "NT AUTHORITY\\SYSTEM",
+      "call_stack_modules": [
+        "ntdll.dll",
+        "KERNELBASE.dll",
+        "netstat.exe (one or more frames)",
+        "KERNEL32.DLL",
+        "ntdll.dll"
+      ],
+      "started_by": "C:\\WindowsAzure\\GuestAgent_2.7.41491.1243_2026-11-26_182334\\WaAppAgent.exe",
+      "command_line": "\"C:\\Windows\\system32\\netstat.exe\" /a /b /o",
+      "alerts": {
+        "LAB-DC01.lab.local": 29
+      }
+    },
+    {
+      "source_image": "C:\\Windows\\Sysmon64.exe",
+      "alerts": {
+        "FS01.lab.local": 1
+      },
+      "note": "Sysmon's own installer, once, when Sysmon was reinstalled that day. Not excepted."
+    }
+  ],
+  "not_alerting": "MsSense.exe also opened LSASS with 0x1000 twice; that mask has no memory-read bit and the rule does not read it.",
+  "limits": "One day, two hosts, one build of the sensor and one build of the agent. No frame on any of these stacks was outside a named module. The masks and stacks of other builds are not known from this."
+}

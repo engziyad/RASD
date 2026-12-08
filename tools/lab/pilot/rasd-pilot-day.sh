@@ -19,8 +19,14 @@ SPLUNK_PASSWORD=$(docker exec "$SP" printenv SPLUNK_PASSWORD)
 export SPLUNK_PASSWORD
 cd "$REPO"
 python3 tools/pilot.py export --url "https://$IP:8089" --out "$STATE/day/day.jsonl" "--earliest=$since" --latest=now | tail -n 1
+# the route that matters in this lab: from the member server its users work on to the domain controller. Without
+# it the walk guesses its ends from who sends what, and takes the decoy host for a target
+origin=${RASD_PILOT_ORIGIN:-FS01.lab.local}; target=${RASD_PILOT_TARGET:-LAB-DC01.lab.local}
 for tool in silence replay blindpath infer; do
   echo "== $tool"
-  python3 rasd.py "$tool" "$STATE/day/day.jsonl" --json "$STATE/day/$tool.json" > "$STATE/day/$tool.txt" 2>&1 || echo "$tool exited $?"
+  ends=""
+  case "$tool" in blindpath|infer) ends="--origin $origin --target $target" ;; esac
+  # shellcheck disable=SC2086
+  python3 rasd.py "$tool" "$STATE/day/day.jsonl" $ends --json "$STATE/day/$tool.json" > "$STATE/day/$tool.txt" 2>&1 || echo "$tool exited $?"
   grep -v '^\[+\]' "$STATE/day/$tool.txt" | grep -v '^[[:space:]]*$' | tail -n 4 | cut -c1-230
 done

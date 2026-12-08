@@ -136,6 +136,20 @@ class RareCanaries(unittest.TestCase):
             self.assertIn(made, script)
             self.assertGreater(script.index(removed), script.index(made))
 
+    def test_a_decoy_is_touched_only_when_its_address_is_given(self):
+        rows = self.canary.plan("r1", [("lab-fs01", "windows"), ("lab-kali", "linux")], decoy="http://192.168.56.131")
+        mine = [r for r in rows if r["source"] == "decoy"]
+        self.assertEqual([(r["host"], r["index"]) for r in mine], [("lab-fs01", "deception")])
+        script = self.canary.windows_script([r for r in rows if r["host"] == "lab-fs01"], "http://192.168.56.131")
+        self.assertIn(f'username="rasd-canary-{mine[0]["token"]}"', script)
+        self.assertIn('-Uri "http://192.168.56.131/index.html"', script)
+        self.assertNotIn("Invoke-WebRequest", self.canary.windows_script([r for r in self.rows if r["host"] == "lab-fs01"]))
+
+    def test_a_decoy_address_that_could_carry_a_command_is_refused(self):
+        for bad in ('http://h/"; Remove-Item C:\\ -Recurse #', "http://h/path", "ftp://h", "h"):
+            with self.assertRaises(SystemExit):
+                self.canary.decoy_script("0123456789ab", bad)
+
     def test_the_security_log_is_never_cleared(self):
         script = self.canary.windows_script([r for r in self.rows if r["host"] == "lab-fs01"])
         self.assertNotIn("Clear-EventLog", script)

@@ -7,7 +7,7 @@ max_alerts_per_day: 1.0
 shadows:
   T1003.001_lsass_memory_access.engine_in_platform_root:
     state: observe
-    rule_sha256: f1839a4ce83ff3a080336d1d5460e16fb7340367e234e8a8c3285ba2db5d9ba7
+    rule_sha256: 6e524e31379eeaae8af14993f4f47e1d60f97faab298fad11f07ab14768493e4
     second_order_missed: 0
   T1053.005_powershell_scheduled_task_creation.env_variable_in_braces:
     state: observe

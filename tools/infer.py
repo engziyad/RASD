@@ -190,7 +190,10 @@ def assess(events: list[dict], quiet: dict, res: dict, m: dict | None = None, ro
     stage_of = stages_of(route_model)
     hours = float(window_hours if window_hours is not None else m["window_hours"])
     alerts = []
+    canaries = sum(1 for a in quiet.get("alerts") or [] if a.get("canary"))
     for a in quiet.get("alerts") or []:
+        if a.get("canary"):
+            continue                    # a rule that fired on `rasd canary`'s own record is no step of an intrusion
         on = acting_host(a, book, res["hosts"])
         alerts.append({"rule": a["rule"], "time": datetime.strptime(a["time"], STAMP), "host": on, "seen_on": a.get("host"),
                        "stage": stage_of.get(a["rule"]), "summary": a.get("summary", "")})
@@ -225,7 +228,7 @@ def assess(events: list[dict], quiet: dict, res: dict, m: dict | None = None, ro
         "format": FORMAT, "rasd": VERSION, "claim": m["claim"], "limits": m["limits"], "window_hours": hours,
         "window": res["window"], "records": res["records"], "hosts": res["hosts"], "alerts": out,
         "counts": {
-            "alerts": len(out), "implying": sum(1 for r in out if r["before"]), "steps": len(steps),
+            "alerts": len(out), "canary_alerts": canaries, "implying": sum(1 for r in out if r["before"]), "steps": len(steps),
             "seen": len(steps) - len(unseen), "unseen": len(unseen),
             "with_break": sum(1 for s in unseen if any(p["breaks"] for p in s["on"])),
             "with_way": sum(1 for s in unseen if any(p["ways"] or p["dark"] for p in s["on"])),
@@ -289,7 +292,8 @@ def summary_line(res: dict) -> str:
     c = res["counts"]
     return (f"{c['alerts']} alerts · {c['implying']} imply earlier steps · {c['steps']} implied steps: {c['seen']} seen, {c['unseen']} not seen "
             f"({c['with_break']} with a break in the record, {c['with_way']} with a proven way past the rules, {c['no_way_known']} with no way known, "
-            f"{c['unwatched']} unwatched) · {c['shadow_hits']} shadow hit(s)")
+            f"{c['unwatched']} unwatched) · {c['shadow_hits']} shadow hit(s)"
+            + (f" · {c['canary_alerts']} alert(s) on canary records left out" if c.get("canary_alerts") else ""))
 
 
 def render(res: dict) -> str:

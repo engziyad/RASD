@@ -43,6 +43,16 @@ class SampleFleet(unittest.TestCase):
         self.assertEqual((c["alerts"], c["implying"], c["steps"], c["seen"], c["unseen"]), (5, 3, 3, 2, 1))
         self.assertEqual((c["with_break"], c["with_way"], c["no_way_known"], c["unwatched"], c["shadow_hits"]), (1, 1, 0, 0, 0))
 
+    def test_an_alert_on_a_canary_record_implies_nothing(self):
+        quiet = {"alerts": [{"rule": "T1569.002_suspicious_service_installation", "time": "2026-11-03 05:00:00", "host": "WS07.corp.lab",
+                             "summary": "service", "canary": "0123456789ab"}]}
+        events, used = profiles.apply(load_jsonl(silence.SAMPLE_EXPORT), None)
+        assets = load_assets(str(silence.SAMPLE_ASSETS))
+        real = silence.assess(events, assets=assets, profile=used)
+        res = infer.assess(events, {**real, "alerts": quiet["alerts"]}, blindpath.assess(real, assets=assets))
+        self.assertEqual((res["counts"]["alerts"], res["counts"]["canary_alerts"], res["counts"]["steps"]), (0, 1, 0))
+        self.assertIn("1 alert(s) on canary records left out", infer.summary_line(res))
+
     def test_an_earlier_alert_on_the_same_host_is_sight_of_the_earlier_step(self):
         lsass = next(a for a in self.res["alerts"] if a["rule"] == "T1003.001_lsass_memory_access")
         self.assertEqual([(s["title"], s["seen"]) for s in lsass["before"]], [("Run code on the origin", True)])

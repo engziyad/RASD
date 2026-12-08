@@ -182,6 +182,7 @@ def diagnose(events: list[dict], dets, profile: str | None = None) -> list[dict]
             why = (f"the {profile} profile has no record for log source '{src}' - collect the {native} for this rule"
                    if covers is not None and src not in covers else f"no events for log source '{src}' in the sample")
             results.append({"detection": d.id, "logsource": src, "events": 0, "verdict": "BLIND",
+                            "lacks": {"logsource": src, "event_ids": sorted(rule_event_ids(d.rule))},
                             "issues": [why], "fixes": [], "coverage": {}})
             continue
         wanted_ids = rule_event_ids(d.rule)

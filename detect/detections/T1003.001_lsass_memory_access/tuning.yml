@@ -94,6 +94,47 @@ tunings:
     the new events before widening anything. The Universal Forwarder's splunkd.exe is not excepted either, its
     instrumentation is off by default; name it by its full path only after a lab run shows it opening LSASS. Never the
     Splunk folder as a prefix.
+- id: defender_endpoint_sensor
+  status: applied
+  selection: filter_defender_endpoint_sensor
+  scope: environment
+  residual_risk: low
+  reason: On a host onboarded to Microsoft Defender for Endpoint the sensor opens LSASS with 0x1450 all day. A lab pilot
+    under ordinary activity raised this alert 104 times in 12 h 49 min on two hosts with no credential step run
+    (tuning_evidence/pilot_day_2026-12-08.json). Every one came from MsSense.exe in the sensor's versioned platform
+    folder, as Local System, with the same mask and the same shape of call stack. The filter needs all four together.
+    The path alone would be a way in for whoever can write a file of that name; the account and the stack are what tell
+    the sensor's own read from code injected into it, which shows a frame outside MsSense.dll and the system libraries.
+    The sensor runs as a protected process, so placing code in it is a harder step than the dump it would hide. What stays
+    open is an intruder who replaces the sensor's binary or forges this stack inside it.
+  filter:
+    SourceImage|re: (?i)^C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+-[0-9]+\\MsSense\.exe$
+    SourceUser: NT AUTHORITY\SYSTEM
+    GrantedAccess:
+    - '0x1450'
+    - '5200'
+  alternative: An estate without Defender for Endpoint should delete the filter, since it excludes nothing there. A sensor
+    of another build that asks for another mask, or runs from another folder, is not excepted and alerts; read the new
+    events before widening anything, and never widen to the folder.
+- id: netstat_owner_lookup
+  status: applied
+  selection: filter_netstat_owner_lookup
+  scope: environment
+  residual_risk: low
+  reason: netstat -b names the program behind each connection, and to do it opens every process, LSASS among them, with
+    0x1410. On the same pilot day the Azure VM agent (WaAppAgent.exe) ran `netstat.exe /a /b /o` on the domain controller
+    and this alert rose 29 times (tuning_evidence/pilot_day_2026-12-08.json). The filter needs netstat.exe by its full
+    path, Local System, that mask, and a call stack of OpenProcess called from netstat.exe's own code with no other
+    module on it. netstat cannot be asked to read another process's memory, so what stays open is code placed inside a
+    running netstat, which the stack shows, and a netstat.exe replaced in System32, which needs the rights the dump needs.
+  filter:
+    SourceImage: C:\Windows\System32\netstat.exe
+    SourceUser: NT AUTHORITY\SYSTEM
+    GrantedAccess:
+    - '0x1410'
+    - '5136'
+  alternative: netstat run by a person, under any other account, is not excepted and alerts once per run of netstat -b;
+    close those by the account that ran them, never by the name. Never the System32 folder as a prefix.
 never_tune:
 - 'Never allow-list by process name alone (MsMpEng.exe, procdump.exe): a renamed copy in a writable folder would pass.'
 - 'Never filter a whole folder such as System32: public data shows a dumper dropped into System32 (nanodump), a fresh services.exe

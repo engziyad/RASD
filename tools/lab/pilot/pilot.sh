@@ -11,11 +11,11 @@
 #   tools/lab/pilot/pilot.sh status          power states, the last readings, spend since SINCE
 #   tools/lab/pilot/pilot.sh down            deallocate now
 #
-# Names come from the environment: RG (rasd-lab), ROUTER, DC, FS, SIEM, WEB, BRANCH, WEBIP. A lab pilot, not
+# Names come from the environment: RG (rasd-lab), ROUTER, DC, FS, SIEM, WEB, BRANCH, WEBIP, DECOY. A lab pilot, not
 # production: every machine here exists for testing, and the readings are labelled as a pilot wherever they go.
 set -euo pipefail
 RG=${RG:-rasd-lab}; ROUTER=${ROUTER:-lab-ndr}; DC=${DC:-lab-dc01}; FS=${FS:-lab-fs01}; SIEM=${SIEM:-lab-splunk}; WEB=${WEB:-lab-web01}
-BRANCH=${BRANCH:-assurance-model}; WEBIP=${WEBIP:-192.168.56.130}; SINCE=${SINCE:-2026-11-01}
+BRANCH=${BRANCH:-assurance-model}; WEBIP=${WEBIP:-192.168.56.130}; SINCE=${SINCE:-2026-11-01}; DECOY=${DECOY:-http://192.168.56.131}
 here=$(cd "$(dirname "$0")" && pwd)
 run_ps() { az vm run-command invoke -g "$RG" -n "$1" --command-id RunPowerShellScript --scripts @"$2" --parameters "${@:3}" --query "value[].message" -o tsv | tail -n 25; }
 run_sh() { az vm run-command invoke -g "$RG" -n "$1" --command-id RunShellScript --scripts "$2" --query "value[0].message" -o tsv | tail -n 25; }
@@ -37,9 +37,9 @@ case "${1:-}" in
     run_sh "$SIEM" "/opt/rasd-pilot/tools/lab/pilot/rasd-pilot-hourly.sh --earliest=-30m@m --latest=now; cd /opt/rasd-pilot; python3 rasd.py adopt /var/lib/rasd-lab/pilot/last-hour.jsonl --out /var/lib/rasd-lab/pilot/adopt-first.md | tail -n 12" ;;
   prove)
     run=${2:-pilot-$(date -u +%Y%m%d%H%M)}
-    python3 tools/canary.py emit --rare --run "$run" --rg "$RG" --host "$FS:windows" --host "$DC:windows"
+    python3 tools/canary.py emit --rare --decoy "$DECOY" --run "$run" --rg "$RG" --host "$FS:windows" --host "$DC:windows"
     sleep 150
-    run_sh "$SIEM" "/opt/rasd-pilot/tools/lab/pilot/rasd-pilot-prove.sh $run $FS:windows $DC:windows" ;;
+    run_sh "$SIEM" "RASD_PILOT_DECOY=$DECOY /opt/rasd-pilot/tools/lab/pilot/rasd-pilot-prove.sh $run $FS:windows $DC:windows" ;;
   day)
     run_sh "$SIEM" "/opt/rasd-pilot/tools/lab/pilot/rasd-pilot-day.sh ${2:--24h@h}" ;;
   stop-on)

@@ -46,12 +46,20 @@ jobs:
         run: pip install -e ".[datasets]"
       - name: Reproduce
         run: rasd reproduce --out reproduction.json
+      # When a rule changed, the files this run wrote differ from the committed ones. The difference is kept as
+      # a patch, so the new results can be reviewed and committed from a machine that cannot fetch the datasets.
+      - name: What the run changed
+        if: always()
+        shell: bash
+        run: git diff --binary -- datasets detect docs > reproduction.patch || true
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: reproduction-${{ matrix.os }}
-          path: reproduction.json
+          path: |
+            reproduction.json
+            reproduction.patch
           if-no-files-found: warn
 
   container:
