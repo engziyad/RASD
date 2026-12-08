@@ -71,3 +71,26 @@ restarted the host), so the restore step is still a lab nuisance, not a Silence 
   explains" and reads as an export boundary.
 - Sysmon unload leaves record numbers whole, so only the rhythm of the channel betrays it. A host that is
   quiet on a channel by nature would not be flagged the same way.
+
+## The restore, run again (lab-fs01, 8 December 2026)
+
+The Sysmon cut was repeated on Sysmon 15.22 with a restore that counts only a fresh event 1 and climbed three
+rungs. None brought the driver back, and the third did damage.
+
+| Rung | What happened |
+|---|---|
+| `fltmc load SysmonDrv` | no event 1 |
+| stop and start the driver service, then load | no event 1 |
+| reinstall in place (`-u force`, then `-i`) | the uninstaller removed the driver and the event channel and was refused the service: `DeleteService failed: Access is denied` (the service runs protected, `LaunchProtected` 3). The installer then refused to install: `The service Sysmon64 is already registered` |
+
+The host restarted itself as the tool arranges, and came back with no Sysmon at all: a restart no longer helps
+once the driver is gone and the service entry is left behind. Sysmon was blind on the host from 03:41:45 to
+04:37:57 UTC. It was repaired by deleting the service's registry key as SYSTEM, restarting, and installing again
+from the lab's own copy with [`red/lab/sysmon-rasd.xml`](../red/lab/sysmon-rasd.xml).
+
+What stands after this run:
+
+- After `fltmc unload`, Sysmon 15.22 on this host comes back only with a restart. No command was found that
+  restores it in place.
+- The reinstall rung is removed from the tool. The restore is now the first two rungs, then the restart.
+- The cut ran during the [lab pilot](PILOT.md)'s first day, so that hour of the pilot holds a deliberate gap.

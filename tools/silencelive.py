@@ -25,7 +25,6 @@ from __future__ import annotations
 import argparse
 import html
 import json
-import base64
 import os
 import re
 import subprocess
@@ -38,7 +37,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from livediff import Splunk
 
 ROOT = Path(__file__).resolve().parent.parent
-LAB_SYSMON = ROOT / "red" / "lab" / "sysmon-rasd.xml"
 DATA = re.compile(r"""<Data Name=['"]([^'"]+)['"]>([^<]*)</Data>""")
 AUDIT_READERS = {"T1552.001_honey_file_access"}   # the rules whose proof is a 4663 (dfir/trace/footprints.yml: server_4663)
 GAP = 150          # seconds the audit policy stays off
@@ -66,10 +64,12 @@ $t0 = Now; fltmc unload $drv | Out-Null; Start-Sleep -Seconds 2
 $off = -not (fltmc filters | Select-String -Pattern $drv -Quiet)
 Start-Sleep -Seconds %(sysmon_gap)d
 # After the unload, fltmc load answers 0x80070420 (the driver service still counts as running) and the host
-# stays blind. The restore climbs a ladder and stops at the first rung that works: load the filter; stop and
-# start the driver service; reinstall Sysmon in place from a copy of its own binary with the lab configuration
-# this tool carries. A rung works only when a new process shows up as a fresh Sysmon event 1, not when the
-# filter is merely back in the list.
+# stays blind. The restore tries two rungs: load the filter; stop and start the driver service. A rung works
+# only when a new process shows up as a fresh Sysmon event 1, not when the filter is merely back in the list.
+# If neither works the host restarts itself, which loads the driver again. A third rung, reinstalling Sysmon
+# in place, was run in the lab on 2026-12-08 against Sysmon 15.22 and removed: its service is a protected
+# process, the uninstaller is refused ("DeleteService failed: Access is denied"), the installer then refuses
+# a service that is "already registered", and the restart no longer helps (docs/SILENCELIVE.md).
 function Sees {
   $mark = "rasd-sysmon-probe-" + [guid]::NewGuid().ToString("N").Substring(0, 8)
   cmd.exe /c "echo $mark" | Out-Null
@@ -88,20 +88,6 @@ if ($recovery -eq "none") {
   sc.exe stop $drv | Out-Null; Start-Sleep -Seconds 3; sc.exe start $drv | Out-Null; fltmc load $drv | Out-Null
   if (Sees) { $recovery = "driver service restarted" }
 }
-if ($recovery -eq "none") {
-  $service = Get-CimInstance Win32_Service | Where-Object { $_.Name -like "Sysmon*" -and $_.ServiceType -notlike "*Driver*" } | Select-Object -First 1
-  $binary = if ($service) { ($service.PathName -replace '"', '').Trim() } else { "" }
-  if ($binary -and (Test-Path $binary)) {
-    $copy = "C:\Windows\Temp\rasd-" + (Split-Path $binary -Leaf)
-    $config = "C:\Windows\Temp\rasd-sysmon-lab.xml"
-    Copy-Item $binary $copy -Force
-    [IO.File]::WriteAllBytes($config, [Convert]::FromBase64String("%(sysmon_config)s"))
-    & $copy -u force 2>&1 | Out-Null; Start-Sleep -Seconds 5
-    & $copy -accepteula -i $config 2>&1 | Out-Null; Start-Sleep -Seconds 5
-    if (Sees) { $recovery = "reinstalled in place" }
-    Remove-Item $copy, $config -Force -ErrorAction SilentlyContinue
-  }
-}
 $back = $recovery -ne "none"
 $t1 = Now
 $cuts += @{ cut = "sysmon"; channel = "Microsoft-Windows-Sysmon/Operational"; start = $t0; end = $t1; effective = [bool]$off; restored = $back; recovery = $recovery }
@@ -119,7 +105,7 @@ auditpol /restore /file:C:\Windows\Temp\rasd-audit-orig.csv | Out-Null
 Remove-Item $watch, C:\Windows\Temp\rasd-audit-orig.csv, C:\Windows\Temp\rasd-audit.csv -Force -ErrorAction SilentlyContinue
 $cuts | ConvertTo-Json -Compress
 if (-not $back) { shutdown.exe /r /t 120 /c "rasd silencelive: Sysmon could not be brought back without a restart" }
-'''.replace("%(sysmon_config)s", base64.b64encode(LAB_SYSMON.read_bytes()).decode("ascii")).replace("%(sysmon_gap)d", str(SYSMON_GAP)).replace("%(gap)d", str(GAP)).replace("%(settle)d", str(SETTLE))
+'''.replace("%(sysmon_gap)d", str(SYSMON_GAP)).replace("%(gap)d", str(GAP)).replace("%(settle)d", str(SETTLE))
 
 
 def cut(args: argparse.Namespace) -> int:

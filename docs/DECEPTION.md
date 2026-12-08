@@ -195,7 +195,7 @@ Live, 2026-12-05 (`draft-evidence-2026-12-05.json`, sha256 `838accdb067571d0`):
 | directory object (4662) | found, 2 events, control 0 | **the draft never fired as written**: Windows writes the object as a GUID (`%{47b9cda8-...}`), not `CN=...`. The rule now names the decoy by its objectGUID, bound at deploy time |
 | credential manager (5379) | found, 1 event, control 0 | **listing the vault writes 5379 with an empty TargetName**; only a read by name (as a saved RDP logon does) names the entry, so that is what the rule can catch |
 | document beacon | found, 1 request, alert raised | built and proven end to end on 2026-12-06 (below): the class is now `built` |
-| cloud token | not run | still planned (below): the canary is a live cloud credential, and RASD maps no cloud audit log |
+| cloud token | built on Azure and alarmed (below) | an Azure Monitor alert fired on the token's first use; still no library rule, RASD maps no cloud audit log |
 
 Both fixes would have shipped as silent decoys: the rule matched a field Windows does not fill. That is the reason a class
 stays `planned` until this run, and why the three that passed carry a `live_evidence` line but are not yet `built`:
@@ -242,15 +242,36 @@ What this does not show: the document was opened by a browser. Word fetches a li
 file is a .docx with an external relationship, but the lab has no Office, so a Word decoy is not claimed. A reader
 that blocks remote content (Protected View, a mail client) opens the document and nothing is requested.
 
-## The cloud token, still planned (2.10)
+## The cloud token: built and alarmed on Azure, not yet a library rule (2.10)
 
-Not run, and not built. A canary cloud access key is a working credential of a real cloud account that is
-handed out on purpose and must be alarmed on use. Doing it honestly in the owner's Azure subscription means
-creating such a credential (a service principal secret, or a storage key or token) and presenting it, and this run
-creates no credential and types none. Checked rather than assumed: the tenant has no Microsoft Entra licence
-(`subscribedSkus` is empty), so whether its service principal sign-in log can be exported was not tested, and
-RASD maps no Azure or AWS audit log in `tools/mappings.yml`. The class stays `planned` with those three missing
-pieces; building it needs the owner's go-ahead for the credential.
+Built in the lab subscription on 8 December 2026 with
+[`deceive/cloud/azure_canary_token.sh`](../deceive/cloud/azure_canary_token.sh). The decoy is a storage account
+that holds one empty container. The token is a shared access signature for that container (read and list, HTTPS
+only), written to a file and never printed. The blob service's read, write and delete logs go to the Log
+Analytics workspace `rasd-kql-lab`, and a scheduled query rule (every 5 minutes over 5 minutes, severity 1) fires
+on any request to the account that authenticated with a signature:
+
+```kusto
+StorageBlobLogs | where AccountName == '<decoy account>' and AuthenticationType == 'SAS'
+```
+
+| Step (UTC) | Observed |
+|---|---|
+| 03:50:20 | the token presented once: `ListBlobs`, HTTP 200 |
+| 03:55:01 | the record in the workspace, 4 min 41 s after the request |
+| 03:58:15 | the alert fired, 7 min 55 s after the request |
+
+What this does not show:
+
+- It is an Azure Monitor alert, not a detection of the library. RASD maps no cloud audit log in
+  `tools/mappings.yml`, so there is no Sigma rule, no contract and no replayed test, and the class stays
+  `planned` in the inventory until there is.
+- The token was presented from a cloud shell of the same subscription. The record carries the caller's address,
+  and nothing here tested a caller from elsewhere or a refused signature (the query reads both).
+- A signature cannot be revoked alone: it dies when the account key is rotated or the account is deleted
+  (`remove`).
+- Service principal sign-ins were not tried: the tenant has no Microsoft Entra licence (`subscribedSkus` is
+  empty), so that log cannot be exported.
 
 ## The crackable decoy, cracked for real (2.1, lab of 2026-12-06)
 

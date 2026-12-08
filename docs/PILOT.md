@@ -81,6 +81,10 @@ A source that only speaks when the thing it watches happens cannot be told from 
 - **A dash was read as a lost field.** Seven detections came back fix first because `OriginalFileName` was "empty" in 23% of process records and `IpAddress` in 36% of logons. Both were the sensor's own answer: Sysmon writes `-` for a binary with no version resource (the forwarder's helpers), Windows writes `-` for a logon from the host itself. `rasd doctor` now counts a field as lost only when it is absent or empty, and reports a field that is `-` in every record on its own line.
 - **The export routed records by Splunk's `source`.** Web and decoy records were read as Windows channels and Security 4688 as a half-empty process record. The export now drops Splunk's own metadata and leaves 4688 to the rules that read it.
 
+### A deliberate gap on the first day
+
+On 8 December the file server's Sysmon was cut on purpose for [the Silence test](SILENCELIVE.md) and the restore failed: Sysmon was blind there from 03:41:45 to 04:37:57 UTC, the Security log was cleared once, File System auditing was off for 150 seconds, and the server restarted twice. Those hours belong to the baseline day. The cut also made two of the quiet sources speak once (event 1102, and the 4663 of a decoy document read at 03:38:58).
+
 ### Cost
 
 Spent on the lab from 1 November to the pilot's start: 84.64 USD (Cost Management, read 8 December). The five machines at list price come to about 19 USD a day, so about 155 USD for the pilot and about 240 USD in all, under the 400 USD ceiling. `pilot.sh status` prints the figure Cost Management holds on the day it is run; the estimate is replaced by that reading when the pilot ends.

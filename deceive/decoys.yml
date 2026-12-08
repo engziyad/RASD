@@ -261,5 +261,6 @@ classes:
     telemetry: Cloud audit log (an API call made with the decoy key)
     log_source_mapped: false
     red_test_produces: false
-    missing: 'A cloud audit log source, which RASD does not map yet, and a canary credential: building one means creating a working credential of a real cloud account and presenting it, which needs the owner''s go-ahead (checked 2026-12-06: the lab tenant has no Microsoft Entra licence, so sign-in log export was not tested)'
+    live_evidence: 'lab 2026-12-08, deceive/cloud/azure_canary_token.sh: a decoy storage token presented once at 03:50:20 UTC was in the Log Analytics workspace at 03:55:01 and fired the Azure Monitor rule at 03:58:15 (docs/DECEPTION.md)'
+    missing: 'A cloud audit log source in tools/mappings.yml and a rule of the library on it: the lab alert is an Azure Monitor scheduled query, not a RASD detection (the lab tenant has no Microsoft Entra licence, so sign-in log export was not tested)'
     next: After the cloud data domain of the roadmap exists

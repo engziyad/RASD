@@ -19,7 +19,7 @@ What changed in RASD, newest first. Earlier history is in the commit log.
 
 ### Changed
 - An attestation keeps the environment it was first drawn in. A later build no longer re-stamps an old run with today's Splunk app or sensor configuration; `rasd attest` reports that the environment has since changed.
-- `rasd silencelive` restores Sysmon after its driver cut by a ladder that ends in an in-place reinstall, and counts the restore only when a fresh event 1 arrives.
+- `rasd silencelive` counts Sysmon as restored after its driver cut only when a fresh event 1 arrives, tries the filter load and a driver service restart, and otherwise restarts the host. An in-place reinstall was tried live and removed: it breaks a Sysmon 15 install.
 - The maturity level that was called Validated is now Verified, and it rests on the same fact as the Verified verdict: lab evidence and an alert from a live SIEM. Lab runs, attestations and evidence files keep their bytes.
 - The front page opens with the model and its diagram, and gives counts where it used to list every detection id; the lists stay on the status page.
 - `docs/ENTERPRISE_ADOPTION.md` starts from the two links only an organisation can witness, and adds a pilot with exit criteria and the answers a security review asks for.
