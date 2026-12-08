@@ -56,7 +56,7 @@ case "${1:-}" in
     echo "presented at $(date -u +%FT%TZ): HTTP $(curl -s -o /dev/null -w '%{http_code}' "${url}&restype=container&comp=list")" ;;
   status)
     wsguid=$(az monitor log-analytics workspace list --query "[?name=='$WORKSPACE'].customerId | [0]" -o tsv)
-    az monitor log-analytics query -w "$wsguid" --analytics-query "$query | summarize requests=count(), first=min(TimeGenerated), last=max(TimeGenerated), ingested=min(ingestion_time()) by OperationName, StatusCode" -o table
+    az monitor log-analytics query -w "$wsguid" --analytics-query "$query | summarize requests=count(), first_seen=min(TimeGenerated), last_seen=max(TimeGenerated), first_ingested=min(ingestion_time()) by OperationName, StatusCode" -o table
     az rest --method get --url "https://management.azure.com/subscriptions/$sub/providers/Microsoft.AlertsManagement/alerts?api-version=2019-05-05-preview&alertRule=$RULE&timeRange=1d" \
       --query "value[].{rule:properties.essentials.alertRule, state:properties.essentials.monitorCondition, severity:properties.essentials.severity, fired:properties.essentials.startDateTime}" -o table ;;
   remove)
