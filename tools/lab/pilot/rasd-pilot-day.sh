@@ -23,10 +23,18 @@ python3 tools/pilot.py export --url "https://$IP:8089" --out "$STATE/day/day.jso
 # the route that matters in this lab: from the member server its users work on to the domain controller. Without
 # it the walk guesses its ends from who sends what, and takes the decoy host for a target
 origin=${RASD_PILOT_ORIGIN:-FS01.lab.local}; target=${RASD_PILOT_TARGET:-LAB-DC01.lab.local}
+# the export takes what arrived in the window, so it also holds records stamped days earlier (a shutdown's tail,
+# written at the next start). They are there for the record numbers; the stretch that is judged starts at the window
+hours=$(printf '%s' "$since" | sed -n 's/^-\([0-9][0-9]*\)h@h$/\1/p')
+from=""; [ -n "$hours" ] && from="--from $(date -u -d "$hours hours ago" +%Y-%m-%dT%H:00:00)"
 for tool in silence replay blindpath infer; do
   echo "== $tool"
   ends=""
-  case "$tool" in blindpath|infer) ends="--origin $origin --target $target" ;; esac
+  case "$tool" in
+    silence) ends="$from" ;;
+    blindpath) ends="--origin $origin --target $target $from" ;;
+    infer) ends="--origin $origin --target $target" ;;
+  esac
   # shellcheck disable=SC2086
   python3 rasd.py "$tool" "$STATE/day/day.jsonl" $ends --json "$STATE/day/$tool.json" > "$STATE/day/$tool.txt" 2>&1 || echo "$tool exited $?"
   grep -v '^\[+\]' "$STATE/day/$tool.txt" | grep -v '^[[:space:]]*$' | tail -n 4 | cut -c1-230
