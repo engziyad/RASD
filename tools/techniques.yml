@@ -102,7 +102,8 @@ together:
   run: rasd scan EXPORT
   gives: >-
     Every technique that reads an export, once, in one report, doctor, adopt, silence, blindpath and infer,
-    each with its own result and the step it points to. Nothing is left running.
+    each with its own result and the step it points to. `--rules` adds certify for your own Sigma rules and
+    `--baseline` adds health. Nothing is left running.
   continuous: >-
     Kept running, the watch is `rasd health` every hour against a baseline, `rasd canary` for each source and
     `rasd liveness` for each deployed search (docs/PILOT.md).

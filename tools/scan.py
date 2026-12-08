@@ -11,6 +11,7 @@ your logs and it answers, in order, the questions a single export can answer.
   blindpath   which routes can be walked with no alert?
   infer       what do the alerts that did fire imply about the steps before them?
   health      is each detection fed as it was? (only with --baseline, an earlier export)
+  certify     can your own rules be walked around? (only with --rules, Sigma files or folders of them)
 
 Each part is the technique's own command, run as it runs by itself, and each ends with the step its result
 points to. Nothing is installed, scheduled or left running. What one export cannot show is said where it
@@ -21,6 +22,7 @@ applies: whether a record keeps arriving is health's question and needs a second
     --assets FILE             CSV ip,host,role
     --users FILE              as for `rasd replay`
     --baseline PATH [...]     an earlier export, or a saved baseline: adds health
+    --rules PATH [...]        your own Sigma rules: adds certify, each rule against every spelling RASD knows
     --only a,b  --skip a,b    choose the parts
     --out REPORT.md           one report of every part
     --json FILE               the parts' own JSON under one document
@@ -43,8 +45,9 @@ from common import BOLD, DIM, GREEN, RED, RESET, VERSION, YELLOW, write_output
 
 TOOLS = Path(__file__).resolve().parent
 SAMPLE = TOOLS.parent / "samples" / "replay"
-PARTS = ("doctor", "adopt", "silence", "blindpath", "infer", "health")
+PARTS = ("certify", "doctor", "adopt", "silence", "blindpath", "infer", "health")
 ASKS = {
+    "certify": "Can your own rules be walked around?",
     "doctor": "Do the logs hold what each rule reads?",
     "adopt": "What to do with each detection?",
     "silence": "Is the quiet evidence?",
@@ -72,7 +75,22 @@ def command(part: str, args: argparse.Namespace, out: Path) -> list[str]:
     return cmd
 
 
+def run_certify(args: argparse.Namespace) -> dict:
+    start = time.monotonic()
+    cmd = [sys.executable, str(TOOLS / "certify.py"), *args.rules, "--json"]
+    done = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    took = round(time.monotonic() - start, 1)
+    try:
+        rows = json.loads(done.stdout)
+    except json.JSONDecodeError:
+        tail = (done.stderr or done.stdout).strip().splitlines()[-1:] or ["no output"]
+        return {"part": "certify", "seconds": took, "failed": tail[0]}
+    return {"part": "certify", "seconds": took, "result": {"rules": rows}}
+
+
 def run_part(part: str, args: argparse.Namespace, folder: Path) -> dict:
+    if part == "certify":
+        return run_certify(args)
     out = folder / f"{part}.json"
     start = time.monotonic()
     done = subprocess.run(command(part, args, out), capture_output=True, text=True, encoding="utf-8", errors="replace")
@@ -84,8 +102,21 @@ def run_part(part: str, args: argparse.Namespace, folder: Path) -> dict:
     return {"part": part, "seconds": round(took, 1), "result": {"rows": raw} if isinstance(raw, list) else raw}
 
 
+def rule_states(r: dict) -> Counter:
+    states: Counter = Counter()
+    for row in r["rules"]:
+        told = row.get("outside") or {}
+        states["refused" if row.get("refused") else "slips" if told.get("evasions") else "may slip" if told.get("plausible")
+               else "held" if told.get("state") == "held" else "not tried"] += 1
+    return states
+
+
 def headline(part: str, r: dict) -> str:
     c = r.get("counts") or {}
+    if part == "certify":
+        t = rule_states(r)
+        return (f"{len(r['rules'])} rules · {t['slips']} with a spelling that slips past · {t['may slip']} with one that may · "
+                f"{t['held']} held · {t['not tried']} not tried · {t['refused']} RASD cannot read")
     if part == "doctor":
         t = Counter(x["verdict"] for x in r["rows"])
         return f"{t.get('READY', 0)} ready · {t.get('DEGRADED', 0)} degraded · {t.get('QUIET', 0)} quiet · {t.get('BLIND', 0)} blind"
@@ -107,6 +138,17 @@ def headline(part: str, r: dict) -> str:
 
 def findings(part: str, r: dict, most: int = 5) -> list[str]:
     """The few lines of a part worth reading first. The part's own command prints all of them."""
+    if part == "certify":
+        out = []
+        for row in r["rules"]:
+            told = row.get("outside") or {}
+            if row.get("refused"):
+                out.append(f"cannot read {Path(row['id']).name}: {row['refused']}")
+            elif told.get("evasions"):
+                first = told["evasions"][0]
+                out.append(f"{Path(row['id']).name}: {len(told['evasions'])} slip past, the first `{first['variant']}` "
+                           f"{json.dumps(first['changed'], ensure_ascii=False)}")
+        return out[:most]
     if part == "doctor":
         rows = [x for x in r["rows"] if x["verdict"] in ("BLIND", "DEGRADED")]
         return [f"{x['verdict']:<8} {x['detection']}: {(x['issues'] or ['no detail'])[0]}" for x in rows[:most]]
@@ -132,13 +174,21 @@ def findings(part: str, r: dict, most: int = 5) -> list[str]:
 
 
 def after(part: str, r: dict, export: str) -> str:
+    if part == "certify":
+        t = rule_states(r)
+        if t["slips"]:
+            return f"next: rasd certify RULE.yml on each of the {t['slips']} rule(s) lists every spelling; widen the rule and run it again"
+        if t["may slip"]:
+            return (f"next: {t['may slip']} rule(s) have a spelling that may slip; rasd certify RULE.yml lists them to run "
+                    "against the program each rule names")
+        return f"next: rasd doctor {export} says whether your logs hold what the library's rules read"
     if part == "health":
         r = {"verdicts": [x["verdict"] for x in r.get("detections") or []]}
     return techniques.after(part, r, export)
 
 
 def assess(args: argparse.Namespace) -> dict:
-    parts = [p for p in PARTS if p != "health" or args.baseline]
+    parts = [p for p in PARTS if (p != "health" or args.baseline) and (p != "certify" or args.rules)]
     if args.only:
         parts = [p for p in parts if p in args.only]
     parts = [p for p in parts if p not in args.skip]
@@ -157,9 +207,19 @@ def assess(args: argparse.Namespace) -> dict:
                 one["next"] = after(part, one["result"], export)
             done.append(one)
     return {"rasd_scan": 1, "rasd": VERSION, "export": args.logs, "profile": args.profile, "assets": args.assets,
-            "baseline": args.baseline, "parts": done,
-            "not_read": [] if args.baseline else ["health: one export cannot show whether a record keeps arriving; "
-                                                  "give an earlier export with --baseline"]}
+            "baseline": args.baseline, "rules": args.rules, "parts": done, "not_read": not_read(args)}
+
+
+def not_read(args: argparse.Namespace) -> list[str]:
+    out = []
+    if not args.baseline:
+        out.append("health: one export cannot show whether a record keeps arriving; give an earlier export with --baseline")
+    if args.rules:
+        out.append("your own rules are certified, and the other parts read the export through the library's rules, not yours; "
+                   "`rasd new` brings a rule into the library")
+    else:
+        out.append("certify: no rule of your own was given; --rules FILE_OR_FOLDER adds them")
+    return out
 
 
 def show(doc: dict) -> None:
@@ -212,6 +272,7 @@ def main() -> int:
     ap.add_argument("--assets")
     ap.add_argument("--users")
     ap.add_argument("--baseline", nargs="+", default=[], metavar="PATH")
+    ap.add_argument("--rules", nargs="+", default=[], metavar="PATH")
     ap.add_argument("--only")
     ap.add_argument("--skip")
     ap.add_argument("--out")
@@ -226,6 +287,7 @@ def main() -> int:
         ap.error("give an export (JSON lines), or --sample")
     try:
         missing = [p for p in [*args.logs, *args.baseline, args.assets, args.users] if p and not Path(p).is_file()]
+        missing += [p for p in args.rules if not Path(p).exists()]
         if missing:
             raise ScanError(f"no such file: {', '.join(missing)}")
         if not any(line.strip() for p in args.logs for line in Path(p).read_text(encoding="utf-8", errors="replace").splitlines()):

@@ -20,6 +20,7 @@ What changed in RASD, newest first. Earlier history is in the commit log.
 - Each technique answers its question by itself. `rasd` opens on eight questions and the command for each; `rasd techniques` says what each takes, what it gives, whether it stands alone and what its answer leads to (`docs/TECHNIQUES.md`). `doctor`, `adopt`, `silence`, `blindpath`, `infer` and `health` end with the step their own result points to.
 - `rasd scan EXPORT`: every technique that reads an export, once, in one report. Nothing is installed or left running; `--baseline` adds health.
 - `rasd certify RULE.yml` on a rule from outside the library now also builds a realistic firing event, rewrites it every way the fuzzer knows and lists each spelling the rule no longer catches, with what in the file RASD does not read.
+- `rasd certify` reads a folder of Sigma rules as well as single files, and `rasd scan EXPORT --rules FOLDER` certifies your own rules beside the export. The scan says that its other parts read the export through the library's rules, not yours.
 - `rasd fuzz --wider`: three rewritings that hold for most Windows command-line programs and not for every one, a quoted part inside an argument, `/` for `-` before a switch and a tab between arguments. They are reported as plausible, offered to a rule from outside by `rasd certify RULE.yml`, and kept out of the regression gate and the scores until each has been run against the program a rule names.
 
 ### Changed

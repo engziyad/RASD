@@ -115,7 +115,7 @@ Each technique answers one question and can be run by itself. Bring the one file
 
 `rasd scan EXPORT`
 
-Every technique that reads an export, once, in one report, doctor, adopt, silence, blindpath and infer, each with its own result and the step it points to. Nothing is left running.
+Every technique that reads an export, once, in one report, doctor, adopt, silence, blindpath and infer, each with its own result and the step it points to. `--rules` adds certify for your own Sigma rules and `--baseline` adds health. Nothing is left running.
 
 ## Kept running
 

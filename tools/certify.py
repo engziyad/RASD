@@ -1050,6 +1050,23 @@ def certify_rule(ident: str, kind: str, rule: dict, folder: Path | None = None) 
     return row
 
 
+def rule_files(paths: Sequence[str]) -> list[str]:
+    """Rule files as given, and under a folder every YAML file that holds a detection, in name order."""
+    found: list[str] = []
+    for p in paths:
+        if not Path(p).is_dir():
+            found.append(p)
+            continue
+        for f in sorted(q for q in Path(p).rglob("*") if q.suffix in (".yml", ".yaml") and q.is_file()):
+            try:
+                doc = yaml.safe_load(f.read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError, yaml.YAMLError):
+                continue
+            if isinstance(doc, dict) and isinstance(doc.get("detection"), dict):
+                found.append(str(f))
+    return found
+
+
 def run(filter_: str | None = None, paths: Sequence[str] = ()) -> list[dict]:
     if paths:
         found = []
@@ -1472,7 +1489,8 @@ def outside_lines(path: str, row: dict) -> list[str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Exact automata and proofs for every Sigma rule.")
-    ap.add_argument("paths", nargs="*", help="Sigma rule files to certify instead of the repository's rules")
+    ap.add_argument("paths", nargs="*", help="Sigma rule files, or folders of them, to certify instead of the repository's "
+                    "rules; each is also shown the spellings of a realistic firing event that slip past it")
     ap.add_argument("--filter", help="only rules whose id contains this text")
     ap.add_argument("--equiv", metavar="REF", help="compare every rule with its version at a git ref: "
                     "which edits preserve meaning and which change what the rule catches (with the event)")
@@ -1483,8 +1501,14 @@ def main() -> int:
     args = ap.parse_args()
     if args.equiv:
         return equiv_main(args.equiv, args.filter, args.json, args.verbose)
+    given = bool(args.paths)
+    args.paths = rule_files(args.paths)
+    if given and not args.paths:
+        raise SystemExit("no Sigma rule under the path given")
     report = run(args.filter, args.paths)
     if args.json:
+        if args.paths:
+            report = [r if r.get("refused") else {**r, "outside": outside(p)} for p, r in zip(args.paths, report, strict=True)]
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:
         for n, r in enumerate(report):

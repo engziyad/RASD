@@ -152,6 +152,20 @@ class ARuleFromOutside(unittest.TestCase):
         self.assertEqual(told["state"], "not judged")
         self.assertIn("spellings not tried", printed)
 
+    def test_a_folder_is_read_for_every_file_that_holds_a_detection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            deep = Path(tmp) / "a" / "b"
+            deep.mkdir(parents=True)
+            (deep / "one.yml").write_text(WEAK, encoding="utf-8")
+            (Path(tmp) / "two.yaml").write_text(LOGON, encoding="utf-8")
+            (Path(tmp) / "config.yml").write_text("name: not a rule\n", encoding="utf-8")
+            (Path(tmp) / "broken.yml").write_text("a: [1, 2\n", encoding="utf-8")
+            found = certify.rule_files([tmp])
+            self.assertEqual([Path(f).name for f in found], ["one.yml", "two.yaml"])
+            empty = Path(tmp) / "empty"
+            empty.mkdir()
+            self.assertNotEqual(tool("certify", str(empty)).returncode, 0)
+
     def test_the_library_s_own_run_prints_no_outside_answer(self):
         out = tool("certify", "--filter", "T1046")
         self.assertEqual(out.returncode, 0, out.stderr)
@@ -237,7 +251,28 @@ class TheScan(unittest.TestCase):
         out = tool("scan", str(health / "today.jsonl"), "--baseline", str(health / "baseline.json"), "--only", "health", "--quiet")
         self.assertEqual(out.returncode, 0, out.stderr + out.stdout)
         self.assertIn("health", out.stdout)
-        self.assertNotIn("not read", out.stdout)
+        self.assertNotIn("health: one export cannot show", out.stdout)
+
+    def test_your_own_rules_are_certified_beside_the_export_and_the_limit_is_said(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder, data = Path(tmp) / "rules" / "windows", Path(tmp) / "scan.json"
+            folder.mkdir(parents=True)
+            for name, text in (("weak.yml", WEAK), ("plain.yaml", PLAIN), ("logon.yml", LOGON)):
+                (folder / name).write_text(text, encoding="utf-8")
+            (folder / "notes.yml").write_text("just: notes\n", encoding="utf-8")
+            out = tool("scan", "--sample", "--rules", str(Path(tmp) / "rules"), "--only", "certify", "--quiet", "--json", str(data))
+            doc = json.loads(data.read_text(encoding="utf-8"))
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        part = doc["parts"][0]
+        self.assertEqual(part["part"], "certify")
+        self.assertEqual(len(part["result"]["rules"]), 3)
+        self.assertIn("3 rules · 1 with a spelling that slips past · 1 with one that may · 0 held · 1 not tried", part["headline"])
+        self.assertTrue(any("weak.yml" in line for line in part["findings"]))
+        self.assertTrue(any("through the library's rules, not yours" in line for line in doc["not_read"]))
+
+    def test_without_rules_the_scan_says_none_was_given(self):
+        self.assertTrue(any(line.startswith("certify: no rule of your own") for line in self.doc["not_read"]))
+        self.assertEqual(tool("scan", "--sample", "--rules", "no-such-folder").returncode, 2)
 
     def test_a_missing_file_and_an_unknown_part_are_refused(self):
         self.assertEqual(tool("scan", "no-such-export.jsonl").returncode, 2)
