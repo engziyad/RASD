@@ -40,6 +40,7 @@ from livediff import Splunk
 
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS = Path(__file__).resolve().parent
+USER_DATA = re.compile(r"<([A-Za-z0-9_]+)>([^<]+)</\1>")
 DATA = re.compile(r"""<Data Name=['"]([^'"]+)['"]>([^<]*)</Data>""")
 INDEXES = ("sysmon", "wineventlog", "web", "deception", "linux")
 WEB = {"clientip": "c-ip", "uri_path": "cs-uri-stem", "uri_query": "cs-uri-query", "method": "cs-method",
@@ -71,9 +72,18 @@ def row_of(result: dict) -> dict:
     for source, target in WEB.items():
         if source in row and result.get("index") == "web":
             row.setdefault(target, row[source])
-    channel = re.search(r"<Channel>([^<]+)</Channel>", raw)
+    system, _, rest = raw.partition("</System>")
+    channel = re.search(r"<Channel>([^<]+)</Channel>", system)
     if channel:
         row.setdefault("Channel", channel.group(1))
+    number = re.search(r"<EventRecordID>(\d+)</EventRecordID>", system)
+    if number:
+        row["EventRecordID"] = int(number.group(1))     # what `rasd silence` counts to show that nothing is missing
+    user_data = re.search(r"<UserData>(.*)</UserData>", rest, re.S)
+    for name, value in USER_DATA.findall(user_data.group(1)) if user_data else ():
+        # a 104 names the log that was cleared in UserData; without it a clear reads as a clear of every log
+        row.setdefault("Channel_Cleared" if name == "Channel" else f"{name}_UserData" if name in row else name,
+                       html.unescape(value))
     code = row.get("EventID") or row.get("EventCode")
     if code is not None and str(code).isdigit():
         row["EventID"] = int(code)

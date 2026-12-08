@@ -86,6 +86,30 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class WhatTheRecordItselfSays(unittest.TestCase):
+    RAW = ("<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Eventlog'/>"
+           "<EventID>104</EventID><EventRecordID>48211</EventRecordID><Channel>System</Channel><Computer>FS01.lab.local</Computer>"
+           "</System><UserData><LogFileCleared xmlns='http://manifests.microsoft.com/win/2004/08/windows/eventlog'>"
+           "<SubjectUserName>SYSTEM</SubjectUserName><Channel>rasd-canary-0123456789ab</Channel><BackupPath></BackupPath>"
+           "</LogFileCleared></UserData></Event>")
+
+    def row(self, raw=None):
+        return pilot.row_of({"_raw": raw or self.RAW, "host": "FS01", "EventCode": "104", "rasd_epoch": "1796728855"})
+
+    def test_a_clear_names_the_log_that_was_cleared(self):
+        row = self.row()
+        self.assertEqual((row["Channel"], row["Channel_Cleared"]), ("System", "rasd-canary-0123456789ab"))
+        self.assertEqual(row["SubjectUserName"], "SYSTEM")
+
+    def test_the_record_number_is_kept_as_a_number(self):
+        self.assertEqual(self.row()["EventRecordID"], 48211)
+
+    def test_a_record_without_user_data_gains_nothing(self):
+        raw = "<Event><System><EventID>1</EventID><Channel>Microsoft-Windows-Sysmon/Operational</Channel></System><EventData><Data Name='Image'>C:\\a.exe</Data></EventData></Event>"
+        row = self.row(raw)
+        self.assertNotIn("Channel_Cleared", row)
+        self.assertEqual(row["Image"], "C:\\a.exe")
+
 class RareCanaries(unittest.TestCase):
     def setUp(self):
         import canary
