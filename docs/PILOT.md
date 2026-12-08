@@ -38,3 +38,49 @@ Until then it is "watched, day N of 7". `rasd pilot report` prints the count for
 The pilot's machines are stopped by the SIEM host itself: [`rasd-pilot-stop.sh`](../tools/lab/pilot/rasd-pilot-stop.sh) runs hourly, and on the end date it deallocates every pilot machine through the host's managed identity, itself last. The nightly auto-shutdown is off for the pilot's duration.
 
 [`pilot.sh`](../tools/lab/pilot/pilot.sh) is the whole procedure from a cloud shell: `up`, `activity`, `hourly`, `first`, `stop-on DATE`, `status`, `down`.
+
+## The pilot now running
+
+Started 8 December 2026, 02:05 UTC. Five machines: the router, the domain controller, the file server, the web server and the SIEM host. Ends 16 December 2026 (UTC): the SIEM host's stop job was checked on the first day by reading the lab's machine list through its managed identity (HTTP 200) with the end date and the four machine names in place.
+
+| When (UTC) | What was read | Result |
+|---|---|---|
+| 8 Dec 03:05 | the last 30 minutes, `rasd adopt` | 2,914 events · 14 deploy · 2 deploy silent · 0 fix first · 8 hold |
+| 8 Dec 03:07 | hour 1 (02:00 to 03:00), `rasd doctor` | 5,927 events (Sysmon 2,982 · Windows logs 2,925 · web 20 · decoy service 0 · Linux 0) · 16 READY · 8 BLIND |
+
+The baseline day closes with the reading of 9 December 02:07. Health readings run from 9 December 03:07 to 16 December 00:07, 166 of them if none is missed. Standing in the pilot needs 160, so the earliest a detection can reach it is the reading of 15 December 21:07.
+
+### Each detection, on the lab's live SIEM
+
+`rasd adopt` on the first export. No rule returned an alert.
+
+| Decision | Detections |
+|---|---|
+| **deploy** (14) | `T1021.006_wsmprovhost_suspicious_child`, `T1053.005_powershell_scheduled_task_creation`, `T1053.005_schtasks_suspicious_creation`, `T1059.001_powershell_encoded_command`, `T1078.002_honey_account_authentication`, `T1110.002_crackable_decoy_correct_password`, `T1110.003_password_spray_burst`, `T1190_object_id_enumeration`, `T1218.011_rundll32_suspicious_execution`, `T1558.003_honey_spn_ticket_request`, `T1558.003_kerberoasting_rc4_tgs`, `T1558.003_kerberoasting_volume`, `T1595.003_api_auth_probing`, `T1685.005_event_log_clearing` |
+| **deploy silent** (2) | `T1003.001_lsass_memory_access`, `T1039_decoy_document_beacon`: every field arrives, and the library has not witnessed the whole chain for either |
+| **hold** (8) | see below |
+
+### What ordinary activity cannot show
+
+Eight detections read as BLIND, and for six of them the source is not broken: nothing happened that would make it speak.
+
+| Detection | What the hour lacked | Why |
+|---|---|---|
+| `T1053.003_crontab_noninteractive_install`, `T1059.004_linux_suspicious_shell_execution` | any Linux process record | the attacker machine is not in the pilot |
+| `T1046_decoy_service_interaction` | a decoy service record | nobody touched the decoy |
+| `T1552.001_honey_file_access` | event 4663 | nobody opened a decoy file |
+| `T1547.001_registry_run_key_persistence` | a registry record | the sensor records only the keys the rule watches, and nobody wrote one |
+| `T1569.002_suspicious_service_installation` | event 7045 | no service was installed |
+| `T1685.005_security_log_cleared`, `T1685.005_system_log_cleared` | events 1102 and 104 | no log was cleared |
+
+A source that only speaks when the thing it watches happens cannot be told from a dead one by listening. Those six will stay BLIND for the whole week and none can reach standing in the pilot on ordinary activity alone. Their Delivered link is carried by the lab runs that made the source speak, and it stays `witnessed`.
+
+### What the first hour found
+
+- **The pilot users could not log on.** A scheduled task logs its user on as a batch job, and a plain domain user does not hold that right on a member server: every run ended in a 4625 with status 0xC000015B and no task started. The installer now grants the right on that one server and withdraws it on removal.
+- **A dash was read as a lost field.** Seven detections came back fix first because `OriginalFileName` was "empty" in 23% of process records and `IpAddress` in 36% of logons. Both were the sensor's own answer: Sysmon writes `-` for a binary with no version resource (the forwarder's helpers), Windows writes `-` for a logon from the host itself. `rasd doctor` now counts a field as lost only when it is absent or empty, and reports a field that is `-` in every record on its own line.
+- **The export routed records by Splunk's `source`.** Web and decoy records were read as Windows channels and Security 4688 as a half-empty process record. The export now drops Splunk's own metadata and leaves 4688 to the rules that read it.
+
+### Cost
+
+Spent on the lab from 1 November to the pilot's start: 84.64 USD (Cost Management, read 8 December). The five machines at list price come to about 19 USD a day, so about 155 USD for the pilot and about 240 USD in all, under the 400 USD ceiling. `pilot.sh status` prints the figure Cost Management holds on the day it is run; the estimate is replaced by that reading when the pilot ends.
