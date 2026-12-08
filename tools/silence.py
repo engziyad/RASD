@@ -1299,14 +1299,20 @@ def _outside(h: Hole, start: datetime, end: datetime) -> bool:
 
 def breaks_of(fleet: Fleet, sensors: dict[tuple[str, str], Sensor], start: datetime, end: datetime) -> list[dict]:
     """Every stretch a sensor's proof does not cover, one row per stretch: a stop that silences every channel of a
-    host is one break, told by the channel whose records say the most about it."""
+    host is one break, told by the channel whose records say the most about it. Two stretches are the same break
+    only when they cover much the same time: a channel that was empty all day and a sensor cut for an hour inside
+    that day are two rows, or the hour is lost in the day."""
+    def same_stretch(r: dict, h: Hole) -> bool:
+        shared = (min(r["_end"], h.end) - max(r["_start"], h.start)).total_seconds()
+        return shared > 0 and shared >= 0.5 * max((r["_end"] - r["_start"]).total_seconds(), h.seconds)
+
     rows: list[dict] = []
     for (host, _key), s in sorted(sensors.items()):
         for h in s.holes:
             if h.kind == "down" or _outside(h, start, end):
                 continue
             same = next((r for r in rows if r["_host"] == host and h.kind in ("stopped", "quiet") and r["kind"] in ("stopped", "quiet")
-                         and r["_start"] < h.end and r["_end"] > h.start), None)
+                         and same_stretch(r, h)), None)
             if same is None:
                 rows.append({"severity": h.severity, "host": fleet.hosts.get(host, host), "channels": [s.channel], "kind": h.kind,
                              "start": stamp(h.start), "end": stamp(h.end), "seconds": h.seconds, "detail": h.detail,

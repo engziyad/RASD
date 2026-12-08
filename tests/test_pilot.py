@@ -110,6 +110,13 @@ class WhatTheRecordItselfSays(unittest.TestCase):
         self.assertNotIn("Channel_Cleared", row)
         self.assertEqual(row["Image"], "C:\\a.exe")
 
+    def test_an_export_can_take_what_arrived_instead_of_what_is_stamped(self):
+        by_time, by_arrival = pilot.export_search("-24h@h", "now"), pilot.export_search("-24h@h", "now", arrived=True)
+        self.assertIn("earliest=-24h@h latest=now", by_time)
+        self.assertNotIn("_index_earliest", by_time)
+        self.assertIn("earliest=-30d _index_earliest=-24h@h _index_latest=now", by_arrival)
+
+
 class RareCanaries(unittest.TestCase):
     def setUp(self):
         import canary

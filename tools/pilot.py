@@ -94,10 +94,19 @@ def row_of(result: dict) -> dict:
     return {k: v for k, v in row.items() if v is not None}
 
 
+def export_search(earliest: str, latest: str, arrived: bool = False) -> str:
+    """The search an export runs. `arrived` takes what the SIEM indexed in the window, whatever time each record
+    carries. A host that restarts writes the last records of its shutdown at the next boot, numbered after the
+    boot's own and stamped days back: taken by their own time they fall outside the window, and their numbers
+    read as records missing."""
+    where = " OR ".join(f"index={i}" for i in INDEXES)
+    window = f"earliest=-30d _index_earliest={earliest} _index_latest={latest}" if arrived else f"earliest={earliest} latest={latest}"
+    return f"search ({where}) {window} | eval rasd_epoch=_time, rasd_indexed=_indextime | fields * | sort 0 _time"
+
+
 def export(args: argparse.Namespace) -> int:
     splunk = Splunk(args.url, os.environ.get("SPLUNK_USER", "admin"), os.environ.get("SPLUNK_PASSWORD", ""))
-    where = " OR ".join(f"index={i}" for i in INDEXES)
-    spl = f"search ({where}) earliest={args.earliest} latest={args.latest} | eval rasd_epoch=_time, rasd_indexed=_indextime | fields * | sort 0 _time"
+    spl = export_search(args.earliest, args.latest, args.arrived)
     raw = splunk.call("/services/search/jobs/export", {"search": spl, "output_mode": "json"})
     count, by_index = 0, dict.fromkeys(INDEXES, 0)
     with open(args.out, "w", encoding="utf-8", newline="\n") as handle:
@@ -203,6 +212,7 @@ def main() -> int:
     e.add_argument("--url", required=True)
     e.add_argument("--earliest", default="-65m@m")
     e.add_argument("--latest", default="-5m@m")
+    e.add_argument("--arrived", action="store_true", help="the window is when the SIEM indexed a record, not the time it carries")
     e.add_argument("--out", required=True)
     r = sub.add_parser("read")
     r.add_argument("export")

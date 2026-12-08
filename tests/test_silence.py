@@ -302,6 +302,15 @@ class Breaks(unittest.TestCase):
         quiet_host = sensors(sysmon + idle + restart)[("h1", SYSMON.lower())].holes
         self.assertEqual([span(h)[1] for h in quiet_host], [70], "the whole host was quiet before it went down: time off from the shutdown")
 
+    def test_an_hour_without_a_sensor_is_not_lost_inside_a_channel_that_was_empty_all_day(self):
+        """Seen in the lab: Application carried one record all day, and its long quiet swallowed Sysmon's 55 minutes
+        into one row from the morning to the afternoon."""
+        sysmon = steady(SYSMON, 40, step=1, eid=1, **PROCESS) + steady(SYSMON, 80, start=100, step=1, first=1040, eid=1, **PROCESS)
+        security = steady(SECURITY, 180, step=1, first=5000, eid=4624)
+        rows = sil.assess(sysmon + security + [ev(170, "Application", 901, 77)])["breaks"]
+        self.assertEqual(sorted((b["channels"], int(b["seconds"])) for b in rows),
+                         [(["Application"], 10200), ([SYSMON], 3660)])
+
     def test_quiet_within_the_channels_own_rhythm_is_not_a_break(self):
         events = steady(SYSTEM, 20, first=None) + steady(SYSTEM, 20, start=107, first=None)          # one gap of 12 minutes
         self.assertEqual(sensors(events)[("h1", "system")].holes, [])
