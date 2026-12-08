@@ -327,6 +327,12 @@ class Doctor(unittest.TestCase):
         self.assertEqual(r["verdict"], "DEGRADED")
         self.assertTrue(any("'OriginalFileName' empty in 25%" in i for i in r["issues"]), r["issues"])
 
+    def test_replay_names_the_canary_an_alert_fired_on(self):
+        self.assertEqual(replay.canary_of({"_event": {"ServiceName": "rasd-canary-0123456789ab", "EventID": 7045}}), "0123456789ab")
+        self.assertEqual(replay.canary_of({"_event": {"CommandLine": 'cmd.exe /c "echo RASD-CANARY-ABCDEF012345"'}}), "abcdef012345")
+        self.assertIsNone(replay.canary_of({"_event": {"ServiceName": "rasd-canary-notatoken"}}))
+        self.assertIsNone(replay.canary_of({"correlation": {}}))
+
     def _clears(self, events):
         dets = [d for d in load_detections() if d.id in ("T1685.005_security_log_cleared", "T1078.002_honey_account_authentication")]
         return {r["detection"]: r for r in doctor.diagnose(events, dets)}

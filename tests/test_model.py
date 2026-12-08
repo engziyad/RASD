@@ -167,9 +167,9 @@ class Adoption(unittest.TestCase):
     WITNESSED = MappingProxyType({"verdict": "Verified", "weakest": None, "links": {}})
     OPEN = MappingProxyType({"verdict": "Blocked", "weakest": "raised", "links": {"raised": {"grade": "open"}}})
 
-    def decide(self, verdict="READY", alerts=0, per_day=None, chain=None, health=None, issues=None):
+    def decide(self, verdict="READY", alerts=0, per_day=None, chain=None, health=None, issues=None, forecast=None):
         seen = {"detection": "T0000_example", "verdict": verdict, "issues": issues or [], "fixes": [], "events": 5}
-        return adopt.decide(seen, {"alerts": alerts, "per_day": per_day}, dict(chain or self.WITNESSED), health, 20)
+        return adopt.decide(seen, forecast or {"alerts": alerts, "per_day": per_day}, dict(chain or self.WITNESSED), health, 20)
 
     def test_a_missing_source_is_held(self):
         row = self.decide("BLIND", issues=["no events for log source 'webserver'"])
@@ -221,6 +221,13 @@ class Adoption(unittest.TestCase):
         row = adopt.decide(dict(self.QUIET_7045), {"alerts": 0, "per_day": None}, dict(self.OPEN), None, 20, self.proofs())
         self.assertEqual(row["decision"], "deploy silent")
         self.assertIn("Raised is open", row["why"])
+
+    def test_an_alert_on_a_canary_is_not_a_case_to_read(self):
+        row = self.decide("READY", forecast={"alerts": 2, "per_day": None, "canary": 2})
+        self.assertEqual((row["decision"], row["alerts"], row["canary_alerts"]), ("deploy", 0, 2))
+        self.assertIn("fired 2 times on a canary record", row["why"])
+        mixed = self.decide("READY", forecast={"alerts": 3, "per_day": None, "canary": 2})
+        self.assertEqual((mixed["decision"], mixed["alerts"]), ("deploy silent", 1))
 
     def test_a_cut_field_is_fixed_first(self):
         row = self.decide("DEGRADED", issues=["command lines truncated"])

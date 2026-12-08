@@ -374,6 +374,18 @@ def volume_note(stats: dict, noisy_per_day: float) -> str:
             f"of logs. A rule is called noisy here only when its alerts already pass {limit}.")
 
 
+CANARY = re.compile(r"(?i)rasd-canary-([0-9a-f]{12})")
+
+
+def canary_of(alert: dict) -> str | None:
+    """The token of the `rasd canary` record this alert fired on, if it fired on one."""
+    for value in (alert.get("_event") or {}).values():
+        hit = CANARY.search(value) if isinstance(value, str) else None
+        if hit:
+            return hit.group(1).lower()
+    return None
+
+
 def forecast(alerts: list[dict], stats: dict, dets, noisy_per_day: float) -> list[dict]:
     """Alert volume per rule. per_day is the average over logs of a day or more and None for anything
     shorter. The verdict is silent, ok or noisy when a day was replayed; on a shorter capture a rule that
@@ -955,7 +967,8 @@ def main() -> int:
         print(f"\n[+] HTML report: {args.html}")
     if args.json:
         clean = lambda o: o.isoformat() if isinstance(o, datetime) else str(o)
-        public = lambda a: {k: v for k, v in a.items() if not k.startswith("_")}
+        public = lambda a: {**{k: v for k, v in a.items() if not k.startswith("_")},
+                            **({"canary": canary_of(a)} if canary_of(a) else {})}
         out = {"stats": stats, "forecast": fc,
                "storylines": [{**{k: v for k, v in s.items() if k not in ("steps", "pivots")},
                                "pivots": [public(a) for a in s.get("pivots") or []]} for s in stories],

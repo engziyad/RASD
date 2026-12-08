@@ -37,6 +37,7 @@ import json
 import subprocess
 import sys
 import tempfile
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -100,9 +101,10 @@ def decide(seen: dict, forecast: dict | None, chain: dict, health: dict | None, 
            proofs: list[dict] | None = None) -> dict:
     """One detection's decision from what the export shows (Seen), what health says (Delivered), what the
     library has witnessed (its chain) and how often the rule fired on the export."""
-    alerts = int((forecast or {}).get("alerts") or 0)
+    canaries = int((forecast or {}).get("canary") or 0)
+    alerts = int((forecast or {}).get("alerts") or 0) - canaries     # a canary is our own record, not a case to read
     rate = (forecast or {}).get("per_day")
-    volume = float(rate) if rate is not None else float(alerts)
+    volume = float(rate) if rate is not None and not canaries else float(alerts)
     issue = "; ".join(seen.get("issues") or []) or "its source is not in the export"
     fix = "; ".join(seen.get("fixes") or [])
     verdict = str((health or {}).get("verdict") or "")
@@ -133,13 +135,15 @@ def decide(seen: dict, forecast: dict | None, chain: dict, health: dict | None, 
         decision, why = "deploy", "every field it reads is in the export, its chain is witnessed, and it stayed quiet"
     if proved:
         why = note + ("" if decision == "deploy" else f"; {why}")
+    if canaries:
+        why += f"; it fired {canaries} time{'' if canaries == 1 else 's'} on a canary record, which is Matched seen on your own data"
     if verdict == "healthy":
         delivered = "standing"
     elif verdict in ("blind", "degraded"):
         delivered = "broken"
     else:
         delivered = "open"
-    return {"detection": seen["detection"], "decision": decision, "why": why, "alerts": alerts, "per_day": rate,
+    return {"detection": seen["detection"], "decision": decision, "why": why, "alerts": alerts, "canary_alerts": canaries, "per_day": rate,
             "seen": {"READY": "standing", "DEGRADED": "broken", "QUIET": "open", "BLIND": "open", "PROVED": "witnessed"}[seen["verdict"]],
             "delivered": delivered, "events": seen.get("events", 0), "logsource": seen.get("logsource", ""),
             "library": chain["verdict"], "library_weakest": chain["weakest"]}
@@ -154,7 +158,9 @@ def assess(logs: list[str], profile: str | None, assets: str | None, users: str 
         replay = run_tool("replay.py", replay_argv, Path(tmp) / "replay.json")
     if not isinstance(seen_rows, list) or not isinstance(replay, dict):
         raise SystemExit("rasd adopt: doctor or replay wrote something this version cannot read")
-    forecast = {r["rule"]: r for r in replay.get("forecast") or []}
+    forecast = {r["rule"]: dict(r) for r in replay.get("forecast") or []}
+    for rule, made in Counter(a["rule"] for a in replay.get("alerts") or [] if a.get("canary")).items():
+        forecast.setdefault(rule, {"alerts": made, "per_day": None})["canary"] = made
     health = read_health(Path(health_file)) if health_file else {}
     library = {row["id"]: row for row in chain_model.chains(chain_model.load_model())["detections"]}
     proofs = read_proofs(Path(proved_file)) if proved_file else []
