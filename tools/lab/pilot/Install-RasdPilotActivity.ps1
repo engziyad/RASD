@@ -8,6 +8,7 @@
 
     -Mode users          on the domain controller: creates the pilot users (pilot_u1 ...) with the password given
     -Mode install        on a member server: writes the activity script and a few ordinary documents, and
+                         gives the pilot users the right to log on as a batch job on this server only, and
                          registers one scheduled task per pilot user, which logs that user on every few minutes
                          to read files, run everyday programs and fetch pages from the lab web server
     -Mode remove         unregisters the tasks and deletes what install wrote
@@ -36,6 +37,28 @@ if ([Environment]::GetEnvironmentVariable('RASD_LAB_HOST', 'Machine') -ne $env:C
 $home_ = 'C:\ProgramData\RasdPilot'
 $names = 1..$Users | ForEach-Object { "pilot_u$_" }
 
+function Set-PilotBatchLogon([string[]]$Accounts, [switch]$Revoke) {
+    # A scheduled task logs its user on as a batch job, a right a plain domain user does not hold on a member
+    # server: without it every run ends in a 4625 with status 0xC000015B and the task never starts.
+    $sids = @(); foreach ($a in $Accounts) {
+        try { $sids += '*' + (New-Object Security.Principal.NTAccount($a)).Translate([Security.Principal.SecurityIdentifier]).Value } catch { }
+    }
+    if (-not $sids) { return }
+    $inf = Join-Path $env:TEMP 'rasd-pilot-rights.inf'; $db = Join-Path $env:TEMP 'rasd-pilot-rights.sdb'
+    & secedit.exe /export /cfg $inf /areas USER_RIGHTS | Out-Null
+    $lines = @(Get-Content $inf)
+    $at = -1; for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match '^SeBatchLogonRight\s*=') { $at = $i } }
+    $have = @(); if ($at -ge 0) { $have = @(($lines[$at] -split '=', 2)[1].Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
+    if ($Revoke) { $want = @($have | Where-Object { $_ -notin $sids }) } else { $want = @($have + $sids | Select-Object -Unique) }
+    $new = 'SeBatchLogonRight = ' + ($want -join ',')
+    if ($at -ge 0) { $lines[$at] = $new }
+    else { $lines = $lines | ForEach-Object { $_; if ($_ -eq '[Privilege Rights]') { $new } } }
+    Set-Content -Path $inf -Value $lines -Encoding Unicode
+    & secedit.exe /configure /db $db /cfg $inf /areas USER_RIGHTS | Out-Null
+    Remove-Item $inf, $db -Force -ErrorAction SilentlyContinue
+    Write-Host ("batch logon right " + $(if ($Revoke) { 'withdrawn from' } else { 'given to' }) + " $($Accounts -join ', ')")
+}
+
 $CreateUsers = $Mode -in 'users', 'remove-users'
 $Remove = $Mode -in 'remove', 'remove-users'
 $Install = $Mode -eq 'install'
@@ -57,6 +80,8 @@ if ($CreateUsers) {
 
 if ($Remove) {
     foreach ($n in $names) { Unregister-ScheduledTask -TaskName "RASD Pilot $n" -Confirm:$false -ErrorAction SilentlyContinue }
+    $domain = (Get-CimInstance Win32_ComputerSystem).Domain.Split('.')[0].ToUpper()
+    Set-PilotBatchLogon -Accounts ($names | ForEach-Object { "$domain\$_" }) -Revoke
     Remove-Item $home_ -Recurse -Force -ErrorAction SilentlyContinue
     Write-Host 'pilot activity removed'
     return
@@ -89,6 +114,7 @@ Remove-Item $note -Force
 '@
     Set-Content -Path "$home_\activity.ps1" -Value $activity.Replace('__WEBHOST__', $WebHost) -Encoding UTF8
     $domain = (Get-CimInstance Win32_ComputerSystem).Domain.Split('.')[0].ToUpper()
+    Set-PilotBatchLogon -Accounts ($names | ForEach-Object { "$domain\$_" })
     $offset = 0
     foreach ($n in $names) {
         $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoLogo -NonInteractive -File `"$home_\activity.ps1`""
