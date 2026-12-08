@@ -23,6 +23,7 @@ Each technique answers one question and can be run by itself. Bring the one file
 
 - **Takes:** one Sigma rule file, yours or the library's.
 - **Gives:** The shortest event that fires the rule, the nearest event that leaves it quiet, every spelling of a realistic firing event that Windows treats as the same action and the rule no longer catches, and what in the file RASD cannot read.
+- **Try it:** `rasd certify detect/detections/T1059.001_powershell_encoded_command/rule.yml`, from the clone, on the files it ships with.
 - **Alone:** reads one file and needs nothing else of the library.
 - **Then:** `rasd shadow --filter ID -v`: What closes a gap a rule is proven to have?
 
@@ -34,6 +35,7 @@ Each technique answers one question and can be run by itself. Bring the one file
 
 - **Takes:** a detection of the library whose behaviour spec lists a gap.
 - **Gives:** A second rule that fires only where the first is blind, with the proofs that it closes the gap, never repeats the first rule's alert and stays quiet on its exclusions.
+- **Try it:** `rasd shadow --filter T1059.001 -v`, from the clone, on the files it ships with.
 - **Alone:** works on the library's own detections; a rule from outside is certified first and brought in with `rasd new`.
 - **Then:** `rasd blindpath EXPORT --assets assets.csv`: Where can an intruder walk with no alert?
 
@@ -45,6 +47,7 @@ Each technique answers one question and can be run by itself. Bring the one file
 
 - **Takes:** an export of your logs, and the hosts' roles if you have them.
 - **Gives:** Every route from an origin to a target that can be walked unseen, each unseen step proven by a replayed event or by a sensor the export does not hold, and the fewest changes that end it.
+- **Try it:** `rasd blindpath samples/replay/lab-day.jsonl --assets samples/replay/assets.csv`, from the clone, on the files it ships with.
 - **Alone:** reads the export and the library's rules; the roles file only sharpens the origins and targets.
 - **Then:** `rasd deceive`: What catches whoever walks where the rules are blind?
 
@@ -56,6 +59,7 @@ Each technique answers one question and can be run by itself. Bring the one file
 
 - **Takes:** nothing to read the catalogue; your own names to adopt it.
 - **Gives:** The decoys the library plants, each with the rule that reads it, the test that proves the rule and the script that creates it, and the decoy classes not built yet.
+- **Try it:** `rasd deceive`, from the clone, on the files it ships with.
 - **Alone:** the catalogue and its checks need no export; `--rename` adopts your own identities with the proofs intact.
 - **Then:** `rasd evidence --run RUN.zip`: Did the alert fire when the attack really ran?
 
@@ -67,6 +71,7 @@ Each technique answers one question and can be run by itself. Bring the one file
 
 - **Takes:** the files of a lab run, the step results, the host's export and the alerts the SIEM raised.
 - **Gives:** For every step that ran, the detection that fired or missed, bound to that run by host, time window and marker, and the evidence file written only when the rule really fired.
+- **Try it:** `rasd evidence --check`, from the clone, on the files it ships with.
 - **Alone:** needs a lab run you made; the library's own kept runs are checked with `rasd evidence --check`.
 - **Then:** `rasd health TODAY --baseline EARLIER`: Is every detection still fed today?
 
@@ -78,6 +83,7 @@ Each technique answers one question and can be run by itself. Bring the one file
 
 - **Takes:** today's export and an earlier one to compare it with.
 - **Gives:** A verdict for each detection, healthy, degraded, blind or nothing to compare, and each break named once with the detections it takes with it.
+- **Try it:** `rasd health --sample`, from the clone, on the files it ships with.
 - **Alone:** two exports are enough; kept running, the same watch is scheduled inside the SIEM with `rasd health --write`.
 - **Then:** `rasd silence EXPORT`: Is this quiet evidence, or a sensor that was not recording?
 
@@ -89,6 +95,7 @@ Each technique answers one question and can be run by itself. Bring the one file
 
 - **Takes:** an export of your logs; on Windows, nothing, and it reads the host's own logs.
 - **Gives:** For every detection on every host, fired, attested or unattested, the share of the watched time the quiet is evidence for, and every break in the record with its time.
+- **Try it:** `rasd silence samples/silence/fleet.jsonl --assets samples/silence/assets.csv`, from the clone, on the files it ships with.
 - **Alone:** reads the export and nothing else.
 - **Then:** `rasd infer EXPORT`: An alert fired. What came before it, and what passed unseen?
 
@@ -100,6 +107,7 @@ Each technique answers one question and can be run by itself. Bring the one file
 
 - **Takes:** an export of your logs that holds the alert's hours.
 - **Gives:** For each alert, the steps the route puts before it, and for each step that raised nothing, what is proven there, a break in the record, a dark sensor, a way past the rules, or no way known.
+- **Try it:** `rasd infer samples/replay/lab-day.jsonl --assets samples/replay/assets.csv`, from the clone, on the files it ships with.
 - **Alone:** reads the export and the library's route.
 - **Then:** `rasd certify RULE.yml`: Can this rule be walked around?
 

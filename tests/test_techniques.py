@@ -76,10 +76,22 @@ class TheTable(unittest.TestCase):
         doc["techniques"][0]["then"] = "certify"
         self.assertTrue(any("does not pass through every technique" in p for p in techniques.problems(doc)))
 
+    def test_every_technique_can_be_tried_on_the_files_the_clone_ships_with(self):
+        for t in self.doc["techniques"]:
+            command, *args = t["try"].split()[1:]
+            out = tool(command, *args, cwd=ROOT)
+            self.assertEqual(out.returncode, 0, f"{t['try']}\n{out.stdout[-400:]}{out.stderr[-400:]}")
+            self.assertTrue(out.stdout.strip(), t["try"])
+
+    def test_a_try_that_names_a_missing_file_is_reported(self):
+        doc = json.loads(json.dumps(self.doc))
+        doc["techniques"][0]["try"] = "rasd certify detect/detections/nosuch/rule.yml"
+        self.assertTrue(any("is not in the repository" in p for p in techniques.problems(doc)))
+
     def test_one_technique_is_described_with_what_follows_it(self):
         out = tool("techniques", "silence")
         self.assertEqual(out.returncode, 0, out.stderr)
-        for word in ("run      rasd silence EXPORT", "takes", "gives", "alone", "then     rasd infer EXPORT"):
+        for word in ("run      rasd silence EXPORT", "try      rasd silence samples/", "takes", "gives", "alone", "then     rasd infer EXPORT"):
             self.assertIn(word, out.stdout)
         self.assertEqual(tool("techniques", "nosuch").returncode, 2)
 

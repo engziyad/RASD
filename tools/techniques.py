@@ -111,6 +111,7 @@ def show_one(t: dict, doc: dict) -> None:
     follows = by_id(doc)[t["then"]]
     print(f"{t['name']}: {t['asks']}\n")
     print(f"  run      {t['run']}")
+    print(f"  try      {t['try']}   (from the clone, on the files it ships with)")
     print(f"  takes    {t['takes']}")
     print(f"  gives    {t['gives']}")
     print(f"  alone    {t['alone']}")
@@ -128,6 +129,7 @@ def page(doc: dict) -> str:
         follows = by_id(doc)[t["then"]]
         out += ["", f"## {t['name']}", "", f"**{t['asks']}**", "", f"`{t['run']}`", "",
                 f"- **Takes:** {t['takes']}.", f"- **Gives:** {t['gives']}",
+                f"- **Try it:** `{t['try']}`, from the clone, on the files it ships with.",
                 f"- **Alone:** {t['alone']}.", f"- **Then:** `{follows['run']}`: {follows['asks']}"]
     out += ["", "## All of them once", "", f"`{doc['together']['run']}`", "", doc["together"]["gives"], "",
             "## Kept running", "", doc["together"]["continuous"], ""]
@@ -147,6 +149,11 @@ def problems(doc: dict) -> list[str]:
             found.append(f"`{t['run']}` is not a rasd command")
         if t["then"] not in known:
             found.append(f"{t['id']} leads to `{t['then']}`, which is not a technique")
+        if str(t.get("try") or "").split()[1:2] != [command]:
+            found.append(f"{t['id']}: `try` has to run the same command as `run`")
+        for word in str(t.get("try") or "").split()[2:]:
+            if "/" in word and not (ROOT / word).exists():
+                found.append(f"{t['id']}: `try` names {word}, which is not in the repository")
         for key in ("asks", "takes", "gives", "alone"):
             if not str(t.get(key) or "").strip():
                 found.append(f"{t['id']} has no `{key}`")
