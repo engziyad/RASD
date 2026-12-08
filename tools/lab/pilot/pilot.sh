@@ -6,6 +6,7 @@
 #   tools/lab/pilot/pilot.sh hourly          this branch on the SIEM host and an hourly reading from cron
 #   tools/lab/pilot/pilot.sh first           one reading now, from the last 30 minutes
 #   tools/lab/pilot/pilot.sh prove [RUN]     make each rare record once on the Windows hosts and let it lift "prove first"
+#   tools/lab/pilot/pilot.sh day [EARLIEST]  the pilot's day read by silence, replay, blindpath and infer
 #   tools/lab/pilot/pilot.sh stop-on DATE    the SIEM host deallocates every pilot machine on DATE (UTC), itself last
 #   tools/lab/pilot/pilot.sh status          power states, the last readings, spend since SINCE
 #   tools/lab/pilot/pilot.sh down            deallocate now
@@ -39,6 +40,8 @@ case "${1:-}" in
     python3 tools/canary.py emit --rare --run "$run" --rg "$RG" --host "$FS:windows" --host "$DC:windows"
     sleep 150
     run_sh "$SIEM" "/opt/rasd-pilot/tools/lab/pilot/rasd-pilot-prove.sh $run $FS:windows $DC:windows" ;;
+  day)
+    run_sh "$SIEM" "/opt/rasd-pilot/tools/lab/pilot/rasd-pilot-day.sh ${2:--24h@h}" ;;
   stop-on)
     date=${2:?give the end date, YYYY-MM-DD (UTC)}
     principal=$(az vm identity assign -g "$RG" -n "$SIEM" --query systemAssignedIdentity -o tsv)
