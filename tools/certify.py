@@ -1426,14 +1426,14 @@ def outside(path: str) -> dict:
     import certify_audit
     import sigmahq
     rule = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-    judged = sigmahq.judge(Path(path).name, rule)
+    judged = sigmahq.judge(Path(path).name, rule, wider=True)
     tried = len(list(fuzz_variants(judged["fires"]))) if judged.get("fires") else 0
     return {**judged, "tried": tried, "unread": certify_audit.import_gaps(rule)}
 
 
 def fuzz_variants(event: dict):
     import fuzz
-    return fuzz.variants(event)
+    return fuzz.variants(event, wider=True)
 
 
 def outside_lines(path: str, row: dict) -> list[str]:
@@ -1446,15 +1446,16 @@ def outside_lines(path: str, row: dict) -> list[str]:
     state = told["state"]
     if state in ("held", "evaded"):
         out.append(f"        realistic {json.dumps(told['fires'], ensure_ascii=False)}")
-        slips = told["evasions"]
+        slips, may = told["evasions"], told["plausible"]
         out.append(f"        spellings {told['tried']} tried on that event: "
-                   + (f"{RED}{len(slips)} slip past{RESET}" if slips else f"{GREEN}none slips past{RESET}"))
+                   + (f"{RED}{len(slips)} slip past{RESET}" if slips else f"{GREEN}none slips past{RESET}")
+                   + (f", {YELLOW}{len(may)} may{RESET}" if may else ""))
         for e in slips:
             out.append(f"          {RED}slips{RESET}  {e['variant']}: {json.dumps(e['changed'], ensure_ascii=False)}")
         for e in told["plausible"]:
             out.append(f"          {YELLOW}may slip{RESET}  {e['variant']} (depends on the program): "
                        f"{json.dumps(e['changed'], ensure_ascii=False)}")
-        if not slips:
+        if not slips and not may:
             out.append(f"        {DIM}held against the spellings RASD knows, which is not every spelling there is{RESET}")
     elif state == "not judged":
         out.append(f"        spellings not tried: {told['why']}")

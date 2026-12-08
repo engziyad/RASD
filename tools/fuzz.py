@@ -15,6 +15,12 @@ Transform categories
   plausible      Usually equivalent, but depends on the program or the shell
                  (forward slashes in paths, '-' instead of '/' switches ...)
 
+Wider reading
+  rasd fuzz --wider adds rewritings that hold for most Windows command-line programs and not for
+  every one: a quoted part inside an argument (the C runtime removes the quotes), / for - before a
+  switch, a tab between arguments. Each is reported as plausible and stays out of the gate and the
+  scores until it has been run against the program the rule names.
+
 Regression gate
   detect/evasion/baseline.json records the bypasses that are known and accepted
   (each one is a documented blind spot). `--check` fails when a NEW bypass
@@ -246,13 +252,71 @@ def t_normalization(ev):
         yield "ipv4_unmapped", "normalization", _with(ev, IpAddress=ip[7:])
 
 
+TOKEN = re.compile(r'"[^"]*"|\S+')
+SWITCH = re.compile(r"[-/][A-Za-z][A-Za-z0-9_-]*")
+
+
+def _windows(ev: dict) -> bool:
+    """A Windows process: its arguments were split by the program or its runtime, not by a shell before it ran."""
+    return bool(re.match(r"(?i)[a-z]:\\|\\\\", _get(ev, "Image")))
+
+
+def _tokens(rest: str, fn) -> str:
+    """Rewrite each argument of a command line that is not already quoted, keeping the blanks between them."""
+    return TOKEN.sub(lambda m: m.group(0) if m.group(0).startswith('"') else fn(m.group(0)), rest)
+
+
+def t_argument_quotes(ev):
+    """The Microsoft C runtime builds argv from the command line: quotes are removed, and a quoted part may sit
+    inside an argument, so `-url""cache`, `-url"cache"` and `"-urlcache"` all reach the program as `-urlcache`.
+    The text that is logged keeps the quotes. Exact for a program that takes its arguments from the runtime."""
+    cmd = _get(ev, "CommandLine")
+    if not cmd or _is_ps(ev) or not _windows(ev):
+        return
+    lead, rest = _split_lead(cmd)
+    forms = (("arg_empty_quotes", lambda t: t[: len(t) // 2] + '""' + t[len(t) // 2:] if len(t) >= 4 and '"' not in t else t),
+             ("arg_quoted_half", lambda t: t[: len(t) // 2] + '"' + t[len(t) // 2:] + '"' if len(t) >= 4 and '"' not in t else t),
+             ("arg_quoted_whole", lambda t: f'"{t}"' if SWITCH.fullmatch(t) else t))
+    for name, form in forms:
+        new = _tokens(rest, form)
+        if new != rest:
+            yield name, "plausible", _with(ev, CommandLine=lead + new)
+
+
+def t_switch_prefix(ev):
+    """Many Windows tools read `/switch` and `-switch` alike. Which do is a property of each program."""
+    cmd = _get(ev, "CommandLine")
+    if not cmd or _is_ps(ev) or _image_is(ev, "schtasks.exe") or not _windows(ev):
+        return
+    lead, rest = _split_lead(cmd)
+    for name, was, now in (("switch_slash_to_dash", "/", "-"), ("switch_dash_to_slash", "-", "/")):
+        new = _tokens(rest, lambda t, was=was, now=now: now + t[1:] if t.startswith(was) and SWITCH.fullmatch(t) else t)
+        if new != rest:
+            yield name, "plausible", _with(ev, CommandLine=lead + new)
+
+
+def t_tab_separator(ev):
+    """The runtime splits arguments on a space or a tab. A rule that expects a space between two words misses the tab."""
+    cmd = _get(ev, "CommandLine")
+    if not cmd or _is_ps(ev) or not _windows(ev):
+        return
+    lead, rest = _split_lead(cmd)
+    new = _outside_quotes(rest, lambda p: p.replace(" ", "\t"))
+    if new != rest:
+        yield "arg_tab_separator", "plausible", _with(ev, CommandLine=lead + new)
+
+
 TRANSFORMS = (t_case, t_spacing, t_program_token, t_powershell, t_rename, t_schtasks, t_wevtutil,
               t_comsvcs, t_forward_slash, t_service_path, t_normalization)
+WIDER = (t_argument_quotes, t_switch_prefix, t_tab_separator)
 
 
-def variants(ev: dict):
+def variants(ev: dict, wider: bool = False):
+    """Every rewriting of an event. The regression gate and the scores read TRANSFORMS. `wider` adds the
+    rewritings that hold for most command-line programs and not for every one: they are reported as
+    plausible, for a person to confirm on the program the rule names."""
     seen = set()
-    for t in TRANSFORMS:
+    for t in (*TRANSFORMS, *WIDER) if wider else TRANSFORMS:
         for name, cat, new in t(ev):
             key = json.dumps(new, sort_keys=True, ensure_ascii=False)
             if new != ev and key not in seen:
@@ -261,12 +325,12 @@ def variants(ev: dict):
 
 
 # --------------------------------------------------------------------------- #
-def fuzz(filter_: str | None = None) -> dict:
+def fuzz(filter_: str | None = None, wider: bool = False) -> dict:
     report = {}
     for d in load_detections(filter_):
         tried, bypasses = 0, []
         for i, ev in enumerate(d.tests("true_positive"), 1):
-            for name, cat, new in variants(ev):
+            for name, cat, new in variants(ev, wider):
                 tried += 1
                 try:
                     hit = matches(d.rule, new)
@@ -292,9 +356,14 @@ def main() -> int:
     ap.add_argument("--update-baseline", action="store_true")
     ap.add_argument("--verbose", "-v", action="store_true")
     ap.add_argument("--json", help="write the full report to this file")
+    ap.add_argument("--wider", action="store_true",
+                    help="add the spellings that hold for most command-line programs and not for every one "
+                         "(quotes inside an argument, / for -, a tab for a blank); never with --check or --update-baseline")
     args = ap.parse_args()
+    if args.wider and (args.check or args.update_baseline):
+        ap.error("--wider is a reading, not a gate: a plausible spelling is confirmed on the program before it counts")
 
-    report = fuzz(args.filter)
+    report = fuzz(args.filter, args.wider)
     baseline = load_baseline()
     new_total, fixed_total, tried_total, byp_total = 0, 0, 0, 0
     for det, r in report.items():

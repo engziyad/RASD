@@ -56,6 +56,9 @@ def after(name: str, result: dict | None = None, export: str = "EXPORT") -> str:
         if slips:
             return (f"next: {len(slips)} spelling(s) slip past; widen the rule and run this again, or bring it into the "
                     "library with `rasd new` and close each one with a shadow (`rasd shadow`)")
+        if r.get("plausible"):
+            return (f"next: {len(r['plausible'])} spelling(s) may slip past; run each once against the program the rule "
+                    "names, and widen the rule for those the program accepts")
         return f"next: rasd doctor {export} says whether your logs hold what this rule reads"
     if name == "doctor":
         blind = sum(1 for x in r.get("rows", []) if x.get("verdict") == "BLIND")

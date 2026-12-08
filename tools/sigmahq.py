@@ -82,7 +82,7 @@ def realistic_firing_event(model: certify.RuleModel) -> dict | None:
     return event
 
 
-def judge(name: str, rule: dict) -> dict:
+def judge(name: str, rule: dict, wider: bool = False) -> dict:
     ls = rule.get("logsource") or {}
     row: dict = {"rule": name, "title": rule.get("title"), "id": rule.get("id"),
                  "logsource": "/".join(str(ls[k]) for k in ("product", "category", "service") if ls.get(k))}
@@ -104,7 +104,7 @@ def judge(name: str, rule: dict) -> dict:
         return {**row, "state": "no realistic firing event"}
     proven: list[dict] = []
     plausible: list[dict] = []
-    for vname, cat, new in fuzz.variants(event):
+    for vname, cat, new in fuzz.variants(event, wider):
         try:
             hit = matches(rule, new)
         except SigmaError:
