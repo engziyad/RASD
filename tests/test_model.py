@@ -175,6 +175,12 @@ class Adoption(unittest.TestCase):
         self.assertEqual((row["decision"], row["seen"]), ("hold", "open"))
         self.assertIn("webserver", row["why"])
 
+    def test_a_log_that_arrives_without_the_rare_event_is_proved_first(self):
+        # even a healthy channel and a witnessed chain do not turn its silence here into evidence
+        row = self.decide("QUIET", issues=["EventID 1102 never appears among 900 events of its log"], health={"verdict": "healthy"})
+        self.assertEqual((row["decision"], row["seen"]), ("prove first", "open"))
+        self.assertIn("1102", row["why"])
+
     def test_a_cut_field_is_fixed_first(self):
         row = self.decide("DEGRADED", issues=["command lines truncated"])
         self.assertEqual((row["decision"], row["seen"]), ("fix first", "broken"))

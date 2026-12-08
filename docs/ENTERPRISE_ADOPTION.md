@@ -21,6 +21,7 @@ rasd adopt export.jsonl --profile auto --assets assets.csv --out adoption.md
 |---|---|---|
 | **deploy** | every field the rule reads is in the export, the library's chain is witnessed, and the rule stayed quiet | turn alerting on, highest severity first |
 | **deploy silent** | it alerted in the export, or a link of its chain is not witnessed in the library yet | schedule it to record results only and read them |
+| **prove first** | its log arrives, and nothing of the kind the rule reads happened in the export (a cleared log, a new service, a decoy opened) | make it happen once on a test host and find the record in the SIEM |
 | **fix first** | the source is there but a field is missing or cut short, or health reads it as blind or degraded | repair what the row names, run `rasd adopt` again |
 | **hold** | the source the rule reads is not in the export | bring the source in |
 
@@ -30,7 +31,7 @@ The report it writes carries the same table per detection and a thirty-day plan 
 
 | Need | Why |
 |---|---|
-| The log sources the rules read: Sysmon (Windows and Linux), Windows Security and System logs, web access logs | `rasd doctor` reports READY, DEGRADED or BLIND per rule on an export of your own logs |
+| The log sources the rules read: Sysmon (Windows and Linux), Windows Security and System logs, web access logs | `rasd doctor` reports READY, DEGRADED, QUIET or BLIND per rule on an export of your own logs |
 | Splunk or Microsoft Sentinel | Queries are generated for both and proven equal to the tested rules by RASD's SPL / KQL interpreters (a run in your own SIEM is part of the lab evidence) |
 | A lab you own | Offensive tests run only on disposable lab machines, never on production hosts or accounts |
 | An owner per detection | Each contract names an owner, and each `tuning.yml` sets a review cadence |

@@ -152,7 +152,7 @@ commands:
 
   status:       {place: whole, verb: decision, role: "one verdict per detection, what proves it, the gap and the next action"}
   model:        {place: whole, verb: decision, role: "each detection's chain, its weakest link, and what its quiet is worth"}
-  adopt:        {place: whole, verb: decision, role: "your export against the library: deploy, deploy silent or hold, per detection"}
+  adopt:        {place: whole, verb: decision, role: "your export against the library: deploy, deploy silent, prove first, fix first or hold, per detection"}
   advise:       {place: whole, verb: decision, role: "the next move, computed from what the record proves"}
   score:        {place: whole, verb: decision, role: "engineering and operational scores"}
   views:        {place: whole, verb: decision, role: "the same record for the analyst, the responder and the auditor"}

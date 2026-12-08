@@ -26,6 +26,7 @@ from pathlib import Path
 import yaml
 
 import adopt
+import doctor
 import model
 import status
 
@@ -47,6 +48,8 @@ def in_code(source: str) -> list[str]:
         return list(status.MATURITY)
     if source == "adopt.ORDER":
         return list(adopt.ORDER)
+    if source == "doctor.VERDICTS":
+        return list(doctor.VERDICTS)
     loaded = model.load_model()
     if source == "model.grades":
         return [g["id"] for g in loaded["grades"]]

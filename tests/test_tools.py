@@ -327,6 +327,27 @@ class Doctor(unittest.TestCase):
         self.assertEqual(r["verdict"], "DEGRADED")
         self.assertTrue(any("'OriginalFileName' empty in 25%" in i for i in r["issues"]), r["issues"])
 
+    def _clears(self, events):
+        dets = [d for d in load_detections() if d.id in ("T1685.005_security_log_cleared", "T1078.002_honey_account_authentication")]
+        return {r["detection"]: r for r in doctor.diagnose(events, dets)}
+
+    def test_a_log_that_arrives_without_the_rare_event_is_quiet_not_blind(self):
+        # 30 Security records and no 1102: nobody cleared the log, or it is not audited. Listening cannot tell.
+        logons = [{"Channel": "Security", "EventID": 4624, "Computer": "FS01", "TargetUserName": "u", "IpAddress": "-",
+                   "LogonType": "3"} for _ in range(30)]
+        r = self._clears(logons)["T1685.005_security_log_cleared"]
+        self.assertEqual(r["verdict"], "QUIET")
+        self.assertIn("make it happen once", r["fixes"][0])
+
+    def test_a_log_missing_what_every_host_writes_is_blind(self):
+        # a Security log with no logon at all is not a quiet day: logon auditing is off
+        other = [{"Channel": "Security", "EventID": 4688, "Computer": "FS01"} for _ in range(30)]
+        self.assertEqual(self._clears(other)["T1078.002_honey_account_authentication"]["verdict"], "BLIND")
+
+    def test_a_source_whose_log_is_absent_is_blind(self):
+        web = [{"cs-uri-stem": "/", "sc-status": "200", "c-ip": "10.0.0.1"} for _ in range(30)]
+        self.assertEqual(self._clears(web)["T1685.005_security_log_cleared"]["verdict"], "BLIND")
+
     def test_a_field_that_is_only_ever_a_dash_is_reported(self):
         r = self._original_file_name(["-"] * 30)
         self.assertEqual(r["verdict"], "DEGRADED")
@@ -3175,7 +3196,7 @@ class Advise(unittest.TestCase):
         self.assertIn("OpenCanary", blind.action)
         self.assertIn("replay.storylines", ids)
         self.assertEqual(summary["events"], 393)
-        self.assertEqual(summary["telemetry"]["blind"], 9)
+        self.assertEqual((summary["telemetry"]["blind"], summary["telemetry"]["quiet"]), (7, 2))
         self.assertTrue(all(f.id.startswith(("telemetry.", "noise.", "replay.", "nearmiss.env.", "headroom.env.", "profile."))
                             for f in findings), ids)
 

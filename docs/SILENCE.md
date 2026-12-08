@@ -143,7 +143,7 @@ A log read from the host is the log an administrator on that host could have alt
 
 | Tool | What it answers | What RASD-Silence adds |
 |---|---|---|
-| `rasd doctor` | Is a sample of this telemetry READY, DEGRADED or BLIND for each rule | The same question per host and over time, and whether what was recorded is whole |
+| `rasd doctor` | Is a sample of this telemetry READY, DEGRADED, QUIET or BLIND for each rule | The same question per host and over time, and whether what was recorded is whole |
 | `rasd replay` | What fired; a rule with no alert is listed as `silent` | Whether that silence is evidence |
 | `rasd certify` | Which behaviours a rule catches on every event | The scope of an attested verdict is exactly that, with the known gaps beside it |
 | `rasd trace` | Which anti-forensic actions remove the evidence, and whether a rule sees them | Each cut names the actions of the trace model that leave it. The trace no Sigma rule can read, a host whose channels go quiet, is read here from the records |

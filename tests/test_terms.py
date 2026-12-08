@@ -31,7 +31,8 @@ class Glossary(unittest.TestCase):
 
     def test_a_definition_the_code_dropped_is_reported(self):
         doc = {"groups": [{"name": "Decisions", "source": "adopt.ORDER",
-                           "terms": {"deploy": "x", "deploy silent": "x", "fix first": "x", "hold": "x", "wait": "x"}}]}
+                           "terms": {"deploy": "x", "deploy silent": "x", "prove first": "x", "fix first": "x", "hold": "x",
+                                     "wait": "x"}}]}
         self.assertEqual(terms.undefined(doc), ["Decisions: `wait` is defined and the code no longer uses it"])
 
     def test_a_retired_word_in_a_file_is_reported_with_its_line(self):

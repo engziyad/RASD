@@ -104,6 +104,7 @@ rasd adopt my-export.jsonl --profile auto --out adoption.md
 |---|---|
 | **deploy** | the record is there, the chain is witnessed, and the export raised no alert |
 | **deploy silent** | record results only: it alerted in the export, or a link of its chain is not witnessed yet |
+| **prove first** | its log arrives, but nothing of the kind the rule reads happened in the export: its silence proves nothing yet |
 | **fix first** | the source is there, but a field the rule reads is missing or cut short |
 | **hold** | the source the rule reads is not in the export |
 

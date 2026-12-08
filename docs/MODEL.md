@@ -191,7 +191,7 @@ One place each. A command that states a link belongs to the Foundation, one that
 |---|---|---|
 | `rasd status` | Decision | one verdict per detection, what proves it, the gap and the next action |
 | `rasd model` | Decision | each detection's chain, its weakest link, and what its quiet is worth |
-| `rasd adopt` | Decision | your export against the library: deploy, deploy silent or hold, per detection |
+| `rasd adopt` | Decision | your export against the library: deploy, deploy silent, prove first, fix first or hold, per detection |
 | `rasd advise` | Decision | the next move, computed from what the record proves |
 | `rasd score` | Decision | engineering and operational scores |
 | `rasd views` | Decision | the same record for the analyst, the responder and the auditor |

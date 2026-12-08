@@ -749,6 +749,8 @@ def environment_counsel(logs: list[Path], profile: str | None, noisy_per_day: fl
             fixes = "; ".join(r["fixes"])
         elif r["events"] == 0:
             fixes = f"Forward {reads} into the export; the 'Telemetry required' section of {where} names the collector and audit setting."
+        elif r["verdict"] == "QUIET":
+            fixes = f"Its log arrives and nothing of the kind happened in the export: {doctor.PROVE}; {where} names the audit setting under 'Telemetry required'."
         elif any("never appears" in i for i in r["issues"]):
             fixes = f"Enable the audit policy that writes {reads} on the hosts that matter; {where} names it under 'Telemetry required'."
         else:
@@ -811,7 +813,8 @@ def environment_counsel(logs: list[Path], profile: str | None, noisy_per_day: fl
     tally = Counter(r["verdict"] for r in diag)
     summary = {"events": len(events), "profile": used, "routed": stats["routed"], "unrouted": stats["unrouted"],
                "alerts": len(alerts), "storylines": len(stories),
-               "telemetry": {"ready": tally.get("READY", 0), "degraded": tally.get("DEGRADED", 0), "blind": tally.get("BLIND", 0)},
+               "telemetry": {"ready": tally.get("READY", 0), "degraded": tally.get("DEGRADED", 0), "quiet": tally.get("QUIET", 0),
+                             "blind": tally.get("BLIND", 0)},
                "noisy": sorted(r["rule"] for r in fc if r["verdict"].startswith("noisy")),
                "silent": sorted(r["rule"] for r in fc if r["verdict"] == "silent")}
     return out, summary
@@ -2003,7 +2006,7 @@ def main() -> int:
         print()
         print_console(env_view, args.role, f"Counsel on your telemetry · {s['events']} events ({s['profile']}) · {s['alerts']} alerts · "
                                            f"telemetry {s['telemetry']['ready']} ready, {s['telemetry']['degraded']} degraded, "
-                                           f"{s['telemetry']['blind']} blind")
+                                           f"{s['telemetry'].get('quiet', 0)} quiet, {s['telemetry']['blind']} blind")
     if args.all and (view["set_aside"] or view["deferred"]):
         print(f"\n{BOLD}Set aside and deferred{RESET}")
         for x in [*view["set_aside"], *view["deferred"]]:

@@ -63,18 +63,20 @@ The baseline day closes with the reading of 9 December 02:07. Health readings ru
 
 ### What ordinary activity cannot show
 
-Eight detections read as BLIND, and for six of them the source is not broken: nothing happened that would make it speak.
+Eight detections read as BLIND in the first hour. For five of them the log was arriving in thousands of records and only the kind of record the rule reads was missing, because nothing happened that writes it.
 
 | Detection | What the hour lacked | Why |
 |---|---|---|
-| `T1053.003_crontab_noninteractive_install`, `T1059.004_linux_suspicious_shell_execution` | any Linux process record | the attacker machine is not in the pilot |
-| `T1046_decoy_service_interaction` | a decoy service record | nobody touched the decoy |
 | `T1552.001_honey_file_access` | event 4663 | nobody opened a decoy file |
 | `T1547.001_registry_run_key_persistence` | a registry record | the sensor records only the keys the rule watches, and nobody wrote one |
 | `T1569.002_suspicious_service_installation` | event 7045 | no service was installed |
 | `T1685.005_security_log_cleared`, `T1685.005_system_log_cleared` | events 1102 and 104 | no log was cleared |
+| `T1046_decoy_service_interaction` | a decoy service record | nobody touched the decoy in that hour |
+| `T1053.003_crontab_noninteractive_install`, `T1059.004_linux_suspicious_shell_execution` | any Linux process record | the attacker machine is not in the pilot |
 
-A source that only speaks when the thing it watches happens cannot be told from a dead one by listening. Those six will stay BLIND for the whole week and none can reach standing in the pilot on ordinary activity alone. Their Delivered link is carried by the lab runs that made the source speak, and it stays `witnessed`.
+Calling the first five BLIND was wrong, and the pilot is what showed it. `rasd doctor` now gives them their own verdict, QUIET: the log arrives, the record does not, and listening cannot tell "nothing happened" from "the sensor does not record it". `rasd adopt` turns QUIET into a fifth decision, **prove first**: make the thing happen once on a test host and see the record arrive. BLIND is kept for a source whose log is not there at all, and for a log that lacks what every live host writes.
+
+After the baseline day `rasd health` judges these five by the log that carries them, so they can read healthy and reach standing in the pilot. That standing says the pipe held for a week. It does not say the record is written: on this lab that was witnessed separately, by the lab runs that cleared a log, installed a service and opened a decoy.
 
 ### What the first hour found
 
@@ -92,7 +94,7 @@ Spent on the lab since 1 November, as Cost Management held it on 8 December 04:4
 
 ## The same commands on the pinned public data
 
-`rasd adopt` over the extracts the repository keeps of the pinned public datasets ([how they are pinned](REPRODUCE.md)): 1,604 events in 181 files, recorded between 2020 and 2026 by other people's labs. Result: 3 deploy · 8 deploy silent · 8 fix first · 5 hold.
+`rasd adopt` over the extracts the repository keeps of the pinned public datasets ([how they are pinned](REPRODUCE.md)): 1,604 events in 181 files, recorded between 2020 and 2026 by other people's labs. Result: 3 deploy · 8 deploy silent · 1 prove first · 8 fix first · 4 hold.
 
 | Detection | Decision | Alerts | Why |
 |---|---|---:|---|
@@ -107,6 +109,7 @@ Spent on the lab since 1 November, as Cost Management held it on 8 December 04:4
 | `T1558.003_kerberoasting_rc4_tgs` | deploy silent | 13 | 13 alerts in the export: read each one, it is an intrusion or a tuning case |
 | `T1558.003_kerberoasting_volume` | deploy silent | 1 | 1 alert in the export: read each one, it is an intrusion or a tuning case |
 | `T1685.005_security_log_cleared` | deploy silent | 4 | 4 alerts in the export: read each one, it is an intrusion or a tuning case |
+| `T1552.001_honey_file_access` | prove first | 0 | EventID 4663 never appears among 297 events of its log |
 | `T1021.006_wsmprovhost_suspicious_child` | fix first | 438 | 'ParentImage' empty in 14% of events (those events carry it as 'ParentProcessName') |
 | `T1053.005_powershell_scheduled_task_creation` | fix first | 2 | 'Image' empty in 14% of events (those events carry it as 'NewProcessName') |
 | `T1053.005_schtasks_suspicious_creation` | fix first | 12 | 'Image' empty in 14% of events (those events carry it as 'NewProcessName') |
@@ -118,9 +121,8 @@ Spent on the lab since 1 November, as Cost Management held it on 8 December 04:4
 | `T1039_decoy_document_beacon` | hold | 0 | no events for log source 'webserver' in the sample |
 | `T1046_decoy_service_interaction` | hold | 0 | no events for log source 'opencanary/honeypot' in the sample |
 | `T1190_object_id_enumeration` | hold | 0 | no events for log source 'webserver' in the sample |
-| `T1552.001_honey_file_access` | hold | 0 | EventID 4663 never appears in the sample |
 | `T1595.003_api_auth_probing` | hold | 0 | no events for log source 'webserver' in the sample |
 
-Read it for what it is. These files are recordings of attacks, so the alerts are the rules finding them, and "deploy silent" here means "it fired", which is the wanted result on such data. Six of the eight "fix first" have one cause: several datasets carry process creation as Security 4688, whose fields have other names. The other two read `Provider_Name` where some files write `SourceName`. The report names the mapping to add for each. The five held detections read web, decoy and file-audit records no public dataset in the catalogue holds.
+Read it for what it is. These files are recordings of attacks, so the alerts are the rules finding them, and "deploy silent" here means "it fired", which is the wanted result on such data. Six of the eight "fix first" have one cause: several datasets carry process creation as Security 4688, whose fields have other names. The other two read `Provider_Name` where some files write `SourceName`. The report names the mapping to add for each. The four held detections read web and decoy-service records no public dataset in the catalogue holds. The honey-file rule is "prove first": the Security log is there in hundreds of records, and none of them is a 4663.
 
 `rasd health` was run on the same files against a baseline saved from them: 0 blind · 12 degraded · 8 healthy · 4 unknown. That reading is not a Delivered result and is not used as one. Health asks whether today's feed still looks like the baseline's, and a set of recordings from 53 hosts across six years has no today: every host that last wrote in 2020 reads as silent. Delivered can only be read where records keep arriving, which is what the pilot above is for.

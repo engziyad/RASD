@@ -5,11 +5,14 @@ adopt.py - your own export against the library: one decision per detection.
 A lab witness of a detection travels with this repository: the rule matched its attack step, the query
 carried the rule, a live SIEM raised the alert. Two links do not travel. Whether the behaviour is Seen on
 your hosts and whether its record is Delivered to your SIEM can only be read from your own telemetry
-(docs/MODEL.md). `rasd adopt` reads an export of it and gives every detection one of four decisions:
+(docs/MODEL.md). `rasd adopt` reads an export of it and gives every detection one of five decisions:
 
   deploy          the record is there, the library's chain is witnessed, and the export raised no alert
   deploy silent   schedule it to record results only: it alerted in the export, or a link of its chain is
                   not witnessed yet
+  prove first     its log arrives, and nothing of the kind the rule reads happened in the export: a cleared
+                  log, a new service, a decoy opened. Its silence there proves nothing until the record is
+                  seen written once
   fix first       the source is there but a field the rule reads is missing or cut short, or health says
                   its events stopped arriving
   hold            the source the rule reads is not in the export at all
@@ -39,10 +42,11 @@ import model as chain_model
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS = Path(__file__).resolve().parent
 SAMPLE = ROOT / "samples" / "replay"
-ORDER = ["deploy", "deploy silent", "fix first", "hold"]
+ORDER = ["deploy", "deploy silent", "prove first", "fix first", "hold"]
 MEANING = {
     "deploy": "turn alerting on, starting with the highest severity",
     "deploy silent": "schedule it to record results only, read what it returns, then decide",
+    "prove first": "make the thing it watches happen once on a test host and see the record arrive",
     "fix first": "repair the telemetry it names, then run `rasd adopt` again",
     "hold": "bring the source into the SIEM before this detection can mean anything",
 }
@@ -80,6 +84,8 @@ def decide(seen: dict, forecast: dict | None, chain: dict, health: dict | None, 
     verdict = str((health or {}).get("verdict") or "")
     if seen["verdict"] == "BLIND":
         decision, why = "hold", issue
+    elif seen["verdict"] == "QUIET":
+        decision, why = "prove first", issue
     elif seen["verdict"] == "DEGRADED":
         decision, why = "fix first", issue + (f" ({fix})" if fix else "")
     elif verdict in ("blind", "degraded"):
@@ -103,7 +109,7 @@ def decide(seen: dict, forecast: dict | None, chain: dict, health: dict | None, 
     else:
         delivered = "open"
     return {"detection": seen["detection"], "decision": decision, "why": why, "alerts": alerts, "per_day": rate,
-            "seen": {"READY": "standing", "DEGRADED": "broken", "BLIND": "open"}[seen["verdict"]],
+            "seen": {"READY": "standing", "DEGRADED": "broken", "QUIET": "open", "BLIND": "open"}[seen["verdict"]],
             "delivered": delivered, "events": seen.get("events", 0), "logsource": seen.get("logsource", ""),
             "library": chain["verdict"], "library_weakest": chain["weakest"]}
 
@@ -152,7 +158,8 @@ def report(doc: dict) -> str:
             "- Alert counts are what the rules return on this export, before any tuning of yours.", "",
             "## The first thirty days", "",
             f"1. Week 1: bring in the sources of the {counts['hold']} held detection{'' if counts['hold'] == 1 else 's'} and repair "
-            f"the {counts['fix first']} marked fix first. Save a health baseline from a normal week.",
+            f"the {counts['fix first']} marked fix first. For the {counts['prove first']} marked prove first, make each one's "
+            "event happen once on a test host and find the record in the SIEM. Save a health baseline from a normal week.",
             f"2. Week 2: schedule the {counts['deploy silent']} silent detection{'' if counts['deploy silent'] == 1 else 's'} to record "
             "results only. Read every result; close each as an intrusion or as a true-negative test added to the rule.",
             f"3. Week 3: turn alerting on for the {counts['deploy']} marked deploy, highest severity first. Name each SIEM "

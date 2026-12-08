@@ -20,7 +20,7 @@ it, try to break it and control it, and every detection's weakest link.
               terms      the glossary: every verdict, grade, level and decision defined once; --check fails
                          when a retired word comes back or the code uses a state with no definition
               adopt      your own export against the library, one decision per detection: deploy, deploy silent,
-                         fix the telemetry first, or hold; --out writes the adoption report
+                         prove first, fix first or hold; --out writes the adoption report
               advise     RASD-Agent: what to do next, computed from what the repository proves, for the analyst, the
                          engineer, the purple team and the executive; --logs reads your own telemetry, --explain reads an
                          alert, --propose drafts a verified change, --decide records what you decided (the agent learns),
@@ -84,7 +84,7 @@ it, try to break it and control it, and every detection's weakest link.
                          RASD-Silence saw the cut
               modelscore how far to trust the blind-path model: its predictions against what the live SIEM did
               draftlive  a planned decoy class's rule on the live SIEM, over a touch window and a quiet control window
-   in your    doctor     check YOUR log export: READY / DEGRADED / BLIND per rule (--profile for ECS, CIM ...)
+   in your    doctor     check YOUR log export: READY / DEGRADED / QUIET / BLIND per rule (--profile for ECS, CIM ...)
               assets     the asset inventory from the directory and the SIEM: dark, unmanaged and stale duplicate hosts
    logs       replay     run every rule over logs: risk-ranked alerts, noise forecast, storylines,
                          --case-dir: one case folder per storyline

@@ -6,7 +6,7 @@ A rule can be perfect and still detect nothing: the log source is not collected,
 a field is named differently by your pipeline, the command line is truncated, or
 the event ID the rule needs is filtered out at the collector. `doctor` checks a
 sample export of your own logs against every detection's contract and tells you,
-before deployment, which detections are READY, DEGRADED or BLIND, and why. Correlation
+before deployment, which detections are READY, DEGRADED, QUIET or BLIND, and why. Correlation
 detections are checked through their base rule, with the fields they group and count.
 
 Checks per detection
@@ -127,6 +127,26 @@ def carried(v) -> bool:
     return v not in (None, "", [])
 
 
+# The Windows log each source is written through. A sample can hold thousands of records of that log and
+# none of the kind a rule reads, because the kind exists only when the thing it records happens: a cleared
+# log, a new service, a decoy file opened. That is QUIET, not BLIND: the pipe is seen delivering, and listening
+# cannot tell "nothing happened" from "the sensor does not record it". Only making it happen once can.
+CARRIER = {"process_creation": "sysmon", "process_access": "sysmon", "registry_set": "sysmon",
+           "windows/security": "security", "windows/system": "system"}
+# What a live host writes all day. Its absence from a log that is otherwise arriving is not quiet: it is off.
+ROUTINE_SOURCES = {"process_creation"}
+ROUTINE_IDS = {"4624"}
+VERDICTS = ["READY", "DEGRADED", "QUIET", "BLIND"]
+PROVE = "make it happen once on a test host (the detection's own test step) and look for the record"
+
+
+def log_of(ev: dict) -> str | None:
+    ch = str(ev.get("Channel") or ev.get("channel") or "").lower()
+    if "sysmon" in ch and "linux" not in ch:
+        return "sysmon"
+    return "security" if ch.endswith("security") else "system" if ch.endswith("system") else None
+
+
 def diagnose(events: list[dict], dets, profile: str | None = None) -> list[dict]:
     """profile: the name of the telemetry profile the events were normalised with (for messages)."""
     covers = None
@@ -134,6 +154,7 @@ def diagnose(events: list[dict], dets, profile: str | None = None) -> list[dict]
         covers = set((profiles.load(profile) or {}).get("covers") or [])
     flat = [flatten(e) for e in events]
     by_source = defaultdict(list)
+    logs = Counter(log for log in (log_of(e) for e in events) if log)
     for raw, f in zip(events, flat, strict=True):
         src = route(raw) or route({k.split(".")[-1]: v for k, v in f.items()})
         if src:
@@ -149,6 +170,14 @@ def diagnose(events: list[dict], dets, profile: str | None = None) -> list[dict]
         if not evs:
             native = {"linux/process_creation": "Sysmon for Linux events", "webserver": "web server access logs"}.get(
                 src, "native Windows / Sysmon events")
+            log = CARRIER.get(src)
+            if (log and logs[log] and src not in ROUTINE_SOURCES and not rule_event_ids(d.rule) & ROUTINE_IDS
+                    and not (covers is not None and src not in covers)):
+                results.append({"detection": d.id, "logsource": src, "events": 0, "verdict": "QUIET", "coverage": {},
+                                "issues": [f"no '{src}' record among {logs[log]} events of the {log.capitalize()} log: "
+                                           "nothing of the kind happened in the sample, or the sensor does not record it"],
+                                "fixes": [PROVE]})
+                continue
             why = (f"the {profile} profile has no record for log source '{src}' - collect the {native} for this rule"
                    if covers is not None and src not in covers else f"no events for log source '{src}' in the sample")
             results.append({"detection": d.id, "logsource": src, "events": 0, "verdict": "BLIND",
@@ -159,8 +188,16 @@ def diagnose(events: list[dict], dets, profile: str | None = None) -> list[dict]
             seen_ids = {str(f.get("EventID", f.get("event.code", ""))) for f in evs}
             missing_ids = wanted_ids - seen_ids
             if missing_ids == wanted_ids:
-                verdict = "BLIND"
-                issues.append(f"EventID {', '.join(sorted(missing_ids))} never appears in the sample")
+                named = ", ".join(sorted(missing_ids))
+                if wanted_ids & ROUTINE_IDS:
+                    verdict = "BLIND"
+                    issues.append(f"EventID {named} never appears in the sample")
+                else:
+                    results.append({"detection": d.id, "logsource": src, "events": len(evs), "verdict": "QUIET", "coverage": {},
+                                    "issues": [f"EventID {named} never appears among {len(evs)} events of its log: nothing "
+                                               "of the kind happened in the sample, or it is not audited"],
+                                    "fixes": [PROVE]})
+                    continue
         scopes = field_event_ids(d.rule)
         for field in required:
             ids = scopes.get(field) or wanted_ids
@@ -223,7 +260,7 @@ def main() -> int:
     from correlation_engine import load_correlations         # imported here: correlation_engine imports replay
     corrs = [SimpleNamespace(id=c.id, rule=c.base, contract=c.contract) for c in load_correlations(args.filter)]
     res = diagnose(events, [*load_detections(args.filter), *corrs], used)
-    colour = {"READY": GREEN, "DEGRADED": YELLOW, "BLIND": RED}
+    colour = {"READY": GREEN, "DEGRADED": YELLOW, "QUIET": DIM, "BLIND": RED}
     print(f"{BOLD}Telemetry readiness for {len(events)} sample events · profile {used}{RESET}\n")
     for r in res:
         print(f"  {colour[r['verdict']]}{r['verdict']:<9}{RESET} {r['detection']:<48} {DIM}{r['events']} events · {r['logsource']}{RESET}")
@@ -232,7 +269,7 @@ def main() -> int:
         for f in r["fixes"]:
             print(f"            {GREEN}+ fix: {f}{RESET}")
     tally = Counter(r["verdict"] for r in res)
-    print(f"\n{BOLD}{tally.get('READY', 0)} ready · {tally.get('DEGRADED', 0)} degraded · {tally.get('BLIND', 0)} blind{RESET}")
+    print(f"\n{BOLD}{tally.get('READY', 0)} ready · {tally.get('DEGRADED', 0)} degraded · {tally.get('QUIET', 0)} quiet · {tally.get('BLIND', 0)} blind{RESET}")
     if not args.profile:
         best, scores = profiles.detect(raw)
         if best != profiles.NATIVE and scores[best] > scores[profiles.NATIVE]:

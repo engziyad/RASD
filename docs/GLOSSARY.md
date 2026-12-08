@@ -57,6 +57,17 @@ How complete a detection's package is, given by `rasd chain`. Each level include
 | **verified** | Lab evidence exists and a live SIEM raised the alert. The same fact the Verified verdict rests on. |
 | **reference** | Verified, with its offensive test, playbook, threat mapping and scenario, and full engineering and operational scores. |
 
+## Telemetry readiness
+
+One per detection, given by `rasd doctor` from a sample of your own logs.
+
+| Term | Meaning |
+|---|---|
+| **READY** | The source is in the sample and every field the rule reads arrives filled. |
+| **DEGRADED** | The source is there, and a field the rule reads is missing in part, renamed or cut short. |
+| **QUIET** | The log arrives, and the sample holds no record of the kind the rule reads. Nothing of the kind happened, or the sensor does not record it. Listening cannot tell which. |
+| **BLIND** | The source is not in the sample, a field the rule cannot work without is missing, or a record every live host writes is absent. |
+
 ## Adoption decisions
 
 One per detection, given by `rasd adopt` from an export of your own telemetry.
@@ -65,6 +76,7 @@ One per detection, given by `rasd adopt` from an export of your own telemetry.
 |---|---|
 | **deploy** | The record is there, the chain is witnessed, and the export raised no alert. |
 | **deploy silent** | Record results only. It alerted in the export, or a link of its chain is not witnessed yet. |
+| **prove first** | Its log arrives and nothing of the kind the rule reads happened in the export. Make it happen once and see the record. |
 | **fix first** | The source is there, but a field the rule reads is missing or cut short, or health reads it as blind or degraded. |
 | **hold** | The source the rule reads is not in the export. |
 
