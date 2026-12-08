@@ -98,6 +98,9 @@ BLOCK_START, BLOCK_END = "<!-- rasd:silence:start -->", "<!-- rasd:silence:end -
 FORMAT = 1
 PROOFS = ("channel", "event")
 EDGES = ("stop", "start", "change", "clear")
+BOOT_RECORDS = frozenset({"12", "6005", "6009", "6013"})     # Kernel-General "started", and the Event Log's three records of a start
+BOOT_REACH = 4                                       # how many records back a start record still explains old times
+SHUTDOWN_TAIL = 32                                   # the most records a shutdown leaves to be written at the next start
 BASES = ("vendor", "practitioner")
 DENSE = 0.9                                  # share of consecutive record numbers above which an export is taken as complete
 MIN_GAPS = 30                                # gaps a channel needs before its rhythm is known
@@ -637,6 +640,7 @@ def order(recs: list[Rec]) -> tuple[list[Rec], str, str, set[int]]:
         out: list[Rec] = []
         setbacks: set[int] = set()
         behind = 0
+        tail_of_shutdown = False
         at: datetime | None = None
         for i, r in enumerate(kept):
             after = [k.time for k in kept[i + 1:i + 4]]
@@ -644,8 +648,14 @@ def order(recs: list[Rec]) -> tuple[list[Rec], str, str, set[int]]:
             stray = bool(after) and all(x < r.time - BACK for x in after) and (at is None or r.time > at + BACK)
             own = (after[0] if at is None else at) if stray else r.time
             behind = behind + 1 if at is not None and own < at - BACK else 0
-            if behind == 3:
-                setbacks.add(i - 2)
+            if behind == 1:
+                # at a start Windows writes the last records of the shutdown before it, numbered after the start's
+                # own and stamped with the time of that shutdown: a short run of old times right behind a start
+                # record is the end of the previous session, not a clock set back
+                tail_of_shutdown = any(k.eid in BOOT_RECORDS and str(k.ev.get("Channel") or "").lower() == "system"
+                                       for k in kept[max(0, i - BOOT_REACH):i])
+            if (behind == 3 and not tail_of_shutdown) or (tail_of_shutdown and behind == SHUTDOWN_TAIL + 1):
+                setbacks.add(i - behind + 1)
             at = own if at is None else max(at, own)
             out.append(Rec(at, r.rid, r.ev, r.src, r.eid))
         return out, "sequence", "", setbacks

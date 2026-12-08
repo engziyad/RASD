@@ -311,6 +311,33 @@ class Breaks(unittest.TestCase):
         self.assertEqual(sorted((b["channels"], int(b["seconds"])) for b in rows),
                          [(["Application"], 10200), ([SYSMON], 3660)])
 
+    def shutdown_tail(self, late: int) -> list[dict]:
+        """A host off from 02:50 to 10:00. At the start the Event Log writes its own records, then `late` records of
+        the shutdown with the time of the shutdown, then goes on."""
+        boot = [ev(600, SYSTEM, 6009, **LOG), ev(600, SYSTEM, 6005, **LOG), ev(600, SYSTEM, 6013, **LOG)]
+        tail = [ev(170 + k / 100, SYSTEM, 7036) for k in range(late)]
+        return numbered(steady(SYSTEM, 34) + boot + tail + [ev(599.9, SYSTEM, 12, **KRN)] + steady(SYSTEM, 30, start=601), by_time=False)
+
+    def test_the_end_of_a_shutdown_written_at_the_next_start_is_not_a_clock_set_back(self):
+        """Seen in the lab at every start: eight System records numbered after the start's own and stamped two days
+        back. Read by their numbers they looked like a log replaced or a clock set back."""
+        holes = sensors(self.shutdown_tail(8))[("h1", "system")].holes
+        self.assertNotIn("restarted", [h.kind for h in holes], [h.detail for h in holes])
+
+    def test_old_times_that_go_on_past_a_shutdowns_tail_are_still_a_set_back(self):
+        holes = sensors(self.shutdown_tail(60))[("h1", "system")].holes
+        self.assertIn("restarted", [h.kind for h in holes])
+
+    def test_a_registry_record_of_sysmon_is_not_a_start_of_the_host(self):
+        """Sysmon's event 12 is a registry record. Only the System log's 12 says the host started."""
+        events = numbered(steady(SYSMON, 34, eid=1, **PROCESS) + [ev(600, SYSMON, 12)] + [ev(20 + k / 100, SYSMON, 1, **PROCESS) for k in range(8)]
+                          + steady(SYSMON, 30, start=601, eid=1, **PROCESS), by_time=False)
+        self.assertIn("restarted", [h.kind for h in sensors(events)[("h1", SYSMON.lower())].holes])
+
+    def test_old_times_with_no_start_before_them_are_still_a_set_back(self):
+        events = numbered(steady(SYSTEM, 34) + [ev(20 + k / 100, SYSTEM, 7036) for k in range(8)] + steady(SYSTEM, 30, start=172), by_time=False)
+        self.assertIn("restarted", [h.kind for h in sensors(events)[("h1", "system")].holes])
+
     def test_quiet_within_the_channels_own_rhythm_is_not_a_break(self):
         events = steady(SYSTEM, 20, first=None) + steady(SYSTEM, 20, start=107, first=None)          # one gap of 12 minutes
         self.assertEqual(sensors(events)[("h1", "system")].holes, [])
