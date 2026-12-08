@@ -310,6 +310,28 @@ class Doctor(unittest.TestCase):
         self.assertEqual(r["verdict"], "DEGRADED")
         self.assertTrue(any("1024 chars" in i for i in r["issues"]))
 
+    def _original_file_name(self, values):
+        base = {"Channel": "Microsoft-Windows-Sysmon/Operational", "EventID": 1, "Image": "C:\\x\\a.exe",
+                "CommandLine": "a.exe", "ParentImage": "C:\\b.exe", "User": "LAB\\u", "ParentCommandLine": "b",
+                "Computer": "FS01"}
+        dets = [d for d in load_detections() if d.id == "T1059.001_powershell_encoded_command"]
+        return doctor.diagnose([dict(base, OriginalFileName=v) for v in values], dets)[0]
+
+    def test_a_dash_the_sensor_wrote_is_not_a_lost_field(self):
+        # Sysmon's "-" for a binary with no version resource arrived whole: the source is not degraded by it
+        r = self._original_file_name(["PowerShell.EXE"] * 30 + ["-"] * 10)
+        self.assertFalse(any("OriginalFileName" in i for i in r["issues"]), r["issues"])
+
+    def test_a_field_the_pipeline_lost_still_degrades(self):
+        r = self._original_file_name(["PowerShell.EXE"] * 30 + [""] * 10)
+        self.assertEqual(r["verdict"], "DEGRADED")
+        self.assertTrue(any("'OriginalFileName' empty in 25%" in i for i in r["issues"]), r["issues"])
+
+    def test_a_field_that_is_only_ever_a_dash_is_reported(self):
+        r = self._original_file_name(["-"] * 30)
+        self.assertEqual(r["verdict"], "DEGRADED")
+        self.assertTrue(any("never fills it" in i for i in r["issues"]), r["issues"])
+
 
 class Explain(unittest.TestCase):
     def test_trace_agrees_with_matches(self):

@@ -117,6 +117,16 @@ def present(v) -> bool:
     return v not in (None, "", "-", [])
 
 
+def carried(v) -> bool:
+    """The record holds the field, even if only to say there is nothing to put in it.
+
+    Sysmon writes OriginalFileName as "-" for a binary with no version resource, and Windows writes IpAddress
+    as "-" for a logon that came from the host itself. Either dash is the sensor's answer, delivered whole; it
+    is not a field the pipeline lost, and counting it as one marks a healthy source as degraded.
+    """
+    return v not in (None, "", [])
+
+
 def diagnose(events: list[dict], dets, profile: str | None = None) -> list[dict]:
     """profile: the name of the telemetry profile the events were normalised with (for messages)."""
     covers = None
@@ -157,7 +167,8 @@ def diagnose(events: list[dict], dets, profile: str | None = None) -> list[dict]
             pool = [f for f in evs if str(f.get("EventID", f.get("event.code", ""))) in ids] if ids else evs
             if not pool:
                 continue                                  # none of its events in the sample: reported above
-            missing = [f for f in pool if not present(f.get(field))]
+            missing = [f for f in pool if not carried(f.get(field))]
+            unfilled = len(pool) >= 20 and all(f.get(field) == "-" for f in pool)
             pct = round(100 * (len(pool) - len(missing)) / len(pool), 1)
             coverage[field] = pct
             alias = None
@@ -180,6 +191,10 @@ def diagnose(events: list[dict], dets, profile: str | None = None) -> list[dict]
                     verdict = "DEGRADED"
                 issues.append(f"'{field}' empty in {100 - pct:.0f}% of events"
                               + (f" (those events carry it as '{alias}')" if alias else ""))
+            elif unfilled:
+                if verdict != "BLIND":
+                    verdict = "DEGRADED"
+                issues.append(f"'{field}' is '-' in every one of {len(pool)} events: the sensor writes it and never fills it")
             if alias:
                 fixes.append(f"add '{field}: [{alias}]' for {src} to a profile in profiles/ and pass --profile")
         cmds = [c for c in (f.get("CommandLine") for f in evs) if isinstance(c, str)]
