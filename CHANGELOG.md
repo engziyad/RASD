@@ -24,6 +24,7 @@ What changed in RASD, newest first. Earlier history is in the commit log.
 - `rasd silence` no longer credits a sensor up to a shutdown when it had already fallen quiet on a host that was awake. Found on the lab pilot, where it attested half an hour of a dead Sysmon.
 - The LSASS rule excepts Defender for Endpoint's sensor and `netstat -b` as Local System, each by path, account, mask and whole call stack, measured on the lab pilot (135 alerts on an ordinary day, 2 after); it now also reads `0x1450` stored in decimal.
 - `rasd canary --decoy URL` touches a decoy's web portal once; `rasd infer` leaves alerts on canary records out.
+- `rasd silence` lists two quiet stretches of a host as one break only when they cover much the same time, and reads the tail of a shutdown written at the next start as what it is, not as a clock set back.
 - `rasd silencelive` counts Sysmon as restored after its driver cut only when a fresh event 1 arrives, tries the filter load and a driver service restart, and otherwise restarts the host. An in-place reinstall was tried live and removed: it breaks a Sysmon 15 install.
 - The maturity level that was called Validated is now Verified, and it rests on the same fact as the Verified verdict: lab evidence and an alert from a live SIEM. Lab runs, attestations and evidence files keep their bytes.
 - The front page opens with the model and its diagram, and gives counts where it used to list every detection id; the lists stay on the status page.

@@ -100,6 +100,12 @@ After the baseline day `rasd health` judges these five by the log that carries t
 
 - **The lab SIEM was still running the old LSASS search.** `rasd liveness` asked the lab Splunk for every deployed search and compared it with the repository: 19 alive, 1 not, the one whose rule had just changed. With the app redeployed it reads 20 of 20 alive.
 
+- **The report of breaks hid the hour that mattered.** Any two quiet stretches of a host that touched were merged, so the Application log, which the forwarder ships two event ids of, swallowed Sysmon's 55 minutes into one row from morning to afternoon. Two stretches are now one row only when they cover much the same time, and the cut reads as its own row: Sysmon stopped 03:41:45 to 04:37:44.
+- **Every start of a host read as records missing, then as a log replaced.** At a start Windows writes the last records of the shutdown before it, numbered after the start's own and stamped with the old time. An export by event time leaves them out; read by number they run backwards. The day export now takes what the SIEM indexed in the window, and `rasd silence` reads a short run of old times right behind a start record as the end of the previous session. A longer run, or one with no start before it, still breaks.
+- **No shadow rule fired.** `rasd shadow ops price` on the day: 13 of 13 shadows, 0 hits in 144,317 records.
+
+What the day's report still shows as breaks and is not one: the Application log on both hosts and the PowerShell log on the domain controller are quiet for hours because nothing writes to them, and the decoy's log is quiet between touches. Listening cannot tell that from a dead channel, so they stay listed.
+
 The whole day read again after these changes (81,207 records): 31 alerts, of which 28 on canary records, 2 on Sysmon's installer and 1 on the Security log cleared on purpose. No shadow rule fired on any ordinary record. The route from the file server to the domain controller is seen at its third leg.
 
 ### A deliberate gap on the first day
