@@ -86,6 +86,16 @@ After the baseline day `rasd health` judges these five by the log that carries t
 - **A dash was read as a lost field.** Seven detections came back fix first because `OriginalFileName` was "empty" in 23% of process records and `IpAddress` in 36% of logons. Both were the sensor's own answer: Sysmon writes `-` for a binary with no version resource (the forwarder's helpers), Windows writes `-` for a logon from the host itself. `rasd doctor` now counts a field as lost only when it is absent or empty, and reports a field that is `-` in every record on its own line.
 - **The export routed records by Splunk's `source`.** Web and decoy records were read as Windows channels and Security 4688 as a half-empty process record. The export now drops Splunk's own metadata and leaves 4688 to the rules that read it.
 
+### The first day read by the other tools
+
+`pilot.sh day` exports the day once (72,285 records over 12 h 49 min) and gives the same file to `rasd silence`, `rasd replay`, `rasd blindpath` and `rasd infer`. `pilot.sh prove` makes each rare record once with `rasd canary --rare`: 16 of 16 canaries arrived from both Windows hosts through the right log. What the day showed:
+
+- **Silence attested half an hour in which Sysmon was dead.** The driver was unloaded at 03:41 and the host restarted at 04:10. With whole record numbers and a shutdown on record, only the restart was a stretch. `rasd silence` now treats a channel quiet beyond its rhythm on a host that is awake as a break up to a stop and after a start. Read again, the day shows the whole stretch: no Sysmon record for 55 minutes.
+- **A canary's clear of its own log read as three real logs cleared.** The export dropped the name a 104 carries, and a clear that names no log is read as a clear of every log. It dropped the record number too. Both are kept now, and the false breaks are gone.
+- **The rules fired on the canaries and `rasd adopt` counted that as alerts to read.** An alert on a canary record is now counted apart, as Matched seen on the estate's own data.
+- **The LSASS rule fired 135 times on ordinary activity, and that is not fixed.** 104 times on the Defender for Endpoint sensor (`MsSense.exe`, access `0x1450`), 29 on `netstat.exe` run as SYSTEM on the domain controller (`0x1410`), once on Sysmon's own installer. The rule needs two tunings measured with `rasd tune` before it can leave "deploy silent" here.
+- After the canaries, the 30 minutes around them read 15 deploy · 5 deploy silent · 1 prove first · 3 hold. The one left is `T1685.005_security_log_cleared`: only clearing the Security log writes event 1102, and no canary does that.
+
 ### A deliberate gap on the first day
 
 On 8 December the file server's Sysmon was cut on purpose for [the Silence test](SILENCELIVE.md) and the restore failed: Sysmon was blind there from 03:41:45 to 04:37:57 UTC, the Security log was cleared once, File System auditing was off for 150 seconds, and the server restarted twice. Those hours belong to the baseline day. The cut also made two of the quiet sources speak once (event 1102, and the 4663 of a decoy document read at 03:38:58).
