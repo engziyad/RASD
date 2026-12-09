@@ -1,6 +1,6 @@
 | multisearch
     [search index=linux sourcetype="sysmon:linux" EventID=1 earliest=-24h@h latest=@h | eval feed="linux/process_creation", period="now"]
-    [search index=deception sourcetype=opencanary earliest=-24h@h latest=@h | eval feed="opencanary/honeypot", period="now"]
+    [search index=deception sourcetype=opencanary logtype IN (2000, 2001, 3000, 3001, 3002, 3003, 4000, 4001, 4002, 5000, 5001, 5002, 5003, 5004, 5005, 6001, 6002, 9001, 9002, 12001, 14001) earliest=-24h@h latest=@h | eval feed="opencanary/honeypot", period="now"]
     [search index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=10 earliest=-24h@h latest=@h | eval feed="process_access", period="now"]
     [search index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1 earliest=-24h@h latest=@h | eval feed="process_creation", period="now"]
     [search index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=13 earliest=-24h@h latest=@h | eval feed="registry_set", period="now"]
@@ -8,7 +8,7 @@
     [search index=wineventlog source="XmlWinEventLog:Security" EventCode IN (1102, 4624, 4625, 4663, 4768, 4769, 4771, 4776) earliest=-24h@h latest=@h | eval feed="windows/security#".EventCode, period="now"]
     [search index=wineventlog source="XmlWinEventLog:System" EventCode IN (104, 7045) earliest=-24h@h latest=@h | eval feed="windows/system#".EventCode, period="now"]
     [search index=linux sourcetype="sysmon:linux" EventID=1 earliest=-8d@h latest=-7d@h _index_latest=-6d@h | eval feed="linux/process_creation", period="week_ago"]
-    [search index=deception sourcetype=opencanary earliest=-8d@h latest=-7d@h _index_latest=-6d@h | eval feed="opencanary/honeypot", period="week_ago"]
+    [search index=deception sourcetype=opencanary logtype IN (2000, 2001, 3000, 3001, 3002, 3003, 4000, 4001, 4002, 5000, 5001, 5002, 5003, 5004, 5005, 6001, 6002, 9001, 9002, 12001, 14001) earliest=-8d@h latest=-7d@h _index_latest=-6d@h | eval feed="opencanary/honeypot", period="week_ago"]
     [search index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=10 earliest=-8d@h latest=-7d@h _index_latest=-6d@h | eval feed="process_access", period="week_ago"]
     [search index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1 earliest=-8d@h latest=-7d@h _index_latest=-6d@h | eval feed="process_creation", period="week_ago"]
     [search index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=13 earliest=-8d@h latest=-7d@h _index_latest=-6d@h | eval feed="registry_set", period="week_ago"]

@@ -87,6 +87,33 @@ class WhatTheLibraryReads(unittest.TestCase):
         self.assertEqual(by_id["T1078.002_honey_account_authentication"].ids, ("4624", "4625", "4768", "4771", "4776"))
         self.assertEqual(by_id["T1059.001_powershell_encoded_command"].search, "RASD - T1059.001_powershell_encoded_command")
 
+    def decoy_day(self, t0: datetime, starts: int) -> list[dict]:
+        base = {"node_id": "lab-canary-01", "dst_host": "192.168.56.131", "dst_port": 80}
+        stamp = lambda t: t.strftime("%Y-%m-%d %H:%M:%S.000000")
+        touches = [dict(base, logtype=3001, src_host="192.168.56.132", utc_time=stamp(t0 + timedelta(hours=4 * i))) for i in range(6)]
+        return touches + [dict(base, logtype=1001, src_host="", dst_port=-1, utc_time=stamp(t0 + timedelta(minutes=i))) for i in range(starts)]
+
+    def test_a_decoy_s_feed_is_the_touches_its_rule_reads_not_its_own_start_records(self):
+        # seen on the lab pilot: nine start records with no client address read as "src_host is filled in 40% of events"
+        wanted = health.needs()
+        decoy = next(n for n in wanted if n.detection == "T1046_decoy_service_interaction")
+        self.assertEqual(decoy.feeds, ("opencanary/honeypot",))
+        self.assertEqual((decoy.kinds[0], decoy.kinds[1], len(decoy.kinds[2])), ("opencanary/honeypot", "logtype", 21))
+        self.assertEqual(health.read_kinds(wanted), {"opencanary/honeypot": ("logtype", decoy.kinds[2])})
+        base = health.measure(self.decoy_day(TUESDAY, 0), wanted)
+        cur = health.measure(self.decoy_day(FRIDAY, 9), wanted)
+        self.assertEqual((base.feeds["opencanary/honeypot"].events, cur.feeds["opencanary/honeypot"].events), (6, 6))
+        v = health.judge(decoy, base, cur)
+        self.assertEqual(checks(v), [], [f.text for f in v.findings])
+        lost = [dict(e, src_host="") if e["logtype"] == 3001 and i % 2 else e for i, e in enumerate(self.decoy_day(FRIDAY, 0))]
+        after = health.judge(decoy, base, health.measure(lost, wanted))
+        self.assertEqual([check for check, _level in checks(after)], ["fields"], "a touch that lost its client address is a loss")
+
+    def test_the_decoy_s_watchdogs_ask_for_those_kinds_only(self):
+        spl, kql = health.spl_watchdogs(health.needs()), health.kql_watchdogs(health.needs())
+        self.assertIn("sourcetype=opencanary logtype IN (2000, 2001, 3000,", spl["volume"])
+        self.assertIn("OpenCanary | where logtype in (2000, 2001, 3000,", kql["fields"])
+
     def test_the_wait_is_the_one_the_splunk_app_schedules(self):
         by_id = {n.detection: n for n in health.needs()}
         self.assertEqual(splunk_app.WINDOW_END, "-5m@m")

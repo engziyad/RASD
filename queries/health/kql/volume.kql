@@ -1,7 +1,7 @@
 // RASD-Health · volume: A host sent, in the last day, none or under a quarter of what it sent on the same day a week earlier, of an event the rules read.
 union
   (SysmonForLinux | where EventID == 1 | where TimeGenerated > ago(24h) or TimeGenerated between (ago(8d) .. ago(7d)) | extend feed = "linux/process_creation", host_ = tostring(Computer) | project TimeGenerated, feed, host_),
-  (OpenCanary | where TimeGenerated > ago(24h) or TimeGenerated between (ago(8d) .. ago(7d)) | extend feed = "opencanary/honeypot", host_ = tostring(node_id) | project TimeGenerated, feed, host_),
+  (OpenCanary | where logtype in (2000, 2001, 3000, 3001, 3002, 3003, 4000, 4001, 4002, 5000, 5001, 5002, 5003, 5004, 5005, 6001, 6002, 9001, 9002, 12001, 14001) | where TimeGenerated > ago(24h) or TimeGenerated between (ago(8d) .. ago(7d)) | extend feed = "opencanary/honeypot", host_ = tostring(node_id) | project TimeGenerated, feed, host_),
   (Sysmon | where EventID == 10 | where TimeGenerated > ago(24h) or TimeGenerated between (ago(8d) .. ago(7d)) | extend feed = "process_access", host_ = tostring(Computer) | project TimeGenerated, feed, host_),
   (Sysmon | where EventID == 1 | where TimeGenerated > ago(24h) or TimeGenerated between (ago(8d) .. ago(7d)) | extend feed = "process_creation", host_ = tostring(Computer) | project TimeGenerated, feed, host_),
   (Sysmon | where EventID == 13 | where TimeGenerated > ago(24h) or TimeGenerated between (ago(8d) .. ago(7d)) | extend feed = "registry_set", host_ = tostring(Computer) | project TimeGenerated, feed, host_),

@@ -78,12 +78,27 @@ def flatten(ev: dict, prefix: str = "") -> dict:
     return out
 
 
-def rule_event_ids(rule: dict) -> set[str]:
+# The field that names what kind of record this is. A Windows log numbers its events; a decoy's own log numbers
+# them as logtype, and writes kinds no rule reads (its services starting, with no client address) beside the
+# ones a rule does. A field is judged over the kinds its rule reads, whatever the log calls them.
+KIND_FIELD = {"opencanary/honeypot": "logtype"}
+
+
+def kind_field(source: str | None) -> str:
+    return KIND_FIELD.get(str(source), "EventID")
+
+
+def kind_of(flat: dict, field: str = "EventID") -> str:
+    """The kind of a flattened record, by the field its log names kinds with."""
+    return str(flat.get("EventID", flat.get("event.code", ""))) if field == "EventID" else str(flat.get(field, ""))
+
+
+def rule_event_ids(rule: dict, field: str = "EventID") -> set[str]:
     ids = set()
     def walk(sel):
         if isinstance(sel, dict):
             for k, v in sel.items():
-                if k.split("|")[0] == "EventID":
+                if k.split("|")[0] == field:
                     ids.update(str(x) for x in (v if isinstance(v, list) else [v]))
         elif isinstance(sel, list):
             for s in sel:
@@ -94,16 +109,16 @@ def rule_event_ids(rule: dict) -> set[str]:
     return ids
 
 
-def field_event_ids(rule: dict) -> dict[str, set[str]]:
-    """field -> the EventIDs of the positive selections that read it together with EventID."""
+def field_event_ids(rule: dict, field: str = "EventID") -> dict[str, set[str]]:
+    """field -> the kinds of the positive selections that read it together with the kind (EventID, or `field`)."""
     out: dict[str, set[str]] = defaultdict(set)
 
     def walk(sel):
         if isinstance(sel, dict):
-            ids = {str(x) for k, v in sel.items() if k.split("|")[0] == "EventID"
+            ids = {str(x) for k, v in sel.items() if k.split("|")[0] == field
                    for x in (v if isinstance(v, list) else [v])}
             for k in sel:
-                if ids and k.split("|")[0] != "EventID":
+                if ids and k.split("|")[0] != field:
                     out[k.split("|")[0]] |= ids
         elif isinstance(sel, list):
             for item in sel:
@@ -112,6 +127,12 @@ def field_event_ids(rule: dict) -> dict[str, set[str]]:
         if name != "condition" and not name.startswith("filter"):
             walk(sel)
     return out
+
+
+def rule_kinds(rule: dict) -> tuple[str, set[str]]:
+    """The field its log names kinds with, and the kinds the rule's positive selections read."""
+    field = kind_field(logsource_key(rule))
+    return field, rule_event_ids(rule, field)
 
 
 def present(v) -> bool:
@@ -186,26 +207,30 @@ def diagnose(events: list[dict], dets, profile: str | None = None) -> list[dict]
                             "lacks": {"logsource": src, "event_ids": sorted(rule_event_ids(d.rule))},
                             "issues": [why], "fixes": [], "coverage": {}})
             continue
-        wanted_ids = rule_event_ids(d.rule)
+        kind, wanted_ids = rule_kinds(d.rule)
         if wanted_ids:
-            seen_ids = {str(f.get("EventID", f.get("event.code", ""))) for f in evs}
+            seen_ids = {kind_of(f, kind) for f in evs}
             missing_ids = wanted_ids - seen_ids
             if missing_ids == wanted_ids:
                 named = ", ".join(sorted(missing_ids))
-                if wanted_ids & ROUTINE_IDS:
+                if wanted_ids & ROUTINE_IDS and kind == "EventID":
                     verdict = "BLIND"
                     issues.append(f"EventID {named} never appears in the sample")
                 else:
+                    why = (f"EventID {named} never appears among {len(evs)} events of its log: nothing of the kind happened "
+                           "in the sample, or it is not audited") if kind == "EventID" else \
+                          (f"none of the {len(wanted_ids)} kinds of record it reads ({kind}) is among {len(evs)} records of its "
+                           "log: nothing of the kind happened in the sample")
                     results.append({"detection": d.id, "logsource": src, "events": len(evs), "verdict": "QUIET", "coverage": {},
-                                    "lacks": {"logsource": src, "event_ids": sorted(missing_ids)},
-                                    "issues": [f"EventID {named} never appears among {len(evs)} events of its log: nothing "
-                                               "of the kind happened in the sample, or it is not audited"],
-                                    "fixes": [PROVE]})
+                                    "lacks": {"logsource": src, "event_ids": sorted(missing_ids) if kind == "EventID" else []},
+                                    "issues": [why], "fixes": [PROVE]})
                     continue
-        scopes = field_event_ids(d.rule)
+        scopes = field_event_ids(d.rule, kind)
         for field in required:
+            if field == kind and wanted_ids:
+                continue                                  # the kind itself: read above, record by record
             ids = scopes.get(field) or wanted_ids
-            pool = [f for f in evs if str(f.get("EventID", f.get("event.code", ""))) in ids] if ids else evs
+            pool = [f for f in evs if kind_of(f, kind) in ids] if ids else evs
             if not pool:
                 continue                                  # none of its events in the sample: reported above
             missing = [f for f in pool if not carried(f.get(field))]

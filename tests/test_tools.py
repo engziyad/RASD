@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from types import MappingProxyType
 from unittest import mock
 import warnings
 import zipfile
@@ -33,6 +34,7 @@ import convert  # noqa: E402
 import links  # noqa: E402
 import red  # noqa: E402
 import tune  # noqa: E402
+import adopt  # noqa: E402
 import doctor  # noqa: E402
 import evidence  # noqa: E402
 import fuzz  # noqa: E402
@@ -326,6 +328,34 @@ class Doctor(unittest.TestCase):
         r = self._original_file_name(["PowerShell.EXE"] * 30 + [""] * 10)
         self.assertEqual(r["verdict"], "DEGRADED")
         self.assertTrue(any("'OriginalFileName' empty in 25%" in i for i in r["issues"]), r["issues"])
+
+    DECOY = MappingProxyType({"node_id": "lab-canary-01", "dst_host": "192.168.56.131", "dst_port": 80,
+                              "utc_time": "2026-12-08 10:00:00.000000"})
+
+    def _decoy(self, events):
+        dets = [d for d in load_detections() if d.id == "T1046_decoy_service_interaction"]
+        return doctor.diagnose(events, dets)[0]
+
+    def test_a_decoy_s_own_start_records_do_not_degrade_the_rule_that_reads_its_touches(self):
+        # seen on the lab pilot: nine start records with no client address beside six login attempts read as
+        # 'src_host' empty in 60% of events, and the scan answered fix first
+        touches = [dict(self.DECOY, logtype=3001, src_host="192.168.56.132", src_port=50000 + i) for i in range(6)]
+        starts = [dict(self.DECOY, logtype=1001, src_host="", dst_port=-1) for _ in range(9)]
+        r = self._decoy(touches + starts)
+        self.assertEqual((r["verdict"], r["issues"], r["coverage"]["src_host"]), ("READY", [], 100.0))
+
+    def test_a_decoy_nobody_touched_is_quiet_and_its_canary_lifts_it(self):
+        starts = [dict(self.DECOY, logtype=1001, src_host="", dst_port=-1) for _ in range(9)]
+        r = self._decoy(starts)
+        self.assertEqual(r["verdict"], "QUIET")
+        self.assertIn("none of the 21 kinds of record it reads (logtype) is among 9 records of its log", r["issues"][0])
+        proof = {"run": "p2", "host": "lab-web01", "state": "alive", "logsource": "opencanary/honeypot", "event_id": None}
+        self.assertEqual(adopt.proof_of(r, [proof]), [proof])
+
+    def test_a_touch_that_lost_its_client_address_still_degrades(self):
+        touches = [dict(self.DECOY, logtype=3001, src_host="192.168.56.132", src_port=50000 + i) for i in range(6)]
+        r = self._decoy(touches + [dict(self.DECOY, logtype=4002, src_host="")] * 2)
+        self.assertEqual((r["verdict"], r["issues"]), ("DEGRADED", ["'src_host' empty in 25% of events"]))
 
     def test_replay_names_the_canary_an_alert_fired_on(self):
         self.assertEqual(replay.canary_of({"_event": {"ServiceName": "rasd-canary-0123456789ab", "EventID": 7045}}), "0123456789ab")

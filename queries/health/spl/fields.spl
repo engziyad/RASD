@@ -1,6 +1,6 @@
 | multisearch
     [search index=linux sourcetype="sysmon:linux" EventID=1 earliest=-24h latest=now | eval feed="linux/process_creation"]
-    [search index=deception sourcetype=opencanary earliest=-24h latest=now | eval feed="opencanary/honeypot"]
+    [search index=deception sourcetype=opencanary logtype IN (2000, 2001, 3000, 3001, 3002, 3003, 4000, 4001, 4002, 5000, 5001, 5002, 5003, 5004, 5005, 6001, 6002, 9001, 9002, 12001, 14001) earliest=-24h latest=now | eval feed="opencanary/honeypot"]
     [search index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=10 earliest=-24h latest=now | eval feed="process_access"]
     [search index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1 earliest=-24h latest=now | eval feed="process_creation"]
     [search index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=13 earliest=-24h latest=now | eval feed="registry_set"]

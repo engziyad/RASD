@@ -119,6 +119,8 @@ class Need:
     allowance: int                       # seconds the scheduled search waits before it reads a slice
     search: str                          # the saved search that runs it
     period: int = 300                    # seconds between two scheduled runs of it
+    kinds: tuple[str, str, tuple[str, ...]] | None = None   # (source, field, values): on a log that names its kinds with
+                                         # another field than EventID (a decoy's logtype), the kinds the rule reads
 
     @property
     def feeds(self) -> tuple[str, ...]:
@@ -156,9 +158,28 @@ def needs(filter_: str | None = None) -> list[Need]:
         critical = frozenset(f for f in required if str(risk.get(f"missing_{f.lower()}", "critical")).lower() == "critical")
         ids = tuple(sorted(doctor.rule_event_ids(rule), key=lambda i: (len(i), i)))
         scopes = {k: frozenset(v) for k, v in doctor.field_event_ids(rule).items()}
+        kind, read = doctor.rule_kinds(rule)
+        kinds = (logsource_key(rule), kind, tuple(sorted(read, key=lambda i: (len(i), i)))) if kind != "EventID" and read else None
         out.append(Need(det_id, title, logsource_key(rule), ids, required, scopes, critical, allowance,
-                        f"{splunk_app.ALERT_PREFIX}{det_id}", period))
+                        f"{splunk_app.ALERT_PREFIX}{det_id}", period, kinds))
     return out
+
+
+def read_kinds(wanted: list[Need]) -> dict[str, tuple[str, tuple[str, ...]]]:
+    """log source -> (field, values): the records of that source the library reads, where every rule on it names
+    its kinds with a field of the log's own. A decoy's log holds its services starting beside the touches a rule
+    reads; only the touches are its feed."""
+    out: dict[str, tuple[str, set[str]]] = {}
+    whole: set[str] = set()
+    for n in wanted:
+        if n.ids:
+            continue
+        if n.kinds is None:
+            whole.add(n.source)
+        else:
+            out.setdefault(n.source, (n.kinds[1], set()))[1].update(n.kinds[2])
+    return {src: (field, tuple(sorted(values, key=lambda i: (len(i), i)))) for src, (field, values) in sorted(out.items())
+            if src not in whole}
 
 
 def feed_fields(wanted: list[Need]) -> dict[str, list[str]]:
@@ -335,6 +356,7 @@ def measure(events: list[dict], wanted: list[Need], profile: str = profiles.NATI
         else:
             whole.add(n.source)
     fields = feed_fields(wanted)
+    only = read_kinds(wanted)
     m = Measure(profile=profile)
     feed_times: dict[str, dict[str, list[datetime]]] = {}
     carrier_times: dict[str, dict[str, list[datetime]]] = {}
@@ -357,7 +379,8 @@ def measure(events: list[dict], wanted: list[Need], profile: str = profiles.NATI
         if not src:
             continue
         eid = str(flat.get("EventID", flat.get("event.code", "")))
-        keys = ([src] if src in whole else []) + ([f"{src}#{eid}"] if eid in by_id.get(src, ()) else [])
+        read = src in whole and (src not in only or doctor.kind_of(flat, only[src][0]) in only[src][1])
+        keys = ([src] if read else []) + ([f"{src}#{eid}"] if eid in by_id.get(src, ()) else [])
         arrived = next((to_time(flat[f]) for f in INGEST_FIELDS if flat.get(f) is not None), None) if keys else None
         if arrived:
             m.lags.setdefault(f"{channel}|{host}", []).append((arrived - when).total_seconds())
@@ -836,9 +859,12 @@ def _carrier_test(clause: str) -> str:
 def spl_feeds(wanted: list[Need], window: str, mark: str = "") -> list[str]:
     """One streaming subsearch per log source, each event labelled with the feed it belongs to."""
     eid = _spl_field("EventID")
+    only = read_kinds(wanted)
     legs = []
     for source, info in _sources(wanted).items():
         base = " ".join(str(MAPPINGS["spl"]["logsources"][source]).split())
+        if source in only:
+            base += f' {_spl_field(only[source][0])} IN ({", ".join(only[source][1])})'
         if info["whole"] or not info["ids"]:
             legs.append(f'[search {base} {window} | eval feed="{source}"{mark}]')
         if info["ids"]:
@@ -948,9 +974,12 @@ def kql_carriers(wanted: list[Need]) -> list[dict]:
 
 
 def kql_feeds(wanted: list[Need], when: str, tail: str) -> list[str]:
+    only = read_kinds(wanted)
     legs = []
     for source, info in _sources(wanted).items():
         base = " ".join(str(MAPPINGS["kql"]["logsources"][source]).split())
+        if source in only:
+            base += f' | where {_kql_field(only[source][0])} in ({", ".join(only[source][1])})'
         host = (((MAPPINGS.get("health") or {}).get("kql_hosts")) or {}).get(source, "Computer")
         if info["whole"] or not info["ids"]:
             legs.append(f'({base} | where {when} | extend feed = "{source}", host_ = tostring({host}){tail})')
@@ -994,6 +1023,9 @@ def kql_watchdogs(wanted: list[Need]) -> dict[str, str]:
             continue
         columns = [_kql_field(f) for f in names]
         base = " ".join(str(MAPPINGS["kql"]["logsources"][source]).split())
+        if source in read_kinds(wanted):
+            field, values = read_kinds(wanted)[source]
+            base += f' | where {_kql_field(field)} in ({", ".join(values)})'
         extend = " ".join(kql_eventdata({"detection": {"selection": dict.fromkeys(names, "x")}}, source,
                                         MAPPINGS["kql"].get("fields") or {}).split())
         counts = ", ".join(f"{c}_ = countif(isnotempty({c}))" for c in columns)
