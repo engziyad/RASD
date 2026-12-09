@@ -20,7 +20,7 @@ One command, one sub-command per question, grouped by the layer it belongs to: t
 |  | `reproduce` | The public results rebuilt from their sources on your own machine: fetch, verify every SHA-256, replay, and compare one fingerprint with `datasets/expected.json`; prints REPRODUCED or DIFFERENT and writes `reproduction.json` ([REPRODUCE](REPRODUCE.md)) |
 |  | `verify` | A rule's certificate checked by a small verifier that shares no code with the engine ([ASSURANCE_PLUS](ASSURANCE_PLUS.md)) |
 |  | `sigmahq` | A public Sigma library through the same proofs: what RASD reads, and the spellings each rule no longer fires on ([SIGMAHQ](SIGMAHQ.md)) |
-|  | `shadow` | A second rule for each known gap of a behaviour spec that a rule can close, composed as the widened condition minus the rule's own: proven to leave no event of the gap uncaught, never to fire with its rule, and to stay quiet on the rule's exclusions; every gap closed or listed open with the reason ([SHADOWS](SHADOWS.md)) |
+|  | `shadow` | A second rule for each known gap of a behaviour spec that a rule can close, composed as the widened condition minus the rule's own: proven to leave no event of the gap uncaught, never to fire with its rule, and to stay quiet on the rule's exclusions; every gap closed or listed open with the reason ([SHADOWS](SHADOWS.md)); `rasd shadow RULE.yml` does it for a rule of your own: the spellings that slip past it, a shadow for each tolerance that closes one, written with `--out` and replayed on your logs with `--export` |
 |  | `shadow ops` | Shadow rules in a lab and in the clock: the events to run, what each closer costs against the true negatives, second-order spellings, and a ledger of how long each gap stayed open ([ASSURANCE_PLUS](ASSURANCE_PLUS.md)) |
 |  | `infer` | For every alert of an export, the steps the route puts before it; each one that raised no alert answered with what is proven about it there: a break in the host's record, a dark sensor, a documented way past the rules and whether its shadow fires on the export, or no way known ([INFERENCE](INFERENCE.md)) |
 |  | `infer audit` | Inference you can doubt: a proof tree and a confidence for each implied step, what happens when its supporting alerts are removed, and the result as ATT&CK Navigator and STIX ([ASSURANCE_PLUS](ASSURANCE_PLUS.md)) |
@@ -35,7 +35,7 @@ One command, one sub-command per question, grouped by the layer it belongs to: t
 |  | `explain` | Why a rule matched (or did not) an event, field by field |
 |  | `score` | Engineering Score and Operational Score |
 | **Assurance, in a lab** | `datasets` | Public attack datasets: `fetch` them pinned and hashed, `run` every rule and correlation over them and compare with the catalog (the recorded attack, explained alerts, documented limits), `--write` keeps the result; `check` replays the committed extracts in CI |
-|  | `evidence` | Turn a real lab run into verifiable evidence (FIRED / MISSED), for rules and correlations; `--run` reads the lab run's zip or folder directly, `--strict` also requires the `.sha256` and a complete manifest, `--keep` stores a run that may be public in the repository, `--check` recomputes its evidence on every build, `--refresh` rewrites it after a rule's title or fields changed, and `--prune` drops a kept run a later one replaced |
+|  | `evidence` | Turn a real lab run into verifiable evidence (FIRED / MISSED), for rules and correlations; `--run` reads the lab run's zip or folder directly, `--strict` also requires the `.sha256` and a complete manifest, `--keep` stores a run that may be public in the repository, `--check` recomputes its evidence on every build, `--refresh` rewrites it after a rule's title or fields changed, and `--prune` drops a kept run a later one replaced; `--steps RUN.yml --logs EXPORT` reads a run of your own (your steps, your rules with `--rules`): each step's records, the rules that fired, what you expected and what the SIEM raised, written as a report of yours |
 |  | `livediff` | The differential test on a live Splunk: the engine's verdict on every witness event against Splunk's own, and the regex dialect (PCRE) differential ([LIVEDIFF](LIVEDIFF.md)) |
 |  | `kqllive` | The same differential on a live Kusto engine: the corpus travels to a Log Analytics workspace inside each query, and the generated KQL's verdict is compared with the engine's; Elastic is not covered ([LIVEDIFF](LIVEDIFF.md)) |
 |  | `elasticlive` | The same differential on a live Elasticsearch: each detection's corpus is indexed into a throwaway index and the generated ES\|QL filter's verdict is compared with the engine's; a rule Lucene's regular expressions cannot express is reported, not compared ([LIVEDIFF](LIVEDIFF.md)) |
@@ -58,7 +58,7 @@ One command, one sub-command per question, grouped by the layer it belongs to: t
 | **Foundation** | `new` | Scaffold a detection that fails CI until every file is complete |
 |  | `lint` | Rules, contracts, tuning guides, evidence files, deep static checks (RE2-safe regex, field names, unused selections) |
 |  | `red` | Validate and render every offensive test from its test.yml |
-|  | `deceive` | The decoy inventory against the rules, tests, red tests and the decoy host's configuration; `--rename` adopts your own decoy identities with the proofs intact; `--gaps` ranks the decoy classes not built |
+|  | `deceive` | The decoy inventory against the rules, tests, red tests and the decoy host's configuration; `--rename` adopts your own decoy identities with the proofs intact; `--gaps` ranks the decoy classes not built; `--mine KIND:IDENTITY` writes the rule for decoys you planted yourself, proves it, and with `--export` says whether your logs hold its record and every touch in them |
 |  | `build` · `convert` | KQL + SPL for rules and correlations, Defender XDR advanced hunting for process and registry rules, cards, views, coverage, scores, banner, chain outputs |
 |  | `profiles` | Which telemetry profile fits an export, and which log sources each profile carries |
 |  | `splunk` | The detections as a Splunk app: one scheduled alert per rule and per correlation (once per window), indexes, forwarder inputs, the alert export for evidence |
@@ -113,6 +113,16 @@ On Windows, create the environment with `py -m venv .venv` and activate it with 
 | `rasd grow` | RASD-Agent's lane: where every ATT&CK technique stands and what is drafted next; `--run` drafts with the configured model and keeps what every gate accepts |
 | `rasd datasets fetch && rasd datasets run` | about 730 MB of pinned public attack data (in-sample and held out) through every rule; EVTX files need `pip install -e .[datasets]` |
 | `rasd replay ... --html report.html` | the replay report described below |
+
+Three techniques take something of yours where the library's own would be, and none of them changes the library. Small examples of what each reads are in [`samples/own`](../samples/own); the export there is written by hand to go with them, and is not a recording:
+
+| Yours | Command |
+|---|---|
+| A Sigma rule | `rasd shadow samples/own/schtasks_cmd.yml --export samples/own/run-export.jsonl --out my-shadows/` |
+| Decoys you planted | `rasd deceive --mine samples/own/decoys.yml --export samples/own/run-export.jsonl --out my-decoys/` |
+| A run you made | `rasd evidence --steps samples/own/run.yml --logs samples/own/run-export.jsonl --rules samples/own/schtasks_cmd.yml` |
+
+What `--out` writes are Sigma rules with their queries, so one answer feeds the next: `--rules samples/own/schtasks_cmd.yml my-shadows/ my-decoys/` on the last line reads your rule, its shadows and your decoys' rules against the same run.
 
 Without installing, every command also runs as `python rasd.py <command>` after `pip install -r requirements.txt`. Offline, or behind a package mirror without build isolation: `python -m pip install -e . --no-build-isolation` (it uses the setuptools already installed, which must be 77 or newer for the SPDX license field). For changes to the tools themselves, `pip install -r requirements-dev.txt` adds ruff (lint and security rules) and mypy, which CI and the pre-commit hooks run. Security linting is currently covered through Ruff S-rules. Bandit may be added later as an optional CI gate. On Debian, Ubuntu or Kali, `sudo apt install python3-venv` provides `venv`, and `sudo apt install python3-yaml` is enough for `python3 rasd.py ...`.
 

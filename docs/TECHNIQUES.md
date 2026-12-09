@@ -7,9 +7,9 @@ Each technique answers one question and can be run by itself. Bring the one file
 | Question | Command | Takes |
 |---|---|---|
 | Can this rule be walked around? | `rasd certify RULE.yml` | One Sigma rule file, yours or the library's |
-| What closes a gap a rule is proven to have? | `rasd shadow --filter ID -v` | A detection of the library whose behaviour spec lists a gap |
+| What closes a gap a rule is proven to have? | `rasd shadow --filter ID -v` | A detection of the library whose behaviour spec lists a gap, or a Sigma rule of your own |
 | Where can an intruder walk with no alert? | `rasd blindpath EXPORT --assets assets.csv` | An export of your logs, and the hosts' roles if you have them |
-| What catches whoever walks where the rules are blind? | `rasd deceive` | Nothing to read the catalogue; your own names to adopt it |
+| What catches whoever walks where the rules are blind? | `rasd deceive` | Nothing to read the catalogue; the names of your own decoys to get their rules |
 | Did the alert fire when the attack really ran? | `rasd evidence --run RUN.zip` | The files of a lab run, the step results, the host's export and the alerts the SIEM raised |
 | Is every detection still fed today? | `rasd health TODAY --baseline EARLIER` | Today's export and an earlier one to compare it with |
 | Is this quiet evidence, or a sensor that was not recording? | `rasd silence EXPORT` | An export of your logs; on Windows, nothing, and it reads the host's own logs |
@@ -33,10 +33,10 @@ Each technique answers one question and can be run by itself. Bring the one file
 
 `rasd shadow --filter ID -v`
 
-- **Takes:** a detection of the library whose behaviour spec lists a gap.
+- **Takes:** a detection of the library whose behaviour spec lists a gap, or a Sigma rule of your own.
 - **Gives:** A second rule that fires only where the first is blind, with the proofs that it closes the gap, never repeats the first rule's alert and stays quiet on its exclusions.
 - **Try it:** `rasd shadow --filter T1059.001 -v`, from the clone, on the files it ships with.
-- **Alone:** works on the library's own detections; a rule from outside is certified first and brought in with `rasd new`.
+- **Alone:** a Sigma rule of your own gets its shadows with `rasd shadow RULE.yml`: the spellings that slip past it, a second rule for each tolerance that closes one, proven apart from yours, and replayed on your logs with --export.
 - **Then:** `rasd blindpath EXPORT --assets assets.csv`: Where can an intruder walk with no alert?
 
 ## RASD-Blindpath
@@ -57,10 +57,10 @@ Each technique answers one question and can be run by itself. Bring the one file
 
 `rasd deceive`
 
-- **Takes:** nothing to read the catalogue; your own names to adopt it.
+- **Takes:** nothing to read the catalogue; the names of your own decoys to get their rules.
 - **Gives:** The decoys the library plants, each with the rule that reads it, the test that proves the rule and the script that creates it, and the decoy classes not built yet.
 - **Try it:** `rasd deceive`, from the clone, on the files it ships with.
-- **Alone:** the catalogue and its checks need no export; `--rename` adopts your own identities with the proofs intact.
+- **Alone:** decoys you planted under your own names get their rules with `rasd deceive --mine KIND:IDENTITY`: the library's rule for each kind with your identities, proven on its tests, and with --export what your logs say of each.
 - **Then:** `rasd evidence --run RUN.zip`: Did the alert fire when the attack really ran?
 
 ## RASD-Evidence
@@ -72,7 +72,7 @@ Each technique answers one question and can be run by itself. Bring the one file
 - **Takes:** the files of a lab run, the step results, the host's export and the alerts the SIEM raised.
 - **Gives:** For every step that ran, the detection that fired or missed, bound to that run by host, time window and marker, and the evidence file written only when the rule really fired.
 - **Try it:** `rasd evidence --check`, from the clone, on the files it ships with.
-- **Alone:** needs a lab run you made; the library's own kept runs are checked with `rasd evidence --check`.
+- **Alone:** a run of your own, with your own steps and rules, is read with `rasd evidence --steps RUN.yml --logs EXPORT`; the library's own kept runs are checked with `rasd evidence --check`.
 - **Then:** `rasd health TODAY --baseline EARLIER`: Is every detection still fed today?
 
 ## RASD-Health

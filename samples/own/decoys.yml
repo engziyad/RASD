@@ -1,0 +1,12 @@
+# Decoys planted under one's own names, as `rasd deceive --mine samples/own/decoys.yml` reads them.
+decoys:
+  - kind: account
+    name: svc_old_backup
+  - kind: spn
+    name: svc_sql_legacy
+  - kind: file
+    path: \Finance\Budget\passwords.xlsx
+  - kind: service
+    node_id: hq-canary-03
+  - kind: beacon
+    beacon: /static/t/9f31c2.png

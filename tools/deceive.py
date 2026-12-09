@@ -20,6 +20,10 @@ tool keeps them from drifting apart:
              and `rasd ci` re-proves everything with your names
   --gaps     the decoy classes RASD knows and has not built, ranked the way the detection backlog
              ranks techniques: telemetry already mapped and a red test that can produce it first
+  --mine     decoys of your own, under your own names (KIND:IDENTITY, or a YAML file): the library's rule
+             for each kind with your identities in it, proven on the library's tests, and with --export
+             whether your logs hold the record each rule reads and every touch in them. Nothing in the
+             repository changes (tools/deceive_own.py)
   (default)  render the catalogue block of deceive/README.md
 
 Operational deception metrics - time to first touch, decoys touched per intrusion, dwell time
@@ -492,7 +496,23 @@ def main() -> int:
     ap.add_argument("--gaps", action="store_true", help="the decoy classes not built, ranked")
     ap.add_argument("--rename", nargs=2, metavar=("OLD", "NEW"), help="adopt your own identity for a decoy, everywhere")
     ap.add_argument("--json", action="store_true", help="print the inventory with its check result as JSON")
+    ap.add_argument("--mine", nargs="+", metavar="KIND:IDENTITY",
+                    help="decoys of your own (account:NAME, spn:NAME, file:PATH, service:NODE_ID, beacon:/PATH, or a YAML "
+                         "file): the rule that reads each, its proof, and what your logs say (tools/deceive_own.py)")
+    ap.add_argument("--scanner", nargs="+", default=[], metavar="IP", help="with --mine: addresses allowed to touch a decoy host or fetch a token")
+    ap.add_argument("--export", nargs="+", metavar="FILE", help="with --mine: your own logs, read for the record each rule needs and for touches")
+    ap.add_argument("--profile", help="with --export: the telemetry profile the logs are written in")
+    ap.add_argument("--proved", metavar="FILE", help="with --export: the report of `rasd canary verify`")
+    ap.add_argument("--out", metavar="DIR", help="with --mine: write the rules, their queries and the report here")
     args = ap.parse_args()
+    if args.mine:
+        if args.check or args.gaps or args.rename:
+            ap.error("--mine reads decoys of your own: give it without --check, --gaps or --rename")
+        import deceive_own
+        return deceive_own.run(args.mine, scanners=args.scanner, export=args.export, profile=args.profile, proved=args.proved,
+                               out=args.out, as_json=args.json)
+    if args.scanner or args.export or args.profile or args.proved or args.out:
+        ap.error("--scanner, --export, --profile, --proved and --out belong to decoys of your own: give them with --mine")
     doc = load_inventory()
 
     if args.rename:

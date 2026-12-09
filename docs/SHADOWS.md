@@ -64,6 +64,14 @@ The composed rules are in [`detect/shadows/`](../detect/shadows/) as ordinary Si
 3. Run `rasd shadow --filter <id> -v`. An event left over is printed with the gap it belongs to; widen until none is left. A shadow that fires on an exclusion is too wide; add the rule's filter to its condition.
 4. If no second rule can close the gap on the same events, say so under `open:` with the reason. `--check` accepts either, and nothing else.
 
+## A rule of your own
+
+`rasd shadow RULE.yml` is the same technique for a Sigma rule that is not in the library. It builds a realistic event the rule fires on, rewrites it every way the fuzzer knows, and keeps the spellings the rule no longer catches. For those it reads the rule again with one tolerance at a time: a quote inside a word, more than one blank between words, a switch written with the other of `-` and `/`, a path written with the other separator. Each reading that catches a spelling becomes a shadow, composed as that reading minus your rule, so it cannot fire where your rule does. A tolerance that closes nothing for this rule is not written.
+
+Every shadow it offers is proven the way the library's are, as far as a rule with no behaviour spec allows: it can fire, no event fires it and your rule together (for every event the fields can hold), each spelling it is said to close fires it in the engine, and its KQL and SPL agree with the engine on every spelling tried. A spelling that depends on the program, and that nobody has run on that program, is listed with the tolerance that would read it; `--may` writes that shadow too. `--out DIR` writes each shadow as a Sigma rule with its two queries and the widened selections as a `shadows.yml` you can edit and give back with `--shadows`; `--export LOGS.jsonl` replays your rule and its shadows on your own logs and counts what each fired on.
+
+It reads Windows process creation rules, the kind of record the fuzzer rewrites. A regular expression in your rule is kept as you wrote it.
+
 ## Related work
 
 Detecting obfuscated command lines is an old problem with good answers of its own: Revoke-Obfuscation (Bohannon and Holmes, 2017) scores PowerShell scripts by their syntax, and AMIDES (Uetz et al., *You Cannot Escape Me: Detecting Evasions of SIEM Rules in Enterprise Networks*, USENIX Security 2024) trains a classifier per rule set to recognise events that resemble the rule's matches without matching. A shadow is narrower than either and makes a different promise. It is derived from one rule's proven gaps, it is itself a rule that any SIEM runs, and the statement that it closes the gap is a proof, not a detection rate.

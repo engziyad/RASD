@@ -79,6 +79,20 @@ The identities in the repository are examples of the *shape* a decoy should have
 
 Names are the easy part. A decoy is only as good as its fit: a service account whose description reads like the ones around it, a file among real files with a history, a host in the asset list with a DNS name. The deployment script gives the files plausible timestamps and the SPN a host that resolves; the rest is yours, and the planned classes below say where RASD goes next.
 
+## Decoys you planted yourself
+
+`--rename` changes the library to carry your names. `rasd deceive --mine` leaves the library alone and answers for decoys you already have:
+
+```text
+rasd deceive --mine account:svc_old_backup spn:svc_sql_legacy "file:\Finance\Budget\passwords.xlsx" --export logs.jsonl --out my-decoys/
+```
+
+For each kind (`account`, `spn`, `file`, `service`, `beacon`) it writes one rule: the library's rule for that kind with your identities in the place of the library's and nothing else changed. It proves that rule on the library's own test events with your identities written into them: every decoy of yours fires it, every event the library's rule stays quiet on leaves it quiet, and its KQL and SPL agree with the engine. The library's rules for a decoy host and for a beacon except the lab's own scanner; yours excepts nobody until you name your scanner with `--scanner`.
+
+With `--export` it reads your own logs for two things a decoy owner cannot see from the decoy: whether the kind of record the rule reads is in the logs at all (`armed`), arrives without any record of that kind (`not shown`, which only a touch or a canary settles), or does not arrive (`dark`); and every touch the logs hold, by decoy, with who and when. A canary's own touch is counted apart. `--out` writes the rules and their queries.
+
+It does not plant a decoy or judge how well one fits. A crackable decoy is left out, because the lock on its logon hours is part of the decoy.
+
 ## Deploying
 
 In the lab, [`Deploy-RasdDecoys.ps1`](../deceive/Deploy-RasdDecoys.ps1) creates the accounts (with a lab domain admin), the files with their audit entries and the File System audit policy (elevated, on the lab file host), and the SMB shares; [`Test-RasdDecoys.ps1`](../deceive/Test-RasdDecoys.ps1) checks at any time that every decoy is still in place with its lure, its audit entry and its ports - the check deception products hide, made explicit, because a decoy that drifted stops alerting silently. The decoy host is a Linux VM running OpenCanary with [`deceive/opencanary/settings.json`](../deceive/opencanary/settings.json). Both scripts run only on machines their owner marked as a RASD lab ([lab guard](../red/lab/README.md#lab-guard)).

@@ -17,13 +17,15 @@ techniques:
   - id: shadow
     name: RASD-Shadow
     asks: What closes a gap a rule is proven to have?
-    takes: a detection of the library whose behaviour spec lists a gap
+    takes: a detection of the library whose behaviour spec lists a gap, or a Sigma rule of your own
     run: rasd shadow --filter ID -v
     try: rasd shadow --filter T1059.001 -v
     gives: >-
       A second rule that fires only where the first is blind, with the proofs that it closes the gap, never
       repeats the first rule's alert and stays quiet on its exclusions.
-    alone: works on the library's own detections; a rule from outside is certified first and brought in with `rasd new`
+    alone: >-
+      a Sigma rule of your own gets its shadows with `rasd shadow RULE.yml`: the spellings that slip past it, a
+      second rule for each tolerance that closes one, proven apart from yours, and replayed on your logs with --export
     then: blindpath
 
   - id: blindpath
@@ -41,13 +43,15 @@ techniques:
   - id: deceive
     name: RASD-Deceive
     asks: What catches whoever walks where the rules are blind?
-    takes: nothing to read the catalogue; your own names to adopt it
+    takes: nothing to read the catalogue; the names of your own decoys to get their rules
     run: rasd deceive
     try: rasd deceive
     gives: >-
       The decoys the library plants, each with the rule that reads it, the test that proves the rule and the
       script that creates it, and the decoy classes not built yet.
-    alone: the catalogue and its checks need no export; `--rename` adopts your own identities with the proofs intact
+    alone: >-
+      decoys you planted under your own names get their rules with `rasd deceive --mine KIND:IDENTITY`: the library's
+      rule for each kind with your identities, proven on its tests, and with --export what your logs say of each
     then: evidence
 
   - id: evidence
@@ -59,7 +63,9 @@ techniques:
     gives: >-
       For every step that ran, the detection that fired or missed, bound to that run by host, time window
       and marker, and the evidence file written only when the rule really fired.
-    alone: needs a lab run you made; the library's own kept runs are checked with `rasd evidence --check`
+    alone: >-
+      a run of your own, with your own steps and rules, is read with `rasd evidence --steps RUN.yml --logs EXPORT`;
+      the library's own kept runs are checked with `rasd evidence --check`
     then: health
 
   - id: health
