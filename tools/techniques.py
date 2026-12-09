@@ -12,7 +12,7 @@ to. This tool prints that, and every technique ends its own answer with the step
   rasd techniques --write      docs/TECHNIQUES.md
   rasd techniques --check      every command named exists, the chain closes, and the page is current
 
-A user runs one technique, or all of them once with `rasd scan EXPORT`, or keeps the watch running
+A user runs one technique, or any of them together once with `rasd scan EXPORT`, or keeps the watch running
 (docs/PILOT.md). The three give the same verdicts: they differ in how much of the record they read.
 """
 from __future__ import annotations
@@ -41,7 +41,7 @@ def front(doc: dict | None = None) -> list[str]:
     doc = doc or load()
     width = max(len(t["run"]) for t in doc["techniques"])
     lines = [f"  {t['run']:<{width}}   {t['asks']}" for t in doc["techniques"]]
-    return [*lines, "", f"  {doc['together']['run']:<{width}}   all that read an export, once, in one report"]
+    return [*lines, "", f"  {doc['together']['run']:<{width}}   all of them or the ones you choose, once: one decision per detection"]
 
 
 def after(name: str, result: dict | None = None, export: str = "EXPORT") -> str:

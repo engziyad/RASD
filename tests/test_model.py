@@ -247,6 +247,14 @@ class Adoption(unittest.TestCase):
         self.assertEqual((row["decision"], row["delivered"]), ("fix first", "broken"))
         self.assertIn("every host is silent", row["why"])
 
+    def test_a_record_that_used_to_arrive_and_stopped_is_a_break_not_a_quiet_export(self):
+        # found by running health and adopt together: the export held none of the kind, and health had a
+        # baseline in which it did arrive. That is a break to repair, not an event to wait for
+        row = self.decide("QUIET", issues=["no 'process_access' record among 191 events of the Sysmon log"],
+                          health={"verdict": "blind", "findings": [{"text": "every host that sent it is silent"}]})
+        self.assertEqual(row["decision"], "fix first")
+        self.assertIn("every host that sent it is silent", row["why"])
+
     def test_a_chain_the_library_has_not_witnessed_is_never_deployed_loud(self):
         row = self.decide(chain=self.OPEN)
         self.assertEqual(row["decision"], "deploy silent")

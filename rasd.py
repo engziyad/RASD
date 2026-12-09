@@ -21,9 +21,9 @@ it, try to break it and control it, and every detection's weakest link.
                          when a retired word comes back or the code uses a state with no definition
               adopt      your own export against the library, one decision per detection: deploy, deploy silent,
                          prove first, fix first or hold; --out writes the adoption report
-              scan       every technique that reads an export, once, in one report: doctor, adopt, silence,
-                         blindpath and infer, each with its own result and the step it points to; --baseline
-                         adds health, --out writes the report; nothing is left running
+              scan       the techniques you choose, once, on one export, each taking what the one before it
+                         found: certify, shadow, health, evidence, silence, blindpath, deceive, infer; ends with
+                         one decision per detection; --only and --skip choose, --out writes the report
               techniques the eight techniques by the question each answers: what it takes, what it gives,
                          whether it stands alone, and the technique its answer leads to
               advise     RASD-Agent: what to do next, computed from what the repository proves, for the analyst, the
@@ -152,6 +152,7 @@ Examples
   rasd model --where blindpath
   rasd adopt my-export.jsonl --profile auto --out adoption.md
   rasd scan my-export.jsonl --profile auto --assets assets.csv --out scan.md
+  rasd scan my-export.jsonl --only silence,blindpath,infer
   rasd techniques silence
   rasd certify my-rule.yml
   rasd health my-export.jsonl --baseline last-week.jsonl --json health.json && rasd status --health health.json
@@ -215,7 +216,7 @@ Foundation → Assurance → Decision. Start from the question you have: each co
   rasd silence EXPORT                         Is this quiet evidence, or a sensor that was not recording?
   rasd infer EXPORT                           An alert fired. What came before it, and what passed unseen?
 
-  rasd scan EXPORT                            all that read an export, once, in one report
+  rasd scan EXPORT                            all of them or the ones you choose, once: one decision per detection
 
   rasd techniques NAME                        what one of them takes, what it gives, and the step after it
   rasd status                                 where the library's own detections stand (rasd ci proves them again)

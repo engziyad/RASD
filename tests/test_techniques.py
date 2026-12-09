@@ -220,40 +220,103 @@ class TheScan(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.report, cls.data = Path(cls.tmp.name) / "scan.md", Path(cls.tmp.name) / "scan.json"
-        cls.out = tool("scan", "--sample", "--skip", "blindpath,infer", "--quiet", "--out", str(cls.report), "--json", str(cls.data))
+        cls.out = tool("scan", "--sample", "--only", "evidence,silence", "--quiet", "--out", str(cls.report), "--json", str(cls.data))
         cls.doc = json.loads(cls.data.read_text(encoding="utf-8")) if cls.data.is_file() else {}
 
     @classmethod
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
-    def test_it_runs_the_parts_asked_for_and_each_carries_its_result_and_its_step(self):
-        self.assertEqual(self.out.returncode, 0, self.out.stderr + self.out.stdout)
-        self.assertEqual([p["part"] for p in self.doc["parts"]], ["doctor", "adopt", "silence"])
-        for part in self.doc["parts"]:
-            self.assertNotIn("failed", part)
-            self.assertTrue(part["headline"])
-            self.assertTrue(part["next"].startswith("next: "), part["part"])
+    def scanned(self, *argv):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / "scan.json"
+            out = tool("scan", *argv, "--quiet", "--json", str(data))
+            return out, json.loads(data.read_text(encoding="utf-8")) if data.is_file() else {}
 
-    def test_each_part_says_what_the_technique_says_by_itself(self):
+    def test_it_runs_the_techniques_chosen_and_each_carries_its_result_and_its_step(self):
+        self.assertEqual(self.out.returncode, 0, self.out.stderr + self.out.stdout)
+        self.assertEqual([t["technique"] for t in self.doc["techniques"]], ["evidence", "silence"])
+        self.assertEqual(self.doc["chosen"], ["evidence", "silence"])
+        for one in self.doc["techniques"]:
+            self.assertNotIn("failed", one)
+            self.assertTrue(one["headline"])
+            self.assertTrue(one["next"].startswith("next: "), one["technique"])
+
+    def test_each_technique_says_what_it_says_by_itself(self):
         log = str(SAMPLE / "lab-day.jsonl")
         alone = tool("doctor", log).stdout
-        doctor = next(p for p in self.doc["parts"] if p["part"] == "doctor")
-        self.assertIn(doctor["headline"], alone)
-        self.assertEqual(doctor["next"], alone.strip().splitlines()[-1])
+        evidence = next(t for t in self.doc["techniques"] if t["technique"] == "evidence")
+        self.assertIn(scan.headline("doctor", evidence["result"]["doctor"]), alone)
+        with tempfile.TemporaryDirectory() as tmp:
+            tool("silence", log, "--assets", str(SAMPLE / "assets.csv"), "--json", str(Path(tmp) / "s.json"))
+            by_itself = json.loads((Path(tmp) / "s.json").read_text(encoding="utf-8"))
+        here = next(t for t in self.doc["techniques"] if t["technique"] == "silence")["result"]
+        self.assertEqual(here["counts"], by_itself["counts"])
 
-    def test_it_says_what_one_export_cannot_show(self):
+    def test_every_detection_leaves_with_one_decision(self):
+        seen = [r["detection"] for r in next(t for t in self.doc["techniques"] if t["technique"] == "evidence")["result"]["doctor"]["rows"]]
+        decided = [r["detection"] for r in self.doc["decisions"]]
+        self.assertEqual(sorted(decided), sorted(seen))
+        self.assertEqual(len(decided), len(set(decided)))
+        for r in self.doc["decisions"]:
+            self.assertIn(r["decision"], scan.ORDER)
+            self.assertTrue(r["why"])
+            self.assertIn(r["decided_by"], (scan.EXPORT, *self.doc["chosen"]))
+        self.assertEqual(sum(self.doc["counts"].values()), len(decided))
+        self.assertIn("## Decisions", self.report.read_text(encoding="utf-8"))
+
+    def test_with_evidence_alone_the_decisions_are_those_of_adopt(self):
+        out, doc = self.scanned("--sample", "--only", "evidence")
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        with tempfile.TemporaryDirectory() as tmp:
+            tool("adopt", "--sample", "--json", str(Path(tmp) / "a.json"))
+            adopted = json.loads((Path(tmp) / "a.json").read_text(encoding="utf-8"))
+        self.assertEqual({r["detection"]: (r["decision"], r["why"]) for r in doc["decisions"]},
+                         {r["detection"]: (r["decision"], r["why"]) for r in adopted["detections"]})
+
+    def test_silence_moves_a_decision_evidence_alone_would_pass(self):
+        # the honey account rule: every field is there and it stayed quiet, so adopt deploys it; silence finds
+        # nothing that shows its sensor was set to write the record, so that quiet proves nothing yet
+        _, alone = self.scanned("--sample", "--only", "evidence")
+        name = "T1078.002_honey_account_authentication"
+        self.assertEqual(next(r for r in alone["decisions"] if r["detection"] == name)["decision"], "deploy")
+        row = next(r for r in self.doc["decisions"] if r["detection"] == name)
+        self.assertEqual((row["decision"], row["decided_by"]), ("prove first", "silence"))
+        self.assertIn("evidence on none", row["why"])
+        self.assertIn("silence", row["says"])
+
+    def test_it_says_what_the_decisions_do_not_rest_on(self):
         self.assertTrue(any(line.startswith("health:") for line in self.doc["not_read"]))
+        left = next(line for line in self.doc["not_read"] if line.startswith("not chosen:"))
+        for name in ("certify", "shadow", "blindpath", "deceive", "infer"):
+            self.assertIn(name, left)
+        self.assertEqual(self.doc["rests_on"], ["evidence", "silence"])
         self.assertIn("## Not read", self.report.read_text(encoding="utf-8"))
 
-    def test_a_baseline_adds_health(self):
-        health = ROOT / "samples" / "health"
-        out = tool("scan", str(health / "today.jsonl"), "--baseline", str(health / "baseline.json"), "--only", "health", "--quiet")
-        self.assertEqual(out.returncode, 0, out.stderr + out.stdout)
-        self.assertIn("health", out.stdout)
-        self.assertNotIn("health: one export cannot show", out.stdout)
+    def test_the_former_part_names_choose_the_technique_they_became(self):
+        out, doc = self.scanned("--sample", "--only", "doctor,adopt")
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        self.assertEqual(doc["chosen"], ["evidence"])
 
-    def test_your_own_rules_are_certified_beside_the_export_and_the_limit_is_said(self):
+    def test_health_is_handed_to_evidence_and_a_break_outweighs_a_quiet_export(self):
+        health = ROOT / "samples" / "health"
+        out, doc = self.scanned(str(health / "today.jsonl"), "--baseline", str(health / "baseline.json"), "--only", "health,evidence")
+        self.assertEqual(out.returncode, 0, out.stderr + out.stdout)
+        self.assertEqual(doc["chosen"], ["health", "evidence"])
+        evidence = next(t for t in doc["techniques"] if t["technique"] == "evidence")
+        self.assertTrue(evidence["took"][0].startswith("health: Delivered read for 24 detections"))
+        self.assertTrue(evidence["result"]["adopt"]["health_read"])
+        row = next(r for r in doc["decisions"] if r["detection"] == "T1003.001_lsass_memory_access")
+        self.assertEqual(row["decision"], "fix first")
+        self.assertIn("health reads it as blind", row["why"])
+        self.assertFalse(any(line.startswith("health:") for line in doc["not_read"]))
+
+    def test_health_chosen_with_nothing_to_compare_is_refused(self):
+        out = tool("scan", "--sample", "--only", "health", "--quiet")
+        self.assertEqual(out.returncode, 2)
+        self.assertIn("--baseline", out.stderr)
+
+    def test_your_own_rules_are_certified_and_each_leaves_with_a_decision(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder, data = Path(tmp) / "rules" / "windows", Path(tmp) / "scan.json"
             folder.mkdir(parents=True)
@@ -263,20 +326,29 @@ class TheScan(unittest.TestCase):
             out = tool("scan", "--sample", "--rules", str(Path(tmp) / "rules"), "--only", "certify", "--quiet", "--json", str(data))
             doc = json.loads(data.read_text(encoding="utf-8"))
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
-        part = doc["parts"][0]
-        self.assertEqual(part["part"], "certify")
+        part = doc["techniques"][0]
+        self.assertEqual(part["technique"], "certify")
         self.assertEqual(len(part["result"]["rules"]), 3)
-        self.assertIn("3 rules · 1 with a spelling that slips past · 1 with one that may · 0 held · 1 not tried", part["headline"])
+        self.assertIn("your own: 3 rules · 1 with a spelling that slips past · 1 with one that may · 0 held · 1 not tried", part["headline"])
         self.assertTrue(any("weak.yml" in line for line in part["findings"]))
         self.assertTrue(any("through the library's rules, not yours" in line for line in doc["not_read"]))
+        yours = {r["detection"]: r for r in doc["decisions"] if r.get("yours")}
+        self.assertEqual({name: r["decision"] for name, r in yours.items()},
+                         {"weak.yml": "fix first", "plain.yaml": "prove first", "logon.yml": "deploy"})
+        self.assertTrue(all(r["decided_by"] == "certify" for r in yours.values()))
 
-    def test_without_rules_the_scan_says_none_was_given(self):
-        self.assertTrue(any(line.startswith("certify: no rule of your own") for line in self.doc["not_read"]))
+    def test_without_rules_certify_reads_the_library_and_says_none_was_given(self):
+        out, doc = self.scanned("--sample", "--only", "certify")
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        self.assertTrue(any(line.startswith("certify: no rule of your own") for line in doc["not_read"]))
+        library = doc["techniques"][0]["result"]["library"]
+        self.assertTrue(all(set(x["closed"]) | set(x["open"]) == set(x["gaps"]) for x in library))
         self.assertEqual(tool("scan", "--sample", "--rules", "no-such-folder").returncode, 2)
 
-    def test_a_missing_file_and_an_unknown_part_are_refused(self):
+    def test_a_missing_file_and_an_unknown_technique_are_refused(self):
         self.assertEqual(tool("scan", "no-such-export.jsonl").returncode, 2)
         self.assertEqual(tool("scan", "--sample", "--only", "nosuch").returncode, 2)
+        self.assertEqual(tool("scan", "--sample", "--skip", ",".join(scan.TECHNIQUES)).returncode, 2)
 
     def test_an_empty_export_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -286,18 +358,121 @@ class TheScan(unittest.TestCase):
         self.assertEqual(out.returncode, 2)
         self.assertIn("holds no record", out.stderr)
 
-    def test_a_part_that_cannot_finish_is_named_and_the_others_still_answer(self):
+    def test_a_technique_that_cannot_finish_is_named_and_the_others_still_answer(self):
         with tempfile.TemporaryDirectory() as tmp:
             undated = Path(tmp) / "undated.jsonl"
             undated.write_text('{"EventID": 1, "Image": "C:\\\\Windows\\\\System32\\\\cmd.exe"}\n', encoding="utf-8")
-            out = tool("scan", str(undated), "--only", "doctor,silence", "--quiet")
+            out = tool("scan", str(undated), "--only", "evidence,silence", "--quiet")
         self.assertEqual(out.returncode, 1, out.stdout + out.stderr)
         self.assertIn("did not finish", out.stdout)
         self.assertIn("ready", out.stdout)
+        self.assertIn("resting on the export, evidence\n", out.stdout)
 
     def test_the_headline_counts_what_the_result_holds(self):
         rows = {"rows": [{"verdict": "READY"}, {"verdict": "BLIND"}, {"verdict": "BLIND"}]}
         self.assertEqual(scan.headline("doctor", rows), "1 ready · 0 degraded · 0 quiet · 2 blind")
+
+
+class TheScanWhole(unittest.TestCase):
+    """Every technique on the sample day: what each is handed by the one before it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        data = Path(cls.tmp.name) / "scan.json"
+        cls.out = tool("scan", "--sample", "--quiet", "--json", str(data))
+        cls.doc = json.loads(data.read_text(encoding="utf-8")) if data.is_file() else {}
+        cls.by = {t["technique"]: t for t in cls.doc.get("techniques", [])}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_all_that_the_inputs_allow_run_in_the_order_each_feeds_the_next(self):
+        self.assertEqual(self.out.returncode, 0, self.out.stdout + self.out.stderr)
+        self.assertEqual(list(self.by), [t for t in scan.TECHNIQUES if t != "health"])
+        for name, takes in scan.TAKES.items():
+            for earlier in takes:
+                self.assertLess(scan.TECHNIQUES.index(earlier), scan.TECHNIQUES.index(name), f"{name} takes from {earlier}")
+
+    def test_each_technique_names_what_it_was_handed(self):
+        for name, takes in scan.TAKES.items():
+            if name not in self.by:
+                continue
+            given = [line.split(":")[0] for line in self.by[name]["took"]]
+            self.assertEqual(given, [t for t in takes if t in self.by], name)
+
+    def test_blindpath_walks_what_silence_judged_and_infer_reads_both(self):
+        silence, blindpath, infer = (self.by[n]["result"] for n in ("silence", "blindpath", "infer"))
+        self.assertEqual(blindpath["window"], silence["window"])
+        self.assertEqual(blindpath["records"], silence["records"])
+        self.assertEqual(infer["counts"]["alerts"] + infer["counts"]["canary_alerts"], len(silence["alerts"]))
+
+    def test_shadow_replays_the_rules_that_close_certifys_gaps(self):
+        closing = {f"{x['detection']}.{name}" for x in self.by["certify"]["result"]["library"] for name in x["closed"].values()}
+        self.assertEqual({x["shadow"] for x in self.by["shadow"]["result"]["shadows"]}, closing)
+
+    def test_a_decoy_is_read_as_blindpath_reads_its_tripwire(self):
+        wires = {t["detection"]: t["state"] for t in self.by["blindpath"]["result"]["tripwires"]}
+        for x in self.by["deceive"]["result"]["decoys"]:
+            self.assertEqual(x["state"], wires[x["detection"]], x["decoy"])
+
+    def test_the_decisions_rest_on_every_technique_that_ran(self):
+        self.assertEqual(self.doc["rests_on"], list(self.by))
+        row = next(r for r in self.doc["decisions"] if r["detection"] == "T1059.001_powershell_encoded_command")
+        self.assertEqual(set(row["says"]), {scan.EXPORT, "certify", "shadow", "evidence", "silence", "blindpath", "infer"})
+        self.assertIn("walked past", row["says"]["blindpath"])
+
+
+class WhatMovesADecision(unittest.TestCase):
+    """The rule of the scan's decision, on answers written by hand."""
+
+    SEEN = ({"detection": "T0000_a", "verdict": "READY", "issues": [], "fixes": [], "events": 9, "logsource": "process_creation"},)
+
+    def scan_of(self, **found):
+        from types import SimpleNamespace
+        return SimpleNamespace(found=found, seen=list(self.SEEN), args=SimpleNamespace(proved=None))
+
+    def silence(self, attested, fired=0, reason="no_stretch"):
+        pairs = [{"detection": "T0000_a", "host": "h1", "verdict": "attested" if attested else "unattested",
+                  "reason": None if attested else reason, "why": "nothing shows the sensor was set to write one"}]
+        return {"pairs": pairs, "detections": {"T0000_a": {"hosts": 1, "attested": attested, "fired": fired,
+                                                           "unattested": 1 - attested - fired, "why": "w"}}}
+
+    def test_the_export_alone_decides_when_nothing_else_is_chosen(self):
+        row = scan.decisions(self.scan_of(), [])[0]
+        self.assertEqual((row["decision"], row["decided_by"]), ("deploy", scan.EXPORT))
+
+    def test_a_quiet_that_is_evidence_nowhere_is_proved_first(self):
+        row = scan.decisions(self.scan_of(silence=self.silence(0)), ["silence"])[0]
+        self.assertEqual((row["decision"], row["decided_by"]), ("prove first", "silence"))
+
+    def test_a_record_the_rule_cannot_read_is_fixed_first(self):
+        row = scan.decisions(self.scan_of(silence=self.silence(0, reason="blind")), ["silence"])[0]
+        self.assertEqual((row["decision"], row["decided_by"]), ("fix first", "silence"))
+
+    def test_a_quiet_attested_on_a_host_leaves_the_decision_and_says_where(self):
+        row = scan.decisions(self.scan_of(silence=self.silence(1)), ["silence"])[0]
+        self.assertEqual((row["decision"], row["decided_by"]), ("deploy", scan.EXPORT))
+        self.assertEqual(row["says"]["silence"], "quiet attested on 1 of 1 host")
+
+    def test_a_shadow_that_fired_is_said_and_does_not_hold_the_rule_back(self):
+        shadow = {"shadows": [{"shadow": "T0000_a.quoted", "detection": "T0000_a", "hits": 2, "canary_hits": 0, "samples": []}]}
+        row = scan.decisions(self.scan_of(shadow=shadow), ["shadow"])[0]
+        self.assertEqual(row["decision"], "deploy")
+        self.assertIn("`quoted` fired 2 times", row["says"]["shadow"])
+
+    def test_health_alone_can_ask_for_a_fix(self):
+        health = {"detections": [{"detection": "T0000_a", "verdict": "blind", "findings": [{"text": "every host is silent"}]}]}
+        row = scan.decisions(self.scan_of(health=health), ["health"])[0]
+        self.assertEqual((row["decision"], row["decided_by"]), ("fix first", "health"))
+        self.assertIn("every host is silent", row["why"])
+
+    def test_the_most_cautious_of_the_chosen_wins_and_is_named(self):
+        health = {"detections": [{"detection": "T0000_a", "verdict": "degraded", "findings": []}]}
+        row = scan.decisions(self.scan_of(health=health, silence=self.silence(0)), ["health", "silence"])[0]
+        self.assertEqual((row["decision"], row["decided_by"]), ("fix first", "health"))
+        self.assertEqual(set(row["says"]), {scan.EXPORT, "health", "silence"})
 
 
 if __name__ == "__main__":

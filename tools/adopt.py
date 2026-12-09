@@ -117,13 +117,15 @@ def decide(seen: dict, forecast: dict | None, chain: dict, health: dict | None, 
         note = f"its record was made once by a canary and arrived (run {proved[0]['run']}, {hosts}); the export itself holds none"
     if seen["verdict"] == "BLIND":
         decision, why = "hold", issue
-    elif seen["verdict"] == "QUIET":
-        decision, why = "prove first", issue
     elif seen["verdict"] == "DEGRADED":
         decision, why = "fix first", issue + (f" ({fix})" if fix else "")
     elif verdict in ("blind", "degraded"):
+        # health compared with a baseline in which the record did arrive: that is a break to repair, and it
+        # outweighs an export that merely holds none of the kind
         finding = next((f.get("text", "") for f in (health or {}).get("findings") or []), "")
         decision, why = "fix first", f"health reads it as {verdict}" + (f": {finding}" if finding else "")
+    elif seen["verdict"] == "QUIET":
+        decision, why = "prove first", issue
     elif chain["weakest"] is not None:
         link = chain["links"][chain["weakest"]]
         decision = "deploy silent"

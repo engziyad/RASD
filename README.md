@@ -87,7 +87,7 @@ RASD is used in three ways, and they give the same verdicts:
 | You want | Run | What you get |
 |---|---|---|
 | One answer | one technique, with the one file it takes ([the eight](docs/TECHNIQUES.md)) | That technique's result, and the step it points to |
-| Everything one export can say | `rasd scan EXPORT` | `doctor`, `adopt`, `silence`, `blindpath` and `infer` once, in one report; nothing left running |
+| Several answers at once, or all of them | `rasd scan EXPORT`, with `--only` or `--skip` to choose | The chosen techniques once, each taking what the one before it found, and one decision per detection; nothing left running |
 | A standing watch | `rasd health` every hour, `rasd canary`, `rasd liveness` ([pilot](docs/PILOT.md)) | Each detection fed, alive and proven, hour by hour |
 
 The library's own state is read with these:

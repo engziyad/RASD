@@ -1,254 +1,691 @@
 #!/usr/bin/env python3
 """
-scan.py - every technique that reads an export, once, in one report.
+scan.py - the techniques you choose, once, on one export: each takes what the one before it found, and
+every detection leaves with one decision.
 
-RASD can be kept running against a SIEM, and it can be run once. This is the once: give it an export of
-your logs and it answers, in order, the questions a single export can answer.
+RASD can be kept running against a SIEM, and it can be run once. This is the once, and it is RASD whole.
+Give it an export of your logs and it runs the techniques in the order each feeds the next:
 
-  doctor      do the logs hold what each rule reads?
-  adopt       one decision per detection: deploy, deploy silent, prove first, fix first or hold
+  certify     can a rule be walked around? the ways past each rule that are proven; your own rules with --rules
+  shadow      was one of those ways used in this export? every shadow rule replayed on it
+  health      is each detection fed as it was? (needs --baseline, an earlier export)
+  evidence    do the logs hold what each rule reads, what did the rules raise, how far is each one witnessed?
   silence     where a rule stayed quiet, is the quiet evidence?
   blindpath   which routes can be walked with no alert?
+  deceive     which decoys stand armed in this export, and was one touched?
   infer       what do the alerts that did fire imply about the steps before them?
-  health      is each detection fed as it was? (only with --baseline, an earlier export)
-  certify     can your own rules be walked around? (only with --rules, Sigma files or folders of them)
 
-Each part is the technique's own command, run as it runs by itself, and each ends with the step its result
-points to. Nothing is installed, scheduled or left running. What one export cannot show is said where it
-applies: whether a record keeps arriving is health's question and needs a second export.
+Choose any of them with --only, or leave some out with --skip; with neither, every one the inputs allow
+runs. A technique chosen together with one it takes from is handed that answer and does not work it out
+again: shadow replays the rules that close certify's gaps, evidence reads Delivered from health, blindpath
+walks the sensors silence judged, deceive stands its decoys on blindpath's routes and counts the touches
+evidence saw, and infer explains each silent step with silence's breaks, blindpath's ways and shadow's
+rules. Chosen alone, each still answers whole.
+
+The scan ends with one decision for every detection, in the words of `rasd adopt`: deploy, deploy silent,
+prove first, fix first or hold. It is the most cautious decision a chosen technique gives, it names the
+technique that gave it, and the report says which techniques it does not rest on.
+
+What moves a decision
+  the export   its source is absent (hold), a field it reads is missing (fix first), or its log arrives and
+               nothing of the kind happened (prove first). Always read: no decision stands without it
+  evidence     it alerted in the export, or a link of the library's chain is not witnessed (deploy silent)
+  health       its events stopped arriving or arrive changed (fix first)
+  silence      its quiet is evidence on no host (prove first), or the rule cannot read what the sensor
+               writes (fix first)
+  certify      for a rule of your own: a spelling slips past it (fix first), one may (prove first), or
+               RASD cannot read the rule (hold)
+The other techniques say what they found about the detection and leave the decision where it is: a way
+past a rule is closed by its shadow, not by holding the rule back.
+
+Nothing is installed, scheduled or left running. What one export cannot show is said where it applies.
 
   rasd scan EXPORT.jsonl [...]
+    --only a,b  --skip a,b    choose the techniques (names above)
     --profile NAME|auto       the schema the export is written in (ECS, CIM, ASIM ...)
     --assets FILE             CSV ip,host,role
     --users FILE              as for `rasd replay`
-    --baseline PATH [...]     an earlier export, or a saved baseline: adds health
-    --rules PATH [...]        your own Sigma rules: adds certify, each rule against every spelling RASD knows
-    --only a,b  --skip a,b    choose the parts
-    --out REPORT.md           one report of every part
-    --json FILE               the parts' own JSON under one document
+    --baseline PATH [...]     an earlier export, or a saved baseline: what health compares with
+    --rules PATH [...]        your own Sigma rules: certify reads them, each against every spelling RASD knows
+    --proved FILE             the report of `rasd canary verify --rare`: lifts "prove first" where a record was seen
+    --out REPORT.md           one report: the decisions, then each technique
+    --json FILE               the same as one document, with each technique's own answer
     --sample                  the bundled lab day
 """
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import subprocess
 import sys
 import tempfile
 import time
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import techniques
-from common import BOLD, DIM, GREEN, RED, RESET, VERSION, YELLOW, write_output
+from common import BOLD, DIM, GREEN, RED, RESET, VERSION, YELLOW, load_jsonl, write_output
 
 TOOLS = Path(__file__).resolve().parent
 SAMPLE = TOOLS.parent / "samples" / "replay"
-PARTS = ("certify", "doctor", "adopt", "silence", "blindpath", "infer", "health")
+# The order they run in: each after the ones it takes from.
+TECHNIQUES = ("certify", "shadow", "health", "evidence", "silence", "blindpath", "deceive", "infer")
 ASKS = {
-    "certify": "Can your own rules be walked around?",
-    "doctor": "Do the logs hold what each rule reads?",
-    "adopt": "What to do with each detection?",
+    "certify": "Can a rule be walked around?",
+    "shadow": "Was a known way past a rule used here?",
+    "health": "Is each detection fed as it was?",
+    "evidence": "Do the logs hold what each rule reads, and what did the rules raise?",
     "silence": "Is the quiet evidence?",
     "blindpath": "Which routes can be walked with no alert?",
+    "deceive": "Which decoys stand armed, and was one touched?",
     "infer": "What do the alerts imply about the steps before them?",
-    "health": "Is each detection fed as it was?",
 }
-TAKES_ASSETS = ("adopt", "silence", "blindpath", "infer")
+TAKES = {"shadow": ("certify",), "evidence": ("health",), "blindpath": ("silence",),
+         "deceive": ("silence", "blindpath", "evidence"), "infer": ("silence", "blindpath", "shadow")}
+FORMER = {"doctor": "evidence", "adopt": "evidence", "decoy": "deceive", "decoys": "deceive"}
+ORDER = ("deploy", "deploy silent", "prove first", "fix first", "hold")
+EXPORT = "the export"
+NEUTRAL: dict[str, Any] = {"weakest": None, "links": {}, "verdict": "not asked"}
 
 
 class ScanError(Exception):
     pass
 
 
-def command(part: str, args: argparse.Namespace, out: Path) -> list[str]:
-    cmd = [sys.executable, str(TOOLS / f"{part}.py"), *args.logs, "--json", str(out)]
-    if args.profile:
-        cmd += ["--profile", args.profile]
-    if args.assets and part in TAKES_ASSETS:
-        cmd += ["--assets", args.assets]
-    if args.users and part == "adopt":
-        cmd += ["--users", args.users]
-    if part == "health":
-        cmd += ["--baseline", *args.baseline]
-    return cmd
+def count(n: int, word: str) -> str:
+    return f"{n} {word}{'' if n == 1 else 's'}"
 
 
-def run_certify(args: argparse.Namespace) -> dict:
-    start = time.monotonic()
-    cmd = [sys.executable, str(TOOLS / "certify.py"), *args.rules, "--json"]
+def tool_json(script: str, argv: list[str], out: Path | None = None) -> Any:
+    """Run a sibling tool and return the JSON it writes: to `out` with --json FILE, or to its output."""
+    cmd = [sys.executable, str(TOOLS / script), *argv, "--json", *([str(out)] if out else [])]
     done = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
-    took = round(time.monotonic() - start, 1)
     try:
-        rows = json.loads(done.stdout)
-    except json.JSONDecodeError:
+        return json.loads(out.read_text(encoding="utf-8") if out else done.stdout)
+    except (OSError, ValueError):
         tail = (done.stderr or done.stdout).strip().splitlines()[-1:] or ["no output"]
-        return {"part": "certify", "seconds": took, "failed": tail[0]}
-    return {"part": "certify", "seconds": took, "result": {"rules": rows}}
+        raise ScanError(tail[0]) from None
 
 
-def run_part(part: str, args: argparse.Namespace, folder: Path) -> dict:
-    if part == "certify":
-        return run_certify(args)
-    out = folder / f"{part}.json"
-    start = time.monotonic()
-    done = subprocess.run(command(part, args, out), capture_output=True, text=True, encoding="utf-8", errors="replace")
-    took = time.monotonic() - start
-    if not out.is_file():
-        tail = (done.stderr or done.stdout).strip().splitlines()[-1:] or ["no output"]
-        return {"part": part, "seconds": round(took, 1), "failed": tail[0]}
-    raw = json.loads(out.read_text(encoding="utf-8"))
-    return {"part": part, "seconds": round(took, 1), "result": {"rows": raw} if isinstance(raw, list) else raw}
+class Scan:
+    """One run: the export, and what each technique found, kept for the technique that takes from it."""
+
+    def __init__(self, args: argparse.Namespace, folder: Path):
+        self.args, self.folder = args, folder
+        self.found: dict[str, dict] = {}
+
+    def common(self) -> list[str]:
+        return [*self.args.logs, *(["--profile", self.args.profile] if self.args.profile else [])]
+
+    @functools.cached_property
+    def events(self) -> list[dict]:
+        import profiles
+        raw = [e for p in self.args.logs for e in load_jsonl(Path(p))]
+        events, self.profile = profiles.apply(raw, self.args.profile)
+        return events
+
+    @functools.cached_property
+    def assets(self) -> dict:
+        from replay import load_assets
+        return load_assets(self.args.assets)
+
+    @functools.cached_property
+    def seen(self) -> list[dict]:
+        """`rasd doctor`: whether the export holds what each rule reads. Every decision starts here."""
+        return tool_json("doctor.py", self.common(), self.folder / "doctor.json")
+
+    @functools.cached_property
+    def quiet(self) -> dict:
+        """`rasd silence`, judged once: blindpath, deceive and infer read the same answer."""
+        import silence
+        events = self.events
+        return silence.assess(events, assets=self.assets, profile=self.profile)
+
+    @functools.cached_property
+    def walked(self) -> dict:
+        """`rasd blindpath` on the sensors silence judged: deceive and infer read the same answer."""
+        import blindpath
+        return blindpath.assess(self.quiet, assets=self.assets, origins=[], targets=[])
+
+    @functools.cached_property
+    def library(self) -> list[dict]:
+        """Each rule with a behaviour spec: its proven gaps, and the shadow rules written beside it."""
+        import shadow
+        return shadow.load()
 
 
-def rule_states(r: dict) -> Counter:
+# --------------------------------------------------------------------------- #
+# Each technique, as it runs here
+# --------------------------------------------------------------------------- #
+def run_certify(s: Scan) -> dict:
+    import shadow
+    rows = []
+    for d in s.library:
+        closed = {gap: sh["name"] for sh in d["doc"].get("shadows") or [] for gap in shadow.closed_by(sh)}
+        rows.append({"detection": d["id"], "gaps": list(d["gaps"]), "closed": closed,
+                     "open": {o["gap"]: o["reason"] for o in d["doc"].get("open") or []}})
+    rules = tool_json("certify.py", list(s.args.rules)) if s.args.rules else []
+    return {"library": rows, "rules": rules}
+
+
+def run_shadow(s: Scan) -> dict:
+    import shadow
+    from convert import logsource_key
+    from replay import CANARY, HOST_FIELDS, first, route
+    from sigma_engine import SigmaError, compile_rule
+    by_source: dict[str, list[dict]] = defaultdict(list)
+    for ev in s.events:
+        by_source[str(route(ev))].append(ev)
+    rows = []
+    for d in s.library:
+        for sh in d["doc"].get("shadows") or []:
+            rule = shadow.compose(d["rule"], sh, d["id"])
+            match, hits = compile_rule(rule), []
+            for ev in by_source.get(logsource_key(rule), []):
+                try:
+                    if match(ev):
+                        hits.append(ev)
+                except SigmaError:
+                    continue
+            ours = [ev for ev in hits if any(isinstance(v, str) and CANARY.search(v) for v in ev.values())]
+            rows.append({"shadow": f"{d['id']}.{sh['name']}", "detection": d["id"], "closes": shadow.closed_by(sh),
+                         "kind": sh.get("kind"), "hits": len(hits) - len(ours), "canary_hits": len(ours),
+                         "samples": [{"host": str(first(ev, HOST_FIELDS) or ""),
+                                      "record": str(ev.get("CommandLine") or ev.get("Image") or ev.get("EventID") or "")[:200]}
+                                     for ev in [e for e in hits if e not in ours][:3]]})
+    return {"records": len(s.events), "shadows": rows}
+
+
+def run_health(s: Scan) -> dict:
+    out = s.folder / "health.json"
+    return tool_json("health.py", [*s.common(), "--baseline", *s.args.baseline], out)
+
+
+def run_evidence(s: Scan) -> dict:
+    a = s.args
+    argv = [*s.common(), *(["--assets", a.assets] if a.assets else []), *(["--users", a.users] if a.users else []),
+            *(["--proved", a.proved] if a.proved else [])]
+    if "health" in s.found:
+        argv += ["--health", str(s.folder / "health.json")]
+    return {"doctor": {"rows": s.seen}, "adopt": tool_json("adopt.py", argv, s.folder / "adopt.json")}
+
+
+def run_silence(s: Scan) -> dict:
+    return s.quiet
+
+
+def run_blindpath(s: Scan) -> dict:
+    return s.walked
+
+
+def run_deceive(s: Scan) -> dict:
+    import blindpath
+    decoys = tool_json("deceive.py", [])["decoys"]
+    # a decoy's sensor is read as blindpath reads a tripwire's: live where its records are in the export, proven or not
+    at: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
+    for p in s.quiet["pairs"]:
+        if p.get("host"):
+            proven = p["verdict"] in ("attested", "fired")
+            at[p["detection"]]["dark" if not proven and p["reason"] in blindpath.DARK else "armed"].append(p["host"])
+            if not proven and p["reason"] not in blindpath.DARK:
+                at[p["detection"]]["unproven"].append(p["host"])
+    alerts = {r["detection"]: r for r in (s.found.get("evidence") or {}).get("adopt", {}).get("detections") or []}
+    rows = []
+    for d in decoys:
+        det = str(d.get("detection") or "")
+        mine, a = at.get(det) or {}, alerts.get(det)
+        rows.append({"decoy": d["id"], "kind": d.get("kind"), "name": d.get("name"), "detection": det,
+                     "state": "armed" if mine.get("armed") else "dark" if mine.get("dark") else "not in this export",
+                     "armed_on": sorted(mine.get("armed") or []), "unproven_on": sorted(mine.get("unproven") or []),
+                     "touched": a["alerts"] if a else None, "canary_touches": a["canary_alerts"] if a else None})
+    out: dict[str, Any] = {"decoys": rows}
+    if "blindpath" in s.found:
+        res = s.walked
+        stages = {t["stage"] for t in res["tripwires"] if t["state"] == "armed" and t["stage"]}
+        unseen = [g for g in res["routes"] if g["verdict"] == "unseen"]
+        out["routes"] = {"unseen": sum(g["count"] for g in unseen),
+                         "past_a_decoy": sum(g["count"] for g in unseen if any(leg["stage"] in stages for leg in g["legs"]))}
+    return out
+
+
+def run_infer(s: Scan) -> dict:
+    import infer
+    return infer.assess(s.events, s.quiet, s.walked)
+
+
+RUN = {"certify": run_certify, "shadow": run_shadow, "health": run_health, "evidence": run_evidence, "silence": run_silence,
+       "blindpath": run_blindpath, "deceive": run_deceive, "infer": run_infer}
+
+
+# --------------------------------------------------------------------------- #
+# What each answer says in a line, the few findings to read first, and the step it points to
+# --------------------------------------------------------------------------- #
+def rule_states(rules: list[dict]) -> Counter:
     states: Counter = Counter()
-    for row in r["rules"]:
-        told = row.get("outside") or {}
-        states["refused" if row.get("refused") else "slips" if told.get("evasions") else "may slip" if told.get("plausible")
-               else "held" if told.get("state") == "held" else "not tried"] += 1
+    for row in rules:
+        states[rule_state(row)] += 1
     return states
 
 
-def headline(part: str, r: dict) -> str:
+def rule_state(row: dict) -> str:
+    told = row.get("outside") or {}
+    return ("refused" if row.get("refused") else "slips" if told.get("evasions") else "may slip" if told.get("plausible")
+            else "held" if told.get("state") == "held" else "not tried")
+
+
+def headline(name: str, r: dict) -> str:
     c = r.get("counts") or {}
-    if part == "certify":
-        t = rule_states(r)
-        return (f"{len(r['rules'])} rules · {t['slips']} with a spelling that slips past · {t['may slip']} with one that may · "
-                f"{t['held']} held · {t['not tried']} not tried · {t['refused']} RASD cannot read")
-    if part == "doctor":
+    if name == "certify":
+        lib = r.get("library") or []
+        gaps, closed = sum(len(x["gaps"]) for x in lib), sum(len(x["closed"]) for x in lib)
+        line = (f"{len(lib)} rules with a behaviour spec · {gaps} proven ways past them · {closed} closed by a shadow · "
+                f"{sum(len(x['open']) for x in lib)} left open with the reason")
+        if r.get("rules"):
+            t = rule_states(r["rules"])
+            line += (f" · your own: {len(r['rules'])} rules · {t['slips']} with a spelling that slips past · {t['may slip']} with "
+                     f"one that may · {t['held']} held · {t['not tried']} not tried · {t['refused']} RASD cannot read")
+        return line
+    if name == "shadow":
+        rows = r["shadows"]
+        ours = sum(x["canary_hits"] for x in rows)
+        return (f"{len(rows)} shadow rules replayed on {r['records']} records · {sum(x['hits'] for x in rows)} hits"
+                + (f" · {ours} more on canary records" if ours else ""))
+    if name == "doctor":
         t = Counter(x["verdict"] for x in r["rows"])
         return f"{t.get('READY', 0)} ready · {t.get('DEGRADED', 0)} degraded · {t.get('QUIET', 0)} quiet · {t.get('BLIND', 0)} blind"
-    if part == "adopt":
+    if name == "adopt":
         return " · ".join(f"{n} {k}" for k, n in c.items())
-    if part == "silence":
+    if name == "evidence":
+        return f"{headline('doctor', r['doctor'])} in the logs · {headline('adopt', r['adopt'])}"
+    if name == "silence":
         return (f"{c['attested']} attested · {c['fired']} fired · {c['unattested']} unattested of {c['pairs']} "
                 f"detection-host pairs · {c['coverage']:.1%} of the watched time attested · {len(r.get('breaks') or [])} "
                 "breaks in the record")
-    if part == "blindpath":
+    if name == "blindpath":
         return (f"{c['routes_unseen']} of {c['routes']} routes can be walked unseen · {c['unseen']} of {c['walked']} "
                 f"steps unseen ({c['by_witness']} by a replayed event, {c['by_dark']} by a sensor the export does not hold)")
-    if part == "infer":
+    if name == "deceive":
+        t = Counter(x["state"] for x in r["decoys"])
+        touched = sum(1 for x in r["decoys"] if x["touched"])
+        return (f"{len(r['decoys'])} decoys · {t['armed']} armed · {t['dark']} dark · {t['not in this export']} not in this export"
+                + (f" · {touched} touched" if any(x["touched"] is not None for x in r["decoys"]) else ""))
+    if name == "infer":
         return (f"{c['alerts']} alerts · {c['steps']} steps implied before them · {c['seen']} seen · {c['unseen']} "
                 "raised no alert")
-    s = r.get("summary") or {}
-    return " · ".join(f"{s.get(k, 0)} {k}" for k in ("healthy", "degraded", "blind", "unknown"))
+    told = r.get("summary") or {}
+    return " · ".join(f"{told.get(k, 0)} {k}" for k in ("healthy", "degraded", "blind", "unknown"))
 
 
-def findings(part: str, r: dict, most: int = 5) -> list[str]:
-    """The few lines of a part worth reading first. The part's own command prints all of them."""
-    if part == "certify":
-        out = []
-        for row in r["rules"]:
+def findings(name: str, r: dict, most: int = 5) -> list[str]:
+    """The few lines of an answer worth reading first. The technique's own command prints all of them."""
+    out: list[str] = []
+    if name == "certify":
+        for row in r.get("rules") or []:
             told = row.get("outside") or {}
             if row.get("refused"):
                 out.append(f"cannot read {Path(row['id']).name}: {row['refused']}")
             elif told.get("evasions"):
-                first = told["evasions"][0]
-                out.append(f"{Path(row['id']).name}: {len(told['evasions'])} slip past, the first `{first['variant']}` "
-                           f"{json.dumps(first['changed'], ensure_ascii=False)}")
-        return out[:most]
-    if part == "doctor":
-        rows = [x for x in r["rows"] if x["verdict"] in ("BLIND", "DEGRADED")]
-        return [f"{x['verdict']:<8} {x['detection']}: {(x['issues'] or ['no detail'])[0]}" for x in rows[:most]]
-    if part == "adopt":
-        rows = [x for x in r["detections"] if x["decision"] in ("fix first", "hold", "prove first")]
-        return [f"{x['decision']:<11} {x['detection']}: {x['why']}" for x in rows[:most]]
-    if part == "silence":
+                one = told["evasions"][0]
+                out.append(f"{Path(row['id']).name}: {len(told['evasions'])} slip past, the first `{one['variant']}` "
+                           f"{json.dumps(one['changed'], ensure_ascii=False)}")
+        out += [f"{x['detection']}: `{gap}` has no shadow: {why}" for x in r.get("library") or [] for gap, why in x["open"].items()]
+    elif name == "shadow":
+        out = [f"{x['shadow']} fired {count(x['hits'], 'time')}, the first on {x['samples'][0]['host']}: {x['samples'][0]['record']}"
+               for x in r["shadows"] if x["hits"]]
+    elif name == "doctor":
+        out = [f"{x['verdict']:<8} {x['detection']}: {(x['issues'] or ['no detail'])[0]}"
+               for x in r["rows"] if x["verdict"] in ("BLIND", "DEGRADED")]
+    elif name == "adopt":
+        out = [f"{x['decision']:<11} {x['detection']}: {x['why']}"
+               for x in r["detections"] if x["decision"] in ("fix first", "hold", "prove first")]
+    elif name == "evidence":
+        out = findings("adopt", r["adopt"], most)
+    elif name == "silence":
         rows = sorted(r.get("breaks") or [], key=lambda b: -(b.get("seconds") or 0))
-        return [f"{b['host']} {'/'.join(b.get('channels') or [])}: {b['detail']}" for b in rows[:most]]
-    if part == "blindpath":
-        return [f"{x['what']} ({x['changes']} change(s), {x['routes_seen']} route(s) seen after it)"
-                for x in (r.get("leverage") or [])[:most]]
-    if part == "infer":
-        out = []
+        out = [f"{b['host']} {'/'.join(b.get('channels') or [])}: {b['detail']}" for b in rows]
+    elif name == "blindpath":
+        out = [f"{x['what']} ({count(x['changes'], 'change')}, {count(x['routes_seen'], 'route')} seen after it)" for x in r.get("leverage") or []]
+    elif name == "deceive":
+        out = [f"{x['decoy']} was touched {count(x['touched'], 'time')}: nothing legitimate touches a decoy" for x in r["decoys"] if x["touched"]]
+        out += [f"{x['decoy']}: {x['state']}" for x in r["decoys"] if x["state"] != "armed"]
+    elif name == "infer":
         for a in r.get("alerts") or []:
-            for step in a.get("before") or []:
-                if not step.get("seen"):
-                    out.append(f"{a['rule']} on {a['host']} at {a['time']}: `{step['title']}` raised no alert")
-        return out[:most]
-    rows = [x for x in r.get("detections") or [] if x["verdict"] in ("blind", "degraded")]
-    return [f"{x['verdict']:<8} {x['detection']}: {x['findings'][0]['text'] if x.get('findings') else 'no detail'}"
-            for x in rows[:most]]
+            out += [f"{a['rule']} on {a['host']} at {a['time']}: `{step['title']}` raised no alert"
+                    for step in a.get("before") or [] if not step.get("seen")]
+    else:
+        out = [f"{x['verdict']:<8} {x['detection']}: {x['findings'][0]['text'] if x.get('findings') else 'no detail'}"
+               for x in r.get("detections") or [] if x["verdict"] in ("blind", "degraded")]
+    return out[:most]
 
 
-def after(part: str, r: dict, export: str) -> str:
-    if part == "certify":
-        t = rule_states(r)
+def after(name: str, r: dict, export: str) -> str:
+    if name == "certify":
+        t = rule_states(r.get("rules") or [])
         if t["slips"]:
             return f"next: rasd certify RULE.yml on each of the {t['slips']} rule(s) lists every spelling; widen the rule and run it again"
         if t["may slip"]:
             return (f"next: {t['may slip']} rule(s) have a spelling that may slip; rasd certify RULE.yml lists them to run "
                     "against the program each rule names")
-        return f"next: rasd doctor {export} says whether your logs hold what the library's rules read"
-    if part == "health":
+        left = sum(len(x["open"]) for x in r.get("library") or [])
+        if left:
+            return f"next: {left} way(s) past a rule have no shadow; rasd shadow ops closers says what closes each"
+        return "next: rasd shadow --check proves every shadow still closes its gap"
+    if name == "shadow":
+        if any(x["hits"] for x in r["shadows"]):
+            return (f"next: read each hit: the command was shaped to pass its rule; rasd infer {export} places it among "
+                    "the steps around it")
+        return f"next: no known way past a rule was used here; rasd blindpath {export} walks the routes the rules hold"
+    if name == "evidence":
+        return techniques.after("adopt", r["adopt"], export)
+    if name == "deceive":
+        if any(x["touched"] for x in r["decoys"]):
+            return f"next: a decoy was touched; rasd infer {export} gives the steps that came before it"
+        if any(x["state"] != "armed" for x in r["decoys"]):
+            return "next: prove each decoy that is not armed once: rasd canary (--rare for an audited file, --decoy URL for a service)"
+        return "next: every decoy stands armed; rasd deceive --gaps lists the decoy classes not built yet"
+    if name == "health":
         r = {"verdicts": [x["verdict"] for x in r.get("detections") or []]}
-    return techniques.after(part, r, export)
+    return techniques.after(name, r, export)
+
+
+def took(name: str, s: Scan) -> list[str]:
+    """What this technique was handed by the ones chosen with it, in numbers of its own answer."""
+    f, out = s.found, []
+    if name == "shadow" and "certify" in f:
+        lib = f["certify"]["library"]
+        out.append(f"certify: {sum(len(x['gaps']) for x in lib)} proven ways past the rules; the "
+                   f"{sum(len(x['closed']) for x in lib)} that a shadow closes are the rules replayed here")
+    if name == "evidence" and "health" in f:
+        rows = f["health"].get("detections") or []
+        bad = sum(1 for x in rows if x["verdict"] in ("blind", "degraded"))
+        out.append(f"health: Delivered read for {len(rows)} detections, {bad} of them not fed as they were")
+    if name == "blindpath" and "silence" in f:
+        out.append(f"silence: the sensors it judged are the ones walked; {f['blindpath']['counts']['by_dark']} steps are unseen "
+                   "because their record is not in the export")
+    if name == "deceive":
+        if "silence" in f:
+            dim = sum(1 for x in f["deceive"]["decoys"] if x["unproven_on"])
+            out.append(f"silence: a decoy stands armed where its sensor's records are in the export; for {dim} of them that sensor's quiet is not proven")
+        if "routes" in f["deceive"]:
+            r = f["deceive"]["routes"]
+            out.append(f"blindpath: {r['past_a_decoy']} of the {r['unseen']} routes walked unseen pass a stage where a decoy stands armed")
+        if "evidence" in f:
+            out.append(f"evidence: {sum(x['touched'] or 0 for x in f['deceive']['decoys'])} alerts of the decoys' rules in the export")
+    if name == "infer":
+        c = f["infer"]["counts"]
+        if "silence" in f:
+            out.append(f"silence: {c['with_break']} of the silent steps fall in a break of the record")
+        if "blindpath" in f:
+            out.append(f"blindpath: {c['with_way']} have a proven way past the rules or a dark sensor; {c['unwatched']} are on hosts nothing watches")
+        if "shadow" in f:
+            out.append(f"shadow: {c['shadow_hits']} shadow hits beside those steps")
+    return out
+
+
+# --------------------------------------------------------------------------- #
+# One decision per detection
+# --------------------------------------------------------------------------- #
+def says(s: Scan) -> dict[str, dict[str, dict]]:
+    """detection -> technique -> what that technique found about it, and the decision it asks for, if any."""
+    import adopt
+    f = s.found
+    out: dict[str, dict[str, dict]] = defaultdict(dict)
+    proofs = adopt.read_proofs(Path(s.args.proved)) if s.args.proved else []
+    for row in s.seen:
+        base = adopt.decide(row, None, NEUTRAL, None, 20, proofs)
+        reads = "every field it reads is in the export" if base["decision"] == "deploy" else base["why"]
+        out[row["detection"]][EXPORT] = {"says": reads, "decision": base["decision"], "why": reads}
+    if "evidence" in f:
+        for r in f["evidence"]["adopt"]["detections"]:
+            alerts = f"{r['alerts']} alert{'' if r['alerts'] == 1 else 's'}"
+            out[r["detection"]]["evidence"] = {"says": f"seen {r['seen']}, library {r['library']}, {alerts}", "decision": r["decision"], "why": r["why"]}
+    if "health" in f:
+        for r in f["health"].get("detections") or []:
+            one: dict[str, Any] = {"says": {"healthy": "fed as in the baseline", "unknown": "nothing to compare it with"}.get(r["verdict"], r["verdict"])}
+            if r["verdict"] in ("blind", "degraded"):
+                text = next((x.get("text", "") for x in r.get("findings") or []), "")
+                one.update(decision="fix first", why=f"health reads it as {r['verdict']}" + (f": {text}" if text else ""))
+            out[r["detection"]]["health"] = one
+    if "silence" in f:
+        pairs: dict[str, list[dict]] = defaultdict(list)
+        for p in f["silence"]["pairs"]:
+            pairs[p["detection"]].append(p)
+        for det, d in f["silence"]["detections"].items():
+            n, live = d["hosts"], d["attested"] + d["fired"]
+            if not n:
+                out[det]["silence"] = {"says": "no host of the export sends what it reads"}
+                continue
+            one = {"says": f"quiet attested on {d['attested']} of {n} host{'' if n == 1 else 's'}"
+                           + (f", fired on {d['fired']}" if d["fired"] else "") + (f", not evidence on {d['unattested']}" if d["unattested"] else "")}
+            if not live:
+                reasons = Counter(p["reason"] for p in pairs[det] if p["verdict"] == "unattested")
+                worst = pairs[det][0] if not reasons else next(p for p in pairs[det] if p["reason"] == reasons.most_common(1)[0][0])
+                one.update(decision="fix first" if reasons.get("blind") else "prove first",
+                           why=f"its quiet is evidence on none of its {n} host{'' if n == 1 else 's'}: {worst.get('why') or d['why']}")
+            out[det]["silence"] = one
+    if "certify" in f:
+        for x in f["certify"]["library"]:
+            g, c = len(x["gaps"]), len(x["closed"])
+            out[x["detection"]]["certify"] = {"says": "no way past it is known" if not g else
+                                              f"{g} proven way{'' if g == 1 else 's'} past it, {c} closed by a shadow"
+                                              + (f", {len(x['open'])} left open" if x["open"] else "")}
+    if "shadow" in f:
+        rows: dict[str, list[dict]] = defaultdict(list)
+        for x in f["shadow"]["shadows"]:
+            rows[x["detection"]].append(x)
+        for det, mine in rows.items():
+            fired = [x for x in mine if x["hits"]]
+            out[det]["shadow"] = {"says": "; ".join(f"`{x['shadow'].split('.')[-1]}` fired {count(x['hits'], 'time')}: a way past it was used" for x in fired)
+                                  if fired else f"its {len(mine)} shadow{'' if len(mine) == 1 else 's'} stayed quiet"}
+    if "blindpath" in f:
+        res = f["blindpath"]
+        ways = {w["id"]: w for w in res["ways"]}
+        past: dict[str, dict] = defaultdict(lambda: {"routes": 0, "ways": {}})
+        dark: Counter = Counter()
+        for g in res["routes"]:
+            hit: set[str] = set()
+            off: set[str] = set()
+            for leg in g["legs"]:
+                for u in leg.get("unseen") or []:
+                    if u["by"] == "witness" and u.get("way") in ways:
+                        w = ways[u["way"]]
+                        hit.add(w["rule"])
+                        past[w["rule"]]["ways"][w["id"]] = w["label"]
+                    elif u["by"] != "witness":
+                        off.update(res["steps"].get(u["step"], {}).get("observers") or [])
+            for det in hit:
+                past[det]["routes"] += g["count"]
+            for det in off:
+                dark[det] += g["count"]
+        watchers = {det for step in res["steps"].values() for det in step["observers"]} | {t["detection"] for t in res["tripwires"]}
+        for det in watchers:
+            if det in past:
+                p = past[det]
+                text = (f"walked past on {count(p['routes'], 'route')} by {count(len(p['ways']), 'way')}, the first: "
+                        f"{next(iter(p['ways'].values()))}")
+            elif dark.get(det):
+                text = f"the step it watches goes unseen on {count(dark[det], 'route')}: its record is not in the export from the host walked"
+            else:
+                text = "no route walks past it here"
+            out[det]["blindpath"] = {"says": text}
+    if "deceive" in f:
+        for x in f["deceive"]["decoys"]:
+            text = f"decoy {x['state']}" + (f" on {', '.join(x['armed_on'])}" if x["armed_on"] else "")
+            if x["unproven_on"]:
+                text += " (its sensor's quiet is not proven there)"
+            if x["touched"]:
+                text += f", touched {count(x['touched'], 'time')}"
+            now = out[x["detection"]].get("deceive")
+            out[x["detection"]]["deceive"] = {"says": text if not now or text in now["says"] else f"{now['says']}; {text}"}
+    if "infer" in f:
+        made: Counter = Counter(a["rule"] for a in f["infer"].get("alerts") or [])
+        missed: Counter = Counter()
+        for a in f["infer"].get("alerts") or []:
+            for step in a.get("before") or []:
+                if not step.get("seen"):
+                    for place in step.get("on") or []:
+                        for w in [*place.get("ways", []), *place.get("dark", [])]:
+                            missed[w["rule"]] += 1
+        for det in set(made) | set(missed):
+            parts = ([f"{made[det]} of its alerts read for the steps before them"] if made[det] else []) + \
+                    ([f"named {count(missed[det], 'time')} at a step that raised nothing"] if missed[det] else [])
+            out[det]["infer"] = {"says": "; ".join(parts)}
+    return out
+
+
+def decisions(s: Scan, chosen: list[str]) -> list[dict]:
+    rows = []
+    for det, told in says(s).items():
+        asked = [(name, one) for name, one in told.items() if one.get("decision")]
+        if "evidence" in told:                                   # adopt already read the export, and health with it
+            asked = [(n, one) for n, one in asked if n not in (EXPORT, "health") or ORDER.index(one["decision"]) > ORDER.index(told["evidence"]["decision"])]
+        by, top = max(asked, key=lambda x: ORDER.index(x[1]["decision"]))
+        rows.append({"detection": det, "decision": top["decision"], "why": top["why"], "decided_by": by,
+                     "says": {name: one["says"] for name, one in told.items() if name == EXPORT or name in chosen}})
+    for row in (s.found.get("certify") or {}).get("rules") or []:
+        state = rule_state(row)
+        told = row.get("outside") or {}
+        decision, why = {
+            "refused": ("hold", f"RASD cannot read it: {row.get('refused')}"),
+            "slips": ("fix first", f"{len(told.get('evasions') or [])} spelling(s) of its own firing event slip past it"),
+            "may slip": ("prove first", f"{len(told.get('plausible') or [])} spelling(s) may slip past it: run each against the program it names"),
+            "held": ("deploy", "every spelling RASD knows still fires it"),
+            "not tried": ("deploy", "RASD knows no spelling that applies to it; the export was not read through it"),
+        }[state]
+        rows.append({"detection": Path(row["id"]).name, "yours": True, "decision": decision, "why": why, "decided_by": "certify",
+                     "says": {"certify": state}})
+    rows.sort(key=lambda r: (ORDER.index(r["decision"]), bool(r.get("yours")), r["detection"]))
+    return rows
+
+
+def last_step(counts: dict[str, int], export: str) -> str:
+    if counts["hold"]:
+        return f"next: {counts['hold']} held: bring their source into the SIEM, then rasd scan {export} again"
+    if counts["fix first"]:
+        return f"next: {counts['fix first']} wait on a fix named in their row; then rasd scan {export} again"
+    if counts["prove first"]:
+        return f"next: {counts['prove first']} need their record seen written once: rasd canary plan --rare lists the harmless events that do it"
+    return f"next: nothing stands against deploying; keep the watch with rasd health {export} --save-baseline baseline.json"
+
+
+# --------------------------------------------------------------------------- #
+def choose(args: argparse.Namespace) -> list[str]:
+    asked = [t for t in TECHNIQUES if (not args.only or t in args.only) and t not in args.skip]
+    if "health" in asked and not args.baseline:
+        if args.only and "health" in args.only:
+            raise ScanError("health compares with an earlier export: give it with --baseline")
+        asked.remove("health")
+    if not asked:
+        raise ScanError("nothing left to run: --only and --skip removed every technique")
+    return asked
 
 
 def assess(args: argparse.Namespace) -> dict:
-    parts = [p for p in PARTS if (p != "health" or args.baseline) and (p != "certify" or args.rules)]
-    if args.only:
-        parts = [p for p in parts if p in args.only]
-    parts = [p for p in parts if p not in args.skip]
-    if not parts:
-        raise ScanError("nothing left to run: --only and --skip removed every part")
+    chosen = choose(args)
     export = " ".join(args.logs)
     done = []
     with tempfile.TemporaryDirectory() as tmp:
-        for part in parts:
+        s = Scan(args, Path(tmp))
+        for name in chosen:
             if not args.quiet:
-                print(f"{DIM}  {part} ...{RESET}", end="\r", flush=True)
-            one = run_part(part, args, Path(tmp))
-            if "result" in one:
-                one["headline"] = headline(part, one["result"])
-                one["findings"] = findings(part, one["result"])
-                one["next"] = after(part, one["result"], export)
+                print(f"{DIM}  {name} ...{RESET}", end="\r", flush=True)
+            one: dict[str, Any] = {"technique": name}
+            start = time.monotonic()
+            try:
+                s.found[name] = result = RUN[name](s)
+            except (Exception, SystemExit) as err:            # one technique that cannot answer does not silence the others
+                one["failed"] = (str(err).strip().splitlines() or [type(err).__name__])[-1]
+            else:
+                one.update(took=took(name, s), headline=headline(name, result), findings=findings(name, result),
+                           next=after(name, result, export), result=result)
+            one["seconds"] = round(time.monotonic() - start, 1)
             done.append(one)
-    return {"rasd_scan": 1, "rasd": VERSION, "export": args.logs, "profile": args.profile, "assets": args.assets,
-            "baseline": args.baseline, "rules": args.rules, "parts": done, "not_read": not_read(args)}
+        try:
+            rows = decisions(s, chosen)
+        except (Exception, SystemExit) as err:
+            raise ScanError(f"the export could not be read through the rules: {(str(err).strip().splitlines() or ['no detail'])[-1]}") from err
+    counts = {d: sum(1 for r in rows if r["decision"] == d) for d in ORDER}
+    ran = [one["technique"] for one in done if "failed" not in one]
+    return {"rasd_scan": 2, "rasd": VERSION, "export": args.logs, "profile": args.profile, "assets": args.assets,
+            "baseline": args.baseline, "rules": args.rules, "chosen": chosen, "rests_on": ran,
+            "not_chosen": [t for t in TECHNIQUES if t not in chosen], "techniques": done, "decisions": rows, "counts": counts,
+            "next": last_step(counts, export), "not_read": not_read(args, chosen)}
 
 
-def not_read(args: argparse.Namespace) -> list[str]:
+def not_read(args: argparse.Namespace, chosen: list[str]) -> list[str]:
     out = []
     if not args.baseline:
         out.append("health: one export cannot show whether a record keeps arriving; give an earlier export with --baseline")
-    if args.rules:
-        out.append("your own rules are certified, and the other parts read the export through the library's rules, not yours; "
+    if "certify" in chosen and args.rules:
+        out.append("your own rules are certified, and the other techniques read the export through the library's rules, not yours; "
                    "`rasd new` brings a rule into the library")
-    else:
-        out.append("certify: no rule of your own was given; --rules FILE_OR_FOLDER adds them")
+    elif "certify" in chosen:
+        out.append("certify: no rule of your own was given; --rules FILE_OR_FOLDER adds them. The library's gaps are read "
+                   "from its behaviour specs; `rasd certify` proves them again")
+    left = [t for t in TECHNIQUES if t not in chosen and (t != "health" or args.baseline)]
+    if left:
+        out.append(f"not chosen: {', '.join(left)}. The decisions do not rest on them")
     return out
 
 
 def show(doc: dict) -> None:
-    print(f"{BOLD}RASD scan{RESET} · {', '.join(Path(p).name for p in doc['export'])}\n")
-    for one in doc["parts"]:
-        part = one["part"]
-        print(f"{BOLD}{part:<10}{RESET} {ASKS[part]}  {DIM}({one['seconds']} s){RESET}")
+    print(f"{BOLD}RASD scan{RESET} · {', '.join(Path(p).name for p in doc['export'])} · {', '.join(doc['chosen'])}\n")
+    for one in doc["techniques"]:
+        name = one["technique"]
+        print(f"{BOLD}{name:<10}{RESET} {ASKS[name]}  {DIM}({one['seconds']} s){RESET}")
         if "failed" in one:
-            print(f"  {RED}did not finish{RESET}: {one['failed']}\n  run it alone for the whole message: rasd {part} ...\n")
+            print(f"  {RED}did not finish{RESET}: {one['failed']}\n  run it alone for the whole message: rasd {name} ...\n")
             continue
+        for line in one["took"]:
+            print(f"  {DIM}from {line}{RESET}")
         print(f"  {one['headline']}")
         for line in one["findings"]:
             print(f"  {DIM}- {line}{RESET}")
         print(f"  {GREEN}{one['next']}{RESET}\n")
+    width = max((len(r["detection"]) for r in doc["decisions"]), default=20)
+    print(f"{BOLD}decisions{RESET}  one for each detection, resting on the export" + "".join(f", {t}" for t in doc["rests_on"]))
+    last = None
+    for r in doc["decisions"]:
+        if r["decision"] != last:
+            last = r["decision"]
+            print(f"  {last.upper()}  ({doc['counts'][last]})")
+        by = "" if r["decided_by"] in (EXPORT, "evidence") else f"  {DIM}[{r['decided_by']}]{RESET}"
+        print(f"    {r['detection']:<{width}}  {r['why']}{by}")
+    print("\n  " + " · ".join(f"{doc['counts'][d]} {d}" for d in ORDER))
+    print(f"  {GREEN}{doc['next']}{RESET}\n")
     for line in doc["not_read"]:
         print(f"{YELLOW}not read{RESET}  {line}")
-    print(f"{DIM}Each part is its own command: rasd PART {' '.join(doc['export'])} prints everything it found.{RESET}")
+    print(f"{DIM}Each technique is its own command: rasd NAME prints everything it found (rasd techniques).{RESET}")
+
+
+def cell(text: object) -> str:
+    return str(text).replace("|", "\\|").replace("\n", " ")
 
 
 def report(doc: dict) -> str:
+    cols = [EXPORT, *doc["rests_on"]]
     out = ["# RASD scan", "", f"Export: {', '.join(f'`{Path(p).name}`' for p in doc['export'])}. RASD {doc['rasd']}. "
-           "One run, nothing left running. Each section is one technique's own answer in short; its command prints "
-           "the rest.", ""]
-    for one in doc["parts"]:
-        part = one["part"]
-        out += [f"## {part}", "", f"**{ASKS[part]}**", ""]
+           f"Techniques chosen: {', '.join(doc['chosen'])}. One run, nothing left running.", "",
+           "## Decisions", "",
+           "One for each detection: the most cautious decision a chosen technique gives, and the technique that gave it. "
+           "The other columns are what each technique found about the detection.", "",
+           "| Detection | Decision | Why | Decided by | " + " | ".join(c.capitalize() for c in cols) + " |",
+           "|---|---|---|---|" + "---|" * len(cols)]
+    for r in doc["decisions"]:
+        name = f"`{r['detection']}`" + (" (yours)" if r.get("yours") else "")
+        out.append(f"| {name} | {r['decision']} | {cell(r['why'])} | {r['decided_by']} | "
+                   + " | ".join(cell(r["says"].get(c, "")) for c in cols) + " |")
+    out += ["", " · ".join(f"{doc['counts'][d]} {d}" for d in ORDER) + ".", "", doc["next"][0].upper() + doc["next"][1:], ""]
+    for one in doc["techniques"]:
+        name = one["technique"]
+        out += [f"## {name}", "", f"**{ASKS[name]}**", ""]
         if "failed" in one:
             out += [f"Did not finish: {one['failed']}", ""]
             continue
+        out += [f"Taken from {line}." for line in one["took"]] + ([""] if one["took"] else [])
         out += [one["headline"], ""]
         out += [f"- {line}" for line in one["findings"]]
         out += ["", one["next"][0].upper() + one["next"][1:], ""]
@@ -258,10 +695,10 @@ def report(doc: dict) -> str:
 
 
 def names(value: str | None) -> list[str]:
-    asked = [x.strip().lower() for x in (value or "").split(",") if x.strip()]
-    unknown = [x for x in asked if x not in PARTS]
+    asked = [FORMER.get(x, x) for x in (x.strip().lower() for x in (value or "").split(",")) if x]
+    unknown = [x for x in asked if x not in TECHNIQUES]
     if unknown:
-        raise ScanError(f"no part named {', '.join(unknown)}: {', '.join(PARTS)}")
+        raise ScanError(f"no technique named {', '.join(unknown)}: {', '.join(TECHNIQUES)}")
     return asked
 
 
@@ -273,6 +710,7 @@ def main() -> int:
     ap.add_argument("--users")
     ap.add_argument("--baseline", nargs="+", default=[], metavar="PATH")
     ap.add_argument("--rules", nargs="+", default=[], metavar="PATH")
+    ap.add_argument("--proved")
     ap.add_argument("--only")
     ap.add_argument("--skip")
     ap.add_argument("--out")
@@ -286,7 +724,7 @@ def main() -> int:
     if not args.logs:
         ap.error("give an export (JSON lines), or --sample")
     try:
-        missing = [p for p in [*args.logs, *args.baseline, args.assets, args.users] if p and not Path(p).is_file()]
+        missing = [p for p in [*args.logs, *args.baseline, args.assets, args.users, args.proved] if p and not Path(p).is_file()]
         missing += [p for p in args.rules if not Path(p).exists()]
         if missing:
             raise ScanError(f"no such file: {', '.join(missing)}")
@@ -302,9 +740,9 @@ def main() -> int:
         write_output(args.out, report(doc))
         print(f"[+] report: {args.out}")
     if args.json:
-        write_output(args.json, json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
+        write_output(args.json, json.dumps(doc, indent=1, ensure_ascii=False, default=str) + "\n")
         print(f"[+] JSON: {args.json}")
-    return 1 if any("failed" in one for one in doc["parts"]) else 0
+    return 1 if any("failed" in one for one in doc["techniques"]) else 0
 
 
 if __name__ == "__main__":

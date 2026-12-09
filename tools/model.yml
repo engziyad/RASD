@@ -162,7 +162,7 @@ commands:
   benchmark:    {place: whole, verb: assurance, role: "events per second, memory, the slowest rule"}
   terms:        {place: whole, verb: foundation, role: "one word for one thing: every state defined once, retired words kept out"}
   techniques:   {place: whole, verb: foundation, role: "the eight techniques by the question each answers, and the step each answer leads to"}
-  scan:         {place: whole, verb: decision, role: "every technique that reads an export, once, in one report"}
+  scan:         {place: whole, verb: decision, role: "the techniques you choose, once, on one export, and one decision per detection"}
   links:        {place: whole, verb: assurance, role: "every relative link in every page resolves"}
   build:        {place: whole, verb: foundation, role: "every generated file"}
   ci:           {place: whole, verb: assurance, role: "the full pipeline, in order"}
