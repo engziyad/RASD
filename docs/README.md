@@ -62,7 +62,7 @@ Rules of the house: [maturity model](RASD_MATURITY_MODEL.md) · [quality model](
 
 ## Taking it into your SIEM
 
-[Enterprise adoption](ENTERPRISE_ADOPTION.md) · [SIEM deployment notes](SIEM_DEPLOYMENT_NOTES.md) · [every command](COMMANDS.md)
+[Enterprise adoption](ENTERPRISE_ADOPTION.md) · [your own rules](OWN_RULES.md) · [SIEM deployment notes](SIEM_DEPLOYMENT_NOTES.md) · [every command](COMMANDS.md)
 
 ## The project
 

@@ -390,7 +390,7 @@ class TheScan(unittest.TestCase):
         self.assertEqual(out.returncode, 2)
         self.assertIn("--baseline", out.stderr)
 
-    def test_your_own_rules_are_certified_and_each_leaves_with_a_decision(self):
+    def test_your_own_rules_are_read_beside_the_library_s_and_each_leaves_with_a_decision(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder, data = Path(tmp) / "rules" / "windows", Path(tmp) / "scan.json"
             folder.mkdir(parents=True)
@@ -405,11 +405,38 @@ class TheScan(unittest.TestCase):
         self.assertEqual(len(part["result"]["rules"]), 3)
         self.assertIn("your own: 3 rules · 1 with a spelling that slips past · 1 with one that may · 0 held · 1 not tried", part["headline"])
         self.assertTrue(any("weak.yml" in line for line in part["findings"]))
-        self.assertTrue(any("through the library's rules, not yours" in line for line in doc["not_read"]))
+        self.assertTrue(any(line.startswith("your own rules: read by certify") for line in doc["not_read"]))
         yours = {r["detection"]: r for r in doc["decisions"] if r.get("yours")}
-        self.assertEqual({name: r["decision"] for name, r in yours.items()},
-                         {"weak.yml": "fix first", "plain.yaml": "prove first", "logon.yml": "deploy"})
-        self.assertTrue(all(r["decided_by"] == "certify" for r in yours.values()))
+        self.assertEqual({name: (r["decision"], r["decided_by"]) for name, r in yours.items()},
+                         {"weak": ("fix first", "certify"), "plain": ("prove first", "certify"), "logon": ("deploy", "the export")})
+        self.assertEqual(yours["weak"]["says"], {"the export": "every field it reads is in the export", "certify": "slips"})
+        self.assertEqual(doc["yours"], {"rules": ["logon", "plain", "weak"], "not_read": [],
+                                        "counts": {"deploy": 1, "deploy silent": 0, "prove first": 1, "fix first": 1, "hold": 0}})
+
+    def test_the_techniques_that_read_the_export_read_it_through_your_own_rules_too(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder, data = Path(tmp) / "rules", Path(tmp) / "scan.json"
+            folder.mkdir()
+            (folder / "logon.yml").write_text(LOGON, encoding="utf-8")
+            (folder / "plain.yml").write_text(PLAIN, encoding="utf-8")
+            (folder / "dns.yml").write_text("title: DNS\nlogsource: {product: windows, category: dns_query}\n"
+                                            "detection:\n  s: {QueryName|endswith: .example}\n  condition: s\n", encoding="utf-8")
+            out = tool("scan", "--sample", "--rules", str(folder), "--only", "certify,evidence,silence", "--quiet", "--json", str(data))
+            doc = json.loads(data.read_text(encoding="utf-8"))
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        yours = {r["detection"]: r for r in doc["decisions"] if r.get("yours")}
+        self.assertEqual(sorted(yours), ["dns.yml", "logon", "plain"])
+        logon = yours["logon"]
+        self.assertEqual((logon["decision"], logon["decided_by"]), ("deploy silent", "evidence"))
+        self.assertIn("alerts in the export", logon["why"])
+        self.assertEqual(sorted(logon["says"]), ["certify", "evidence", "silence", "the export"])
+        self.assertIn("fired on", logon["says"]["silence"])
+        self.assertEqual(yours["plain"]["decided_by"], "certify")
+        self.assertIn("the export was not read through it: the engine routes no record to its log source 'dns_query'", yours["dns.yml"]["why"])
+        self.assertEqual([u["detection"] for u in doc["yours"]["not_read"]], ["dns"])
+        self.assertTrue(any(line.startswith("dns (yours): the engine routes no record") for line in doc["not_read"]))
+        theirs = [r for r in doc["decisions"] if not r.get("yours")]
+        self.assertEqual(len(theirs), 24)
 
     def test_without_rules_certify_reads_the_library_and_says_none_was_given(self):
         out, doc = self.scanned("--sample", "--only", "certify")

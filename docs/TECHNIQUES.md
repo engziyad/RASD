@@ -48,7 +48,7 @@ Each technique answers one question and can be run by itself. Bring the one file
 - **Takes:** an export of your logs, and the hosts' roles if you have them.
 - **Gives:** Every route from an origin to a target that can be walked unseen, each unseen step proven by a replayed event or by a sensor the export does not hold, and the fewest changes that end it.
 - **Try it:** `rasd blindpath samples/replay/lab-day.jsonl --assets samples/replay/assets.csv`, from the clone, on the files it ships with.
-- **Alone:** reads the export and the library's rules; the roles file only sharpens the origins and targets.
+- **Alone:** reads the export and the library's rules; the roles file only sharpens the origins and targets, and `--rules PATH` walks with your own rules beside the library's.
 - **Then:** `rasd deceive`: What catches whoever walks where the rules are blind?
 
 ## RASD-Deceive
@@ -96,7 +96,7 @@ Each technique answers one question and can be run by itself. Bring the one file
 - **Takes:** an export of your logs; on Windows, nothing, and it reads the host's own logs.
 - **Gives:** For every detection on every host, fired, attested or unattested, the share of the watched time the quiet is evidence for, and every break in the record with its time.
 - **Try it:** `rasd silence samples/silence/fleet.jsonl --assets samples/silence/assets.csv`, from the clone, on the files it ships with.
-- **Alone:** reads the export and nothing else.
+- **Alone:** reads the export and nothing else; `--rules PATH` judges the quiet of your own rules beside the library's.
 - **Then:** `rasd infer EXPORT`: An alert fired. What came before it, and what passed unseen?
 
 ## RASD-Infer
@@ -108,7 +108,7 @@ Each technique answers one question and can be run by itself. Bring the one file
 - **Takes:** an export of your logs that holds the alert's hours.
 - **Gives:** For each alert, the steps the route puts before it, and for each step that raised nothing, what is proven there, a break in the record, a dark sensor, a way past the rules, or no way known.
 - **Try it:** `rasd infer samples/replay/lab-day.jsonl --assets samples/replay/assets.csv`, from the clone, on the files it ships with.
-- **Alone:** reads the export and the library's route.
+- **Alone:** reads the export and the library's route; `--rules PATH` reads the alerts of your own rules with the library's.
 - **Then:** `rasd certify RULE.yml`: Can this rule be walked around?
 
 ## All of them once

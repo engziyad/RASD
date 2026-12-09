@@ -23,6 +23,10 @@ your hosts and whether its record is Delivered to your SIEM can only be read fro
     --health FILE                       the JSON of `rasd health --json`: reads Delivered from production
     --proved FILE                       the report of `rasd canary verify --rare`: a rare record seen written and
                                         delivered once lifts "prove first" for the rules that read it
+    --rules PATH [PATH ...]             Sigma rules of your own, files or folders: each gets a decision beside the
+                                        library's, from the fields it reads and what it did on the export
+    --witnessed FILE                    the JSON of `rasd evidence --steps --json`: a rule of yours that fired on a
+                                        step that expected it has been seen to work, which the export alone cannot show
     --noisy N                           alerts in the export above which a rule is deployed silent (default 20)
     --out FILE.md                       write the adoption report
     --json FILE                         write the decisions as JSON
@@ -154,13 +158,89 @@ def decide(seen: dict, forecast: dict | None, chain: dict, health: dict | None, 
             "library": chain["verdict"], "library_weakest": chain["weakest"]}
 
 
+def read_witnessed(path: Path) -> list[dict]:
+    """The steps of a run of one's own (the JSON of `rasd evidence --steps --json`) on which a rule of one's own fired."""
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"rasd adopt: cannot read {path}: {exc}") from exc
+    if not isinstance(doc, dict) or "rasd_own_run" not in doc:
+        raise SystemExit(f"rasd adopt: {path} is not the JSON of `rasd evidence --steps --json`")
+    stamp = lambda text: datetime.strptime(str(text), "%Y-%m-%dT%H:%M:%SZ")
+    steps = []
+    for step in doc.get("steps") or []:
+        fired = {str(h["key"]) for h in step.get("fired") or [] if h.get("kind") == "yours"}
+        if fired:
+            steps.append({"id": str(step.get("id")), "hosts": {str(h).lower() for h in step.get("hosts") or []},
+                          "start": stamp(step["start"]), "end": stamp(step["end"]), "fired": fired,
+                          "expected": fired - {str(k) for k in step.get("fired_unexpectedly") or []} if step.get("expect") else set()})
+    return steps
+
+
+def of_the_run(alert: dict, steps: list[dict]) -> dict | None:
+    """The step of one's own run this alert of the export belongs to: the rule fired on that step, on its host, in its time."""
+    try:
+        at = datetime.strptime(str(alert.get("time"))[:19].replace("T", " "), "%Y-%m-%d %H:%M:%S")
+    except ValueError:
+        return None
+    host = str(alert.get("host") or "").lower()
+    for step in steps:
+        if (alert.get("rule") in step["fired"] and (not step["hosts"] or host in step["hosts"] or host.split(".")[0] in step["hosts"])
+                and step["start"] - timedelta(seconds=5) <= at <= step["end"] + timedelta(seconds=120)):
+            return step
+    return None
+
+
+def decide_own(seen: dict, forecast: dict | None, noisy: float, proofs: list[dict] | None = None, shown: str | None = None,
+               run_alerts: int = 0) -> dict:
+    """The decision for a rule from outside the library. No lab of the library has run it, so `deploy` is given only
+    where the rule was seen to fire on a record made for it: a canary's in the export, or a step of a run of one's own.
+    `run_alerts` of its alerts in the export are that run's own records, and are not cases to read."""
+    canaries = int((forecast or {}).get("canary") or 0)
+    alerts = max(0, int((forecast or {}).get("alerts") or 0) - canaries - run_alerts)
+    rate = (forecast or {}).get("per_day")
+    volume = float(rate) if rate is not None and not canaries and not run_alerts else float(alerts)
+    issue = "; ".join(seen.get("issues") or []) or "its source is not in the export"
+    fix = "; ".join(seen.get("fixes") or [])
+    proved = proof_of(seen, proofs or []) if seen["verdict"] == "QUIET" or (seen["verdict"] == "BLIND" and not seen.get("events")) else []
+    verdict = "PROVED" if proved else seen["verdict"]
+    if verdict == "BLIND":
+        decision, why = "hold", issue
+    elif verdict == "DEGRADED":
+        decision, why = "fix first", issue + (f" ({fix})" if fix else "")
+    elif verdict == "QUIET":
+        decision, why = "prove first", issue
+    elif volume > noisy:
+        decision = "deploy silent"
+        why = f"{alerts} alerts in the export" + (f" (about {rate:g} a day)" if rate is not None else "") + ": tune it before it alerts anyone"
+    elif alerts:
+        decision, why = "deploy silent", f"{alerts} alert{'' if alerts == 1 else 's'} in the export: read each one, it is an intrusion or a tuning case"
+    elif shown or canaries:
+        decision = "deploy"
+        why = "every field it reads is in the export, it raised nothing else there, and it was seen to fire on " + (
+            f"the step '{shown}' of your own run" if shown else f"{canaries} canary record{'' if canaries == 1 else 's'} in the export")
+    else:
+        decision = "deploy silent"
+        why = ("every field it reads is in the export and it stayed quiet, which does not show that it fires: make what it watches "
+               "happen once and give the run to `rasd evidence --steps`, then pass its JSON here with --witnessed")
+    if proved:
+        hosts = ", ".join(sorted({str(p["host"]) for p in proved}))
+        why = f"its record was made once by a canary and arrived (run {proved[0]['run']}, {hosts}); the export itself holds none; {why}"
+    return {"detection": seen["detection"], "decision": decision, "why": why, "alerts": alerts, "canary_alerts": canaries, "per_day": rate,
+            "seen": {"READY": "standing", "DEGRADED": "broken", "QUIET": "open", "BLIND": "open", "PROVED": "witnessed"}[verdict],
+            "delivered": "open", "events": seen.get("events", 0), "logsource": seen.get("logsource", ""),
+            "library": "yours", "library_weakest": None, "yours": True, "witnessed": bool(shown or canaries), "run_alerts": run_alerts}
+
+
 def assess(logs: list[str], profile: str | None, assets: str | None, users: str | None,
-           health_file: str | None, noisy: float, proved_file: str | None = None) -> dict:
+           health_file: str | None, noisy: float, proved_file: str | None = None, rules: list[str] | None = None,
+           witnessed_file: str | None = None) -> dict:
     extra = ["--profile", profile] if profile else []
+    own = ["--rules", *rules] if rules else []
     with tempfile.TemporaryDirectory() as tmp:
-        seen_rows = run_tool("doctor.py", [*logs, *extra], Path(tmp) / "doctor.json")
+        seen_rows = run_tool("doctor.py", [*logs, *extra, *own], Path(tmp) / "doctor.json")
         replay_argv = [*logs, *extra, *(["--assets", assets] if assets else []), *(["--users", users] if users else [])]
-        replay = run_tool("replay.py", replay_argv, Path(tmp) / "replay.json")
+        replay = run_tool("replay.py", [*replay_argv, *own], Path(tmp) / "replay.json")
     if not isinstance(seen_rows, list) or not isinstance(replay, dict):
         raise SystemExit("rasd adopt: doctor or replay wrote something this version cannot read")
     forecast = {r["rule"]: dict(r) for r in replay.get("forecast") or []}
@@ -171,11 +251,21 @@ def assess(logs: list[str], profile: str | None, assets: str | None, users: str 
     proofs = read_proofs(Path(proved_file)) if proved_file else []
     rows = [decide(seen, forecast.get(seen["detection"]), library[seen["detection"]], health.get(seen["detection"]), noisy, proofs)
             for seen in seen_rows if seen["detection"] in library]
-    rows.sort(key=lambda r: (ORDER.index(r["decision"]), r["detection"]))
+    steps = read_witnessed(Path(witnessed_file)) if witnessed_file else []
+    shown = {rule: step["id"] for step in reversed(steps) for rule in step["expected"]}
+    mine_in_run = Counter(str(a["rule"]) for a in replay.get("alerts") or [] if a.get("yours") and not a.get("canary") and of_the_run(a, steps))
+    rows += [decide_own(seen, forecast.get(seen["detection"]), noisy, proofs, shown.get(seen["detection"]), mine_in_run[seen["detection"]])
+             for seen in seen_rows if seen.get("yours")]
+    rows.sort(key=lambda r: (ORDER.index(r["decision"]), bool(r.get("yours")), r["detection"]))
     counts = {d: sum(1 for r in rows if r["decision"] == d) for d in ORDER}
-    return {"rasd_adopt": 1, "export": {**(replay.get("stats") or {}), "files": [Path(p).name for p in logs], "profile": profile},
-            "health_read": bool(health_file), "noisy": noisy, "counts": counts, "detections": rows,
-            "storylines": len(replay.get("storylines") or [])}
+    doc = {"rasd_adopt": 1, "export": {**(replay.get("stats") or {}), "files": [Path(p).name for p in logs], "profile": profile},
+           "health_read": bool(health_file), "noisy": noisy, "counts": counts, "detections": rows,
+           "storylines": len(replay.get("storylines") or [])}
+    if rules:
+        mine = [r for r in rows if r.get("yours")]
+        doc["yours"] = {"rules": len(mine), "counts": {d: sum(1 for r in mine if r["decision"] == d) for d in ORDER},
+                        "not_read": replay.get("not_read") or []}
+    return doc
 
 
 def report(doc: dict) -> str:
@@ -191,6 +281,14 @@ def report(doc: dict) -> str:
             "| Detection | Decision | Seen here | Delivered here | Library | Alerts | Why |", "|---|---|---|---|---|---:|---|"]
     out += [f"| `{r['detection']}` | {r['decision']} | {r['seen']} | {r['delivered']} | {r['library']} | {r['alerts']} | {r['why']} |"
             for r in doc["detections"]]
+    mine = doc.get("yours")
+    if mine:
+        out += ["", "## Your own rules", "",
+                f"{mine['rules']} rule{'' if mine['rules'] == 1 else 's'} of yours got a decision above (the Library column reads `yours`): "
+                + ", ".join(f"{mine['counts'][d]} {d}" for d in ORDER) + ". The fields each needs are read from the rule itself. No lab "
+                "of the library has run them, so `deploy` is given only to a rule that was seen to fire on a record made for it."]
+        if mine["not_read"]:
+            out += ["", "Not read, and so without a decision:", "", *(f"- `{u['detection']}`: {u['why']}" for u in mine["not_read"])]
     out += ["", "## What this report cannot say", "",
             "- An export shows that a record was written on the days it covers. It does not show the record will keep "
             "arriving: that is Delivered, and it is `open` for every detection until `rasd health` reads the SIEM against "
@@ -213,7 +311,7 @@ def report(doc: dict) -> str:
 
 
 def show(doc: dict) -> None:
-    width = max((len(r["detection"]) for r in doc["detections"]), default=20)
+    width = max((len(r["detection"]) + (8 if r.get("yours") else 0) for r in doc["detections"]), default=20)
     ex = doc["export"]
     print(f"{ex.get('events', 0)} events, {str(ex.get('start', ''))[:16]} to {str(ex.get('end', ''))[:16]}\n")
     last = None
@@ -221,8 +319,14 @@ def show(doc: dict) -> None:
         if r["decision"] != last:
             last = r["decision"]
             print(f"  {last.upper()}  ({doc['counts'][last]})  {MEANING[last]}")
-        print(f"    {r['detection']:<{width}}  {r['why']}")
+        print(f"    {(r['detection'] + (' (yours)' if r.get('yours') else '')):<{width}}  {r['why']}")
     print("\n  " + " · ".join(f"{doc['counts'][d]} {d}" for d in ORDER))
+    mine = doc.get("yours")
+    if mine:
+        print(f"  of them yours: {mine['rules']} ("
+              + ", ".join(f"{n} {d}" for d, n in mine["counts"].items() if n) + ")")
+        for u in mine["not_read"]:
+            print(f"  not read  {u['detection']} (yours): {u['why']}")
     if not doc["health_read"]:
         print("  Delivered is open for all of them until health reads your SIEM: "
               "rasd health EXPORT --save-baseline baseline.json")
@@ -236,6 +340,8 @@ def main() -> int:
     ap.add_argument("--users")
     ap.add_argument("--health")
     ap.add_argument("--proved")
+    ap.add_argument("--rules", nargs="+", default=[], metavar="PATH")
+    ap.add_argument("--witnessed", metavar="FILE")
     ap.add_argument("--noisy", type=float, default=20)
     ap.add_argument("--out")
     ap.add_argument("--json")
@@ -249,7 +355,12 @@ def main() -> int:
     missing = [p for p in args.logs if not Path(p).is_file()]
     if missing:
         raise SystemExit(f"rasd adopt: no such file: {', '.join(missing)}")
-    doc = assess(args.logs, args.profile, args.assets, args.users, args.health, args.noisy, args.proved)
+    if args.witnessed and not args.rules:
+        ap.error("--witnessed speaks for rules of your own: give them with --rules")
+    for given in args.rules:
+        if not Path(given).exists():
+            raise SystemExit(f"rasd adopt: no such file or folder: {given}")
+    doc = assess(args.logs, args.profile, args.assets, args.users, args.health, args.noisy, args.proved, args.rules, args.witnessed)
     show(doc)
     if args.out:
         Path(args.out).write_text(report(doc), encoding="utf-8", newline="\n")
@@ -257,7 +368,7 @@ def main() -> int:
     if args.json:
         Path(args.json).write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
         print(f"[+] JSON: {args.json}")
-    print(techniques.after("adopt", doc, " ".join(args.logs)))
+    print(techniques.after("adopt", doc, " ".join([*args.logs, *(["--rules", *args.rules] if args.rules else [])])))
     return 0
 
 

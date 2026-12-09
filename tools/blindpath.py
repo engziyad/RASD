@@ -60,7 +60,8 @@ import os
 import sys
 import tempfile
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from itertools import combinations
 from pathlib import Path
@@ -303,6 +304,34 @@ def book() -> Book:
             specs[ident] = certify.load_spec(folder / certify.SPEC)
     return Book(dets, corrs, {t.id: t for t in silence.targets(sm, trace)}, {r["id"]: r for r in library_certificate()}, specs,
                 {c.id: compile_rule(c.base) for c in corrs})
+
+
+def book_with(extra: Sequence[Any]) -> Book:
+    """The library's book with rules from outside beside it (ownrules.OwnRule): each is replayed with the rest, and
+    seen through the sensor of the record it reads."""
+    b = book()
+    mine = {d.id for d in extra}
+    more = {t.id: t for t in silence.targets(silence.load_model(), survivability.load_model(), extra=extra) if t.id in mine}
+    return Book([*b.dets, *extra], b.corrs, {**b.targets, **more}, b.cert, b.specs, b.bases)
+
+
+def watching(m: Model, b: Book, extra: Sequence[Any]) -> tuple[Model, dict[str, list[str]]]:
+    """The model with each rule from outside added to the steps it is seen to watch: it fires on the act itself, a
+    true positive of a rule of the library that watches the step. A technique tag alone makes no rule an observer."""
+    own = {d.id: (compile_rule(d.rule), logsource_key(d.rule)) for d in extra}
+    library: dict[str, Any] = {d.id: d for d in b.dets if d.id not in own} | {c.id: c for c in b.corrs}
+    joined: dict[str, list[str]] = {}
+    steps = []
+    for step in m.steps:
+        acts = []
+        for o in step.observers:
+            if o in library and o in b.targets:
+                acts += [ev for ev in (dress(tp, b.targets[o]) for tp in library[o].tests("true_positive")) if ev is not None]
+        mine = [ident for ident, (fires, source) in own.items() if any(route(ev) == source and fires(ev) for ev in acts)]
+        if mine:
+            joined[step.id] = mine
+        steps.append(replace(step, observers=(*step.observers, *mine)) if mine else step)
+    return replace(m, steps=steps), joined
 
 
 # --------------------------------------------------------------------------- #
@@ -881,9 +910,15 @@ def witness_events(res: dict) -> list[dict]:
 # The answer
 # --------------------------------------------------------------------------- #
 def assess(res: dict, m: Model | None = None, *, assets: dict | None = None, origins: list[str] | None = None,
-           targets: list[str] | None = None) -> dict:
-    """`res` is the answer of rasd silence for an export (silence.assess): the sensors are judged once, there."""
+           targets: list[str] | None = None, extra: Sequence[Any] = ()) -> dict:
+    """`res` is the answer of rasd silence for an export (silence.assess): the sensors are judged once, there.
+    `extra` are rules from outside the library, when `res` was made with them: they are replayed on every way, and
+    one that fires on the act of a step watches that step beside the library's rules."""
     m, b = m or load_model(), book()
+    joined: dict[str, list[str]] = {}
+    if extra:
+        b = book_with(extra)
+        m, joined = watching(m, b, extra)
     fleet = Fleet(res, b)
     ways = all_ways(m, b)
     o, t, how = ends(fleet, m, assets, list(origins or []), list(targets or []))
@@ -906,7 +941,7 @@ def assess(res: dict, m: Model | None = None, *, assets: dict | None = None, ori
                           "state": "armed" if armed else "dark" if dark else "not in this export"})
     not_walked = [{"rule": rule, "variant": name, "why": c.why} for (rule, name), c in m.ways.items() if c.by == "environment"]
     caveats = sorted({(r["rule"], c["host"], r["caveat"]) for c in cells.values() for s in c["steps"] for r in s["rests"] if r["caveat"]})
-    return {
+    out: dict[str, Any] = {
         "format": FORMAT, "rasd": VERSION, "profile": res.get("profile"), "claim": m.claim, "position": m.position,
         "limits": m.limits, "window": res["window"], "records": res["records"], "hosts": fleet.hosts,
         "roles": roles_of(fleet, assets), "origins": o, "targets": t, "ends": how, "single": single,
@@ -934,6 +969,13 @@ def assess(res: dict, m: Model | None = None, *, assets: dict | None = None, ori
         },
         "silence": res["counts"],
     }
+    if extra:
+        mine = {d.id for d in extra}
+        catch: list[dict[str, Any]] = [{"way": w.id, "step": w.step, "rule": w.detection, "variant": w.variant,
+                                        "by": [r for r in w.fired if r in mine]} for w in flat if any(r in mine for r in w.fired)]
+        on_route = {r for rules in joined.values() for r in rules} | {r for w in flat for r in w.fired if r in mine}
+        out["yours"] = {"rules": sorted(mine), "watch": joined, "catch": catch, "apart": sorted(mine - on_route)}
+    return out
 
 
 def sample_result() -> dict:
@@ -1144,6 +1186,24 @@ def since_lines(d: dict, steps: dict, stages: dict[str, str], most: int = 12) ->
     return lines or ["nothing changed: every route, leg and behaviour reads as it did"]
 
 
+def yours_lines(res: dict) -> list[str]:
+    """What rules from outside the library add to the walk, one line each."""
+    y = res.get("yours")
+    if not y:
+        return []
+    steps, titles = res["steps"], {s["id"]: s["title"] for s in res["stages"]}
+    lines = [f"watches: {steps[step]['title']} - {', '.join(rules)} (fires on the act itself)" for step, rules in y["watch"].items()]
+    lines += [f"catches W{c['way']}, a way past {c['rule']} ({c['variant']}): {', '.join(c['by'])}" for c in y["catch"]]
+    if y.get("change"):
+        said = since_lines(y["change"], steps, titles)
+        lines += ["against the library alone, nothing on the route changes"] if said[0].startswith("nothing changed") else \
+                 [f"against the library alone, {x}" for x in said]
+    if y["apart"]:
+        lines.append(f"not on the route (fires on no act and no way the route walks): {', '.join(y['apart'])}")
+    lines += [f"not read: {u['detection']} - {u['why']}" for u in y.get("not_read") or []]
+    return lines
+
+
 def route_title(g: dict, res: dict) -> str:
     if res["single"]:
         return g["origins"][0]
@@ -1241,6 +1301,11 @@ def certificate(res: dict, inputs: list[dict], notes: list[dict] | None = None, 
     if res.get("since"):
         titles = {s["id"]: s["title"] for s in res["stages"]}
         lines += ["## Since the baseline", ""] + [f"- {md_text(x)}" for x in since_lines(res["since"], res["steps"], titles, most=200)] + [""]
+    if res.get("yours"):
+        lines += ["## Rules of your own", "",
+                  "Rules from outside the library were replayed on every way with the library's. One watches a behaviour when it "
+                  "fires on the act itself, a true positive of the library's rule for it; a technique tag alone places no rule.", ""]
+        lines += [f"- {md_text(x)}" for x in yours_lines(res)] + [""]
     lines += tables(res, most=24)
     used = [x for x in res["ways"] if x["used"]]
     lines += ["", "## The witnesses", "",
@@ -1406,6 +1471,12 @@ def print_report(res: dict, notes: list[dict] | None = None) -> None:
         print(f"\n{BOLD}Since the baseline{RESET}")
         for line in since_lines(d, steps, {s["id"]: s["title"] for s in stages}):
             print(f"  {RED if line.startswith(('worse', 'now unseen')) else GREEN if line.startswith(('better', 'now seen')) else DIM}{line}{RESET}")
+    if res.get("yours"):
+        print(f"\n{BOLD}Your own rules on the route{RESET}  {DIM}({len(res['yours']['rules'])} replayed on every way with the library's){RESET}")
+        for line in yours_lines(res):
+            good = line.startswith(("watches", "catches", "against the library alone, better", "against the library alone, now seen"))
+            bad = line.startswith(("against the library alone, worse", "against the library alone, now unseen"))
+            print(f"  {GREEN if good else RED if bad else DIM}{line}{RESET}")
     armed = [t for t in res["tripwires"] if t["armed"]]
     if armed:
         print(f"\n{BOLD}Tripwires{RESET}  {DIM}(not counted: they see the intruder who touches them){RESET}")
@@ -1434,6 +1505,8 @@ def main() -> int:
     ap.add_argument("--strict", action="store_true", help="exit 1 when a route is unseen end to end")
     ap.add_argument("--baseline", help="an earlier --json answer: print what changed since, exit 1 when it got worse")
     ap.add_argument("--witnesses", help="write the events of every witness as JSONL to this file")
+    ap.add_argument("--rules", nargs="+", default=[], metavar="PATH",
+                    help="Sigma rules of your own, files or folders: replayed on every way beside the library's")
     ap.add_argument("--check", action="store_true", help="the model against the rules, the specs and the engine; the results page current")
     ap.add_argument("--write", action="store_true", help="render the results block of purple/blindpath/README.md from the sample fleet")
     args = ap.parse_args()
@@ -1500,12 +1573,26 @@ def main() -> int:
         for value in values:
             if value:
                 how += [flag, str(value)]
+    own: list[Any] = []
+    unread: list[dict] = []
+    if args.rules:
+        import ownrules
+        try:
+            own, unread = ownrules.load(args.rules)
+        except ownrules.OwnRulesError as err:
+            raise BlindpathError(str(err)) from err
+        how += ["--rules", *args.rules]
+        inputs += [{"name": str(d.file), "records": 1, "sha256": silence.sha256(d.file)} for d in own]
     try:
         quiet = silence.assess(events, assets=assets, profile=used, start=silence.when(args.start, "from"),
-                               end=silence.when(args.end, "to"), notes=notes)
+                               end=silence.when(args.end, "to"), notes=notes, extra=own)
     except silence.SilenceError as err:
         raise BlindpathError(str(err)) from err
-    res = assess(quiet, m, assets=assets, origins=args.origin, targets=args.target)
+    res = assess(quiet, m, assets=assets, origins=args.origin, targets=args.target, extra=own)
+    if args.rules:
+        res.setdefault("yours", {"rules": [], "watch": {}, "catch": [], "apart": []})["not_read"] = unread
+        if own:
+            res["yours"]["change"] = since(res, assess(quiet, load_model(), assets=assets, origins=args.origin, targets=args.target))
     if args.baseline:
         if not Path(args.baseline).exists():
             raise BlindpathError(f"{args.baseline}: no such file")
@@ -1535,7 +1622,7 @@ def main() -> int:
         events = witness_events(res)
         write_output(args.witnesses, "".join(json.dumps(ev, ensure_ascii=False) + "\n" for ev in events))
         print(f"[+] witnesses: {args.witnesses} ({silence.plural(len(events), 'event')})")
-    print(techniques.after("blindpath", res, " ".join(args.logs) or "EXPORT"))
+    print(techniques.after("blindpath", res, " ".join([*args.logs, *(["--rules", *args.rules] if args.rules else [])]) or "EXPORT"))
     worse = bool(res.get("since") and res["since"]["worse"])
     return 1 if worse or (args.strict and res["counts"]["routes_unseen"]) else 0
 

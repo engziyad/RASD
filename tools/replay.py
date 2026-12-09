@@ -325,7 +325,7 @@ def replay(events: list[dict], dets, assets: dict, risk: RiskContext | None = No
                     "user": first(ev, USER_FIELDS), "rule": d.id, "title": d.title, "level": d.level,
                     "technique": d.technique, "tactics": d.tactics,
                     "summary": summary(ev), "risk": score, "risk_factors": factors, "risk_questions": questions,
-                    "_event": ev,
+                    "_event": ev, **({"yours": True} if getattr(d, "yours", False) else {}),
                 })
     alerts += correlation_alerts(events, corrs, assets, risk)
     alerts.sort(key=lambda a: (a["time"] or datetime.min, a["rule"]))
@@ -406,7 +406,8 @@ def forecast(alerts: list[dict], stats: dict, dets, noisy_per_day: float) -> lis
         else:
             verdict = "ok" if days else "fired"
         rows.append({"rule": d.id, "title": d.title, "level": d.level, "alerts": n,
-                     "per_day": per_day, "entities": len(entities[d.id]), "verdict": verdict})
+                     "per_day": per_day, "entities": len(entities[d.id]), "verdict": verdict,
+                     **({"yours": True} if getattr(d, "yours", False) else {})})
     return sorted(rows, key=lambda r: -r["alerts"])
 
 
@@ -449,7 +450,7 @@ def _story(ent: str, group: list[dict]) -> dict:
         ranks = [TACTIC_ORDER.index(t) for t in a["tactics"] if t in TACTIC_ORDER]
         a["_rank"] = min(ranks) if ranks else 99
         tactic_seq.append(a["_rank"])
-    techniques = sorted({a["technique"] for a in group})
+    techniques = sorted({a["technique"] for a in group if a["technique"]})     # a rule from outside may name none
     tactics = sorted({t for a in group for t in a["tactics"] if t in TACTIC_ORDER}, key=TACTIC_ORDER.index)
     progression = sum(1 for x, y in pairwise(tactic_seq) if y > x)
     base = sum(LEVEL_WEIGHT.get(a["level"], 4) for a in {a["rule"]: a for a in group}.values())
@@ -462,7 +463,7 @@ def _story(ent: str, group: list[dict]) -> dict:
             steps.append(a)
     span = "a minute" if minutes < 1 else (f"{minutes:.0f} minutes" if round(minutes) != 1 else "1 minute")
     narrative = (f"On {ent}, within {span}: "
-                 + " → ".join(f"{s['title']} ({s['technique']})" for s in steps) + ".")
+                 + " → ".join(f"{s['title']} ({s['technique']})" if s["technique"] else s["title"] for s in steps) + ".")
     return {"entity": ent, "start": group[0]["time"], "end": group[-1]["time"], "minutes": round(minutes, 1),
             "alerts": len(group), "techniques": len(techniques), "tactics": tactics, "score": score,
             "kill_chain_progression": progression, "narrative": narrative, "steps": group}
@@ -505,7 +506,7 @@ def print_report(alerts, stats, fc, stories, noisy_per_day: float = 20):
         colour = RED if r["verdict"].startswith("noisy") else (DIM if r["verdict"] == "silent" else GREEN)
         per_day = "" if r["per_day"] is None else f"{r['per_day']:6.1f}/day  "
         print(f"  {r['alerts']:4d} alerts  {per_day}{r['entities']:3d} entities  "
-              f"{colour}{r['verdict']:<32}{RESET} {r['rule']}")
+              f"{colour}{r['verdict']:<32}{RESET} {r['rule']}{' (yours)' if r.get('yours') else ''}")
     print(f"  {DIM}{volume_note(stats, noisy_per_day)}{RESET}")
 
 
@@ -943,6 +944,8 @@ def main() -> int:
     ap.add_argument("--profile", help="telemetry profile from profiles/ (or 'auto') the logs are written in")
     ap.add_argument("--case-dir", help="write one case folder per storyline: case_summary.md, timeline.json, "
                                        "observables.csv, analyst_closure.md")
+    ap.add_argument("--rules", nargs="+", default=[], metavar="PATH",
+                    help="Sigma rules of your own, files or folders: replayed beside the library's")
     args = ap.parse_args()
 
     import profiles  # imported here: profiles itself imports replay
@@ -952,7 +955,13 @@ def main() -> int:
     from correlation_engine import (
         load_correlations,  # imported here: correlation_engine imports replay
     )
-    dets = load_detections(args.filter)
+    import ownrules
+    try:
+        own, unread = ownrules.load(args.rules) if args.rules else ([], [])
+    except ownrules.OwnRulesError as e:
+        print(f"  {RED}✗{RESET} {e}")
+        return 2
+    dets: list[Any] = [*load_detections(args.filter), *own]
     corrs = load_correlations(args.filter)
     assets = load_assets(args.assets)
     start, end = (int(x) for x in args.hours.split("-"))
@@ -961,6 +970,8 @@ def main() -> int:
     fc = forecast(alerts, stats, [*dets, *corrs], args.noisy)
     stories = storylines(alerts, args.window)
     print_report(alerts, stats, fc, stories, args.noisy)
+    for u in unread:
+        print(f"  {DIM}not read  {u['detection']} (yours): {u['why']}{RESET}")
     if args.html:
         write_html(args.html, alerts, stats, fc, stories, ", ".join(args.logs), args.noisy,
                    {**{d.id: d for d in dets}, **{c.id: c for c in corrs}})
@@ -973,6 +984,8 @@ def main() -> int:
                "storylines": [{**{k: v for k, v in s.items() if k not in ("steps", "pivots")},
                                "pivots": [public(a) for a in s.get("pivots") or []]} for s in stories],
                "alerts": [public(a) for a in alerts]}
+        if args.rules:
+            out["not_read"] = unread
         write_output(args.json, json.dumps(out, indent=2, default=clean, ensure_ascii=False) + "\n")
         print(f"[+] JSON: {args.json}")
     if args.case_dir:

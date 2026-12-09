@@ -37,7 +37,9 @@ techniques:
     gives: >-
       Every route from an origin to a target that can be walked unseen, each unseen step proven by a replayed
       event or by a sensor the export does not hold, and the fewest changes that end it.
-    alone: reads the export and the library's rules; the roles file only sharpens the origins and targets
+    alone: >-
+      reads the export and the library's rules; the roles file only sharpens the origins and targets, and
+      `--rules PATH` walks with your own rules beside the library's
     then: deceive
 
   - id: deceive
@@ -89,7 +91,7 @@ techniques:
     gives: >-
       For every detection on every host, fired, attested or unattested, the share of the watched time the
       quiet is evidence for, and every break in the record with its time.
-    alone: reads the export and nothing else
+    alone: reads the export and nothing else; `--rules PATH` judges the quiet of your own rules beside the library's
     then: infer
 
   - id: infer
@@ -101,7 +103,7 @@ techniques:
     gives: >-
       For each alert, the steps the route puts before it, and for each step that raised nothing, what is
       proven there, a break in the record, a dark sensor, a way past the rules, or no way known.
-    alone: reads the export and the library's route
+    alone: reads the export and the library's route; `--rules PATH` reads the alerts of your own rules with the library's
     then: certify
 
 together:

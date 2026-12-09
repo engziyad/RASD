@@ -160,6 +160,8 @@ ROUTINE_SOURCES = {"process_creation"}
 ROUTINE_IDS = {"4624"}
 VERDICTS = ["READY", "DEGRADED", "QUIET", "BLIND"]
 PROVE = "make it happen once on a test host (the detection's own test step) and look for the record"
+OWN_LOSS = {"branch": "the rule still fires without it; the ways of firing that read it are blind",
+            "exclusion": "only an exclusion reads it: the exclusion never applies, and the rule alerts on what it was written to leave out"}
 
 
 def log_of(ev: dict) -> str | None:
@@ -226,6 +228,7 @@ def diagnose(events: list[dict], dets, profile: str | None = None) -> list[dict]
                                     "issues": [why], "fixes": [PROVE]})
                     continue
         scopes = field_event_ids(d.rule, kind)
+        derived = dc.get("read_from") == "rule"
         for field in required:
             if field == kind and wanted_ids:
                 continue                                  # the kind itself: read above, record by record
@@ -242,9 +245,18 @@ def diagnose(events: list[dict], dets, profile: str | None = None) -> list[dict]
                 alias = max(ALIASES.get(field, []), key=lambda a: sum(1 for f in missing if present(f.get(a))), default=None)
                 if alias and sum(1 for f in missing if present(f.get(alias))) < 0.5 * len(missing):
                     alias = None
+            risk = str((dc.get("telemetry_risk") or {}).get(f"missing_{field.lower()}", "critical")).lower()
+            if derived and risk != "critical":
+                # a rule from outside, and a field it can fire without: only its absence from every record is a finding
+                if pct == 0:
+                    issues.append((f"field '{field}' missing, but '{alias}' exists" if alias else f"field '{field}' missing") + " - " + OWN_LOSS[risk])
+                    if verdict != "BLIND":
+                        verdict = "DEGRADED"
+                    if alias:
+                        fixes.append(f"add '{field}: [{alias}]' for {src} to a profile in profiles/ and pass --profile")
+                continue
             if pct == 0:
                 issues.append(f"field '{field}' missing, but '{alias}' exists" if alias else f"required field '{field}' missing")
-                risk = str((dc.get("telemetry_risk") or {}).get(f"missing_{field.lower()}", "critical")).lower()
                 if risk != "critical" and not alias:
                     # the contract says the rule keeps working without it, on its other branches
                     issues[-1] += f" - the contract rates this {risk}: the branches that read it are blind"
@@ -273,6 +285,10 @@ def diagnose(events: list[dict], dets, profile: str | None = None) -> list[dict]
                     issues.append(f"{lengths[L]} command lines are exactly {L} chars - likely truncated at the collector")
         results.append({"detection": d.id, "logsource": src, "events": len(evs), "verdict": verdict,
                         "issues": issues, "fixes": fixes, "coverage": coverage})
+    yours = {d.id for d in dets if getattr(d, "yours", False)}
+    for row in results:
+        if row["detection"] in yours:
+            row["yours"] = True
     return results
 
 
@@ -282,23 +298,36 @@ def main() -> int:
     ap.add_argument("--filter")
     ap.add_argument("--json")
     ap.add_argument("--profile", help="telemetry profile from profiles/ (or 'auto') the export is written in")
+    ap.add_argument("--rules", nargs="+", default=[], metavar="PATH",
+                    help="Sigma rules of your own, files or folders: judged beside the library's, each by the fields it reads")
     args = ap.parse_args()
+    import ownrules
+    try:
+        own, unread = ownrules.load(args.rules) if args.rules else ([], [])
+    except ownrules.OwnRulesError as e:
+        print(f"  {RED}✗{RESET} {e}")
+        return 2
     raw = [e for p in args.logs for e in load_jsonl(Path(p))]
     events, used = profiles.apply(raw, args.profile)
     from types import SimpleNamespace
     from correlation_engine import load_correlations         # imported here: correlation_engine imports replay
     corrs = [SimpleNamespace(id=c.id, rule=c.base, contract=c.contract) for c in load_correlations(args.filter)]
-    res = diagnose(events, [*load_detections(args.filter), *corrs], used)
+    res = diagnose(events, [*load_detections(args.filter), *corrs, *own], used)
     colour = {"READY": GREEN, "DEGRADED": YELLOW, "QUIET": DIM, "BLIND": RED}
     print(f"{BOLD}Telemetry readiness for {len(events)} sample events · profile {used}{RESET}\n")
     for r in res:
-        print(f"  {colour[r['verdict']]}{r['verdict']:<9}{RESET} {r['detection']:<48} {DIM}{r['events']} events · {r['logsource']}{RESET}")
+        name = r["detection"] + (" (yours)" if r.get("yours") else "")
+        print(f"  {colour[r['verdict']]}{r['verdict']:<9}{RESET} {name:<48} {DIM}{r['events']} events · {r['logsource']}{RESET}")
         for i in r["issues"]:
             print(f"            {DIM}- {i}{RESET}")
         for f in r["fixes"]:
             print(f"            {GREEN}+ fix: {f}{RESET}")
+    for u in unread:
+        print(f"  {DIM}NOT READ  {u['detection'] + ' (yours)':<48} {u['why']}{RESET}")
     tally = Counter(r["verdict"] for r in res)
-    print(f"\n{BOLD}{tally.get('READY', 0)} ready · {tally.get('DEGRADED', 0)} degraded · {tally.get('QUIET', 0)} quiet · {tally.get('BLIND', 0)} blind{RESET}")
+    print(f"\n{BOLD}{tally.get('READY', 0)} ready · {tally.get('DEGRADED', 0)} degraded · {tally.get('QUIET', 0)} quiet · {tally.get('BLIND', 0)} blind{RESET}"
+          + (f" · {sum(1 for r in res if r.get('yours'))} of them yours" if own else "")
+          + (f" · {len(unread)} of yours not read" if unread else ""))
     if not args.profile:
         best, scores = profiles.detect(raw)
         if best != profiles.NATIVE and scores[best] > scores[profiles.NATIVE]:
@@ -307,7 +336,7 @@ def main() -> int:
             print(f"  rasd doctor {' '.join(args.logs)} --profile {best}")
     if args.json:
         write_output(args.json, json.dumps(res, indent=2) + "\n")
-    print(techniques.after("doctor", {"rows": res}, " ".join(args.logs)))
+    print(techniques.after("doctor", {"rows": res}, " ".join([*args.logs, *(["--rules", *args.rules] if args.rules else [])])))
     return 0
 
 

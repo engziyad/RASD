@@ -26,6 +26,9 @@ The scan ends with one decision for every detection, in the words of `rasd adopt
 prove first, fix first or hold. It is the most cautious decision a chosen technique gives, it names the
 technique that gave it, and the report says which techniques it does not rest on.
 
+With --rules the same holds for Sigma rules of your own: each is read by every chosen technique that reads the
+export (shadow, health and deceive read the library's alone), and leaves with one decision of its own.
+
 What moves a decision
   the export   its source is absent (hold), a field it reads is missing (fix first), or its log arrives and
                nothing of the kind happened (prove first). Always read: no decision stands without it
@@ -46,7 +49,8 @@ Nothing is installed, scheduled or left running. What one export cannot show is 
     --assets FILE             CSV ip,host,role
     --users FILE              as for `rasd replay`
     --baseline PATH [...]     an earlier export, or a saved baseline: what health compares with
-    --rules PATH [...]        your own Sigma rules: certify reads them, each against every spelling RASD knows
+    --rules PATH [...]        your own Sigma rules, files or folders: certify, evidence, silence, blindpath and infer read
+                              them beside the library's, and each leaves with one decision (docs/OWN_RULES.md)
     --proved FILE             the report of `rasd canary verify --rare`: lifts "prove first" where a record was seen
     --out REPORT.md           one report: the decisions, then each technique
     --json FILE               the same as one document, with each technique's own answer
@@ -133,9 +137,23 @@ class Scan:
         return load_assets(self.args.assets)
 
     @functools.cached_property
+    def own(self) -> tuple[list[Any], list[dict]]:
+        """The rules given with --rules that the engine reads, and a row for each it does not, with the reason."""
+        if not self.args.rules:
+            return [], []
+        import ownrules
+        try:
+            return ownrules.load(list(self.args.rules))
+        except ownrules.OwnRulesError as err:
+            raise ScanError(str(err)) from err
+
+    def with_rules(self) -> list[str]:
+        return ["--rules", *self.args.rules] if self.args.rules else []
+
+    @functools.cached_property
     def seen(self) -> list[dict]:
         """`rasd doctor`: whether the export holds what each rule reads. Every decision starts here."""
-        return tool_json("doctor.py", self.common(), self.folder / "doctor.json")
+        return tool_json("doctor.py", [*self.common(), *self.with_rules()], self.folder / "doctor.json")
 
     @functools.cached_property
     def quiet(self) -> dict:
@@ -144,13 +162,17 @@ class Scan:
         import silence
         events = self.events
         proofs = adopt.read_proofs(Path(self.args.proved)) if self.args.proved else None
-        return silence.assess(events, assets=self.assets, profile=self.profile, proofs=proofs)
+        return silence.assess(events, assets=self.assets, profile=self.profile, proofs=proofs, extra=self.own[0])
 
     @functools.cached_property
     def walked(self) -> dict:
         """`rasd blindpath` on the sensors silence judged: deceive and infer read the same answer."""
         import blindpath
-        return blindpath.assess(self.quiet, assets=self.assets, origins=[], targets=[])
+        own = self.own[0]
+        res = blindpath.assess(self.quiet, assets=self.assets, origins=[], targets=[], extra=own)
+        if own:                                     # the same walk with the library alone: what the rules given change
+            res["yours"]["change"] = blindpath.since(res, blindpath.assess(self.quiet, assets=self.assets, origins=[], targets=[]))
+        return res
 
     @functools.cached_property
     def library(self) -> list[dict]:
@@ -209,7 +231,7 @@ def run_health(s: Scan) -> dict:
 def run_evidence(s: Scan) -> dict:
     a = s.args
     argv = [*s.common(), *(["--assets", a.assets] if a.assets else []), *(["--users", a.users] if a.users else []),
-            *(["--proved", a.proved] if a.proved else [])]
+            *(["--proved", a.proved] if a.proved else []), *s.with_rules()]
     if "health" in s.found:
         argv += ["--health", str(s.folder / "health.json")]
     return {"doctor": {"rows": s.seen}, "adopt": tool_json("adopt.py", argv, s.folder / "adopt.json")}
@@ -255,7 +277,7 @@ def run_deceive(s: Scan) -> dict:
 
 def run_infer(s: Scan) -> dict:
     import infer
-    return infer.assess(s.events, s.quiet, s.walked)
+    return infer.assess(s.events, s.quiet, s.walked, extra=s.own[0])
 
 
 RUN = {"certify": run_certify, "shadow": run_shadow, "health": run_health, "evidence": run_evidence, "silence": run_silence,
@@ -437,13 +459,21 @@ def says(s: Scan) -> dict[str, dict[str, dict]]:
     out: dict[str, dict[str, dict]] = defaultdict(dict)
     proofs = adopt.read_proofs(Path(s.args.proved)) if s.args.proved else []
     for row in s.seen:
+        if row.get("yours"):                        # what the export alone shows of a rule of one's own: its telemetry
+            base = adopt.decide_own(row, None, 20, proofs)
+            ready = row["verdict"] == "READY" or base["seen"] == "witnessed"
+            reads = "every field it reads is in the export" if ready else base["why"]
+            out[row["detection"]][EXPORT] = {"says": reads, "decision": "deploy" if ready else base["decision"], "why": reads}
+            continue
         base = adopt.decide(row, None, NEUTRAL, None, 20, proofs)
         reads = "every field it reads is in the export" if base["decision"] == "deploy" else base["why"]
         out[row["detection"]][EXPORT] = {"says": reads, "decision": base["decision"], "why": reads}
     if "evidence" in f:
         for r in f["evidence"]["adopt"]["detections"]:
             alerts = f"{r['alerts']} alert{'' if r['alerts'] == 1 else 's'}"
-            out[r["detection"]]["evidence"] = {"says": f"seen {r['seen']}, library {r['library']}, {alerts}", "decision": r["decision"], "why": r["why"]}
+            told = f"seen {r['seen']}, {alerts}" + (", seen to fire on a record made for it" if r.get("witnessed") else "") if r.get("yours") \
+                else f"seen {r['seen']}, library {r['library']}, {alerts}"
+            out[r["detection"]]["evidence"] = {"says": told, "decision": r["decision"], "why": r["why"]}
     if "health" in f:
         for r in f["health"].get("detections") or []:
             one: dict[str, Any] = {"says": {"healthy": "fed as in the baseline", "unknown": "nothing to compare it with"}.get(r["verdict"], r["verdict"])}
@@ -474,6 +504,12 @@ def says(s: Scan) -> dict[str, dict[str, dict]]:
             out[x["detection"]]["certify"] = {"says": "no way past it is known" if not g else
                                               f"{g} proven way{'' if g == 1 else 's'} past it, {c} closed by a shadow"
                                               + (f", {len(x['open'])} left open" if x["open"] else "")}
+        named = own_names(s)
+        for row in f["certify"].get("rules") or []:
+            ident = named.get(str(Path(row["id"]).resolve()))
+            if ident is not None and ident in out:
+                decision, why = certified(row)
+                out[ident]["certify"] = {"says": rule_state(row), "decision": decision, "why": why}
     if "shadow" in f:
         rows: dict[str, list[dict]] = defaultdict(list)
         for x in f["shadow"]["shadows"]:
@@ -513,6 +549,11 @@ def says(s: Scan) -> dict[str, dict[str, dict]]:
             else:
                 text = "no route walks past it here"
             out[det]["blindpath"] = {"says": text}
+        for c in (res.get("yours") or {}).get("catch") or []:
+            for det in c["by"]:
+                now = out[det].get("blindpath", {}).get("says", "")
+                text = f"catches a way past {c['rule']} ({c['variant']})"
+                out[det]["blindpath"] = {"says": text if not now or now == "no route walks past it here" else f"{now}; {text}"}
     if "deceive" in f:
         for x in f["deceive"]["decoys"]:
             text = f"decoy {x['state']}" + (f" on {', '.join(x['armed_on'])}" if x["armed_on"] else "")
@@ -538,27 +579,48 @@ def says(s: Scan) -> dict[str, dict[str, dict]]:
     return out
 
 
+def own_of(s: Scan) -> tuple[list[Any], list[dict]]:
+    """The rules given with --rules, read and not read; none when the scan was made without them."""
+    return getattr(s, "own", None) or ([], [])
+
+
+def own_names(s: Scan) -> dict[str, str]:
+    """The file of each rule given that the engine reads -> the name the techniques call it by."""
+    return {str(Path(d.file).resolve()): d.id for d in own_of(s)[0]}
+
+
+def certified(row: dict) -> tuple[str, str]:
+    """What certify's answer for a rule from outside asks for."""
+    told = row.get("outside") or {}
+    return {
+        "refused": ("hold", f"RASD cannot read it: {row.get('refused')}"),
+        "slips": ("fix first", f"{len(told.get('evasions') or [])} spelling(s) of its own firing event slip past it"),
+        "may slip": ("prove first", f"{len(told.get('plausible') or [])} spelling(s) may slip past it: run each against the program it names"),
+        "held": ("deploy", "every spelling RASD knows still fires it"),
+        "not tried": ("deploy", "RASD knows no spelling that applies to it"),
+    }[rule_state(row)]
+
+
 def decisions(s: Scan, chosen: list[str]) -> list[dict]:
     rows = []
+    yours = {d.id for d in own_of(s)[0]}
     for det, told in says(s).items():
         asked = [(name, one) for name, one in told.items() if one.get("decision")]
         if "evidence" in told:                                   # adopt already read the export, and health with it
             asked = [(n, one) for n, one in asked if n not in (EXPORT, "health") or ORDER.index(one["decision"]) > ORDER.index(told["evidence"]["decision"])]
         by, top = max(asked, key=lambda x: ORDER.index(x[1]["decision"]))
-        rows.append({"detection": det, "decision": top["decision"], "why": top["why"], "decided_by": by,
-                     "says": {name: one["says"] for name, one in told.items() if name == EXPORT or name in chosen}})
+        rows.append({"detection": det, **({"yours": True} if det in yours else {}), "decision": top["decision"], "why": top["why"],
+                     "decided_by": by, "says": {name: one["says"] for name, one in told.items() if name == EXPORT or name in chosen}})
+    named = own_names(s)
+    unread = {str(Path(u["file"]).resolve()): u["why"] for u in own_of(s)[1]}
     for row in (s.found.get("certify") or {}).get("rules") or []:
-        state = rule_state(row)
-        told = row.get("outside") or {}
-        decision, why = {
-            "refused": ("hold", f"RASD cannot read it: {row.get('refused')}"),
-            "slips": ("fix first", f"{len(told.get('evasions') or [])} spelling(s) of its own firing event slip past it"),
-            "may slip": ("prove first", f"{len(told.get('plausible') or [])} spelling(s) may slip past it: run each against the program it names"),
-            "held": ("deploy", "every spelling RASD knows still fires it"),
-            "not tried": ("deploy", "RASD knows no spelling that applies to it; the export was not read through it"),
-        }[state]
-        rows.append({"detection": Path(row["id"]).name, "yours": True, "decision": decision, "why": why, "decided_by": "certify",
-                     "says": {"certify": state}})
+        where = str(Path(row["id"]).resolve())
+        if where in named:
+            continue                                # read by the engine: its decision is among the rows above
+        decision, why = certified(row)
+        rows.append({"detection": Path(row["id"]).name, "yours": True, "decision": decision,
+                     "why": why + (f"; the export was not read through it: {unread[where]}" if where in unread else ""),
+                     "decided_by": "certify", "says": {"certify": rule_state(row)}})
     rows.sort(key=lambda r: (ORDER.index(r["decision"]), bool(r.get("yours")), r["detection"]))
     return rows
 
@@ -609,21 +671,28 @@ def assess(args: argparse.Namespace) -> dict:
             rows = decisions(s, chosen)
         except (Exception, SystemExit) as err:
             raise ScanError(f"the export could not be read through the rules: {(str(err).strip().splitlines() or ['no detail'])[-1]}") from err
+        own = s.own
     counts = {d: sum(1 for r in rows if r["decision"] == d) for d in ORDER}
     ran = [one["technique"] for one in done if "failed" not in one]
     return {"rasd_scan": 2, "rasd": VERSION, "export": args.logs, "profile": args.profile, "assets": args.assets,
             "baseline": args.baseline, "rules": args.rules, "chosen": chosen, "rests_on": ran,
             "not_chosen": [t for t in TECHNIQUES if t not in chosen], "techniques": done, "decisions": rows, "counts": counts,
-            "next": last_step(counts, export), "not_read": not_read(args, chosen)}
+            "next": last_step(counts, export), "not_read": not_read(args, chosen, own[1] if args.rules else None),
+            **({"yours": {"rules": [d.id for d in own[0]], "counts": {d: sum(1 for r in rows if r.get("yours") and r["decision"] == d) for d in ORDER},
+                          "not_read": own[1]}} if args.rules else {})}
 
 
-def not_read(args: argparse.Namespace, chosen: list[str]) -> list[str]:
+def not_read(args: argparse.Namespace, chosen: list[str], unread: list[dict] | None = None) -> list[str]:
     out = []
     if not args.baseline:
         out.append("health: one export cannot show whether a record keeps arriving; give an earlier export with --baseline")
-    if "certify" in chosen and args.rules:
-        out.append("your own rules are certified, and the other techniques read the export through the library's rules, not yours; "
-                   "`rasd new` brings a rule into the library")
+    if args.rules:
+        beside = [t for t in ("certify", "evidence", "silence", "blindpath", "infer") if t in chosen]
+        apart = [t for t in ("shadow", "health", "deceive") if t in chosen]
+        out.append("your own rules: read by " + (", ".join(beside) or "none of the techniques chosen")
+                   + (f"; {', '.join(apart)} read the library's rules and decoys only (rasd shadow RULE.yml and rasd deceive --mine "
+                      "answer for yours)" if apart else ""))
+        out += [f"{u['detection']} (yours): {u['why']}" for u in unread or []]
     elif "certify" in chosen:
         out.append("certify: no rule of your own was given; --rules FILE_OR_FOLDER adds them. The library's gaps are read "
                    "from its behaviour specs; `rasd certify` proves them again")
@@ -647,7 +716,7 @@ def show(doc: dict) -> None:
         for line in one["findings"]:
             print(f"  {DIM}- {line}{RESET}")
         print(f"  {GREEN}{one['next']}{RESET}\n")
-    width = max((len(r["detection"]) for r in doc["decisions"]), default=20)
+    width = max((len(r["detection"]) + (8 if r.get("yours") else 0) for r in doc["decisions"]), default=20)
     print(f"{BOLD}decisions{RESET}  one for each detection, resting on the export" + "".join(f", {t}" for t in doc["rests_on"]))
     last = None
     for r in doc["decisions"]:
@@ -655,8 +724,11 @@ def show(doc: dict) -> None:
             last = r["decision"]
             print(f"  {last.upper()}  ({doc['counts'][last]})")
         by = "" if r["decided_by"] in (EXPORT, "evidence") else f"  {DIM}[{r['decided_by']}]{RESET}"
-        print(f"    {r['detection']:<{width}}  {r['why']}{by}")
+        print(f"    {(r['detection'] + (' (yours)' if r.get('yours') else '')):<{width}}  {r['why']}{by}")
     print("\n  " + " · ".join(f"{doc['counts'][d]} {d}" for d in ORDER))
+    if doc.get("yours"):
+        mine = doc["yours"]["counts"]
+        print(f"  of them yours: {sum(mine.values())} (" + ", ".join(f"{n} {d}" for d, n in mine.items() if n) + ")")
     print(f"  {GREEN}{doc['next']}{RESET}\n")
     for line in doc["not_read"]:
         print(f"{YELLOW}not read{RESET}  {line}")
