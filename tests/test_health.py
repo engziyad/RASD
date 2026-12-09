@@ -196,6 +196,23 @@ class Verdicts(unittest.TestCase):
         self.assertEqual((v.verdict, checks(v)), ("blind", [("silent", "blind")]))
         self.assertIn("every host that sent it is silent", v.findings[0].text)
 
+    def test_one_burst_in_a_one_day_baseline_is_not_that_hours_rhythm(self):
+        # Found on the lab pilot: the baseline day held two restarts in one hour, and a minute without a logon
+        # at that hour the next day was read as "about 45 events missing".
+        day0 = datetime(2026, 12, 8, 2, 0, 0)
+        day1 = day0 + timedelta(days=1)
+        calm = lambda t: security(t, "fs01", 4624)                               # noqa: E731
+        base = stretch(day0, day1, 2, calm) + stretch(day0 + timedelta(hours=2), day0 + timedelta(hours=3), 1, calm) * 40
+        hour = stretch(day1 + timedelta(hours=2), day1 + timedelta(hours=2, minutes=58), 2, calm)
+        hour.append(process(day1 + timedelta(hours=3), "fs01"))                  # the export ends two minutes after the last logon
+        need = health.Need("D_any_logon", "a logon rule", "windows/security", ("4624",), ("TargetUserName",), {},
+                           frozenset({"TargetUserName"}), 300, "RASD - D_any_logon")
+        b = health.measure(base, [need, PROCESS], until=day1)
+        self.assertEqual(health.judge(need, b, health.measure(hour, [need, PROCESS])).verdict, "healthy")
+        gone = hour[:5] + [process(day1 + timedelta(hours=3), "fs01")]           # the logons stop after ten minutes
+        v = health.judge(need, b, health.measure(gone, [need, PROCESS]))
+        self.assertEqual(checks(v), [("silent", "blind")])
+
     def test_an_export_too_short_to_tell_says_nothing(self):
         early = office(FRIDAY, FRIDAY + timedelta(hours=4), hosts=("ws01",))      # 06:00 to 10:00: ws02 would have sent 12
         self.assertEqual(verdict(self.base, early).verdict, "healthy")

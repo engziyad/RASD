@@ -79,6 +79,7 @@ SAMPLE_BASELINE, SAMPLE_TODAY, SAMPLE_SCHEDULER = SAMPLE / "baseline.json", SAMP
 INGEST_FIELDS = ("_indextime", "event.ingested", "_TimeReceived", "IngestionTime", "ingest_time")
 WEEK = 168                       # hours: the rhythm a baseline of a week or more is read by
 MIN_EXPECTED = 20                # events the baseline saw at those hours before an empty stretch means anything
+FEW_SAMPLES = 3                  # an hour the baseline holds fewer times than this is no rhythm yet for an empty stretch
 MIN_VOLUME = 50                  # events the baseline saw at those hours before a drop is judged
 DROP = 0.25                      # volume: below this share of what the baseline saw at those hours
 FIELD_DROP = 20.0                # points of coverage a field may lose
@@ -238,24 +239,38 @@ def occurrences(start: datetime, end: datetime) -> list[float]:
     return out
 
 
-def rates(flow: Flow, base: Measure) -> list[float]:
+def rates(flow: Flow, base: Measure, steady: bool = False) -> list[float]:
     """Events per hour the baseline shows at each hour of the week: read by hour of the week when the
-    baseline spans one, by hour of the day when it is shorter."""
+    baseline spans one, by hour of the day when it is shorter.
+
+    steady: an hour the baseline holds only once or twice is one sample, and one burst in it (a restart, a
+    test) would be taken for that hour's rhythm ever after. Such an hour is read at no more than the flow's
+    usual hour across the baseline."""
     occ = base.occurrences
     if base.hours >= WEEK:
-        return [flow.hours.get(b, 0) / occ[b] if occ[b] else 0.0 for b in range(WEEK)]
-    by_day = []
-    for hour in range(24):
-        span = sum(occ[day * 24 + hour] for day in range(7))
-        by_day.append(sum(flow.hours.get(day * 24 + hour, 0) for day in range(7)) / span if span else 0.0)
-    return [by_day[b % 24] for b in range(WEEK)]
+        seen = occ
+        out = [flow.hours.get(b, 0) / occ[b] if occ[b] else 0.0 for b in range(WEEK)]
+    else:
+        by_day, spans = [], []
+        for hour in range(24):
+            span = sum(occ[day * 24 + hour] for day in range(7))
+            spans.append(span)
+            by_day.append(sum(flow.hours.get(day * 24 + hour, 0) for day in range(7)) / span if span else 0.0)
+        seen = [spans[b % 24] for b in range(WEEK)]
+        out = [by_day[b % 24] for b in range(WEEK)]
+    if steady and base.hours:
+        # the usual hour, which one burst cannot move; a kind too rare to have one is read at its mean
+        usual = sorted(r for b, r in enumerate(out[:WEEK if base.hours >= WEEK else 24]) if seen[b])
+        overall = (usual[len(usual) // 2] if usual else 0.0) or sum(flow.hours.values()) / base.hours
+        out = [min(r, overall) if seen[b] < FEW_SAMPLES else r for b, r in enumerate(out)]
+    return out
 
 
-def expected(flow: Flow, base: Measure, start: datetime, end: datetime) -> float:
+def expected(flow: Flow, base: Measure, start: datetime, end: datetime, steady: bool = False) -> float:
     """Events the baseline saw of this flow over the same hours as the stretch from start to end."""
     if end <= start:
         return 0.0
-    per_hour = rates(flow, base)
+    per_hour = rates(flow, base, steady)
     return sum(r * o for r, o in zip(per_hour, occurrences(start, end), strict=True))
 
 
@@ -530,7 +545,7 @@ def quiet_hosts(flows: dict[str, Flow], seen: dict[str, Flow], base: Measure, cu
             continue
         now = seen.get(host)
         since = now.last if now and now.last else cur.start
-        missing = expected(flow, base, since, cur.end)
+        missing = expected(flow, base, since, cur.end, steady=True)
         if missing >= MIN_EXPECTED:
             out[host] = (now.last if now else None, missing)
     return out
@@ -597,7 +612,7 @@ def judge(n: Need, base: Measure, cur: Measure, scheduler: dict[str, dict] | Non
         comparable += 1
         b, c = base.feeds[feed], cur.feeds.get(feed, empty)
         # hosts whose own events are frequent enough to be judged by; the others are judged by their channel
-        judged = {h for h, flow in b.hosts.items() if expected(flow, base, cur.start, cur.end) >= MIN_EXPECTED}
+        judged = {h for h, flow in b.hosts.items() if expected(flow, base, cur.start, cur.end, steady=True) >= MIN_EXPECTED}
         thin = set(b.hosts) - judged
         quiet = quiet_hosts(b.hosts, c.hosts, base, cur, judged)
         if thin and carried:
@@ -609,7 +624,7 @@ def judge(n: Need, base: Measure, cur: Measure, scheduler: dict[str, dict] | Non
             v.findings.append(Finding("note", "note", f"{label(feed)}: too rare to judge by its own volume ({b.events} in the "
                                                       f"baseline); judged by its channel, {channel or 'which the baseline does not name'}"))
         steady = [h for h in b.hosts if h not in quiet]
-        saw = sum(expected(b.hosts[h], base, cur.start, cur.end) for h in steady)
+        saw = sum(expected(b.hosts[h], base, cur.start, cur.end, steady=True) for h in steady)
         now = sum(c.hosts[h].events for h in steady if h in c.hosts)
         if steady and saw >= MIN_VOLUME and now < DROP * saw:
             v.findings.append(Finding(
