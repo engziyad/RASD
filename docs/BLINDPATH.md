@@ -98,6 +98,14 @@ The plan is the fewest changes together. Beside it every change is also taken al
 
 `--json` writes the whole answer. Given back as `--baseline` on a later run, it is compared with the new one for the hosts the two share: the routes that are now unseen or seen later, the legs that were held and are now open, the behaviours that turned unseen, and the same in the other direction. The command exits 1 when a route or a leg got worse, so a pipeline that changes a rule, a collector or a Sysmon configuration stops before a way through opens, and says which way. Hosts that joined or left the export are named and not judged.
 
+## With the shadows deployed, and with rules of your own
+
+The walk above goes through the library's rules alone. Two options walk it again with more rules beside them, and leave the first answer as it is.
+
+`--shadows` adds the library's [shadow rules](SHADOWS.md). A shadow fires on a spelling its rule is proven to miss, so a way that was the proof of an unseen step is caught where the shadow's sensor records. The answer says how many routes and steps are then unseen, names each way a shadow catches, and lists what changes. On the sample fleet the rules alone leave 6 of 12 routes unseen end to end and 51 of 96 steps unseen; with the 14 shadows deployed no route is unseen and 31 steps are. In `rasd scan`, choosing shadow and blindpath together gives the same comparison.
+
+`--rules PATH` adds Sigma rules of your own ([your own rules](OWN_RULES.md)). A rule watches a behaviour of the route when it fires on the act itself, and a way it catches no longer proves a step unseen.
+
 ## Tripwires
 
 A decoy detection sees the intruder who touches the decoy and no other. Counting it as sight would overstate the defence against an intruder who names its accounts, and counting it as nothing would hide the one control that does not depend on pace or wording. So tripwires are shown with their state in the export (armed, dark, not in this export), what each catches and what it misses, and they are never counted for or against a route.

@@ -448,5 +448,75 @@ class TheRouteWithRulesOfOnesOwn(unittest.TestCase):
             self.assertIn("came from your own rules; on the route: create", told.stdout)
 
 
+class TheRouteWithTheShadowsDeployed(unittest.TestCase):
+    """A shadow is a rule a team may deploy. Blindpath walks through the rules alone; with --shadows it also says
+    what the same walk becomes with the shadows beside them."""
+
+    @classmethod
+    def setUpClass(cls):
+        import blindpath
+        import silence
+        from common import load_jsonl
+        from replay import load_assets
+        cls.blindpath, cls.silence = blindpath, silence
+        events = load_jsonl(silence.SAMPLE_EXPORT)
+        assets = load_assets(str(silence.SAMPLE_ASSETS))
+        cls.plain = blindpath.assess(silence.assess(events, assets=assets), assets=assets)
+        cls.beside = blindpath.shadows_beside()
+        cls.judged = silence.assess(events, assets=assets, extra=cls.beside)
+        cls.walked = blindpath.assess(cls.judged, assets=assets, extra=cls.beside)
+        cls.part = blindpath.deployed(cls.plain, cls.walked)
+
+    def test_every_proven_shadow_is_walked_as_a_rule_and_is_not_called_the_user_s(self):
+        import shadow
+        written = sum(len(d["doc"].get("shadows") or []) for d in shadow.load())
+        self.assertEqual((len(self.beside), self.part["rules"]), (written, written))
+        self.assertTrue(all(not d.yours and "." in d.id for d in self.beside))
+        self.assertNotIn("yours", self.walked)
+        rows = [r for r in self.judged["pairs"] if r["detection"] in {d.id for d in self.beside}]
+        self.assertTrue(rows and all(r.get("shadow") and not r.get("yours") for r in rows))
+        one = self.judged["detections"][self.beside[0].id]
+        self.assertEqual(self.silence.scope_text(one["behaviour"]), "a shadow: proven to fire on the gap it closes and never with its rule")
+
+    def test_a_way_its_shadow_closes_no_longer_proves_a_step_unseen(self):
+        caught = {c["way"] for c in self.part["catch"]}
+        self.assertTrue(caught)
+        ways = {w["id"]: w for w in self.walked["ways"]}
+        shadows = {d.id for d in self.beside}
+        self.assertTrue(all(set(ways[i]["fired"]) & shadows for i in caught), "each is caught because a shadow fires on its events")
+        cited = {s["way"] for c in self.walked["cells"] for s in c["steps"] if s["way"]}
+        self.assertFalse(caught & cited)
+        c, now = self.part["counts"], self.plain["counts"]
+        self.assertLess(c["unseen"], now["unseen"])
+        self.assertLessEqual(c["routes_unseen"], now["routes_unseen"])
+        self.assertEqual((c["routes"], c["walked"]), (now["routes"], now["walked"]))
+        self.assertFalse(self.part["change"]["worse"])
+        self.assertTrue(self.part["change"]["now_seen"])
+        self.assertFalse(self.part["change"]["now_unseen"])
+
+    def test_the_sample_fleet_in_numbers(self):
+        c = self.part["counts"]
+        self.assertEqual((self.plain["counts"]["routes_unseen"], self.plain["counts"]["unseen"]), (6, 51))
+        self.assertEqual((c["routes_unseen"], c["routes"], c["unseen"], c["walked"]), (0, 12, 31, 96))
+
+    def test_the_command_keeps_its_own_answer_and_adds_the_comparison(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out, cert = Path(tmp) / "route.json", Path(tmp) / "route.md"
+            done = subprocess.run([sys.executable, str(ROOT / "rasd.py"), "blindpath", str(self.silence.SAMPLE_EXPORT), "--assets",
+                                   str(self.silence.SAMPLE_ASSETS), "--shadows", "--json", str(out), "--certificate", str(cert)],
+                                  capture_output=True, text=True, encoding="utf-8", cwd=ROOT)
+            self.assertEqual(done.returncode, 0, done.stdout[-2000:] + done.stderr[-2000:])
+            doc = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual(doc["counts"], self.plain["counts"])
+            self.assertEqual(doc["routes"], self.plain["routes"])
+            self.assertEqual(doc["shadows"]["counts"], self.part["counts"])
+            self.assertIn("With the shadows deployed", done.stdout)
+            self.assertIn("0 of 12 routes can then be walked unseen (now 6); 31 of 96 steps unseen (now 51)", done.stdout)
+            page = cert.read_text(encoding="utf-8")
+            self.assertIn("## With the shadows deployed", page)
+            self.assertIn("rasd blindpath", page.split("## How it was made")[1])
+            self.assertIn("--shadows", page.split("## How it was made")[1])
+
+
 if __name__ == "__main__":
     unittest.main()

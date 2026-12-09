@@ -525,6 +525,16 @@ class TheScanWhole(unittest.TestCase):
             given = [line.split(":")[0] for line in self.by[name]["took"]]
             self.assertEqual(given, [t for t in takes if t in self.by], name)
 
+    def test_blindpath_is_handed_the_shadows_and_says_what_the_walk_becomes_with_them(self):
+        part = self.by["blindpath"]
+        handed = next(line for line in part["took"] if line.startswith("shadow:"))
+        d = part["result"]["shadows"]
+        self.assertIn(f"its {d['rules']} rules walked beside the library's catch", handed)
+        self.assertLessEqual(d["counts"]["unseen"], part["result"]["counts"]["unseen"])
+        self.assertIn("with the shadows deployed:", part["headline"])
+        self.assertFalse(d["change"]["worse"])
+        self.assertNotIn("shadow_rules", part["result"], "the answer itself stays the walk through the rules alone")
+
     def test_blindpath_walks_what_silence_judged_and_infer_reads_both(self):
         silence, blindpath, infer = (self.by[n]["result"] for n in ("silence", "blindpath", "infer"))
         self.assertEqual(blindpath["window"], silence["window"])

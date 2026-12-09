@@ -18,9 +18,9 @@ Give it an export of your logs and it runs the techniques in the order each feed
 Choose any of them with --only, or leave some out with --skip; with neither, every one the inputs allow
 runs. A technique chosen together with one it takes from is handed that answer and does not work it out
 again: shadow replays the rules that close certify's gaps, evidence reads Delivered from health, blindpath
-walks the sensors silence judged, deceive stands its decoys on blindpath's routes and counts the touches
-evidence saw, and infer explains each silent step with silence's breaks, blindpath's ways and shadow's
-rules. Chosen alone, each still answers whole.
+walks the sensors silence judged and says what the walk becomes with shadow's rules deployed, deceive stands
+its decoys on blindpath's routes and counts the touches evidence saw, and infer explains each silent step
+with silence's breaks, blindpath's ways and shadow's rules. Chosen alone, each still answers whole.
 
 The scan ends with one decision for every detection, in the words of `rasd adopt`: deploy, deploy silent,
 prove first, fix first or hold. It is the most cautious decision a chosen technique gives, it names the
@@ -87,7 +87,7 @@ ASKS = {
     "deceive": "Which decoys stand armed, and was one touched?",
     "infer": "What do the alerts imply about the steps before them?",
 }
-TAKES = {"shadow": ("certify",), "evidence": ("health",), "blindpath": ("silence",),
+TAKES = {"shadow": ("certify",), "evidence": ("health",), "blindpath": ("silence", "shadow"),
          "deceive": ("silence", "blindpath", "evidence"), "infer": ("silence", "blindpath", "shadow")}
 FORMER = {"doctor": "evidence", "adopt": "evidence", "decoy": "deceive", "decoys": "deceive"}
 ORDER = ("deploy", "deploy silent", "prove first", "fix first", "hold")
@@ -173,6 +173,17 @@ class Scan:
         if own:                                     # the same walk with the library alone: what the rules given change
             res["yours"]["change"] = blindpath.since(res, blindpath.assess(self.quiet, assets=self.assets, origins=[], targets=[]))
         return res
+
+    @functools.cached_property
+    def walked_with_shadows(self) -> dict:
+        """The same walk with the shadow rules deployed beside the rules: what choosing shadow with blindpath adds."""
+        import adopt
+        import blindpath
+        import silence
+        beside = [*self.own[0], *blindpath.shadows_beside()]
+        proofs = adopt.read_proofs(Path(self.args.proved)) if self.args.proved else None
+        judged = silence.assess(self.events, assets=self.assets, profile=self.profile, proofs=proofs, extra=beside)
+        return blindpath.assess(judged, assets=self.assets, origins=[], targets=[], extra=beside)
 
     @functools.cached_property
     def library(self) -> list[dict]:
@@ -265,7 +276,11 @@ def run_silence(s: Scan) -> dict:
 
 
 def run_blindpath(s: Scan) -> dict:
-    return s.walked
+    res = s.walked
+    if "shadow" in s.found:                         # chosen together: the shadows are walked as rules beside the library's
+        import blindpath
+        res = {**res, "shadows": blindpath.deployed(res, s.walked_with_shadows)}
+    return res
 
 
 def run_deceive(s: Scan) -> dict:
@@ -358,8 +373,12 @@ def headline(name: str, r: dict) -> str:
                 f"detection-host pairs · {c['coverage']:.1%} of the watched time attested · {len(r.get('breaks') or [])} "
                 "breaks in the record")
     if name == "blindpath":
-        return (f"{c['routes_unseen']} of {c['routes']} routes can be walked unseen · {c['unseen']} of {c['walked']} "
+        line = (f"{c['routes_unseen']} of {c['routes']} routes can be walked unseen · {c['unseen']} of {c['walked']} "
                 f"steps unseen ({c['by_witness']} by a replayed event, {c['by_dark']} by a sensor the export does not hold)")
+        if r.get("shadows"):
+            d = r["shadows"]["counts"]
+            line += f" · with the shadows deployed: {d['routes_unseen']} of {d['routes']} routes, {d['unseen']} of {d['walked']} steps"
+        return line
     if name == "deceive":
         t = Counter(x["state"] for x in r["decoys"])
         touched = sum(1 for x in r["decoys"] if x["touched"])
@@ -460,6 +479,10 @@ def took(name: str, s: Scan) -> list[str]:
     if name == "blindpath" and "silence" in f:
         out.append(f"silence: the sensors it judged are the ones walked; {f['blindpath']['counts']['by_dark']} steps are unseen "
                    "because their record is not in the export")
+    if name == "blindpath" and "shadow" in f and f["blindpath"].get("shadows"):
+        d = f["blindpath"]["shadows"]
+        out.append(f"shadow: its {d['rules']} rules walked beside the library's catch {count(len(d['catch']), 'way')} past the rules; "
+                   f"{d['counts']['routes_unseen']} of {d['counts']['routes']} routes can then be walked unseen")
     if name == "deceive":
         if "silence" in f:
             dim = sum(1 for x in f["deceive"]["decoys"] if x["unproven_on"])
@@ -573,11 +596,13 @@ def says(s: Scan) -> dict[str, dict[str, dict]]:
             for det in off:
                 dark[det] += g["count"]
         watchers = {det for step in res["steps"].values() for det in step["observers"]} | {t["detection"] for t in res["tripwires"]}
+        closed = Counter(c["rule"] for c in (res.get("shadows") or {}).get("catch") or [])
         for det in watchers:
             if det in past:
                 p = past[det]
                 text = (f"walked past on {count(p['routes'], 'route')} by {count(len(p['ways']), 'way')}, the first: "
-                        f"{next(iter(p['ways'].values()))}")
+                        f"{next(iter(p['ways'].values()))}"
+                        + (f"; its shadows, deployed, catch {count(closed[det], 'way')} past it" if closed.get(det) else ""))
             elif dark.get(det):
                 text = f"the step it watches goes unseen on {count(dark[det], 'route')}: its record is not in the export from the host walked"
             else:

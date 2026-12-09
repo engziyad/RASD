@@ -42,6 +42,9 @@ Options:
   --baseline F       an earlier --json answer for the same fleet: print what changed since, and exit 1 when a
                      route that was seen is now unseen or seen later, or a leg that was held is now open
   --witnesses F      write the events of every witness a verdict rests on as JSONL (rasd replay reads it)
+  --shadows          also walk with the library's shadow rules deployed beside its rules, and say what changes:
+                     the routes and steps then unseen, and each way a shadow catches
+  --rules PATH       Sigma rules of your own, files or folders: replayed on every way beside the library's
   --check            the model against the rules, the behaviour specs, RASD-Trace, the decoys and the
                      engine; the results page current
   --write            render the results block of purple/blindpath/README.md from the sample fleet
@@ -332,11 +335,28 @@ def book_with(extra: Sequence[Any]) -> Book:
     return Book([*b.dets, *extra], b.corrs, {**b.targets, **more}, b.cert, b.specs, b.bases)
 
 
+def shadows_beside() -> list[Any]:
+    """The library's proven shadow rules as rules to walk with. A shadow is a rule a team may deploy beside its
+    parent; walked beside the library's rules it is replayed on every way like any of them."""
+    import infer
+    import ownrules
+    out = []
+    for row in kept("shadows", infer.proven_shadows, infer.SHADOWS_ALSO):
+        ident = f"{row['detection']}.{row['name']}"
+        try:
+            contract = ownrules.contract_of(row["rule"])
+        except ownrules.OwnRulesError:
+            contract = {}
+        out.append(ownrules.OwnRule(Path(ident), row["rule"], ident, contract, yours=False))
+    return out
+
+
 def watching(m: Model, b: Book, extra: Sequence[Any]) -> tuple[Model, dict[str, list[str]]]:
     """The model with each rule from outside added to the steps it is seen to watch: it fires on the act itself, a
     true positive of a rule of the library that watches the step. A technique tag alone makes no rule an observer."""
-    own = {d.id: (compile_rule(d.rule), logsource_key(d.rule)) for d in extra}
-    library: dict[str, Any] = {d.id: d for d in b.dets if d.id not in own} | {c.id: c for c in b.corrs}
+    beside = {d.id for d in extra}
+    own = {d.id: (compile_rule(d.rule), logsource_key(d.rule)) for d in extra if getattr(d, "yours", True)}
+    library: dict[str, Any] = {d.id: d for d in b.dets if d.id not in beside} | {c.id: c for c in b.corrs}
     joined: dict[str, list[str]] = {}
     steps = []
     for step in m.steps:
@@ -986,13 +1006,26 @@ def assess(res: dict, m: Model | None = None, *, assets: dict | None = None, ori
         },
         "silence": res["counts"],
     }
-    if extra:
-        mine = {d.id for d in extra}
-        catch: list[dict[str, Any]] = [{"way": w.id, "step": w.step, "rule": w.detection, "variant": w.variant,
-                                        "by": [r for r in w.fired if r in mine]} for w in flat if any(r in mine for r in w.fired)]
+    def caught(by: set[str]) -> list[dict[str, Any]]:
+        return [{"way": w.id, "step": w.step, "rule": w.detection, "variant": w.variant, "by": [r for r in w.fired if r in by]}
+                for w in flat if any(r in by for r in w.fired)]
+
+    mine = {d.id for d in extra if getattr(d, "yours", True)}
+    shadows = {d.id for d in extra} - mine
+    if mine:
         on_route = {r for rules in joined.values() for r in rules} | {r for w in flat for r in w.fired if r in mine}
-        out["yours"] = {"rules": sorted(mine), "watch": joined, "catch": catch, "apart": sorted(mine - on_route)}
+        out["yours"] = {"rules": sorted(mine), "watch": joined, "catch": caught(mine), "apart": sorted(mine - on_route)}
+    if shadows:
+        out["shadow_rules"] = {"rules": sorted(shadows), "catch": caught(shadows)}
     return out
+
+
+def deployed(res: dict, walked: dict) -> dict:
+    """What the walk becomes with the shadow rules deployed: `walked` is the same walk made with them beside the rules."""
+    c = walked["counts"]
+    return {"rules": len(walked["shadow_rules"]["rules"]), "catch": walked["shadow_rules"]["catch"],
+            "counts": {k: c[k] for k in ("routes", "routes_unseen", "routes_seen", "walked", "unseen", "by_witness", "by_dark", "ways_quiet")},
+            "change": since(walked, res)}
 
 
 def sample_result() -> dict:
@@ -1221,6 +1254,21 @@ def yours_lines(res: dict) -> list[str]:
     return lines
 
 
+def shadows_lines(res: dict, most: int = 4) -> list[str]:
+    """What deploying the shadow rules changes on the walk, one line each."""
+    d = res.get("shadows")
+    if not d:
+        return []
+    c, steps, titles = d["counts"], res["steps"], {s["id"]: s["title"] for s in res["stages"]}
+    lines = [f"{c['routes_unseen']} of {c['routes']} routes can then be walked unseen (now {res['counts']['routes_unseen']}); "
+             f"{c['unseen']} of {c['walked']} steps unseen (now {res['counts']['unseen']})"]
+    caught = [f"catches W{x['way']}, a way past {x['rule']} ({x['variant']}): {', '.join(r.split('.')[-1] for r in x['by'])}" for x in d["catch"]]
+    lines += caught[:most] + ([f"and {len(caught) - most} more ways caught"] if len(caught) > most else [])
+    said = since_lines(d["change"], steps, titles, most)
+    lines += [] if said[0].startswith("nothing changed") else said
+    return lines
+
+
 def route_title(g: dict, res: dict) -> str:
     if res["single"]:
         return g["origins"][0]
@@ -1318,6 +1366,11 @@ def certificate(res: dict, inputs: list[dict], notes: list[dict] | None = None, 
     if res.get("since"):
         titles = {s["id"]: s["title"] for s in res["stages"]}
         lines += ["## Since the baseline", ""] + [f"- {md_text(x)}" for x in since_lines(res["since"], res["steps"], titles, most=200)] + [""]
+    if res.get("shadows"):
+        lines += ["## With the shadows deployed", "",
+                  f"The tables below are the walk through the rules alone. The same walk with the {res['shadows']['rules']} shadow rules "
+                  "deployed beside them (`rasd shadow --write` writes them as rules and queries):", ""]
+        lines += [f"- {md_text(x)}" for x in shadows_lines(res, most=200)] + [""]
     if res.get("yours"):
         lines += ["## Rules of your own", "",
                   "Rules from outside the library were replayed on every way with the library's. One watches a behaviour when it "
@@ -1488,6 +1541,10 @@ def print_report(res: dict, notes: list[dict] | None = None) -> None:
         print(f"\n{BOLD}Since the baseline{RESET}")
         for line in since_lines(d, steps, {s["id"]: s["title"] for s in stages}):
             print(f"  {RED if line.startswith(('worse', 'now unseen')) else GREEN if line.startswith(('better', 'now seen')) else DIM}{line}{RESET}")
+    if res.get("shadows"):
+        print(f"\n{BOLD}With the shadows deployed{RESET}  {DIM}({res['shadows']['rules']} shadow rules walked beside the rules){RESET}")
+        for line in shadows_lines(res):
+            print(f"  {GREEN if line.startswith(('catches', 'better', 'now seen')) else RED if line.startswith(('worse', 'now unseen')) else DIM}{line}{RESET}")
     if res.get("yours"):
         print(f"\n{BOLD}Your own rules on the route{RESET}  {DIM}({len(res['yours']['rules'])} replayed on every way with the library's){RESET}")
         for line in yours_lines(res):
@@ -1524,6 +1581,8 @@ def main() -> int:
     ap.add_argument("--witnesses", help="write the events of every witness as JSONL to this file")
     ap.add_argument("--rules", nargs="+", default=[], metavar="PATH",
                     help="Sigma rules of your own, files or folders: replayed on every way beside the library's")
+    ap.add_argument("--shadows", action="store_true",
+                    help="also walk with the library's shadow rules deployed beside its rules, and say what that changes")
     ap.add_argument("--check", action="store_true", help="the model against the rules, the specs and the engine; the results page current")
     ap.add_argument("--write", action="store_true", help="render the results block of purple/blindpath/README.md from the sample fleet")
     args = ap.parse_args()
@@ -1610,6 +1669,15 @@ def main() -> int:
         res.setdefault("yours", {"rules": [], "watch": {}, "catch": [], "apart": []})["not_read"] = unread
         if own:
             res["yours"]["change"] = since(res, assess(quiet, load_model(), assets=assets, origins=args.origin, targets=args.target))
+    if args.shadows:
+        beside = [*own, *shadows_beside()]
+        how.append("--shadows")
+        try:
+            judged = silence.assess(events, assets=assets, profile=used, start=silence.when(args.start, "from"),
+                                    end=silence.when(args.end, "to"), notes=notes, extra=beside)
+        except silence.SilenceError as err:
+            raise BlindpathError(str(err)) from err
+        res["shadows"] = deployed(res, assess(judged, load_model(), assets=assets, origins=args.origin, targets=args.target, extra=beside))
     if args.baseline:
         if not Path(args.baseline).exists():
             raise BlindpathError(f"{args.baseline}: no such file")

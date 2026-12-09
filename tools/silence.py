@@ -1262,7 +1262,8 @@ def assess(events: list[dict], sm: Model | None = None, trace: survivability.Mod
     trace = trace or survivability.load_model()
     fleet = Fleet(events, sm, assets)
     wanted = targets(sm, trace, filter_, extra)
-    yours = {d.id for d in extra}
+    yours = {d.id for d in extra if getattr(d, "yours", True)}
+    shadows = {d.id for d in extra} - yours           # the library's shadow rules, when they are judged as deployed
     by_source: dict[str, list[Target]] = defaultdict(list)
     for t in wanted:
         by_source[t.logsource].append(t)
@@ -1339,17 +1340,19 @@ def assess(events: list[dict], sm: Model | None = None, trace: survivability.Mod
         watched = sum(r["watched_seconds"] for r in mine if r["host"])
         detections[t.id] = {
             "title": t.title, "kind": t.kind, "reads": t.reads, "proof": t.proof, "reach": t.reach, "why": t.why, "enable": t.enable,
-            "behaviour": {**behaviour(folders.get(t.id)), **({"yours": True} if t.id in yours else {})},
+            "behaviour": {**behaviour(folders.get(t.id)), **({"yours": True} if t.id in yours else {"shadow": True} if t.id in shadows else {})},
             "blind_spots": len(((t.contract.get("detection_logic") or {}).get("blind_spots")) or []),
             "hosts": sum(1 for r in mine if r["host"]), "attested": sum(1 for r in mine if r["verdict"] == "attested"),
             "fired": sum(1 for r in mine if r["verdict"] == "fired"),
             "unattested": sum(1 for r in mine if r["verdict"] == "unattested"),
             "coverage": round(sum(r["attested_seconds"] for r in mine) / watched, 4) if watched else 0.0,
-            **({"yours": True} if t.id in yours else {}),
+            **({"yours": True} if t.id in yours else {"shadow": True} if t.id in shadows else {}),
         }
     for r in rows:
         if r["detection"] in yours:
             r["yours"] = True
+        elif r["detection"] in shadows:
+            r["shadow"] = True
     counts = Counter(r["verdict"] for r in rows)
     watched = sum(r["watched_seconds"] for r in rows if r["host"])
     return {
@@ -1614,6 +1617,8 @@ def pct(x: float) -> str:
 def scope_text(b: dict) -> str:
     if b.get("yours"):
         return "a rule of yours: the quiet covers what it matches as written; rasd certify RULE.yml lists what slips past it"
+    if b.get("shadow"):
+        return "a shadow: proven to fire on the gap it closes and never with its rule"
     if not b["spec"]:
         return "tested on samples; no behaviour spec proves it over every event"
     n = len(b["gaps"])
