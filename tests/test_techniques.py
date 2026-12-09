@@ -291,6 +291,31 @@ class TheScan(unittest.TestCase):
             self.assertTrue(one["headline"])
             self.assertTrue(one["next"].startswith("next: "), one["technique"])
 
+    def test_a_canary_s_proof_is_read_by_silence_as_it_is_by_evidence(self):
+        """An hour with no registry record: a canary that wrote one on the host lifts prove first in both techniques."""
+        from datetime import datetime, timedelta, timezone
+        run_key = "T1547.001_registry_run_key_persistence"
+        t0 = datetime(2026, 12, 9, 14, 0)
+        rows = [{"TimeCreated": (t0 + timedelta(seconds=20 * i)).strftime("%Y-%m-%dT%H:%M:%S.000Z"), "EventID": 1, "EventRecordID": 5000 + i,
+                 "Channel": "Microsoft-Windows-Sysmon/Operational", "Computer": "FS01.lab.local", "User": "NT AUTHORITY\\SYSTEM",
+                 "Image": "C:\\Windows\\System32\\svchost.exe", "CommandLine": "C:\\Windows\\System32\\svchost.exe -k netsvcs -p",
+                 "ParentImage": "C:\\Windows\\System32\\services.exe", "OriginalFileName": "svchost.exe"} for i in range(120)]
+        canary = {"host": "lab-fs01", "seen_host": "FS01", "source": "registry", "state": "alive",
+                  "event_time": (t0 - timedelta(days=1)).replace(tzinfo=timezone.utc).timestamp(), "proves": {"logsource": "registry_set", "event_id": None}}
+        with tempfile.TemporaryDirectory() as tmp:
+            export, proof = Path(tmp) / "hour.jsonl", Path(tmp) / "canary.json"
+            export.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+            proof.write_text(json.dumps({"run": "p2", "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                                         "canaries": [canary]}), encoding="utf-8")
+            _out, bare = self.scanned(str(export), "--only", "evidence,silence")
+            _out, shown = self.scanned(str(export), "--only", "evidence,silence", "--proved", str(proof))
+
+        def row(doc):
+            return next(r for r in doc["decisions"] if r["detection"] == run_key)
+        self.assertEqual(row(bare)["decision"], "prove first")
+        self.assertEqual((row(shown)["decision"], row(shown)["decided_by"]), ("deploy", "evidence"), row(shown))
+        self.assertIn("quiet attested on 1 of 1 host", row(shown)["says"]["silence"])
+
     def test_each_technique_says_what_it_says_by_itself(self):
         log = str(SAMPLE / "lab-day.jsonl")
         alone = tool("doctor", log).stdout

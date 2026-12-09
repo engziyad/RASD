@@ -53,9 +53,12 @@ from __future__ import annotations
 
 import argparse
 import functools
+import hashlib
 import html
 import json
+import os
 import sys
+import tempfile
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -241,6 +244,55 @@ class Book:
         return next((c for c in self.corrs if c.id == rule), None)
 
 
+def kept_folder() -> Path | None:
+    """Where the certificate is kept between runs: RASD_CACHE, else the user's own cache folder. RASD_CACHE=off keeps
+    nothing."""
+    named = os.environ.get("RASD_CACHE", "")
+    if named.lower() == "off":
+        return None
+    if named:
+        return Path(named)
+    if os.name == "nt":
+        base = os.environ.get("LOCALAPPDATA")
+        return Path(base) / "rasd" / "cache" if base else None
+    return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "rasd"
+
+
+def certificate_inputs(root: Path = ROOT) -> str:
+    """One SHA-256 over everything `rasd certify` reads: every file of every detection and correlation, the tools
+    and their models, and the Python that runs them. One changed byte is another digest."""
+    h = hashlib.sha256(f"{sys.version_info[0]}.{sys.version_info[1]}|{VERSION}".encode())
+    files = [(p.relative_to(root).as_posix(), p) for folder in (root / "detect" / "detections", root / "detect" / "correlations")
+             if folder.is_dir() for p in folder.rglob("*") if p.is_file()]
+    files += [(f"tools/{p.name}", p) for p in Path(__file__).resolve().parent.iterdir() if p.suffix in (".py", ".yml")]
+    for name, p in sorted(files):
+        h.update(name.encode() + b"\0" + hashlib.sha256(p.read_bytes()).digest())
+    return h.hexdigest()
+
+
+def library_certificate() -> list[dict]:
+    """`rasd certify` on the whole library. It reads the rules and their specs and nothing of an export, and it is
+    most of this tool's time, so its answer is kept between runs under the digest of everything it reads. The answer
+    has the same shape whether it was kept or made now."""
+    folder = kept_folder()
+    path = folder / f"certificate-{certificate_inputs()}.json" if folder else None
+    if path is not None:
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
+    rows = json.loads(json.dumps(certify.run()))
+    if path is not None:
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, suffix=".part", delete=False) as tmp:
+                json.dump(rows, tmp)
+            os.replace(tmp.name, path)
+        except OSError:
+            pass                                    # a folder that cannot be written costs the time, not the answer
+    return rows
+
+
 @functools.lru_cache(maxsize=1)
 def book() -> Book:
     dets, corrs = list(load_detections()), list(load_correlations())
@@ -249,7 +301,7 @@ def book() -> Book:
     for ident, folder in [(d.id, d.folder) for d in dets] + [(c.id, c.folder) for c in corrs]:
         if (folder / certify.SPEC).exists():
             specs[ident] = certify.load_spec(folder / certify.SPEC)
-    return Book(dets, corrs, {t.id: t for t in silence.targets(sm, trace)}, {r["id"]: r for r in certify.run()}, specs,
+    return Book(dets, corrs, {t.id: t for t in silence.targets(sm, trace)}, {r["id"]: r for r in library_certificate()}, specs,
                 {c.id: compile_rule(c.base) for c in corrs})
 
 

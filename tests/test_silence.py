@@ -509,6 +509,44 @@ class Verdicts(unittest.TestCase):
         row = pair(sil.assess(shown), LSASS)
         self.assertEqual((row["verdict"], row["coverage"]), ("attested", 1.0), "one record of the kind proves the whole run")
 
+    def test_a_canary_seen_written_on_the_host_stands_for_a_kind_the_export_holds_none_of(self):
+        quiet = steady(SYSMON, 40, eid=1, **PROCESS)
+        run_key = "T1547.001_registry_run_key_persistence"
+        self.assertEqual(pair(sil.assess(quiet), run_key)["reason"], "no_proof")
+        proof = {"run": "p2", "host": "lab-h1", "seen_host": "H1", "state": "alive", "logsource": "registry_set", "event_id": None}
+        row = pair(sil.assess(quiet, proofs=[proof]), run_key)
+        self.assertEqual((row["verdict"], row["grade"], row["coverage"]), ("attested", "sequence", 1.0))
+        self.assertEqual(row["proved"], {"run": "p2", "kinds": []})
+        self.assertIn("was shown by a canary on this host (run p2), not by this export", row["caveats"][-1])
+        self.assertEqual(pair(sil.assess(quiet, proofs=[proof]), LSASS)["reason"], "no_proof", "a proof speaks for its own log source")
+        self.assertEqual(pair(sil.assess(quiet, proofs=[{**proof, "seen_host": "H2"}]), run_key)["reason"], "no_proof",
+                         "and for the host that wrote it")
+
+    def test_a_canary_proves_one_event_id_and_leaves_the_others_the_rule_reads_unproven(self):
+        quiet = steady(SYSTEM, 40)
+        proof = {"run": "p2", "host": "h1", "seen_host": "H1", "state": "alive", "logsource": "windows/system", "event_id": "104"}
+        res = sil.assess(quiet, proofs=[proof])
+        self.assertNotIn("proved", pair(res, SERVICE), "the System channel proves itself: nothing was borrowed")
+        security = steady(SECURITY, 40, eid=4624)
+        row = pair(sil.assess(security, proofs=[{**proof, "logsource": "windows/security", "event_id": "4663"}]), HONEY)
+        self.assertNotIn("proved", row, "4663 is not an event the honey account rule reads")
+
+    def test_a_canary_older_than_a_change_of_settings_does_not_stand_for_the_stretch_after_it(self):
+        events = numbered(steady(SYSMON, 20, eid=1, **PROCESS) + [ev(97, SYSMON, 16, None, Configuration="new.xml")]
+                          + steady(SYSMON, 20, start=100, eid=1, **PROCESS))
+        run_key = "T1547.001_registry_run_key_persistence"
+        before = (T0 - timedelta(days=1) - datetime(1970, 1, 1)).total_seconds()
+        after = (T0 + timedelta(minutes=98) - datetime(1970, 1, 1)).total_seconds()
+        proof = {"run": "p2", "host": "h1", "seen_host": "H1", "state": "alive", "logsource": "registry_set", "event_id": None}
+        row = pair(sil.assess(events, proofs=[{**proof, "at": before}]), run_key)
+        self.assertEqual(row["verdict"], "attested")
+        self.assertAlmostEqual(row["coverage"], 97 / 195, places=2)
+        self.assertEqual([h["kind"] for h in row["holes"]], ["unproven"])
+        self.assertAlmostEqual(pair(sil.assess(events, proofs=[{**proof, "at": after}]), run_key)["coverage"], 98 / 195, places=2,
+                               msg="a canary made after the change shows the new settings, and only those")
+        self.assertAlmostEqual(pair(sil.assess(events, proofs=[proof]), run_key)["coverage"], 97 / 195, places=2,
+                               msg="a proof without a time is not carried across a change")
+
     def test_a_change_of_settings_asks_for_a_new_proof(self):
         events = numbered(steady(SYSMON, 20, eid=3) + [ev(52, SYSMON, 10, None, **LSASS_READ),
                                                         ev(97, SYSMON, 16, None, Configuration="new.xml")]

@@ -88,7 +88,8 @@ def read_proofs(path: Path) -> list[dict]:
         return []
     if datetime.now(timezone.utc) - made > PROOF_AGE:
         return []                                  # a record seen written last season says nothing about today
-    return [{"run": doc.get("run"), "host": c["host"], "state": c["state"], **c["proves"]}
+    return [{"run": doc.get("run"), "host": c["host"], "seen_host": c.get("seen_host"), "at": c.get("event_time"), "state": c["state"],
+             **c["proves"]}
             for c in doc.get("canaries") or [] if c.get("proves") and c.get("state") in ("alive", "late")]
 
 

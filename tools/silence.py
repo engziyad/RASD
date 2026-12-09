@@ -34,6 +34,9 @@ quiet while another host kept recording the same machine.
   --from T --to T    the window to answer for (default: from the first record to the last)
   --quiet MINUTES    the longest gap a channel may have (default: three times the gap each channel
                      exceeds once in a hundred, at least 15 minutes)
+  --proved FILE      the report of `rasd canary verify`: where the export holds no record of the kind a rule
+                     reads, a canary seen written on that host shows the sensor writes it. It stands for the
+                     stretches recorded under the settings it was written under, and the verdict says so
   --filter TEXT      only the detections whose id contains TEXT
   --host NAME        only this host
   --days N           with no export: how far back to read this host's logs (default 7)
@@ -1092,9 +1095,32 @@ def _within(indexes: list[int], i0: int, i1: int) -> bool:
     return bisect.bisect_right(indexes, i1) > bisect.bisect_left(indexes, i0)
 
 
+def proved_kinds(t: Target, host: str, proofs: list[dict] | None) -> tuple[set[str], str, datetime | None]:
+    """The event ids of a rule that a canary was seen to write on this host and deliver, the run that showed it and
+    when (the report of `rasd canary verify`, as `rasd adopt --proved` reads it). A proof with no event id speaks
+    for every record of its log source."""
+    kinds = set(t.ids) or {""}
+    got: set[str] = set()
+    run, at = "", None
+    for p in proofs or []:
+        where = short(str(p.get("seen_host") or p.get("host") or ""))
+        if p.get("logsource") != t.logsource or where != short(host):
+            continue
+        got |= kinds if p.get("event_id") is None else ({str(p["event_id"])} & kinds)
+        run = run or str(p.get("run") or "")
+        try:
+            when_ = datetime.fromtimestamp(float(p["at"]), timezone.utc).replace(tzinfo=None)
+        except (KeyError, TypeError, ValueError):
+            continue
+        at = when_ if at is None else max(at, when_)
+    return got, run, at
+
+
 def judge(fleet: Fleet, sensors: dict[tuple[str, str], Sensor], t: Target, host: str, alerts: list[dict],
-          ready: dict | None, start: datetime, end: datetime) -> dict:
-    """The verdict of one detection on one host over the window."""
+          ready: dict | None, start: datetime, end: datetime, proofs: list[dict] | None = None) -> dict:
+    """The verdict of one detection on one host over the window. `proofs` are canary records seen written and
+    delivered: one shows that the sensor of its host is set to write that kind, which an export without the kind
+    cannot show."""
     row: dict[str, Any] = {"detection": t.id, "host": fleet.hosts.get(host, host), "verdict": "unattested", "grade": None,
                            "coverage": 0.0, "attested_seconds": 0.0, "watched_seconds": (end - start).total_seconds(),
                            "down_seconds": 0.0, "sensors": [], "intervals": [], "holes": [], "caveats": [], "reason": None,
@@ -1109,6 +1135,11 @@ def judge(fleet: Fleet, sensors: dict[tuple[str, str], Sensor], t: Target, host:
         mine = [s for s in here if s.key == t.channel and (t.proof == "channel" or s.carriers.get(t.id))]
     else:
         mine = [s for s in here if s.carriers.get(t.id)]
+    shown, shown_by, shown_at = proved_kinds(t, host, proofs)
+    if not mine and shown >= (set(t.ids) or {""}) and t.proof != "channel":
+        # the export holds none of the kind, and a canary showed this host's sensor writes it: the sensor's own
+        # records then say how long it was recording
+        mine = [s for s in here if s.key == t.channel] if t.channel else [s for s in here if any(r.src == t.logsource for r in s.recs)]
     if not mine:
         carrier = next((s for s in here if s.key == t.channel), None) if t.channel else \
             next((s for s in here if any(r.src == t.logsource for r in s.recs)), None)
@@ -1128,6 +1159,7 @@ def judge(fleet: Fleet, sensors: dict[tuple[str, str], Sensor], t: Target, host:
         row.update(reason="blind", why=f"the sensor writes the record and the rule cannot read it: {issue}")
         return row
     kinds = sorted(t.ids) if t.ids else [""]
+    used: set[str] = set()
     intervals: list[Span] = []
     downs: list[list[Span]] = []
     for s in mine:
@@ -1137,7 +1169,13 @@ def judge(fleet: Fleet, sensors: dict[tuple[str, str], Sensor], t: Target, host:
             have = s.carriers.get(t.id) or {}
             for r in s.spans():
                 # each event id the rule reads is audited by its own setting: one record of each shows them all on
-                lacking = [k for k in kinds if not _within(have.get(k, []), r.i0, r.i1)]
+                # a canary shows the settings the sensor had when it was written: it stands for a stretch only when
+                # no change of settings lies between the two (a canary with no time is read as older than the export)
+                changes = [s.recs[x].time for x in s.splits]
+                same = sum(c <= r.start for c in changes) == (0 if shown_at is None else sum(c <= shown_at for c in changes))
+                lent = {k for k in kinds if same and k in shown and not _within(have.get(k, []), r.i0, r.i1)}
+                lacking = [k for k in kinds if not _within(have.get(k, []), r.i0, r.i1) and k not in lent]
+                used |= lent
                 if not lacking:
                     intervals.append((r.start, r.end))
                 elif r.end - r.start > SKEW:
@@ -1164,6 +1202,11 @@ def judge(fleet: Fleet, sensors: dict[tuple[str, str], Sensor], t: Target, host:
         row["caveats"] += ready.get("issues") or []
     if t.proof == "channel" and not any(s.carriers.get(t.id) for s in mine):
         row["caveats"].append(f"no {t.reads} is in the window, so nothing confirms its fields survive this pipeline")
+    if used:
+        what = t.reads if len(used) == len(kinds) else f"event {listed(sorted(used))}"
+        row["proved"] = {"run": shown_by, "kinds": sorted(k for k in used if k)}
+        row["caveats"].append(f"no {what} is in the export: that the sensor writes it was shown by a canary on this host"
+                              + (f" (run {shown_by})" if shown_by else "") + ", not by this export")
     if row["verdict"] == "fired":
         return row
     if attested <= 0:
@@ -1182,9 +1225,10 @@ def hole_json(h: Hole, s: Sensor) -> dict:
 def assess(events: list[dict], sm: Model | None = None, trace: survivability.Model | None = None, *, assets: dict | None = None,
            profile: str = profiles.NATIVE, quiet: timedelta | None = None, start: datetime | None = None,
            end: datetime | None = None, filter_: str | None = None, only_host: str | None = None,
-           notes: list[dict] | None = None) -> dict:
+           notes: list[dict] | None = None, proofs: list[dict] | None = None) -> dict:
     """Every detection on every host of an export: fired, attested or unattested, with the breaks in the record.
-    `notes` is what reading this host's own channels gave, when the records were read that way (collect)."""
+    `notes` is what reading this host's own channels gave, when the records were read that way (collect).
+    `proofs` are the canaries of `rasd canary verify` that arrived (adopt.read_proofs)."""
     sm = sm or load_model()
     trace = trace or survivability.load_model()
     fleet = Fleet(events, sm, assets)
@@ -1248,7 +1292,7 @@ def assess(events: list[dict], sm: Model | None = None, trace: survivability.Mod
             continue
         for h in scope:
             got = fired_corr.get(t.id, []) if t.kind == "correlation" else fired.get((t.id, h), [])
-            rows.append(judge(fleet, sensors, t, h, got, ready.get((h, t.id)), w0, w1))
+            rows.append(judge(fleet, sensors, t, h, got, ready.get((h, t.id)), w0, w1, proofs))
     # on a host read directly, a channel that is there and could not be read is not a sensor that is missing: the
     # rows that wait on it say so, and what to do about it
     closed = {str(n.get("channel", "")).lower() for n in notes or [] if n.get("denied")}
@@ -1887,6 +1931,8 @@ def main() -> int:
     ap.add_argument("--from", dest="start", help="start of the window (UTC), default the first record")
     ap.add_argument("--to", dest="end", help="end of the window (UTC), default the last record")
     ap.add_argument("--quiet", type=float, help="minutes without a record after which a channel counts as quiet")
+    ap.add_argument("--proved", metavar="FILE", help="the report of `rasd canary verify`: a kind of record the export holds none of "
+                                                    "counts as written where a canary showed the sensor writes it")
     ap.add_argument("--filter", help="only the detections whose id contains this text")
     ap.add_argument("--host", help="only this host")
     ap.add_argument("--days", type=float, default=7.0, help="with no export: how far back to read this host's logs")
@@ -1953,12 +1999,20 @@ def main() -> int:
         inputs.append({"name": args.assets, "records": len(assets), "sha256": sha256(Path(args.assets))})
     how = ["rasd", "silence", *args.logs]
     for flag, value in (("--profile", args.profile), ("--assets", args.assets), ("--from", args.start), ("--to", args.end),
-                        ("--quiet", args.quiet and f"{args.quiet:g}"), ("--filter", args.filter), ("--host", args.host),
+                        ("--quiet", args.quiet and f"{args.quiet:g}"), ("--proved", args.proved), ("--filter", args.filter), ("--host", args.host),
                         ("--days", None if args.logs else f"{args.days:g}")):
         if value:
             how += [flag, str(value)]
+    proofs = None
+    if args.proved:
+        import adopt
+        if not Path(args.proved).exists():
+            raise SilenceError(f"{args.proved}: no such file")
+        proofs = adopt.read_proofs(Path(args.proved))
+        inputs.append({"name": args.proved, "records": len(proofs), "sha256": sha256(Path(args.proved))})
     res = assess(events, sm, trace, assets=assets, profile=used, quiet=timedelta(minutes=args.quiet) if args.quiet else None,
-                 start=when(args.start, "from"), end=when(args.end, "to"), filter_=args.filter, only_host=args.host, notes=notes)
+                 start=when(args.start, "from"), end=when(args.end, "to"), filter_=args.filter, only_host=args.host, notes=notes,
+                 proofs=proofs)
     print_report(res, notes)
     target, page = args.certificate, args.html
     if notes is not None and not (target or page):     # this host, asked with nothing but Enter: its certificate beside the answer

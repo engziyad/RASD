@@ -140,9 +140,11 @@ class Scan:
     @functools.cached_property
     def quiet(self) -> dict:
         """`rasd silence`, judged once: blindpath, deceive and infer read the same answer."""
+        import adopt
         import silence
         events = self.events
-        return silence.assess(events, assets=self.assets, profile=self.profile)
+        proofs = adopt.read_proofs(Path(self.args.proved)) if self.args.proved else None
+        return silence.assess(events, assets=self.assets, profile=self.profile, proofs=proofs)
 
     @functools.cached_property
     def walked(self) -> dict:

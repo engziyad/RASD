@@ -71,6 +71,51 @@ def recording(quiet: dict, rule: str, host: str, local: bool) -> bool:
     return any(r["verdict"] in SEEING or r["reason"] not in bp.DARK for r in rows)
 
 
+class KeptCertificate(unittest.TestCase):
+    """The library's certificate reads no export and is most of a run's time: it is kept under the digest of what it reads."""
+
+    def certified(self, folder: str, rows):
+        with mock.patch.dict(os.environ, {"RASD_CACHE": folder}), mock.patch.object(bp.certify, "run", return_value=rows) as run:
+            return bp.library_certificate(), run.call_count
+
+    def test_it_is_made_once_and_read_back_in_the_same_shape(self):
+        made = [{"id": "T0000_example", "fires": {"Image": "a.exe"}, "pair": ("a", 1)}]
+        with tempfile.TemporaryDirectory() as tmp:
+            first, calls = self.certified(tmp, made)
+            self.assertEqual(calls, 1)
+            self.assertEqual(first, [{"id": "T0000_example", "fires": {"Image": "a.exe"}, "pair": ["a", 1]}], "the shape a kept one has")
+            kept = list(Path(tmp).iterdir())
+            self.assertEqual([p.name for p in kept], [f"certificate-{bp.certificate_inputs()}.json"])
+            again, calls = self.certified(tmp, [{"id": "not asked for"}])
+            self.assertEqual((again, calls), (first, 0))
+
+    def test_off_keeps_nothing_and_a_folder_that_cannot_be_written_costs_only_the_time(self):
+        rows = [{"id": "T0000_example"}]
+        self.assertEqual(self.certified("off", rows), (rows, 1))
+        self.assertEqual(self.certified("off", rows), (rows, 1))
+        with tempfile.TemporaryDirectory() as tmp:
+            blocked = Path(tmp) / "a-file"
+            blocked.write_text("not a folder", encoding="utf-8")
+            self.assertEqual(self.certified(str(blocked / "under"), rows), (rows, 1))
+
+    def test_a_kept_file_that_is_not_json_is_made_again(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / f"certificate-{bp.certificate_inputs()}.json").write_text("{cut short", encoding="utf-8")
+            self.assertEqual(self.certified(tmp, [{"id": "x"}]), ([{"id": "x"}], 1))
+
+    def test_one_changed_byte_of_a_rule_is_another_digest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rule = Path(tmp) / "detect" / "detections" / "T0000_example" / "rule.yml"
+            rule.parent.mkdir(parents=True)
+            rule.write_text("title: a\n", encoding="utf-8")
+            one = bp.certificate_inputs(Path(tmp))
+            self.assertEqual(one, bp.certificate_inputs(Path(tmp)))
+            rule.write_text("title: b\n", encoding="utf-8")
+            two = bp.certificate_inputs(Path(tmp))
+            (rule.parent / "behavior.yml").write_text("variants: []\n", encoding="utf-8")
+            self.assertEqual(len({one, two, bp.certificate_inputs(Path(tmp))}), 3)
+
+
 class ModelFile(unittest.TestCase):
     def setUp(self):
         self.s = sample()
