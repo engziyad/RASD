@@ -22,7 +22,9 @@ every quiet hour of them as a break it cannot tell from a dead pipe. `rasd canar
 [--decoy URL] --every 20 --days 8` registers a task that writes one record to each every twenty minutes; the channel
 then has a rhythm and a missing beat is a break. `verify --pulse` reads the last beat. The task and its folder are
 named with a canary token, so whatever a detection says about them is counted as a canary's and not as an alert to
-read, and `pulse --remove` takes both away. Not yet run on the lab.
+read, and `pulse --remove` takes both away.
+
+On the lab (9 December 2026, two Windows hosts, the decoy touched from the file server): twelve beats from each host in the first three hours and forty minutes, one every twenty minutes, in the Application log of both and in the decoy's log; `verify --pulse` reads all five as alive, each within a second of its event. The first reading called both PowerShell beats missing while their records were in Splunk: a script block record logs the whole beat, three tokens in one event, and the search kept only the first token of a record. It now reads every token.
 
 What running it live taught (each one fixed in the repo):
 

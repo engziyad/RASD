@@ -54,6 +54,7 @@ Started 8 December 2026, 02:05 UTC. Five machines: the router, the domain contro
 | 9 Dec 04:07 | health, 03:00 to 04:00 | 3,552 events · 17 healthy · 4 degraded · 1 blind · 2 unknown; none of the five was a break (below) |
 | 9 Dec 05:07 | health, 04:00 to 05:00 | 3,895 events · 21 healthy · 1 degraded · 2 unknown; the same cause |
 | 9 Dec 06:07 | health, 05:00 to 06:00 | 3,479 events (Sysmon 2,141 · Windows logs 1,294 · web 44) · 22 healthy · 2 unknown |
+| 9 Dec 07:07 to 10:07 | four health readings | 3,786 · 3,574 · 3,617 · 3,604 events · 22 healthy · 2 unknown in each |
 
 The baseline day closes with the reading of 9 December 02:07. Health readings run from 9 December 03:07 to 16 December 00:07, 166 of them if none is missed. Standing in the pilot needs 160, so the earliest a detection can reach it is the reading of 15 December 21:07.
 
@@ -121,6 +122,10 @@ The hour's file says otherwise. The file server's Security log holds 313 events 
 A baseline of one day holds each hour of the day once or twice, and one sample is not a rhythm. `rasd health` now reads such an hour at no more than the flow's usual hour; an hour the baseline holds three times or more is read as before. The five kept hours of 9 December read again with the change: 22 healthy and 2 unknown in every one.
 
 The two readings stay in the pilot's record as they were taken. Standing allows one hour in twenty to be other than healthy, so they cost no detection its standing by themselves; they are counted, not erased.
+
+### A pulse on the quiet channels
+
+The first day's report listed the Application log of both hosts, the domain controller's PowerShell log and the decoy's log as breaks hours long, because nothing writes to them. From 07:07 UTC on 9 December `rasd canary pulse` beats on each every twenty minutes ([how](LIVE_PIPELINE_CHECKS.md)). At 10:54 `verify --pulse` read all five beats alive, twelve arrivals from each host. The pulse changes what the pilot's hosts send from that hour on: one Application record, one script block record and one decoy touch per beat, every one carrying a canary token. The eight health readings taken up to 10:07 were 22 healthy and 2 unknown from 06:07 on.
 
 ### A deliberate gap on the first day
 
