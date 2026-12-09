@@ -60,7 +60,7 @@ import os
 import sys
 import tempfile
 from collections import Counter, defaultdict
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from itertools import combinations
@@ -271,18 +271,29 @@ def certificate_inputs(root: Path = ROOT) -> str:
     return h.hexdigest()
 
 
-def library_certificate() -> list[dict]:
-    """`rasd certify` on the whole library. It reads the rules and their specs and nothing of an export, and it is
-    most of this tool's time, so its answer is kept between runs under the digest of everything it reads. The answer
-    has the same shape whether it was kept or made now."""
+def kept_digest(also: Sequence[Path] = ()) -> str:
+    """The digest an answer is kept under: everything `rasd certify` reads, and any other file the answer reads."""
+    digest = certificate_inputs()
+    if not also:
+        return digest
+    h = hashlib.sha256(digest.encode())
+    for p in also:
+        h.update(str(p.name).encode() + b"\0" + (hashlib.sha256(p.read_bytes()).digest() if p.is_file() else b"absent"))
+    return h.hexdigest()
+
+
+def kept(name: str, make: Callable[[], Any], also: Sequence[Path] = ()) -> Any:
+    """An answer that reads the library and nothing of an export, kept between runs under the digest of everything it
+    reads (`also`: what it reads beyond the rules, their specs and the tools). It comes back in the shape JSON gives it
+    whether it was kept or made now."""
     folder = kept_folder()
-    path = folder / f"certificate-{certificate_inputs()}.json" if folder else None
+    path = folder / f"{name}-{kept_digest(also)}.json" if folder else None
     if path is not None:
         try:
             return json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             pass
-    rows = json.loads(json.dumps(certify.run()))
+    rows = json.loads(json.dumps(make()))
     if path is not None:
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -292,6 +303,12 @@ def library_certificate() -> list[dict]:
         except OSError:
             pass                                    # a folder that cannot be written costs the time, not the answer
     return rows
+
+
+def library_certificate() -> list[dict]:
+    """`rasd certify` on the whole library. It reads the rules and their specs and nothing of an export, and it is
+    most of this tool's time, so its answer is kept between runs."""
+    return kept("certificate", certify.run)
 
 
 @functools.lru_cache(maxsize=1)

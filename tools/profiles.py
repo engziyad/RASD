@@ -238,6 +238,13 @@ def detect(events: list[dict], sample: int = 500) -> tuple[str, dict[str, int]]:
     return best, scores
 
 
+def fit_text(best: str, scores: dict[str, int], events: int, sample: int = 500) -> str:
+    """What `detect` measured, in words: the score counts fields the rules find, not events."""
+    n = min(events, sample)
+    return (f"read with {best}, the first {n} event{'' if n == 1 else 's'} give the rules {scores[best]} of the fields they read; "
+            f"read as they are, {scores[NATIVE]}")
+
+
 def table() -> str:
     rows = ["| Profile | Reads exports from | " + " | ".join(f"`{s}`" for s in LOGSOURCES) + " |",
             "|---|---|" + "---|" * len(LOGSOURCES)]

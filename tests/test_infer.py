@@ -1,8 +1,12 @@
 """RASD-Infer: an alert implies the steps the route puts before it, and each one that raised no alert is
 answered with what RASD-Silence, RASD-Blindpath and RASD-Shadow prove about it there."""
+import os
 import sys
+import tempfile
 import unittest
+from datetime import datetime
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -134,6 +138,54 @@ class Inference(unittest.TestCase):
         self.assertEqual(stages["T1685.005_system_log_cleared"], "cover")
         self.assertEqual(stages["T1110.002_crackable_decoy_correct_password"], "credentials")
         self.assertNotIn("T1046_decoy_service_interaction", stages)
+
+
+class OnAnExportOfADay(unittest.TestCase):
+    """What made this slow on the lab pilot's day of 144,317 records: every shadow proven again on each run, and the
+    whole export walked once for every way and host."""
+
+    def record(self, minute: int, host: str, cmd: str, **more) -> dict:
+        return {"UtcTime": f"2026-10-05 10:{minute:02d}:00.000", "Channel": SYSMON, "EventID": 1, "Computer": host, "Image": PS,
+                "CommandLine": cmd, **more}
+
+    def test_the_export_is_indexed_once_and_a_shadow_reads_only_its_host_source_and_window(self):
+        sh = {"source": "process_creation", "match": lambda ev: "hit" in ev["CommandLine"]}
+        events = [self.record(1, "WS01.corp.lab", "hit one"), self.record(2, "WS02.corp.lab", "hit elsewhere"),
+                  self.record(3, "ws01.CORP.lab", "hit two"), self.record(4, "WS01.corp.lab", "miss"),
+                  self.record(40, "WS01.corp.lab", "hit late"), {"Channel": SYSMON, "EventID": 1, "Computer": "WS01.corp.lab", "CommandLine": "hit undated"},
+                  {**self.record(5, "WS01.corp.lab", "hit other source"), "EventID": 13, "TargetObject": "HKLM\\x"}]
+        lo, hi = datetime(2026, 10, 5, 10, 0), datetime(2026, 10, 5, 10, 30)
+        want = [{"time": "2026-10-05 10:01:00", "record": "hit one"}, {"time": "2026-10-05 10:03:00", "record": "hit two"}]
+        self.assertEqual(infer.shadow_hits(sh, events, "WS01.corp.lab", lo, hi), want)
+        index = infer.Records(events)
+        self.assertEqual(infer.shadow_hits(sh, index, "ws01.corp.lab", lo, hi), want)
+        self.assertEqual(sorted(index.by), [("process_creation", "ws01.corp.lab"), ("process_creation", "ws02.corp.lab"),
+                                            ("registry_set", "ws01.corp.lab")])
+
+    def test_the_proven_shadows_are_kept_between_runs_and_read_back_the_same(self):
+        made = {"shadows": [{"detection": "T0000_a", "name": "s1", "title": "A shadow", "closes": ["gap one", "gap two"], "problems": [],
+                             "rule": {"logsource": {"product": "windows", "category": "process_creation"},
+                                      "detection": {"s": {"CommandLine|contains": "x"}, "condition": "s"}}},
+                            {"detection": "T0000_a", "name": "s2", "title": "Unproven", "closes": ["gap three"], "problems": ["fires with its rule"],
+                             "rule": {"logsource": {"product": "windows", "category": "process_creation"},
+                                      "detection": {"s": {"CommandLine|contains": "y"}, "condition": "s"}}}]}
+        try:
+            with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"RASD_CACHE": tmp}), \
+                    mock.patch.object(infer.shadow, "run", return_value=made) as run:
+                infer.shadow_rules.cache_clear()
+                first = infer.shadow_rules()
+                self.assertEqual(sorted(first), [("T0000_a", "gap one"), ("T0000_a", "gap two")], "an unproven shadow is not read")
+                self.assertTrue(first[("T0000_a", "gap one")]["match"]({"CommandLine": "x"}))
+                self.assertEqual([p.name for p in Path(tmp).iterdir()], [f"shadows-{blindpath.kept_digest(infer.SHADOWS_ALSO)}.json"])
+                self.assertNotEqual(blindpath.kept_digest(infer.SHADOWS_ALSO), blindpath.certificate_inputs(),
+                                    "the ATT&CK reference the shadows are held against is part of what they are kept under")
+                infer.shadow_rules.cache_clear()
+                again = infer.shadow_rules()
+                self.assertEqual(run.call_count, 1)
+                self.assertEqual({k: (v["name"], v["rule"], v["source"]) for k, v in again.items()},
+                                 {k: (v["name"], v["rule"], v["source"]) for k, v in first.items()})
+        finally:
+            infer.shadow_rules.cache_clear()
 
 
 if __name__ == "__main__":

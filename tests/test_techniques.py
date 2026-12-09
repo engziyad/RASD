@@ -438,6 +438,28 @@ class TheScan(unittest.TestCase):
         theirs = [r for r in doc["decisions"] if not r.get("yours")]
         self.assertEqual(len(theirs), 24)
 
+    def test_the_shadows_of_your_own_rules_are_replayed_on_the_export(self):
+        own = ROOT / "samples" / "own"
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / "scan.json"
+            out = tool("scan", str(own / "run-export.jsonl"), "--rules", str(own / "schtasks_cmd.yml"), "--only", "certify,shadow", "--quiet",
+                       "--json", str(data))
+            doc = json.loads(data.read_text(encoding="utf-8"))
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        part = next(t for t in doc["techniques"] if t["technique"] == "shadow")
+        mine = {x["shadow"]: x for x in part["result"]["own"]}
+        self.assertEqual({name: (x["hits"], x["canary_hits"]) for name, x in mine.items()},
+                         {"schtasks_cmd.quotes_inside_words": (1, 0), "schtasks_cmd.blanks_between_words": (0, 0)})
+        self.assertIn("your own: 2 shadows for the spellings that slip past 1 rule · 1 hits", part["headline"])
+        self.assertTrue(any("schtasks_cmd.quotes_inside_words (a shadow of your own rule) fired 1 time" in line for line in part["findings"]))
+        row = next(r for r in doc["decisions"] if r.get("yours"))
+        self.assertEqual((row["detection"], row["decision"], row["decided_by"]), ("schtasks_cmd", "fix first", "certify"))
+        self.assertEqual(row["says"]["shadow"], "`quotes_inside_words` fired 1 time: a way past it was used")
+        self.assertIn("your own rules: read by certify, shadow", doc["not_read"])
+        plain = next(t for t in self.scanned("--sample", "--only", "certify,shadow")[1]["techniques"] if t["technique"] == "shadow")
+        self.assertNotIn("own", plain["result"])
+        self.assertNotIn("your own", plain["headline"])
+
     def test_without_rules_certify_reads_the_library_and_says_none_was_given(self):
         out, doc = self.scanned("--sample", "--only", "certify")
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)

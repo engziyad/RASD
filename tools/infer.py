@@ -138,30 +138,48 @@ def implied(stage: str, host: str, res: dict, m: dict) -> list[dict]:
     return out
 
 
+SHADOWS_ALSO = (ROOT / "intel" / "mappings" / "attack_enterprise.json",)     # `rasd shadow` holds each shadow's tags against it
+
+
+def proven_shadows() -> list[dict]:
+    """The shadow rules `rasd shadow` proves, each with the known gaps it closes. Proving them reads no export."""
+    return [{"detection": row["detection"], "name": row["name"], "title": row["title"], "rule": row["rule"], "closes": list(row["closes"])}
+            for row in shadow.run()["shadows"] if not row["problems"]]
+
+
 @functools.lru_cache(maxsize=1)
 def shadow_rules() -> dict[tuple[str, str], dict]:
-    """The composed shadow rules, by the rule and the known gap each closes."""
+    """The composed shadow rules, by the rule and the known gap each closes. They are kept between runs as the
+    library's certificate is: proving them again was most of this tool's time."""
     out = {}
-    for row in shadow.run()["shadows"]:
-        if not row["problems"]:
-            entry = {"name": row["name"], "title": row["title"], "rule": row["rule"],
-                     "match": compile_rule(row["rule"]), "source": logsource_key(row["rule"])}
-            out.update({(row["detection"], gap): entry for gap in row["closes"]})
+    for row in blindpath.kept("shadows", proven_shadows, SHADOWS_ALSO):
+        entry = {"name": row["name"], "title": row["title"], "rule": row["rule"],
+                 "match": compile_rule(row["rule"]), "source": logsource_key(row["rule"])}
+        out.update({(row["detection"], gap): entry for gap in row["closes"]})
     return out
 
 
-def shadow_hits(sh: dict, events: list[dict], host: str, lo: datetime, hi: datetime) -> list[dict]:
-    hits = []
-    for ev in events:
-        if route(ev) != sh["source"] or str(first(ev, HOST_FIELDS)).lower() != host.lower():
-            continue
-        t = parse_time(ev)
-        if t and lo <= t <= hi and sh["match"](ev):
-            hits.append({"time": t.strftime(STAMP), "record": str(ev.get("CommandLine") or ev.get("Image") or ev.get("EventID") or "")[:200]})
-    return hits
+class Records:
+    """The records of an export by log source and host, each with its time, read once."""
+
+    def __init__(self, events: list[dict]):
+        self.by: dict[tuple[str, str], list[tuple[datetime, dict]]] = {}
+        for ev in events:
+            source, t = route(ev), parse_time(ev)
+            if source and t:
+                self.by.setdefault((source, str(first(ev, HOST_FIELDS)).lower()), []).append((t, ev))
+
+    def at(self, source: str, host: str) -> list[tuple[datetime, dict]]:
+        return self.by.get((source, host.lower()), [])
 
 
-def explain(leg: dict, host: str, lo: datetime, hi: datetime, res: dict, quiet: dict, events: list[dict]) -> dict:
+def shadow_hits(sh: dict, events: list[dict] | Records, host: str, lo: datetime, hi: datetime) -> list[dict]:
+    rows = (events if isinstance(events, Records) else Records(events)).at(sh["source"], host)
+    return [{"time": t.strftime(STAMP), "record": str(ev.get("CommandLine") or ev.get("Image") or ev.get("EventID") or "")[:200]}
+            for t, ev in rows if lo <= t <= hi and sh["match"](ev)]
+
+
+def explain(leg: dict, host: str, lo: datetime, hi: datetime, res: dict, quiet: dict, events: list[dict] | Records) -> dict:
     """What is proven about one unseen step on one host."""
     cell = next((c for c in res["cells"] if c["host"] == host and c["stage"] == leg["stage"]), None)
     ways = {w["id"]: w for w in res["ways"]}
@@ -205,6 +223,7 @@ def assess(events: list[dict], quiet: dict, res: dict, m: dict | None = None, ro
         alerts.append({"rule": a["rule"], "time": datetime.strptime(a["time"], STAMP), "host": on, "seen_on": a.get("host"),
                        "stage": stage_of.get(a["rule"]), "summary": a.get("summary", ""), "yours": bool(a.get("yours"))})
     titles = {s["id"]: s["title"] for s in res["stages"]}
+    records = Records(events)
     out = []
     for a in alerts:
         if (rule and rule.lower() not in a["rule"].lower()) or (host and host.lower() not in str(a["host"] or a["seen_on"]).lower()):
@@ -228,7 +247,7 @@ def assess(events: list[dict], quiet: dict, res: dict, m: dict | None = None, ro
                 if sight:
                     step["by"] = [{"rule": x["rule"], "time": x["time"].strftime(STAMP), "host": x["host"]} for x in sight[:5]]
                 else:
-                    step["on"] = [explain(leg, h, lo, a["time"], res, quiet, events) for h in leg["hosts"]]
+                    step["on"] = [explain(leg, h, lo, a["time"], res, quiet, records) for h in leg["hosts"]]
                 row["before"].append(step)
         out.append(row)
     steps = [s for r in out for s in r["before"]]

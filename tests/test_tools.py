@@ -1921,6 +1921,15 @@ class Profiles(unittest.TestCase):
                 self.assertEqual(best, name)
         self.assertEqual(profiles.detect(load_jsonl(ROOT / "samples" / "doctor" / "ecs-export.jsonl"))[0], "elastic-ecs")
 
+
+    def test_the_hint_for_a_better_profile_counts_fields_and_says_so(self):
+        raw = load_jsonl(ROOT / "samples" / "doctor" / "ecs-export.jsonl")
+        best, scores = profiles.detect(raw)
+        self.assertGreater(scores[best], len(raw), "the score counts the fields the rules find, so it can pass the number of events")
+        told = profiles.fit_text(best, scores, len(raw))
+        self.assertEqual(told, f"read with elastic-ecs, the first {len(raw)} events give the rules {scores[best]} of the fields they read; "
+                               f"read as they are, {scores[profiles.NATIVE]}")
+        self.assertNotIn("events reach", told)
     def test_profiles_are_well_formed_and_documented(self):
         import yaml
         for name in profiles.names():

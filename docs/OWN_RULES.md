@@ -38,7 +38,7 @@ For `all of selection_* and not 1 of filter_*`, where one selection reads `Image
 | `rasd silence EXPORT --rules PATH` | fired, attested or unattested on each host. The rule is judged by the record it reads, the way the library's rule on that record is; a record the library reads nowhere is judged on its own records alone |
 | `rasd blindpath EXPORT --rules PATH` | the rule is replayed on every way around the library. It watches a behaviour of the route when it fires on the act itself, a true positive of the library's rule for it; a technique tag alone places no rule. A way it catches no longer proves a step unseen where its sensor records. The answer says what changes against the library alone |
 | `rasd infer EXPORT --rules PATH` | its alerts are read with the library's: one on a behaviour of the route implies the steps before it |
-| `rasd scan EXPORT --rules PATH` | all of the above in one run, and one decision for each rule: the most cautious a chosen technique gives |
+| `rasd scan EXPORT --rules PATH` | all of the above in one run, the shadows of each rule replayed on the export, and one decision for each rule: the most cautious a chosen technique gives |
 | `rasd evidence --steps RUN.yml --logs EXPORT --rules PATH` | whether it fired on the steps of a run of your own ([samples](../samples/own)) |
 
 `PATH` is a rule file or a folder of them, and several can be given.
@@ -46,7 +46,7 @@ For `all of selection_* and not 1 of filter_*`, where one selection reads `Image
 ## What this does not say
 
 - `rasd health` compares the library's rules with a baseline; it does not read yours.
-- The shadows the scan replays are the library's. `rasd shadow RULE.yml --export EXPORT` replays the shadows of your rule.
+- The scan replays the shadows of your rules without keeping them. `rasd shadow RULE.yml --out DIR` writes them as rules and queries.
 - Decoys of your own have their own entry, `rasd deceive --mine` ([DECEPTION](DECEPTION.md)).
 - A rule of yours has no behaviour spec. An attested quiet covers what the rule matches as it is written, and nothing here proves it over every spelling.
 - A rule that fires on no act and no way of the route is listed as not on the route. Blindpath does not add a behaviour to the route for it.

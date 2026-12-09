@@ -331,8 +331,7 @@ def main() -> int:
     if not args.profile:
         best, scores = profiles.detect(raw)
         if best != profiles.NATIVE and scores[best] > scores[profiles.NATIVE]:
-            print(f"\n{YELLOW}This export looks like {best}: {scores[best]} of {min(len(raw), 500)} sampled events reach a "
-                  f"RASD log source with it, {scores[profiles.NATIVE]} without.{RESET}")
+            print(f"\n{YELLOW}This export looks like {best}: {profiles.fit_text(best, scores, len(raw))}.{RESET}")
             print(f"  rasd doctor {' '.join(args.logs)} --profile {best}")
     if args.json:
         write_output(args.json, json.dumps(res, indent=2) + "\n")

@@ -27,7 +27,7 @@ prove first, fix first or hold. It is the most cautious decision a chosen techni
 technique that gave it, and the report says which techniques it does not rest on.
 
 With --rules the same holds for Sigma rules of your own: each is read by every chosen technique that reads the
-export (shadow, health and deceive read the library's alone), and leaves with one decision of its own.
+export (health and deceive read the library's alone), and leaves with one decision of its own.
 
 What moves a decision
   the export   its source is absent (hold), a field it reads is missing (fix first), or its log arrives and
@@ -49,7 +49,7 @@ Nothing is installed, scheduled or left running. What one export cannot show is 
     --assets FILE             CSV ip,host,role
     --users FILE              as for `rasd replay`
     --baseline PATH [...]     an earlier export, or a saved baseline: what health compares with
-    --rules PATH [...]        your own Sigma rules, files or folders: certify, evidence, silence, blindpath and infer read
+    --rules PATH [...]        your own Sigma rules, files or folders: certify, shadow, evidence, silence, blindpath and infer read
                               them beside the library's, and each leaves with one decision (docs/OWN_RULES.md)
     --proved FILE             the report of `rasd canary verify --rare`: lifts "prove first" where a record was seen
     --out REPORT.md           one report: the decisions, then each technique
@@ -220,7 +220,30 @@ def run_shadow(s: Scan) -> dict:
                          "samples": [{"host": str(first(ev, HOST_FIELDS) or ""),
                                       "record": str(ev.get("CommandLine") or ev.get("Image") or ev.get("EventID") or "")[:200]}
                                      for ev in [e for e in hits if e not in ours][:3]]})
-    return {"records": len(s.events), "shadows": rows}
+    out: dict[str, Any] = {"records": len(s.events), "shadows": rows}
+    if s.args.rules:
+        out["own"] = own_shadows(s)
+    return out
+
+
+def own_shadows(s: Scan) -> list[dict]:
+    """For each rule given whose spellings slip: the shadows `rasd shadow RULE.yml` writes for it, replayed on the export."""
+    import shadow_own
+    rows = []
+    for d in s.own[0]:
+        try:
+            row = shadow_own.assess(str(d.file), events=s.events)
+        except (shadow_own.OwnError, Exception) as err:               # one rule that cannot be shadowed does not stop the rest
+            rows.append({"detection": d.id, "refused": (str(err).strip().splitlines() or [type(err).__name__])[0]})
+            continue
+        found = (row.get("export") or {}).get("shadows") or {}
+        for sh in row.get("shadows") or []:
+            if sh.get("problems"):
+                continue
+            hits = found.get(sh["name"]) or {"hits": 0, "canary_hits": 0, "samples": []}
+            rows.append({"shadow": f"{d.id}.{sh['name']}", "detection": d.id, "closes": list(sh["closes"]), "kind": sh["kind"],
+                         "hits": hits["hits"], "canary_hits": hits["canary_hits"], "samples": hits["samples"][:3]})
+    return rows
 
 
 def run_health(s: Scan) -> dict:
@@ -315,8 +338,14 @@ def headline(name: str, r: dict) -> str:
     if name == "shadow":
         rows = r["shadows"]
         ours = sum(x["canary_hits"] for x in rows)
-        return (f"{len(rows)} shadow rules replayed on {r['records']} records · {sum(x['hits'] for x in rows)} hits"
+        line = (f"{len(rows)} shadow rules replayed on {r['records']} records · {sum(x['hits'] for x in rows)} hits"
                 + (f" · {ours} more on canary records" if ours else ""))
+        mine = [x for x in r.get("own") or [] if "shadow" in x]
+        if r.get("own") is not None:
+            canary = sum(x["canary_hits"] for x in mine)
+            line += (f" · your own: {count(len(mine), 'shadow')} for the spellings that slip past {count(len({x['detection'] for x in mine}), 'rule')}"
+                     f" · {sum(x['hits'] for x in mine)} hits" + (f" · {canary} more on canary records" if canary else ""))
+        return line
     if name == "doctor":
         t = Counter(x["verdict"] for x in r["rows"])
         return f"{t.get('READY', 0)} ready · {t.get('DEGRADED', 0)} degraded · {t.get('QUIET', 0)} quiet · {t.get('BLIND', 0)} blind"
@@ -359,6 +388,8 @@ def findings(name: str, r: dict, most: int = 5) -> list[str]:
     elif name == "shadow":
         out = [f"{x['shadow']} fired {count(x['hits'], 'time')}, the first on {x['samples'][0]['host']}: {x['samples'][0]['record']}"
                for x in r["shadows"] if x["hits"]]
+        out += [f"{x['shadow']} (a shadow of your own rule) fired {count(x['hits'], 'time')}, the first on {x['samples'][0]['host']}: "
+                f"{x['samples'][0]['record']}" for x in r.get("own") or [] if x.get("hits")]
     elif name == "doctor":
         out = [f"{x['verdict']:<8} {x['detection']}: {(x['issues'] or ['no detail'])[0]}"
                for x in r["rows"] if x["verdict"] in ("BLIND", "DEGRADED")]
@@ -514,6 +545,9 @@ def says(s: Scan) -> dict[str, dict[str, dict]]:
         rows: dict[str, list[dict]] = defaultdict(list)
         for x in f["shadow"]["shadows"]:
             rows[x["detection"]].append(x)
+        for x in f["shadow"].get("own") or []:
+            if "shadow" in x and x["detection"] in out:
+                rows[x["detection"]].append(x)
         for det, mine in rows.items():
             fired = [x for x in mine if x["hits"]]
             out[det]["shadow"] = {"says": "; ".join(f"`{x['shadow'].split('.')[-1]}` fired {count(x['hits'], 'time')}: a way past it was used" for x in fired)
@@ -687,11 +721,11 @@ def not_read(args: argparse.Namespace, chosen: list[str], unread: list[dict] | N
     if not args.baseline:
         out.append("health: one export cannot show whether a record keeps arriving; give an earlier export with --baseline")
     if args.rules:
-        beside = [t for t in ("certify", "evidence", "silence", "blindpath", "infer") if t in chosen]
-        apart = [t for t in ("shadow", "health", "deceive") if t in chosen]
+        beside = [t for t in ("certify", "shadow", "evidence", "silence", "blindpath", "infer") if t in chosen]
+        apart = [t for t in ("health", "deceive") if t in chosen]
         out.append("your own rules: read by " + (", ".join(beside) or "none of the techniques chosen")
-                   + (f"; {', '.join(apart)} read the library's rules and decoys only (rasd shadow RULE.yml and rasd deceive --mine "
-                      "answer for yours)" if apart else ""))
+                   + (f"; {' and '.join(apart)} read the library's rules and decoys only (rasd deceive --mine answers for decoys of "
+                      "yours)" if apart else ""))
         out += [f"{u['detection']} (yours): {u['why']}" for u in unread or []]
     elif "certify" in chosen:
         out.append("certify: no rule of your own was given; --rules FILE_OR_FOLDER adds them. The library's gaps are read "

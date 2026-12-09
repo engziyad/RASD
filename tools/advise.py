@@ -732,8 +732,7 @@ def environment_counsel(logs: list[Path], profile: str | None, noisy_per_day: fl
         if best != profiles.NATIVE and scores[best] > scores[profiles.NATIVE]:
             out.append(Finding(id=f"profile.{slug(best)}", priority=1, pillar="telemetry", roles=("analyst",),
                                title=f"The export looks like the {best} profile; read it with --profile {best}",
-                               evidence=f"{scores[best]} of {min(len(raw), 500)} sampled events reach a RASD log source with it, "
-                                        f"{scores[profiles.NATIVE]} without.",
+                               evidence=profiles.fit_text(best, scores, len(raw)).capitalize() + ".",
                                action=f"rasd advise --logs {label} --profile {best}", weight=scores[best], data={"profile": best}))
     diag = doctor.diagnose(events, [*dets, *[SimpleNamespace(id=c.id, rule=c.base, contract=c.contract) for c in corrs]], used)
     from chain import data_sources
