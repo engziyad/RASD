@@ -25,42 +25,52 @@ shadows:
       - None known; a verb with quotes inside it was written to defeat text matching
   - name: quote_inside_cmdlet_name
     id: b969555e-f2cf-4510-8ccd-b02247a25b85
-    closes: Quoted part inside the cmdlet name
+    closes:
+      - Quoted part inside the cmdlet name
+      - Backtick inside the cmdlet name
     kind: evasion
-    title: Evasion - Event Log Cmdlet Name Broken by Quotes on a PowerShell Command Line
+    title: Evasion - Event Log Cmdlet Name Broken by Quotes or Backticks on a PowerShell Command Line
     description: >-
       A PowerShell command line that names Clear-EventLog, Remove-EventLog or Limit-EventLog with quotes
-      inside the name, as in Clear-Ev"entLog". Windows removes the quotes before PowerShell reads its
-      arguments, so the cmdlet runs, while a rule that looks for the name as unbroken text finds nothing.
+      or backticks inside the name, as in Clear-Ev"entLog" or Clear-`EventLog. Windows removes the quotes
+      before PowerShell reads its arguments, and PowerShell reads a backtick before a character that
+      begins no escape sequence as that character alone, so the cmdlet runs, while a rule that looks for
+      the name as unbroken text finds nothing. Nothing writes a cmdlet name this way by accident.
     date: 2026-12-01
+    modified: 2026-12-10
     level: high
     tags:
       - attack.t1027.010
     detection:
+      # \x60 is the backtick, written as an escape: SPL calls a macro with backticks, and the escape reads the same on every backend
       quoted_cmdlet:
-        CommandLine|re: '(?i)(?:C"*l"*e"*a"*r|R"*e"*m"*o"*v"*e|L"*i"*m"*i"*t)"*\-"*E"*v"*e"*n"*t"*L"*o"*g'
+        CommandLine|re: '(?i)(?:C["\x60]*l["\x60]*e["\x60]*a["\x60]*r|R["\x60]*e["\x60]*m["\x60]*o["\x60]*v["\x60]*e|L["\x60]*i["\x60]*m["\x60]*i["\x60]*t)["\x60]*\-["\x60]*E["\x60]*v["\x60]*e["\x60]*n["\x60]*t["\x60]*L["\x60]*o["\x60]*g'
       condition: selection_ps_img and quoted_cmdlet
     falsepositives:
-      - None known; a cmdlet name with quotes inside it was written to defeat text matching
+      - None known; a cmdlet name with quotes or backticks inside it was written to defeat text matching
   - name: eventlog_objects_cleared
     id: cb3c3620-0905-4066-9c7a-748c772fbb20
-    closes: EventLog.Clear on the objects of Get-EventLog -List
+    closes:
+      - EventLog.Clear on the objects of Get-EventLog -List
+      - EventLog.Clear on the objects of Get-EventLog -List, backtick inside the cmdlet name
     kind: variant
     title: Variant - Event Logs Cleared Through the Clear Method of Get-EventLog -List
     description: >-
       A PowerShell command line that lists the classic event logs with Get-EventLog -List and calls
       .Clear() on the objects, which empties each log without any of the cmdlet or method names the rule
       reads. The switch is read with any of the dashes PowerShell accepts before a parameter name (the
-      hyphen, the en dash, the em dash and the horizontal bar) or a slash.
+      hyphen, the en dash, the em dash and the horizontal bar) or a slash, and the cmdlet name with any
+      backticks inside it.
     date: 2026-12-01
+    modified: 2026-12-10
     level: high
     detection:
       eventlog_clear:
-        CommandLine|contains|all:
-          - 'Get-EventLog'
-          - '.Clear()'
+        CommandLine|contains: '.Clear()'
         CommandLine|re: '(?i)[-/–—―]List'
-      condition: selection_ps_img and eventlog_clear
+      eventlog_cmdlet:                      # \x60 is the backtick
+        CommandLine|re: '(?i)G\x60*e\x60*t\x60*\-\x60*E\x60*v\x60*e\x60*n\x60*t\x60*L\x60*o\x60*g'
+      condition: selection_ps_img and eventlog_clear and eventlog_cmdlet
     falsepositives:
       - A maintenance script that empties the classic logs on test machines
   - name: cmdlet_name_concatenated

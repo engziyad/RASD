@@ -369,6 +369,12 @@ class BehaviourSpecs(unittest.TestCase):
 
     def test_placeholders(self):
         self.assertEqual(certify.expand("{i:aB.}", {}, "w"), "[aA][bB]\\.")
+        ticked = certify.expand("{tick:Get-It}", {}, "w")
+        self.assertEqual(ticked, "(?:`*[gG]`*[eE](?:`+T|[tT])`*\\-`*[iI](?:`+T|[tT]))")
+        for text, same in (("Get-It", True), ("G`et`-`I`T", True), ("``Get-It", True), ("Ge`T-It", True), ("Ge`t-It", False),
+                           ("Get-I`t", False), ("Get-It`", False), ("G et-It", False)):
+            self.assertEqual(re.fullmatch(ticked, text) is not None, same, text)
+        self.assertEqual(certify.expand("{tick:a0}", {}, "w"), "(?:(?:`+A|[aA])0)", "no backtick before the digit 0: that is the null character")
         self.assertEqual(certify.expand(r"\\{x}\{y}", {"x": "X"}, "w"), r"\\(?:X)\{y}")
 
 

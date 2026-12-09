@@ -34,3 +34,28 @@ waivers:
       quote_inside_switch_or_action closes it, and its board ran on the lab. Not signed yet: the signature is the
       key holder's to add.
     expires: 2027-05-31
+  - rule: T1685.005_event_log_clearing
+    metric: gaps
+    digest: 2ee05fdd4ed625c68466ec4f17d38dfe342bb3bbaf5394a18d04e6b9080c73bb
+    approver: Ziyad
+    reason: >-
+      The rule did not change. Its behaviour spec gained two documented gaps once Windows PowerShell was seen, on
+      the lab host, to accept a backtick inside a command name (detect/evasion/programs.yml): the event log
+      cmdlets written that way, and Get-EventLog written that way before -List and .Clear(). The shadows
+      quote_inside_cmdlet_name and eventlog_objects_cleared now read both, and the board azure-20261209-backtick
+      ran them on the lab. The count rose from 4 to 6. Not signed yet: the signature is the key holder's to add.
+    expires: 2027-05-31
+  - rule: T1053.005_powershell_scheduled_task_creation
+    metric: gaps
+    digest: 68f0581f2f08b4e705823993a327c830d40ec010cd2cace05172c2a31b34bfd1
+    approver: Ziyad
+    reason: >-
+      The rule did not change, so its digest is the one of the signed entry above, which the audit matches for
+      this rise as well; this entry records the new reason and waits for a signature of its own. The behaviour
+      spec gained four documented gaps once Windows PowerShell was seen, on the lab host, to accept a backtick
+      inside a command name, a path, a URL scheme and a braced variable (detect/evasion/programs.yml): the task
+      cmdlets, the payload words, the ProgID of the COM object and Register-ScheduledJob, each written that way.
+      The shadows quote_inside_cmdlet_name, scheduler_com_object and scheduled_job_with_payload now read them,
+      and the board azure-20261209-backtick ran them on the lab. The count rose from 5 to 9. Not signed yet: the
+      signature is the key holder's to add.
+    expires: 2027-05-31

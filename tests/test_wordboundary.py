@@ -105,6 +105,10 @@ class Rewrite(unittest.TestCase):
         with self.assertRaises(SigmaError):
             convert.lucene_regex(r"[^x]\b[^y]")
 
+    def test_a_character_written_as_an_escape_is_the_same_character_inside_a_class(self):
+        self.assertEqual(convert.lucene_regex(r'(?i)C["\x60]*l\x60*e'), (True, '.*c["\\`]*l\\`*e.*'))
+        self.assertEqual(convert.lucene_regex(r"a[\x41\x2d]b"), (False, ".*a[\\A\\-]b.*"))
+
 
 class Ecs(unittest.TestCase):
     def rule(self, prefix: str) -> dict:

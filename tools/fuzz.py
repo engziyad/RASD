@@ -14,15 +14,18 @@ Transform categories
                  (decimal vs hex codes, expanded registry hive names ...)
   plausible      Usually equivalent, but depends on the program or the shell
                  (forward slashes in paths, '-' instead of '/' switches ...)
-  proven         A quoted part inside an argument, for the programs seen to accept it on a lab host
-                 (detect/evasion/programs.yml). Quotes inside a word are an evasion and nothing else, so
-                 RASD reads them with a shadow rule: a proven variant counts as caught when the rule or one
-                 of its shadows fires. Every other variant has to be caught by the rule itself.
+  proven         A quoted part inside an argument, for the programs seen to accept it on a lab host, and a
+                 backtick inside a command name, a path, a URL or a braced variable of PowerShell code, where
+                 Windows PowerShell was seen to accept one (detect/evasion/programs.yml). Quotes or a backtick
+                 inside a word are an evasion and nothing else, so RASD reads them with a shadow rule: a
+                 proven variant counts as caught when the rule or one of its shadows fires. Every other
+                 variant has to be caught by the rule itself.
 
 Wider reading
   rasd fuzz --wider adds rewritings that hold for most Windows command-line programs and not for
   every one: a quoted part inside an argument (the C runtime removes the quotes), / for - before a
-  switch, a tab between arguments. Each is reported as plausible and stays out of the gate and the
+  switch, a tab between arguments, and the backticked spellings for a PowerShell they were never run
+  against (pwsh). Each is reported as plausible and stays out of the gate and the
   scores until it has been run against the program the rule names. Once a program has been run, the
   result is written in detect/evasion/programs.yml: a spelling it accepted moves into the gate as
   proven, and one it refused is no longer tried against it.
@@ -58,6 +61,8 @@ from sigma_engine import SigmaError, matches
 BASELINE = EVASION_BASELINE
 PROGRAMS = EVASION_BASELINE.parent / "programs.yml"
 QUOTE_FORMS = ("arg_empty_quotes", "arg_quoted_half", "arg_quoted_whole")
+TICK_FORMS = ("ps_tick_cmdlet", "ps_tick_cmdlet_capital", "ps_tick_path", "ps_tick_path_capital", "ps_tick_url",
+              "ps_tick_braced_variable")
 CASE_FIELDS = ("Image", "CommandLine", "ParentImage", "TargetObject", "Details",
                "ImagePath", "ServiceName", "TargetImage", "SourceImage", "OriginalFileName")
 PS_NAMES = ("powershell.exe", "pwsh.exe", "pwsh.dll")
@@ -287,6 +292,21 @@ def programs() -> dict[str, dict[str, str]]:
             for name, forms in (doc.get("programs") or {}).items()}
 
 
+def proven_lines() -> list[str]:
+    """Which programs each kind of proven spelling is tried against, and which refused it, from the lab record."""
+    out = []
+    where = PROGRAMS.relative_to(PROGRAMS.parents[2]).as_posix()
+    for what, forms in (("a quoted part inside an argument", QUOTE_FORMS),
+                        ("a backtick inside a command name, a path, a URL or a braced variable", TICK_FORMS)):
+        ran = {name: seen for name, seen in programs().items() if any(form in seen for form in forms)}
+        took = sorted(name for name, seen in ran.items() if any(seen.get(form) == "accepted" for form in forms))
+        refused = sorted(set(ran) - set(took))
+        if ran:
+            out.append(f"{what}, as each program took it on a lab host ({where}): tried against {', '.join(took) or 'none'}"
+                       + (f"; not tried against {', '.join(refused)}, which refused it" if refused else ""))
+    return out
+
+
 def _program(ev: dict) -> str:
     """The program an event starts: the name in its version resource when the file was renamed, else the file name."""
     known = programs()
@@ -327,6 +347,77 @@ def t_argument_quotes(ev):
             yield name, "plausible", new
 
 
+TICK_ESCAPES = frozenset("0abefnrtuv")     # after a backtick these begin an escape sequence (e and u from PowerShell 6 on)
+CMDLET = re.compile(r"(?<![\w`$.:\\/\[-])[A-Za-z]{2,}-[A-Za-z]{2,}(?![\w`-])")
+URL_SCHEME = re.compile(r"(?i)\b(https?)(://)")
+BRACED_VARIABLE = re.compile(r"\$\{([A-Za-z]+:)([A-Za-z]{2,})\}")
+
+
+def _outside_single_quotes(s: str, fn) -> str:
+    parts = re.split(r"('[^']*')", s)
+    return "".join(p if p.startswith("'") else fn(p) for p in parts)
+
+
+def _tick(word: str, capital: bool = False) -> str:
+    """One backtick inside a word, as near its middle as PowerShell takes it: before a character that begins no
+    escape sequence. `capital` puts it before a letter that does begin one and writes that letter as a capital,
+    which begins none (`n is a line feed, `N is an N). The word comes back unchanged when it has no such place."""
+    def place(i: int) -> bool:
+        c = word[i]
+        return c.islower() and c in TICK_ESCAPES if capital else (c.isalpha() or c == "-") and c not in TICK_ESCAPES
+    places = [i for i in range(1, len(word)) if place(i)]
+    if not places:
+        return word
+    i = min(places, key=lambda i: (abs(i - len(word) // 2), i))
+    return word[:i] + "`" + (word[i].upper() if capital else word[i]) + word[i + 1:]
+
+
+def _tick_path(path: str, capital: bool) -> str:
+    return "\\".join(seg if i == 0 else _tick(seg, capital) for i, seg in enumerate(path.split("\\")))
+
+
+def _backticked(ev):
+    r"""PowerShell's escape character is the backtick, and before a character that begins no escape sequence it
+    stands for that character alone: Clear-`EventLog runs Clear-EventLog, C:\Users\Pub`lic is C:\Users\Public.
+    The text that is logged keeps the backtick. Each form is written only where a lab host took it
+    (detect/evasion/programs.yml): in a command name, in a path or a URL outside single quotes, and in a braced
+    variable name. A parameter, a type, a member and the host's own switches take none, so none is written there."""
+    cmd = _get(ev, "CommandLine")
+    if not cmd or not _is_ps(ev):
+        return
+    lead, rest = _split_lead(cmd)
+    first = CMDLET.search("".join(" " * len(p) if p.startswith("'") else p for p in re.split(r"('[^']*')", rest)))
+    code = first.start() if first else len(rest)          # the host's own switches stand before the code
+    forms = (
+        ("ps_tick_cmdlet", lambda p: CMDLET.sub(lambda m: _tick(m.group(0)), p)),
+        ("ps_tick_cmdlet_capital", lambda p: CMDLET.sub(lambda m: _tick(m.group(0), True), p)),
+        ("ps_tick_path", lambda p: PATH_TOKEN.sub(lambda m: _tick_path(m.group(0), False), p)),
+        ("ps_tick_path_capital", lambda p: PATH_TOKEN.sub(lambda m: _tick_path(m.group(0), True), p)),
+        ("ps_tick_url", lambda p: URL_SCHEME.sub(lambda m: m.group(1) + "`" + m.group(2), p)),
+        ("ps_tick_braced_variable", lambda p: BRACED_VARIABLE.sub(lambda m: "${" + m.group(1) + _tick(m.group(2)) + "}", p)),
+    )
+    for name, form in forms:
+        new = rest[:code] + _outside_single_quotes(rest[code:], form)
+        if new != rest:
+            yield name, _with(ev, CommandLine=lead + new)
+
+
+def t_proven_backticks(ev):
+    """The backticked spellings PowerShell was seen to accept on a lab host (detect/evasion/programs.yml)."""
+    seen = programs().get(_program(ev)) or {}
+    for name, new in _backticked(ev):
+        if seen.get(name) == "accepted":
+            yield name, "proven", new
+
+
+def t_backticks(ev):
+    """The same spellings for a PowerShell nobody has run them against yet (pwsh): to be confirmed."""
+    seen = programs().get(_program(ev)) or {}
+    for name, new in _backticked(ev):
+        if name not in seen:
+            yield name, "plausible", new
+
+
 def t_switch_prefix(ev):
     """Many Windows tools read `/switch` and `-switch` alike. Which do is a property of each program."""
     cmd = _get(ev, "CommandLine")
@@ -352,8 +443,8 @@ def t_tab_separator(ev):
 
 TRANSFORMS = (t_case, t_spacing, t_program_token, t_powershell, t_rename, t_schtasks, t_wevtutil,
               t_comsvcs, t_forward_slash, t_service_path, t_normalization)
-PROVEN = (t_proven_quotes,)
-WIDER = (t_argument_quotes, t_switch_prefix, t_tab_separator)
+PROVEN = (t_proven_quotes, t_proven_backticks)
+WIDER = (t_argument_quotes, t_backticks, t_switch_prefix, t_tab_separator)
 
 
 def variants(ev: dict, wider: bool = False, proven: bool = False):
@@ -404,7 +495,9 @@ def fuzz(filter_: str | None = None, wider: bool = False) -> dict:
                 except SigmaError as e:
                     hit = False
                     name = f"{name} (error: {e})"
-                if not hit and cat == "proven":
+                # quotes or a backtick inside a word are an evasion whether or not a given program takes them, so a
+                # shadow that reads the spelling answers for it; every other rewriting is the rule's own to catch
+                if not hit and (cat == "proven" or name in QUOTE_FORMS or name in TICK_FORMS):
                     by = shadow_that_fires(d.id, new)
                     if by:
                         shadowed.append({"id": f"tp{i}:{name}", "shadow": by})
@@ -463,11 +556,8 @@ def main() -> int:
           f"overall resistance {overall:.1f}%{RESET}" + (f" · {by_shadow} read by a shadow" if by_shadow else "")
           + (f"  ·  {RED}{new_total} new{RESET}" if new_total else ""))
 
-    took = sorted(name for name, forms in programs().items() if "accepted" in forms.values())
-    refused = sorted(name for name, forms in programs().items() if "accepted" not in forms.values())
-    if took or refused:
-        print(f"{DIM}a quoted part inside an argument, as each program took it on a lab host ({PROGRAMS.relative_to(PROGRAMS.parents[2]).as_posix()}): "
-              f"tried against {', '.join(took) or 'none'}; not tried against {', '.join(refused) or 'none'}, which refused it{RESET}")
+    for line in proven_lines():
+        print(f"{DIM}{line}{RESET}")
 
     if args.json:
         write_output(args.json, json.dumps(report, indent=2, ensure_ascii=False) + "\n")

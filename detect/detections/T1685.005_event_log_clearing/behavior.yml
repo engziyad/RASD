@@ -35,6 +35,12 @@ sources:
   - id: dosfuscation
     title: D. Bohannon, DOSfuscation (2018) - double quotes inside arguments change nothing at run time and stay in the logged command line
     url: https://www.exploit-db.com/docs/44347
+  - id: special-characters
+    title: Microsoft Learn, about_Special_Characters (the backtick is the escape character; the sequences it begins are listed)
+    url: https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_special_characters?view=powershell-5.1
+  - id: invoke-obfuscation
+    title: D. Bohannon, Invoke-Obfuscation (2016) - token obfuscation with ticks inside command names and arguments
+    url: https://github.com/danielbohannon/Invoke-Obfuscation
 
 define:
   wevtutil: '.*\\{i:wevtutil.exe}'
@@ -44,6 +50,8 @@ define:
   wevtutil_argv: '{token}\x00{verb}\x00[^\x00]+(?:\x00{token})*'
   plain_or_quoted: '(?:[^ \t"]+|"[^"]*")'
   any: '[\s\S]*'
+  # {tick:text} is text as PowerShell reads it with backticks inside (docs/CERTIFY.md)
+  ticked_cmdlet: '(?:{tick:Clear-EventLog}|{tick:Remove-EventLog}|{tick:Limit-EventLog})'
 
 variants:
   - name: wevtutil cl, plain arguments
@@ -111,6 +119,30 @@ variants:
       - Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
         CommandLine: 'powershell.exe -c Clear-Eve"nt"Log -LogName Security'
 
+  - name: Backtick inside the cmdlet name
+    expect: bypass
+    why: >-
+      The backtick is PowerShell's escape character, and before a character that begins no escape
+      sequence it stands for that character alone [special-characters], so Clear-`EventLog runs
+      Clear-EventLog [clear-eventlog]; breaking a name this way is a known way round text matching
+      [invoke-obfuscation]. Windows PowerShell 5.1 on a lab host took a backtick inside a command name
+      wherever the next character was no lower-case escape letter, and before such a letter written as a
+      capital (detect/evasion/programs.yml).
+    reason: The rule looks for the cmdlet names as unbroken text in the raw command line.
+    fix: Remove the backticks from the command line before matching (a normalized field).
+    sources: [special-characters, invoke-obfuscation, clear-eventlog]
+    event:
+      Image: '.*\\{i:powershell.exe}'
+      CommandLine:
+        match:
+          - '{any}{ticked_cmdlet}{any}'
+          - '{any}`{any}'
+    examples:
+      - Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        CommandLine: 'powershell.exe -c Clear-`EventLog -LogName Security'
+      - Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        CommandLine: 'powershell.exe -c Clear-E`VentLog -LogName Security'
+
   - name: EventLogSession.ClearLog
     why: The .NET method that clears a log by name [clearlog], called from a PowerShell command line.
     sources: [clearlog]
@@ -144,6 +176,27 @@ variants:
     examples:
       - Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
         CommandLine: 'powershell.exe -c "Get-EventLog -List | Where-Object Log -eq ''Security'' | ForEach-Object { $_.Clear() }"'
+
+  - name: EventLog.Clear on the objects of Get-EventLog -List, backtick inside the cmdlet name
+    expect: bypass
+    why: >-
+      The same call with Get-EventLog written with a backtick inside it, as in Get-Event`Log -List: in a
+      command name a backtick before a character that begins no escape sequence stands for that character
+      alone [special-characters], so the log objects come back [get-eventlog] and their Clear method
+      empties them [eventlog-clear]. Windows PowerShell 5.1 on a lab host read command names that way; a
+      parameter and a method name took no backtick (detect/evasion/programs.yml).
+    reason: The rule knows no Clear method of an EventLog object, and a reader of Get-EventLog as unbroken text misses it too.
+    fix: Read Get-EventLog with backticks removed, with -List and .Clear( on the same command line, for powershell.exe.
+    sources: [special-characters, get-eventlog, eventlog-clear]
+    event:
+      Image: '.*\\{i:powershell.exe}'
+      CommandLine:
+        match:
+          - '{any}{tick:Get-EventLog}{any}{i:-List}{any}\.{i:Clear}\(\){any}'
+          - '{any}`{any}'
+    examples:
+      - Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        CommandLine: 'powershell.exe -c "(Get-Event`Log -List | Where-Object Log -eq ''Security'').Clear()"'
 
   - name: Cmdlet name built at run time
     expect: bypass

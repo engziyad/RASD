@@ -122,6 +122,7 @@ class LabSide(unittest.TestCase):
     def test_command_lines_compare_without_case_or_spacing(self):
         self.assertEqual(evasion_board.norm('"C:\\X.exe"  -E  a'), evasion_board.norm('"c:\\x.exe" -e a'))
         self.assertEqual(evasion_board.norm("a &quot;b&quot;"), evasion_board.norm('a "b"'))
+        self.assertEqual(evasion_board.norm("-Xml &quot;&lt;Task version=&apos;1.2&apos;&gt;&quot; a&amp;b"), evasion_board.norm("-xml \"<Task version='1.2'>\" a&b"))
 
     def test_what_each_kind_expects(self):
         self.assertEqual(evasion_board.expected({"kind": "core"}), (True, None))

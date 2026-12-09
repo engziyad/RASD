@@ -16,6 +16,7 @@ Usage
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import os
 import re
@@ -40,7 +41,9 @@ def when(text: str) -> datetime:
 
 
 def norm(text: str) -> str:
-    return " ".join(str(text).replace("&quot;", '"').split()).lower()
+    """A command line as it is compared: the character references of the event's XML read back (a quote, and the
+    angle brackets and apostrophes of a task written inline), runs of white space as one, and without case."""
+    return " ".join(html.unescape(str(text)).split()).lower()
 
 
 def expected(step: dict) -> tuple[bool, bool | None]:

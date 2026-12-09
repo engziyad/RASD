@@ -12,10 +12,31 @@
 #
 # Each run used harmless commands only (red/lab/Test-RasdQuotedArguments.ps1): a task read, a log's settings
 # read, a process owner read, and for rundll32 a folder made for the run and deleted by the call.
+#
+# PowerShell has an escape character of its own, the backtick. Before a character that begins no escape sequence
+# it stands for that character alone, so a name or a path can be written with one inside and still be read whole,
+# while the logged command line keeps the backtick. Where Windows PowerShell takes one is listed below as it was
+# observed (red/lab/Test-RasdBackticks.ps1: a date read, the list of logs read, a path tested, two strings
+# compared). Every case ends in an exit code that depends on the result: 7 the code did what it does without the
+# backtick, 5 the name it then held was not found or not accepted, 3 it ran and gave another answer, 1 PowerShell
+# refused the code as written.
 forms:
   arg_empty_quotes: an empty quoted part inside an argument, as in /cr""eate
   arg_quoted_half: a quoted part that ends an argument, as in /cr"eate"
   arg_quoted_whole: a switch wrapped whole in quotes, as in "/create"
+  ps_tick_cmdlet: a backtick inside a command name before a character that begins no escape sequence, as in Clear-`EventLog
+  ps_tick_cmdlet_capital: a backtick inside a command name before a capital whose lower-case letter begins one, as in Clear-E`VentLog
+  ps_tick_path: a backtick inside a path written bare or in double quotes, as in C:\Users\Pub`lic
+  ps_tick_path_capital: the same before such a capital, as in C:\Wi`Ndows
+  ps_tick_url: a backtick before the colon or a slash of a URL scheme, as in https`://
+  ps_tick_braced_variable: a backtick inside a braced variable name, as in ${env:TE`MP}
+  ps_tick_escape_letter: a backtick before a lower-case letter that begins an escape sequence, as in Get-E`ventLog
+  ps_tick_parameter: a backtick inside a parameter name, as in -Li`st
+  ps_tick_type: a backtick inside a type name, as in [S`ystem.DateTime]
+  ps_tick_member: a backtick inside a member name, as in .Y`ear
+  ps_tick_single_quoted: a backtick inside a single-quoted string
+  ps_tick_variable: a backtick inside a variable name with no braces, as in $env:TE`MP
+  ps_tick_host_switch: a backtick inside a switch of powershell.exe itself, as in -e`nc
 
 runs:
   lab-fs01-2026-12-09:
@@ -23,8 +44,92 @@ runs:
     os: Microsoft Windows Server 2022 Datacenter Azure Edition 10.0.20348
     window_utc: 2026-12-09T14:57:19Z to 2026-12-09T15:00:22Z
     how: the statements of red/lab/Test-RasdQuotedArguments.ps1, given to the Azure VM run command in two parts, as SYSTEM
+  lab-fs01-2026-12-09-backtick:
+    host: FS01, the same member server
+    os: Microsoft Windows Server 2022 Datacenter Azure Edition 10.0.20348, Windows PowerShell 5.1.20348.5773
+    window_utc: 2026-12-09T21:13:38Z to 2026-12-09T21:14:26Z
+    how: >-
+      the statements of red/lab/Test-RasdBackticks.ps1, given to the Azure VM run command as one line, as SYSTEM;
+      each case is the code below wrapped as try { if (...) { exit 7 } else { exit 3 } } catch { exit 5 } and given
+      to powershell.exe on its command line (-Command), started in the folder rasd-canary-d1362f4cbfbb
 
 programs:
+  powershell.exe:
+    ps_tick_cmdlet:
+      state: accepted
+      run: lab-fs01-2026-12-09-backtick
+      command: '(Get-Event`Log -List).Count -gt 0'
+      saw: exit 7, as for Get-EventLog
+      also: >-
+        exit 7 for Get`-Date, Get-`Date, `Get-Date and G`et-Date read as Get-Date (the year it gave was this year)
+    ps_tick_cmdlet_capital:
+      state: accepted
+      run: lab-fs01-2026-12-09-backtick
+      command: '(Get-E`VentLog -List).Count -gt 0'
+      saw: exit 7, where Get-E`ventLog gave 5
+      also: exit 7 for Ge`T-Date, Get-D`Ate and G`ET-`D`A`TE
+    ps_tick_path:
+      state: accepted
+      run: lab-fs01-2026-12-09-backtick
+      command: 'Test-Path C:\Win`dows'
+      saw: exit 7, as for C:\Windows
+      also: exit 7 in double quotes ("C:\Win`dows") and before the separator (C:`\Windows)
+    ps_tick_path_capital:
+      state: accepted
+      run: lab-fs01-2026-12-09-backtick
+      command: 'Test-Path C:\Wi`Ndows'
+      saw: exit 7, where C:\Wi`ndows gave 3
+    ps_tick_url:
+      state: accepted
+      run: lab-fs01-2026-12-09-backtick
+      command: '"https`://a" -eq "https://a"'
+      saw: exit 7
+      also: exit 7 for the bare words https`://a, https:`/`/a and http`s
+    ps_tick_braced_variable:
+      state: accepted
+      run: lab-fs01-2026-12-09-backtick
+      command: '${env:TE`MP} -eq $env:TEMP'
+      saw: exit 7
+    ps_tick_escape_letter:
+      state: refused
+      run: lab-fs01-2026-12-09-backtick
+      command: '(Get-E`ventLog -List).Count -gt 0'
+      saw: exit 5; `v is the escape for a vertical tab, so the name PowerShell looked for was another one
+      also: >-
+        exit 5 for Ge`t-Date, Get-D`ate and Get-Eve`ntLog; exit 3 for the path C:\Wi`ndows and for the braced
+        variables ${e`nv:TEMP} and ${env:`tEMP}
+    ps_tick_parameter:
+      state: refused
+      run: lab-fs01-2026-12-09-backtick
+      command: '(Get-EventLog -Li`st).Count -gt 0'
+      saw: exit 5
+      also: exit 5 for Get-Date with -F`ormat, -For`mat, -Fo`rmat, -Fo`Rmat and `-Format
+    ps_tick_type:
+      state: refused
+      run: lab-fs01-2026-12-09-backtick
+      command: '[S`ystem.DateTime]::Now.Year'
+      saw: exit 5
+      also: exit 5 for [Syst`em.DateTime] and [System`.DateTime]
+    ps_tick_member:
+      state: refused
+      run: lab-fs01-2026-12-09-backtick
+      command: '(Get-Date).Y`ear'
+      saw: exit 1; the same for a static member, [System.DateTime]::N`ow.Year
+    ps_tick_single_quoted:
+      state: refused
+      run: lab-fs01-2026-12-09-backtick
+      command: "Test-Path 'C:\\Win`dows'"
+      saw: exit 3, the backtick is part of the text and the path is another one
+    ps_tick_variable:
+      state: refused
+      run: lab-fs01-2026-12-09-backtick
+      command: '$env:TE`MP -eq $env:TEMP'
+      saw: exit 1
+    ps_tick_host_switch:
+      state: refused
+      run: lab-fs01-2026-12-09-backtick
+      command: '-NoProfile -NonInteractive -e`nc <Base64 of exit 7>'
+      saw: exit 1, where -enc with the same text gave 7; the same for -E`ncodedCommand
   schtasks.exe:
     arg_empty_quotes:
       state: accepted

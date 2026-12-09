@@ -22,60 +22,81 @@ shadows:
       - A deployment script that writes its temporary path in the braced form
   - name: scheduler_com_object
     id: 82ff5327-e1de-4e15-a295-833b894fae5a
-    closes: Task Scheduler COM object
+    closes:
+      - Task Scheduler COM object
+      - Task Scheduler COM object, backtick inside the ProgID
     kind: variant
     title: Variant - Scheduled Task Registered Through the Task Scheduler COM Object in PowerShell
     description: >-
       A PowerShell command line that creates the Schedule.Service COM object and calls
       RegisterTaskDefinition, which registers a task without any of the ScheduledTasks cmdlets the rule
-      reads.
+      reads. The ProgID is read with any backticks inside it.
     date: 2026-12-01
+    modified: 2026-12-10
     level: medium
     detection:
-      com_object:
-        CommandLine|contains|all:
-          - 'Schedule.Service'
-          - 'RegisterTaskDefinition'
+      com_object:                           # \x60 is the backtick
+        CommandLine|contains: 'RegisterTaskDefinition'
+        CommandLine|re: '(?i)S\x60*c\x60*h\x60*e\x60*d\x60*u\x60*l\x60*e\x60*\.\x60*S\x60*e\x60*r\x60*v\x60*i\x60*c\x60*e'
       condition: selection_img and com_object
     falsepositives:
       - Older administration scripts written for PowerShell 2.0, before the ScheduledTasks module existed
   - name: quote_inside_cmdlet_name
     id: 98212059-cec8-4ec9-8119-b20b9f6a9cac
-    closes: Quoted part inside the cmdlet name
+    closes:
+      - Quoted part inside the cmdlet name
+      - Backtick inside the cmdlet name
+      - Backtick inside the payload path or URL
     kind: evasion
-    title: Evasion - Scheduled Task Cmdlet Name Broken by Quotes on a PowerShell Command Line
+    title: Evasion - Scheduled Task Registration Broken by Quotes or Backticks on a PowerShell Command Line
     description: >-
-      A PowerShell command line that registers a task with an inline action and writes one of the two
-      cmdlet names with quotes inside it, as in Regis"ter"-ScheduledTask. Windows removes the quotes
-      before PowerShell reads its arguments, so the command runs as if they were not there, while a rule
-      that looks for the name as unbroken text finds nothing. Nothing writes a cmdlet name this way by
+      A PowerShell command line that registers or changes a task and writes one of the words the rule
+      reads broken: a cmdlet name with quotes or backticks inside it, as in Regis"ter"-ScheduledTask or
+      Register-Sc`heduledTask, or the payload's folder, URL scheme or braced variable with a backtick
+      inside it, as in C:\Users\Pub`lic, https`:// or ${env:TE`MP}. Windows removes the quotes before
+      PowerShell reads its arguments, and PowerShell reads a backtick before a character that begins no
+      escape sequence as that character alone, so the command runs as if they were not there, while a
+      rule that looks for the words as unbroken text finds nothing. Nothing writes them this way by
       accident.
     date: 2026-12-01
+    modified: 2026-12-10
     level: high
     tags:
       - attack.t1027.010
     detection:
-      quoted_register:
-        CommandLine|re: '(?i)(?:R"*e"*g"*i"*s"*t"*e"*r|S"*e"*t)"*\-"*S"*c"*h"*e"*d"*u"*l"*e"*d"*T"*a"*s"*k'
-      quoted_action:
-        CommandLine|re: '(?i)N"*e"*w"*\-"*S"*c"*h"*e"*d"*u"*l"*e"*d"*T"*a"*s"*k"*A"*c"*t"*i"*o"*n'
-      condition: selection_img and quoted_register and quoted_action
+      # \x60 is the backtick, written as an escape: SPL calls a macro with backticks, and the escape reads the same on every backend
+      broken_register:
+        CommandLine|re: '(?i)(?:R["\x60]*e["\x60]*g["\x60]*i["\x60]*s["\x60]*t["\x60]*e["\x60]*r|S["\x60]*e["\x60]*t)["\x60]*\-["\x60]*S["\x60]*c["\x60]*h["\x60]*e["\x60]*d["\x60]*u["\x60]*l["\x60]*e["\x60]*d["\x60]*T["\x60]*a["\x60]*s["\x60]*k'
+      broken_action:
+        CommandLine|re: '(?i)N["\x60]*e["\x60]*w["\x60]*\-["\x60]*S["\x60]*c["\x60]*h["\x60]*e["\x60]*d["\x60]*u["\x60]*l["\x60]*e["\x60]*d["\x60]*T["\x60]*a["\x60]*s["\x60]*k["\x60]*A["\x60]*c["\x60]*t["\x60]*i["\x60]*o["\x60]*n'
+      ticked_path:
+        CommandLine|re: '(?i)\x60*[\\/]\x60*(?:A\x60*p\x60*p\x60*D\x60*a\x60*t\x60*a|P\x60*r\x60*o\x60*g\x60*r\x60*a\x60*m\x60*D\x60*a\x60*t\x60*a|U\x60*s\x60*e\x60*r\x60*s\x60*[\\/]\x60*P\x60*u\x60*b\x60*l\x60*i\x60*c|W\x60*i\x60*n\x60*d\x60*o\x60*w\x60*s\x60*[\\/]\x60*T\x60*e\x60*m\x60*p|D\x60*o\x60*w\x60*n\x60*l\x60*o\x60*a\x60*d\x60*s)\x60*[\\/]'
+      ticked_url:
+        CommandLine|re: '(?i)h\x60*t\x60*t\x60*p\x60*(?:s\x60*)?:\x60*/\x60*/'
+      ticked_variable:
+        CommandLine|re: '(?i)\$\{\x60*e\x60*n\x60*v\x60*:\x60*(?:T\x60*E\x60*M\x60*P|A\x60*P\x60*P\x60*D\x60*A\x60*T\x60*A)\}'
+      braced_variable:                      # what env_variable_in_braces reads, left to it
+        CommandLine|re: '(?i)\$\{env:(TEMP|APPDATA)\}'
+      condition: selection_img and broken_register and (broken_action or 1 of susp_* or ticked_path or ticked_url or ticked_variable) and not (selection_register and braced_variable)
     falsepositives:
-      - None known; a command line with quotes inside a cmdlet name was written to defeat text matching
+      - None known; a command line with quotes or backticks inside these words was written to defeat text matching
   - name: scheduled_job_with_payload
     id: d02d96a4-a30a-479e-8fb7-110371acb38c
-    closes: Register-ScheduledJob
+    closes:
+      - Register-ScheduledJob
+      - Register-ScheduledJob, backtick inside the name
     kind: variant
     title: Variant - PowerShell Scheduled Job Registered With a Suspicious Payload
     description: 'Windows PowerShell started with Register-ScheduledJob and, on the same command line, a payload the
       rule already treats as suspicious: a temporary or user folder, or a URL. The cmdlet stores the job in Task Scheduler
       under Microsoft\Windows\PowerShell\ScheduledJobs, so it persists like a scheduled task, while the rule knows
-      only the ScheduledTasks cmdlets.'
+      only the ScheduledTasks cmdlets. The cmdlet name is read with any backticks inside it.'
     date: 2026-12-05
+    modified: 2026-12-10
     level: medium
     detection:
-      register_job:
-        CommandLine|contains: Register-ScheduledJob
+      register_job:                         # \x60 is the backtick
+        CommandLine|re: '(?i)R\x60*e\x60*g\x60*i\x60*s\x60*t\x60*e\x60*r\x60*\-\x60*S\x60*c\x60*h\x60*e\x60*d\x60*u\x60*l\x60*e\x60*d\x60*J\x60*o\x60*b'
       condition: selection_img and register_job and 1 of susp_*
     falsepositives:
     - A deployment script that registers a PowerShell scheduled job from a download or temporary folder

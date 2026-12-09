@@ -324,6 +324,10 @@ def _lucene_class(cls: str, lower: bool) -> str:
                 raise SigmaError(f"\\{n} inside a character class has no Lucene equivalent")
             elif n in CONTROL:
                 out.append(CONTROL[n])
+            elif n == "x":                         # \x60: the character itself, escaped, as outside a class
+                ch = chr(int(body[i + 2:i + 4], 16))
+                out.append("\\" + (ch.lower() if lower else ch))
+                i += 2
             else:
                 out.append("\\" + (n.lower() if lower else n))
             i += 2

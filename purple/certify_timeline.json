@@ -7,13 +7,13 @@
    "date": "2026-10-13",
    "rules": 13,
    "unmodelled": 1,
-   "checked_variants": 59,
+   "checked_variants": 63,
    "caught": 4,
-   "missed": 38,
+   "missed": 42,
    "exclusions_broken": 5,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 17,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 3,
     "T1059.001_powershell_encoded_command": 6,
     "T1110.003_password_spray_burst": 3,
@@ -26,13 +26,13 @@
    "date": "2026-10-14",
    "rules": 18,
    "unmodelled": 0,
-   "checked_variants": 62,
+   "checked_variants": 66,
    "caught": 7,
-   "missed": 38,
+   "missed": 42,
    "exclusions_broken": 6,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 17,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 3,
     "T1059.001_powershell_encoded_command": 6,
     "T1110.003_password_spray_burst": 1,
@@ -46,20 +46,20 @@
    "date": "2026-10-14",
    "rules": 18,
    "unmodelled": 0,
-   "checked_variants": 74,
+   "checked_variants": 80,
    "caught": 13,
-   "missed": 44,
+   "missed": 50,
    "exclusions_broken": 6,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 17,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 3,
     "T1059.001_powershell_encoded_command": 6,
     "T1110.003_password_spray_burst": 1,
     "T1190_object_id_enumeration": 2,
     "T1547.001_registry_run_key_persistence": 2,
     "T1558.003_kerberoasting_rc4_tgs": 2,
-    "T1685.005_event_log_clearing": 6
+    "T1685.005_event_log_clearing": 8
    }
   },
   {
@@ -67,19 +67,19 @@
    "date": "2026-10-15",
    "rules": 18,
    "unmodelled": 0,
-   "checked_variants": 77,
+   "checked_variants": 83,
    "caught": 38,
-   "missed": 21,
+   "missed": 27,
    "exclusions_broken": 4,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1110.003_password_spray_burst": 1,
     "T1190_object_id_enumeration": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -87,19 +87,19 @@
    "date": "2026-10-18",
    "rules": 18,
    "unmodelled": 0,
-   "checked_variants": 77,
+   "checked_variants": 83,
    "caught": 38,
-   "missed": 21,
+   "missed": 27,
    "exclusions_broken": 4,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1110.003_password_spray_burst": 1,
     "T1190_object_id_enumeration": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -107,19 +107,19 @@
    "date": "2026-10-26",
    "rules": 18,
    "unmodelled": 0,
-   "checked_variants": 77,
+   "checked_variants": 83,
    "caught": 38,
-   "missed": 21,
+   "missed": 27,
    "exclusions_broken": 4,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1110.003_password_spray_burst": 1,
     "T1190_object_id_enumeration": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -127,19 +127,19 @@
    "date": "2026-10-26",
    "rules": 18,
    "unmodelled": 0,
-   "checked_variants": 77,
+   "checked_variants": 83,
    "caught": 38,
-   "missed": 21,
+   "missed": 27,
    "exclusions_broken": 4,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1110.003_password_spray_burst": 1,
     "T1190_object_id_enumeration": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -147,13 +147,13 @@
    "date": "2026-10-28",
    "rules": 22,
    "unmodelled": 0,
-   "checked_variants": 101,
+   "checked_variants": 107,
    "caught": 42,
-   "missed": 29,
+   "missed": 35,
    "exclusions_broken": 4,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1078.002_honey_account_authentication": 6,
@@ -161,7 +161,7 @@
     "T1190_object_id_enumeration": 2,
     "T1558.003_honey_spn_ticket_request": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -169,13 +169,13 @@
    "date": "2026-11-20",
    "rules": 22,
    "unmodelled": 0,
-   "checked_variants": 101,
+   "checked_variants": 107,
    "caught": 42,
-   "missed": 29,
+   "missed": 35,
    "exclusions_broken": 4,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1078.002_honey_account_authentication": 6,
@@ -183,7 +183,7 @@
     "T1190_object_id_enumeration": 2,
     "T1558.003_honey_spn_ticket_request": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -191,13 +191,13 @@
    "date": "2026-11-21",
    "rules": 22,
    "unmodelled": 0,
-   "checked_variants": 101,
+   "checked_variants": 107,
    "caught": 42,
-   "missed": 29,
+   "missed": 35,
    "exclusions_broken": 4,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1078.002_honey_account_authentication": 6,
@@ -205,7 +205,7 @@
     "T1190_object_id_enumeration": 2,
     "T1558.003_honey_spn_ticket_request": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -213,13 +213,13 @@
    "date": "2026-11-21",
    "rules": 22,
    "unmodelled": 0,
-   "checked_variants": 101,
+   "checked_variants": 107,
    "caught": 42,
-   "missed": 29,
+   "missed": 35,
    "exclusions_broken": 4,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1078.002_honey_account_authentication": 6,
@@ -227,7 +227,7 @@
     "T1190_object_id_enumeration": 2,
     "T1558.003_honey_spn_ticket_request": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -235,13 +235,13 @@
    "date": "2026-11-22",
    "rules": 22,
    "unmodelled": 0,
-   "checked_variants": 101,
+   "checked_variants": 107,
    "caught": 42,
-   "missed": 29,
+   "missed": 35,
    "exclusions_broken": 4,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1078.002_honey_account_authentication": 6,
@@ -249,7 +249,7 @@
     "T1190_object_id_enumeration": 2,
     "T1558.003_honey_spn_ticket_request": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -257,13 +257,13 @@
    "date": "2026-11-24",
    "rules": 22,
    "unmodelled": 0,
-   "checked_variants": 101,
+   "checked_variants": 107,
    "caught": 42,
-   "missed": 29,
+   "missed": 35,
    "exclusions_broken": 3,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1078.002_honey_account_authentication": 6,
@@ -271,7 +271,7 @@
     "T1190_object_id_enumeration": 2,
     "T1558.003_honey_spn_ticket_request": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -279,13 +279,13 @@
    "date": "2026-11-24",
    "rules": 22,
    "unmodelled": 0,
-   "checked_variants": 101,
+   "checked_variants": 107,
    "caught": 42,
-   "missed": 29,
+   "missed": 35,
    "exclusions_broken": 3,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1078.002_honey_account_authentication": 6,
@@ -293,7 +293,7 @@
     "T1190_object_id_enumeration": 2,
     "T1558.003_honey_spn_ticket_request": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -301,20 +301,20 @@
    "date": "2026-12-01",
    "rules": 23,
    "unmodelled": 0,
-   "checked_variants": 113,
+   "checked_variants": 119,
    "caught": 55,
-   "missed": 23,
+   "missed": 29,
    "exclusions_broken": 3,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1110.002_crackable_decoy_correct_password": 2,
     "T1110.003_password_spray_burst": 1,
     "T1190_object_id_enumeration": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -322,20 +322,20 @@
    "date": "2026-12-01",
    "rules": 23,
    "unmodelled": 0,
-   "checked_variants": 113,
+   "checked_variants": 119,
    "caught": 55,
-   "missed": 23,
+   "missed": 29,
    "exclusions_broken": 3,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1110.002_crackable_decoy_correct_password": 2,
     "T1110.003_password_spray_burst": 1,
     "T1190_object_id_enumeration": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -343,20 +343,20 @@
    "date": "2026-12-02",
    "rules": 23,
    "unmodelled": 0,
-   "checked_variants": 113,
+   "checked_variants": 119,
    "caught": 55,
-   "missed": 23,
+   "missed": 29,
    "exclusions_broken": 3,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1110.002_crackable_decoy_correct_password": 2,
     "T1110.003_password_spray_burst": 1,
     "T1190_object_id_enumeration": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -364,20 +364,20 @@
    "date": "2026-12-02",
    "rules": 23,
    "unmodelled": 0,
-   "checked_variants": 113,
+   "checked_variants": 119,
    "caught": 55,
-   "missed": 23,
+   "missed": 29,
    "exclusions_broken": 3,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1110.002_crackable_decoy_correct_password": 2,
     "T1110.003_password_spray_burst": 1,
     "T1190_object_id_enumeration": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -385,20 +385,20 @@
    "date": "2026-12-02",
    "rules": 23,
    "unmodelled": 0,
-   "checked_variants": 113,
+   "checked_variants": 119,
    "caught": 55,
-   "missed": 23,
+   "missed": 29,
    "exclusions_broken": 3,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1110.002_crackable_decoy_correct_password": 2,
     "T1110.003_password_spray_burst": 1,
     "T1190_object_id_enumeration": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -406,20 +406,20 @@
    "date": "2026-12-02",
    "rules": 23,
    "unmodelled": 0,
-   "checked_variants": 113,
+   "checked_variants": 119,
    "caught": 55,
-   "missed": 23,
+   "missed": 29,
    "exclusions_broken": 3,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1110.002_crackable_decoy_correct_password": 2,
     "T1110.003_password_spray_burst": 1,
     "T1190_object_id_enumeration": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -427,20 +427,20 @@
    "date": "2026-12-02",
    "rules": 23,
    "unmodelled": 0,
-   "checked_variants": 113,
+   "checked_variants": 119,
    "caught": 55,
-   "missed": 23,
+   "missed": 29,
    "exclusions_broken": 2,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1110.002_crackable_decoy_correct_password": 2,
     "T1110.003_password_spray_burst": 1,
     "T1190_object_id_enumeration": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -448,20 +448,20 @@
    "date": "2026-12-02",
    "rules": 23,
    "unmodelled": 0,
-   "checked_variants": 113,
+   "checked_variants": 119,
    "caught": 55,
-   "missed": 23,
+   "missed": 29,
    "exclusions_broken": 2,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1110.002_crackable_decoy_correct_password": 2,
     "T1110.003_password_spray_burst": 1,
     "T1190_object_id_enumeration": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -469,20 +469,20 @@
    "date": "2026-12-04",
    "rules": 23,
    "unmodelled": 0,
-   "checked_variants": 113,
+   "checked_variants": 119,
    "caught": 55,
-   "missed": 23,
+   "missed": 29,
    "exclusions_broken": 2,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1110.002_crackable_decoy_correct_password": 2,
     "T1110.003_password_spray_burst": 1,
     "T1190_object_id_enumeration": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -490,20 +490,20 @@
    "date": "2026-12-05",
    "rules": 23,
    "unmodelled": 0,
-   "checked_variants": 113,
+   "checked_variants": 119,
    "caught": 55,
-   "missed": 23,
+   "missed": 29,
    "exclusions_broken": 2,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1110.002_crackable_decoy_correct_password": 2,
     "T1110.003_password_spray_burst": 1,
     "T1190_object_id_enumeration": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -511,20 +511,20 @@
    "date": "2026-12-05",
    "rules": 23,
    "unmodelled": 0,
-   "checked_variants": 113,
+   "checked_variants": 119,
    "caught": 55,
-   "missed": 23,
+   "missed": 29,
    "exclusions_broken": 2,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1110.002_crackable_decoy_correct_password": 2,
     "T1110.003_password_spray_burst": 1,
     "T1190_object_id_enumeration": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -532,20 +532,20 @@
    "date": "2026-12-05",
    "rules": 23,
    "unmodelled": 0,
-   "checked_variants": 113,
+   "checked_variants": 119,
    "caught": 55,
-   "missed": 23,
+   "missed": 29,
    "exclusions_broken": 2,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1110.002_crackable_decoy_correct_password": 2,
     "T1110.003_password_spray_burst": 1,
     "T1190_object_id_enumeration": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -553,20 +553,20 @@
    "date": "2026-12-05",
    "rules": 23,
    "unmodelled": 0,
-   "checked_variants": 113,
+   "checked_variants": 119,
    "caught": 55,
-   "missed": 23,
+   "missed": 29,
    "exclusions_broken": 2,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1110.002_crackable_decoy_correct_password": 2,
     "T1110.003_password_spray_burst": 1,
     "T1190_object_id_enumeration": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -574,20 +574,20 @@
    "date": "2026-12-05",
    "rules": 23,
    "unmodelled": 0,
-   "checked_variants": 113,
+   "checked_variants": 119,
    "caught": 55,
-   "missed": 23,
+   "missed": 29,
    "exclusions_broken": 2,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1110.002_crackable_decoy_correct_password": 2,
     "T1110.003_password_spray_burst": 1,
     "T1190_object_id_enumeration": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -595,20 +595,20 @@
    "date": "2026-12-05",
    "rules": 23,
    "unmodelled": 0,
-   "checked_variants": 113,
+   "checked_variants": 119,
    "caught": 55,
-   "missed": 23,
+   "missed": 29,
    "exclusions_broken": 2,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1110.002_crackable_decoy_correct_password": 2,
     "T1110.003_password_spray_burst": 1,
     "T1190_object_id_enumeration": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -616,20 +616,20 @@
    "date": "2026-12-06",
    "rules": 24,
    "unmodelled": 0,
-   "checked_variants": 115,
+   "checked_variants": 121,
    "caught": 56,
-   "missed": 23,
+   "missed": 29,
    "exclusions_broken": 2,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1110.002_crackable_decoy_correct_password": 2,
     "T1110.003_password_spray_burst": 1,
     "T1190_object_id_enumeration": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -637,20 +637,20 @@
    "date": "2026-12-06",
    "rules": 24,
    "unmodelled": 0,
-   "checked_variants": 115,
+   "checked_variants": 121,
    "caught": 56,
-   "missed": 23,
+   "missed": 29,
    "exclusions_broken": 2,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1110.002_crackable_decoy_correct_password": 2,
     "T1110.003_password_spray_burst": 1,
     "T1190_object_id_enumeration": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -658,20 +658,20 @@
    "date": "2026-12-07",
    "rules": 23,
    "unmodelled": 0,
-   "checked_variants": 113,
+   "checked_variants": 119,
    "caught": 55,
-   "missed": 23,
+   "missed": 29,
    "exclusions_broken": 2,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1110.002_crackable_decoy_correct_password": 2,
     "T1110.003_password_spray_burst": 1,
     "T1190_object_id_enumeration": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -679,20 +679,20 @@
    "date": "2026-12-07",
    "rules": 24,
    "unmodelled": 0,
-   "checked_variants": 115,
+   "checked_variants": 121,
    "caught": 56,
-   "missed": 23,
+   "missed": 29,
    "exclusions_broken": 2,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1110.002_crackable_decoy_correct_password": 2,
     "T1110.003_password_spray_burst": 1,
     "T1190_object_id_enumeration": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -700,20 +700,20 @@
    "date": "2026-12-08",
    "rules": 24,
    "unmodelled": 0,
-   "checked_variants": 115,
+   "checked_variants": 121,
    "caught": 56,
-   "missed": 23,
+   "missed": 29,
    "exclusions_broken": 0,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1110.002_crackable_decoy_correct_password": 2,
     "T1110.003_password_spray_burst": 1,
     "T1190_object_id_enumeration": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   },
   {
@@ -721,40 +721,40 @@
    "date": "2026-12-09",
    "rules": 24,
    "unmodelled": 0,
-   "checked_variants": 115,
+   "checked_variants": 121,
    "caught": 56,
-   "missed": 23,
+   "missed": 29,
    "exclusions_broken": 0,
    "missed_by_rule": {
     "T1003.001_lsass_memory_access": 2,
-    "T1053.005_powershell_scheduled_task_creation": 5,
+    "T1053.005_powershell_scheduled_task_creation": 9,
     "T1053.005_schtasks_suspicious_creation": 2,
     "T1059.001_powershell_encoded_command": 4,
     "T1110.002_crackable_decoy_correct_password": 2,
     "T1110.003_password_spray_burst": 1,
     "T1190_object_id_enumeration": 2,
     "T1595.003_api_auth_probing": 1,
-    "T1685.005_event_log_clearing": 4
+    "T1685.005_event_log_clearing": 6
    }
   }
  ],
  "now": {
   "rules": 24,
   "unmodelled": 0,
-  "checked_variants": 115,
+  "checked_variants": 121,
   "caught": 56,
-  "missed": 23,
+  "missed": 29,
   "exclusions_broken": 0,
   "missed_by_rule": {
    "T1003.001_lsass_memory_access": 2,
-   "T1053.005_powershell_scheduled_task_creation": 5,
+   "T1053.005_powershell_scheduled_task_creation": 9,
    "T1053.005_schtasks_suspicious_creation": 2,
    "T1059.001_powershell_encoded_command": 4,
    "T1110.002_crackable_decoy_correct_password": 2,
    "T1110.003_password_spray_burst": 1,
    "T1190_object_id_enumeration": 2,
    "T1595.003_api_auth_probing": 1,
-   "T1685.005_event_log_clearing": 4
+   "T1685.005_event_log_clearing": 6
   }
  }
 }

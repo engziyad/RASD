@@ -58,13 +58,13 @@
   "T1053.005_powershell_scheduled_task_creation": {
    "digest": "68f0581f2f08b4e705823993a327c830d40ec010cd2cace05172c2a31b34bfd1",
    "failed": 0,
-   "gaps": 5,
+   "gaps": 9,
    "level": 2,
    "mutations": 3,
    "proven": 2,
    "true_negatives": 6,
    "true_positives": 14,
-   "variants": 7
+   "variants": 11
   },
   "T1053.005_schtasks_suspicious_creation": {
    "digest": "d79fcb79e49b9a16eb78397c59aac22caaf3278614a7deace893a713ce046b57",
@@ -190,13 +190,13 @@
   "T1685.005_event_log_clearing": {
    "digest": "2ee05fdd4ed625c68466ec4f17d38dfe342bb3bbaf5394a18d04e6b9080c73bb",
    "failed": 0,
-   "gaps": 4,
+   "gaps": 6,
    "level": 3,
    "mutations": 4,
    "proven": 5,
    "true_negatives": 8,
    "true_positives": 15,
-   "variants": 9
+   "variants": 11
   },
   "T1685.005_security_log_cleared": {
    "digest": "0ac804cfbb2653732fe62c0ce725e00b065bdd6683a67f1198e70f09663a17a7",

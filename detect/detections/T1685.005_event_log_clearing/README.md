@@ -8,8 +8,8 @@
 | **Maturity** | **Reference** ([model](../../../docs/RASD_MATURITY_MODEL.md)) |
 | **Engineering Score** | 100/100 · operational 90/100 |
 | **Tests** | 15 true positive · 8 true negative · 4 technique mutations |
-| **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 139 variants (2 of them read by a shadow rule, not by the rule) |
-| **Behaviour proof** | 5 of 9 variants proven for every event · 4 known gaps, each with an engine-confirmed event ([certificate](../../../docs/CERTIFICATES.md#t1685005-windows-event-log-clearing-via-command-line)) |
+| **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 147 variants (8 of them read by a shadow rule, not by the rule) |
+| **Behaviour proof** | 5 of 11 variants proven for every event · 6 known gaps, each with an engine-confirmed event ([certificate](../../../docs/CERTIFICATES.md#t1685005-windows-event-log-clearing-via-command-line)) |
 | **Parity** | KQL and SPL identical to the rule on 1742 events · Defender advanced hunting identical on the same events (RASD's offline KQL / SPL model) · the Splunk alert was raised by a live Splunk's own scheduler in the lab ([evidence](evidence.md)) |
 | **Public data** | fires on 1 of 1 public recordings of its behaviour · held-out: 2 of 2 · 2 alerts · 0 labelled false positives · [evidence](public_evidence.md) |
 | **Rule** | [`rule.yml`](rule.yml) · [KQL](../../../queries/kql/T1685.005_event_log_clearing.kql) · [SPL](../../../queries/spl/T1685.005_event_log_clearing.spl) · [Defender](../../../queries/mde/T1685.005_event_log_clearing.kql) |

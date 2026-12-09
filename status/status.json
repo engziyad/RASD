@@ -666,7 +666,7 @@
      "stage": "Evasion fuzzer",
      "layer": "code",
      "state": "passed",
-     "detail": "158 generated evasions, resistance 100%",
+     "detail": "188 generated evasions, resistance 100% (30 of them read by a shadow rule, not by the rule)",
      "proof": "docs/PROOFS.md"
     },
     {
@@ -2130,7 +2130,7 @@
      "stage": "Evasion fuzzer",
      "layer": "code",
      "state": "passed",
-     "detail": "139 generated evasions, resistance 100% (2 of them read by a shadow rule, not by the rule)",
+     "detail": "147 generated evasions, resistance 100% (8 of them read by a shadow rule, not by the rule)",
      "proof": "docs/PROOFS.md"
     },
     {

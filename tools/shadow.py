@@ -138,6 +138,7 @@ def compose(parent: dict, shadow: dict, parent_id: str) -> dict:
         "references": list(parent.get("references") or []),
         "author": parent.get("author"),
         "date": str(shadow["date"]),
+        **({"modified": str(shadow["modified"])} if shadow.get("modified") else {}),
         "tags": tags,
         "logsource": copy.deepcopy(parent["logsource"]),
         "detection": _merged(parent, shadow, f"({widened(shadow)}) and not ({own_condition(parent['detection'])})"),

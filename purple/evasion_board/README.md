@@ -50,6 +50,7 @@ Each way round a rule that a shadow reads, run for real on a lab host, beside th
 
 - pstask.scheduled_job: Register-ScheduledJob refused the job as SYSTEM (access denied, exit 1), so no job was created; the process and its command line were logged, and the shadow fired on them, which is what the shadow reads.
 - 2026-12-09: the schtasks rule and its shadow cmd_any_spacing_or_switch changed (the rule now reads /s and /ru wrapped whole in quotes). Their new searches, with the fourteen that did not change, were run on the lab's Splunk over the same events of this board; every step came out as it had, and the two digests are those of the new text.
+- 2026-12-09: the shadows of the event-log and PowerShell scheduled-task rules changed (they now read a backtick inside the words they read). Their 5 new searches, with the 11 that did not change, were run on the lab's Splunk over the same events of this board; every step came out as it had, and those digests are the ones of the new text.
 
 ## azure-20261205-twins
 
@@ -80,6 +81,44 @@ Each way round a rule that a shadow reads, run for real on a lab host, beside th
 
 - rundll32.benign: ProcessIdleTasks runs the host's pending idle tasks before it returns, and took 17 minutes; the step's window is that long.
 - The Splunk side was evaluated twice over the same window. The first pass marked the three twins wrong because the script compared a shadow these rules do not have with 'quiet'; the corrected script (the one in the repository) was run again over the same events at 10:31 UTC, and its result is the one kept.
+
+## azure-20261209-backtick
+
+2026-12-09 · FS01, a member server of the lab domain lab.local in the author's own Azure subscription · Splunk Enterprise in a container on the lab's Linux host, fed by the Universal Forwarder on FS01 (Sysmon). the statements of red/lab/Invoke-RasdEvasionBoard.ps1 that -Set backtick uses, joined into one line and given to the Azure VM run command (as SYSTEM) as gzip and Base64 text, which the command checked by SHA-256 before running it; then red/lab/evasion_board.py on the Splunk host over the board's window, three minutes after the last step and again two minutes later with the same answer.
+
+**16 of 16 steps as expected.**
+
+### T1685.005_event_log_clearing
+
+| Step | Ran | Rule | Shadow | |
+|---|---|---|---|---|
+| core | `powershell.exe -NoProfile -Command Clear-EventLog -LogName rasd-canary-1738b064d9f2` | fired | - | as expected |
+| evasion | ``powershell.exe -NoProfile -Command Clear-`EventLog -LogName rasd-canary-1738b064d9f2`` | quiet | quote_inside_cmdlet_name | as expected |
+| evasion | ``powershell.exe -NoProfile -Command Clear-E`VentLog -LogName rasd-canary-1738b064d9f2`` | quiet | quote_inside_cmdlet_name | as expected |
+| evasion | `powershell.exe -NoProfile -Command Clear-Event"Log" -LogName rasd-canary-1738b064d9f2` | quiet | quote_inside_cmdlet_name | as expected |
+| evasion | ``powershell.exe -NoProfile -Command (Get-Event`Log -List \| Where-Object Log -eq 'rasd-canary-1738b064d9f2').Clear()`` | quiet | eventlog_objects_cleared | as expected |
+| benign | ``powershell.exe -NoProfile -Command (Get-Event`Log -List \| Where-Object Log -eq 'rasd-canary-1738b064d9f2').Entries.Count \| Out-Null`` | quiet | quiet | as expected |
+
+### T1053.005_powershell_scheduled_task_creation
+
+| Step | Ran | Rule | Shadow | |
+|---|---|---|---|---|
+| core | `powershell.exe -NoProfile -Command Register-ScheduledTask -TaskName rasd-canary-1738b064d9f2_b1 -Xml (Get-Content C:\Windows\TEMP\rasd-canary-1738b064d9f2.xml -Raw) \| Out-Null` | fired | - | as expected |
+| evasion | ``powershell.exe -NoProfile -Command Register-Sc`heduledTask -TaskName rasd-canary-1738b064d9f2_b2 -Xml (Get-Content C:\Windows\TEMP\rasd-canary-1738b064d9f2.xml -Raw) \| Out-Null`` | quiet | quote_inside_cmdlet_name | as expected |
+| evasion | ``powershell.exe -NoProfile -Command Register-ScheduledTask -TaskName rasd-canary-1738b064d9f2_b3 -Action (New-Schedul`EdTaskAction -Execute cmd.exe -Argument '/c echo rasd-canary-1738b064d9f2') -Trigger (New-ScheduledTaskTrigger -Once -At 23:59) \| Out-Null`` | quiet | quote_inside_cmdlet_name | as expected |
+| evasion | ``powershell.exe -NoProfile -Command Register-ScheduledTask -TaskName rasd-canary-1738b064d9f2_b4 -Xml (Get-Content C:\Win`dows\TEMP\rasd-canary-1738b064d9f2.xml -Raw) \| Out-Null`` | quiet | quote_inside_cmdlet_name | as expected |
+| evasion | ``powershell.exe -NoProfile -Command Register-ScheduledTask -TaskName rasd-canary-1738b064d9f2_b5 -Xml (Get-Content ${env:TE`MP}\rasd-canary-1738b064d9f2.xml -Raw) \| Out-Null`` | quiet | quote_inside_cmdlet_name | as expected |
+| evasion | ``powershell.exe -NoProfile -Command Register-ScheduledTask -TaskName rasd-canary-1738b064d9f2_b6 -Xml \"<Task version='1.2' xmlns='http`://schemas.microsoft.com/windows/2004/02/mit/task'><Triggers><TimeTrigger><StartBoundary>2030-01-01T00:00:00</StartBoundary></TimeTrigger></Triggers><Actions Context='Author'><Exec><Command>cmd.exe</Command><Arguments>/c echo rasd-canary-1738b064d9f2</Arguments></Exec></Actions></Task>\" \| Out-Null`` | quiet | quote_inside_cmdlet_name | as expected |
+| evasion | `powershell.exe -NoProfile -Command Register-Sched"uledTask" -TaskName rasd-canary-1738b064d9f2_b7 -Action (New-ScheduledTaskAction -Execute cmd.exe -Argument '/c echo rasd-canary-1738b064d9f2') -Trigger (New-ScheduledTaskTrigger -Once -At 23:59) \| Out-Null` | quiet | quote_inside_cmdlet_name | as expected |
+| evasion | ``powershell.exe -NoProfile -Command $s = New-Object -ComObject Sched`ule.Service; $s.Connect(); $d = $s.NewTask(0); $a = $d.Actions.Create(0); $a.Path = 'cmd.exe'; $a.Arguments = '/c echo rasd-canary-1738b064d9f2'; $s.GetFolder('\').RegisterTaskDefinition('rasd-canary-1738b064d9f2_b8', $d, 6, $null, $null, 3) \| Out-Null`` | quiet | scheduler_com_object | as expected |
+| evasion | ``powershell.exe -NoProfile -Command Register-Sche`duledJob -Name rasd-canary-1738b064d9f2_b9 -FilePath $env:TEMP\rasd-canary-1738b064d9f2.ps1 -Trigger (New-JobTrigger -Once -At '2030-01-01') \| Out-Null`` | quiet | scheduled_job_with_payload | as expected |
+| benign | ``powershell.exe -NoProfile -Command Get-Sche`duledTask -TaskName rasd-canary-1738b064d9f2_none -ErrorAction SilentlyContinue \| Out-Null`` | quiet | quiet | as expected |
+
+- Fourteen steps ended with exit code 0: the log made for the run was cleared by each spelling of the cmdlet, and each task was registered and deleted at once (Splunk holds eight task-created and eight task-deleted records with the marker).
+- pstask.job_backtick: Register-ScheduledJob refused the job as SYSTEM (access denied, exit 1), so no job was created, as on the board of 5 December; the refusal is the cmdlet's own, so the name written with a backtick was read as Register-ScheduledJob, and the shadow fired on the command line, which is what it reads.
+- pstask.backtick_benign ended with exit code 1 and no error text: Get-ScheduledTask found no task of the name it was given.
+- The host was being read by a pilot when the set ran. Every step carries a canary token (rasd-canary-1738b064d9f2) on its command line, and the log each clear emptied is named after it, so the record Windows writes for a cleared log (event 104) carries it too; an alert a step raises there is counted as a canary's.
+- Every search of the two rules and of the shadows on this board was the text of this commit, placed beside the Splunk host's checkout of the repository; one SHA-256 over all the searches there equalled the one computed here before they ran.
 
 ## azure-20261209-quoted
 

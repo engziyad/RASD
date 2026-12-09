@@ -14,9 +14,13 @@
     -Set quoted runs schtasks.exe with quotes around and inside its switches and its action: the spellings the rule
     reads by itself, the ones its shadow quote_inside_switch_or_action reads, and a harmless twin. Each creates a task
     that would run once at 23:59 and deletes it at once.
+    -Set backtick runs PowerShell with a backtick inside the words two rules read: the event log cmdlets, and the
+    scheduled task cmdlets with their payload path, URL and braced variable; beside them the spelling each rule
+    names, the quoted spelling its shadow already read, and a harmless twin. The log that is cleared is one made for
+    the run and named after the marker, so the record Windows writes for each clear carries the marker too.
     The marker has the shape of a `rasd canary` token (rasd-canary-<12 hex>). A step that carries it on its command
-    line, as every step of -Set quoted does in its task name, raises alerts that `rasd replay` and a pilot count as
-    a canary's, so the set can be run on a host that is being watched.
+    line, as every step of -Set quoted and -Set backtick does, raises alerts that `rasd replay` and a pilot count as
+    a canary's, so those sets can be run on a host that is being watched.
     Lab use only: an elevated Windows PowerShell 5.1 on a disposable VM marked as a RASD lab host.
 #>
 [CmdletBinding()]
@@ -24,7 +28,7 @@ param(
     [Parameter(Mandatory)] [switch] $LabConfirmed,
     [string] $OutFile = (Join-Path $env:TEMP 'evasion-board.json'),
     [int] $GapSeconds = 20,
-    [ValidateSet('evasion', 'twins', 'quoted')] [string] $Set = 'evasion'
+    [ValidateSet('evasion', 'twins', 'quoted', 'backtick')] [string] $Set = 'evasion'
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -34,7 +38,7 @@ Assert-RasdLab
 
 $m = 'rasd-canary-' + -join ((48..57) + (97..102) | Get-Random -Count 12 | ForEach-Object { [char]$_ })
 $sys = Join-Path $env:SystemRoot 'System32'
-$ps = Join-Path $sys 'WindowsPowerShell\v1.0\powershell.exe'
+$ps = Join-Path $PSHOME 'powershell.exe'
 $schtasks = Join-Path $sys 'schtasks.exe'
 $wevtutil = Join-Path $sys 'wevtutil.exe'
 function B64([string] $s) { [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($s)) }
@@ -43,13 +47,13 @@ $spaced = $long.Substring(0, 12) + ' ' + $long.Substring(12)
 $xml = Join-Path $env:TEMP "$m.xml"
 $job = Join-Path $env:TEMP "$m.ps1"
 
-if (-not [Diagnostics.EventLog]::SourceExists('RASDLabSource')) { New-EventLog -LogName RASDLab -Source RASDLabSource }
+$log = 'RASDLab'; $source = 'RASDLabSource'
+if ($Set -eq 'backtick') { $log = $m; $source = "${m}_source" }
+if (-not [Diagnostics.EventLog]::SourceExists($source)) { New-EventLog -LogName $log -Source $source }
 Set-Content -LiteralPath $job -Value "Write-Output '$m'" -Encoding ascii
 $action = "<Exec><Command>$env:TEMP\$m.cmd</Command></Exec>"
-Set-Content -LiteralPath $xml -Encoding Unicode -Value (@"
-<?xml version="1.0" encoding="UTF-16"?>
-<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task"><Triggers><TimeTrigger><StartBoundary>2030-01-01T00:00:00</StartBoundary></TimeTrigger></Triggers><Actions Context="Author">$action</Actions></Task>
-"@)
+$task = '<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task"><Triggers><TimeTrigger><StartBoundary>2030-01-01T00:00:00</StartBoundary></TimeTrigger></Triggers><Actions Context="Author">' + $action + '</Actions></Task>'
+Set-Content -LiteralPath $xml -Encoding Unicode -Value ('<?xml version="1.0" encoding="UTF-16"?>' + [Environment]::NewLine + $task)
 
 $reg = 'HKLM\Software\Microsoft\Windows\CurrentVersion\Run'
 $sc = Join-Path $sys 'sc.exe'
@@ -87,6 +91,59 @@ $quoted = @(
        exe = $schtasks; args = "/create /tn ${m}_q5 /tr cm`"d.exe /c echo $m`" $once"; cleanup = { schtasks.exe /delete /tn "${m}_q5" /f | Out-Null } }
     @{ id = 'schtasks.quoted_benign'; rule = 'T1053.005_schtasks_suspicious_creation'; shadow = 'quote_inside_switch_or_action'; kind = 'benign'
        exe = $schtasks; args = "/cr`"eate`" /tn ${m}_q6 /tr `"$notepad`" $once"; cleanup = { schtasks.exe /delete /tn "${m}_q6" /f | Out-Null } }
+)
+
+# A backtick is written as $tick, since in this file it is PowerShell's own escape character. The path of the task's
+# XML gets one inside whichever folder name the rule reads (under SYSTEM the temp folder is \Windows\Temp).
+$tick = [string][char]96
+$logRule = 'T1685.005_event_log_clearing'
+$taskRule = 'T1053.005_powershell_scheduled_task_creation'
+$tickXml = $xml
+foreach ($w in 'Win|dows', 'App|Data', 'Program|Data', 'Pub|lic', 'Down|loads') { $a, $b = $w.Split('|'); $tickXml = $tickXml -replace ($a + $b), ($a + $tick + $b) }
+$at = '-Trigger (New-ScheduledTaskTrigger -Once -At 23:59) | Out-Null'
+$inline = "<Task version='1.2' xmlns='http${tick}://schemas.microsoft.com/windows/2004/02/mit/task'><Triggers><TimeTrigger><StartBoundary>2030-01-01T00:00:00</StartBoundary></TimeTrigger></Triggers><Actions Context='Author'><Exec><Command>cmd.exe</Command><Arguments>/c echo $m</Arguments></Exec></Actions></Task>"
+$backtick = @(
+    @{ id = 'logclear.cmdlet'; rule = $logRule; shadow = $null; kind = 'core'
+       exe = $ps; args = "-NoProfile -Command Clear-EventLog -LogName $m" }
+    @{ id = 'logclear.backtick'; rule = $logRule; shadow = 'quote_inside_cmdlet_name'; kind = 'evasion'
+       exe = $ps; args = "-NoProfile -Command Clear-${tick}EventLog -LogName $m" }
+    @{ id = 'logclear.backtick_capital'; rule = $logRule; shadow = 'quote_inside_cmdlet_name'; kind = 'evasion'
+       exe = $ps; args = "-NoProfile -Command Clear-E${tick}VentLog -LogName $m" }
+    @{ id = 'logclear.quoted'; rule = $logRule; shadow = 'quote_inside_cmdlet_name'; kind = 'evasion'
+       exe = $ps; args = "-NoProfile -Command Clear-Event`"Log`" -LogName $m" }
+    @{ id = 'logclear.objects_backtick'; rule = $logRule; shadow = 'eventlog_objects_cleared'; kind = 'evasion'
+       exe = $ps; args = "-NoProfile -Command (Get-Event${tick}Log -List | Where-Object Log -eq '$m').Clear()" }
+    @{ id = 'logclear.backtick_benign'; rule = $logRule; shadow = 'quote_inside_cmdlet_name'; kind = 'benign'
+       exe = $ps; args = "-NoProfile -Command (Get-Event${tick}Log -List | Where-Object Log -eq '$m').Entries.Count | Out-Null" }
+    @{ id = 'pstask.plain'; rule = $taskRule; shadow = $null; kind = 'core'
+       exe = $ps; args = "-NoProfile -Command Register-ScheduledTask -TaskName ${m}_b1 -Xml (Get-Content $xml -Raw) | Out-Null"
+       cleanup = { Unregister-ScheduledTask -TaskName "${m}_b1" -Confirm:$false } }
+    @{ id = 'pstask.backtick_cmdlet'; rule = $taskRule; shadow = 'quote_inside_cmdlet_name'; kind = 'evasion'
+       exe = $ps; args = "-NoProfile -Command Register-Sc${tick}heduledTask -TaskName ${m}_b2 -Xml (Get-Content $xml -Raw) | Out-Null"
+       cleanup = { Unregister-ScheduledTask -TaskName "${m}_b2" -Confirm:$false } }
+    @{ id = 'pstask.backtick_action'; rule = $taskRule; shadow = 'quote_inside_cmdlet_name'; kind = 'evasion'
+       exe = $ps; args = "-NoProfile -Command Register-ScheduledTask -TaskName ${m}_b3 -Action (New-Schedul${tick}EdTaskAction -Execute cmd.exe -Argument '/c echo $m') $at"
+       cleanup = { Unregister-ScheduledTask -TaskName "${m}_b3" -Confirm:$false } }
+    @{ id = 'pstask.backtick_path'; rule = $taskRule; shadow = 'quote_inside_cmdlet_name'; kind = 'evasion'
+       exe = $ps; args = "-NoProfile -Command Register-ScheduledTask -TaskName ${m}_b4 -Xml (Get-Content $tickXml -Raw) | Out-Null"
+       cleanup = { Unregister-ScheduledTask -TaskName "${m}_b4" -Confirm:$false } }
+    @{ id = 'pstask.backtick_variable'; rule = $taskRule; shadow = 'quote_inside_cmdlet_name'; kind = 'evasion'
+       exe = $ps; args = "-NoProfile -Command Register-ScheduledTask -TaskName ${m}_b5 -Xml (Get-Content `${env:TE${tick}MP}\$m.xml -Raw) | Out-Null"
+       cleanup = { Unregister-ScheduledTask -TaskName "${m}_b5" -Confirm:$false } }
+    @{ id = 'pstask.backtick_url'; rule = $taskRule; shadow = 'quote_inside_cmdlet_name'; kind = 'evasion'
+       exe = $ps; args = "-NoProfile -Command Register-ScheduledTask -TaskName ${m}_b6 -Xml \`"$inline\`" | Out-Null"
+       cleanup = { Unregister-ScheduledTask -TaskName "${m}_b6" -Confirm:$false } }
+    @{ id = 'pstask.quoted'; rule = $taskRule; shadow = 'quote_inside_cmdlet_name'; kind = 'evasion'
+       exe = $ps; args = "-NoProfile -Command Register-Sched`"uledTask`" -TaskName ${m}_b7 -Action (New-ScheduledTaskAction -Execute cmd.exe -Argument '/c echo $m') $at"
+       cleanup = { Unregister-ScheduledTask -TaskName "${m}_b7" -Confirm:$false } }
+    @{ id = 'pstask.com_backtick'; rule = $taskRule; shadow = 'scheduler_com_object'; kind = 'evasion'
+       exe = $ps; args = "-NoProfile -Command `$s = New-Object -ComObject Sched${tick}ule.Service; `$s.Connect(); `$d = `$s.NewTask(0); `$a = `$d.Actions.Create(0); `$a.Path = 'cmd.exe'; `$a.Arguments = '/c echo $m'; `$s.GetFolder('\').RegisterTaskDefinition('${m}_b8', `$d, 6, `$null, `$null, 3) | Out-Null"
+       cleanup = { schtasks.exe /delete /tn "${m}_b8" /f | Out-Null } }
+    @{ id = 'pstask.job_backtick'; rule = $taskRule; shadow = 'scheduled_job_with_payload'; kind = 'evasion'
+       exe = $ps; args = "-NoProfile -Command Register-Sche${tick}duledJob -Name ${m}_b9 -FilePath `$env:TEMP\$m.ps1 -Trigger (New-JobTrigger -Once -At '2030-01-01') | Out-Null"
+       cleanup = { Get-ScheduledJob -Name "${m}_b9" -ErrorAction SilentlyContinue | Unregister-ScheduledJob -Force } }
+    @{ id = 'pstask.backtick_benign'; rule = $taskRule; shadow = 'quote_inside_cmdlet_name'; kind = 'benign'
+       exe = $ps; args = "-NoProfile -Command Get-Sche${tick}duledTask -TaskName ${m}_none -ErrorAction SilentlyContinue | Out-Null" }
 )
 
 $steps = @(
@@ -139,6 +196,7 @@ $steps = @(
 
 if ($Set -eq 'twins') { $steps = $twins }
 if ($Set -eq 'quoted') { $steps = $quoted }
+if ($Set -eq 'backtick') { $steps = $backtick }
 $records = foreach ($s in $steps) {
     $start = [DateTime]::UtcNow
     $p = New-Object Diagnostics.Process
@@ -167,6 +225,6 @@ $records = foreach ($s in $steps) {
 }
 
 Remove-Item -LiteralPath $xml, $job -Force -ErrorAction SilentlyContinue
-if ([Diagnostics.EventLog]::SourceExists('RASDLabSource')) { Remove-EventLog -LogName RASDLab }
+if ([Diagnostics.EventLog]::SourceExists($source)) { Remove-EventLog -LogName $log }
 [IO.File]::WriteAllText($OutFile, (ConvertTo-Json -InputObject @($records) -Depth 4))
 Write-Host "[+] $(@($records).Count) step(s), marker $($m): $OutFile"

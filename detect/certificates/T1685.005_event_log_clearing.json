@@ -7,7 +7,7 @@
   "tests": 12
  },
  "automaton_sha256": "66c8af70fbf594cf95cdf10c01eb5fa6b5bb16176f7608f7aa61163da8362eb8",
- "digest": "1a9290c2843046ba87078d1337c3ee6504478a681235b12c9f3c2e60f1c6398d",
+ "digest": "92e9b851c77dc91d2cacb6688b3361b1b4cfbbf87f5d260d7ea5f3fe9fa7d2b2",
  "format": 1,
  "kind": "rule",
  "rule": "T1685.005_event_log_clearing",
@@ -71,6 +71,22 @@
   },
   {
    "event": {
+    "CommandLine": "powershell.exe -c Clear-`EventLog -LogName Security",
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+   },
+   "fires": false,
+   "name": "behaviour Backtick inside the cmdlet name #1"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -c Clear-E`VentLog -LogName Security",
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+   },
+   "fires": false,
+   "name": "behaviour Backtick inside the cmdlet name #2"
+  },
+  {
+   "event": {
     "CommandLine": "powershell.exe -c \"[System.Diagnostics.Eventing.Reader.EventLogSession]::GlobalSession.ClearLog('Security')\"",
     "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
    },
@@ -92,6 +108,14 @@
    },
    "fires": false,
    "name": "behaviour EventLog.Clear on the objects of Get-EventLog -List #1"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -c \"(Get-Event`Log -List | Where-Object Log -eq 'Security').Clear()\"",
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+   },
+   "fires": false,
+   "name": "behaviour EventLog.Clear on the objects of Get-EventLog -List, backtick inside the cmdlet name #1"
   },
   {
    "event": {

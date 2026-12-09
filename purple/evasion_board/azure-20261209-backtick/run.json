@@ -1,0 +1,24 @@
+{
+ "run": "azure-20261209-backtick",
+ "date": "2026-12-09",
+ "host": "FS01, a member server of the lab domain lab.local in the author's own Azure subscription",
+ "siem": "Splunk Enterprise in a container on the lab's Linux host, fed by the Universal Forwarder on FS01 (Sysmon)",
+ "how": "the statements of red/lab/Invoke-RasdEvasionBoard.ps1 that -Set backtick uses, joined into one line and given to the Azure VM run command (as SYSTEM) as gzip and Base64 text, which the command checked by SHA-256 before running it; then red/lab/evasion_board.py on the Splunk host over the board's window, three minutes after the last step and again two minutes later with the same answer",
+ "notes": [
+  "Fourteen steps ended with exit code 0: the log made for the run was cleared by each spelling of the cmdlet, and each task was registered and deleted at once (Splunk holds eight task-created and eight task-deleted records with the marker).",
+  "pstask.job_backtick: Register-ScheduledJob refused the job as SYSTEM (access denied, exit 1), so no job was created, as on the board of 5 December; the refusal is the cmdlet's own, so the name written with a backtick was read as Register-ScheduledJob, and the shadow fired on the command line, which is what it reads.",
+  "pstask.backtick_benign ended with exit code 1 and no error text: Get-ScheduledTask found no task of the name it was given.",
+  "The host was being read by a pilot when the set ran. Every step carries a canary token (rasd-canary-1738b064d9f2) on its command line, and the log each clear emptied is named after it, so the record Windows writes for a cleared log (event 104) carries it too; an alert a step raises there is counted as a canary's.",
+  "Every search of the two rules and of the shadows on this board was the text of this commit, placed beside the Splunk host's checkout of the repository; one SHA-256 over all the searches there equalled the one computed here before they ran."
+ ],
+ "not_run": {},
+ "queries": {
+  "queries/shadows/spl/T1053.005_powershell_scheduled_task_creation.quote_inside_cmdlet_name.spl": "0cd37f0fefe89862b514da8e5f2f4c3e41b0fdcc5bd51131cbacbd40a22ab0fa",
+  "queries/shadows/spl/T1053.005_powershell_scheduled_task_creation.scheduled_job_with_payload.spl": "2c436a11decdd68543b7572dea649170fc0cac6cadab3aec4ec3ece59fa148b3",
+  "queries/shadows/spl/T1053.005_powershell_scheduled_task_creation.scheduler_com_object.spl": "dcc1919af12f71a25ae60dd97ff5584303512e17814c2a0359d2ead87944c4fa",
+  "queries/shadows/spl/T1685.005_event_log_clearing.eventlog_objects_cleared.spl": "7f8aec799e1eef60a1a867c2ff1726092c77610c304593ab9a863dc09c0711d4",
+  "queries/shadows/spl/T1685.005_event_log_clearing.quote_inside_cmdlet_name.spl": "efdf5e023f8ba6dc1521c35bc6f38268817059947654d352d728c0346095c533",
+  "queries/spl/T1053.005_powershell_scheduled_task_creation.spl": "13da4ddff4cdc74ad279bfa17256531582aa0cc80508c63ff7c96b0adb9bd474",
+  "queries/spl/T1685.005_event_log_clearing.spl": "81a60c6cfa696ca3e7ea595be50bc3ac4504280addf7efa08c5c2985f97e52e9"
+ }
+}

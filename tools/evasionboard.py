@@ -34,6 +34,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -119,7 +120,12 @@ def short(command: str) -> str:
 
 
 def cell(text: str) -> str:
-    return "`" + text.replace("|", "\\|").replace("`", "'") + "`"
+    """A command line as inline code in a table cell: a pipe escaped, and a text that holds backticks fenced by
+    one more than its longest run of them, so a backtick on a command line is shown as it was typed."""
+    text = text.replace("|", "\\|")
+    fence = "`" * (max((len(run) for run in re.findall("`+", text)), default=0) + 1)
+    pad = " " if text.startswith("`") or text.endswith("`") else ""
+    return f"{fence}{pad}{text}{pad}{fence}"
 
 
 def page(items: list[dict], root: Path = ROOT) -> str:

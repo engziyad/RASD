@@ -165,6 +165,14 @@ ways:
       by: intruder
     - variant: Quoted part inside the cmdlet name
       by: intruder
+    - variant: Backtick inside the cmdlet name
+      by: intruder
+    - variant: Backtick inside the payload path or URL
+      by: intruder
+    - variant: Task Scheduler COM object, backtick inside the ProgID
+      by: intruder
+    - variant: Register-ScheduledJob, backtick inside the name
+      by: intruder
   T1053.005_schtasks_suspicious_creation:
     - variant: cmd with another spacing or switch
       by: intruder
@@ -186,7 +194,11 @@ ways:
       by: intruder
     - variant: Quoted part inside the cmdlet name
       by: intruder
+    - variant: Backtick inside the cmdlet name
+      by: intruder
     - variant: EventLog.Clear on the objects of Get-EventLog -List
+      by: intruder
+    - variant: EventLog.Clear on the objects of Get-EventLog -List, backtick inside the cmdlet name
       by: intruder
     - variant: Cmdlet name built at run time
       by: intruder

@@ -115,7 +115,8 @@ A **behaviour spec** (`behavior.yml` beside the rule) writes down, from document
 behaviour: what the technique looks like in this rule's events
 sources:                        # every variant cites at least one
   - {id: crt-args, title: "Microsoft Learn, Parsing C command-line arguments", url: "https://..."}
-define:                         # named pieces, used as {name}; {i:text} is text with ASCII letters in either case
+define:                         # named pieces, used as {name}; {i:text} is text with ASCII letters in either case,
+                                # {tick:text} the same with the backticks PowerShell accepts inside it
   switch: '(?:-|/){i:enc}'
 variants:
   - name: Documented spellings, plain arguments

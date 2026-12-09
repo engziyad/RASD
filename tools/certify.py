@@ -533,12 +533,30 @@ BUILTINS = {"token": "[^\\x00]*"}            # one argument inside an argv patte
 _REF = re.compile(r"(?<!\\)((?:\\\\)*)\{([A-Za-z_][A-Za-z0-9_]*)\}")     # {name}, unless its brace is escaped
 _ASCII_CI = re.compile(r"\{i:([^{}]*)\}")
 _LOWER_EQ = re.compile(r"\{l:([^{}]*)\}")
+_TICKED = re.compile(r"\{tick:([^{}]*)\}")
+TICK_ESCAPES = "abfnrtv"                     # after a backtick these lower-case letters begin an escape sequence in Windows PowerShell 5.1
 
 
 def _ascii_ci(text: str) -> str:
     """A literal, with each ASCII letter in either case and nothing else widened: what a program that
     compares ASCII letters without case accepts."""
     return "".join(f"[{c.lower()}{c.upper()}]" if c.isascii() and c.isalpha() else re.escape(c) for c in text)
+
+
+def _ticked(text: str) -> str:
+    """A literal as Windows PowerShell 5.1 reads it in a command name, in a word written bare or in double quotes
+    and in a braced variable name: each ASCII letter in either case and any number of backticks before each
+    character, because a backtick before a character that begins no escape sequence stands for that character
+    alone. A backtick is never followed by the lower-case letters that do begin one (`n is a line feed, while `N
+    is an N), nor by the digit 0."""
+    out = []
+    for c in text:
+        if c.isascii() and c.isalpha():
+            low, up = c.lower(), c.upper()
+            out.append(f"(?:`+{up}|[{low}{up}])" if low in TICK_ESCAPES else f"`*[{low}{up}]")
+        else:
+            out.append(re.escape(c) if c == "0" else "`*" + re.escape(c))
+    return "".join(out)
 
 
 @functools.cache
@@ -565,9 +583,11 @@ def _lower_eq(text: str) -> str:
 
 
 def expand(pattern: str, define: dict[str, str], where: str, depth: int = 0) -> str:
-    """Replace {name} by its definition (in a group) and {i:text} by an ASCII case-insensitive literal."""
+    """Replace {name} by its definition (in a group), {i:text} by an ASCII case-insensitive literal and {tick:text}
+    by the same literal with the backticks PowerShell accepts inside it."""
     if depth > 25:
         raise CertifyError(f"{where}: the definitions refer to each other in a loop")
+    pattern = _TICKED.sub(lambda m: "(?:" + _ticked(m.group(1)) + ")", pattern)
     pattern = _ASCII_CI.sub(lambda m: _ascii_ci(m.group(1)), pattern)
     pattern = _LOWER_EQ.sub(lambda m: _lower_eq(m.group(1)), pattern)
 
