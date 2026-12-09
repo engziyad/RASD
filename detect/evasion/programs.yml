@@ -1,0 +1,86 @@
+# What a Windows program does with a quoted part inside an argument, as seen by running it on a lab host.
+#
+# The C runtime drops quotes when it splits a command line, so /cr""eate reaches a program built on it as
+# /create while the logged command line keeps the quotes. Not every program takes its arguments from the
+# runtime: some read the command line themselves. Which do is a fact about each program, and this file holds
+# it as it was observed, never as it was assumed.
+#
+# rasd fuzz reads this file. A spelling a program was seen to accept is tried against the rules that read
+# that program, in the gate, and counts as caught when the rule or one of its shadows fires. A spelling a
+# program was seen to refuse is not tried against it: the command does not run, so there is nothing to
+# detect. A program that is not listed is tried only with --wider, and reported as plausible.
+#
+# Each run used harmless commands only (red/lab/Test-RasdQuotedArguments.ps1): a task read, a log's settings
+# read, a process owner read, and for rundll32 a folder made for the run and deleted by the call.
+forms:
+  arg_empty_quotes: an empty quoted part inside an argument, as in /cr""eate
+  arg_quoted_half: a quoted part that ends an argument, as in /cr"eate"
+  arg_quoted_whole: a switch wrapped whole in quotes, as in "/create"
+
+runs:
+  lab-fs01-2026-12-09:
+    host: FS01, a member server of the lab domain in the author's own Azure subscription
+    os: Microsoft Windows Server 2022 Datacenter Azure Edition 10.0.20348
+    window_utc: 2026-12-09T14:57:19Z to 2026-12-09T15:00:22Z
+    how: the statements of red/lab/Test-RasdQuotedArguments.ps1, given to the Azure VM run command in two parts, as SYSTEM
+
+programs:
+  schtasks.exe:
+    arg_empty_quotes:
+      state: accepted
+      run: lab-fs01-2026-12-09
+      command: '/qu""ery /tn "<task>" /fo li""st'
+      saw: exit 0 and the task listed, the same answer as /query /tn "<task>" /fo list
+      also: a task created with /cr""eate and /sc on""ce, exit 0 (purple/evasion_board/azure-20261209-quoted)
+    arg_quoted_half:
+      state: accepted
+      run: lab-fs01-2026-12-09
+      command: '/qu"ery" /tn "<task>" /fo li"st"'
+      saw: exit 0 and the task listed
+      also: a task created with /cr"eate", and one with its action written cm"d.exe /c ...", exit 0 (the same board)
+    arg_quoted_whole:
+      state: accepted
+      run: lab-fs01-2026-12-09
+      command: '"/query" "/tn" "<task>" "/fo" list'
+      saw: exit 0 and the task listed
+      also: a task created with every switch wrapped whole in quotes, exit 0 (the same board)
+  wevtutil.exe:
+    arg_empty_quotes:
+      state: accepted
+      run: lab-fs01-2026-12-09
+      command: 'get""-log Sys""tem'
+      saw: exit 0 and the settings of the System log, the same answer as get-log System
+    arg_quoted_half:
+      state: accepted
+      run: lab-fs01-2026-12-09
+      command: 'get"-log" Sys"tem"'
+      saw: exit 0 and the settings of the System log
+  wmic.exe:
+    arg_empty_quotes:
+      state: refused
+      run: lab-fs01-2026-12-09
+      command: 'proc""ess where "name=''wininit.exe''" call getowner'
+      saw: >-
+        exit 44135, "proc""ess - Alias not found."; the same quotes in the verb, the method and the clause were
+        refused one at a time ("Invalid alias verb.", "Invalid query"), while the plain command returned the owner
+    arg_quoted_half:
+      state: refused
+      run: lab-fs01-2026-12-09
+      command: 'proc"ess" wh"ere" "name=''wininit.exe''" ca"ll" getow"ner"'
+      saw: exit 44135, "proc"ess" - Alias not found."
+  rundll32.exe:
+    arg_empty_quotes:
+      state: refused
+      run: lab-fs01-2026-12-09
+      command: 'adv""pack.dll,DelNodeRunDLL32 "<folder>"'
+      saw: >-
+        the folder was left in place and rundll32 stayed up with its error box until it was ended after 12 s, in
+        the DLL name (adv""pack.dll), in the export (DelNode""RunDLL32) and between the two (advpack.dll"",);
+        the plain command deleted the folder and exited 0, and a wrong export name behaved as the quoted ones did
+    arg_quoted_half:
+      state: refused
+      run: lab-fs01-2026-12-09
+      command: 'advpack.dll,DelNode"RunDLL32" "<folder>"'
+      saw: >-
+        the folder was left in place, in the DLL name (adv"pack.dll,DelNodeRunDLL32") and in the export; an export
+        wrapped whole in quotes was refused too, and only a DLL name wrapped whole in quotes was accepted

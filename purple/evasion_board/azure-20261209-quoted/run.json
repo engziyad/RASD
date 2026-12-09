@@ -1,0 +1,18 @@
+{
+ "run": "azure-20261209-quoted",
+ "date": "2026-12-09",
+ "host": "FS01, a member server of the lab domain lab.local in the author's own Azure subscription",
+ "siem": "Splunk Enterprise in a container on the lab's Linux host, fed by the Universal Forwarder on FS01 (Sysmon)",
+ "how": "the statements of red/lab/Invoke-RasdEvasionBoard.ps1 -Set quoted, given to the Azure VM run command as one line (as SYSTEM), then red/lab/evasion_board.py on the Splunk host over the board's window, five minutes after the last step",
+ "notes": [
+  "Every step ended with exit code 0 and schtasks' own line that the task was created, the quoted spellings included; each task was deleted at once.",
+  "The host was being read by a pilot when the set ran. Every task is named with a canary token (rasd-canary-da7502943cfe), so an alert a step raises there is counted as a canary's.",
+  "A first pass of the same set, four minutes earlier, is not kept: the portal's run command turned the two characters backslash-n of a path typed as System32\\notepad.exe into a line break, so two of its steps ran with a broken action path. The statements were given again with the path built by Join-Path, and that pass is the board.",
+  "The searches were the text of this commit, placed beside the Splunk host's checkout of the repository and checked there by SHA-256 before they ran."
+ ],
+ "not_run": {},
+ "queries": {
+  "queries/shadows/spl/T1053.005_schtasks_suspicious_creation.quote_inside_switch_or_action.spl": "e8a451f5c20bc33bdb92f8184c1d6a45bbdc00233e6bd1a598b050af790bdd0a",
+  "queries/spl/T1053.005_schtasks_suspicious_creation.spl": "720bbfcc1ad21e9e138e40385c2fdc587cda6623fdfe2e24a7c62133e714693d"
+ }
+}

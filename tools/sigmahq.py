@@ -111,7 +111,7 @@ def judge(name: str, rule: dict, wider: bool = False) -> dict:
             hit = False
         if not hit:
             changed = {k: v for k, v in new.items() if new.get(k) != event.get(k)}
-            sure = cat == "semantic" and not vname.startswith("case_") and vname != "binary_renamed"
+            sure = cat == "proven" or (cat == "semantic" and not vname.startswith("case_") and vname != "binary_renamed")
             (proven if sure else plausible).append({"variant": vname, "category": cat, "changed": changed})
     return {**row, "state": "evaded" if proven else "held", "fires": event, "evasions": proven, "plausible": plausible}
 

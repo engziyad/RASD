@@ -6,11 +6,17 @@
     For each rule with a shadow, three kinds of step run on this lab host, each with the exact command line Windows will
     log: the spelling the rule names (expect: the rule fires), the evasion the shadow names (expect: the rule misses and
     the shadow fires) and a benign twin (expect: both stay quiet). Every step acts on objects made for the run: a custom
-    event log RASDLab, tasks and jobs named rasd_<marker>_*, a script in the temp folder; all are removed after it.
+    event log RASDLab, tasks and jobs named <marker>_*, a script in the temp folder; all are removed after it.
     The results file lists every step with its UTC window and the command line, for red/lab/evasion_board.py to set
     beside what the SIEM's searches returned for the same window. -Set twins runs, for three rules without shadows
     (rundll32, Run key, service installation), the spelling each rule names beside a harmless twin; a step that writes
     a registry value or a service carries the name it gave it, since its event has no command line to match.
+    -Set quoted runs schtasks.exe with quotes around and inside its switches and its action: the spellings the rule
+    reads by itself, the ones its shadow quote_inside_switch_or_action reads, and a harmless twin. Each creates a task
+    that would run once at 23:59 and deletes it at once.
+    The marker has the shape of a `rasd canary` token (rasd-canary-<12 hex>). A step that carries it on its command
+    line, as every step of -Set quoted does in its task name, raises alerts that `rasd replay` and a pilot count as
+    a canary's, so the set can be run on a host that is being watched.
     Lab use only: an elevated Windows PowerShell 5.1 on a disposable VM marked as a RASD lab host.
 #>
 [CmdletBinding()]
@@ -18,7 +24,7 @@ param(
     [Parameter(Mandatory)] [switch] $LabConfirmed,
     [string] $OutFile = (Join-Path $env:TEMP 'evasion-board.json'),
     [int] $GapSeconds = 20,
-    [ValidateSet('evasion', 'twins')] [string] $Set = 'evasion'
+    [ValidateSet('evasion', 'twins', 'quoted')] [string] $Set = 'evasion'
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -26,7 +32,7 @@ if (-not $LabConfirmed) { throw 'Refusing to run without -LabConfirmed.' }
 . (Join-Path $PSScriptRoot 'RasdLabGuard.ps1')
 Assert-RasdLab
 
-$m = 'rasd_' + -join ((48..57) + (97..102) | Get-Random -Count 8 | ForEach-Object { [char]$_ })
+$m = 'rasd-canary-' + -join ((48..57) + (97..102) | Get-Random -Count 12 | ForEach-Object { [char]$_ })
 $sys = Join-Path $env:SystemRoot 'System32'
 $ps = Join-Path $sys 'WindowsPowerShell\v1.0\powershell.exe'
 $schtasks = Join-Path $sys 'schtasks.exe'
@@ -64,6 +70,23 @@ $twins = @(
     @{ id = 'service.benign'; rule = 'T1569.002_suspicious_service_installation'; shadow = $null; kind = 'benign'; token = "${m}_v2"
        exe = $sc; args = "create ${m}_v2 binPath= `"C:\Windows\System32\svchost.exe -k $m`" start= demand"
        cleanup = { sc.exe delete "${m}_v2" | Out-Null } }
+)
+
+$once = '/sc once /st 23:59 /f'
+$notepad = Join-Path $sys 'notepad.exe'
+$quoted = @(
+    @{ id = 'schtasks.quoted_whole'; rule = 'T1053.005_schtasks_suspicious_creation'; shadow = $null; kind = 'core'
+       exe = $schtasks; args = "`"/create`" `"/tn`" ${m}_q1 `"/tr`" `"cmd.exe /c echo $m`" `"/sc`" once `"/st`" 23:59 `"/f`""; cleanup = { schtasks.exe /delete /tn "${m}_q1" /f | Out-Null } }
+    @{ id = 'schtasks.quoted_remote'; rule = 'T1053.005_schtasks_suspicious_creation'; shadow = $null; kind = 'core'
+       exe = $schtasks; args = "`"/create`" `"/s`" $env:COMPUTERNAME `"/ru`" `"SYSTEM`" `"/tn`" ${m}_q2 `"/tr`" $notepad $once"; cleanup = { schtasks.exe /delete /tn "${m}_q2" /f | Out-Null } }
+    @{ id = 'schtasks.quote_in_switch'; rule = 'T1053.005_schtasks_suspicious_creation'; shadow = 'quote_inside_switch_or_action'; kind = 'evasion'
+       exe = $schtasks; args = "/cr`"eate`" /tn ${m}_q3 /tr `"cmd.exe /c echo $m`" $once"; cleanup = { schtasks.exe /delete /tn "${m}_q3" /f | Out-Null } }
+    @{ id = 'schtasks.empty_quotes'; rule = 'T1053.005_schtasks_suspicious_creation'; shadow = 'quote_inside_switch_or_action'; kind = 'evasion'
+       exe = $schtasks; args = "/cr`"`"eate /tn ${m}_q4 /tr `"cmd.exe /c echo $m`" /sc on`"`"ce /st 23:59 /f"; cleanup = { schtasks.exe /delete /tn "${m}_q4" /f | Out-Null } }
+    @{ id = 'schtasks.quote_in_action'; rule = 'T1053.005_schtasks_suspicious_creation'; shadow = 'quote_inside_switch_or_action'; kind = 'evasion'
+       exe = $schtasks; args = "/create /tn ${m}_q5 /tr cm`"d.exe /c echo $m`" $once"; cleanup = { schtasks.exe /delete /tn "${m}_q5" /f | Out-Null } }
+    @{ id = 'schtasks.quoted_benign'; rule = 'T1053.005_schtasks_suspicious_creation'; shadow = 'quote_inside_switch_or_action'; kind = 'benign'
+       exe = $schtasks; args = "/cr`"eate`" /tn ${m}_q6 /tr `"$notepad`" $once"; cleanup = { schtasks.exe /delete /tn "${m}_q6" /f | Out-Null } }
 )
 
 $steps = @(
@@ -115,6 +138,7 @@ $steps = @(
 )
 
 if ($Set -eq 'twins') { $steps = $twins }
+if ($Set -eq 'quoted') { $steps = $quoted }
 $records = foreach ($s in $steps) {
     $start = [DateTime]::UtcNow
     $p = New-Object Diagnostics.Process

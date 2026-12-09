@@ -15,7 +15,7 @@
   "tuning:T1053.003_crontab_noninteractive_install": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1053.005_powershell_scheduled_task_creation": "686089b85558480ce2448584d49f6e4df68b61f27a6f644b3dafef58f5cc59a8",
   "tuning:T1053.005_powershell_scheduled_task_creation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-  "rule:T1053.005_schtasks_suspicious_creation": "3f0421e08577805ef57e8b1f899d04904baedaa569c1298a96c9434f3aa5281e",
+  "rule:T1053.005_schtasks_suspicious_creation": "0ebd0c4cf3c80d2ddad25c84dbbe080f791dfc5586750a777c8b01e0add26b5d",
   "tuning:T1053.005_schtasks_suspicious_creation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1059.001_powershell_encoded_command": "332d10d432959792feb59d3ebfb79046c1e9384f726c271ce96a2258b4bfc2eb",
   "tuning:T1059.001_powershell_encoded_command": "f5bc0f80ef818d79b1207885eb62c00392f109beab46cbbc100d14108befcc80",

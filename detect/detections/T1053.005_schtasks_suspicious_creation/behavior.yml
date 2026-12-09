@@ -1,7 +1,8 @@
 # Behaviour spec: the ways schtasks.exe creates or changes a task whose action starts an interpreter.
 # rasd certify proves the rule fires on every event of each variant, or prints one that slips past
-# (docs/CERTIFY.md). Patterns are Python regular expressions matched in full; {i:text} is text with each
-# ASCII letter in either case.
+# (docs/CERTIFY.md). Patterns are Python regular expressions matched in full; an argv pattern is matched
+# against the arguments the program receives, joined by NUL (\x00), after the C runtime has split the
+# command line. {i:text} is text with each ASCII letter in either case.
 behaviour: >-
   schtasks.exe creates a task or changes the action of an existing one (/create or /change), and the
   action it stores starts a script interpreter or a proxy binary.
@@ -14,13 +15,21 @@ sources:
     title: Microsoft Windows XP Professional Resource Kit, cmd options (for compatibility, /r is the same as /c)
     url: https://www.oreilly.com/library/view/microsoft-windows-desktop/0735618984/apes02.html
   - id: dosfuscation
-    title: D. Bohannon, DOSfuscation (2018) - extra white space, and none, between cmd and its switch run the same command
+    title: D. Bohannon, DOSfuscation (2018) - extra white space, and none, between cmd and its switch run the same command; double quotes inside arguments change nothing at run time and stay in the logged command line
     url: https://www.exploit-db.com/docs/44347
+  - id: crt-args
+    title: Microsoft Learn, Parsing C command-line arguments (how wmain's argv is split; a quoted string can sit inside an argument)
+    url: https://learn.microsoft.com/cpp/c-language/parsing-c-command-line-arguments
 
 define:
   schtasks: '.*\\{i:schtasks.exe}'
   create: '(?:[\s\S]*\s)?"?[-/](?:{i:create}|{i:change})"?(?:\s[\s\S]*)?'
   any: '[\s\S]*'
+  # after the C runtime has split the command line: the create or change switch as its own argument, and an
+  # argument that names PowerShell, in either order
+  switch_arg: '[-/](?:{i:create}|{i:change})'
+  ps_arg: '[^\x00]*(?:{i:powershell}|{i:pwsh})[^\x00]*'
+  argv_ps: '(?:{token}\x00)+(?:{switch_arg}\x00(?:{token}\x00)*{ps_arg}|{ps_arg}\x00(?:{token}\x00)*{switch_arg})(?:\x00{token})*'
 
 variants:
   - name: Task whose action starts PowerShell
@@ -51,3 +60,22 @@ variants:
         CommandLine: 'schtasks.exe /create /tn Upd /tr "cmd /k calc.exe" /sc once /st 03:00'
       - Image: 'C:\Windows\System32\schtasks.exe'
         CommandLine: 'schtasks.exe /change /tn Upd /tr "cmd/r calc.exe"'
+
+  - name: Quoted part inside an argument
+    expect: bypass
+    why: >-
+      schtasks reads its arguments after the C runtime has split the command line and dropped the quotes
+      [crt-args], so /cr"eate" reaches it as /create and power"shell" as powershell; the quotes stay in the
+      logged command line and change nothing at run time [dosfuscation]. Run on a lab host, schtasks answered
+      /qu""ery, /qu"ery" and "/query" as it answers /query (detect/evasion/programs.yml).
+    reason: The rule allows a quote only around a whole switch, and reads the names of interpreters and folders as unbroken text.
+    fix: Remove the quotes from the command line before matching (a normalized field), or allow a quote between the letters of the switch and of every name the rule reads.
+    sources: [crt-args, dosfuscation]
+    event:
+      Image: '{schtasks}'
+      CommandLine: {argv: '{argv_ps}', match: '{any}"{any}'}
+    examples:
+      - Image: 'C:\Windows\System32\schtasks.exe'
+        CommandLine: 'schtasks.exe /cr"eate" /tn Upd /tr power"shell -w hidden -f C:\ProgramData\u.ps1" /sc onlogon'
+      - Image: 'C:\Windows\System32\schtasks.exe'
+        CommandLine: 'schtasks.exe /cr""eate /tn Upd /tr "powershell -w hidden -f C:\PerfLogs\u.ps1" /sc onlogon'

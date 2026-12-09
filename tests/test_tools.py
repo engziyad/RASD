@@ -60,7 +60,7 @@ class Fuzzer(unittest.TestCase):
         seen = set()
         for name, cat, new in fuzz.variants(ev):
             self.assertNotEqual(new, ev, name)
-            self.assertIn(cat, ("semantic", "normalization", "plausible"))
+            self.assertIn(cat, ("semantic", "normalization", "plausible", "proven"))
             key = str(sorted(new.items()))
             self.assertNotIn(key, seen, name)
             seen.add(key)

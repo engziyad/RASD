@@ -204,7 +204,7 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 1900 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 1901 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1021.006_wsmprovhost_suspicious_child.spl"
     },
     {
@@ -673,7 +673,7 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 1772 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 1773 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1053.005_powershell_scheduled_task_creation.spl"
     },
     {
@@ -759,7 +759,7 @@
      "Sysmon Event ID 1 (ProcessCreate) - the generated KQL and SPL read Sysmon; Security 4688 works only after remapping NewProcessName and ParentProcessName in tools/mappings.yml, and has no OriginalFileName",
      "Security 4698 (recommended, holds the task XML)"
     ],
-    "tests": 30,
+    "tests": 31,
     "response": [
      "triage.md",
      "response.md",
@@ -774,7 +774,7 @@
      "stage": "Tests",
      "layer": "code",
      "state": "passed",
-     "detail": "24 true positives and 6 true negatives, all pass",
+     "detail": "25 true positives and 6 true negatives, all pass",
      "proof": "detect/detections/T1053.005_schtasks_suspicious_creation/tests/"
     },
     {
@@ -788,21 +788,21 @@
      "stage": "Evasion fuzzer",
      "layer": "code",
      "state": "passed",
-     "detail": "231 generated evasions, resistance 100%",
+     "detail": "312 generated evasions, resistance 100% (46 of them read by a shadow rule, not by the rule)",
      "proof": "docs/PROOFS.md"
     },
     {
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 1865 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 1878 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1053.005_schtasks_suspicious_creation.spl"
     },
     {
      "stage": "Exact automaton",
      "layer": "code",
      "state": "passed",
-     "detail": "compiled to 226 states over 3 fields; a firing event and its nearest quiet event built and replayed",
+     "detail": "compiled to 233 states over 3 fields; a firing event and its nearest quiet event built and replayed",
      "proof": "docs/CERTIFICATES.md"
     },
     {
@@ -917,7 +917,7 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 1874 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 1875 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1059.001_powershell_encoded_command.spl"
     },
     {
@@ -1403,7 +1403,7 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 1859 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 1860 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1218.011_rundll32_suspicious_execution.spl"
     },
     {
@@ -2130,14 +2130,14 @@
      "stage": "Evasion fuzzer",
      "layer": "code",
      "state": "passed",
-     "detail": "127 generated evasions, resistance 100%",
+     "detail": "139 generated evasions, resistance 100% (2 of them read by a shadow rule, not by the rule)",
      "proof": "docs/PROOFS.md"
     },
     {
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 1741 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 1742 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1685.005_event_log_clearing.spl"
     },
     {

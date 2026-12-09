@@ -181,7 +181,7 @@
   "datasets/extracts/splunk/T1569.002/remcom/remcom_windows-sysmon.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "datasets/extracts/splunk/T1569.002/scmanager_sddl_tamper/scmanager_sddl_tamper_sysmon.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "datasets/extracts/splunk/T1569.002/windows_service_created_with_suspicious_service_path/windows-xml.jsonl": "c492732be47953d62b26c0bf285f8a2d13978384c84d4b7308c78033d59c062e",
-  "datasets/results.json": "00f639603769cd77c37f455308266bad1d05f4d6907e9e2821de5eb114eb0fb4",
+  "datasets/results.json": "854c99d562331f9d33213cd2b3ac612063be7b29816173ff4a54c887c612ed4f",
   "detect/detections/T1003.001_lsass_memory_access/public_evidence.md": "0312b2d16ce7396977c7f2f9718f4e0aff099e2ab270d1b1db66ae77415211db",
   "detect/detections/T1021.006_wsmprovhost_suspicious_child/public_evidence.md": "7fcab9caee044f20d9d04224981226e51f28c0789456c97b52b75a28531f7f58",
   "detect/detections/T1039_decoy_document_beacon/public_evidence.md": "d1d7574a6a9ce639090f17e0c73cc3e8808b6a88a3818991b1086560d234e398",
@@ -208,6 +208,6 @@
  "datasets_with_alerts": 124,
  "events_read": 1025501,
  "files": 203,
- "fingerprint": "c4b5b26615cf40e01625283df7de5536c54f07df8ec4d0f5573d10044894e48c",
+ "fingerprint": "7e84a077f8f76cc2f91a614b3e5df5e920ccf597cd50c0120849bbbd930ffd2e",
  "rasd_expected": 1
 }

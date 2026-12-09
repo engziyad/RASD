@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import MappingProxyType
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -202,6 +203,54 @@ class WiderSpellings(unittest.TestCase):
     def test_powershell_keeps_its_own_spellings(self):
         event = {"Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "CommandLine": "powershell.exe -enc AAAA"}
         self.assertFalse(set(self.names(event, True)) - set(self.names(event, False)))
+
+    SCHTASKS = MappingProxyType({"Image": "C:\\Windows\\System32\\schtasks.exe",
+                                 "CommandLine": "schtasks /create /s FS01 /ru SYSTEM /tn t1 /tr C:\\Windows\\svc.exe"})
+
+    def test_a_spelling_a_program_was_seen_to_accept_is_in_the_gate_as_proven(self):
+        import fuzz
+        got = {name: cat for name, cat, _new in fuzz.variants(dict(self.SCHTASKS), proven=True)}
+        for form in fuzz.QUOTE_FORMS:
+            self.assertEqual(got.get(form), "proven", form)
+        self.assertFalse(set(self.names(dict(self.SCHTASKS), False)) & set(fuzz.QUOTE_FORMS), "only the gate and --wider ask for them")
+        wider = self.names(dict(self.SCHTASKS), True)
+        self.assertEqual({wider[form][0] for form in fuzz.QUOTE_FORMS}, {"proven"}, "never offered a second time as plausible")
+
+    def test_a_spelling_a_program_was_seen_to_refuse_is_not_tried_against_it(self):
+        for image, line in (("C:\\Windows\\System32\\rundll32.exe", "rundll32.exe shell32.dll,ShellExec_RunDLL C:\\PerfLogs\\a.exe"),
+                            ("C:\\Windows\\System32\\wbem\\WMIC.exe", "wmic nteventlog where filename='security' call cleareventlog")):
+            got = self.names({"Image": image, "CommandLine": line}, True)
+            self.assertFalse({"arg_empty_quotes", "arg_quoted_half"} & set(got), image)
+            self.assertIn("arg_tab_separator", got, "what was not run against it stays plausible")
+
+    def test_a_renamed_program_is_still_the_program_that_was_run(self):
+        import fuzz
+        event = {**self.SCHTASKS, "Image": "C:\\Users\\Public\\wuauhelper.exe", "OriginalFileName": "schtasks.exe"}
+        self.assertEqual(fuzz._program(event), "schtasks.exe")
+        self.assertIn("arg_empty_quotes", {n for n, _c, _e in fuzz.variants(event, proven=True)})
+
+    def test_every_entry_of_the_record_names_its_run_and_what_was_seen(self):
+        import fuzz
+        import yaml
+        doc = yaml.safe_load(fuzz.PROGRAMS.read_text(encoding="utf-8"))
+        self.assertTrue(doc["programs"])
+        for program, forms in doc["programs"].items():
+            self.assertEqual(program, program.lower())
+            for form, row in forms.items():
+                self.assertIn(form, fuzz.QUOTE_FORMS, program)
+                self.assertIn(row["state"], ("accepted", "refused"), program)
+                self.assertIn(row["run"], doc["runs"], program)
+                self.assertTrue(row["command"] and row["saw"], f"{program} {form}")
+
+    def test_a_proven_spelling_counts_as_caught_when_a_shadow_reads_it_and_no_other_does(self):
+        import fuzz
+        report = fuzz.fuzz("T1685.005_event_log_clearing")["T1685.005_event_log_clearing"]
+        self.assertFalse(report["bypasses"])
+        self.assertEqual({row["shadow"] for row in report["shadowed"]}, {"quote_inside_wevtutil_verb"})
+        self.assertTrue(all(":arg_" in row["id"] for row in report["shadowed"]), "a shadow answers for proven spellings only")
+        schtasks = fuzz.fuzz("T1053.005_schtasks")["T1053.005_schtasks_suspicious_creation"]
+        self.assertFalse(schtasks["bypasses"])
+        self.assertEqual({row["shadow"] for row in schtasks["shadowed"]}, {"quote_inside_switch_or_action"})
 
     def test_a_plausible_spelling_cannot_be_made_a_gate(self):
         self.assertEqual(tool("fuzz", "--wider", "--check").returncode, 2)

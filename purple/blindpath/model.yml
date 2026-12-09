@@ -168,6 +168,8 @@ ways:
   T1053.005_schtasks_suspicious_creation:
     - variant: cmd with another spacing or switch
       by: intruder
+    - variant: Quoted part inside an argument
+      by: intruder
   T1059.001_powershell_encoded_command:
     - variant: Quoted parts inside an argument
       by: intruder

@@ -14,12 +14,18 @@ Transform categories
                  (decimal vs hex codes, expanded registry hive names ...)
   plausible      Usually equivalent, but depends on the program or the shell
                  (forward slashes in paths, '-' instead of '/' switches ...)
+  proven         A quoted part inside an argument, for the programs seen to accept it on a lab host
+                 (detect/evasion/programs.yml). Quotes inside a word are an evasion and nothing else, so
+                 RASD reads them with a shadow rule: a proven variant counts as caught when the rule or one
+                 of its shadows fires. Every other variant has to be caught by the rule itself.
 
 Wider reading
   rasd fuzz --wider adds rewritings that hold for most Windows command-line programs and not for
   every one: a quoted part inside an argument (the C runtime removes the quotes), / for - before a
   switch, a tab between arguments. Each is reported as plausible and stays out of the gate and the
-  scores until it has been run against the program the rule names.
+  scores until it has been run against the program the rule names. Once a program has been run, the
+  result is written in detect/evasion/programs.yml: a spelling it accepted moves into the gate as
+  proven, and one it refused is no longer tried against it.
 
 Regression gate
   detect/evasion/baseline.json records the bypasses that are known and accepted
@@ -37,16 +43,21 @@ from __future__ import annotations
 
 import argparse
 import copy
+import functools
 import json
 import re
 import sys
 from pathlib import Path
+
+import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import BOLD, DIM, EVASION_BASELINE, GREEN, RED, RESET, YELLOW, load_detections, write_output
 from sigma_engine import SigmaError, matches
 
 BASELINE = EVASION_BASELINE
+PROGRAMS = EVASION_BASELINE.parent / "programs.yml"
+QUOTE_FORMS = ("arg_empty_quotes", "arg_quoted_half", "arg_quoted_whole")
 CASE_FIELDS = ("Image", "CommandLine", "ParentImage", "TargetObject", "Details",
                "ImagePath", "ServiceName", "TargetImage", "SourceImage", "OriginalFileName")
 PS_NAMES = ("powershell.exe", "pwsh.exe", "pwsh.dll")
@@ -266,7 +277,24 @@ def _tokens(rest: str, fn) -> str:
     return TOKEN.sub(lambda m: m.group(0) if m.group(0).startswith('"') else fn(m.group(0)), rest)
 
 
-def t_argument_quotes(ev):
+@functools.lru_cache(maxsize=1)
+def programs() -> dict[str, dict[str, str]]:
+    """program file name -> quoted form -> accepted or refused, as each was seen on a lab host."""
+    if not PROGRAMS.exists():
+        return {}
+    doc = yaml.safe_load(PROGRAMS.read_text(encoding="utf-8")) or {}
+    return {str(name).lower(): {form: str((row or {}).get("state")) for form, row in (forms or {}).items()}
+            for name, forms in (doc.get("programs") or {}).items()}
+
+
+def _program(ev: dict) -> str:
+    """The program an event starts: the name in its version resource when the file was renamed, else the file name."""
+    known = programs()
+    names = (_get(ev, "OriginalFileName").lower(), _get(ev, "Image").replace("/", "\\").rsplit("\\", 1)[-1].lower())
+    return next((n for n in names if n in known), names[1])
+
+
+def _quoted_arguments(ev):
     """The Microsoft C runtime builds argv from the command line: quotes are removed, and a quoted part may sit
     inside an argument, so `-url""cache`, `-url"cache"` and `"-urlcache"` all reach the program as `-urlcache`.
     The text that is logged keeps the quotes. Exact for a program that takes its arguments from the runtime."""
@@ -280,7 +308,23 @@ def t_argument_quotes(ev):
     for name, form in forms:
         new = _tokens(rest, form)
         if new != rest:
-            yield name, "plausible", _with(ev, CommandLine=lead + new)
+            yield name, _with(ev, CommandLine=lead + new)
+
+
+def t_proven_quotes(ev):
+    """The quoted spellings the program was seen to accept (detect/evasion/programs.yml): they run, so they count."""
+    seen = programs().get(_program(ev)) or {}
+    for name, new in _quoted_arguments(ev):
+        if seen.get(name) == "accepted":
+            yield name, "proven", new
+
+
+def t_argument_quotes(ev):
+    """The same spellings for a program nobody has run them against yet: usually equivalent, to be confirmed."""
+    seen = programs().get(_program(ev)) or {}
+    for name, new in _quoted_arguments(ev):
+        if name not in seen:
+            yield name, "plausible", new
 
 
 def t_switch_prefix(ev):
@@ -308,15 +352,18 @@ def t_tab_separator(ev):
 
 TRANSFORMS = (t_case, t_spacing, t_program_token, t_powershell, t_rename, t_schtasks, t_wevtutil,
               t_comsvcs, t_forward_slash, t_service_path, t_normalization)
+PROVEN = (t_proven_quotes,)
 WIDER = (t_argument_quotes, t_switch_prefix, t_tab_separator)
 
 
-def variants(ev: dict, wider: bool = False):
-    """Every rewriting of an event. The regression gate and the scores read TRANSFORMS. `wider` adds the
-    rewritings that hold for most command-line programs and not for every one: they are reported as
-    plausible, for a person to confirm on the program the rule names."""
+def variants(ev: dict, wider: bool = False, proven: bool = False):
+    """Every rewriting of an event. TRANSFORMS are the ones a rule has to catch by itself. `proven` adds the
+    quoted spellings a program was seen to accept on a lab host: the gate and the scores read them too, and
+    judge them against the rule and its shadows together. `wider` adds those and the rewritings that hold
+    for most command-line programs and not for every one: reported as plausible, for a person to confirm on
+    the program the rule names."""
     seen = set()
-    for t in (*TRANSFORMS, *WIDER) if wider else TRANSFORMS:
+    for t in (*TRANSFORMS, *PROVEN, *WIDER) if wider else (*TRANSFORMS, *PROVEN) if proven else TRANSFORMS:
         for name, cat, new in t(ev):
             key = json.dumps(new, sort_keys=True, ensure_ascii=False)
             if new != ev and key not in seen:
@@ -325,23 +372,48 @@ def variants(ev: dict, wider: bool = False):
 
 
 # --------------------------------------------------------------------------- #
+@functools.lru_cache(maxsize=1)
+def shadow_rules() -> dict[str, list[tuple[str, dict]]]:
+    """detection -> the shadow rules written beside it, each composed as it is deployed."""
+    import shadow
+    out: dict[str, list[tuple[str, dict]]] = {}
+    for d in shadow.load():
+        out[d["id"]] = [(sh["name"], shadow.compose(d["rule"], sh, d["id"])) for sh in d["doc"].get("shadows") or []]
+    return out
+
+
+def shadow_that_fires(detection: str, ev: dict) -> str | None:
+    for name, rule in shadow_rules().get(detection, []):
+        try:
+            if matches(rule, ev):
+                return name
+        except SigmaError:
+            continue
+    return None
+
+
 def fuzz(filter_: str | None = None, wider: bool = False) -> dict:
     report = {}
     for d in load_detections(filter_):
-        tried, bypasses = 0, []
+        tried, bypasses, shadowed = 0, [], []
         for i, ev in enumerate(d.tests("true_positive"), 1):
-            for name, cat, new in variants(ev, wider):
+            for name, cat, new in variants(ev, wider, proven=True):
                 tried += 1
                 try:
                     hit = matches(d.rule, new)
                 except SigmaError as e:
                     hit = False
                     name = f"{name} (error: {e})"
+                if not hit and cat == "proven":
+                    by = shadow_that_fires(d.id, new)
+                    if by:
+                        shadowed.append({"id": f"tp{i}:{name}", "shadow": by})
+                        continue
                 if not hit:
                     bypasses.append({"id": f"tp{i}:{name}", "category": cat, "case": ev.get("_case", f"tp{i}"),
                                      "variant": {k: v for k, v in new.items() if new.get(k) != ev.get(k)}})
         resistance = 100.0 if tried == 0 else round(100 * (tried - len(bypasses)) / tried, 1)
-        report[d.id] = {"tried": tried, "bypasses": bypasses, "resistance": resistance}
+        report[d.id] = {"tried": tried, "bypasses": bypasses, "shadowed": shadowed, "resistance": resistance}
     return report
 
 
@@ -377,6 +449,7 @@ def main() -> int:
         colour = GREEN if r["resistance"] == 100 else (YELLOW if not new else RED)
         print(f"{colour}{r['resistance']:5.1f}%{RESET}  {det:<48} {r['tried']:3d} variants  "
               f"{len(ids):2d} bypass{'es' if len(ids) != 1 else ''}"
+              + (f"  {DIM}{len(r['shadowed'])} read by a shadow{RESET}" if r["shadowed"] else "")
               + (f"  {RED}{len(new)} NEW{RESET}" if new else "") + (f"  {GREEN}{len(fixed)} fixed{RESET}" if fixed else ""))
         if args.verbose or new:
             for b in r["bypasses"]:
@@ -385,8 +458,16 @@ def main() -> int:
                     print(f"         {tag}{b['id']} [{b['category']}] {DIM}{json.dumps(b['variant'], ensure_ascii=False)[:110]}{RESET}")
 
     overall = 100.0 if tried_total == 0 else 100 * (tried_total - byp_total) / tried_total
+    by_shadow = sum(len(r["shadowed"]) for r in report.values())
     print(f"\n{BOLD}{tried_total} evasion variants · {byp_total} bypasses · "
-          f"overall resistance {overall:.1f}%{RESET}" + (f"  ·  {RED}{new_total} new{RESET}" if new_total else ""))
+          f"overall resistance {overall:.1f}%{RESET}" + (f" · {by_shadow} read by a shadow" if by_shadow else "")
+          + (f"  ·  {RED}{new_total} new{RESET}" if new_total else ""))
+
+    took = sorted(name for name, forms in programs().items() if "accepted" in forms.values())
+    refused = sorted(name for name, forms in programs().items() if "accepted" not in forms.values())
+    if took or refused:
+        print(f"{DIM}a quoted part inside an argument, as each program took it on a lab host ({PROGRAMS.relative_to(PROGRAMS.parents[2]).as_posix()}): "
+              f"tried against {', '.join(took) or 'none'}; not tried against {', '.join(refused) or 'none'}, which refused it{RESET}")
 
     if args.json:
         write_output(args.json, json.dumps(report, indent=2, ensure_ascii=False) + "\n")

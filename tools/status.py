@@ -275,7 +275,8 @@ def code_checks(repo, d, f: dict) -> list[Check]:
         out.append(Check("Mutations", "code", state, f"{f['mutations']} evasion mutations caught; every value, field and branch "
                          f"of the rule proven by a test ({f['proof']:.0f}%)", f"{det}/tests/mutations.yml"))
     state = "passed" if f["fuzz"] == 100 else "failed"
-    out.append(Check("Evasion fuzzer", "code", state, f"{f['fuzz_variants']} generated evasions, resistance {f['fuzz']:.0f}%",
+    out.append(Check("Evasion fuzzer", "code", state, f"{f['fuzz_variants']} generated evasions, resistance {f['fuzz']:.0f}%"
+                     + (f" ({f['fuzz_shadowed']} of them read by a shadow rule, not by the rule)" if f.get("fuzz_shadowed") else ""),
                      "docs/PROOFS.md"))
     state = "passed" if f["parity_ok"] else "failed"
     out.append(Check("Query parity", "code", state, f"the generated KQL and SPL return the rule's verdict on {f['parity_events']} "

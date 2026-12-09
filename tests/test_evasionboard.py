@@ -32,15 +32,19 @@ class KeptBoard(unittest.TestCase):
         for b in self.items:
             self.assertEqual(evasionboard.changed(b), [], b["name"])
 
-    def test_every_rule_on_a_board_has_a_core_step_an_evasion_per_shadow_and_a_twin(self):
+    def test_every_rule_on_a_board_has_a_core_step_and_a_twin_and_its_shadows_are_run_between_the_boards(self):
+        """A board is one dated run, and a shadow written after it gets a board of its own: a board may run a part
+        of a rule's shadows, and the boards together run every one."""
+        ran: dict[str, set] = {}
         for b in self.items:
             for rule in {s["rule"] for s in b["steps"]}:
                 kinds = [s["kind"] for s in b["steps"] if s["rule"] == rule]
-                self.assertIn("core", kinds, rule)
-                self.assertIn("benign", kinds, rule)
-                shadows = {p.stem.split(".", 2)[-1] for p in evasionboard.SHADOW_SPL.glob(f"{rule}.*.spl")}
-                ran = {s["shadow"] for s in b["steps"] if s["rule"] == rule and s["kind"] == "evasion"}
-                self.assertEqual(ran, shadows, rule)
+                self.assertIn("core", kinds, f"{b['name']} {rule}")
+                self.assertIn("benign", kinds, f"{b['name']} {rule}")
+                ran.setdefault(rule, set()).update(s["shadow"] for s in b["steps"] if s["rule"] == rule and s["kind"] == "evasion")
+        for rule, names in ran.items():
+            shadows = {p.stem.split(".", 2)[-1] for p in evasionboard.SHADOW_SPL.glob(f"{rule}.*.spl")}
+            self.assertEqual(names, shadows, rule)
 
 
 class Page(unittest.TestCase):

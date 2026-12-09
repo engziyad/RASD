@@ -5,7 +5,8 @@
  "siem": "Splunk Enterprise in a container on the lab's Linux host, fed by the Universal Forwarder on FS01 (Sysmon)",
  "how": "red/lab/Invoke-RasdEvasionBoard.ps1 run through the Azure VM run command (as SYSTEM), then red/lab/evasion_board.py on the Splunk host over the board's window, five minutes after the last step",
  "notes": [
-  "pstask.scheduled_job: Register-ScheduledJob refused the job as SYSTEM (access denied, exit 1), so no job was created; the process and its command line were logged, and the shadow fired on them, which is what the shadow reads."
+  "pstask.scheduled_job: Register-ScheduledJob refused the job as SYSTEM (access denied, exit 1), so no job was created; the process and its command line were logged, and the shadow fired on them, which is what the shadow reads.",
+  "2026-12-09: the schtasks rule and its shadow cmd_any_spacing_or_switch changed (the rule now reads /s and /ru wrapped whole in quotes). Their new searches, with the fourteen that did not change, were run on the lab's Splunk over the same events of this board; every step came out as it had, and the two digests are those of the new text."
  ],
  "not_run": {
   "T1003.001_lsass_memory_access.engine_in_platform_root": "needs a program planted in the Defender platform folder that opens LSASS; Defender blocked the plain LSASS step of the same lab, and planting into its folder means tampering with the sensor, which the lab runs leave out"
@@ -15,7 +16,7 @@
   "queries/shadows/spl/T1053.005_powershell_scheduled_task_creation.quote_inside_cmdlet_name.spl": "889fb0cde9e0af7c3d2a3a4d4b4a03b7872b34136237ad4ed3d03d452c00686a",
   "queries/shadows/spl/T1053.005_powershell_scheduled_task_creation.scheduled_job_with_payload.spl": "c3b7d5152bcb8a02bd19d90ec3b21aaf2d5eb877efd48d9474c89167ee8857bb",
   "queries/shadows/spl/T1053.005_powershell_scheduled_task_creation.scheduler_com_object.spl": "6fc57234fb4d801d908adb4fa80b0d61d13e4d6a62abd2bce97036db63681437",
-  "queries/shadows/spl/T1053.005_schtasks_suspicious_creation.cmd_any_spacing_or_switch.spl": "faf1c353ef1cd2f1f7b64c20ac1ba2619d224d8f653426ace409c84996b9dceb",
+  "queries/shadows/spl/T1053.005_schtasks_suspicious_creation.cmd_any_spacing_or_switch.spl": "40627c1f940fa5201c5d495646007d03052cba2e0ace8f0476a8c38fce4e9656",
   "queries/shadows/spl/T1059.001_powershell_encoded_command.quote_inside_switch_or_payload.spl": "794c901a63e9e7d983b5fbce4245bd85a4a2535f2618842bafcaea9c77198ba8",
   "queries/shadows/spl/T1059.001_powershell_encoded_command.short_encoded_command.spl": "f9a7ec1fd80e14ae0953d4d12560c1b71ee2175dc00dcf3671f9d98fc3b4ad7d",
   "queries/shadows/spl/T1059.001_powershell_encoded_command.white_space_inside_quotes.spl": "57b41f01b7f3459f21806d081e8c153a347ef472763a26557cc000ca190c4345",
@@ -24,7 +25,7 @@
   "queries/shadows/spl/T1685.005_event_log_clearing.quote_inside_cmdlet_name.spl": "039be413cb341071fa5bb266f5eeffecd52bae0a549649b17465b6173b38eb14",
   "queries/shadows/spl/T1685.005_event_log_clearing.quote_inside_wevtutil_verb.spl": "11bcff954c8b579a91d4b969ab746191945af7f2c9b8fad4a39d5ae7af4b9fee",
   "queries/spl/T1053.005_powershell_scheduled_task_creation.spl": "13da4ddff4cdc74ad279bfa17256531582aa0cc80508c63ff7c96b0adb9bd474",
-  "queries/spl/T1053.005_schtasks_suspicious_creation.spl": "33479fae71405a39f795cd1b0f66b34c86912bbb2586049600590891d1439435",
+  "queries/spl/T1053.005_schtasks_suspicious_creation.spl": "720bbfcc1ad21e9e138e40385c2fdc587cda6623fdfe2e24a7c62133e714693d",
   "queries/spl/T1059.001_powershell_encoded_command.spl": "2ff3ce7fa37710ed98f5991b9a04f7cdadf25a7ca6f3c0b743a8bd61e9ce51dc",
   "queries/spl/T1685.005_event_log_clearing.spl": "81a60c6cfa696ca3e7ea595be50bc3ac4504280addf7efa08c5c2985f97e52e9"
  }

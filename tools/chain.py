@@ -236,6 +236,7 @@ class Repo:
             "proof": self.proof.get(d.id, {}).get("score", 0.0),
             "fuzz": self.fuzz.get(d.id, {}).get("resistance", 0.0),
             "fuzz_variants": self.fuzz.get(d.id, {}).get("tried", 0),
+            "fuzz_shadowed": len(self.fuzz.get(d.id, {}).get("shadowed", [])),
             "parity_ok": bool(par) and not par.get("kql") and not par.get("spl") and not par.get("errors")
                          and not par.get("mde"),
             "parity_events": par.get("events", 0),
@@ -672,6 +673,7 @@ def render_metrics(repo: Repo) -> str:
     muts = len(repo.muts)
     fuzz = sum(v["tried"] for v in repo.fuzz.values())
     byp = sum(len(v["bypasses"]) for v in repo.fuzz.values())
+    shadowed = sum(len(v.get("shadowed", [])) for v in repo.fuzz.values())
     mutants = sum(v["mutants"] for v in repo.proof.values())
     survivors = sum(len(v["survivors"]) for v in repo.proof.values())
     accepted = sum(len(v["accepted"]) for v in repo.proof.values())
@@ -696,7 +698,8 @@ def render_metrics(repo: Repo) -> str:
                        + (f" + {sum(f['tp'] + f['tn'] for f in cf)} for correlation base rules" if cf else "")),
         ("Mutation cases", f"{muts}" + (f" + {sum(f['mutations'] for f in cf)} technique mutations for correlation base rules"
                                          if cf else "")),
-        ("Evasion fuzzer variants", f"{fuzz} ({byp} bypasses)" + (f" + {sum(f['fuzz_variants'] for f in cf)} for correlation "
+        ("Evasion fuzzer variants", f"{fuzz} ({byp} bypasses" + (f", {shadowed} read by a shadow rule" if shadowed else "") + ")"
+                                    + (f" + {sum(f['fuzz_variants'] for f in cf)} for correlation "
                                                                  "base rules" if cf else "")),
         ("Rule mutants (proof)", f"{mutants} ({mutants - survivors - accepted} killed, {accepted} accepted as equivalent, {survivors} surviving)"),
         ("Query parity verdicts", f"{parity} per backend ({divergences} divergences)" + defender_summary(repo)),
@@ -1034,7 +1037,8 @@ def render_facts(repo: Repo, d) -> str:
         f"| **Maturity** | **{maturity_label(repo.maturity(d))}** ([model](../../../docs/RASD_MATURITY_MODEL.md)) |",
         f"| **Engineering Score** | {f['engineering']}/100 · operational {ops} |",
         f"| **Tests** | {f['tp']} true positive · {f['tn']} true negative · {f['mutations']} technique mutations |",
-        f"| **Proof** | {f['proof']:.0f}% of rule mutants killed · fuzzer resistance {f['fuzz']:.0f}% over {f['fuzz_variants']} variants |",
+        f"| **Proof** | {f['proof']:.0f}% of rule mutants killed · fuzzer resistance {f['fuzz']:.0f}% over {f['fuzz_variants']} variants"
+        + (f" ({f['fuzz_shadowed']} of them read by a shadow rule, not by the rule)" if f.get("fuzz_shadowed") else "") + " |",
         *([f"| **Behaviour proof** | {cell} |"] if (cell := behaviour_cell(repo, d)) else []),
         f"| **Parity** | KQL and SPL {'identical to the rule' if f['parity_ok'] else 'NOT proven'} on {f['parity_events']} events"
         + (" · Defender advanced hunting identical on the same events" if f.get("defender_events") else "")
