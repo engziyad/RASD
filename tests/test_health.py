@@ -201,7 +201,8 @@ class Verdicts(unittest.TestCase):
         # at that hour the next day was read as "about 45 events missing".
         day0 = datetime(2026, 12, 8, 2, 0, 0)
         day1 = day0 + timedelta(days=1)
-        calm = lambda t: security(t, "fs01", 4624)                               # noqa: E731
+        def calm(t):
+            return security(t, "fs01", 4624)
         base = stretch(day0, day1, 2, calm) + stretch(day0 + timedelta(hours=2), day0 + timedelta(hours=3), 1, calm) * 40
         hour = stretch(day1 + timedelta(hours=2), day1 + timedelta(hours=2, minutes=58), 2, calm)
         hour.append(process(day1 + timedelta(hours=3), "fs01"))                  # the export ends two minutes after the last logon
