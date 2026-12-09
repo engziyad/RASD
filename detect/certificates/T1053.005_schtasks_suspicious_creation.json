@@ -3,16 +3,16 @@
   "atoms": 6,
   "classes": 37,
   "fields": 3,
-  "states": 226,
+  "states": 233,
   "tests": 21
  },
- "automaton_sha256": "55865547a74c1641235bb37574b3d7997c73b3a283124ef2a97c693407fdfec2",
- "digest": "ae160e2b3e74fab5546cb0812cc577f7a4c9f460a5c6e9c8ab167146c43b269f",
+ "automaton_sha256": "1e0c932b4b5c7e92c5533f90d2d5acde41feb0410762e866154787564e868bc9",
+ "digest": "af45ba0508a8ac529eaef102e1737808286892412fa78d25216d7a44b3e280f4",
  "format": 1,
  "kind": "rule",
  "rule": "T1053.005_schtasks_suspicious_creation",
  "rule_file": "detect/detections/T1053.005_schtasks_suspicious_creation/rule.yml",
- "rule_sha256": "ff564f7def9cbef0f2ed308cbeef2d2e42ee487d7c9238e8c4ce8ade30bc1855",
+ "rule_sha256": "7b06335f6700d43f12531d099272975ab58c7581c670928283909126f7432161",
  "unicode": "15.1.0",
  "witnesses": [
   {
@@ -62,6 +62,22 @@
    },
    "fires": false,
    "name": "behaviour cmd with another spacing or switch #3"
+  },
+  {
+   "event": {
+    "CommandLine": "schtasks.exe /cr\"eate\" /tn Upd /tr power\"shell -w hidden -f C:\\ProgramData\\u.ps1\" /sc onlogon",
+    "Image": "C:\\Windows\\System32\\schtasks.exe"
+   },
+   "fires": false,
+   "name": "behaviour Quoted part inside an argument #1"
+  },
+  {
+   "event": {
+    "CommandLine": "schtasks.exe /cr\"\"eate /tn Upd /tr \"powershell -w hidden -f C:\\PerfLogs\\u.ps1\" /sc onlogon",
+    "Image": "C:\\Windows\\System32\\schtasks.exe"
+   },
+   "fires": false,
+   "name": "behaviour Quoted part inside an argument #2"
   },
   {
    "event": {
@@ -329,6 +345,17 @@
    },
    "fires": true,
    "name": "true_positive #24"
+  },
+  {
+   "event": {
+    "CommandLine": "schtasks \"/create\" \"/s\" FS01 \"/ru\" \"SYSTEM\" \"/tn\" t4 \"/tr\" C:\\Windows\\svc.exe \"/sc\" once \"/st\" 00:00",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\schtasks.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "_case": "every switch wrapped whole in quotes (remote task as SYSTEM)"
+   },
+   "fires": true,
+   "name": "true_positive #25"
   },
   {
    "event": {

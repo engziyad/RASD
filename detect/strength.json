@@ -1,15 +1,15 @@
 {
  "rules": {
   "T1003.001_lsass_memory_access": {
-   "digest": "f1839a4ce83ff3a080336d1d5460e16fb7340367e234e8a8c3285ba2db5d9ba7",
+   "digest": "6e524e31379eeaae8af14993f4f47e1d60f97faab298fad11f07ab14768493e4",
    "failed": 0,
    "gaps": 2,
    "level": 3,
    "mutations": 9,
-   "proven": 9,
-   "true_negatives": 17,
-   "true_positives": 39,
-   "variants": 16
+   "proven": 15,
+   "true_negatives": 21,
+   "true_positives": 47,
+   "variants": 24
   },
   "T1021.006_wsmprovhost_suspicious_child": {
    "digest": "ca56b79b1da561cc322ef196fcf0de285c32749dc5e6bea3a38df36af0eb6d3f",
@@ -21,6 +21,17 @@
    "true_negatives": 7,
    "true_positives": 18,
    "variants": 0
+  },
+  "T1039_decoy_document_beacon": {
+   "digest": "4426e59b1a72f3f40effe34fbd2d58af105d228896a3200affcd50718956895e",
+   "failed": 0,
+   "gaps": 0,
+   "level": 3,
+   "mutations": 9,
+   "proven": 1,
+   "true_negatives": 4,
+   "true_positives": 5,
+   "variants": 2
   },
   "T1046_decoy_service_interaction": {
    "digest": "7106c42441b3b7ff712bc336af5552a43727b7fdbc50e2698efb5817a8def2f4",
@@ -56,15 +67,15 @@
    "variants": 7
   },
   "T1053.005_schtasks_suspicious_creation": {
-   "digest": "bfa5f4cc7f9389a926eff461771a1b1b6d1472df27b2d5df610de609ed123a77",
+   "digest": "d79fcb79e49b9a16eb78397c59aac22caaf3278614a7deace893a713ce046b57",
    "failed": 0,
-   "gaps": 1,
+   "gaps": 2,
    "level": 2,
    "mutations": 7,
    "proven": 1,
    "true_negatives": 6,
-   "true_positives": 24,
-   "variants": 2
+   "true_positives": 25,
+   "variants": 3
   },
   "T1059.001_powershell_encoded_command": {
    "digest": "01acc2751b1ad4c602442e9a405ed8d0450b150ea9a2e4572e7c384e29892afd",

@@ -23,3 +23,14 @@ waivers:
       /k or /r switch slips past the text 'cmd /c'. The shadow cmd_any_spacing_or_switch closes it.
     expires: 2027-05-31
     signature: aeo4CbawrwFkKl30qUxWT3M7M4DAtuJajzYh0DSZLxc/jJ+ilTlOFivLp7Jhl1Ocuv1Ihw4vnIn79AiTM+eSCA==
+  - rule: T1053.005_schtasks_suspicious_creation
+    metric: gaps
+    digest: d79fcb79e49b9a16eb78397c59aac22caaf3278614a7deace893a713ce046b57
+    approver: Ziyad
+    reason: >-
+      The rule did not get weaker: it now also reads /s and /ru wrapped whole in quotes. Its behaviour spec gained
+      a second documented gap, a quoted part inside the switch or inside a name the rule reads, written down once
+      schtasks was seen to accept such spellings on the lab host (detect/evasion/programs.yml). The shadow
+      quote_inside_switch_or_action closes it, and its board ran on the lab. Not signed yet: the signature is the
+      key holder's to add.
+    expires: 2027-05-31
