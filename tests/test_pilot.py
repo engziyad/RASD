@@ -209,3 +209,10 @@ class Pulse(unittest.TestCase):
     def test_installing_twice_replaces_the_first(self):
         script = self.script()
         self.assertLess(script.index("Unregister-ScheduledTask"), script.index("Register-ScheduledTask -TaskName"))
+
+    def test_the_script_survives_a_path_that_flattens_its_lines(self):
+        script = self.script()
+        self.assertNotIn("@'", script)
+        for line in script.splitlines():
+            self.assertEqual(line.count("'") % 2, 0, line)
+            self.assertEqual(line.count("(") - line.count(")"), 0, line)

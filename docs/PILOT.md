@@ -50,6 +50,10 @@ Started 8 December 2026, 02:05 UTC. Five machines: the router, the domain contro
 | 8 Dec 04:07 | hour 2 (03:00 to 04:00), `rasd doctor` | 3,684 events (Sysmon 1,811 · Windows logs 1,834 · web 39) · 17 READY · 7 BLIND; the file server's Sysmon was cut for part of it (below) |
 | 8 Dec 10:07 | hour 8 (09:00 to 10:00), `rasd doctor` | 3,505 events (Sysmon 2,125 · Windows logs 1,339 · web 41) · 16 READY · 8 BLIND |
 | 8 Dec 11:05 | the last 30 minutes, with the QUIET verdict | 2,007 events · 16 READY · 5 QUIET · 3 BLIND |
+| 9 Dec 03:07 | first health reading (02:00 to 03:00), `rasd health` against the baseline day | 22 healthy · 2 unknown (the two Linux rules: no Linux host in the pilot) |
+| 9 Dec 04:07 | health, 03:00 to 04:00 | 3,552 events · 17 healthy · 4 degraded · 1 blind · 2 unknown; none of the five was a break (below) |
+| 9 Dec 05:07 | health, 04:00 to 05:00 | 3,895 events · 21 healthy · 1 degraded · 2 unknown; the same cause |
+| 9 Dec 06:07 | health, 05:00 to 06:00 | 3,479 events (Sysmon 2,141 · Windows logs 1,294 · web 44) · 22 healthy · 2 unknown |
 
 The baseline day closes with the reading of 9 December 02:07. Health readings run from 9 December 03:07 to 16 December 00:07, 166 of them if none is missed. Standing in the pilot needs 160, so the earliest a detection can reach it is the reading of 15 December 21:07.
 
@@ -107,6 +111,16 @@ After the baseline day `rasd health` judges these five by the log that carries t
 What the day's report still shows as breaks and is not one: the Application log on both hosts and the PowerShell log on the domain controller are quiet for hours because nothing writes to them, and the decoy's log is quiet between touches. Listening cannot tell that from a dead channel, so they stay listed.
 
 The whole day read again after these changes (81,207 records): 31 alerts, of which 28 on canary records, 2 on Sysmon's installer and 1 on the Security log cleared on purpose. No shadow rule fired on any ordinary record. The route from the file server to the domain controller is seen at its third leg.
+
+### What the first health readings found
+
+The baseline day closed with 26 hours kept. The second health reading called `T1685.005_security_log_cleared` blind and four logon and file-audit detections degraded: the file server was said to have sent no Security event of their kinds, with "about 45 events" missing.
+
+The hour's file says otherwise. The file server's Security log holds 313 events in it, the last at 04:00:57, and the export ends at 04:01:49. Nothing was missing but one minute. The baseline day held the deliberate cut and the restarts of that server in those hours (below), so its rate there was many times the usual one, and one minute at that rate passed the threshold of 20 events. The next reading repeated it for event 4663 over ten minutes.
+
+A baseline of one day holds each hour of the day once or twice, and one sample is not a rhythm. `rasd health` now reads such an hour at no more than the flow's usual hour; an hour the baseline holds three times or more is read as before. The five kept hours of 9 December read again with the change: 22 healthy and 2 unknown in every one.
+
+The two readings stay in the pilot's record as they were taken. Standing allows one hour in twenty to be other than healthy, so they cost no detection its standing by themselves; they are counted, not erased.
 
 ### A deliberate gap on the first day
 

@@ -135,10 +135,13 @@ def pulse_script(run: str, host: str, rows: list[dict], decoy: str | None, every
     beat = [f'eventcreate /L APPLICATION /T INFORMATION /ID 901 /SO RASDCanaryApp /D "RASD-CANARY-{t["application"]}" | Out-Null',
             f'$null = "rasd-canary-{t["powershell"]}"',
             *(decoy_script(t["decoy"], decoy) if decoy and "decoy" in t else [])]
+    if any("'" in line for line in beat):
+        raise SystemExit("a beat line may not hold a single quote")
     return "\n".join([
         *gone,
         f'New-Item -ItemType Directory -Force -Path "{folder}" | Out-Null',
-        "$beat = @'", *beat, "'@",
+        # one statement a line and no here-string: a run-command path that flattens newlines still carries it
+        "$beat = @(" + ", ".join(f"'{line}'" for line in beat) + ")",
         f'Set-Content -Path "{folder}\\beat.ps1" -Value $beat -Encoding UTF8',
         f"$a = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-NoLogo -NonInteractive -ExecutionPolicy Bypass -File \"{folder}\\beat.ps1\"'",
         f"$g = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes {every}) -RepetitionDuration (New-TimeSpan -Days {days})",
