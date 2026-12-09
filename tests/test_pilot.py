@@ -216,3 +216,11 @@ class Pulse(unittest.TestCase):
         for line in script.splitlines():
             self.assertEqual(line.count("'") % 2, 0, line)
             self.assertEqual(line.count("(") - line.count(")"), 0, line)
+
+    def test_a_record_that_holds_several_tokens_answers_for_each(self):
+        # Seen on the lab: the script block record held the whole beat, and only its first token was read.
+        spl = self.canary.verify_search(self.rows, last=True)
+        self.assertIn("max_match=0", spl)
+        self.assertIn("mvexpand tok", spl)
+        self.assertIn("max(_time)", spl)
+        self.assertIn("min(_time)", self.canary.verify_search(self.rows))

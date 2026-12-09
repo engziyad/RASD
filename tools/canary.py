@@ -231,6 +231,21 @@ def pulse(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def verify_search(rows: list[dict], last: bool = False) -> str:
+    """The search that finds each token: the first record of it for a run, the last for a pulse."""
+    toks = ", ".join(f'"{r["token"]}"' for r in rows)
+    pick = "max" if last else "min"
+    return ("search index=* earliest=-6h (RASD-CANARY OR rasd-canary) "
+            # one record can hold several tokens (a script block logs the whole script): each is looked for
+            '| rex max_match=0 field=_raw "(?i)rasd-canary-(?<tok>[0-9a-f]{12})" | mvexpand tok | eval tok=lower(tok) '
+            f"| where tok IN ({toks}) "
+            '| rex field=_raw "<EventID[^>]*>(?<eid>\\d+)<" '
+            '| eval pair=source."|".coalesce(eid, "") '
+            f"| stats {pick}(_time) as event_time {pick}(_indextime) as indexed values(host) as host "
+            "values(source) as source values(index) as index values(pair) as pairs by tok "
+            "| table tok event_time indexed host source index pairs")
+
+
 def verify(args: argparse.Namespace) -> int:
     password = os.environ.get("SPLUNK_PASSWORD", "")
     if not password:
@@ -239,15 +254,7 @@ def verify(args: argparse.Namespace) -> int:
     hosts = parse_hosts(args.host)
     rows = pulse_plan(args.run, hosts, args.decoy) if args.pulse else plan(args.run, hosts, args.rare, args.decoy)
     splunk = Splunk(args.url, os.environ.get("SPLUNK_USER", "admin"), password)
-    toks = ", ".join(f'"{r["token"]}"' for r in rows)
-    spl = ("search index=* earliest=-6h (RASD-CANARY OR rasd-canary) "
-           '| rex field=_raw "(?i)rasd-canary-(?<tok>[0-9a-f]{12})" '
-           f"| where tok IN ({toks}) "
-           '| rex field=_raw "<EventID[^>]*>(?<eid>\\d+)<" '
-           '| eval pair=source."|".coalesce(eid, "") '
-           f"| stats {'max' if args.pulse else 'min'}(_time) as event_time {'max' if args.pulse else 'min'}(_indextime) as indexed values(host) as host "
-           "values(source) as source values(index) as index values(pair) as pairs by tok "
-           "| table tok event_time indexed host source index pairs")
+    spl = verify_search(rows, last=args.pulse)
     raw = splunk.call("/services/search/jobs/export", {"search": spl, "output_mode": "json"})
     seen = {}
     for line in raw.decode("utf-8", "replace").splitlines():
