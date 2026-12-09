@@ -161,3 +161,51 @@ class RareCanaries(unittest.TestCase):
         script = self.canary.windows_script([r for r in self.rows if r["host"] == "lab-fs01"])
         self.assertNotIn("Clear-EventLog", script)
         self.assertNotRegex(script, r"(?i)wevtutil(\.exe)? cl (security|system|application)\b")
+
+
+class Pulse(unittest.TestCase):
+    def setUp(self):
+        import canary
+        self.canary = canary
+        self.hosts = [("lab-fs01", "windows"), ("lab-dc01", "windows"), ("lab-kali", "linux")]
+        self.rows = canary.pulse_plan("p1", self.hosts, "http://192.168.56.131")
+
+    def script(self, host="lab-fs01", **kw):
+        args = {"decoy": "http://192.168.56.131", "every": 20, "days": 8, **kw}
+        return self.canary.pulse_script("p1", host, [r for r in self.rows if r["host"] == host], **args)
+
+    def test_a_pulse_beats_on_windows_hosts_and_touches_the_decoy_from_one(self):
+        self.assertEqual({r["host"] for r in self.rows}, {"lab-fs01", "lab-dc01"})
+        self.assertEqual([r["host"] for r in self.rows if r["source"] == "decoy"], ["lab-fs01"])
+        self.assertNotIn("Invoke-WebRequest", self.script("lab-dc01"))
+
+    def test_every_beat_says_where_it_must_arrive(self):
+        for r in self.rows:
+            self.assertIn(r["source"], self.canary.EXPECT)
+
+    def test_whatever_the_task_raises_reads_as_a_canary(self):
+        import replay
+        script = self.script()
+        name = f"rasd-canary-{self.canary.token('p1', 'lab-fs01', 'pulse')}"
+        self.assertIn(f'-TaskName "{name}"', script)
+        self.assertTrue(replay.canary_of({"_event": {"CommandLine": f'powershell.exe -File "C:\\ProgramData\\{name}\\beat.ps1"'}}))
+        for r in self.rows:
+            if r["host"] == "lab-fs01":
+                self.assertIn(r["token"], script)
+
+    def test_a_pulse_ends_by_itself_and_is_bounded(self):
+        self.assertIn("-RepetitionDuration (New-TimeSpan -Days 8)", self.script())
+        for bad in ({"every": 1}, {"every": 5000}, {"days": 0}, {"days": 90}):
+            with self.assertRaises(SystemExit):
+                self.script(**bad)
+
+    def test_removing_leaves_nothing_registered_and_writes_nothing(self):
+        script = self.script(remove=True)
+        self.assertIn("Unregister-ScheduledTask", script)
+        self.assertIn("Remove-Item", script)
+        self.assertNotIn("Register-ScheduledTask -TaskName", script.replace("Unregister-ScheduledTask -TaskName", ""))
+        self.assertNotIn("Set-Content", script)
+
+    def test_installing_twice_replaces_the_first(self):
+        script = self.script()
+        self.assertLess(script.index("Unregister-ScheduledTask"), script.index("Register-ScheduledTask -TaskName"))

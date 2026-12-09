@@ -22,6 +22,7 @@ What changed in RASD, newest first. Earlier history is in the commit log.
 - `rasd certify RULE.yml` on a rule from outside the library now also builds a realistic firing event, rewrites it every way the fuzzer knows and lists each spelling the rule no longer catches, with what in the file RASD does not read.
 - `rasd certify` reads a folder of Sigma rules as well as single files, and `rasd scan EXPORT --rules FOLDER` certifies your own rules beside the export. The scan says that its other parts read the export through the library's rules, not yours.
 - `rasd fuzz --wider`: three rewritings that hold for most Windows command-line programs and not for every one, a quoted part inside an argument, `/` for `-` before a switch and a tab between arguments. They are reported as plausible, offered to a rule from outside by `rasd certify RULE.yml`, and kept out of the regression gate and the scores until each has been run against the program a rule names.
+- `rasd canary pulse`: a scheduled beat on the Windows channels that are written only now and then (Application, PowerShell, a decoy's log), so `rasd silence` can tell a quiet hour of them from a dead pipe. The task is named with a canary token, ends by itself, and `--remove` takes it away.
 
 ### Changed
 - An attestation keeps the environment it was first drawn in. A later build no longer re-stamps an old run with today's Splunk app or sensor configuration; `rasd attest` reports that the environment has since changed.

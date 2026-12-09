@@ -6,6 +6,7 @@
 #   tools/lab/pilot/pilot.sh hourly          this branch on the SIEM host and an hourly reading from cron
 #   tools/lab/pilot/pilot.sh first           one reading now, from the last 30 minutes
 #   tools/lab/pilot/pilot.sh prove [RUN]     make each rare record once on the Windows hosts and let it lift "prove first"
+#   tools/lab/pilot/pilot.sh pulse [off]     a beat every 20 minutes on the channels that are otherwise written only now and then
 #   tools/lab/pilot/pilot.sh day [EARLIEST]  the pilot's day read by silence, replay, blindpath and infer
 #   tools/lab/pilot/pilot.sh stop-on DATE    the SIEM host deallocates every pilot machine on DATE (UTC), itself last
 #   tools/lab/pilot/pilot.sh status          power states, the last readings, spend since SINCE
@@ -40,6 +41,8 @@ case "${1:-}" in
     python3 tools/canary.py emit --rare --decoy "$DECOY" --run "$run" --rg "$RG" --host "$FS:windows" --host "$DC:windows"
     sleep 150
     run_sh "$SIEM" "RASD_PILOT_DECOY=$DECOY /opt/rasd-pilot/tools/lab/pilot/rasd-pilot-prove.sh $run $FS:windows $DC:windows" ;;
+  pulse)
+    python3 tools/canary.py pulse --run pilot-pulse --decoy "$DECOY" --rg "$RG" --host "$FS:windows" --host "$DC:windows" ${2:+--remove} ;;
   day)
     run_sh "$SIEM" "/opt/rasd-pilot/tools/lab/pilot/rasd-pilot-day.sh ${2:--24h@h}" ;;
   stop-on)
@@ -55,5 +58,5 @@ case "${1:-}" in
       --body "{\"type\":\"ActualCost\",\"timeframe\":\"Custom\",\"timePeriod\":{\"from\":\"$SINCE\",\"to\":\"$(date -u +%F)\"},\"dataset\":{\"granularity\":\"None\",\"aggregation\":{\"totalCost\":{\"name\":\"Cost\",\"function\":\"Sum\"}}}}" --query "properties.rows[0][0]" -o tsv ;;
   down)
     az vm deallocate --no-wait --ids $(az vm list -g "$RG" --query "[].id" -o tsv); echo "deallocation requested" ;;
-  *) sed -n '2,12p' "$0"; exit 2 ;;
+  *) sed -n '2,13p' "$0"; exit 2 ;;
 esac
