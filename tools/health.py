@@ -41,12 +41,21 @@ Checks
   schedule    --scheduler FILE, the SIEM's own record of scheduled runs: a search that did not run, or
               was skipped, is a rule that did not look
 
+Rules of your own
+  --rules PATH [...]: each Sigma rule given is judged beside the library's, from the log source, the event
+  ids and the fields it reads, and marked (yours). An export given as the baseline is measured for it
+  too. A saved baseline counted the fields of the rules it was saved with: for a field of yours it saw
+  and did not count, the verdict says so and compares nothing (save it again with --rules). The
+  scheduler's record is not read for a rule of yours, since no search of the library's app runs it,
+  and a delay is measured against the wait of the library's searches, the only wait known here.
+
 Usage
   rasd health --sample
   rasd health last-week.jsonl --save-baseline health-baseline.json
   rasd health today.jsonl --baseline health-baseline.json
   rasd health today.jsonl --baseline last-week.jsonl --profile auto --scheduler scheduler.jsonl --json health.json
   rasd health today.jsonl --baseline health-baseline.json --until 2026-11-09T06:00:00Z --strict
+  rasd health today.jsonl --baseline last-week.jsonl --rules my-rules/
   rasd health --write          regenerate the watchdogs and their page (part of rasd build)
   rasd health --check          the generated files match the library (CI)
 """
@@ -58,9 +67,11 @@ import json
 import re
 import sys
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import BOLD, DIM, GREEN, RED, RESET, ROOT, YELLOW, load_detections, load_jsonl, read_text, write_output
@@ -121,6 +132,7 @@ class Need:
     period: int = 300                    # seconds between two scheduled runs of it
     kinds: tuple[str, str, tuple[str, ...]] | None = None   # (source, field, values): on a log that names its kinds with
                                          # another field than EventID (a decoy's logtype), the kinds the rule reads
+    yours: bool = False                  # a rule given with --rules: no saved search of the library's app runs it
 
     @property
     def feeds(self) -> tuple[str, ...]:
@@ -140,7 +152,9 @@ def _minutes(offset: str) -> int:
     return int(m.group(1))
 
 
-def needs(filter_: str | None = None) -> list[Need]:
+def needs(filter_: str | None = None, extra: Sequence[Any] = ()) -> list[Need]:
+    """What each detection needs to be fed. `extra` are rules from outside the library (tools/ownrules.py): each is
+    read the same way, from its log source, the event ids of its selections and the fields it reads."""
     import splunk_app                                   # imported here: splunk_app schedules the watchdogs
     from correlation_engine import load_correlations           # imported here: correlation_engine imports replay
     single = _minutes(splunk_app.WINDOW_END) * 60
@@ -148,10 +162,12 @@ def needs(filter_: str | None = None) -> list[Need]:
     if not every:
         raise ValueError(f"cannot read {splunk_app.SCHEDULE} as a number of minutes between two runs")
     out: list[Need] = []
-    entries = [(d.id, d.title, d.rule, d.contract, single, int(every.group(1)) * 60) for d in load_detections(filter_)]
-    entries += [(c.id, c.title, c.base, c.contract, splunk_app.CORRELATION_LAG * 60, c.params.timespan)
+    entries = [(d.id, d.title, d.rule, d.contract, single, int(every.group(1)) * 60, False) for d in load_detections(filter_)]
+    entries += [(c.id, c.title, c.base, c.contract, splunk_app.CORRELATION_LAG * 60, c.params.timespan, False)
                 for c in load_correlations(filter_)]
-    for det_id, title, rule, contract, allowance, period in entries:
+    entries += [(d.id, d.title, d.rule, d.contract, single, int(every.group(1)) * 60, True) for d in extra
+                if not filter_ or filter_ in d.id]
+    for det_id, title, rule, contract, allowance, period, yours in entries:
         dc = contract.get("data_contract") or {}
         required = tuple(str(f) for f in dc.get("required_fields") or [])
         risk = dc.get("telemetry_risk") or {}
@@ -161,7 +177,7 @@ def needs(filter_: str | None = None) -> list[Need]:
         kind, read = doctor.rule_kinds(rule)
         kinds = (logsource_key(rule), kind, tuple(sorted(read, key=lambda i: (len(i), i)))) if kind != "EventID" and read else None
         out.append(Need(det_id, title, logsource_key(rule), ids, required, scopes, critical, allowance,
-                        f"{splunk_app.ALERT_PREFIX}{det_id}", period, kinds))
+                        f"{splunk_app.ALERT_PREFIX}{det_id}", period, kinds, yours))
     return out
 
 
@@ -532,6 +548,7 @@ class Verdict:
     verdict: str
     feeds: tuple[str, ...]
     findings: list[Finding] = field(default_factory=list)
+    yours: bool = False
 
 
 def human(seconds: float) -> str:
@@ -609,7 +626,7 @@ def _silence(feed: str, quiet: dict, total: int, cur: Measure) -> Finding:
 
 
 def judge(n: Need, base: Measure, cur: Measure, scheduler: dict[str, dict] | None = None) -> Verdict:
-    v = Verdict(n.detection, "healthy", n.feeds)
+    v = Verdict(n.detection, "healthy", n.feeds, yours=n.yours)
     if cur.start is None or cur.end is None or base.start is None:
         v.verdict = "unknown"
         v.findings.append(Finding("note", "note", "the export has no dated event"))
@@ -661,6 +678,11 @@ def judge(n: Need, base: Measure, cur: Measure, scheduler: dict[str, dict] | Non
         cur_total = sum(cur.feeds[f].events for f in pool if f in cur.feeds)
         if not base_total or not cur_total:
             continue
+        if n.yours and any(name in base.feeds[f].names and name not in base.feeds[f].present for f in pool):
+            # a baseline saved before this rule was given counted only the fields of the rules it was saved with
+            v.findings.append(Finding("note", "note", f"field {name}: the saved baseline did not count it, so how often it is "
+                                                      "filled is not compared (save the baseline again with --rules)"))
+            continue
         was = 100 * sum(base.feeds[f].present.get(name, 0) for f in pool) / base_total
         filled = 100 * sum(cur.feeds[f].present.get(name, 0) for f in pool if f in cur.feeds) / cur_total
         if was >= LOST_FROM and filled == 0:
@@ -700,9 +722,14 @@ def judge(n: Need, base: Measure, cur: Measure, scheduler: dict[str, dict] | Non
             "delay", "blind" if all(share >= LATE[1] for share in shares.values()) else "degraded",
             f"{channel} from {host}: {100 * late:.0f}% of its events reach the index more than {human(n.allowance)} after they "
             f"happen (95% within {human(_quantile(cur.lags[key], 0.95))}" + (f"; the baseline: {human(before['p95'])}" if before else "")
-            + f"): the scheduled search reads each slice {human(n.allowance)} after it closes and never sees them",
+            + (f"): a search that reads each slice {human(n.allowance)} after it closes, as the library's do, never sees them; the "
+               "wait of your own search is not read" if n.yours else
+               f"): the scheduled search reads each slice {human(n.allowance)} after it closes and never sees them"),
             "a forwarder backlog or a clock that is off: fix it, or give the searches a longer wait"))
-    if scheduler is not None:
+    if scheduler is not None and n.yours:
+        v.findings.append(Finding("note", "note", "its schedule is not read: the search that runs this rule is yours, "
+                                                  "not one of the library's app"))
+    elif scheduler is not None:
         runs = scheduler.get(n.search)
         if runs is None:
             v.findings.append(Finding("schedule", "blind", f"no run of '{n.search}' in the scheduler's record",
@@ -737,7 +764,8 @@ def to_json(base: Measure, cur: Measure, verdicts: list[Verdict]) -> dict:
                         "profile": cur.profile},
             "summary": dict(Counter(v.verdict for v in verdicts)),
             "detections": [{"detection": v.detection, "verdict": v.verdict, "feeds": list(v.feeds),
-                            "findings": [{"check": f.check, "level": f.level, "text": f.text, "fix": f.fix} for f in v.findings]}
+                            "findings": [{"check": f.check, "level": f.level, "text": f.text, "fix": f.fix} for f in v.findings],
+                            **({"yours": True} if v.yours else {})}
                            for v in verdicts]}
 
 
@@ -752,7 +780,7 @@ def causes(verdicts: list[Verdict]) -> list[tuple[Finding, list[tuple[str, str]]
                                                     entry[0].text))
 
 
-def show(base: Measure, cur: Measure, verdicts: list[Verdict], detail: bool = False) -> None:
+def show(base: Measure, cur: Measure, verdicts: list[Verdict], detail: bool = False, unread: Sequence[dict] = ()) -> None:
     colour = {"healthy": GREEN, "degraded": YELLOW, "blind": RED, "unknown": DIM}
     print(f"{BOLD}RASD-Health · baseline {human(base.hours * 3600)} ({base.events} events, {len(base.hosts)} hosts) → "
           f"current {human(cur.hours * 3600)} ({cur.events} events, {len(cur.hosts)} hosts) · profile {cur.profile}{RESET}\n")
@@ -764,22 +792,28 @@ def show(base: Measure, cur: Measure, verdicts: list[Verdict], detail: bool = Fa
             print(f"  {colour[worst]}{f.check:<10}{RESET} {f.text}")
             if f.fix:
                 print(f"  {'':<10} {DIM}→ {f.fix}{RESET}")
+            mine = {v.detection for v in verdicts if v.yours}
             for level in ("blind", "degraded"):
-                names = [d for d, lv in touched if lv == level]
+                names = [d + (" (yours)" if d in mine else "") for d, lv in touched if lv == level]
                 if names:
                     print(f"  {'':<10} {colour[level]}{level.upper()}{RESET} {', '.join(names)}")
         print()
     print(f"{BOLD}Verdicts{RESET}")
     for v in verdicts:
         checks = list(dict.fromkeys(f.check for f in v.findings if f.level != "note"))
-        print(f"  {colour[v.verdict]}{v.verdict.upper():<9}{RESET} {v.detection:<48} {DIM}{', '.join(checks)}{RESET}")
-        if detail or v.verdict == "unknown":
+        name = v.detection + (" (yours)" if v.yours else "")
+        print(f"  {colour[v.verdict]}{v.verdict.upper():<9}{RESET} {name:<48} {DIM}{', '.join(checks)}{RESET}")
+        if detail or v.verdict == "unknown" or v.yours:
             for f in v.findings:
                 if f.level == "note":
                     print(f"            {DIM}{f.text}{RESET}")
+    for u in unread:
+        print(f"  {DIM}NOT READ  {u['detection'] + ' (yours)':<48} {u['why']}{RESET}")
     tally = Counter(v.verdict for v in verdicts)
+    yours = sum(1 for v in verdicts if v.yours)
     print(f"\n{BOLD}{tally.get('blind', 0)} blind · {tally.get('degraded', 0)} degraded · {tally.get('healthy', 0)} healthy · "
-          f"{tally.get('unknown', 0)} unknown{RESET}")
+          f"{tally.get('unknown', 0)} unknown{RESET}" + (f" · {yours} of them yours" if yours else "")
+          + (f" · {len(unread)} of yours not read" if unread else ""))
     if cur.undated:
         print(f"{DIM}{cur.undated} events without a readable time were left out{RESET}")
 
@@ -1284,6 +1318,8 @@ def main() -> int:
     ap.add_argument("--until", metavar="TIME", help="when the export was taken, if later than its newest event (UTC)")
     ap.add_argument("--profile", help="telemetry profile from profiles/ (or 'auto') the exports are written in")
     ap.add_argument("--filter", help="only the detections whose id contains this text")
+    ap.add_argument("--rules", nargs="+", default=[], metavar="PATH",
+                    help="Sigma rules of your own, files or folders: each is judged beside the library's")
     ap.add_argument("--json", metavar="FILE", help="also write the verdicts as JSON")
     ap.add_argument("--strict", action="store_true", help="exit 1 when a detection is blind or degraded")
     ap.add_argument("--detail", action="store_true", help="also print, per detection, how each kind of event was judged")
@@ -1291,10 +1327,20 @@ def main() -> int:
     ap.add_argument("--write", action="store_true", help="regenerate the watchdogs and their page")
     ap.add_argument("--check", action="store_true", help="fail when the generated files are out of date (CI)")
     args = ap.parse_args()
-    wanted = needs(args.filter)
+    own: list = []
+    unread: list[dict] = []
+    if args.rules:
+        import ownrules                                 # imported here: ownrules is loaded only when a rule is given
+        try:
+            own, unread = ownrules.load(args.rules)
+        except ownrules.OwnRulesError as e:
+            raise HealthError(str(e)) from e
+    wanted = needs(args.filter, own)
     if args.write or args.check:
         if args.logs or args.baseline:
             ap.error("--write and --check take no export")
+        if args.rules:
+            ap.error("--write and --check are for the library's watchdogs: they take no rules of your own")
         if args.write:
             for path, text in render(needs()).items():
                 write_output(path, text)
@@ -1336,9 +1382,12 @@ def main() -> int:
     cur = load(logs, wanted, args.profile, until)
     scheduler = read_scheduler(scheduler_path) if scheduler_path else None
     verdicts = assess(base, cur, wanted, scheduler)
-    show(base, cur, verdicts, args.detail)
+    show(base, cur, verdicts, args.detail, unread)
     if args.json:
-        write_output(args.json, json.dumps(to_json(base, cur, verdicts), indent=2) + "\n")
+        doc = to_json(base, cur, verdicts)
+        if args.rules:
+            doc["not_read"] = unread
+        write_output(args.json, json.dumps(doc, indent=2) + "\n")
     bad = any(v.verdict in ("blind", "degraded") for v in verdicts)
     print(techniques.after("health", {"verdicts": [v.verdict for v in verdicts]}, " ".join(str(p) for p in logs)))
     return 1 if args.strict and bad else 0

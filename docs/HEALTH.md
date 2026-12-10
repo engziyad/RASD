@@ -47,6 +47,10 @@ Three decisions keep the verdicts honest.
 
 The current side is always an export of events, in the SIEM's own field names when a [telemetry profile](../profiles/README.md) is given (`--profile auto`). Add the time each event was indexed (`_indextime`, `event.ingested`, `_TimeReceived`) to the export and the delay check runs; add the scheduler's record (`index=_internal sourcetype=scheduler`, or Sentinel's `SentinelHealth`) with `--scheduler` and the schedule check runs. Without them those two checks say nothing, and the others still hold.
 
+## Rules of your own
+
+`rasd health today.jsonl --baseline last-week.jsonl --rules my-rules/` judges each Sigma rule given beside the library's, from the log source, the event ids and the fields the rule reads, and marks it `(yours)`. An earlier export given as the baseline is measured for those rules too. A saved baseline counted only the fields of the rules it was saved with: for a field of yours that it saw and did not count, the verdict says so and compares nothing, so save the baseline again with `--rules`. The scheduler's record is not read for a rule of yours, since no search of the library's app runs it, and the watchdogs below stay the library's. A rule the engine cannot read is listed as not read, with the reason ([OWN_RULES](OWN_RULES.md)).
+
 ## The watchdogs
 
 The same watch, kept inside the SIEM. `rasd health --write` generates five searches in SPL and KQL from what the library's own rules read: their log sources and event ids ([`tools/mappings.yml`](../tools/mappings.yml)), their contracts' fields, the Splunk app's schedule. The app schedules the SPL ones and writes every row to the alert index with the detections it blinds; a detection added to the library is watched from the build that adds it, and `rasd health --check` fails the build when the two disagree.

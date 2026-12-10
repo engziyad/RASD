@@ -10,6 +10,7 @@ The bridge that connects everything: proof that offensive behaviour produces tel
 | [`evidence_matrix.md`](evidence_matrix.md) | Operational evidence per detection (generated) |
 | [`detection_latency.md`](detection_latency.md) | Measured telemetry and SIEM latency per detection (generated) |
 | [`lab_walks/`](lab_walks/) | Walks kept from the lab for a correlation: the requests as the lab host sent them, the records as its SIEM held them and what each search returned |
+| [`own_runs/`](own_runs/) | A run of one's own kept from the lab: the steps as the lab host ran them, the records as its SIEM held them, the rules and the decoy given as one's own, and what `rasd evidence --steps`, `rasd adopt --witnessed` and `rasd scan --mine` answered |
 | [`blindpath/`](blindpath/) | RASD-Blindpath: the stages and legs of a route, each act with the rules that watch it, and for the sample fleet every route an intruder can walk through the covered behaviours with no alert, with the proof of each unseen step and the fewest changes that end it (`rasd blindpath`) |
 
 ## The loop

@@ -760,6 +760,140 @@ class TheScan(unittest.TestCase):
         self.assertIn("health reads it as blind", row["why"])
         self.assertFalse(any(line.startswith("health:") for line in doc["not_read"]))
 
+    def test_health_reads_your_own_rules_too_and_its_verdict_reaches_their_decision(self):
+        health = ROOT / "samples" / "health"
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "rules"
+            folder.mkdir()
+            (folder / "logon.yml").write_text(LOGON, encoding="utf-8")
+            (folder / "plain.yml").write_text(PLAIN, encoding="utf-8")
+            out, doc = self.scanned(str(health / "today.jsonl"), "--baseline", str(health / "baseline.json"), "--rules", str(folder),
+                                    "--only", "health,evidence")
+        self.assertEqual(out.returncode, 0, out.stderr + out.stdout)
+        part = next(t for t in doc["techniques"] if t["technique"] == "health")
+        mine = {r["detection"]: r for r in part["result"]["detections"] if r.get("yours")}
+        self.assertEqual(sorted(mine), ["logon", "plain"])
+        self.assertEqual(len(part["result"]["detections"]), 27, "the library's 25 and the two given")
+        yours = {r["detection"]: r for r in doc["decisions"] if r.get("yours")}
+        for name, row in yours.items():
+            self.assertIn("health", row["says"], name)
+        self.assertIn("your own rules: read by health, evidence", doc["not_read"])
+        self.assertEqual({name: r["verdict"] for name, r in mine.items()}, {"logon": "degraded", "plain": "degraded"})
+        logon, plain = yours["logon"], yours["plain"]
+        self.assertEqual((logon["decision"], logon["decided_by"], logon["says"]["health"]), ("fix first", "health", "degraded"))
+        self.assertIn("health reads it as degraded: security from dc01: 15% of its events reach the index more than 5 min", logon["why"])
+        self.assertIn("the wait of your own search is not read", logon["why"])
+        self.assertEqual((plain["decision"], plain["decided_by"], plain["says"]["health"]), ("fix first", "evidence", "degraded"))
+
+    def test_decoys_of_your_own_are_read_by_deceive_and_their_rules_as_rules_of_yours(self):
+        out, doc = self.scanned("--sample", "--mine", "account:dana", "spn:svc_legacy_scan", "file:\\Finance\\Budget\\passwords.xlsx",
+                                "webpath:/internal/config-export", "--scanner", "10.20.0.9", "--only", "deceive,evidence,silence")
+        self.assertEqual(out.returncode, 0, out.stderr + out.stdout)
+        part = next(t for t in doc["techniques"] if t["technique"] == "deceive")
+        yours = {k["kind"]: k for k in part["result"]["yours"]}
+        self.assertEqual({k: (v["state"], v["detection"], v["proven"]) for k, v in yours.items()},
+                         {"account": ("armed", "decoys.account", True), "spn": ("armed", "decoys.spn", True),
+                          "file": ("not shown", "decoys.file", True), "webpath": ("dark", "decoys.webpath", True)})
+        dana = yours["account"]["decoys"]["dana"]
+        self.assertEqual((dana["touches"], dana["canary"], dana["first"], dana["last"]), (7, 0, "2026-10-05T09:23:25Z", "2026-10-05T10:44:40Z"))
+        self.assertEqual(yours["spn"]["decoys"]["svc_legacy_scan"]["touches"], 2)
+        self.assertEqual(yours["webpath"]["scanner_excepted"], ["10.20.0.9"])
+        self.assertIn("yours: 4 decoys of 4 kinds · 2 armed · 1 not shown · 1 dark · 2 touched", part["headline"])
+        self.assertTrue(part["findings"][0].startswith("your account decoy dana was touched 7 times (2026-10-05T09:23:25Z to "))
+        self.assertIn("nothing legitimate touches a decoy", part["findings"][0])
+        self.assertIn("your webpath decoys (/internal/config-export): dark: no events for log source 'webserver'", " | ".join(part["findings"]))
+        self.assertTrue(part["next"].startswith("next: a decoy was touched; rasd infer"))
+        rows = {r["detection"]: r for r in doc["decisions"] if r.get("yours")}
+        self.assertEqual(sorted(rows), ["decoys.account", "decoys.file", "decoys.spn", "decoys.webpath", "decoys.webpath.shadow"])
+        account = rows["decoys.account"]
+        self.assertEqual((account["decision"], account["decided_by"]), ("deploy silent", "evidence"))
+        self.assertEqual(account["says"]["deceive"], "1 decoy of yours, armed, touched 7 times")
+        self.assertIn("fired on 1", account["says"]["silence"])
+        self.assertEqual((rows["decoys.file"]["decision"], rows["decoys.webpath"]["decision"]), ("prove first", "hold"))
+        self.assertEqual(doc["mine"][:2], ["account:dana", "spn:svc_legacy_scan"])
+        self.assertEqual(sorted(doc["yours"]["rules"]), sorted(rows))
+        self.assertTrue(any(line.startswith("your own decoys: read by deceive; the rule of each kind is the library's with your "
+                                            "identities, read as a rule of yours by evidence, silence") for line in doc["not_read"]))
+        self.assertNotIn(scan.DECOYS, json.dumps(doc), "the folder the rules were written to for the run is named nowhere")
+        self.assertEqual(len([r for r in doc["decisions"] if not r.get("yours")]), 25)
+
+    def test_a_canary_s_touch_shows_the_rule_of_a_decoy_of_yours_firing(self):
+        def web(when: str, path: str, agent: str = "Mozilla/5.0", ip: str = "10.0.0.21", status: int = 200) -> dict:
+            return {"TimeCreated": when, "Computer": "web01.corp.lab", "c-ip": ip, "cs-method": "GET", "cs-uri-stem": path,
+                    "cs-uri-query": "", "sc-status": status, "sc-bytes": 98, "cs-referer": "-", "cs-user-agent": agent}
+        with tempfile.TemporaryDirectory() as tmp:
+            export = Path(tmp) / "web.jsonl"
+            rows = [web("2026-12-10T10:00:00Z", "/"), web("2026-12-10T10:05:00Z", "/robots.txt", "curl/8.5.0"),
+                    web("2026-12-10T10:10:00Z", "/internal/config-export", "rasd-canary-0123456789ab step=decoy.1;", "10.0.0.50", 404)]
+            export.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+            out, doc = self.scanned(str(export), "--mine", "webpath:/internal/config-export", "--only", "deceive,evidence")
+        self.assertEqual(out.returncode, 0, out.stderr + out.stdout)
+        part = next(t for t in doc["techniques"] if t["technique"] == "deceive")
+        mine = part["result"]["yours"][0]
+        self.assertEqual((mine["state"], mine["decoys"]["/internal/config-export"]["touches"], mine["decoys"]["/internal/config-export"]["canary"]),
+                         ("armed", 0, 1), "a canary's touch is no touch to read as an intrusion")
+        self.assertIn("yours: 1 decoy of 1 kind · 1 armed · 0 touched · 1 seen to fire on a canary's touch", part["headline"])
+        rows = {r["detection"]: r for r in doc["decisions"] if r.get("yours")}
+        rule = rows["decoys.webpath"]
+        self.assertEqual((rule["decision"], rule["decided_by"]), ("deploy", "evidence"))
+        self.assertIn("it was seen to fire on 1 canary record in the export", rule["why"])
+        self.assertEqual(rule["says"]["deceive"], "1 decoy of yours, armed, 1 seen to fire on a canary's touch")
+        self.assertEqual(rows["decoys.webpath.shadow"]["decision"], "deploy silent", "the shadow was not shown to fire")
+
+    def test_a_decoy_of_yours_stands_on_the_route_where_the_library_s_of_its_kind_does(self):
+        out, doc = self.scanned("--sample", "--mine", "account:dana", "file:\\Finance\\Budget\\passwords.xlsx",
+                                "--only", "silence,blindpath,deceive")
+        self.assertEqual(out.returncode, 0, out.stderr + out.stdout)
+        part = next(t for t in doc["techniques"] if t["technique"] == "deceive")
+        routes = part["result"]["routes"]
+        self.assertEqual((routes["unseen"], routes["past_a_decoy_of_yours"]), (36, 36), "the account decoy is armed, at the credentials stage")
+        self.assertIn("36 pass one where a decoy of yours does", " | ".join(part["took"]))
+        self.assertEqual({k["kind"]: k["state"] for k in part["result"]["yours"]}, {"account": "armed", "file": "not shown"})
+        rows = {r["detection"]: r for r in doc["decisions"] if r.get("yours")}
+        self.assertEqual(sorted(rows), ["decoys.account", "decoys.file"])
+        self.assertTrue(rows["decoys.account"]["says"]["blindpath"].startswith(
+            "a tripwire at the credentials stage, as the library's decoy of its kind. It catches: A spray or a guess that includes a decoy account"))
+        self.assertTrue(rows["decoys.file"]["says"]["blindpath"].startswith("a tripwire, as the library's decoy of its kind. It catches: Reading"))
+
+    def test_decoys_of_your_own_are_given_to_deceive_and_refused_without_it(self):
+        out = tool("scan", "--sample", "--mine", "account:dana", "--only", "silence", "--quiet")
+        self.assertEqual(out.returncode, 2)
+        self.assertIn("--mine gives decoys of your own to deceive: choose deceive with it", out.stderr)
+        out = tool("scan", "--sample", "--scanner", "10.20.0.9", "--only", "deceive", "--quiet")
+        self.assertEqual(out.returncode, 2)
+        self.assertIn("--scanner belongs to decoys of your own", out.stderr)
+        out = tool("scan", "--sample", "--mine", "dana", "--only", "deceive", "--quiet")
+        self.assertEqual(out.returncode, 2)
+        self.assertIn("give a decoy as KIND:IDENTITY", out.stderr)
+        out, doc = self.scanned("--sample", "--only", "deceive")
+        self.assertEqual(out.returncode, 0, out.stderr + out.stdout)
+        self.assertIn("deceive: no decoy of your own was given; --mine KIND:IDENTITY adds them. The library's decoys are read", doc["not_read"])
+        self.assertNotIn("yours", next(t for t in doc["techniques"] if t["technique"] == "deceive")["result"])
+
+    def test_a_run_of_your_own_given_to_the_scan_shows_a_rule_of_yours_firing(self):
+        own = ROOT / "samples" / "own"
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp) / "run.json"
+            made = tool("evidence", "--steps", str(own / "run.yml"), "--logs", str(own / "run-export.jsonl"),
+                        "--rules", str(own / "schtasks_cmd.yml"), "--json", str(run))
+            self.assertEqual(made.returncode, 0, made.stderr + made.stdout)
+            argv = [str(own / "run-export.jsonl"), "--rules", str(own / "schtasks_cmd.yml"), "--only", "evidence"]
+            _out, without = self.scanned(*argv)
+            out, doc = self.scanned(*argv, "--witnessed", str(run))
+            refused = tool("scan", *argv[:3], "--only", "silence", "--witnessed", str(run), "--quiet")
+            alone = tool("scan", argv[0], "--only", "evidence", "--witnessed", str(run), "--quiet")
+        self.assertEqual(out.returncode, 0, out.stderr + out.stdout)
+        before = next(r for r in without["decisions"] if r["detection"] == "schtasks_cmd")
+        after = next(r for r in doc["decisions"] if r["detection"] == "schtasks_cmd")
+        self.assertEqual((before["decision"], before["why"]),
+                         ("deploy silent", "1 alert in the export: read each one, it is an intrusion or a tuning case"))
+        self.assertEqual((after["decision"], after["decided_by"]), ("deploy", "evidence"))
+        self.assertIn("it was seen to fire on the step 'task that starts a shell' of your own run", after["why"])
+        self.assertEqual(refused.returncode, 2)
+        self.assertIn("--witnessed gives a run of your own to evidence: choose evidence with it", refused.stderr)
+        self.assertEqual(alone.returncode, 2)
+        self.assertIn("--witnessed is a run of your own, read for rules of your own", alone.stderr)
+
     def test_health_chosen_with_nothing_to_compare_is_refused(self):
         out = tool("scan", "--sample", "--only", "health", "--quiet")
         self.assertEqual(out.returncode, 2)

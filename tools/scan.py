@@ -27,7 +27,10 @@ prove first, fix first or hold. It is the most cautious decision a chosen techni
 technique that gave it, and the report says which techniques it does not rest on.
 
 With --rules the same holds for Sigma rules of your own: each is read by every chosen technique that reads the
-export (health and deceive read the library's alone), and leaves with one decision of its own.
+export, and leaves with one decision of its own; a run of your own (--witnessed) shows evidence which of them
+were seen to fire. With --mine it holds for decoys of your own: deceive says
+where each kind stands armed and what touched it, and the rule of each kind (the library's, with your
+identities) is read as a rule of yours by the techniques that read the export.
 
 What moves a decision
   the export   its source is absent (hold), a field it reads is missing (fix first), or its log arrives and
@@ -49,9 +52,15 @@ Nothing is installed, scheduled or left running. What one export cannot show is 
     --assets FILE             CSV ip,host,role
     --users FILE              as for `rasd replay`
     --baseline PATH [...]     an earlier export, or a saved baseline: what health compares with
-    --rules PATH [...]        your own Sigma rules, files or folders: certify, shadow, evidence, silence, blindpath and infer read
-                              them beside the library's, and each leaves with one decision (docs/OWN_RULES.md)
+    --rules PATH [...]        your own Sigma rules, files or folders: certify, shadow, health, evidence, silence, blindpath and
+                              infer read them beside the library's, and each leaves with one decision (docs/OWN_RULES.md)
+    --mine KIND:IDENTITY [...]  decoys of your own (account:NAME, spn:NAME, file:PATH, service:NODE_ID, beacon:/PATH,
+                              webpath:/PATH, or a YAML file): deceive answers for them, and the rule of each kind is
+                              read as a rule of yours (docs/DECEPTION.md)
+    --scanner IP [...]        with --mine: an address allowed to touch a decoy host or fetch a token
     --proved FILE             the report of `rasd canary verify --rare`: lifts "prove first" where a record was seen
+    --witnessed FILE          the JSON of `rasd evidence --steps --json`, a run of your own: a rule of yours that fired on
+                              one of its steps was seen to fire, and those alerts are the run's, not cases to read
     --out REPORT.md           one report: the decisions, then each technique
     --json FILE               the same as one document, with each technique's own answer
     --sample                  the bundled lab day
@@ -92,6 +101,7 @@ TAKES = {"shadow": ("certify",), "evidence": ("health",), "blindpath": ("silence
 FORMER = {"doctor": "evidence", "adopt": "evidence", "decoy": "deceive", "decoys": "deceive"}
 ORDER = ("deploy", "deploy silent", "prove first", "fix first", "hold")
 EXPORT = "the export"
+DECOYS = "decoys-of-yours"         # where the rules of the decoys given with --mine are written for one run
 NEUTRAL: dict[str, Any] = {"weakest": None, "links": {}, "verdict": "not asked"}
 
 
@@ -112,6 +122,14 @@ def tool_json(script: str, argv: list[str], out: Path | None = None) -> Any:
     except (OSError, ValueError):
         tail = (done.stderr or done.stdout).strip().splitlines()[-1:] or ["no output"]
         raise ScanError(tail[0]) from None
+
+
+def named(s: Scan, row: dict) -> dict:
+    """A row about a rule that was not read. The rule of a decoy given with --mine was written to a folder that
+    lasts for one run, so it is named by where it came from."""
+    if Path(str(row.get("file") or "")).parent == s.folder / DECOYS:
+        return {**row, "file": "--mine"}
+    return row
 
 
 class Scan:
@@ -137,18 +155,53 @@ class Scan:
         return load_assets(self.args.assets)
 
     @functools.cached_property
+    def mine(self) -> dict | None:
+        """--mine: the rule for each kind of decoy of your own, proven as `rasd deceive --mine` proves it, and written
+        as Sigma for this run so that the techniques that read the export read it as a rule of yours."""
+        if not getattr(self.args, "mine", None):
+            return None
+        import deceive_own
+        import yaml
+        try:
+            doc = deceive_own.assess(deceive_own.read_decoys(list(self.args.mine)), scanners=list(self.args.scanner or []))
+        except deceive_own.OwnError as err:
+            raise ScanError(str(err)) from err
+        folder = self.folder / DECOYS
+        folder.mkdir(exist_ok=True)
+        for row in doc["kinds"]:
+            if row["problems"]:
+                continue                            # a rule that did not hold its proof is reported, and read nowhere
+            (folder / f"decoys.{row['kind']}.yml").write_text(yaml.safe_dump(row["rule"], sort_keys=False, allow_unicode=True),
+                                                             encoding="utf-8", newline="\n")
+            if row.get("shadow"):
+                (folder / f"decoys.{row['kind']}.shadow.yml").write_text(
+                    yaml.safe_dump(row["shadow"]["rule"], sort_keys=False, allow_unicode=True), encoding="utf-8", newline="\n")
+        return doc
+
+    def read_rules(self) -> list[str]:
+        """What the techniques that read the export are given as rules of yours: --rules, and the rules of --mine."""
+        folder = self.folder / DECOYS
+        return [*self.args.rules, *([str(folder)] if self.mine and any(folder.iterdir()) else [])]
+
+    def of_a_decoy(self, rule: Any) -> bool:
+        return Path(rule.file).parent == self.folder / DECOYS
+
+    @functools.cached_property
     def own(self) -> tuple[list[Any], list[dict]]:
-        """The rules given with --rules that the engine reads, and a row for each it does not, with the reason."""
-        if not self.args.rules:
+        """The rules given with --rules and --mine that the engine reads, and a row for each it does not, with the reason."""
+        given = self.read_rules()
+        if not given:
             return [], []
         import ownrules
         try:
-            return ownrules.load(list(self.args.rules))
+            rules, unread = ownrules.load(given)
         except ownrules.OwnRulesError as err:
             raise ScanError(str(err)) from err
+        return rules, [named(self, u) for u in unread]
 
     def with_rules(self) -> list[str]:
-        return ["--rules", *self.args.rules] if self.args.rules else []
+        given = self.read_rules()
+        return ["--rules", *given] if given else []
 
     @functools.cached_property
     def seen(self) -> list[dict]:
@@ -242,6 +295,8 @@ def own_shadows(s: Scan) -> list[dict]:
     import shadow_own
     rows = []
     for d in s.own[0]:
+        if s.of_a_decoy(d):
+            continue                                # the library's rule with your identities: its shadow comes with it
         try:
             row = shadow_own.assess(str(d.file), events=s.events)
         except (shadow_own.OwnError, Exception) as err:               # one rule that cannot be shadowed does not stop the rest
@@ -259,13 +314,17 @@ def own_shadows(s: Scan) -> list[dict]:
 
 def run_health(s: Scan) -> dict:
     out = s.folder / "health.json"
-    return tool_json("health.py", [*s.common(), "--baseline", *s.args.baseline], out)
+    doc = tool_json("health.py", [*s.common(), "--baseline", *s.args.baseline, *s.with_rules()], out)
+    if isinstance(doc, dict) and doc.get("not_read"):
+        doc["not_read"] = [named(s, u) for u in doc["not_read"]]
+    return doc
 
 
 def run_evidence(s: Scan) -> dict:
     a = s.args
     argv = [*s.common(), *(["--assets", a.assets] if a.assets else []), *(["--users", a.users] if a.users else []),
-            *(["--proved", a.proved] if a.proved else []), *s.with_rules()]
+            *(["--proved", a.proved] if a.proved else []), *s.with_rules(),
+            *(["--witnessed", a.witnessed] if getattr(a, "witnessed", None) else [])]
     if "health" in s.found:
         argv += ["--health", str(s.folder / "health.json")]
     return {"doctor": {"rows": s.seen}, "adopt": tool_json("adopt.py", argv, s.folder / "adopt.json")}
@@ -304,12 +363,29 @@ def run_deceive(s: Scan) -> dict:
                      "armed_on": sorted(mine.get("armed") or []), "unproven_on": sorted(mine.get("unproven") or []),
                      "touched": a["alerts"] if a else None, "canary_touches": a["canary_alerts"] if a else None})
     out: dict[str, Any] = {"decoys": rows}
+    if s.mine:
+        import adopt
+        import deceive_own
+        proofs = adopt.read_proofs(Path(s.args.proved)) if s.args.proved else []
+        read = {d.id for d in s.own[0] if s.of_a_decoy(d)}
+        out["yours"] = []
+        for row in s.mine["kinds"]:
+            seen = deceive_own.in_export(row["kind"], row["rule"], row["identities"], s.events, proofs)
+            out["yours"].append({"kind": row["kind"], "identities": row["identities"], "library_rule": row["library_rule"],
+                                 "detection": f"decoys.{row['kind']}" if f"decoys.{row['kind']}" in read else None,
+                                 "proven": not row["problems"], "problems": row["problems"],
+                                 "scanner_excepted": row["scanner_excepted"], **seen})
     if "blindpath" in s.found:
         res = s.walked
         stages = {t["stage"] for t in res["tripwires"] if t["state"] == "armed" and t["stage"]}
         unseen = [g for g in res["routes"] if g["verdict"] == "unseen"]
         out["routes"] = {"unseen": sum(g["count"] for g in unseen),
                          "past_a_decoy": sum(g["count"] for g in unseen if any(leg["stage"] in stages for leg in g["legs"]))}
+        if out.get("yours"):
+            # a decoy of yours stands where the library's decoy of its kind stands on the route
+            standing = {k["library_rule"] for k in out["yours"] if k["state"] == "armed" and k["proven"]}
+            there = {t["stage"] for t in res["tripwires"] if t["detection"] in standing and t["stage"]}
+            out["routes"]["past_a_decoy_of_yours"] = sum(g["count"] for g in unseen if any(leg["stage"] in there for leg in g["legs"]))
     return out
 
 
@@ -383,8 +459,17 @@ def headline(name: str, r: dict) -> str:
     if name == "deceive":
         t = Counter(x["state"] for x in r["decoys"])
         touched = sum(1 for x in r["decoys"] if x["touched"])
-        return (f"{len(r['decoys'])} decoys · {t['armed']} armed · {t['dark']} dark · {t['not in this export']} not in this export"
+        line = (f"{len(r['decoys'])} decoys · {t['armed']} armed · {t['dark']} dark · {t['not in this export']} not in this export"
                 + (f" · {touched} touched" if any(x["touched"] is not None for x in r["decoys"]) else ""))
+        if r.get("yours"):
+            mine = [(k["state"], one) for k in r["yours"] for one in k["decoys"].values()]
+            states = Counter(state for state, _one in mine)
+            line += (f" · yours: {count(len(mine), 'decoy')} of {count(len(r['yours']), 'kind')} · "
+                     + " · ".join(f"{n} {state}" for state, n in states.items())
+                     + f" · {sum(1 for _state, one in mine if one['touches'])} touched")
+            shown = sum(1 for _state, one in mine if one["canary"])
+            line += f" · {shown} seen to fire on a canary's touch" if shown else ""
+        return line
     if name == "infer":
         return (f"{c['alerts']} alerts · {c['steps']} steps implied before them · {c['seen']} seen · {c['unseen']} "
                 "raised no alert")
@@ -425,6 +510,16 @@ def findings(name: str, r: dict, most: int = 5) -> list[str]:
         out = [f"{x['what']} ({count(x['changes'], 'change')}, {count(x['routes_seen'], 'route')} seen after it)" for x in r.get("leverage") or []]
     elif name == "deceive":
         out = [f"{x['decoy']} was touched {count(x['touched'], 'time')}: nothing legitimate touches a decoy" for x in r["decoys"] if x["touched"]]
+        for k in r.get("yours") or []:
+            for name, one in k["decoys"].items():
+                if one["touches"]:
+                    when = one["first"] if one["first"] == one["last"] else f"{one['first']} to {one['last']}"
+                    out.append(f"your {k['kind']} decoy {name} was touched {count(one['touches'], 'time')} ({when}"
+                               + (f", by {', '.join(one['by'])}" if one["by"] else "") + "): nothing legitimate touches a decoy")
+            if k["problems"]:
+                out.append(f"your {k['kind']} decoys: the rule did not hold its proof and was read nowhere: {k['problems'][0]}")
+            elif k["state"] != "armed":
+                out.append(f"your {k['kind']} decoys ({', '.join(k['identities'])}): {k['state']}" + (f": {k['why']}" if k["why"] else ""))
         out += [f"{x['decoy']}: {x['state']}" for x in r["decoys"] if x["state"] != "armed"]
     elif name == "infer":
         for a in r.get("alerts") or []:
@@ -456,8 +551,11 @@ def after(name: str, r: dict, export: str) -> str:
     if name == "evidence":
         return techniques.after("adopt", r["adopt"], export)
     if name == "deceive":
-        if any(x["touched"] for x in r["decoys"]):
+        if any(x["touched"] for x in r["decoys"]) or any(one["touches"] for k in r.get("yours") or [] for one in k["decoys"].values()):
             return f"next: a decoy was touched; rasd infer {export} gives the steps that came before it"
+        if any(k["state"] != "armed" for k in r.get("yours") or []):
+            return ("next: touch each decoy of yours that is not armed once, on purpose, and scan the export that holds that hour: "
+                    "a decoy whose record never arrives looks exactly like one nobody touched")
         if any(x["state"] != "armed" for x in r["decoys"]):
             return "next: prove each decoy that is not armed once: rasd canary (--rare for an audited file, --decoy URL for a service)"
         return "next: every decoy stands armed; rasd deceive --gaps lists the decoy classes not built yet"
@@ -490,7 +588,8 @@ def took(name: str, s: Scan) -> list[str]:
             out.append(f"silence: a decoy stands armed where its sensor's records are in the export; for {dim} of them that sensor's quiet is not proven")
         if "routes" in f["deceive"]:
             r = f["deceive"]["routes"]
-            out.append(f"blindpath: {r['past_a_decoy']} of the {r['unseen']} routes walked unseen pass a stage where a decoy stands armed")
+            out.append(f"blindpath: {r['past_a_decoy']} of the {r['unseen']} routes walked unseen pass a stage where a decoy stands armed"
+                       + (f"; {r['past_a_decoy_of_yours']} pass one where a decoy of yours does" if "past_a_decoy_of_yours" in r else ""))
         if "evidence" in f:
             out.append(f"evidence: {sum(x['touched'] or 0 for x in f['deceive']['decoys'])} alerts of the decoys' rules in the export")
     if name == "infer":
@@ -626,6 +725,17 @@ def says(s: Scan) -> dict[str, dict[str, dict]]:
                 text += f", touched {count(x['touched'], 'time')}"
             now = out[x["detection"]].get("deceive")
             out[x["detection"]]["deceive"] = {"says": text if not now or text in now["says"] else f"{now['says']}; {text}"}
+        for k in f["deceive"].get("yours") or []:
+            if k["detection"]:
+                touches = sum(one["touches"] for one in k["decoys"].values())
+                shown = sum(1 for one in k["decoys"].values() if one["canary"])
+                out[k["detection"]]["deceive"] = {"says": f"{count(len(k['identities']), 'decoy')} of yours, {k['state']}"
+                                                          + (f", touched {count(touches, 'time')}" if touches else "")
+                                                          + (f", {shown} seen to fire on a canary's touch" if shown else "")}
+                wire = next((t for t in (f.get("blindpath") or {}).get("tripwires") or [] if t["detection"] == k["library_rule"]), None)
+                if wire:                            # no step of the route is its own: it stands where the library's decoy of its kind does
+                    out[k["detection"]]["blindpath"] = {"says": "a tripwire" + (f" at the {wire['stage']} stage" if wire["stage"] else "")
+                                                                + f", as the library's decoy of its kind. It catches: {wire['catches']}"}
     if "infer" in f:
         made: Counter = Counter(a["rule"] for a in f["infer"].get("alerts") or [])
         missed: Counter = Counter()
@@ -707,6 +817,10 @@ def choose(args: argparse.Namespace) -> list[str]:
         asked.remove("health")
     if not asked:
         raise ScanError("nothing left to run: --only and --skip removed every technique")
+    if args.mine and "deceive" not in asked:
+        raise ScanError("--mine gives decoys of your own to deceive: choose deceive with it")
+    if args.witnessed and "evidence" not in asked:
+        raise ScanError("--witnessed gives a run of your own to evidence: choose evidence with it")
     return asked
 
 
@@ -738,25 +852,31 @@ def assess(args: argparse.Namespace) -> dict:
     counts = {d: sum(1 for r in rows if r["decision"] == d) for d in ORDER}
     ran = [one["technique"] for one in done if "failed" not in one]
     return {"rasd_scan": 2, "rasd": VERSION, "export": args.logs, "profile": args.profile, "assets": args.assets,
-            "baseline": args.baseline, "rules": args.rules, "chosen": chosen, "rests_on": ran,
-            "not_chosen": [t for t in TECHNIQUES if t not in chosen], "techniques": done, "decisions": rows, "counts": counts,
-            "next": last_step(counts, export), "not_read": not_read(args, chosen, own[1] if args.rules else None),
+            "baseline": args.baseline, "rules": args.rules, **({"mine": args.mine} if args.mine else {}), "chosen": chosen,
+            "rests_on": ran, "not_chosen": [t for t in TECHNIQUES if t not in chosen], "techniques": done, "decisions": rows,
+            "counts": counts, "next": last_step(counts, export),
+            "not_read": not_read(args, chosen, own[1] if args.rules or args.mine else None),
             **({"yours": {"rules": [d.id for d in own[0]], "counts": {d: sum(1 for r in rows if r.get("yours") and r["decision"] == d) for d in ORDER},
-                          "not_read": own[1]}} if args.rules else {})}
+                          "not_read": own[1]}} if args.rules or args.mine else {})}
 
 
 def not_read(args: argparse.Namespace, chosen: list[str], unread: list[dict] | None = None) -> list[str]:
     out = []
     if not args.baseline:
         out.append("health: one export cannot show whether a record keeps arriving; give an earlier export with --baseline")
+    if args.mine:
+        readers = [t for t in ("health", "evidence", "silence", "blindpath", "infer") if t in chosen]
+        out.append("your own decoys: read by deceive; the rule of each kind is the library's with your identities, read as a rule of "
+                   "yours by " + (", ".join(readers) or "no other technique chosen")
+                   + ". Whether a decoy exists, and whether it fits its surroundings, is not read")
+    elif "deceive" in chosen:
+        out.append("deceive: no decoy of your own was given; --mine KIND:IDENTITY adds them. The library's decoys are read")
     if args.rules:
-        beside = [t for t in ("certify", "shadow", "evidence", "silence", "blindpath", "infer") if t in chosen]
-        apart = [t for t in ("health", "deceive") if t in chosen]
-        out.append("your own rules: read by " + (", ".join(beside) or "none of the techniques chosen")
-                   + (f"; {' and '.join(apart)} read the library's rules and decoys only (rasd deceive --mine answers for decoys of "
-                      "yours)" if apart else ""))
+        beside = [t for t in ("certify", "shadow", "health", "evidence", "silence", "blindpath", "infer") if t in chosen]
+        out.append("your own rules: read by " + (", ".join(beside) or "none of the techniques chosen"))
+    if args.rules or args.mine:
         out += [f"{u['detection']} (yours): {u['why']}" for u in unread or []]
-    elif "certify" in chosen:
+    if not args.rules and "certify" in chosen:
         out.append("certify: no rule of your own was given; --rules FILE_OR_FOLDER adds them. The library's gaps are read "
                    "from its behaviour specs; `rasd certify` proves them again")
     left = [t for t in TECHNIQUES if t not in chosen and (t != "health" or args.baseline)]
@@ -847,7 +967,10 @@ def main() -> int:
     ap.add_argument("--users")
     ap.add_argument("--baseline", nargs="+", default=[], metavar="PATH")
     ap.add_argument("--rules", nargs="+", default=[], metavar="PATH")
+    ap.add_argument("--mine", nargs="+", default=[], metavar="KIND:IDENTITY")
+    ap.add_argument("--scanner", nargs="+", default=[], metavar="IP")
     ap.add_argument("--proved")
+    ap.add_argument("--witnessed")
     ap.add_argument("--only")
     ap.add_argument("--skip")
     ap.add_argument("--out")
@@ -860,8 +983,12 @@ def main() -> int:
         args.assets, args.users = str(SAMPLE / "assets.csv"), str(SAMPLE / "users.csv")
     if not args.logs:
         ap.error("give an export (JSON lines), or --sample")
+    if args.scanner and not args.mine:
+        ap.error("--scanner belongs to decoys of your own: give it with --mine")
+    if args.witnessed and not (args.rules or args.mine):
+        ap.error("--witnessed is a run of your own, read for rules of your own: give them with --rules")
     try:
-        missing = [p for p in [*args.logs, *args.baseline, args.assets, args.users, args.proved] if p and not Path(p).is_file()]
+        missing = [p for p in [*args.logs, *args.baseline, args.assets, args.users, args.proved, args.witnessed] if p and not Path(p).is_file()]
         missing += [p for p in args.rules if not Path(p).exists()]
         if missing:
             raise ScanError(f"no such file: {', '.join(missing)}")

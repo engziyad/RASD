@@ -633,6 +633,109 @@ class Watchdogs(unittest.TestCase):
             self.assertIn("It does not show a watchdog catching its fault.", health.caught_note())
 
 
+SCRIPT_HOST = {"title": "Command Interpreter Started By A Script Host",
+               "logsource": {"product": "windows", "category": "process_creation"},
+               "detection": {"s": {"ParentCommandLine|contains": "wscript", "Image|endswith": "\\cmd.exe"}, "condition": "s"}}
+
+
+class RulesOfYourOwn(unittest.TestCase):
+    """--rules: a rule from outside the library is judged beside the library's, from the log source, the event ids
+    and the fields it reads. No saved search of the library's app runs it, so its schedule is not read."""
+
+    PARENT = "wscript.exe //B C:\\Jobs\\nightly.js"
+
+    def setUp(self):
+        import ownrules
+        self.own = ownrules.OwnRule(Path("mine.yml"), SCRIPT_HOST, "mine", ownrules.contract_of(SCRIPT_HOST))
+        self.need = health.needs("mine", [self.own])[0]
+        self.wanted = [PROCESS, self.need]
+        self.week = office(TUESDAY, FRIDAY, ParentCommandLine=self.PARENT)
+        self.day = FRIDAY + timedelta(days=1)
+
+    def test_it_is_read_as_a_rule_of_the_library_is(self):
+        n = self.need
+        self.assertEqual((n.detection, n.yours, n.source, n.search), ("mine", True, "process_creation", "RASD - mine"))
+        self.assertEqual(set(n.fields), {"ParentCommandLine", "Image"})
+        self.assertEqual(n.critical, frozenset({"ParentCommandLine", "Image"}), "a field every match needs")
+        self.assertEqual(health.needs("mine", [self.own]), [n], "the filter reads its id like any other")
+        self.assertEqual(health.needs("no such id", [self.own]), [])
+        library = health.needs()
+        self.assertFalse(any(x.yours for x in library))
+        self.assertEqual([x.detection for x in health.needs(None, [self.own])], [x.detection for x in library] + ["mine"])
+
+    def test_a_field_it_alone_reads_is_measured_and_its_loss_blinds_it_alone(self):
+        base = health.measure(self.week, self.wanted, until=FRIDAY)
+        same = health.judge(self.need, base, health.measure(office(FRIDAY, self.day, ParentCommandLine=self.PARENT), self.wanted))
+        self.assertEqual((same.verdict, same.yours, same.findings), ("healthy", True, []))
+        cur = health.measure(office(FRIDAY, self.day), self.wanted)
+        lost = health.judge(self.need, base, cur)
+        self.assertEqual((lost.verdict, checks(lost)), ("blind", [("fields", "blind")]))
+        self.assertIn("field ParentCommandLine is in none of", lost.findings[0].text)
+        self.assertEqual(health.judge(PROCESS, base, cur).verdict, "healthy", "the library's rule does not read that field")
+
+    def test_a_baseline_saved_without_it_says_what_it_did_not_count(self):
+        """A saved baseline keeps counts for the fields of the rules it was saved with. A field of yours that it saw
+        and did not count is not compared, and the verdict says so; it is never read as a field that was lost."""
+        saved = health.from_baseline(json.loads(json.dumps(health.to_baseline(health.measure(self.week, [PROCESS], until=FRIDAY)))))
+        cur = health.measure(office(FRIDAY, self.day), self.wanted)
+        v = health.judge(self.need, saved, cur)
+        self.assertEqual((v.verdict, checks(v)), ("healthy", []))
+        notes = [f.text for f in v.findings if f.level == "note"]
+        self.assertEqual(len(notes), 1)
+        self.assertIn("field ParentCommandLine: the saved baseline did not count it", notes[0])
+        again = health.from_baseline(json.loads(json.dumps(health.to_baseline(health.measure(self.week, self.wanted, until=FRIDAY)))))
+        self.assertEqual(checks(health.judge(self.need, again, cur)), [("fields", "blind")], "saved with the rule, it is compared")
+        self.assertEqual(health.judge(PROCESS, saved, cur).findings, [], "a rule of the library gets no such note")
+
+    def test_the_scheduler_record_is_not_read_for_it(self):
+        base = health.measure(self.week, self.wanted, until=FRIDAY)
+        cur = health.measure(office(FRIDAY, self.day, ParentCommandLine=self.PARENT), self.wanted)
+        v = health.judge(self.need, base, cur, scheduler={})
+        self.assertEqual((v.verdict, checks(v)), ("healthy", []))
+        self.assertIn("its schedule is not read", v.findings[0].text)
+        self.assertEqual(checks(health.judge(PROCESS, base, cur, scheduler={})), [("schedule", "blind")])
+
+    def test_a_delay_is_measured_against_the_library_s_wait_and_says_so(self):
+        """How long your own search waits before it reads a slice is not known here. The delay of the records is a
+        fact of the export; what it costs is said for a search that waits as the library's do."""
+        base = health.measure(office(TUESDAY, FRIDAY, lag=8, ParentCommandLine=self.PARENT), self.wanted, until=FRIDAY)
+        cur = health.measure(office(FRIDAY, self.day, lag=1500, ParentCommandLine=self.PARENT), self.wanted)
+        mine, theirs = health.judge(self.need, base, cur), health.judge(PROCESS, base, cur)
+        self.assertEqual([c for c, _l in checks(mine)], ["delay", "delay"])
+        self.assertIn("as the library's do, never sees them; the wait of your own search is not read", mine.findings[0].text)
+        self.assertIn("the scheduled search reads each slice 5 min after it closes and never sees them", theirs.findings[0].text)
+        self.assertNotIn("your own", theirs.findings[0].text)
+
+    def test_the_command_judges_it_beside_the_library_and_names_what_it_could_not_read(self):
+        import yaml
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        (tmp / "week.jsonl").write_text("".join(json.dumps(e) + "\n" for e in self.week), encoding="utf-8")
+        (tmp / "today.jsonl").write_text("".join(json.dumps(e) + "\n" for e in office(FRIDAY, self.day)), encoding="utf-8")
+        rules = tmp / "rules"
+        rules.mkdir()
+        (rules / "script_host.yml").write_text(yaml.safe_dump(SCRIPT_HOST), encoding="utf-8")
+        (rules / "firewall.yml").write_text(yaml.safe_dump({"title": "Denied By The Firewall", "logsource": {"category": "firewall"},
+                                                            "detection": {"s": {"action": "deny"}, "condition": "s"}}), encoding="utf-8")
+        run = [sys.executable, str(ROOT / "tools" / "health.py"), str(tmp / "today.jsonl"), "--baseline", str(tmp / "week.jsonl"),
+               "--until", "2026-11-07T06:00:00Z", "--rules", str(rules), "--json", str(tmp / "health.json")]
+        r = subprocess.run(run, capture_output=True, text=True, encoding="utf-8", env={"PYTHONUTF8": "1", "NO_COLOR": "1", "PATH": ""})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertRegex(r.stdout, r"BLIND\s+script_host \(yours\)\s+fields")
+        self.assertIn("BLIND script_host (yours)", r.stdout)
+        self.assertRegex(r.stdout, r"NOT READ\s+firewall \(yours\)")
+        self.assertIn("1 of them yours · 1 of yours not read", r.stdout)
+        doc = json.loads((tmp / "health.json").read_text(encoding="utf-8"))
+        mine = [d for d in doc["detections"] if d.get("yours")]
+        self.assertEqual([(d["detection"], d["verdict"]) for d in mine], [("script_host", "blind")])
+        self.assertEqual([u["detection"] for u in doc["not_read"]], ["firewall"])
+        self.assertEqual(len(doc["detections"]), len(health.needs()) + 1)
+        refused = subprocess.run([sys.executable, str(ROOT / "tools" / "health.py"), "--check", "--rules", str(rules)],
+                                 capture_output=True, text=True, encoding="utf-8", env={"PYTHONUTF8": "1", "NO_COLOR": "1", "PATH": ""})
+        self.assertEqual(refused.returncode, 2)
+        self.assertIn("take no rules of your own", refused.stderr)
+
+
 class CommandLine(unittest.TestCase):
     def run_rasd(self, *args):
         return subprocess.run([sys.executable, str(ROOT / "tools" / "health.py"), *args], capture_output=True, text=True,

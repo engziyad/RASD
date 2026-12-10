@@ -1,0 +1,10 @@
+title: Curl Asks For The Old Configuration Export
+id: 5d1f7a2c-3b46-4c0d-9e11-8a7f6b2c4d55
+status: experimental
+logsource: {product: windows, category: process_creation}
+detection:
+  selection:
+    Image|endswith: '\curl.exe'
+    CommandLine|contains: '/ops/config-export-2019'
+  condition: selection
+level: low

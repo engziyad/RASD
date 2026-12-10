@@ -1,4 +1,5 @@
 """A run of one's own (tools/ownrun.py, `rasd evidence --steps`): steps bound to an export, the rules that fire, what was expected."""
+import hashlib
 import json
 import subprocess
 import sys
@@ -314,6 +315,89 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(self.run_it("--steps", str(BOARD / "board.json")).returncode, 2)
         self.assertEqual(self.run_it("--steps", "no-such-file.yml", "--logs", str(BOARD / "board.json")).returncode, 2)
         self.assertEqual(self.run_it("--rules", "x.yml", "--check").returncode, 2)
+
+
+class ARunKeptFromTheLab(unittest.TestCase):
+    """purple/own_runs/azure-20261210-own-run: two steps run by hand on a lab host while the pilot ran, the records as the
+    lab's SIEM held them, and three rules and a web path given as one's own. The kept records are read again here; what
+    was read on the lab is in run.json."""
+    FOLDER = ROOT / "purple" / "own_runs" / "azure-20261210-own-run"
+    BY_HAND = "curl asks for the old configuration export, by hand"
+
+    @classmethod
+    def setUpClass(cls):
+        held = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(held.cleanup)
+        cls.out = Path(held.name)
+        cls.export, cls.rules = str(cls.FOLDER / "export.jsonl"), str(cls.FOLDER / "rules")
+        cls.codes = {}
+        for name in ("a", "b"):
+            cls.codes[name] = cls.rasd("evidence", "--steps", str(cls.FOLDER / f"run-{name}.yml"), "--logs", cls.export,
+                                       "--rules", cls.rules, "--json", str(cls.out / f"{name}.json")).returncode
+
+    @staticmethod
+    def rasd(*argv: str) -> subprocess.CompletedProcess:
+        return subprocess.run([sys.executable, str(ROOT / "rasd.py"), *argv], capture_output=True, text=True, encoding="utf-8")
+
+    def read(self, name: str) -> dict:
+        return json.loads((self.out / name).read_text(encoding="utf-8"))
+
+    def test_the_records_kept_are_the_ones_the_run_names(self):
+        run = json.loads((self.FOLDER / "run.json").read_text(encoding="utf-8"))
+        raw = (self.FOLDER / "export.jsonl").read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), run["export"]["sha256"])
+        self.assertEqual(len(raw.splitlines()), run["export"]["records"])
+        self.assertEqual(sorted(p.name for p in (self.FOLDER / "rules").iterdir()), ["chain.yml", "fetch.yml", "percent.yml"])
+
+    def test_a_rule_is_told_what_the_sensor_and_the_siem_made_of_its_record(self):
+        first, second = self.read("a.json")["steps"]
+        self.assertEqual(self.codes["a"], 1, "a step that did not come out as expected")
+        self.assertEqual((first["verdict"], first["records"], first["fired"]), ("not as expected", 2, []))
+        why = {m["rule"]: m["why"] for m in first["missed"]}
+        self.assertIn("Sysmon wrote each percent sign of the command line twice", why["percent"])
+        self.assertIn("the export holds ParentCommandLine with XML entities", why["chain"])
+        self.assertEqual(second["verdict"], "as expected")
+        self.assertEqual([(f["key"], f["kind"], f["records"], f["canary"]) for f in second["fired"]], [("fetch", "yours", 1, 1)])
+
+    def test_the_run_tells_its_own_alert_from_a_case_to_read(self):
+        step = self.read("b.json")["steps"][0]
+        self.assertEqual((self.codes["b"], step["id"], step["verdict"]), (0, self.BY_HAND, "as expected"))
+        self.assertEqual([(f["key"], f["records"], f["canary"]) for f in step["fired"]], [("fetch", 1, 0)], "no canary made this record")
+        self.assertEqual(self.rasd("adopt", self.export, "--rules", self.rules, "--json", str(self.out / "plain.json")).returncode, 0)
+        self.assertEqual(self.rasd("adopt", self.export, "--rules", self.rules, "--witnessed", str(self.out / "b.json"),
+                                   "--json", str(self.out / "with.json")).returncode, 0)
+        plain = {d["detection"]: d for d in self.read("plain.json")["detections"] if d.get("yours")}
+        told = {d["detection"]: d for d in self.read("with.json")["detections"] if d.get("yours")}
+        self.assertEqual((plain["fetch"]["decision"], plain["fetch"]["alerts"]), ("deploy silent", 1))
+        self.assertIn("1 alert in the export: read each one", plain["fetch"]["why"])
+        self.assertEqual((told["fetch"]["decision"], told["fetch"]["alerts"], told["fetch"]["run_alerts"]), ("deploy", 0, 1))
+        self.assertIn(f"it was seen to fire on the step '{self.BY_HAND}' of your own run", told["fetch"]["why"])
+        for rule in ("chain", "percent"):
+            self.assertEqual((plain[rule]["decision"], told[rule]["decision"]), ("fix first", "fix first"), rule)
+            self.assertIn("are missed as the export holds them", told[rule]["why"])
+
+    def test_the_scan_names_the_touch_of_a_decoy_of_one_s_own_and_takes_the_run(self):
+        argv = ["scan", self.export, "--mine", "webpath:/ops/config-export-2019", "--rules", self.rules, "--only", "deceive,evidence", "--quiet"]
+        self.assertEqual(self.rasd(*argv, "--json", str(self.out / "scan.json")).returncode, 0)
+        self.assertEqual(self.rasd(*argv, "--witnessed", str(self.out / "b.json"), "--json", str(self.out / "scan-run.json")).returncode, 0)
+        doc, with_run = self.read("scan.json"), self.read("scan-run.json")
+        part = next(t for t in doc["techniques"] if t["technique"] == "deceive")
+        decoy = part["result"]["yours"][0]
+        self.assertEqual((decoy["kind"], decoy["state"]), ("webpath", "armed"))
+        self.assertEqual(decoy["decoys"]["/ops/config-export-2019"],
+                         {"touches": 1, "canary": 1, "first": "2026-12-10T19:28:57Z", "last": "2026-12-10T19:28:57Z",
+                          "by": ["192.168.56.132 (recorded on lab-web01)"]})
+        self.assertIn("yours: 1 decoy of 1 kind · 1 armed · 1 touched · 1 seen to fire on a canary's touch", part["headline"])
+        self.assertIn("your webpath decoy /ops/config-export-2019 was touched 1 time (2026-12-10T19:28:57Z, by 192.168.56.132 "
+                      "(recorded on lab-web01)): nothing legitimate touches a decoy", part["findings"])
+        rows = {r["detection"]: r for r in doc["decisions"] if r.get("yours")}
+        self.assertEqual({k: v["decision"] for k, v in rows.items()},
+                         {"decoys.webpath": "deploy silent", "decoys.webpath.shadow": "deploy silent", "fetch": "deploy silent",
+                          "chain": "fix first", "percent": "fix first"})
+        self.assertEqual(rows["decoys.webpath"]["says"]["deceive"], "1 decoy of yours, armed, touched 1 time, 1 seen to fire on a canary's touch")
+        after = {r["detection"]: r for r in with_run["decisions"] if r.get("yours")}
+        self.assertEqual(after["fetch"]["decision"], "deploy", "given the run, the alert is the run's own")
+        self.assertEqual(after["decoys.webpath"]["decision"], "deploy silent", "the touch of the decoy is no step of the run's rules")
 
 
 class WhatOneAnswerGivesTheNext(unittest.TestCase):

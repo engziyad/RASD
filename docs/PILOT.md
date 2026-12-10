@@ -145,6 +145,16 @@ Three things were then read from the pilot's own hour files, each after a tagged
 - Sysmon on the file server writes each percent sign of a command line twice, and Security 4688 writes it once ([what a sensor writes](CERTIFY.md#what-a-sensor-writes)). `rasd evidence --steps` ties each of the twelve commands of that walk to its Sysmon record in the hour that holds them; before, it tied none, because every one of them carries a percent sign.
 - `rasd doctor` on the hour after reads 4,189 records: 12 field values are held with XML entities (10 of them the task XML in scheduled-task records, 2 a `ParentCommandLine`) and 2 Sysmon command lines hold the sign twice. Two rules written for the test miss two records each because of it and are told which; no rule of the library misses one.
 
+### The second day read by the rest, and a run of one's own
+
+The same 24 hours were read on 10 December by the techniques that had not yet read them, read only, on the lab's SIEM host:
+
+- `rasd health` against the pilot's own baseline: 23 detections healthy and 2 with nothing to compare, the two Linux rules, since no Linux host runs in the pilot. The saved baseline and the same 24 hour files given as an export give the same verdicts. With three Sigma rules given as rules of one's own (`--rules`), each read healthy beside the library's: against the saved baseline two of them were told that it had not counted a field they read, against the export none, and a fourth rule on a firewall log was listed as not read.
+- `rasd infer`: no alert to read, all 410 being a canary's.
+- `rasd blindpath --shadows` from the file server to the domain controller, with the library as pushed at 19:10 UTC: the one route is unseen end to end through the rules alone, 24 of 30 steps unseen; with the 19 shadows deployed it can no longer be walked unseen, 18 of 30 steps unseen. The reading of the same day before that push called the route seen at its third leg, 20 steps unseen and 14 with the shadows. The two rules of that leg, the service installation and the WinRM child, had no behaviour spec then, and the leg was written "held on rules with no behaviour spec". Both have one now, with the ways past each, and the leg reads open. Nothing in the pilot changed between the two readings: the map lost a hold that rested on tests alone.
+
+Two harmless steps were then run by hand on the file server, at 19:01 and 19:28 UTC, and read with rules and a decoy given as one's own ([what was read](OWN_RULES.md#read-once-in-the-lab), [the records](../purple/own_runs/azure-20261210-own-run/)). No rule of the library reads those records.
+
 ### A deliberate gap on the first day
 
 On 8 December the file server's Sysmon was cut on purpose for [the Silence test](SILENCELIVE.md) and the restore failed: Sysmon was blind there from 03:41:45 to 04:37:57 UTC, the Security log was cleared once, File System auditing was off for 150 seconds, and the server restarted twice. Those hours belong to the baseline day. The cut also made two of the quiet sources speak once (event 1102, and the 4663 of a decoy document read at 03:38:58).

@@ -97,6 +97,8 @@ With `--export` it reads your own logs for two things a decoy owner cannot see f
 
 It does not plant a decoy or judge how well one fits. A crackable decoy is left out, because the lock on its logon hours is part of the decoy.
 
+The same decoys can be given to the scan: `rasd scan logs.jsonl --mine account:svc_old_backup service:canary-dmz-01 --scanner 10.20.0.9`. `deceive` then answers for them beside the library's, armed, not shown or dark for each kind and every touch by decoy, and the rule of each kind is read as a rule of yours by the other techniques chosen that read the export (`health`, `evidence`, `silence`, `blindpath`, `infer`), so each leaves with a decision. A touch made by a canary is counted apart and is what lets the rule leave with `deploy`: it was seen to fire on a record made for it. `certify` and `shadow` do not read these rules again: each is the library's rule, certified there, and a web path comes with its shadow.
+
 ## Deploying
 
 In the lab, [`Deploy-RasdDecoys.ps1`](../deceive/Deploy-RasdDecoys.ps1) creates the accounts (with a lab domain admin), the files with their audit entries and the File System audit policy (elevated, on the lab file host), and the SMB shares; [`Test-RasdDecoys.ps1`](../deceive/Test-RasdDecoys.ps1) checks at any time that every decoy is still in place with its lure, its audit entry and its ports - the check deception products hide, made explicit, because a decoy that drifted stops alerting silently. The decoy host is a Linux VM running OpenCanary with [`deceive/opencanary/settings.json`](../deceive/opencanary/settings.json). Both scripts run only on machines their owner marked as a RASD lab ([lab guard](../red/lab/README.md#lab-guard)).

@@ -23,7 +23,8 @@ it, try to break it and control it, and every detection's weakest link.
                          prove first, fix first or hold; --out writes the adoption report
               scan       the techniques you choose, once, on one export, each taking what the one before it
                          found: certify, shadow, health, evidence, silence, blindpath, deceive, infer; ends with
-                         one decision per detection; --only and --skip choose, --out writes the report
+                         one decision per detection; --only and --skip choose, --out writes the report, --rules
+                         and --mine give it rules and decoys of your own
               techniques the eight techniques by the question each answers: what it takes, what it gives,
                          whether it stands alone, and the technique its answer leads to
               advise     RASD-Agent: what to do next, computed from what the repository proves, for the analyst, the
@@ -75,7 +76,8 @@ it, try to break it and control it, and every detection's weakest link.
               health     RASD-Health: is every detection still being fed? today's export against a baseline, a verdict
                          per detection (healthy / degraded / blind / nothing to compare) and each break named once with
                          the detections it takes with it; --sample runs the bundled day, --json FILE is what
-                         `rasd status --health` reads, --write generates the SPL and KQL watchdogs
+                         `rasd status --health` reads, --rules PATH judges Sigma rules of your own beside the
+                         library's, --write generates the SPL and KQL watchdogs
                 audit    the watch tested: a healthy day broken on purpose, field shapes that drift, hosts far below
                          their peers, the blind-window ledger and each detection's availability
               livediff   every witness event judged by the engine and by a live Splunk, and the PCRE differential
