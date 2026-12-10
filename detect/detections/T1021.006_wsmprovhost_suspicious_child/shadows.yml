@@ -1,5 +1,5 @@
 # Shadow rules of T1021.006_wsmprovhost_suspicious_child: none. Each known gap of behavior.yml is listed with the
-# reason no second rule closes it (docs/SHADOWS.md).
+# reason no second rule closes it, and both are read by the hunt queries/hunts/winrm_session_programs (docs/SHADOWS.md).
 shadows: []
 open:
   - gap: Another program under the session host
@@ -7,9 +7,11 @@ open:
       Every program an administrator starts over remoting is a child of the session host too, so a rule on any
       child reads their daily work. What tells an intruder's session from theirs is not in the process record:
       the network logon that opened the session (Security 4624, type 3, on the target) and whether its source
-      is a host administrators work from.
+      is a host administrators work from. queries/hunts/winrm_session_programs lists every such program with
+      the account and the address of that logon instead.
   - gap: PowerShell with its command in the clear
     reason: >-
       A second PowerShell with -Command or -File under the session host is how scripts are run over remoting
       every day. Script block logging (event 4104) on the target records what ran, and the session's source
-      tells whose session it was.
+      tells whose session it was: queries/hunts/winrm_session_programs lists this child with the account and
+      the address of the session's logon.

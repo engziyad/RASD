@@ -76,6 +76,8 @@ variants:
     fix: >-
       Nothing in one process record tells the two apart. The session's source does: the network logon on the
       target at that moment (Security 4624, type 3) and whether its address is a host administrators work from.
+      queries/hunts/winrm_session_programs lists every program started under a session host with the account
+      and the address of the logon that opened its session, joined by the logon id both records carry.
     sources: [attack-winrm]
     event:
       ParentImage: '{host}'
@@ -96,7 +98,8 @@ variants:
     reason: The rule reads a PowerShell child only when its command is encoded.
     fix: >-
       Script block logging (event 4104) on the target records the script whatever started it, and the session's
-      source tells an administrator's host from another.
+      source tells an administrator's host from another: queries/hunts/winrm_session_programs lists this child
+      with the account and the address of the session's logon.
     sources: [attack-winrm]
     event:
       ParentImage: '{host}'

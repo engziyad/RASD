@@ -16,5 +16,6 @@ jobs
 | extend Rarity = case(TimesSeen == 1 and UserJobs == 1, "first ever for this user",
                        HostsWithJob == 1, "only on this host", "seen before")
 | extend Severity = case(Rarity == "first ever for this user", "High", Rarity == "only on this host", "Medium", "Low")
+| extend Rank = case(Severity == "High", 1, Severity == "Medium", 2, 3)
+| order by Rank asc, TimeGenerated desc
 | project TimeGenerated, Computer, User, ParentImage, JobName, HostsWithJob, TimesSeen, UserJobs, Rarity, Severity, CommandLine
-| order by Severity asc, TimeGenerated desc

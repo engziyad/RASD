@@ -28,7 +28,7 @@ Every number below is counted by `tools/chain.py` from the repository on each bu
 | RASD-Agent's lane (grow) | 28 candidate detections drafted by a language model and kept by the gates of `rasd grow`, reviewed by no person, and counted in no number of this page but this one; none reaches the core without a person's approval of its exact text ([GOVERNANCE](../docs/GOVERNANCE.md)) · of the 604 techniques and sub-techniques of ATT&CK v20.1 that are drafted on their own, 19 have a core detection, 386 are in the agent's queue and 171 are out of reach of the logs RASD reads ([GROW](../docs/GROW.md), [candidates](../detect/candidates/README.md)) |
 | Near misses (replay corpus) | 246 events one field edit away from an alert, on 10 boundaries (10 pinned by a true negative) · correlation headroom T1110.003_password_spray_burst 4, T1558.003_kerberoasting_volume 1 · not measured, no events of their log source in the replay corpus: T1039_decoy_document_beacon, T1046_decoy_service_interaction, T1053.003_crontab_noninteractive_install, T1059.004_linux_suspicious_shell_execution, T1190_object_id_enumeration, T1190_object_id_enumeration (base), T1595.003_api_auth_probing, T1595.003_api_auth_probing (base), T1595.003_decoy_web_path_request |
 | SIEM backends | SPL / KQL |
-| Hunting queries | 6 (KQL + SPL) |
+| Hunting queries | 7 (KQL + SPL) |
 | Detection contracts | 25 |
 | Tuning guides | 25 |
 | Triage guides | 25 |

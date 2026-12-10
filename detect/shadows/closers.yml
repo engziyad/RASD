@@ -62,15 +62,21 @@ closers:
       in the record this rule reads.
   - detection: T1021.006_wsmprovhost_suspicious_child
     gap: Another program under the session host
-    kind: no_signal
-    reason: >-
-      Every program an administrator starts over remoting is a child of the session host too. What tells an
-      intruder's session from theirs is the network logon that opened it (Security 4624, type 3, on the target)
-      and whether its source is a host administrators work from; neither is in the process record.
+    kind: hunt
+    query: winrm_session_programs
+    filter:
+      session_host:
+        ParentImage|endswith:
+          - '\wsmprovhost.exe'
+          - '\winrshost.exe'
+      condition: session_host
   - detection: T1021.006_wsmprovhost_suspicious_child
     gap: PowerShell with its command in the clear
-    kind: no_signal
-    reason: >-
-      A second PowerShell with -Command or -File under the session host is how scripts are run over remoting
-      every day. Script block logging (event 4104) on the target records what ran; the process record does not
-      tell whose session it was.
+    kind: hunt
+    query: winrm_session_programs
+    filter:
+      session_host:
+        ParentImage|endswith:
+          - '\wsmprovhost.exe'
+          - '\winrshost.exe'
+      condition: session_host

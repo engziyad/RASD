@@ -1,0 +1,29 @@
+// Programs started under a WinRM session host (wsmprovhost.exe, winrshost.exe) in the last day, each with the
+// network logon that opened its session: the account and the address it came from. An account and source seen
+// together for the first time today are high, a pair that reaches one host only is medium, a recurring one is low.
+let children = Sysmon
+    | where TimeGenerated > ago(30d)
+    | where EventID == 1
+    | where ParentImage endswith @"\wsmprovhost.exe" or ParentImage endswith @"\winrshost.exe"
+    | extend LogonKey = tolower(LogonId);
+let logons = SecurityEvent
+    | where TimeGenerated > ago(30d)
+    | where EventID == 4624 and LogonType == 3
+    | extend LogonKey = tolower(TargetLogonId), SessionSource = replace_regex(IpAddress, @"^::ffff:", ""),
+             SessionAccount = tolower(TargetUserName)
+    | project Computer, LogonKey, SessionSource, SessionAccount;
+let sessions = children
+    | join kind=leftouter logons on Computer, LogonKey
+    | extend SessionSource = iff(isempty(SessionSource), "(no logon record)", SessionSource),
+             SessionAccount = iff(isempty(SessionAccount), "(no logon record)", SessionAccount);
+let pairs = sessions | summarize HostsReached = dcount(Computer), FirstSeen = min(TimeGenerated) by SessionAccount, SessionSource;
+sessions
+| where TimeGenerated > ago(1d)
+| join kind=leftouter pairs on SessionAccount, SessionSource
+| extend Rarity = case(SessionSource == "(no logon record)", "logon not collected",
+                       FirstSeen > ago(1d), "first day of this account from this source",
+                       HostsReached == 1, "one host only", "seen before")
+| extend Severity = case(Rarity == "first day of this account from this source", "High", Rarity == "seen before", "Low", "Medium")
+| extend Rank = case(Severity == "High", 1, Severity == "Medium", 2, 3)
+| order by Rank asc, TimeGenerated desc
+| project TimeGenerated, Computer, SessionAccount, SessionSource, Image, CommandLine, ParentImage, HostsReached, Rarity, Severity
