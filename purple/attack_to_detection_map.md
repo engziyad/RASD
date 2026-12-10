@@ -282,11 +282,19 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 | Web server / reverse proxy access log | HTTP request · 401 / 403 | A burst of rejected requests across many API paths from one client | `T1595.003_api_auth_probing` |
 | Application log | authentication failure | Token validation errors (missing header, invalid signature), when the application logs them | investigation |
 
+**Red:** [Decoy web path probe - read robots.txt and request what it hides](../red/web/decoy_web_path_probe/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Web access log (the server that publishes the decoy path) | GET of the decoy path | The request for the path robots.txt hides, logged with the client's address; the user agent carries the run marker, which binds the record to this run | `T1595.003_decoy_web_path_request` |
+| Web access log (the server that publishes the decoy path) | GET of robots.txt | The read that came before it; the rule does not fire on it, and it is the first thing to look for around an alert | investigation |
+
 | Detection | Maturity | KQL | SPL | Triage | Response |
 |---|---|---|---|---|---|
+| [T1595.003_decoy_web_path_request](../detect/detections/T1595.003_decoy_web_path_request/) | SIEM-Ready | [kql](../queries/kql/T1595.003_decoy_web_path_request.kql) | [spl](../queries/spl/T1595.003_decoy_web_path_request.spl) | [triage](../detect/detections/T1595.003_decoy_web_path_request/triage.md) | [response](../detect/detections/T1595.003_decoy_web_path_request/response.md) |
 | [T1595.003_api_auth_probing](../detect/correlations/T1595.003_api_auth_probing/) (correlation) | Reference | [kql](../queries/kql/correlations/T1595.003_api_auth_probing.kql) | [spl](../queries/spl/correlations/T1595.003_api_auth_probing.spl) | [triage](../detect/correlations/T1595.003_api_auth_probing/triage.md) | [response](../detect/correlations/T1595.003_api_auth_probing/response.md) |
 
-**DFIR:** [web_application_attack](../dfir/playbooks/web_application_attack.md) · **Purple:** [T1595.003_api_auth_probing](scenarios/T1595.003_api_auth_probing.md) · **Intel:** APT41, Volatile Cedar
+**DFIR:** [decoy_web_path_request](../dfir/playbooks/decoy_web_path_request.md) · **DFIR:** [web_application_attack](../dfir/playbooks/web_application_attack.md) · **Purple:** [T1595.003_api_auth_probing](scenarios/T1595.003_api_auth_probing.md) · **Purple:** [T1595.003_decoy_web_path](scenarios/T1595.003_decoy_web_path.md) · **Intel:** APT41, Volatile Cedar
 
 ## [T1685.005](https://attack.mitre.org/techniques/T1685/005/) Disable or Modify Tools: Clear Windows Event Logs
 

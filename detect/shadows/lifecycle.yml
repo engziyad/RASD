@@ -49,6 +49,10 @@ shadows:
     state: observe
     rule_sha256: 01acc2751b1ad4c602442e9a405ed8d0450b150ea9a2e4572e7c384e29892afd
     second_order_missed: 0
+  T1595.003_decoy_web_path_request.path_spelled_another_way:
+    state: observe
+    rule_sha256: 06781362dd01f326f929e42ca1a4b9394b63b81f50744c751b00e13b2c19414f
+    second_order_missed: 0
   T1685.005_event_log_clearing.cmdlet_name_concatenated:
     state: observe
     rule_sha256: 2ee05fdd4ed625c68466ec4f17d38dfe342bb3bbaf5394a18d04e6b9080c73bb

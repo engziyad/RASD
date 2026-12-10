@@ -38,6 +38,7 @@ Acceptance criteria: [docs/DETECTION_ACCEPTANCE_CRITERIA.md](../docs/DETECTION_A
 
 | Detection | ATT&CK | Platform |
 |---|---|---|
+| [Deception - Decoy Web Path Requested](detections/T1595.003_decoy_web_path_request/) | [T1595.003](https://attack.mitre.org/techniques/T1595/003/) | Web access log |
 | [Deception - Authentication Attempt With a Honey Account](detections/T1078.002_honey_account_authentication/) | [T1078.002](https://attack.mitre.org/techniques/T1078/002/) | Windows |
 | [Crontab Installed From Standard Input or a File](detections/T1053.003_crontab_noninteractive_install/) | [T1053.003](https://attack.mitre.org/techniques/T1053/003/) | Linux |
 | [Scheduled Task Registered via PowerShell ScheduledTasks Cmdlets](detections/T1053.005_powershell_scheduled_task_creation/) | [T1053.005](https://attack.mitre.org/techniques/T1053/005/) | Windows |

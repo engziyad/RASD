@@ -143,6 +143,20 @@ decoys:
     telemetry: Web access log of the beacon server (webserver), the GET of the document's token path with the opener's address
     fires_when: The document is rendered by a reader that fetches remote images (a browser, Word, a preview pane), on any host that reaches the server
 
+  - id: decoy_web_path_backup_api
+    kind: web_path
+    path: '/api/v1/backup'
+    host: 'http://intranet01.lab.local'
+    published_in: '/robots.txt'
+    answers: 401
+    detection: T1595.003_decoy_web_path_request
+    red_test: decoy_web_path_probe
+    looks_like: An API route for configuration backups on the intranet portal, the kind left reachable after a migration
+    lure: The portal's robots.txt asks crawlers to stay out of it, and robots.txt is where someone mapping a web server reads first; no page links to the path and no script calls it. The server answers 401, the answer a prober of protected paths is looking for
+    credentials_for: []
+    telemetry: Web access log of the intranet server (webserver), any request whose path is the decoy's or lies under it, with the client's address
+    fires_when: Any client except the authorised scanner requests the path or a name under it, with any method and whatever the answer
+
   - id: decoy_service_canary
     kind: service
     node_id: lab-canary-01
@@ -231,6 +245,12 @@ classes:
     techniques: [T1039, T1005]
     telemetry: Web access log of the beacon server (webserver), a GET of a per-document token when the decoy document is opened
     live_evidence: 'lab 2026-12-06: the decoy document opened on LAB-FS01 by a throwaway domain user fetched its token from the lab web server at 18:50:26 UTC, the request reached index web the same second and RASD - T1039_decoy_document_beacon was raised in rasd_alerts at 19:00:07 (docs/DECEPTION.md)'
+  - kind: web_path
+    d3fend: D3-DNR
+    name: Decoy web path
+    status: built
+    techniques: [T1595.003, T1594]
+    telemetry: Web access log of the server that publishes the path (webserver), any request for the path or a name under it
   - kind: credential_manager
     d3fend: D3-DUC
     name: Honey credential in Windows Credential Manager

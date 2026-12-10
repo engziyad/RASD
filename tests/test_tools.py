@@ -2800,8 +2800,14 @@ class Deceive(unittest.TestCase):
     def test_inventory_agrees_with_rules_tests_red_tests_and_configuration(self):
         doc = deceive.load_inventory()
         self.assertEqual(deceive.check(doc), [])
-        self.assertEqual(len(doc["decoys"]), 10)
+        self.assertEqual(len(doc["decoys"]), 11)
         self.assertEqual({d["kind"] for d in doc["decoys"]}, set(deceive.KINDS))
+
+    def test_the_metrics_line_names_every_kind_it_counts(self):
+        line = chain.deceive_line("../")
+        total = int(re.match(r"(\d+) decoys", line).group(1))
+        named = [int(n) for n in re.findall(r"(\d+) [a-z ]+?(?:,|\))", line[:line.index(")") + 1])]
+        self.assertEqual((total, sum(named)), (len(deceive.load_inventory()["decoys"]),) * 2)
 
     def test_check_catches_a_decoy_missing_from_its_rule_and_from_its_tests(self):
         doc = copy.deepcopy(deceive.load_inventory())
@@ -2815,6 +2821,26 @@ class Deceive(unittest.TestCase):
         errs = deceive.check(doc)
         self.assertTrue(any("lacks the event codes ['17001']" in e for e in errs), errs)
         self.assertTrue(any("settings.json: enables" in e for e in errs), errs)
+
+    def test_a_decoy_web_path_must_be_the_rule_s_published_somewhere_and_read_by_the_shadow(self):
+        import urlpath
+        doc = copy.deepcopy(deceive.load_inventory())
+        web = next(d for d in doc["decoys"] if d["kind"] == "web_path")
+        self.assertEqual(deceive.identity(web), "/api/v1/backup")
+        web["path"] = "/api/v2/export"
+        errs = deceive.check(doc)
+        self.assertTrue(any("does not list the decoy path '/api/v2/export' under cs-uri-stem|startswith" in e for e in errs), errs)
+        self.assertTrue(any("no shadow in shadows.yml holds the pattern of '/api/v2/export'" in e and "rasd shadow path /api/v2/export" in e
+                            for e in errs), errs)
+        self.assertTrue(any("no true positive carries the decoy '/api/v2/export'" in e for e in errs), errs)
+        for bad, why in (("api/v1/backup", "starts with /"), ("/api/v1/%62ackup", "holds no escape"), ("/api//backup", "none of them is empty")):
+            web["path"] = bad
+            self.assertTrue(any(f"path '{bad}'" in e and why in e for e in deceive.check(doc)), bad)
+        web["path"] = "/api/v1/backup"
+        del web["published_in"]
+        self.assertTrue(any("missing 'published_in'" in e for e in deceive.check(doc)))
+        shadows = yaml.safe_load((ROOT / "detect" / "detections" / web["detection"] / "shadows.yml").read_text(encoding="utf-8"))["shadows"]
+        self.assertIn(urlpath.spelled("/api/v1/backup"), deceive.stem_values(shadows[0], "re", selections_only=False))
 
     def test_a_crackable_decoy_must_be_roastable_locked_and_watched_on_every_attempt(self):
         doc = copy.deepcopy(deceive.load_inventory())
@@ -2867,6 +2893,7 @@ class Deceive(unittest.TestCase):
             root = Path(tmp)
             for rel in ("deceive", "dfir/playbooks", "purple/scenarios", "docs", "red/active_directory/honey_account_use",
                         "red/active_directory/crackable_decoy_use", "red/windows/honey_file_access", "red/windows/decoy_document_open", "red/linux/decoy_service_probe", "red/lab",
+                        "red/web/decoy_web_path_probe",
                         *sorted({f"detect/detections/{d['detection']}" for d in doc["decoys"]})):
                 shutil.copytree(ROOT / rel, root / rel, ignore=shutil.ignore_patterns("*.png", "*.svg"))
             patched = {"ROOT": root, "DECEIVE": root / "deceive", "INVENTORY": root / "deceive" / "decoys.yml",
@@ -2908,6 +2935,31 @@ class Deceive(unittest.TestCase):
                     self.assertTrue(any(rule_id in c and c.endswith("rule.yml") for c in changed), (rule_id, changed))
                 self.assertTrue(any("crackable_decoy_use" in c and c.endswith(".ps1") for c in changed), changed)
                 self.assertEqual(deceive.check(deceive.load_inventory()), [])
+                # a decoy web path takes its pattern (the shadow rule) and its example spellings (the spec) with it
+                import shadow as shadows
+                import urlpath
+                old_path, new_path = "/api/v1/backup", "/internal/config-export"
+                with self.assertRaises(SystemExit):                      # not a path a pattern can be made for
+                    deceive.rename(deceive.load_inventory(), old_path, "/internal/../export")
+                changed = deceive.rename(deceive.load_inventory(), old_path, new_path)
+                wf = root / "detect" / "detections" / "T1595.003_decoy_web_path_request"
+                for name in ("rule.yml", "shadows.yml", "behavior.yml", "tests/true_positive.jsonl", "tests/mutations.yml"):
+                    self.assertTrue(any(c.endswith(f"T1595.003_decoy_web_path_request/{name}") for c in changed), (name, changed))
+                self.assertTrue(any("decoy_web_path_probe" in c and c.endswith("test.yml") for c in changed), changed)
+                self.assertEqual(deceive.check(deceive.load_inventory()), [])
+                wrule = yaml.safe_load((wf / "rule.yml").read_text(encoding="utf-8"))
+                self.assertEqual(wrule["detection"]["selection"]["cs-uri-stem|startswith"], new_path)
+                self.assertTrue(all(matches(wrule, ev) for ev in load_jsonl(wf / "tests" / "true_positive.jsonl")))
+                self.assertFalse(any(matches(wrule, ev) for ev in load_jsonl(wf / "tests" / "true_negative.jsonl")))
+                entry = yaml.safe_load((wf / "shadows.yml").read_text(encoding="utf-8"))["shadows"][0]
+                self.assertEqual(entry["detection"]["spelled"]["cs-uri-stem|re"], urlpath.spelled(new_path))
+                second = shadows.compose(wrule, entry, wf.name)
+                spec = (wf / "behavior.yml").read_text(encoding="utf-8")
+                self.assertNotIn("backup", spec.lower())
+                for kind, raw in urlpath.examples(new_path).items():
+                    self.assertIn(f"cs-uri-stem: {raw}\n", spec, kind)
+                    ev = {"cs-uri-stem": raw, "c-ip": "192.0.2.10"}
+                    self.assertEqual((matches(wrule, ev), matches(second, ev)), (False, kind != "deep"), kind)
         self.assertEqual(deceive.check(deceive.load_inventory()), [])      # the repository itself is untouched
 
 
@@ -3241,7 +3293,7 @@ class Advise(unittest.TestCase):
         self.assertIn("OpenCanary", blind.action)
         self.assertIn("replay.storylines", ids)
         self.assertEqual(summary["events"], 393)
-        self.assertEqual((summary["telemetry"]["blind"], summary["telemetry"]["quiet"]), (7, 2))
+        self.assertEqual((summary["telemetry"]["blind"], summary["telemetry"]["quiet"]), (8, 2))
         self.assertTrue(all(f.id.startswith(("telemetry.", "noise.", "replay.", "nearmiss.env.", "headroom.env.", "profile."))
                             for f in findings), ids)
 

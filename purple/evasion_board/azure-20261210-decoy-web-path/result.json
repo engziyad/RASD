@@ -1,0 +1,111 @@
+{
+ "window": [
+  1796881617.0,
+  1796885217.0
+ ],
+ "searches": {
+  "T1595.003_decoy_web_path_request.rule": 2,
+  "T1595.003_decoy_web_path_request.path_spelled_another_way": 7
+ },
+ "steps": [
+  {
+   "id": "webpath.robots",
+   "rule_fired": false,
+   "shadow_fired": null,
+   "shadows": {
+    "path_spelled_another_way": false
+   },
+   "as_expected": true
+  },
+  {
+   "id": "webpath.plain",
+   "rule_fired": true,
+   "shadow_fired": null,
+   "shadows": {
+    "path_spelled_another_way": false
+   },
+   "as_expected": true
+  },
+  {
+   "id": "webpath.escape",
+   "rule_fired": false,
+   "shadow_fired": true,
+   "shadows": {
+    "path_spelled_another_way": true
+   },
+   "as_expected": true
+  },
+  {
+   "id": "webpath.escape_all",
+   "rule_fired": false,
+   "shadow_fired": true,
+   "shadows": {
+    "path_spelled_another_way": true
+   },
+   "as_expected": true
+  },
+  {
+   "id": "webpath.empty_segment",
+   "rule_fired": false,
+   "shadow_fired": true,
+   "shadows": {
+    "path_spelled_another_way": true
+   },
+   "as_expected": true
+  },
+  {
+   "id": "webpath.self_reference",
+   "rule_fired": false,
+   "shadow_fired": true,
+   "shadows": {
+    "path_spelled_another_way": true
+   },
+   "as_expected": true
+  },
+  {
+   "id": "webpath.detour",
+   "rule_fired": false,
+   "shadow_fired": true,
+   "shadows": {
+    "path_spelled_another_way": true
+   },
+   "as_expected": true
+  },
+  {
+   "id": "webpath.detour_inside",
+   "rule_fired": false,
+   "shadow_fired": true,
+   "shadows": {
+    "path_spelled_another_way": true
+   },
+   "as_expected": true
+  },
+  {
+   "id": "webpath.mixed",
+   "rule_fired": false,
+   "shadow_fired": true,
+   "shadows": {
+    "path_spelled_another_way": true
+   },
+   "as_expected": true
+  },
+  {
+   "id": "webpath.twin",
+   "rule_fired": false,
+   "shadow_fired": null,
+   "shadows": {
+    "path_spelled_another_way": false
+   },
+   "as_expected": true
+  },
+  {
+   "id": "webpath.unserved",
+   "rule_fired": true,
+   "shadow_fired": null,
+   "shadows": {
+    "path_spelled_another_way": false
+   },
+   "as_expected": true
+  }
+ ]
+}

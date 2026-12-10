@@ -414,6 +414,14 @@ class BehaviourSpecs(unittest.TestCase):
         self.assertEqual(certify.expand("{tick:a0}", {}, "w"), "(?:(?:`+A|[aA])0)", "no backtick before the digit 0: that is the null character")
         self.assertEqual(certify.expand(r"\\{x}\{y}", {"x": "X"}, "w"), r"\\(?:X)\{y}")
         self.assertEqual(certify.expand("{decoded}", {}, "w"), "(?:" + certify.encoded.DECODED + ")")
+        self.assertEqual(certify.expand("{pct:a1}", {}, "w"), "(?:(?:[aA]|%[46]1)(?:1|%31))")
+        spelled = certify.expand("{path:/api/v1}[^?]*", {}, "w")
+        self.assertEqual(spelled, "(?:" + certify.urlpath.spelled("/api/v1", anchored=False) + ")[^?]*")
+        for text, same in (("/api/v1", True), ("/API/v1/x", True), ("//api/./%76%31", True), ("/x/../api/v1", True),
+                           ("/api/v2", False), ("/api/x/y/../../v1", False), ("/api%2fv1", False)):
+            self.assertEqual(re.fullmatch(spelled, text) is not None, same, text)
+        with self.assertRaisesRegex(certify.CertifyError, "starts with /"):
+            certify.expand("{path:api}", {}, "w")
 
 
 def _vrule(detection):

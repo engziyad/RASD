@@ -181,7 +181,7 @@
   "datasets/extracts/splunk/T1569.002/remcom/remcom_windows-sysmon.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "datasets/extracts/splunk/T1569.002/scmanager_sddl_tamper/scmanager_sddl_tamper_sysmon.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "datasets/extracts/splunk/T1569.002/windows_service_created_with_suspicious_service_path/windows-xml.jsonl": "c492732be47953d62b26c0bf285f8a2d13978384c84d4b7308c78033d59c062e",
-  "datasets/results.json": "854c99d562331f9d33213cd2b3ac612063be7b29816173ff4a54c887c612ed4f",
+  "datasets/results.json": "783f8ee4773e9196b75b29bef07ad73a534db4648bf9e10c7a50437cc917e593",
   "detect/detections/T1003.001_lsass_memory_access/public_evidence.md": "0312b2d16ce7396977c7f2f9718f4e0aff099e2ab270d1b1db66ae77415211db",
   "detect/detections/T1021.006_wsmprovhost_suspicious_child/public_evidence.md": "7fcab9caee044f20d9d04224981226e51f28c0789456c97b52b75a28531f7f58",
   "detect/detections/T1039_decoy_document_beacon/public_evidence.md": "d1d7574a6a9ce639090f17e0c73cc3e8808b6a88a3818991b1086560d234e398",
@@ -199,15 +199,16 @@
   "detect/detections/T1558.003_honey_spn_ticket_request/public_evidence.md": "37e386e78d11982b7182195344dab61a03bbe39a32358b5b0a14f42569dab4cd",
   "detect/detections/T1558.003_kerberoasting_rc4_tgs/public_evidence.md": "d30c4646779c63247ee1d3693e95dfc879d873af5b917dbce2a94c3aa376d99e",
   "detect/detections/T1569.002_suspicious_service_installation/public_evidence.md": "c619f0130f9ec1874becc47f01677970316d8cdfc8ebd0fdd87f22513fdd90d8",
+  "detect/detections/T1595.003_decoy_web_path_request/public_evidence.md": "23d7e6aa23816b1627433fd133df0b8339005b6a4c535608956f40b2a88a35b4",
   "detect/detections/T1685.005_event_log_clearing/public_evidence.md": "d51d2944d7db046811a8ea8a959691eb7fd40d6e2ae5bec693d46de7306cdb4f",
   "detect/detections/T1685.005_security_log_cleared/public_evidence.md": "875b479ce5961eddf9c177f34282cff9f18c23c6a226d81e275fc21bf4d6e400",
   "detect/detections/T1685.005_system_log_cleared/public_evidence.md": "1dd617fc91fbc055ac1927cb58eeeb69b043c39de00b975535f740e051791c91",
-  "docs/PUBLIC_DATA_VALIDATION.md": "727436e431e2bec01bdcbb2509c437e95ea5da59ca1d65b47f0d730d53de0d30"
+  "docs/PUBLIC_DATA_VALIDATION.md": "0580d93e3c264fd164e5d8693e1b5f72bd4f5076cb11953afabf0b9f8c086343"
  },
  "datasets": 219,
  "datasets_with_alerts": 124,
  "events_read": 1025501,
- "files": 203,
- "fingerprint": "7e84a077f8f76cc2f91a614b3e5df5e920ccf597cd50c0120849bbbd930ffd2e",
+ "files": 204,
+ "fingerprint": "2d10419b4a8db96076f744a399955ebd981c868c6b67a5cea45a2448d33183ba",
  "rasd_expected": 1
 }

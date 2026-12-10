@@ -30,10 +30,11 @@ class WhatWasGiven(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "decoys.yml"
             path.write_text("decoys:\n  - {kind: file, path: '\\Finance\\passwords.xlsx'}\n  - {kind: service, node_id: hq-canary-03}\n"
-                            "  - {kind: document_beacon, beacon: /static/t/9f31c2.png}\n", encoding="utf-8")
-            self.assertEqual(own.read_decoys([str(path), "account:a1"]),
+                            "  - {kind: document_beacon, beacon: /static/t/9f31c2.png}\n  - {kind: web_path, path: /internal/export}\n",
+                            encoding="utf-8")
+            self.assertEqual(own.read_decoys([str(path), "account:a1", "webpath:/old/admin"]),
                              {"file": ["\\Finance\\passwords.xlsx"], "service": ["hq-canary-03"], "beacon": ["/static/t/9f31c2.png"],
-                              "account": ["a1"]})
+                              "webpath": ["/internal/export", "/old/admin"], "account": ["a1"]})
 
     def test_a_unc_path_is_read_as_the_server_stores_it(self):
         self.assertEqual(own.clean("file", "\\\\FS9\\Dept\\HR\\salaries.xlsx"), "\\HR\\salaries.xlsx")
@@ -42,7 +43,9 @@ class WhatWasGiven(unittest.TestCase):
     def test_what_cannot_be_a_decoy_is_refused_with_the_reason(self):
         for items, why in ((["svc_old_backup"], "KIND:IDENTITY"), (["crackable:svc_x"], "not a kind of decoy"), (["account:a*"], "no wildcard"),
                            (["account:LAB\\svc"], "without its domain"), (["file:passwords.xlsx"], "from the share root"),
-                           (["beacon:static/t.png"], "starts with /"), (["account:a", "account:A"], "given twice"), ([], "no decoy")):
+                           (["beacon:static/t.png"], "starts with /"), (["account:a", "account:A"], "given twice"), ([], "no decoy"),
+                           (["webpath:internal/export"], "starts with /"), (["webpath:/internal/%65xport"], "holds no escape"),
+                           (["webpath:/internal/../export"], "none of them is empty, . or .."), (["webpath:/"], "at least one segment")):
             with self.assertRaises(own.OwnError) as caught:
                 own.read_decoys(items)
             self.assertIn(why, str(caught.exception), items)
@@ -98,6 +101,32 @@ class TheProof(unittest.TestCase):
             self.assertGreater(row["quiet"], 0, kind)
             self.assertEqual(row["parity_events"], row["events"], kind)
             self.assertTrue(row["needs"], f"{kind}: what must be on is taken from the library's contract")
+
+    def test_a_web_path_gets_its_rule_and_the_shadow_that_reads_its_other_spellings(self):
+        paths = ["/internal/config-export", "/old/admin"]
+        row = own.assess(own.read_decoys([f"webpath:{p}" for p in paths]), scanners=["192.0.2.50"])["kinds"][0]
+        self.assertEqual((row["kind"], row["problems"], row["library_rule"]), ("webpath", [], "T1595.003_decoy_web_path_request"))
+        self.assertEqual(row["rule"]["detection"]["selection"]["cs-uri-stem|startswith"], paths)
+        shadow = row["shadow"]
+        self.assertEqual((shadow["name"], shadow["spellings_read"], shadow["problems"]), ("path_spelled_another_way", 14, []))
+        self.assertEqual(shadow["left_out"], ["/internal/a/b/../../config-export", "/old/a/b/../../admin"])
+        self.assertEqual(shadow["rule"]["detection"]["spelled"]["cs-uri-stem|re"], [own.urlpath.spelled(p) for p in paths])
+        self.assertNotIn("/api/v1/backup", json.dumps(shadow["rule"]), "none of the library's own path is left in it")
+        for raw, by_rule, by_shadow in (("/old/admin", True, False), ("/OLD/Admin/users", True, False), ("/old/%61dmin", False, True),
+                                        ("//internal/./config-export", False, True), ("/old/x/../admin", False, True), ("/old/admins/../admin", True, False),
+                                        ("/old/a/b/../../admin", False, False), ("/old/adm", False, False)):
+            ev = {"cs-uri-stem": raw, "c-ip": "192.0.2.10"}
+            self.assertEqual((matches(row["rule"], ev), matches(shadow["rule"], ev)), (by_rule, by_shadow), raw)
+        scanner = {"cs-uri-stem": "/old/%61dmin", "c-ip": "192.0.2.50"}
+        self.assertFalse(matches(shadow["rule"], scanner), "the scanner the user named is excepted in the shadow too")
+        alone = own.assess(own.read_decoys(["webpath:/old/admin"]))["kinds"][0]
+        self.assertEqual(alone["rule"]["detection"]["condition"], "selection")
+        self.assertNotIn("filter_authorised_scanner", alone["shadow"]["rule"]["detection"])
+        with tempfile.TemporaryDirectory() as tmp:
+            written = {p.name for p in own.write_files({"kinds": [row], "limits": []}, Path(tmp))}
+            self.assertLessEqual({"decoys.webpath.yml", "decoys.webpath.shadow.yml", "decoys.webpath.shadow.kql", "decoys.webpath.shadow.spl"}, written)
+            kept = yaml.safe_load((Path(tmp) / "decoys.webpath.shadow.yml").read_text(encoding="utf-8"))
+            self.assertTrue(matches(kept, {"cs-uri-stem": "/old/%61dmin", "c-ip": "192.0.2.10"}))
 
     def test_a_rule_that_no_longer_reads_a_decoy_is_said_not_to_be_proven(self):
         rule = own.own_rule("account", ["svc_old_backup"], [])

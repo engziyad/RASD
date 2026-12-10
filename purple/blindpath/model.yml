@@ -245,6 +245,10 @@ tripwires:
   - detection: T1039_decoy_document_beacon
     catches: Opening the decoy document from the share in a reader that fetches its image, on any host with a route to the beacon server
     misses: An intruder who copies the document without opening it, or opens it where remote content is blocked
+  - detection: T1595.003_decoy_web_path_request
+    stage: entry
+    catches: A prober that requests the path the server's robots.txt hides, at any pace, from any number of addresses and whatever the answer; with its shadow rule, the same path under escapes, doubled slashes, self-references or a one-segment detour
+    misses: A prober that neither reads robots.txt nor guesses the path's name, and a walk of object ids, which never asks for the path
 
 # Detections that are neither an observer nor a tripwire, each with the reason. None today.
 apart: {}

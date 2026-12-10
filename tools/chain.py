@@ -65,7 +65,7 @@ from certify import behaviour_counts, certificate_slug, run as run_certify, summ
 from convert import logsource_key
 from correlate import check as run_correlate, failures as correlation_failures
 from correlation_engine import Correlation, load_correlations
-from deceive import check as deceive_check, load_inventory as load_decoys
+from deceive import KINDS as DECOY_KINDS, check as deceive_check, load_inventory as load_decoys
 from survivability import closure_summary
 from silence import sample_summary
 from blindpath import sample_summary as blindpath_summary
@@ -777,7 +777,7 @@ def deceive_line(root: str) -> str:
     """RASD-Deceive, counted from the inventory and its check; `root` is the path to the repository root from the page."""
     doc = load_decoys()
     decoys = doc.get("decoys") or []
-    kinds = {k: sum(1 for d in decoys if d.get("kind") == k) for k in ("account", "spn", "file", "service")}
+    kinds = {k.replace("_", " "): sum(1 for d in decoys if d.get("kind") == k) for k in DECOY_KINDS}
     dets = {str(d.get("detection")) for d in decoys}
     reds = {str(d.get("red_test")) for d in decoys}
     planned = [c for c in doc.get("classes") or [] if c.get("status") == "planned"]

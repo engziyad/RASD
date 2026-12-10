@@ -6,6 +6,7 @@ deceive_own.py - RASD-Deceive for decoys of your own: the rule that reads each, 
 planted yourself, under your own names:
 
   rasd deceive --mine account:svc_old_backup spn:svc_sql_legacy "file:\\Finance\\Budget\\passwords.xlsx"
+  rasd deceive --mine webpath:/internal/config-export --scanner 10.20.0.9
   rasd deceive --mine my-decoys.yml --export my-logs.jsonl --out my-decoys/
 
 A decoy is given as KIND:IDENTITY, or in a YAML file as a list under `decoys:` (each with kind and one of name,
@@ -16,11 +17,17 @@ path, node_id, beacon). The kinds are the library's:
   file      a file nobody should open: its path from the share root, or a full path     (Security 4663)
   service   a decoy host that runs OpenCanary: its node_id                              (the decoy's own log)
   beacon    a document that fetches a token when opened: the token's URL path           (the web server's log)
+  webpath   a web path published only where someone mapping the server looks: the path  (the web server's log)
 
 For each kind it writes one rule: the library's rule for that kind with your identities in the place of the
 library's, and nothing else changed. Then it proves the rule on the library's own test events with your identities
 written into them: every decoy of yours fires it, every event the library's rule stays quiet on leaves it quiet,
 and the KQL and SPL it converts to agree with the engine on all of them.
+
+A web path gets a second rule, the library's shadow for it with the pattern of each of your paths: it reads a
+path asked for under another spelling (percent escapes, runs of slashes, self-references, a one-segment detour),
+which the server routes as the decoy and the first rule reads as other text. It is held to one request of each
+spelling for each path: the shadow fires, the rule does not, and the two never fire together.
 
   --scanner IP     an address allowed to touch the decoy host or fetch the token (your vulnerability scanner); the
                    library's rule excepts its own lab's scanner, which is not yours, so without this nobody is excepted
@@ -50,6 +57,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import BOLD, DETECTIONS, DIM, GREEN, RED, RESET, VERSION, YELLOW, load_jsonl, md_text, write_output
 from convert import convert, logsource_key
+import urlpath
 from parity import compile_query
 from replay import CANARY, HOST_FIELDS, first, parse_time, route
 from sigma_engine import SigmaError, compile_rule, matches
@@ -67,7 +75,10 @@ KINDS: dict[str, dict[str, Any]] = {
                 "scanner": ("filter_authorised_scanner", "src_host")},
     "beacon": {"detection": "T1039_decoy_document_beacon", "field": "cs-uri-stem|startswith", "key": "beacon", "who": ("c-ip",),
                "scanner": ("filter_authorised_scanner", "c-ip")},
+    "webpath": {"detection": "T1595.003_decoy_web_path_request", "field": "cs-uri-stem|startswith", "key": "path", "who": ("c-ip",),
+                "scanner": ("filter_authorised_scanner", "c-ip"), "shadow": "path_spelled_another_way"},
 }
+ALIASES = {"document_beacon": "beacon", "web_path": "webpath"}          # the inventory's names for two of the kinds
 STATES = {"READY": "armed", "PROVED": "armed", "QUIET": "not shown", "DEGRADED": "degraded", "BLIND": "dark"}
 
 
@@ -92,6 +103,11 @@ def clean(kind: str, identity: str) -> str:
             raise OwnError(f"file '{identity}': give the path from the share root (\\Finance\\file.xlsx), a full path or a UNC path")
     if kind == "beacon" and not text.startswith("/"):
         raise OwnError(f"beacon '{identity}': a token is a URL path that starts with /")
+    if kind == "webpath":
+        try:
+            urlpath.examples(text)
+        except ValueError as e:
+            raise OwnError(f"webpath '{identity}': {e}") from None
     if kind in ("account", "spn") and ("@" in text or "\\" in text):
         raise OwnError(f"{kind} '{identity}': give the account name alone, without its domain")
     return text
@@ -102,7 +118,7 @@ def read_decoys(items: list[str]) -> dict[str, list[str]]:
     out: dict[str, list[str]] = {}
 
     def add(kind: str, identity: str) -> None:
-        kind = "beacon" if kind == "document_beacon" else kind
+        kind = ALIASES.get(kind, kind)
         value = clean(kind, identity)
         if value.lower() in (v.lower() for v in out.setdefault(kind, [])):
             raise OwnError(f"{kind} '{value}' is given twice")
@@ -119,7 +135,7 @@ def read_decoys(items: list[str]) -> dict[str, list[str]]:
                 raise OwnError(f"{item}: decoys are a list under `decoys:`, each with a kind and its identity")
             for n, row in enumerate(rows, 1):
                 kind = str(row.get("kind") or "")
-                kind = "beacon" if kind == "document_beacon" else kind
+                kind = ALIASES.get(kind, kind)
                 key = (KINDS.get(kind) or {}).get("key")
                 value = row.get(key) if key else None
                 if not value:
@@ -249,6 +265,57 @@ def prove(kind: str, rule: dict, identities: list[str], scanners: list[str]) -> 
             "problems": list(dict.fromkeys(problems))}
 
 
+def own_shadow(kind: str, rule: dict, identities: list[str]) -> dict | None:
+    """For a kind whose library rule has a shadow made from the identity itself: that shadow, made from the user's
+    identities and composed with the user's rule, and what one request of each spelling does to both."""
+    name = KINDS[kind].get("shadow")
+    if not name:
+        return None
+    import shadow as shadows
+    folder = DETECTIONS / KINDS[kind]["detection"]
+    listed = (yaml.safe_load((folder / "shadows.yml").read_text(encoding="utf-8")) or {}).get("shadows") or []
+    entry = copy.deepcopy(next((sh for sh in listed if sh.get("name") == name), None))
+    if entry is None:
+        raise OwnError(f"the library's rule for {kind} no longer has the shadow {name}")
+    holder = next((sel for sel in entry["detection"].values() if isinstance(sel, dict) and "cs-uri-stem|re" in sel), None)
+    if holder is None:
+        raise OwnError(f"the library's shadow {name} no longer holds its pattern under cs-uri-stem|re")
+    patterns = [urlpath.spelled(i) for i in identities]
+    holder["cs-uri-stem|re"] = patterns if len(patterns) > 1 else patterns[0]
+    spec = KINDS[kind].get("scanner")
+    if spec and spec[0] not in rule["detection"]:           # nobody is excepted in the user's rule, so nobody is in its shadow
+        cond = re.sub(rf"\s+and\s+not\s+{re.escape(spec[0])}\b", "", str(entry["detection"]["condition"]))
+        if re.search(rf"\b{re.escape(spec[0])}\b", cond):
+            raise OwnError(f"the library's shadow {name} names its scanner exception in a way this cannot take out")
+        entry["detection"]["condition"] = cond
+    entry["id"] = str(uuid.uuid5(NAMESPACE, f"{kind}-shadow:{'|'.join(i.lower() for i in identities)}"))
+    entry.pop("date", None)
+    composed = shadows.compose(rule, {**entry, "date": "0000-00-00"}, f"your {kind} decoys")
+    composed.pop("date", None)
+    composed["x_rasd_decoys"] = {"kind": kind, "identities": list(identities)}
+    problems: list[str] = []
+    read = 0
+    left_out = []
+    for ident in identities:
+        plain = {"cs-uri-stem": ident, "c-ip": "192.0.2.10"}
+        if not matches(rule, plain) or matches(composed, plain):
+            problems.append(f"{ident} as written should fire the rule and leave its shadow quiet")
+        for spelling, raw in urlpath.examples(ident).items():
+            ev = {"cs-uri-stem": raw, "c-ip": "192.0.2.10"}
+            by_rule, by_shadow = matches(rule, ev), matches(composed, ev)
+            if spelling == "deep":
+                if not by_rule and not by_shadow:
+                    left_out.append(raw)
+                continue
+            read += 1
+            if by_rule and by_shadow:
+                problems.append(f"the rule and its shadow both fire on {raw}")
+            elif not by_rule and not by_shadow:
+                problems.append(f"neither the rule nor its shadow reads {raw}")
+    return {"name": name, "rule": composed, "queries": {b: convert(composed, b) for b in ("kql", "spl")}, "spellings_read": read,
+            "left_out": left_out, "problems": problems}
+
+
 # --------------------------------------------------------------------------- #
 # The user's logs
 # --------------------------------------------------------------------------- #
@@ -311,6 +378,10 @@ def assess(decoys: dict[str, list[str]], *, scanners: list[str] | None = None, e
                                "rule": rule, "needs": list((contract.get("data_contract") or {}).get("required_events") or []),
                                "scanner_excepted": applies if KINDS[kind].get("scanner") else None,
                                "queries": {b: convert(rule, b) for b in ("kql", "spl")}, **prove(kind, rule, identities, applies)}
+        extra = own_shadow(kind, rule, identities)
+        if extra:
+            row["shadow"] = extra
+            row["problems"] = list(dict.fromkeys([*row["problems"], *extra["problems"]]))
         if events is not None:
             row["export"] = in_export(kind, rule, identities, events, proofs or [])
         rows.append(row)
@@ -333,6 +404,10 @@ def show(doc: dict) -> None:
               f"KQL and SPL agree on {r['parity_events']} events{RESET}")
         if r["scanner_excepted"] is not None:
             print(f"          {DIM}excepted: {', '.join(r['scanner_excepted']) or 'nobody (--scanner IP excepts your scanner)'}{RESET}")
+        if r.get("shadow"):
+            sh = r["shadow"]
+            print(f"          {DIM}its shadow ({sh['name']}): {sh['spellings_read']} other spellings of the paths, each read by the rule or by "
+                  f"the shadow and never by both" + (f" · left out: {', '.join(sh['left_out'])}" if sh["left_out"] else "") + f"{RESET}")
         for p in r["problems"]:
             print(f"          {RED}✗{RESET} {p}")
         e = r.get("export")
@@ -389,6 +464,14 @@ def write_files(doc: dict, out: Path) -> list[Path]:
         written.append(write_output(out / f"decoys.{r['kind']}.yml", header + yaml.safe_dump(r["rule"], sort_keys=False, allow_unicode=True, width=110)))
         for backend, text in r["queries"].items():
             written.append(write_output(out / f"decoys.{r['kind']}.{backend}", text if text.endswith("\n") else text + "\n"))
+        if r.get("shadow"):
+            sh = r["shadow"]
+            header = (f"# The shadow of the rule beside it (the library's {sh['name']}), with the pattern of each of your own paths,\n"
+                      "# written by `rasd deceive --mine`.\n")
+            written.append(write_output(out / f"decoys.{r['kind']}.shadow.yml",
+                                        header + yaml.safe_dump(sh["rule"], sort_keys=False, allow_unicode=True, width=110)))
+            for backend, text in sh["queries"].items():
+                written.append(write_output(out / f"decoys.{r['kind']}.shadow.{backend}", text if text.endswith("\n") else text + "\n"))
     written.append(write_output(out / "decoys.md", report(doc)))
     return written
 

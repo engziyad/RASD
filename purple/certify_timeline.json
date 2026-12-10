@@ -1,6 +1,6 @@
 {
  "what": "every commit that changed a rule, certified with today's engine against today's behaviour specs: variants the rule then caught for certain, and variants it then missed",
- "specs": 19,
+ "specs": 20,
  "points": [
   {
    "commit": "4d243cfa96",
@@ -778,14 +778,35 @@
     "T1595.003_api_auth_probing": 1,
     "T1685.005_event_log_clearing": 7
    }
+  },
+  {
+   "commit": "1d6881d17b",
+   "date": "2026-12-10",
+   "rules": 24,
+   "unmodelled": 0,
+   "checked_variants": 123,
+   "caught": 56,
+   "missed": 31,
+   "exclusions_broken": 0,
+   "missed_by_rule": {
+    "T1003.001_lsass_memory_access": 2,
+    "T1053.005_powershell_scheduled_task_creation": 10,
+    "T1053.005_schtasks_suspicious_creation": 2,
+    "T1059.001_powershell_encoded_command": 4,
+    "T1110.002_crackable_decoy_correct_password": 2,
+    "T1110.003_password_spray_burst": 1,
+    "T1190_object_id_enumeration": 2,
+    "T1595.003_api_auth_probing": 1,
+    "T1685.005_event_log_clearing": 7
+   }
   }
  ],
  "now": {
-  "rules": 24,
+  "rules": 25,
   "unmodelled": 0,
-  "checked_variants": 123,
-  "caught": 56,
-  "missed": 31,
+  "checked_variants": 130,
+  "caught": 57,
+  "missed": 36,
   "exclusions_broken": 0,
   "missed_by_rule": {
    "T1003.001_lsass_memory_access": 2,
@@ -796,6 +817,7 @@
    "T1110.003_password_spray_burst": 1,
    "T1190_object_id_enumeration": 2,
    "T1595.003_api_auth_probing": 1,
+   "T1595.003_decoy_web_path_request": 5,
    "T1685.005_event_log_clearing": 7
   }
  }

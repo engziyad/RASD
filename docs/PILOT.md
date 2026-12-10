@@ -55,6 +55,8 @@ Started 8 December 2026, 02:05 UTC. Five machines: the router, the domain contro
 | 9 Dec 05:07 | health, 04:00 to 05:00 | 3,895 events · 21 healthy · 1 degraded · 2 unknown; the same cause |
 | 9 Dec 06:07 | health, 05:00 to 06:00 | 3,479 events (Sysmon 2,141 · Windows logs 1,294 · web 44) · 22 healthy · 2 unknown |
 | 9 Dec 07:07 to 10:07 | four health readings | 3,786 · 3,574 · 3,617 · 3,604 events · 22 healthy · 2 unknown in each |
+| 9 Dec 11:07 to 10 Dec 07:07 | twenty-one health readings, none missed | 3,500 to 5,206 events an hour · 22 healthy · 2 unknown in each |
+| 10 Dec 06:13 | the 24 hours before, with the other tools (`pilot.sh day`) | 168,756 records · Silence: 22 attested · 7 fired · 8 unattested of 37 detection-host pairs, 82.8% of the watched time attested, 0 breaks in the record (below) |
 
 The baseline day closes with the reading of 9 December 02:07. Health readings run from 9 December 03:07 to 16 December 00:07, 166 of them if none is missed. Standing in the pilot needs 160, so the earliest a detection can reach it is the reading of 15 December 21:07.
 
@@ -127,13 +129,19 @@ The two readings stay in the pilot's record as they were taken. Standing allows 
 
 The first day's report listed the Application log of both hosts, the domain controller's PowerShell log and the decoy's log as breaks hours long, because nothing writes to them. From 07:07 UTC on 9 December `rasd canary pulse` beats on each every twenty minutes ([how](LIVE_PIPELINE_CHECKS.md)). At 10:54 `verify --pulse` read all five beats alive, twelve arrivals from each host. The pulse changes what the pilot's hosts send from that hour on: one Application record, one script block record and one decoy touch per beat, every one carrying a canary token. The eight health readings taken up to 10:07 were 22 healthy and 2 unknown from 06:07 on.
 
+### The second day read by the other tools
+
+Read on 10 December at 06:13 UTC over the 24 hours before: 168,756 records from four hosts. With the pulse beating, Silence finds no break in the record, and the Application logs, the domain controller's PowerShell log and the decoy's log are no longer listed. Eight detection-host pairs stay quiet without proof, and the pulse does not reach them: the two Linux rules (no Linux process record in the pilot), the three rules that read a failed logon (no 4625, 4771 or 4776 was written on the domain controller or the file server in those hours) and the Run-key rule on both Windows hosts (no Sysmon 13 in the export).
+
+The replay counts 406 alerts from 7 of the 24 detections, and none of them is ordinary activity. 129 are the pulse's own touches of the decoy from the file server. The other 277 fall inside the four sessions of that day in which evasion probes and boards were run on the file server, each under a canary token ([the boards](../purple/evasion_board/README.md)). The library's shadow rules, replayed over the same day, hit nothing outside canary records: 16 shadows, 0 hits, 178 on canary records.
+
 ### A deliberate gap on the first day
 
 On 8 December the file server's Sysmon was cut on purpose for [the Silence test](SILENCELIVE.md) and the restore failed: Sysmon was blind there from 03:41:45 to 04:37:57 UTC, the Security log was cleared once, File System auditing was off for 150 seconds, and the server restarted twice. Those hours belong to the baseline day. The cut also made two of the quiet sources speak once (event 1102, and the 4663 of a decoy document read at 03:38:58).
 
 ### Cost
 
-Spent on the lab since 1 November, as Cost Management held it on 8 December 04:48 UTC: 84.78 USD (84.64 before the pilot started; the figure trails use by a day). The five machines at list price come to about 19 USD a day, so about 155 USD for the pilot and about 240 USD in all, under the 400 USD ceiling. `pilot.sh status` prints the figure Cost Management holds on the day it is run; the estimate is replaced by that reading when the pilot ends.
+Spent on the lab since 1 November, as Cost Management held it on 10 December 07:13 UTC: 121.76 USD (38.38 in November, 83.38 in December so far; the figure trails use by hours). It was 84.78 USD on 8 December 04:48 UTC, 84.64 of it before the pilot started, and 110.08 USD on 9 December 15:24 UTC. Between the last two readings the lab cost about 17.7 USD a day, which puts the whole at about 225 USD on the end date, under the 400 USD ceiling. `pilot.sh status` prints the figure Cost Management holds on the day it is run; the estimate is replaced by that reading when the pilot ends.
 
 ## The same commands on the pinned public data
 

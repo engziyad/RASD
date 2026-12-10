@@ -1,0 +1,85 @@
+# yaml-language-server: $schema=../../../schemas/contract.schema.json
+detection_id: T1595.003_decoy_web_path_request
+name: Deception - Decoy Web Path Requested
+maturity: siem-ready
+owner: detection-engineering
+primary_technique: attack.t1595.003
+related_techniques:
+- attack.t1594
+data_contract:
+  required_logsource:
+    category: webserver
+  required_events:
+  - The access log of the web server that publishes the decoy path (Apache combined or IIS W3C), forwarded to the SIEM; one record per request, whatever the status
+  required_fields:
+  - cs-uri-stem
+  - c-ip
+  optional_fields:
+  - cs-method
+  - sc-status
+  - cs-user-agent
+  - cs-referer
+  - cs-host
+  telemetry_risk:
+    access_log_not_forwarded: critical
+    proxy_hides_client_address: high
+    path_logged_as_sent_not_as_routed: medium
+detection_logic:
+  type: single-event
+  confidence: high
+  severity: high
+  expected_noise: low
+  blind_spots:
+  - A prober that never reads robots.txt and never guesses the decoy's name requests nothing the rule reads
+  - The log records the address that reached the server, which behind a proxy or NAT is the proxy's; the client must come from the proxy's log
+  - A path spelled another way for the same route is read by the shadow rule, not by this one; a detour more than one segment deep is read by neither unless the log holds the routed path
+  - A reverse proxy or a web application firewall that answers the request itself and logs elsewhere leaves this server's log empty
+coverage_depth:
+  level: medium
+  reason: Every request for the decoy path as published is seen at any pace and from any address; a client that does not look where the path is published is not
+risk_model:
+  base_score: 70
+  increase_if:
+  - condition: outside_business_hours
+    add: 10
+  - condition: host_is_critical
+    add: 5
+  decrease_if:
+  - condition: approved_admin_activity
+    subtract: 40
+validation:
+  mutation_tests_required: true
+  lab_emulation_available: true
+  siem_backends:
+  - splunk
+  - kql
+triage:
+  first_checks:
+  - Match the path to its entry in deceive/decoys.yml and confirm no declared scan or crawl explains the client and the time
+  - Resolve the client address to a host and its logged-on user (DHCP lease, 4624, EDR); behind a proxy, take the client from the proxy's log
+  - Read everything else the same client asked this server for in the hour around the request, starting with robots.txt
+  escalate_if:
+  - No declared scanner or crawler explains the client address
+  - The same client was rejected on other paths, tried a credential on the decoy route, or touched another decoy
+  - The request was written to avoid being read (the shadow rule fired)
+response:
+  l1_action: Match the path to its decoy and confirm no declared scan explains the source; open an incident otherwise
+  l2_action: Build the client's timeline on the web server (every path, status and user agent in the hour around the request) and on its own host, and find what it reached that was not a decoy
+  ir_action: Isolate the client host when it is inside the network; for an outside address, block it at the edge and review what the server exposed to it
+  evidence:
+  - The request with client address, time, method, status and user agent
+  - Every other request of the same client to the server in the hour around it
+  - The client host's process and logon telemetry around the request
+  - The decoy's inventory entry (where the path is published and since when)
+  containment:
+  - Isolate the client host, or block the outside address
+  - Review the routes of the application the client reached with a 200
+  - Keep the decoy path in place; record the touch in the deception log
+governance:
+  evidence_type:
+  - detection rule
+  - test results
+  - generated SIEM query
+  - ATT&CK mapping
+  - response playbook
+  - decoy inventory

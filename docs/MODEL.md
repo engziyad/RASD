@@ -24,7 +24,7 @@ Quiet is evidence only while all five hold. Each link has a claim, a way it brea
 |:-:|---|---|---|---|---|---|
 | 1 | **Seen** | The behaviour leaves a record on the host. | the sensor is not installed, not configured for this event, or an intruder removes the record | [detect/detections](../detect/detections) · [red](../red) · [deceive](../deceive) · [profiles](../profiles) | `doctor` · `assets` · `trace` · `decoylab` | `silencelive` |
 | 2 | **Delivered** | The record reaches the SIEM whole and in time. | a forwarder stops, a field is cut short, a channel arrives late or a log is cleared on the way | [queries/splunk_app](../queries/splunk_app) · [purple/health](../purple/health) | `canary` · `health` · `silence` · `pilot` | `health audit` · `pipeline` |
-| 3 | **Matched** | The rule matches the record, however the intruder writes the command. | one spelling, one renamed program or one field edit steps outside the rule | [detect/detections](../detect/detections) · [detect/correlations](../detect/correlations) · [detect/shadows](../detect/shadows) | `test` · `mutate` · `fuzz` · `certify` · `shadow` · `shadow ops` · `shadow encoded` · `board` · `correlate` · `nearmiss` · `tune` · `diff` · `overlap` · `explain` · `datasets` · `sigmahq` | `prove` · `certify audit` · `verify` · `reproduce` |
+| 3 | **Matched** | The rule matches the record, however the intruder writes the command. | one spelling, one renamed program or one field edit steps outside the rule | [detect/detections](../detect/detections) · [detect/correlations](../detect/correlations) · [detect/shadows](../detect/shadows) | `test` · `mutate` · `fuzz` · `certify` · `shadow` · `shadow ops` · `shadow encoded` · `shadow path` · `board` · `correlate` · `nearmiss` · `tune` · `diff` · `overlap` · `explain` · `datasets` · `sigmahq` | `prove` · `certify audit` · `verify` · `reproduce` |
 | 4 | **Carried** | The query the SIEM runs is the rule that was tested. | the translation, the regex dialect or the field mapping changes the verdict | [queries](../queries) · [tools/mappings.yml](../tools/mappings.yml) | `parity` · `kqllive` · `elasticlive` | `livediff` |
 | 5 | **Raised** | The live SIEM raises the alert on the real attack step. | the search is disabled, rewritten, scheduled past its window or never ran against the attack | [purple/lab_runs](../purple/lab_runs) · [purple/attestations](../purple/attestations) | `evidence` · `attest` · `draftlive` | `liveness` |
 
@@ -67,7 +67,7 @@ A link carries one grade, and a chain is as strong as its weakest link.
 
 ## Where the library stands
 
-22 of 24 chains witnessed end to end in a lab; 0 of 24 watched where they run. Of 120 links: 4 open, 2 claimed, 4 modelled, 110 witnessed.
+22 of 25 chains witnessed end to end in a lab; 0 of 25 watched where they run. Of 125 links: 6 open, 3 claimed, 6 modelled, 110 witnessed.
 
 | Detection | Verdict | Seen | Delivered | Matched | Carried | Raised | Weakest link |
 |---|---|---|---|---|---|---|---|
@@ -88,6 +88,7 @@ A link carries one grade, and a chain is as strong as its weakest link.
 | `T1558.003_honey_spn_ticket_request` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1558.003_kerberoasting_rc4_tgs` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1569.002_suspicious_service_installation` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
+| `T1595.003_decoy_web_path_request` | Unverified | claimed | open | modelled | modelled | open | Raised |
 | `T1685.005_event_log_clearing` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1685.005_security_log_cleared` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1685.005_system_log_cleared` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
@@ -143,6 +144,7 @@ One place each. A command that states a link belongs to the Foundation, one that
 | `rasd shadow` | Assurance | a second rule that fires only where the first is blind |
 | `rasd shadow ops` | Assurance | what each shadow costs in noise and how long each gap stayed open |
 | `rasd shadow encoded` | Assurance | the patterns that read a name inside a PowerShell encoded command |
+| `rasd shadow path` | Assurance | the pattern that reads a URL path under the spellings a web server routes to it |
 | `rasd board` | Assurance | each way round a rule run on a lab host, beside a harmless twin |
 | `rasd correlate` | Assurance | correlations: scenarios, parameter mutants, the burst guarantee |
 | `rasd nearmiss` | Assurance | traffic one field edit away from an alert |

@@ -58,6 +58,7 @@ Safety is part of each test, not an afterthought: `-LabConfirmed` is mandatory a
 | [Read-only privilege-escalation reconnaissance](linux/privilege_escalation_checks/) | linux | [T1083](https://attack.mitre.org/techniques/T1083/) | gap | bash |
 | [Encoded shell command and execution from /tmp](linux/suspicious_shell_execution/) | linux | [T1059.004](https://attack.mitre.org/techniques/T1059/004/) | covered | bash |
 | [API authentication enforcement](web/api_auth_testing/) | web | [T1595.003](https://attack.mitre.org/techniques/T1595/003/) | covered | python |
+| [Decoy web path probe - read robots.txt and request what it hides](web/decoy_web_path_probe/) | web | [T1595.003](https://attack.mitre.org/techniques/T1595/003/) | covered | python |
 | [File upload restrictions](web/file_upload_testing/) | web | [T1505.003](https://attack.mitre.org/techniques/T1505/003/) | gap | python |
 | [Object-level authorization (IDOR / BOLA)](web/idor_testing/) | web | [T1190](https://attack.mitre.org/techniques/T1190/) | covered | python |
 | [JWT validation (unsigned and tampered tokens)](web/jwt_testing/) | web | [T1606](https://attack.mitre.org/techniques/T1606/) | gap | python |

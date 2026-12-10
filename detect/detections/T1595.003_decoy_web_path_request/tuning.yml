@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../../schemas/tuning.schema.json
+detection_id: T1595.003_decoy_web_path_request
+expected_noise: low
+noise_sources:
+- A vulnerability scanner or crawler that requests every path it can find or guess on the web server
+- A search engine's crawler that does not honour robots.txt, where the server is published to the internet
+tunings:
+- id: authorised_scanner
+  status: applied
+  selection: filter_authorised_scanner
+  reason: The lab's vulnerability scanner (10.0.0.9) crawls every web server on its schedule; the address is the scanner's and only the scanner's. Replace it with yours when you adopt the inventory.
+- id: uptime_monitor
+  status: proposed
+  scope: environment
+  residual_risk: medium
+  reason: An uptime monitor configured to walk every path it was once given keeps asking for the decoy.
+  filter:
+    c-ip: 10.0.0.15
+  alternative: Take the decoy path out of the monitor's list, so the monitor never asks for it and nothing it does is hidden.
+never_tune:
+- 'Never filter by user agent: the client chooses it, and a prober can send a browser''s.'
+- 'Never filter by status: a 404 from a server that lost the decoy route is still a request for the path.'
+- 'Never drop a decoy path from the rule without removing it from deceive/decoys.yml and from the server''s robots.txt; rasd deceive --check fails on the difference.'
+review:
+  owner: detection-engineering
+  cadence_days: 90

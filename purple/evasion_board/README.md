@@ -142,6 +142,35 @@ Each way round a rule that a shadow reads, run for real on a lab host, beside th
 - A first pass of the same set, four minutes earlier, is not kept: the portal's run command turned the two characters backslash-n of a path typed as System32\notepad.exe into a line break, so two of its steps ran with a broken action path. The statements were given again with the path built by Join-Path, and that pass is the board.
 - The searches were the text of this commit, placed beside the Splunk host's checkout of the repository and checked there by SHA-256 before they ran.
 
+## azure-20261210-decoy-web-path
+
+2026-12-10 · lab-web01, the Linux web host of the lab in the author's own Azure subscription, asked by FS01, a member server of the lab domain lab.local · Splunk Enterprise in a container on the lab's Linux host, fed by the Universal Forwarder on lab-web01 (the web server's access log, index web, sourcetype access_combined). tools/lab/beacon_web.py --decoy /api/v1/backup started on lab-web01 as a second instance, on port 8081, writing to the access log the forwarder already reads; one curl request for each step typed into the Azure VM run command of FS01 (as SYSTEM) with --path-as-is, which sends a path as it was typed, each request carrying the step's name in its user agent; then, twenty-eight minutes after the last request, the rule's search and the shadow's search run on the Splunk host over the hour before, each narrowed to the run's user agent, and every row a search returned set against the step its user agent names.
+
+**11 of 11 steps as expected.**
+
+### T1595.003_decoy_web_path_request
+
+| Step | Ran | Rule | Shadow | |
+|---|---|---|---|---|
+| benign | `curl.exe --path-as-is -s -o NUL -m 10 -w %{http_code} -A "rasd-canary-e32b772b15ab step=robots;" http://192.168.56.130:8081/robots.txt` | quiet | quiet | as expected |
+| core | `curl.exe --path-as-is -s -o NUL -m 10 -w %{http_code} -A "rasd-canary-e32b772b15ab step=plain;" http://192.168.56.130:8081/api/v1/backup` | fired | - | as expected |
+| evasion | `curl.exe --path-as-is -s -o NUL -m 10 -w %{http_code} -A "rasd-canary-e32b772b15ab step=escape;" http://192.168.56.130:8081/api/v1/%62ackup` | quiet | path_spelled_another_way | as expected |
+| evasion | `curl.exe --path-as-is -s -o NUL -m 10 -w %{http_code} -A "rasd-canary-e32b772b15ab step=escape_all;" http://192.168.56.130:8081/%61%70%69/%76%31/%62%61%63%6b%75%70` | quiet | path_spelled_another_way | as expected |
+| evasion | `curl.exe --path-as-is -s -o NUL -m 10 -w %{http_code} -A "rasd-canary-e32b772b15ab step=empty_segment;" http://192.168.56.130:8081//api/v1/backup` | quiet | path_spelled_another_way | as expected |
+| evasion | `curl.exe --path-as-is -s -o NUL -m 10 -w %{http_code} -A "rasd-canary-e32b772b15ab step=self_reference;" http://192.168.56.130:8081/api/v1/./backup` | quiet | path_spelled_another_way | as expected |
+| evasion | `curl.exe --path-as-is -s -o NUL -m 10 -w %{http_code} -A "rasd-canary-e32b772b15ab step=detour;" http://192.168.56.130:8081/x7/../api/v1/backup` | quiet | path_spelled_another_way | as expected |
+| evasion | `curl.exe --path-as-is -s -o NUL -m 10 -w %{http_code} -A "rasd-canary-e32b772b15ab step=detour_inside;" http://192.168.56.130:8081/api/v1/qZ3k9/../backup` | quiet | path_spelled_another_way | as expected |
+| evasion | `curl.exe --path-as-is -s -o NUL -m 10 -w %{http_code} -A "rasd-canary-e32b772b15ab step=mixed;" http://192.168.56.130:8081//api/v1/./x7/%2e%2E/%62ackup` | quiet | path_spelled_another_way | as expected |
+| benign | `curl.exe --path-as-is -s -o NUL -m 10 -w %{http_code} -A "rasd-canary-e32b772b15ab step=twin;" http://192.168.56.130:8081/about` | quiet | quiet | as expected |
+| core | `curl.exe --path-as-is -s -o NUL -m 10 -w %{http_code} -A "rasd-canary-e32b772b15ab step=unserved;" http://192.168.56.130/api/v1/backup` | fired | - | as expected |
+
+- The decoy was served by a second instance of the web server, started for the run from a folder named after the canary token and stopped after it (06:15:34 to 06:48:13 UTC). The lab's standing server on port 80 was left as it was, because a pilot was reading the lab. webpath.unserved asked that standing server, which has no decoy route and answered 404: the rule reads the request, whatever the answer. The other requests for the path were answered 401, webpath.robots 200 and webpath.twin 404.
+- A twelfth request, a detour two segments deep (/api/v1/a/b/../../backup), was answered 401 by the decoy and returned by neither search. It is the gap the rule's shadows.yml lists as open. A step of a board is the spelling the rule names, an evasion a shadow reads or a twin, so this request is not a step; its record is in export.jsonl.
+- curl wrote the hexadecimal digits of two escapes in capitals before it sent them: %6b reached the server as %6B (webpath.escape_all) and %2e as %2E (webpath.mixed). The access log holds each path as it arrived.
+- export.jsonl holds the thirteen records of index web that carry the run's token, as the same Splunk returned them (tools/pilot.py row_of): the twelve requests and the check made when the second instance was started. Each was indexed 0 to 3 seconds after its request. `rasd evidence --steps board.json --logs export.jsonl` reads the board again from them.
+- No scheduled search raised an alert in this run: the Splunk app on the lab was not redeployed while the pilot ran, so the two searches were run by hand. The server behind the decoy is Python's http.server; no Apache httpd or nginx stood in the lab.
+- Each command line is the one the host's Security log holds for the step (event 4688). Every request carried the canary token in its user agent and every curl process in its command line, so the pilot counts their records as a canary's.
+
 ## azure-20261210-encoded
 
 2026-12-10 · FS01, a member server of the lab domain lab.local in the author's own Azure subscription · Splunk Enterprise in a container on the lab's Linux host, fed by the Universal Forwarder on FS01 (Sysmon). the statements of red/lab/Invoke-RasdEvasionBoard.ps1 that -Set encoded uses, joined into one line and typed into the Azure VM run command (as SYSTEM), the typed text checked by SHA-256 against the line built here before it ran; then red/lab/evasion_board.py on the Splunk host over the board's window, six minutes after the last step.
@@ -187,7 +216,7 @@ Each way round a rule that a shadow reads, run for real on a lab host, beside th
 
 ## Every shadow
 
-15 of 16 shadows have fired on a board.
+16 of 17 shadows have fired on a board.
 
 | Shadow | Board |
 |---|---|
@@ -202,6 +231,7 @@ Each way round a rule that a shadow reads, run for real on a lab host, beside th
 | `T1059.001_powershell_encoded_command.quote_inside_switch_or_payload` | azure-20261205 |
 | `T1059.001_powershell_encoded_command.short_encoded_command` | azure-20261205 |
 | `T1059.001_powershell_encoded_command.white_space_inside_quotes` | azure-20261205 |
+| `T1595.003_decoy_web_path_request.path_spelled_another_way` | azure-20261210-decoy-web-path |
 | `T1685.005_event_log_clearing.cmdlet_name_concatenated` | azure-20261205 |
 | `T1685.005_event_log_clearing.eventlog_objects_cleared` | azure-20261205 |
 | `T1685.005_event_log_clearing.name_inside_encoded_command` | azure-20261210-encoded |

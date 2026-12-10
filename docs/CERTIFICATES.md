@@ -9,7 +9,7 @@ Each detection with a behaviour spec (`behavior.yml` beside its rule) lists the 
 
 CI fails when a gap appears that the spec does not list, when a listed gap closes (the spec must then say `fires`), and when an exclusion fires.
 
-**123 variants over 19 detections: 56 proven for every event, 31 known gaps, 36 exclusions proven quiet.**
+**130 variants over 20 detections: 57 proven for every event, 36 known gaps, 37 exclusions proven quiet.**
 
 | Detection | Variants | Proven | Known gaps | Exclusions proven quiet |
 |---|---:|---:|---:|---:|
@@ -25,6 +25,7 @@ CI fails when a gap appears that the spec does not list, when a listed gap close
 | [T1552.001_honey_file_access](#t1552001-deception---honey-credentials-file-opened) | 5 | 1 | 0 | 4 |
 | [T1558.003_honey_spn_ticket_request](#t1558003-deception---service-ticket-requested-for-a-honey-spn-account) | 4 | 2 | 0 | 2 |
 | [T1558.003_kerberoasting_rc4_tgs](#t1558003-kerberoasting---rc4-service-ticket-requested-for-user-account) | 5 | 2 | 0 | 3 |
+| [T1595.003_decoy_web_path_request](#t1595003-deception---decoy-web-path-requested) | 7 | 1 | 5 | 1 |
 | [T1685.005_event_log_clearing](#t1685005-windows-event-log-clearing-via-command-line) | 12 | 5 | 7 | 0 |
 | [T1685.005_security_log_cleared](#t1685005-security-audit-log-cleared-event-1102) | 1 | 1 | 0 | 0 |
 | [T1685.005_system_log_cleared](#t1685005-windows-event-log-cleared-system-event-104) | 2 | 2 | 0 | 0 |
@@ -639,6 +640,83 @@ Sources:
 
 - [event-4769](https://learn.microsoft.com/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4769): Microsoft Learn, 4769(S, F) A Kerberos service ticket was requested (encryption types 0x1, 0x3, 0x11, 0x12, 0x17, 0x18; status 0x0)
 - [attack-kerberoasting](https://attack.mitre.org/techniques/T1558/003/): MITRE ATT&CK, T1558.003 Kerberoasting
+
+## T1595.003 Deception - Decoy Web Path Requested
+
+**Behaviour.** A client asks the web server for a decoy path, a route published only where someone mapping the server looks and that nothing of the application uses. The server logs one record per request with the path as the client sent it (cs-uri-stem) and the client's address (c-ip). Any request for the path or for a name under it, from a client other than the authorised scanner, is the signal, whatever its method, its status or its user agent. A server routes a request by the path it has normalised, so the same route can be asked for under other spellings, and the log keeps each as it was sent.
+
+[`T1595.003_decoy_web_path_request`](../detect/detections/T1595.003_decoy_web_path_request/) · [spec](../detect/detections/T1595.003_decoy_web_path_request/behavior.yml) · [rule](../detect/detections/T1595.003_decoy_web_path_request/rule.yml)
+
+| Variant | Expected | Result |
+|---|---|---|
+| The decoy path requested as it is published | fires | **proven** for every event |
+| The authorised scanner crawling the decoy path | stays quiet | **proven** for every event |
+| Characters of the path percent-encoded | known gap | slips past (event below) |
+| Empty segments and self-references in the path | known gap | slips past (event below) |
+| A detour through one segment and back | known gap | slips past (event below) |
+| Those spellings together | known gap | slips past (event below) |
+| A detour two segments deep | known gap | slips past (event below) |
+
+Events found, each replayed through the engine and checked against its variant:
+
+*Characters of the path percent-encoded*
+
+```text
+c-ip:        10.0.0.33
+cs-uri-stem: /api/v1/%62ackup
+```
+
+*Empty segments and self-references in the path*
+
+```text
+c-ip:        10.0.0.33
+cs-uri-stem: //api/v1/backup
+```
+
+*A detour through one segment and back*
+
+```text
+c-ip:        10.0.0.33
+cs-uri-stem: /x7/../api/v1/backup
+```
+
+*Those spellings together*
+
+```text
+c-ip:        10.0.0.33
+cs-uri-stem: //api/v1/./x7/%2e%2E/%62ackup
+```
+
+*A detour two segments deep*
+
+```text
+c-ip:        10.0.0.33
+cs-uri-stem: /api/v1/a/b/../../backup
+```
+
+<details><summary>Why each variant, the gaps and the planned fixes</summary>
+
+- **The decoy path requested as it is published.** robots.txt names the path so that crawlers stay out [[rfc9309](https://www.rfc-editor.org/rfc/rfc9309)], which makes it a list of places to look for someone mapping the server [[attack-victim-websites](https://attack.mitre.org/techniques/T1594/)]; content-discovery tools also guess such names from wordlists [[attack-wordlist-scanning](https://attack.mitre.org/techniques/T1595/003/)]. The server writes the request line's path into the log [[apache-combined](https://httpd.apache.org/docs/2.4/logs.html#combined)]. Nothing else asks for the path [[d3fend-decoy-network-resource](https://d3fend.mitre.org/technique/d3f:DecoyNetworkResource/)].
+- **The authorised scanner crawling the decoy path.** The lab's vulnerability scanner requests every path it can reach on its schedule [[apache-combined](https://httpd.apache.org/docs/2.4/logs.html#combined)]. *Why quiet:* The scanner's single address is filtered, a documented tuning.
+- **Characters of the path percent-encoded.** A letter, digit, hyphen, dot, underscore or tilde written as its percent escape names the same path [[rfc3986-normalization](https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2)]; the server decodes it before it routes the request [[nginx-location](https://nginx.org/en/docs/http/ngx_http_core_module.html#location)] and the log keeps the escape [[apache-combined](https://httpd.apache.org/docs/2.4/logs.html#combined)]. A scanner writes paths this way on request [[nikto-evasion](https://cirt.net/nikto2-docs/options.html)]. *Gap:* The rule compares the path with the text of the decoy path, and an escape is other text. *Fix:* A second rule that reads each character as itself or as its escape (the shadow path_spelled_another_way), or a log field that holds the path the server routed.
+- **Empty segments and self-references in the path.** A server merges a run of slashes into one [[apache-core](https://httpd.apache.org/docs/2.4/mod/core.html), [nginx-location](https://nginx.org/en/docs/http/ngx_http_core_module.html#location)] and drops a segment that is a single dot [[rfc3986-normalization](https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2), [nginx-location](https://nginx.org/en/docs/http/ngx_http_core_module.html#location)], so //api/v1/backup and /api/v1/./backup are routed as the decoy path while the log keeps what was sent [[apache-combined](https://httpd.apache.org/docs/2.4/logs.html#combined)]. A scanner inserts self-references on request [[nikto-evasion](https://cirt.net/nikto2-docs/options.html)]. The variant is every such spelling with no escape and no parent reference in it. *Gap:* The rule looks for the path at the start of the text, and the text starts otherwise. *Fix:* The same shadow, which reads any run of slashes and any self-reference where one slash stands.
+- **A detour through one segment and back.** A segment followed by a parent reference is removed before the request is routed [[rfc3986-normalization](https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2), [nginx-location](https://nginx.org/en/docs/http/ngx_http_core_module.html#location)], so /x7/../api/v1/backup is the decoy path. A scanner prepends a random segment this way on request [[nikto-evasion](https://cirt.net/nikto2-docs/options.html)]. The variant is every such spelling with no escape, no run of slashes and no self-reference in it. *Gap:* The rule looks for the path at the start of the text, and the text starts with the detour. *Fix:* The same shadow, which reads a detour through one segment of letters, digits, hyphens and underscores.
+- **Those spellings together.** Escapes, runs of slashes, self-references and one-segment detours can be mixed in one path, with the dots of a reference and the letters of a detour's segment written as escapes too [[rfc3986-normalization](https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2), [nginx-location](https://nginx.org/en/docs/http/ngx_http_core_module.html#location), [nikto-evasion](https://cirt.net/nikto2-docs/options.html)]. *Gap:* As for each of them alone. *Fix:* The same shadow reads the mix; tools/urlpath.py holds the pattern and what it leaves out.
+- **A detour two segments deep.** Parent references undo as many segments as there are of them [[rfc3986-normalization](https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2), [nginx-location](https://nginx.org/en/docs/http/ngx_http_core_module.html#location)], so /api/v1/a/b/../../backup is the decoy path as well. The variant is that one spelling, which is enough to show the gap; the paths that climb back two segments or more are without end. *Gap:* The rule looks for the path at the start of the text. *Fix:* A log field that holds the path the server routed (%U in Apache's LogFormat, $uri in nginx's log_format), read by the same rule. No pattern over the raw path holds every depth.
+
+</details>
+
+Sources:
+
+- [attack-wordlist-scanning](https://attack.mitre.org/techniques/T1595/003/): MITRE ATT&CK, T1595.003 Active Scanning, Wordlist Scanning
+- [attack-victim-websites](https://attack.mitre.org/techniques/T1594/): MITRE ATT&CK, T1594 Search Victim-Owned Websites (hidden directories found through robots.txt and sitemap.xml)
+- [rfc9309](https://www.rfc-editor.org/rfc/rfc9309): RFC 9309, Robots Exclusion Protocol
+- [d3fend-decoy-network-resource](https://d3fend.mitre.org/technique/d3f:DecoyNetworkResource/): MITRE D3FEND, Decoy Network Resource (D3-DNR)
+- [apache-combined](https://httpd.apache.org/docs/2.4/logs.html#combined): Apache HTTP Server documentation, log files (the combined log format writes the request line as it was received)
+- [rfc3986-normalization](https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2): RFC 3986, Uniform Resource Identifier, section 6.2.2 (percent-encoding and path segment normalization)
+- [nginx-location](https://nginx.org/en/docs/http/ngx_http_core_module.html#location): nginx documentation, location (matching is done against the URI after decoding %XX, resolving . and .. and merging slashes)
+- [apache-core](https://httpd.apache.org/docs/2.4/mod/core.html): Apache HTTP Server documentation, core features (MergeSlashes, AllowEncodedSlashes)
+- [nikto-evasion](https://cirt.net/nikto2-docs/options.html): Nikto documentation, command line options (-evasion 1 random URI encoding, 2 directory self-reference, 4 prepend long random string)
 
 ## T1685.005 Windows Event Log Clearing via Command Line
 

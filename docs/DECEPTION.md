@@ -6,7 +6,7 @@ Every rule in `detect/` answers one question: can this attacker behaviour be tol
 
 That makes a decoy the cheapest high-confidence detection a SOC can own, and the easiest one to get wrong: decoys drift (a helpful administrator cleans up the "unused" account), lose their audit entries, fall out of step with the rule that reads them, or are so obviously planted that nobody touches them. Deception products hide those failure modes behind a console. RASD puts them under the same proofs as every other rule.
 
-RASD-Deceive therefore adds nothing new to the pipeline. It adds one new *source*, the inventory [`deceive/decoys.yml`](../deceive/decoys.yml), and one tool, `rasd deceive`, that proves the inventory and everything built on it agree. The five deception rules are ordinary Sigma rules in `detect/detections/`: they pass `rasd lint`, `test`, `mutate`, `fuzz`, `prove`, `parity` and `certify`, carry contracts, tuning guides and behaviour specs, generate KQL and SPL, triage, response and closure cards, are touched by red tests whose expected events are their own true positives, and have DFIR playbooks and purple scenarios. Their maturity is computed like everyone else's: **SIEM-Ready** today, **Verified** only when a lab run is committed.
+RASD-Deceive therefore adds nothing new to the pipeline. It adds one new *source*, the inventory [`deceive/decoys.yml`](../deceive/decoys.yml), and one tool, `rasd deceive`, that proves the inventory and everything built on it agree. The deception rules are ordinary Sigma rules in `detect/detections/`: they pass `rasd lint`, `test`, `mutate`, `fuzz`, `prove`, `parity` and `certify`, carry contracts, tuning guides and behaviour specs, generate KQL and SPL, triage, response and closure cards, are touched by red tests whose expected events are their own true positives, and have DFIR playbooks and purple scenarios. Their maturity is computed like everyone else's ([model](RASD_MATURITY_MODEL.md)): **SIEM-Ready** until a lab run of the red kit is committed, **Verified** or **Reference** after it. Today four are Reference, one is Verified and the two newest are SIEM-Ready.
 
 ## The decoys
 
@@ -18,8 +18,10 @@ RASD-Deceive therefore adds nothing new to the pipeline. It adds one new *source
 | `svc_intranet_app` | honey SPN account and crackable decoy | An intranet portal's service account with a registered SPN. Its password is weak on purpose, so the roasted ticket cracks; its logon hours are closed, so the password opens nothing | Security 4769 for the request; 4776 `0xC000006F` and 4625 sub status `0xC000006F` for the right password | [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/) · [T1110.002_crackable_decoy_correct_password](../detect/detections/T1110.002_crackable_decoy_correct_password/) |
 | `\IT\Passwords\service_accounts.xlsx`, `\IT\Tools\credentials_backup.kdbx`, `\Public\Onboarding\vpn_and_wifi_codes.txt` | honey files | A spreadsheet of service accounts and passwords, a password-manager database, an onboarding note with VPN and Wi-Fi codes, each with an audit entry | Security 4663 (ReadData, WriteData, AppendData, Delete) on the file server | [T1552.001_honey_file_access](../detect/detections/T1552.001_honey_file_access/) |
 | `lab-canary-01` | decoy host | A NAS and SQL Server host (OpenCanary): NAS login page, SSH, FTP, Telnet, a Backups share, SQL Server, RDP, VNC, on an address nothing uses | OpenCanary JSON records (`logtype`, `node_id`, `src_host`) | [T1046_decoy_service_interaction](../detect/detections/T1046_decoy_service_interaction/) |
+| `\IT\Passwords\firewall_admin_access.htm` | document beacon | The firewall team's access notes beside the service-accounts spreadsheet; its letterhead image is a path on the beacon server that only this document names | The beacon server's access log (`cs-uri-stem`, `c-ip`), the `webserver` log source | [T1039_decoy_document_beacon](../detect/detections/T1039_decoy_document_beacon/) |
+| `/api/v1/backup` | decoy web path | A backup endpoint the site's `/robots.txt` asks crawlers to stay out of and nothing links to; it answers 401, so there is nothing to take and every request for it is someone reading that file or guessing names | The web server's access log (`cs-uri-stem`, `c-ip`), the `webserver` log source | [T1595.003_decoy_web_path_request](../detect/detections/T1595.003_decoy_web_path_request/) |
 
-Each class maps to a MITRE D3FEND decoy technique (D3FEND 1.6, under Decoy Object D3-DO): the accounts and the SPN account are Decoy User Credentials (D3-DUC), the files are Decoy Files (D3-DF), the host is a Decoy Network Resource (D3-DNR). The catalogue in [`deceive/README.md`](../deceive/README.md) is generated from the inventory and carries both mappings.
+Each class maps to a MITRE D3FEND decoy technique (D3FEND 1.6, under Decoy Object D3-DO): the accounts and the SPN account are Decoy User Credentials (D3-DUC), the files and the document are Decoy Files (D3-DF), the host and the web path are Decoy Network Resources (D3-DNR). The catalogue in [`deceive/README.md`](../deceive/README.md) is generated from the inventory and carries both mappings.
 
 ### The chain of lures
 
@@ -68,10 +70,11 @@ The status codes were read from the Security log of the lab domain controller be
 | The decoy host's rule and configuration agree with the inventory | the rule's `logtype` values are exactly the event codes (from `opencanary/logger.py`) of the modules the inventory enables; `deceive/opencanary/settings.json` enables exactly those modules under the inventory's `node_id` |
 | Lures point at real decoys | every `credentials_for` entry is a decoy id |
 | A crackable decoy can be roasted, opens nothing and is watched on every attempt | an SPN decoy of the same account names it under `credentials_for`; its attributes declare `logon_hours: none` and required pre-authentication; the rule named in `also_detected_by` lists the account and holds a true positive for it |
+| A decoy web path is published, and its rule has the shadow for its other spellings | the decoy names the site (`host`) and the file that lists it (`published_in`); the rule holds the path under `cs-uri-stem\|startswith`; a shadow of the rule holds, under `cs-uri-stem\|re`, exactly the pattern `rasd shadow path` makes from the path |
 | The classes are honest | a `built` class has decoys, a `planned` class says what telemetry it needs, whether RASD maps it, whether a red test can produce it, what is missing and what comes next; each names its D3FEND technique |
 | The catalogue is current | `deceive/README.md` equals what the inventory renders (drift check, like every generated page) |
 
-The rules themselves are proven by the rest of the pipeline. For the five deception rules today: every rule mutant killed or accepted as equivalent with its reason (`rasd prove`), every behaviour variant proven for every possible event, proven quiet or listed as a known gap with its event (`rasd certify`, 36 variants: 17 ways of touching a decoy caught, 17 exclusions quiet, 2 known gaps, both on the crackable decoy), KQL and SPL identical to the engine on every test event and variant (`rasd parity`), Engineering Score 100.
+The rules themselves are proven by the rest of the pipeline. For the seven deception rules today: every rule mutant killed or accepted as equivalent with its reason (`rasd prove`), every behaviour variant proven for every possible event, proven quiet or listed as a known gap with its event (`rasd certify`, 45 variants: 19 ways of touching a decoy caught, 19 exclusions quiet, 7 known gaps: two on the crackable decoy, and five spellings of the web path, four of which the rule's shadow reads), KQL and SPL identical to the engine on every test event and variant (`rasd parity`), Engineering Score 100.
 
 ## Adopting your own decoys
 
@@ -87,7 +90,7 @@ Names are the easy part. A decoy is only as good as its fit: a service account w
 rasd deceive --mine account:svc_old_backup spn:svc_sql_legacy "file:\Finance\Budget\passwords.xlsx" --export logs.jsonl --out my-decoys/
 ```
 
-For each kind (`account`, `spn`, `file`, `service`, `beacon`) it writes one rule: the library's rule for that kind with your identities in the place of the library's and nothing else changed. It proves that rule on the library's own test events with your identities written into them: every decoy of yours fires it, every event the library's rule stays quiet on leaves it quiet, and its KQL and SPL agree with the engine. The library's rules for a decoy host and for a beacon except the lab's own scanner; yours excepts nobody until you name your scanner with `--scanner`.
+For each kind (`account`, `spn`, `file`, `service`, `beacon`, `webpath`) it writes one rule: the library's rule for that kind with your identities in the place of the library's and nothing else changed. A web path gets a second one, the shadow that reads the same path under another spelling, made from the pattern of each of your paths and held to one request of each spelling. It proves that rule on the library's own test events with your identities written into them: every decoy of yours fires it, every event the library's rule stays quiet on leaves it quiet, and its KQL and SPL agree with the engine. The library's rules for a decoy host and for a beacon except the lab's own scanner; yours excepts nobody until you name your scanner with `--scanner`.
 
 With `--export` it reads your own logs for two things a decoy owner cannot see from the decoy: whether the kind of record the rule reads is in the logs at all (`armed`), arrives without any record of that kind (`not shown`, which only a touch or a canary settles), or does not arrive (`dark`); and every touch the logs hold, by decoy, with who and when. A canary's own touch is counted apart. `--out` writes the rules and their queries.
 
@@ -103,7 +106,7 @@ The telemetry each decoy needs is listed in its contract and in [DATA_SOURCE_COV
 
 ## What is pending
 
-The same thing that is pending for every RASD detection: lab evidence. The four red tests ([honey_account_use](../red/active_directory/honey_account_use/), [crackable_decoy_use](../red/active_directory/crackable_decoy_use/), [honey_file_access](../red/windows/honey_file_access/), [decoy_service_probe](../red/linux/decoy_service_probe/)) are the lab steps; `rasd evidence` turns their runs and the exported logs into `evidence.md`, and only then do the five detections become **Verified** and their Operational Scores stop being pending. Operational deception metrics - time from first touch to alert, decoys touched per intrusion, how far an intruder gets before the first decoy fires - come from those runs and from real incidents, and are never estimated.
+Lab evidence for the two newest rules. Five of the seven deception detections carry an `evidence.md`, written by `rasd evidence` from a run of the red kit that is kept in the repository ([lab runs](../purple/lab_runs/README.md)). The document beacon and the decoy web path do not: each was run on the lab and read by the lab's SIEM, as the sections below record, but neither of those runs was made by the kit and kept as one, so both rules stay **SIEM-Ready**. Their red tests ([decoy_document_open](../red/windows/decoy_document_open/), [decoy_web_path_probe](../red/web/decoy_web_path_probe/)) are the lab steps still to be run that way. Operational deception metrics - time from first touch to alert, decoys touched per intrusion, how far an intruder gets before the first decoy fires - come from such runs and from real incidents, and are never estimated.
 
 ## Planned decoy classes
 
@@ -312,3 +315,45 @@ is the only step the defender cannot see; its length is the window the decoy buy
 because the decoy is weak on purpose. `red/active_directory/crackable_decoy_use` produces the request and
 the use; the crack in between is this lab exercise, and the extractor refuses any account but the decoy and
 any encryption but RC4.
+
+## The decoy web path, asked for under each spelling (lab of 2026-12-10)
+
+The accounts, the files and the host wait for someone who is already inside. A web path is the decoy for the step
+before that: it is touched by whatever reads `/robots.txt` or runs a wordlist against the site, and one request is
+the alert. The two web correlations of the library count requests inside a window, so a caller who paces himself
+stays under both ([BLINDPATH](BLINDPATH.md)); a decoy path has no pace to stay under.
+
+- **The decoy.** `deceive/decoys.yml` gains a `web_path` decoy: `/api/v1/backup`, which the site's `/robots.txt`
+  lists under `Disallow` and nothing links to. `tools/lab/beacon_web.py --decoy PATH` publishes it and answers 401
+  for the path and for every name under it.
+- **The rule.** `T1595.003_decoy_web_path_request`: any request whose path starts with the decoy path, any method,
+  status or user agent, except the authorised scanner.
+- **The shadow.** An access log keeps the request line as it was sent, and a server routes the path after it has
+  decoded and normalised it, so `/api/v1/%62ackup`, `//api/v1/backup` and `/x7/../api/v1/backup` all reach the
+  decoy and none of them starts with its path. `rasd shadow path` writes the pattern that reads such spellings
+  ([CERTIFY](CERTIFY.md#url-paths-as-a-web-server-routes-them)); the rule's shadow carries it, and
+  `rasd deceive --check` fails when that pattern is not the one made from the inventory's path.
+- **The red test.** `red/web/decoy_web_path_probe` reads `/robots.txt` and asks for each path it disallows.
+
+The run, on the lab clocks (all UTC); its steps, searches and records are kept as
+[a board](../purple/evasion_board/README.md#azure-20261210-decoy-web-path):
+
+| step | what | time |
+| --- | --- | --- |
+| serve | a second instance of the lab web server on lab-web01, port 8081, publishes the decoy and writes to the access log the forwarder already reads | 06:15:34 |
+| ask | twelve requests from FS01 with `curl --path-as-is`: `/robots.txt` (200), the path as published (401), eight other spellings of it (401 each), a path the site does not have (404), and the published path once more against the standing server on port 80, which has no decoy (404) | 06:18:04 to 06:18:21 |
+| index | all twelve are in `index=web`, each 0 to 3 s after its request, with the path as it was sent | 06:18:05 to 06:18:23 |
+| judge | the rule's search returns the two requests for the path as published; the shadow's search returns seven of the eight other spellings; neither returns anything else | 06:46:57 |
+| stop | the second instance is stopped | 06:48:13 |
+
+The eighth spelling is the one nothing reads: a detour two segments deep, `/api/v1/a/b/../../backup`, was answered
+401 by the decoy and returned by neither search. Paths that climb back any number of segments are not a regular
+set, so no pattern over the logged request closes them all; the rule's `shadows.yml` lists the gap as open, with
+what does close it: a log field that holds the path the server routed, read by the rule itself.
+
+What this run does not show. No scheduled search raised an alert: the Splunk app on the lab was not redeployed
+while a pilot was reading the lab, so the two searches were run by hand, and for the same reason the standing web
+server was left as it was and the decoy was served by a second instance for about half an hour. The requests were made
+with curl, one by one, and not by the red kit, so the rule has no `evidence.md`. The server behind the decoy is
+Python's `http.server`; how Apache httpd and nginx route the same spellings, and what their own field for the
+routed path holds, is checked by `tests/test_urlpath.py` on machines that have them, not by this run.

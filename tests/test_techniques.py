@@ -554,7 +554,7 @@ class TheScan(unittest.TestCase):
         self.assertEqual(out.returncode, 0, out.stderr + out.stdout)
         self.assertEqual(doc["chosen"], ["health", "evidence"])
         evidence = next(t for t in doc["techniques"] if t["technique"] == "evidence")
-        self.assertTrue(evidence["took"][0].startswith("health: Delivered read for 24 detections"))
+        self.assertTrue(evidence["took"][0].startswith("health: Delivered read for 25 detections"))
         self.assertTrue(evidence["result"]["adopt"]["health_read"])
         row = next(r for r in doc["decisions"] if r["detection"] == "T1003.001_lsass_memory_access")
         self.assertEqual(row["decision"], "fix first")
@@ -612,7 +612,7 @@ class TheScan(unittest.TestCase):
         self.assertEqual([u["detection"] for u in doc["yours"]["not_read"]], ["dns"])
         self.assertTrue(any(line.startswith("dns (yours): the engine routes no record") for line in doc["not_read"]))
         theirs = [r for r in doc["decisions"] if not r.get("yours")]
-        self.assertEqual(len(theirs), 24)
+        self.assertEqual(len(theirs), 25)
 
     def test_the_shadows_of_your_own_rules_are_replayed_on_the_export(self):
         own = ROOT / "samples" / "own"

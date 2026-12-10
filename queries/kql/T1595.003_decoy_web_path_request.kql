@@ -1,0 +1,3 @@
+// Deception - Decoy Web Path Requested | 5a59bf05-293a-4a8e-b911-4c1ffd6a701a
+W3CIISLog
+| where (csUriStem startswith @"/api/v1/backup" and not(cIP =~ @"10.0.0.9"))

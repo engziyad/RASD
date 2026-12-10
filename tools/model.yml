@@ -120,6 +120,7 @@ commands:
   shadow:       {place: matched, verb: assurance, role: "a second rule that fires only where the first is blind"}
   shadow ops:   {place: matched, verb: assurance, role: "what each shadow costs in noise and how long each gap stayed open"}
   shadow encoded: {place: matched, verb: assurance, role: "the patterns that read a name inside a PowerShell encoded command"}
+  shadow path:  {place: matched, verb: assurance, role: "the pattern that reads a URL path under the spellings a web server routes to it"}
   board:        {place: matched, verb: assurance, role: "each way round a rule run on a lab host, beside a harmless twin"}
   correlate:    {place: matched, verb: assurance, role: "correlations: scenarios, parameter mutants, the burst guarantee"}
   nearmiss:     {place: matched, verb: assurance, role: "traffic one field edit away from an alert"}

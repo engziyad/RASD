@@ -38,6 +38,7 @@ Each alert runs every 5 minutes over one 5-minute slice that closed 5 minutes ea
 | `RASD - T1558.003_honey_spn_ticket_request` | Deception - Service Ticket Requested for a Honey SPN Account | 5 |
 | `RASD - T1558.003_kerberoasting_rc4_tgs` | Kerberoasting - RC4 Service Ticket Requested for User Account | 4 |
 | `RASD - T1569.002_suspicious_service_installation` | Suspicious Service Installation (PsExec-style / Command Services) | 5 |
+| `RASD - T1595.003_decoy_web_path_request` | Deception - Decoy Web Path Requested | 5 |
 | `RASD - T1685.005_event_log_clearing` | Windows Event Log Clearing via Command Line | 5 |
 | `RASD - T1685.005_security_log_cleared` | Security Audit Log Cleared (Event 1102) | 5 |
 | `RASD - T1685.005_system_log_cleared` | Windows Event Log Cleared (System Event 104) | 5 |

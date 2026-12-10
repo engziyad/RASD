@@ -4,7 +4,7 @@
 
 How every detection moves from SIEM-Ready to Verified: the lab machine, the offensive step that produces the attack, the logs to export and how `rasd evidence` binds them to the run. A status changes only when the detection's `evidence.md` is committed; nothing here is estimated.
 
-**Progress:** 22/24 detections Verified (lab evidence) · Operational Score 87/100.
+**Progress:** 22/25 detections Verified (lab evidence) · Operational Score 87/100.
 
 **A lab you do not have to build.** The Windows default run with the WinRM step, the Linux host with its decoy and the lab web application run on hosted runners that exist for one run: [`lab-run.yml`](../.github/workflows/lab-run.yml) ([how](../red/lab/README.md#a-lab-you-do-not-have-to-build)). 21 of 22 evidence files are recomputed from the raw lab runs kept in the repository on every build (5 parts of 2 runs): a rule edited until it no longer fires on its run loses its evidence ([lab runs](../purple/lab_runs/README.md)). The opt-in steps and the domain controller need a lab that is yours: those runners have no domain, and the steps that dump LSASS memory or clear the Security log never run on a machine that is not ours. A live Splunk stands beside each of them when the person who starts the run accepts its terms, and its alerts come back with the run.
 
@@ -101,6 +101,7 @@ A lab copy of a web application (for example OWASP Juice Shop) on localhost, wit
 | Detection | Red test · step | Bound to the run by | Status |
 |---|---|---|---|
 | [T1595.003_api_auth_probing](../detect/correlations/T1595.003_api_auth_probing/) (correlation) | [api_auth_testing](../red/web/api_auth_testing/) · `unauthenticated_calls` | enough base events from the lab host's address in one window | FIRED · 2026-11-24 |
+| [T1595.003_decoy_web_path_request](../detect/detections/T1595.003_decoy_web_path_request/) | [decoy_web_path_probe](../red/web/decoy_web_path_probe/) · `follow_robots_txt` | logged on the lab host, carries the run token | pending |
 | [T1190_object_id_enumeration](../detect/correlations/T1190_object_id_enumeration/) (correlation) | [idor_testing](../red/web/idor_testing/) · `walk_object_ids` | enough base events from the lab host's address in one window | FIRED · 2026-11-24 |
 
 ## Turn the run into evidence

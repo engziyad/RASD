@@ -23,6 +23,7 @@ Measured from the start of the emulation step. *Telemetry* is the time until the
 | T1558.003_honey_spn_ticket_request | 1.424 s | 551.15 s | 549.726 s | 5/15 |
 | T1558.003_kerberoasting_rc4_tgs | 0.104 s | 539.769 s | 539.665 s | 5/15 |
 | T1569.002_suspicious_service_installation | 0.219 s | 491.01 s | 490.792 s | 5/15 |
+| T1595.003_decoy_web_path_request | pending | pending | - | - |
 | T1685.005_event_log_clearing | 0.246 s | 525.672 s | 525.426 s | 5/15 |
 | T1685.005_security_log_cleared | 0.125 s | 524.354 s | 524.229 s | 5/15 |
 | T1685.005_system_log_cleared | 0.297 s | 526.672 s | 526.375 s | 5/15 |

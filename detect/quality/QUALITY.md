@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **Engineering Score** | **100/100** average across 24 detections (20 single-event rules, 4 correlations) |
+| **Engineering Score** | **100/100** average across 25 detections (21 single-event rules, 4 correlations) |
 | **Operational Score** | **87/100** average across 22 Verified detections (lab evidence) |
 
 ## Engineering Score
@@ -28,6 +28,7 @@
 | [Deception - Service Ticket Requested for a Honey SPN Account](../detections/T1558.003_honey_spn_ticket_request/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Kerberoasting - RC4 Service Ticket Requested for User Account](../detections/T1558.003_kerberoasting_rc4_tgs/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Suspicious Service Installation (PsExec-style / Command Services)](../detections/T1569.002_suspicious_service_installation/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
+| [Deception - Decoy Web Path Requested](../detections/T1595.003_decoy_web_path_request/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Windows Event Log Clearing via Command Line](../detections/T1685.005_event_log_clearing/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Security Audit Log Cleared (Event 1102)](../detections/T1685.005_security_log_cleared/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Windows Event Log Cleared (System Event 104)](../detections/T1685.005_system_log_cleared/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
@@ -68,6 +69,7 @@ Scored on the same areas from what `rasd correlate` proves: scenarios and parame
 | [Kerberoasting - One Client Requesting Tickets for Many Service Accounts](../correlations/T1558.003_kerberoasting_volume/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Suspicious Service Installation (PsExec-style / Command Services)](../detections/T1569.002_suspicious_service_installation/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [API Probing - One Client Rejected on Many Distinct Paths](../correlations/T1595.003_api_auth_probing/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
+| [Deception - Decoy Web Path Requested](../detections/T1595.003_decoy_web_path_request/) | pending | - | - | - | - | - |
 | [Windows Event Log Clearing via Command Line](../detections/T1685.005_event_log_clearing/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Security Audit Log Cleared (Event 1102)](../detections/T1685.005_security_log_cleared/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Windows Event Log Cleared (System Event 104)](../detections/T1685.005_system_log_cleared/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |

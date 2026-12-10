@@ -47,6 +47,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import automata as fa
 import encoded
+import urlpath
 from common import BOLD, DIM, GREEN, RED, RESET, ROOT, YELLOW, load_detections
 from correlation_engine import load_correlations
 from sigma_engine import (
@@ -550,6 +551,8 @@ _REF = re.compile(r"(?<!\\)((?:\\\\)*)\{([A-Za-z_][A-Za-z0-9_]*)\}")     # {name
 _ASCII_CI = re.compile(r"\{i:([^{}]*)\}")
 _LOWER_EQ = re.compile(r"\{l:([^{}]*)\}")
 _TICKED = re.compile(r"\{tick:([^{}]*)\}")
+_ESCAPED = re.compile(r"\{pct:([^{}]*)\}")
+_SPELLED = re.compile(r"\{path:([^{}]*)\}")
 TICK_ESCAPES = "abfnrtv"                     # after a backtick these lower-case letters begin an escape sequence in Windows PowerShell 5.1
 
 
@@ -599,11 +602,18 @@ def _lower_eq(text: str) -> str:
 
 
 def expand(pattern: str, define: dict[str, str], where: str, depth: int = 0) -> str:
-    """Replace {name} by its definition (in a group), {i:text} by an ASCII case-insensitive literal and {tick:text}
-    by the same literal with the backticks PowerShell accepts inside it."""
+    """Replace {name} by its definition (in a group), {i:text} by an ASCII case-insensitive literal, {tick:text}
+    by the same literal with the backticks PowerShell accepts inside it, {pct:text} by the literal with each
+    character as itself or as its percent escape, and {path:/a/b} by every spelling of that URL path a web server
+    routes to it (tools/urlpath.py)."""
     if depth > 25:
         raise CertifyError(f"{where}: the definitions refer to each other in a loop")
     pattern = _TICKED.sub(lambda m: "(?:" + _ticked(m.group(1)) + ")", pattern)
+    try:
+        pattern = _ESCAPED.sub(lambda m: "(?:" + urlpath.literal(m.group(1)) + ")", pattern)
+        pattern = _SPELLED.sub(lambda m: "(?:" + urlpath.spelled(m.group(1), anchored=False) + ")", pattern)
+    except ValueError as e:
+        raise CertifyError(f"{where}: {e}") from None
     pattern = _ASCII_CI.sub(lambda m: _ascii_ci(m.group(1)), pattern)
     pattern = _LOWER_EQ.sub(lambda m: _lower_eq(m.group(1)), pattern)
 

@@ -22,6 +22,7 @@ Each playbook starts with a small front matter block (`techniques`, `detections`
 | [crackable_decoy_use](playbooks/crackable_decoy_use.md) | T1110.002, T1558.003 | `T1110.002_crackable_decoy_correct_password`, `T1558.003_honey_spn_ticket_request` | crackable_decoy_use, kerberoasting |
 | [decoy_document_beacon](playbooks/decoy_document_beacon.md) | T1039, T1005 | `T1039_decoy_document_beacon` | decoy_document_open |
 | [decoy_service_interaction](playbooks/decoy_service_interaction.md) | T1046, T1110.001, T1021.004 | `T1046_decoy_service_interaction` | decoy_service_probe |
+| [decoy_web_path_request](playbooks/decoy_web_path_request.md) | T1595.003, T1594 | `T1595.003_decoy_web_path_request` | decoy_web_path_probe |
 | [event_log_clearing](playbooks/event_log_clearing.md) | T1685.005 | `T1685.005_event_log_clearing`, `T1685.005_security_log_cleared`, `T1685.005_system_log_cleared` | event_log_clearing |
 | [honey_account_use](playbooks/honey_account_use.md) | T1078.002, T1558.003, T1558.004, T1110.003 | `T1078.002_honey_account_authentication`, `T1558.003_honey_spn_ticket_request` | honey_account_use, kerberoasting, password_spray_simulation |
 | [honey_file_access](playbooks/honey_file_access.md) | T1552.001, T1083, T1039 | `T1552.001_honey_file_access`, `T1078.002_honey_account_authentication` | honey_file_access, honey_account_use |

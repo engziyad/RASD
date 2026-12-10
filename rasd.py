@@ -50,6 +50,8 @@ it, try to break it and control it, and every detection's weakest link.
                          second-order spellings, and how long each gap stayed open
                 encoded  the patterns that read a name inside a PowerShell encoded command: Base64 of UTF-16LE text,
                          at the three places the name's first byte can take, for a rule's CommandLine|re
+                path     the pattern that reads a URL path under the spellings a web server routes to it: percent
+                         escapes, runs of slashes, self-references and one-segment detours, for a rule's cs-uri-stem|re
               board      the evasion board: each way round a rule run on a lab host beside the rule's spelling and a
                          harmless twin, and which search fired on the lab's Splunk; every shadow fired or excused
               pipeline   one detection's event-to-alert delay measured many times on a lab Splunk (median, 95th), held
@@ -253,7 +255,8 @@ COMMANDS = {
     "scan": ["scan.py"], "techniques": ["techniques.py"],
 }
 SECOND = {("certify", "audit"): "certify_audit.py", ("health", "audit"): "health_audit.py",
-          ("infer", "audit"): "infer_audit.py", ("shadow", "ops"): "shadow_ops.py", ("shadow", "encoded"): "encoded.py"}
+          ("infer", "audit"): "infer_audit.py", ("shadow", "ops"): "shadow_ops.py", ("shadow", "encoded"): "encoded.py",
+          ("shadow", "path"): "urlpath.py"}
 OLD_NAMES = {"certifyplus": ("certify", "audit"), "healthplus": ("health", "audit"), "inferplus": ("infer", "audit"),
              "shadowops": ("shadow", "ops")}
 BUILD = [["convert.py", "--all", "--out", "queries"], ["correlate.py", "--write"], ["generate_views.py"], ["coverage.py"], ["score.py"],
