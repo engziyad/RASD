@@ -15,6 +15,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 import ownrun  # noqa: E402
 
 BOARD = ROOT / "purple" / "evasion_board" / "azure-20261209-quoted"
+ENCODED = ROOT / "purple" / "evasion_board" / "azure-20261210-encoded"
+POWERSHELL = "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
 SCHTASKS = "T1053.005_schtasks_suspicious_creation"
 SHADOW = f"{SCHTASKS}.quote_inside_switch_or_action"
 T0 = datetime(2026, 12, 9, 15, 0, 0)
@@ -83,12 +85,54 @@ class TheBoardAsARun(unittest.TestCase):
         steps = {s["id"]: s for s in ownrun.read_steps(BOARD / "board.json")}
         self.assertEqual(steps["schtasks.quoted_whole"]["expect"], [SCHTASKS])
         self.assertEqual((steps["schtasks.quote_in_switch"]["expect"], steps["schtasks.quote_in_switch"]["quiet"]), ([SHADOW], [SCHTASKS]))
-        self.assertTrue(steps["schtasks.quoted_benign"]["nothing"])
-        self.assertEqual(steps["schtasks.quoted_benign"]["markers"], [])
+        twin = steps["schtasks.quoted_benign"]
+        self.assertEqual((twin["family"], twin["nothing"], twin["expect"], twin["quiet"]), (SCHTASKS, False, [], []))
+        self.assertEqual(twin["markers"], [])
 
     def test_a_record_that_fires_is_counted_as_a_canary_s_when_it_carries_a_token(self):
         row = next(r for r in self.doc["steps"] if r["id"] == "schtasks.quoted_whole")
         self.assertEqual(row["fired"][0]["canary"], 1)
+
+
+class AHarmlessTwinOnTheBoard(unittest.TestCase):
+    """A board's harmless twin answers for its own rule and that rule's shadows. Another rule may still read it: an
+    encoded command with harmless text is still an encoded command."""
+
+    ENCODED_RULE = "T1059.001_powershell_encoded_command"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.steps = json.loads((ENCODED / "board.json").read_text(encoding="utf-8-sig"))
+        cls.export = [process(datetime.strptime(s["start_utc"][:19], "%Y-%m-%dT%H:%M:%S"), s["command_line"], image=POWERSHELL)
+                      for s in cls.steps]
+        cls.doc = ownrun.assess(ownrun.read_steps(ENCODED / "board.json"), cls.export, ownrun.library_rules())
+        cls.rows = {r["id"]: r for r in cls.doc["steps"]}
+
+    def test_the_encoded_board_comes_out_whole(self):
+        self.assertEqual((self.doc["counts"]["as expected"], self.doc["counts"]["not as expected"]), (20, 0))
+
+    def test_a_twin_read_by_another_rule_is_as_expected(self):
+        for ident, family in (("logclear.encoded_benign", "T1685.005_event_log_clearing"),
+                              ("pstask.encoded_benign", "T1053.005_powershell_scheduled_task_creation")):
+            row = self.rows[ident]
+            self.assertEqual({f["key"] for f in row["fired"]}, {self.ENCODED_RULE}, ident)
+            self.assertEqual((row["verdict"], row["expect_nothing"], row["fired_unexpectedly"]), ("as expected", False, []), ident)
+            self.assertIn(family, row["quiet"])
+            self.assertIn(f"{family}.name_inside_encoded_command", row["quiet"])
+            self.assertTrue(all(q == family or q.startswith(family + ".") for q in row["quiet"]), row["quiet"])
+
+    def test_a_twin_its_own_family_reads_is_not_as_expected(self):
+        evasive = next(s for s in self.steps if s["id"] == "logclear.encoded")
+        twin = dict(next(s for s in self.steps if s["id"] == "logclear.encoded_benign"), command_line=evasive["command_line"],
+                    start_utc=evasive["start_utc"], end_utc=evasive["end_utc"])
+        row = judged([twin], self.export)["logclear.encoded_benign"]
+        self.assertEqual(row["verdict"], "not as expected")
+        self.assertEqual(row["fired_unexpectedly"], ["T1685.005_event_log_clearing.name_inside_encoded_command"])
+
+    def test_a_twin_of_a_rule_nobody_has_is_not_judged(self):
+        twin = dict(next(s for s in self.steps if s["id"] == "logclear.encoded_benign"), rule="T0000_no_such_rule")
+        row = judged([twin], self.export)["logclear.encoded_benign"]
+        self.assertEqual((row["verdict"], row["unknown_rules"]), ("not judged", ["T0000_no_such_rule"]))
 
 
 class OwnSteps(unittest.TestCase):

@@ -24,7 +24,10 @@ The steps file is a list (JSON, JSON lines, YAML or CSV). A step has
                 or file name of a rule of your own; `none` for a harmless twin that should fire nothing
   quiet         rules that should stay quiet on it
 
-The board file red/lab/Invoke-RasdEvasionBoard.ps1 writes is read as it is.
+The board file red/lab/Invoke-RasdEvasionBoard.ps1 writes is read as it is. Each of its steps says what it expects
+by its kind: a core step its rule, an evasion step the shadow it names while the rule stays quiet, and a harmless
+twin that its rule and every shadow of that rule stay quiet. Another rule may still read a twin, and that is
+shown and not counted against it: an encoded command with harmless text is still an encoded command.
 
 Nothing is written into the library: the answer is yours (--out REPORT.md, --json FILE). A step with neither a
 command line nor a marker takes every record of its host in its own time, and is said to be bound by time alone.
@@ -126,18 +129,21 @@ def read_steps(path: Path) -> list[dict]:
         if end < start:
             raise RunError(f"step '{ident}': it ends before it starts")
         expect, quiet = names(step["expect"]), names(step["quiet"])
-        # a board step says what it expects by its kind: the rule it names, that rule's shadow, or neither
+        # a board step says what it expects by its kind: the rule it names, that rule's shadow, or neither of the
+        # rule and its shadows (its family)
         kind, rule, shadow = str(low.get("kind") or ""), str(low.get("rule") or ""), str(low.get("shadow") or "")
+        family = None
         if not expect and not quiet and rule and kind in ("core", "evasion", "benign"):
-            expect = [rule] if kind == "core" else [f"{rule}.{shadow}"] if kind == "evasion" and shadow else ["none"] if kind == "benign" else []
+            expect = [rule] if kind == "core" else [f"{rule}.{shadow}"] if kind == "evasion" and shadow else []
             quiet = [rule] if kind == "evasion" else []
+            family = rule if kind == "benign" else None
         nothing = [e.lower() for e in expect] == ["none"]
         # a board's marker is the whole run's, written on every step; its token is the step's own
         board = bool(rule) and kind in ("core", "evasion", "benign")
         out.append({"id": ident, "hosts": hosts, "start": start, "end": end,
                     "command_line": str(step["command_line"]) if step["command_line"] else None,
                     "markers": [str(m) for m in (step["token"], None if board else step["marker"]) if m],
-                    "expect": [] if nothing else expect, "quiet": quiet, "nothing": nothing})
+                    "expect": [] if nothing else expect, "quiet": quiet, "nothing": nothing, "family": family})
     if len({s["id"] for s in out}) != len(out):
         raise RunError(f"{path}: two steps share one id")
     return out
@@ -286,13 +292,17 @@ def assess(steps: list[dict], events: list[dict], rules: list[dict], *, alerts: 
                               "record": str(sample.get("CommandLine") or sample.get("TargetObject") or sample.get("ObjectName")
                                             or sample.get("EventID") or "")[:300]})
         fired_keys = {f["key"] for f in fired}
-        unknown = [n for n in [*step["expect"], *step["quiet"]] if n.lower() not in by_name]
+        family = step.get("family")
+        kin = sorted(r["key"] for r in rules if family and (r["key"] == family or r["key"].startswith(family + ".")))
+        quiet = [*step["quiet"], *kin]
+        unknown = [n for n in [*step["expect"], *step["quiet"]] if n.lower() not in by_name] + ([family] if family and not kin else [])
         missed = [{"rule": by_name[n.lower()]["key"], "why": why_quiet(by_name[n.lower()], mine, sources)}
                   for n in step["expect"] if n.lower() in by_name and by_name[n.lower()]["key"] not in fired_keys]
         loud = [by_name[n.lower()]["key"] for n in step["quiet"] if n.lower() in by_name and by_name[n.lower()]["key"] in fired_keys]
+        loud += [k for k in kin if k in fired_keys]
         if step["nothing"]:
             loud = sorted(fired_keys)
-        asked = bool(step["expect"] or step["quiet"] or step["nothing"])
+        asked = bool(step["expect"] or quiet or step["nothing"])
         if unknown:
             verdict = "not judged"
         elif not asked:
@@ -308,7 +318,7 @@ def assess(steps: list[dict], events: list[dict], rules: list[dict], *, alerts: 
         row = {"id": step["id"], "hosts": step["hosts"], "start": step["start"].strftime("%Y-%m-%dT%H:%M:%SZ"),
                "end": step["end"].strftime("%Y-%m-%dT%H:%M:%SZ"), "bound_by": "command line or marker" if named else "time alone",
                "command_line": step["command_line"], "records": len(mine), "seen": seen, "fired": fired,
-               "expect": step["expect"], "expect_nothing": step["nothing"], "quiet": step["quiet"], "missed": missed,
+               "expect": step["expect"], "expect_nothing": step["nothing"], "quiet": quiet, "missed": missed,
                "fired_unexpectedly": loud, "unknown_rules": unknown, "verdict": verdict}
         if alerts is not None:
             row["raised"] = raised(step, fired, alerts, siem_grace)
