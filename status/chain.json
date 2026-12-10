@@ -108,7 +108,7 @@
     },
     "carried": {
      "grade": "modelled",
-     "why": "the generated KQL and SPL return the rule's verdict on 76 events (RASD's model of each language, not a SIEM)",
+     "why": "the generated KQL and SPL return the rule's verdict on 106 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1039_decoy_document_beacon.spl"
     },
     "raised": {
@@ -633,7 +633,7 @@
     },
     "carried": {
      "grade": "modelled",
-     "why": "the generated KQL and SPL return the rule's verdict on 92 events (RASD's model of each language, not a SIEM)",
+     "why": "the generated KQL and SPL return the rule's verdict on 128 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1595.003_decoy_web_path_request.spl"
     },
     "raised": {

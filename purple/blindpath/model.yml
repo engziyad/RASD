@@ -211,6 +211,9 @@ ways:
       by: environment
       why: The sprayed host writes its own 4625 for every failure and the base rule counts it wherever that host's Security log is collected, so what stays out of the count is decided by the fleet's collection.
   T1190_object_id_enumeration:
+    - variant: A detour two segments deep
+      by: environment
+      why: The web server decides whether a parent reference is resolved before a path is routed. nginx and Apache httpd resolve it; the lab's own application answered such a path with an error.
     - variant: HEAD instead of GET
       by: intruder
     - variant: The number in the query string

@@ -312,14 +312,14 @@
      "stage": "Evasion fuzzer",
      "layer": "code",
      "state": "passed",
-     "detail": "0 generated evasions, resistance 100%",
+     "detail": "30 generated evasions, resistance 100% (15 of them read by a shadow rule, not by the rule)",
      "proof": "docs/PROOFS.md"
     },
     {
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 76 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 106 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1039_decoy_document_beacon.spl"
     },
     {
@@ -2118,14 +2118,14 @@
      "stage": "Evasion fuzzer",
      "layer": "code",
      "state": "passed",
-     "detail": "0 generated evasions, resistance 100%",
+     "detail": "36 generated evasions, resistance 100% (34 of them read by a shadow rule, not by the rule)",
      "proof": "docs/PROOFS.md"
     },
     {
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 92 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 128 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1595.003_decoy_web_path_request.spl"
     },
     {
@@ -2702,7 +2702,7 @@
     "contract": [
      "Web server or reverse-proxy access log with client address, method and path - the generated KQL reads W3CIISLog and the SPL reads sourcetype access_combined; other tables need their columns in tools/mappings.yml"
     ],
-    "tests": 11,
+    "tests": 17,
     "response": [
      "triage.md",
      "response.md",
@@ -2717,35 +2717,35 @@
      "stage": "Tests",
      "layer": "code",
      "state": "passed",
-     "detail": "5 true positives and 6 true negatives, all pass",
+     "detail": "8 true positives and 9 true negatives, all pass",
      "proof": "detect/correlations/T1190_object_id_enumeration/tests/"
     },
     {
      "stage": "Mutations",
      "layer": "code",
      "state": "passed",
-     "detail": "5 evasion mutations and 5 parameter mutants; 0 survive",
+     "detail": "13 evasion mutations and 5 parameter mutants; 0 survive",
      "proof": "detect/correlations/T1190_object_id_enumeration/tests/mutations.yml"
     },
     {
      "stage": "Scenarios",
      "layer": "code",
      "state": "passed",
-     "detail": "10 scenarios (4 that must fire, 1 documented limit); burst guarantee: 5",
+     "detail": "13 scenarios (6 that must fire, 3 documented limits); burst guarantee: 5",
      "proof": "detect/correlations/T1190_object_id_enumeration/tests/scenarios.yml"
     },
     {
      "stage": "Evasion fuzzer",
      "layer": "code",
      "state": "passed",
-     "detail": "0 generated evasions, resistance 100%",
+     "detail": "47 generated evasions, resistance 100%",
      "proof": "docs/PROOFS.md"
     },
     {
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 101 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 189 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/correlations/T1190_object_id_enumeration.spl"
     },
     {
@@ -2787,7 +2787,7 @@
      "stage": "False positives",
      "layer": "noise",
      "state": "unknown",
-     "detail": "6 true-negative tests quiet; tuning proposed, not applied: support_console; no benign baseline of a real environment yet",
+     "detail": "9 true-negative tests quiet; tuning proposed, not applied: support_console; no benign baseline of a real environment yet",
      "proof": "detect/correlations/T1190_object_id_enumeration/tuning.yml"
     }
    ],
@@ -2978,14 +2978,14 @@
      "stage": "Evasion fuzzer",
      "layer": "code",
      "state": "passed",
-     "detail": "0 generated evasions, resistance 100%",
+     "detail": "27 generated evasions, resistance 100%",
      "proof": "docs/PROOFS.md"
     },
     {
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 97 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 130 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/correlations/T1595.003_api_auth_probing.spl"
     },
     {

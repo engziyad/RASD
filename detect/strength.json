@@ -25,13 +25,13 @@
   "T1039_decoy_document_beacon": {
    "digest": "4426e59b1a72f3f40effe34fbd2d58af105d228896a3200affcd50718956895e",
    "failed": 0,
-   "gaps": 0,
+   "gaps": 5,
    "level": 3,
    "mutations": 9,
    "proven": 1,
    "true_negatives": 4,
    "true_positives": 5,
-   "variants": 2
+   "variants": 7
   },
   "T1046_decoy_service_interaction": {
    "digest": "7106c42441b3b7ff712bc336af5552a43727b7fdbc50e2698efb5817a8def2f4",

@@ -74,7 +74,7 @@ KINDS: dict[str, dict[str, Any]] = {
     "service": {"detection": "T1046_decoy_service_interaction", "field": "node_id", "key": "node_id", "who": ("src_host",),
                 "scanner": ("filter_authorised_scanner", "src_host")},
     "beacon": {"detection": "T1039_decoy_document_beacon", "field": "cs-uri-stem|startswith", "key": "beacon", "who": ("c-ip",),
-               "scanner": ("filter_authorised_scanner", "c-ip")},
+               "scanner": ("filter_authorised_scanner", "c-ip"), "shadow": "token_path_spelled_another_way"},
     "webpath": {"detection": "T1595.003_decoy_web_path_request", "field": "cs-uri-stem|startswith", "key": "path", "who": ("c-ip",),
                 "scanner": ("filter_authorised_scanner", "c-ip"), "shadow": "path_spelled_another_way"},
 }

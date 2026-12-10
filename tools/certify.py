@@ -546,7 +546,7 @@ def encoded_dfa(pattern: str) -> fa.DFA:
 SPEC = "behavior.yml"
 EXPECTATIONS = ("fires", "bypass", "quiet")
 # one argument inside an argv pattern, and inside an encoded pattern the text of an argument that decoded whole
-BUILTINS = {"token": "[^\\x00]*", "decoded": encoded.DECODED}
+BUILTINS = {"token": "[^\\x00]*", "decoded": encoded.DECODED, "between": urlpath.between(), "ending": urlpath.ending()}
 _REF = re.compile(r"(?<!\\)((?:\\\\)*)\{([A-Za-z_][A-Za-z0-9_]*)\}")     # {name}, unless its brace is escaped
 _ASCII_CI = re.compile(r"\{i:([^{}]*)\}")
 _LOWER_EQ = re.compile(r"\{l:([^{}]*)\}")
@@ -605,7 +605,9 @@ def expand(pattern: str, define: dict[str, str], where: str, depth: int = 0) -> 
     """Replace {name} by its definition (in a group), {i:text} by an ASCII case-insensitive literal, {tick:text}
     by the same literal with the backticks PowerShell accepts inside it, {pct:text} by the literal with each
     character as itself or as its percent escape, and {path:/a/b} by every spelling of that URL path a web server
-    routes to it (tools/urlpath.py)."""
+    routes to it (tools/urlpath.py). {between} is what can stand where one slash stands between two segments of
+    such a path (a run of slashes, with self-references and one-segment detours in it) and {ending} what can
+    follow its last segment."""
     if depth > 25:
         raise CertifyError(f"{where}: the definitions refer to each other in a loop")
     pattern = _TICKED.sub(lambda m: "(?:" + _ticked(m.group(1)) + ")", pattern)

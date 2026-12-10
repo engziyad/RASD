@@ -47,7 +47,7 @@
   "tuning:T1685.005_system_log_cleared": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1110.003_password_spray_burst": "c811307ab82d330e74a9e4473405e30a4556a0cf6fe4b6983ea8112bf69bcc44",
   "tuning:T1110.003_password_spray_burst": "690c5d66be2864489e3fccb07eb405cd7b29a01f725729e37b80493dc5727d61",
-  "rule:T1190_object_id_enumeration": "e8916a657dbbe1ed6fef76c859e023110d103373ee5ed04ee7c33e122ce94b39",
+  "rule:T1190_object_id_enumeration": "7968ca2bebdc3ded521e142f38f64e4c84dd6d13d06a5a738771b301c6b86a14",
   "tuning:T1190_object_id_enumeration": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1558.003_kerberoasting_volume": "ecdfe17891e0ab897f4f79ca8dcc87d61d6442a0caec64d609273bf53220c3b9",
   "tuning:T1558.003_kerberoasting_volume": "15eb68c6b42f9b7ac945d8d0312ffebf762aef2572ebe3ce55090c9628a3bc43",

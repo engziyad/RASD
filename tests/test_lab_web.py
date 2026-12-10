@@ -25,6 +25,7 @@ sys.path.insert(0, str(ROOT / "tools" / "lab"))
 sys.path.insert(0, str(ROOT / "red" / "web"))
 
 import beacon_web  # noqa: E402
+import correlation_engine  # noqa: E402
 import deceive  # noqa: E402
 import export_access_log  # noqa: E402
 import ownrun  # noqa: E402
@@ -34,7 +35,6 @@ import urlpath  # noqa: E402
 from sigma_engine import matches  # noqa: E402
 
 DETECTION = ROOT / "detect" / "detections" / "T1595.003_decoy_web_path_request"
-BOARD = ROOT / "purple" / "evasion_board" / "azure-20261210-decoy-web-path"
 DECOY = "/api/v1/backup"
 MARKER = "rasd_1a2b3c4d"
 
@@ -161,59 +161,161 @@ class RuleAndShadowOnTheLog(unittest.TestCase):
         self.assertEqual(len(read), 7)
 
 
-class TheLabBoard(unittest.TestCase):
-    """The board kept from the lab: the records its SIEM held, read again by today's rule and shadow. It answers for
-    the path the lab's server published, so it is skipped once the inventory names another."""
+class KeptBoard:
+    """A board kept from the lab: the records its SIEM held, read again by today's rule and shadow. It answers for
+    the identity the lab's server had, so it is skipped once the inventory names another."""
+
+    FOLDER: Path
+    RULE: Path
+    KIND = ""
+    IDENTITY = ""
+    ROUTED = ""
+    STEPS = 0
+    RECORDS = 0
+    DEEP = ("", "")
+    RESPELLED_BY_CURL: tuple[str, ...] = ()
 
     @classmethod
     def setUpClass(cls):
-        cls.about = json.loads((BOARD / "run.json").read_text(encoding="utf-8"))
-        cls.steps = json.loads((BOARD / "board.json").read_text(encoding="utf-8"))
-        cls.result = json.loads((BOARD / "result.json").read_text(encoding="utf-8"))
+        cls.about = json.loads((cls.FOLDER / "run.json").read_text(encoding="utf-8"))
+        cls.steps = json.loads((cls.FOLDER / "board.json").read_text(encoding="utf-8"))
+        cls.result = json.loads((cls.FOLDER / "result.json").read_text(encoding="utf-8"))
         cls.events = {str(e["cs-user-agent"]).split("step=")[-1].rstrip(";"): e
-                      for e in map(json.loads, (BOARD / "export.jsonl").read_text(encoding="utf-8").splitlines())}
-        cls.rule = yaml.safe_load((DETECTION / "rule.yml").read_text(encoding="utf-8"))
-        entry = yaml.safe_load((DETECTION / "shadows.yml").read_text(encoding="utf-8"))["shadows"][0]
-        cls.name, cls.second = entry["name"], shadow.compose(cls.rule, entry, DETECTION.name)
+                      for e in map(json.loads, (cls.FOLDER / "export.jsonl").read_text(encoding="utf-8").splitlines())}
+        cls.rule = yaml.safe_load((cls.RULE / "rule.yml").read_text(encoding="utf-8"))
+        entry = yaml.safe_load((cls.RULE / "shadows.yml").read_text(encoding="utf-8"))["shadows"][0]
+        cls.name, cls.second = entry["name"], shadow.compose(cls.rule, entry, cls.RULE.name)
 
     def setUp(self):
-        paths = [deceive.identity(d) for d in deceive.load_inventory()["decoys"] if d["kind"] == "web_path"]
-        if paths != [DECOY]:
-            self.skipTest("the inventory's decoy web path is no longer the one this board asked for")
+        held = [deceive.identity(d) for d in deceive.load_inventory()["decoys"] if d["kind"] == self.KIND]
+        if held != [self.IDENTITY]:
+            self.skipTest("the inventory's decoy is no longer the one this board asked for")
 
     def test_the_export_is_the_one_the_run_names(self):
-        data = (BOARD / "export.jsonl").read_bytes()
+        data = (self.FOLDER / "export.jsonl").read_bytes()
         self.assertEqual(hashlib.sha256(data).hexdigest(), self.about["export"]["sha256"])
         self.assertEqual(len(data.splitlines()), self.about["export"]["records"])
-        self.assertEqual(len(self.events), 13)
+        self.assertEqual(len(self.events), self.RECORDS)
 
     def test_the_engine_reads_the_records_as_the_lab_s_searches_did(self):
-        doc = ownrun.run(str(BOARD / "board.json"), [str(BOARD / "export.jsonl")])
-        self.assertEqual((doc["counts"]["as expected"], doc["counts"]["not as expected"], len(doc["steps"])), (11, 0, 11))
+        doc = ownrun.run(str(self.FOLDER / "board.json"), [str(self.FOLDER / "export.jsonl")])
+        self.assertEqual((doc["counts"]["as expected"], doc["counts"]["not as expected"], len(doc["steps"])), (self.STEPS, 0, self.STEPS))
         self.assertTrue(all(row["records"] == 1 for row in doc["steps"]))
         fired = {row["id"]: {f["key"] for f in row["fired"]} for row in doc["steps"]}
         for got in self.result["steps"]:
-            self.assertEqual(DETECTION.name in fired[got["id"]], got["rule_fired"], got["id"])
-            self.assertEqual(f"{DETECTION.name}.{self.name}" in fired[got["id"]], got["shadows"][self.name], got["id"])
-        self.assertEqual(self.result["searches"], {f"{DETECTION.name}.rule": sum(g["rule_fired"] for g in self.result["steps"]),
-                                                   f"{DETECTION.name}.{self.name}": sum(g["shadows"][self.name] for g in self.result["steps"])})
+            self.assertEqual(self.RULE.name in fired[got["id"]], got["rule_fired"], got["id"])
+            self.assertEqual(f"{self.RULE.name}.{self.name}" in fired[got["id"]], got["shadows"][self.name], got["id"])
+        self.assertEqual(self.result["searches"], {f"{self.RULE.name}.rule": sum(g["rule_fired"] for g in self.result["steps"]),
+                                                   f"{self.RULE.name}.{self.name}": sum(g["shadows"][self.name] for g in self.result["steps"])})
 
-    def test_the_gap_listed_as_open_was_answered_and_read_by_nothing(self):
+    def test_the_gap_listed_as_open_was_asked_and_read_by_nothing(self):
         deep = self.events["deep"]
-        self.assertEqual((deep["cs-uri-stem"], deep["sc-status"]), ("/api/v1/a/b/../../backup", "401"))
-        self.assertEqual(urlpath.routed(deep["cs-uri-stem"]), DECOY)
+        self.assertEqual((deep["cs-uri-stem"], deep["sc-status"]), self.DEEP)
+        self.assertEqual(urlpath.routed(deep["cs-uri-stem"]), self.ROUTED)
         self.assertFalse(matches(self.rule, deep) or matches(self.second, deep))
-        self.assertNotIn("webpath.deep", [s["id"] for s in self.steps])
+        self.assertNotIn("deep", [s["id"].split(".", 1)[1] for s in self.steps])
 
     def test_the_log_kept_each_path_as_it_reached_the_server(self):
         asked = {s["id"].split(".", 1)[1]: "/" + s["command_line"].rsplit(" ", 1)[1].split("/", 3)[3] for s in self.steps}
         logged = {k: self.events[k]["cs-uri-stem"] for k in asked}
         self.assertEqual({k: v.lower() for k, v in logged.items()}, {k: v.lower() for k, v in asked.items()})
-        self.assertEqual(sorted(k for k in asked if logged[k] != asked[k]), ["escape_all", "mixed"],
-                         "curl wrote the hexadecimal digits of these two in capitals")
+        self.assertEqual(tuple(sorted(k for k in asked if logged[k] != asked[k])), self.RESPELLED_BY_CURL,
+                         "curl wrote the hexadecimal digits of these in capitals")
         for k in asked:
             self.assertEqual(urlpath.routed(logged[k]), urlpath.routed(asked[k]), k)
         self.assertEqual({k: self.events[k]["sc-status"] for k in asked}, {s["id"].split(".", 1)[1]: str(s["answer"]) for s in self.steps})
+
+
+class TheDecoyPathBoard(KeptBoard, unittest.TestCase):
+    FOLDER = ROOT / "purple" / "evasion_board" / "azure-20261210-decoy-web-path"
+    RULE = DETECTION
+    KIND, IDENTITY, ROUTED = "web_path", DECOY, DECOY
+    STEPS, RECORDS = 11, 13
+    DEEP = ("/api/v1/a/b/../../backup", "401")
+    RESPELLED_BY_CURL = ("escape_all", "mixed")
+
+
+class TheTokenPathBoard(KeptBoard, unittest.TestCase):
+    FOLDER = ROOT / "purple" / "evasion_board" / "azure-20261210-token-path"
+    RULE = ROOT / "detect" / "detections" / "T1039_decoy_document_beacon"
+    KIND, IDENTITY, ROUTED = "document_beacon", "/assets/t/d32544814766adc7.png", "/assets/t/d32544814766adc7.png"
+    STEPS, RECORDS = 9, 10
+    DEEP = ("/assets/a/b/../../t/d32544814766adc7.png", "404")
+    RESPELLED_BY_CURL = ("mixed",)
+
+    def test_the_standing_server_served_the_image_under_one_spelling_the_rule_does_not_read(self):
+        served = sorted(k for k, e in self.events.items() if (e["sc-status"], e["bytes"]) == ("200", "70"))
+        self.assertEqual(served, ["core", "empty_segment"])
+        self.assertTrue(matches(self.rule, self.events["core"]))
+        self.assertFalse(matches(self.rule, self.events["empty_segment"]))
+        self.assertTrue(matches(self.second, self.events["empty_segment"]))
+
+
+class TheObjectWalk(unittest.TestCase):
+    """The walk kept from the lab for the object-ID correlation: four walks of three requests as the lab's SIEM held
+    them, read again by today's base rule and by the rule as it stood before it read a path's other spellings."""
+
+    FOLDER = ROOT / "purple" / "lab_walks" / "azure-20261210-object-walk"
+    QUERY = "queries/spl/correlations/T1190_object_id_enumeration.spl"
+    BEFORE = r"(?i)/(basket|user|account|profile|wallet)s?/\d+/?$"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.about = json.loads((cls.FOLDER / "run.json").read_text(encoding="utf-8"))
+        cls.steps = json.loads((cls.FOLDER / "walks.json").read_text(encoding="utf-8"))
+        cls.records = [json.loads(line) for line in (cls.FOLDER / "export.jsonl").read_text(encoding="utf-8").splitlines()]
+        cls.events = {str(e["cs-user-agent"]).split("step=")[-1].rstrip(";"): e for e in cls.records}
+        cls.corr = correlation_engine.load_correlations("T1190_object_id_enumeration")[0]
+
+    def alerts(self, base_fn=None) -> list[dict]:
+        found = correlation_engine.evaluate(self.corr, self.records, base_fn=base_fn)
+        return [{"window_start": a["window_start"].strftime("%Y-%m-%dT%H:%M:%SZ"), "client": a["group"]["c-ip"],
+                 "value_count": a["value_count"], "event_count": a["event_count"], "values": sorted(a["values"])} for a in found]
+
+    def test_the_export_is_the_one_the_run_names(self):
+        data = (self.FOLDER / "export.jsonl").read_bytes()
+        self.assertEqual(hashlib.sha256(data).hexdigest(), self.about["export"]["sha256"])
+        self.assertEqual((len(self.records), len(self.events), len(self.steps)), (12, 12, 12))
+        self.assertTrue(all(self.about["marker"] in e["cs-user-agent"] for e in self.records), "every record is tagged")
+
+    def test_the_log_kept_each_path_as_it_was_sent(self):
+        for step in self.steps:
+            got = self.events[step["id"]]
+            self.assertEqual((got["cs-uri-stem"], got["sc-status"], got["cs-method"]), (step["path"], str(step["answer"]), "GET"), step["id"])
+            self.assertEqual(got["TimeCreated"][:19], step["start_utc"][:19], step["id"])
+        self.assertEqual({s["walk"]: s["kind"] for s in self.steps},
+                         {"spelled": "respelled", "core": "core", "deep": "open gap", "twin": "benign"})
+
+    def test_the_engine_reads_the_records_as_the_lab_s_search_did(self):
+        if hashlib.sha256((ROOT / self.QUERY).read_bytes()).hexdigest() != self.about["queries"][self.QUERY]:
+            self.skipTest("the search has changed since the walk ran: the record speaks for the search that ran")
+        now = self.about["searches"]["now"]
+        read = [s["id"] for s in self.steps if matches(self.corr.base, self.events[s["id"]])]
+        self.assertEqual(read, now["base_rule_read"])
+        self.assertEqual(self.alerts(), now["alerts"])
+        self.assertEqual([a["window_start"][11:16] for a in now["alerts"]], ["10:25", "10:26"], "the respelled walk and the plain one")
+
+    def test_the_rule_as_it_stood_read_the_plain_walk_alone(self):
+        import re
+        before = self.about["searches"]["before"]
+        old = re.compile(self.BEFORE)
+
+        def stood(event: dict) -> bool:
+            return str(event.get("cs-method", "")).lower() == "get" and old.search(str(event.get("cs-uri-stem", ""))) is not None
+
+        self.assertEqual([s["id"] for s in self.steps if stood(self.events[s["id"]])], before["base_rule_read"])
+        self.assertEqual(self.alerts(stood), before["alerts"])
+        self.assertEqual(len(before["alerts"]), 1)
+
+    def test_what_each_walk_asked_for(self):
+        """The respelled walk and the deep one name three baskets by number, as a server that normalises a path routes
+        them; the twin names none. The deep walk is the gap the spec lists as open, and nothing reads it."""
+        routed = {s["id"]: urlpath.routed(s["path"]) for s in self.steps}
+        for walk, first in (("spelled", 9101), ("core", 9111), ("deep", 9121)):
+            self.assertEqual([routed[f"{walk}.{i}"] for i in (1, 2, 3)], [f"/rest/basket/{first + i}" for i in range(3)], walk)
+        self.assertEqual([routed[f"twin.{i}"] for i in (1, 2, 3)], [f"/rest/basket/{9131 + i}/items" for i in range(3)])
+        for walk in ("deep", "twin"):
+            self.assertFalse(any(matches(self.corr.base, self.events[f"{walk}.{i}"]) for i in (1, 2, 3)), walk)
 
 
 if __name__ == "__main__":

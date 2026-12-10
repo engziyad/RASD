@@ -338,7 +338,7 @@ class Backticks(unittest.TestCase):
 
     def test_the_summary_names_what_each_kind_of_spelling_was_tried_against(self):
         import fuzz
-        quoted, ticked, _moved = fuzz.proven_lines()
+        quoted, ticked, _moved, _paths = fuzz.proven_lines()
         self.assertIn("tried against schtasks.exe, wevtutil.exe; not tried against rundll32.exe, wmic.exe, which refused it", quoted)
         self.assertIn("a backtick inside a command name", ticked)
         self.assertTrue(ticked.endswith("tried against powershell.exe"))
@@ -438,6 +438,93 @@ class EncodedCommands(unittest.TestCase):
         import fuzz
         self.assertTrue(fuzz.proven_lines()[2].startswith("the code a command line gives PowerShell, moved into an encoded command"))
         self.assertTrue(fuzz.proven_lines()[2].endswith("tried against powershell.exe"))
+
+
+class UrlPaths(unittest.TestCase):
+    """A logged URL path written another way: the forms the gate tries, what a shadow answers for, and the record of
+    what the lab's own web servers did with each."""
+
+    def test_a_record_with_a_logged_path_is_written_again_and_no_other_record_is(self):
+        import fuzz
+        import urlpath
+        event = {"cs-uri-stem": "/api/v1/backup", "cs-method": "GET", "c-ip": "10.0.0.33"}
+        made = {name: new["cs-uri-stem"] for name, cat, new in fuzz.variants(event) if name.startswith("url_")}
+        self.assertEqual(made, {"url_empty_segment": "//api/v1/backup", "url_empty_inside": "/api/v1//backup",
+                                "url_self_reference": "/api/v1/./backup", "url_detour": "/x7/../api/v1/backup",
+                                "url_escape": "/%61pi/v1/backup", "url_escape_number": "/api/v%31/backup"})
+        self.assertEqual(set(made), set(fuzz.URL_FORMS))
+        self.assertTrue(all(urlpath.routed(raw) == "/api/v1/backup" for raw in made.values()))
+        self.assertEqual({cat for name, cat, _new in fuzz.variants(event) if name.startswith("url_")}, {"proven"})
+        process = {"Image": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "cmd.exe /c dir"}
+        self.assertFalse([name for name, _c, _e in fuzz.variants(process, wider=True) if name.startswith("url_")])
+
+    def test_the_gate_holds_both_web_rules_to_the_forms_and_their_shadows_answer(self):
+        import fuzz
+        for rule, shadow in (("T1595.003_decoy_web_path_request", "path_spelled_another_way"),
+                             ("T1039_decoy_document_beacon", "token_path_spelled_another_way")):
+            report = fuzz.fuzz(rule)[rule]
+            self.assertGreater(report["tried"], 0, rule)
+            self.assertFalse(report["bypasses"], rule)
+            self.assertEqual({row["shadow"] for row in report["shadowed"]}, {shadow})
+            self.assertTrue(all(":url_" in row["id"] for row in report["shadowed"]), rule)
+
+    def test_the_record_says_what_each_lab_web_server_answered(self):
+        import fuzz
+        import urlpath
+        import yaml
+        doc = yaml.safe_load(fuzz.PROGRAMS.read_text(encoding="utf-8"))
+        self.assertLessEqual(set(fuzz.URL_FORMS), set(doc["forms"]), "every spelling the gate writes is described")
+        servers = fuzz.web_servers()
+        self.assertEqual(len(servers), 3)
+        for server, forms in doc["web_servers"].items():
+            self.assertTrue(set(forms) & set(fuzz.URL_FORMS), server)
+            for form, row in forms.items():
+                self.assertIn(form, doc["forms"], server)
+                self.assertIn(row["state"], ("accepted", "refused"), server)
+                self.assertIn(row["run"], doc["runs"], server)
+                self.assertTrue(row["request"] and row["saw"], f"{server} {form}")
+                self.assertIsNotNone(urlpath.routed(row["request"]), row["request"])
+        for form in fuzz.URL_FORMS:
+            self.assertTrue(any(seen.get(form) == "accepted" for seen in servers.values()),
+                            f"{form}: a form is in the gate because a server of the lab was seen to route it")
+        self.assertNotIn("url_deep_detour", fuzz.URL_FORMS, "no rule or shadow reads it, so the gate does not ask for it")
+        line = next(text for text in fuzz.proven_lines() if text.startswith("a URL path written another way"))
+        self.assertIn("every form sent was routed like the path itself by beacon_web.py with a decoy route, in part by "
+                      "Juice Shop 17.1.1 on Express, beacon server of 6 December", line)
+
+    def test_the_lab_application_routes_the_two_forms_the_old_object_rule_did_not_read(self):
+        """What Juice Shop answered on the lab host: one more slash and the number as its escape reach the same
+        object, and the rule of the object-ID correlation reads both. The rule as it stood read neither."""
+        import re
+        import fuzz
+        import yaml
+        seen = fuzz.web_servers()["Juice Shop 17.1.1 on Express"]
+        self.assertEqual({form for form, state in seen.items() if state == "accepted"},
+                         {"url_empty_segment", "url_empty_inside", "url_escape_number"})
+        base = yaml.safe_load((ROOT / "detect" / "correlations" / "T1190_object_id_enumeration" / "base.yml").read_text(encoding="utf-8"))
+        now = re.compile(base["detection"]["selection_object"]["cs-uri-stem|re"])
+        before = re.compile(r"(?i)/(basket|user|account|profile|wallet)s?/\d+/?$")
+        for raw in ("/rest/basket//2", "/rest/basket/%32", "//rest/basket//%32"):
+            self.assertTrue(now.search(raw), raw)
+            self.assertIsNone(before.search(raw), raw)
+
+    def test_what_the_record_says_is_what_the_kept_boards_hold(self):
+        import json
+        import urlpath
+        import yaml
+        import fuzz
+        doc = yaml.safe_load(fuzz.PROGRAMS.read_text(encoding="utf-8"))
+        boards = {"beacon_web.py with a decoy route": "azure-20261210-decoy-web-path", "beacon server of 6 December": "azure-20261210-token-path"}
+        for server, board in boards.items():
+            folder = ROOT / "purple" / "evasion_board" / board
+            answers = {json.loads(line)["cs-uri-stem"].lower(): json.loads(line)["sc-status"]
+                       for line in (folder / "export.jsonl").read_text(encoding="utf-8").splitlines()}
+            plain = next(s for s in json.loads((folder / "board.json").read_text(encoding="utf-8")) if s["kind"] == "core")
+            own = str(plain["answer"])
+            for form, row in doc["web_servers"][server].items():
+                got = answers[row["request"].lower()]
+                self.assertEqual(got == own, row["state"] == "accepted", f"{server} {form}: answered {got}, the path itself {own}")
+                self.assertIsNotNone(urlpath.routed(row["request"]), row["request"])
 
 
 class TheScan(unittest.TestCase):

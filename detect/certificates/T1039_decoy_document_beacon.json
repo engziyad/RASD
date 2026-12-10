@@ -7,7 +7,7 @@
   "tests": 2
  },
  "automaton_sha256": "4dd2fa86cea7c8236088c58d440a627ae76f471563ed814763904480ba870e11",
- "digest": "72c065875718034a38fa066518bbd1fe9c2088a50b0885c8898b4985b354b8f1",
+ "digest": "954c561bf83b687fdc9a3b19f1974d29e912b617ed451290de4de4b1425239d6",
  "format": 1,
  "kind": "rule",
  "rule": "T1039_decoy_document_beacon",
@@ -37,6 +37,70 @@
    },
    "fires": true,
    "name": "behaviour The document's image fetched when it is rendered #1"
+  },
+  {
+   "event": {
+    "c-ip": "10.0.0.33",
+    "cs-uri-stem": "/assets/%74/d32544814766adc7.png"
+   },
+   "fires": false,
+   "name": "behaviour Characters of the token prefix percent-encoded #1"
+  },
+  {
+   "event": {
+    "c-ip": "10.0.0.33",
+    "cs-uri-stem": "/%61%73%73%65%74%73/%74/d32544814766adc7.png"
+   },
+   "fires": false,
+   "name": "behaviour Characters of the token prefix percent-encoded #2"
+  },
+  {
+   "event": {
+    "c-ip": "10.0.0.33",
+    "cs-uri-stem": "//assets/t/d32544814766adc7.png"
+   },
+   "fires": false,
+   "name": "behaviour Empty segments and self-references in the token prefix #1"
+  },
+  {
+   "event": {
+    "c-ip": "10.0.0.33",
+    "cs-uri-stem": "/assets/./t/d32544814766adc7.png"
+   },
+   "fires": false,
+   "name": "behaviour Empty segments and self-references in the token prefix #2"
+  },
+  {
+   "event": {
+    "c-ip": "10.0.0.33",
+    "cs-uri-stem": "/x7/../assets/t/d32544814766adc7.png"
+   },
+   "fires": false,
+   "name": "behaviour A detour through one segment and back #1"
+  },
+  {
+   "event": {
+    "c-ip": "10.0.0.33",
+    "cs-uri-stem": "/assets/qZ3k9/../t/d32544814766adc7.png"
+   },
+   "fires": false,
+   "name": "behaviour A detour through one segment and back #2"
+  },
+  {
+   "event": {
+    "c-ip": "10.0.0.33",
+    "cs-uri-stem": "//assets/./x7/%2e%2E/%74/d32544814766adc7.png"
+   },
+   "fires": false,
+   "name": "behaviour Those spellings together #1"
+  },
+  {
+   "event": {
+    "c-ip": "10.0.0.33",
+    "cs-uri-stem": "/assets/a/b/../../t/d32544814766adc7.png"
+   },
+   "fires": false,
+   "name": "behaviour A detour two segments deep #1"
   },
   {
    "event": {

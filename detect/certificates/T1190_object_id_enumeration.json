@@ -1,18 +1,18 @@
 {
  "automaton": {
   "atoms": 2,
-  "classes": 20,
+  "classes": 33,
   "fields": 2,
-  "states": 35,
+  "states": 267,
   "tests": 2
  },
- "automaton_sha256": "8913631f2586fa0048a3f396b66235883212d021570cbe5c6463d90e95b90cc4",
- "digest": "8c905ac65425d696290e4f072a242e3720624423cdd772e399be8e13aeed1596",
+ "automaton_sha256": "9fea52aae83b88f744e065e345f835fc0a6f11b6945cf3f98c52c141757f6715",
+ "digest": "28c61f7326ebd4c3843df6f9cde625c1dde5c5dec71381acaceee1ac4232defe",
  "format": 1,
  "kind": "base rule",
  "rule": "T1190_object_id_enumeration",
  "rule_file": "detect/correlations/T1190_object_id_enumeration/base.yml",
- "rule_sha256": "6cee0e69b6e05069c8133739fc575e8f1f6342c976a5494703f2c49652f12142",
+ "rule_sha256": "9c69b3826f891de4d6e3fbd9c53f41047a0a86f1a0db25cb4a5b08e07e335e3a",
  "unicode": "15.1.0",
  "witnesses": [
   {
@@ -38,6 +38,38 @@
    },
    "fires": true,
    "name": "behaviour GET of an owned object by number #1"
+  },
+  {
+   "event": {
+    "cs-method": "GET",
+    "cs-uri-stem": "/rest/basket/./2"
+   },
+   "fires": true,
+   "name": "behaviour The same path under another spelling #1"
+  },
+  {
+   "event": {
+    "cs-method": "GET",
+    "cs-uri-stem": "/api/%55sers/%37"
+   },
+   "fires": true,
+   "name": "behaviour The same path under another spelling #2"
+  },
+  {
+   "event": {
+    "cs-method": "GET",
+    "cs-uri-stem": "/api/accounts//x7/../1001/."
+   },
+   "fires": true,
+   "name": "behaviour The same path under another spelling #3"
+  },
+  {
+   "event": {
+    "cs-method": "GET",
+    "cs-uri-stem": "/rest/basket/a/b/../../2"
+   },
+   "fires": false,
+   "name": "behaviour A detour two segments deep #1"
   },
   {
    "event": {

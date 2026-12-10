@@ -19,6 +19,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
+import yaml  # noqa: E402
+
 import urlpath  # noqa: E402
 
 HEX = "0123456789abcdefABCDEF"
@@ -258,15 +260,29 @@ class WrittenAgain(unittest.TestCase):
     def test_each_form_routes_to_the_same_path_and_differs_from_the_one_given(self):
         for raw in ("/api/v1/backup", *urlpath.examples("/api/v1/backup").values(), "/api/v1/backup/", "/a"):
             forms = urlpath.again(raw)
-            letter_left = re.search(r"[A-Za-z]", re.sub(r"%[0-9A-Fa-f]{2}", "", raw)) is not None
-            self.assertEqual(set(forms), {"empty_segment", "self_reference", "detour"} | ({"escape"} if letter_left else set()), raw)
+            plain = re.sub(r"%[0-9A-Fa-f]{2}", "", raw)
+            expected = {"empty_segment", "empty_inside", "self_reference", "detour"}
+            expected |= ({"escape"} if re.search(r"[A-Za-z]", plain) else set()) | ({"escape_number"} if re.search(r"[0-9]", plain) else set())
+            self.assertEqual(set(forms), expected, raw)
             for name, new in forms.items():
                 self.assertNotEqual(new, raw, name)
                 self.assertEqual(urlpath.routed(new), urlpath.routed(raw), (raw, name, new))
 
+    def test_the_forms_at_the_end_of_a_path(self):
+        """A rule that reads how a path ends, an object's number, is tried by the slash and the self-reference before
+        the last segment and by the last digit as its escape."""
+        self.assertEqual(urlpath.again("/api/v1/Users/72"),
+                         {"empty_segment": "//api/v1/Users/72", "empty_inside": "/api/v1/Users//72", "self_reference": "/api/v1/Users/./72",
+                          "detour": "/x7/../api/v1/Users/72", "escape": "/%61pi/v1/Users/72", "escape_number": "/api/v1/Users/7%32"})
+        self.assertEqual(urlpath.again("/api/v1/Users/7%32")["escape_number"], "/api/v1/Users/%37%32")
+        self.assertEqual(urlpath.again("/api/v1/Users/%37%32")["escape_number"], "/api/v%31/Users/%37%32")
+        self.assertNotIn("escape_number", urlpath.again("/api/Users/me"))
+
     def test_an_escape_is_never_escaped_again(self):
         self.assertEqual(urlpath.again("/%61b")["escape"], "/%61%62")
         self.assertNotIn("escape", urlpath.again("/%61%62/12"))
+        self.assertEqual(urlpath.again("/%61%62/%31%32"), {"empty_segment": "//%61%62/%31%32", "empty_inside": "/%61%62//%31%32",
+                                                          "self_reference": "/%61%62/./%31%32", "detour": "/x7/../%61%62/%31%32"})
         self.assertEqual(urlpath.again("/x/%zz"), {}, "a path the model does not read is left alone")
 
     def test_the_spellings_the_pattern_reads_are_still_read_when_written_again(self):
@@ -276,6 +292,117 @@ class WrittenAgain(unittest.TestCase):
                 continue
             for name, new in urlpath.again(raw).items():
                 self.assertTrue(pattern.search(new), (kind, name, new))
+
+
+class Numbered(unittest.TestCase):
+    """numbered(): one object of a named kind by its number at the end of a path, under the spellings the model names."""
+    KINDS = ("basket", "user", "account", "profile", "wallet")
+
+    def test_the_paths_it_reads_and_the_ones_it_leaves(self):
+        pattern = re.compile(urlpath.numbered(self.KINDS))
+        for raw in ("/rest/basket/2", "/api/Users/7", "/api/accounts/1001/", "/REST/BASKET/2", "/wallet/0",
+                    "/rest/basket/./2", "/rest/basket//2", "/rest/basket/x7/../2", "/rest/basket/5/../2", "/rest/%62asket/2",
+                    "/rest/%42asket/2", "/rest/basket%73/2", "/rest/basket/%32", "/rest/baskets/%31%32", "/rest/basket/2/.",
+                    "/rest/basket/2/./", "/rest/basket/2//", "/rest/basket/2/x7/..", "/rest/basket/2/x7/../", "/rest/basket/2/%2e",
+                    "/rest/basket/%2E/x7/%2e%2E/2", "//rest/basket/2", "/x7/../rest/basket/2", "/rest/a/b/../../basket/2"):
+            self.assertTrue(pattern.search(raw), raw)
+            self.assertRegex((urlpath.routed(raw) or "").lower(), r"/(basket|user|account|profile|wallet)s?/[0-9]+/?$", raw)
+        for raw in ("/api/Users/me", "/rest/order-history/2", "/rest/basket/2/items", "/rest/basketball/2", "/rest/basket/2x",
+                    "/rest/basket/x2", "/rest/basket/", "/rest/basket/2/..", "/rest/basket/2/../", "/rest/basket/2/3/../..",
+                    "/rest/%63asket/2", "/rest/basket/%41", "/rest/basket/%3a", "/rest/basket%2f2", "/rest/baskets/2/./items",
+                    "/rest/basket/2?x", "/api/Products/1"):
+            self.assertIsNone(pattern.search(raw), raw)
+        for raw in ("/rest/basket/a/b/../../2", "/rest/basket/a.b/../2", "/rest/basket/2/a/b/../.."):
+            self.assertIsNone(pattern.search(raw), raw)
+            self.assertRegex(urlpath.routed(raw), r"/basket/2/?$", "left out on purpose: " + raw)
+
+    def test_options_and_what_is_refused(self):
+        self.assertTrue(urlpath.numbered(self.KINDS).startswith("(?i)/"))
+        exact = urlpath.numbered(["Basket"], insensitive=False)
+        self.assertFalse(exact.startswith("(?i)"))
+        self.assertTrue(re.search(exact, "/Basket/2") and re.search(exact, "/%42asket/2") and re.search(exact, "/Baskets/2"))
+        self.assertFalse(re.search(exact, "/basket/2") or re.search(exact, "/%62asket/2") or re.search(exact, "/BasketS/2"))
+        plain = urlpath.numbered(["basket"], detours=False)
+        self.assertTrue(re.search(plain, "/basket/./2/.") and re.search(plain, "/basket//2//"))
+        self.assertFalse(re.search(plain, "/basket/x7/../2") or re.search(plain, "/basket/2/x7/.."))
+        for bad in ([], [""], ["bas ket"], ["a/b"], ["b%61sket"], ["café"]):
+            with self.assertRaises(ValueError, msg=str(bad)):
+                urlpath.numbered(bad)
+
+    def judged(self, texts) -> tuple[int, dict[str, int]]:
+        """What the pattern finds must route to an object by its number; what routes to one and is not found must be
+        one of the two kinds the module leaves out. Texts the model does not read as a path are passed over."""
+        pattern, plain = re.compile(urlpath.numbered(["a"])), re.compile(r"/a/1+/?$")
+        found, left_out = 0, {"dotted": 0, "deep": 0}
+        for raw in texts:
+            route = urlpath.routed(raw)
+            if route is None:
+                continue
+            if pattern.search(raw):
+                found += 1
+                self.assertRegex(route, plain, raw)
+            elif plain.search(route):
+                named = [part for part in raw.split("/") if part not in ("", ".")]
+                dotted = any("." in part and part != ".." for part in named)
+                deep = any(named[k] == named[k + 1] == ".." for k in range(len(named) - 1))
+                self.assertTrue(dotted or deep, raw)
+                left_out["dotted" if dotted else "deep"] += 1
+        return found, left_out
+
+    def test_every_text_of_slashes_dots_a_letter_and_a_digit_is_judged_by_the_path_it_routes_to(self):
+        """Every text of up to eleven characters over / . a and 1, for the kind `a`. A detour two segments deep needs
+        fourteen characters, so the texts left out here are detours through a segment with a dot in it."""
+        texts = ("/" + "".join(chars) for n in range(11) for chars in itertools.product("/.a1", repeat=n))
+        self.assertEqual(self.judged(texts), (15511, {"dotted": 94, "deep": 0}))
+
+    def test_every_path_of_up_to_seven_segments_is_judged_by_the_path_it_routes_to(self):
+        """Every sequence of up to seven segments, each empty, a self-reference, a parent reference, the kind, the
+        number or another name: no dotted name among them, so the paths left out are the detours two segments deep."""
+        texts = ("/" + "/".join(parts) for n in range(1, 8) for parts in itertools.product(("", ".", "..", "a", "1", "x1"), repeat=n))
+        self.assertEqual(self.judged(texts), (20997, {"dotted": 0, "deep": 324}))
+
+    def test_random_spellings_with_escapes(self):
+        rng = random.Random(20261210)
+        pattern = re.compile(urlpath.numbered(self.KINDS))
+
+        def char(c: str) -> str:
+            c = rng.choice((c.lower(), c.upper()))
+            return rng.choice((c, f"%{ord(c):02x}", f"%{ord(c):02X}"))
+
+        def noise() -> str:
+            pick = rng.random()
+            if pick < 0.5:
+                return ""
+            if pick < 0.75:
+                return rng.choice((".", "%2e", "%2E")) + "/" * rng.randint(1, 2)
+            word = "".join(char(rng.choice("abxyz019_-")) if rng.random() < 0.8 else rng.choice("abxyz019_-") for _ in range(rng.randint(1, 4)))
+            dots = "".join(rng.choice((".", "%2e", "%2E")) for _ in range(2))
+            return word + "/" * rng.randint(1, 2) + ("./" if rng.random() < 0.2 else "") + dots + "/" * rng.randint(1, 2)
+
+        for _ in range(4000):
+            kind = rng.choice(self.KINDS) + rng.choice(("", "s"))
+            number = "".join(rng.choice((d, f"%3{d}")) for d in str(rng.randint(0, 99999)))
+            raw = rng.choice(("", "/api", "/rest/v2", "/x/../api")) + "/" + "".join(char(c) for c in kind)
+            raw += "/" * rng.randint(1, 3) + "".join(noise() for _ in range(rng.randint(0, 2))) + number
+            if rng.random() < 0.5:
+                raw += "/" * rng.randint(1, 2) + "".join(noise() for _ in range(rng.randint(0, 2)))
+                raw += rng.choice(("", ".", "%2e", "x7/..", "x7//%2e%2E"))
+            self.assertTrue(pattern.search(raw), raw)
+            self.assertRegex((urlpath.routed(raw) or "").lower(), r"/(basket|user|account|profile|wallet)s?/[0-9]+/?$", raw)
+
+    def test_the_object_enumeration_rule_holds_this_pattern(self):
+        """The base rule of the object-ID correlation is the pattern the command prints for its five kinds, so that a
+        change of the kinds is one command and a paste."""
+        base = yaml.safe_load((ROOT / "detect" / "correlations" / "T1190_object_id_enumeration" / "base.yml").read_text(encoding="utf-8"))
+        self.assertEqual(base["detection"]["selection_object"]["cs-uri-stem|re"], urlpath.numbered(self.KINDS))
+        out = subprocess.run([sys.executable, str(ROOT / "tools" / "urlpath.py"), "--numbered", *self.KINDS],
+                             capture_output=True, text=True, timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn(f"- '{urlpath.numbered(self.KINDS)}'", out.stdout)
+        bad = subprocess.run([sys.executable, str(ROOT / "tools" / "urlpath.py"), "--numbered", "bas ket"],
+                             capture_output=True, text=True, timeout=60)
+        self.assertEqual(bad.returncode, 1)
+        self.assertIn("named by letters", bad.stderr)
 
 
 class RealServers(unittest.TestCase):
@@ -290,7 +417,9 @@ class RealServers(unittest.TestCase):
     MODULES = ("/usr/lib/apache2/modules", "/usr/lib64/httpd/modules", "/usr/lib/httpd/modules", "/usr/libexec/apache2")
 
     def spellings(self) -> dict[str, str]:
-        return {"plain": self.PATH, **urlpath.examples(self.PATH), "escaped_twice": "/api/v1/%2562ackup", "absent": "/api/v1/nothing"}
+        shown = {"plain": self.PATH, **urlpath.examples(self.PATH)}
+        again = {f"again_{name}": raw for name, raw in urlpath.again(self.PATH).items() if raw not in shown.values()}
+        return {**shown, **again, "escaped_twice": "/api/v1/%2562ackup", "absent": "/api/v1/nothing"}
 
     @contextlib.contextmanager
     def folder(self):
@@ -333,7 +462,8 @@ class RealServers(unittest.TestCase):
         self.assertEqual(got, want, "status of each spelling")
         self.assertEqual(logged, self.spellings(), "the log holds each request as it was sent")
         self.assertEqual({label for label, code in got.items() if code == 200},
-                         {"plain", "escape", "escape_all", "empty_segment", "self_reference", "detour", "detour_inside", "mixed", "deep"})
+                         {"plain", "escape", "escape_all", "empty_segment", "self_reference", "detour", "detour_inside", "mixed", "deep",
+                          "again_empty_inside", "again_escape", "again_escape_number"})
         if routed is not None:
             field = {label: path for path, label in re.findall(r'^(\S+) "rasd-urlpath/(\w+)"$', routed.read_text(encoding="utf-8", errors="replace"), re.M)}
             self.assertEqual({label: path for label, path in field.items() if got[label] == 200},

@@ -243,7 +243,24 @@ def beacon_errors(decoy: dict, rule: dict, det_id: str) -> list[str]:
                     prefixes |= {str(v).lower() for v in (value if isinstance(value, list) else [value])}
     if not any(beacon.lower().startswith(p) for p in prefixes):
         errs.append(f"{det_id}: rule.yml has no cs-uri-stem|startswith prefix that covers the beacon '{beacon}'")
+    # the same token asked for under another spelling is caught only when a shadow holds the pattern of the prefix
+    for prefix in sorted(p for p in prefixes if beacon.lower().startswith(p)):
+        try:
+            pattern = urlpath.spelled(prefix)
+        except ValueError as e:
+            errs.append(f"{det_id}: token prefix '{prefix}': {e}")
+            continue
+        if not shadow_holds(det_id, pattern):
+            errs.append(f"{det_id}: no shadow in shadows.yml holds the pattern of the token prefix '{prefix}' under cs-uri-stem|re "
+                        f"(rasd shadow path {prefix} prints it)")
     return errs
+
+
+def shadow_holds(det_id: str, pattern: str) -> bool:
+    """Whether a shadow written beside the rule reads cs-uri-stem with this pattern."""
+    shadows_file = DETECTIONS / det_id / "shadows.yml"
+    shadows = (yaml.safe_load(shadows_file.read_text(encoding="utf-8")) or {}).get("shadows") or [] if shadows_file.exists() else []
+    return any(pattern in stem_values(sh, "re", selections_only=False) for sh in shadows)
 
 
 def stem_values(rule: dict, modifier: str, selections_only: bool = True) -> set[str]:
@@ -276,9 +293,7 @@ def web_path_errors(decoy: dict, rule: dict, det_id: str) -> list[str]:
             errs.append(f"{where}: {did}: missing '{key}' (which server answers for the path, and where someone mapping it finds the path)")
     if path.lower() not in stem_values(rule, "startswith"):
         errs.append(f"{det_id}: rule.yml does not list the decoy path '{path}' under cs-uri-stem|startswith")
-    shadows_file = DETECTIONS / det_id / "shadows.yml"
-    shadows = (yaml.safe_load(shadows_file.read_text(encoding="utf-8")) or {}).get("shadows") or [] if shadows_file.exists() else []
-    if not any(pattern in stem_values(sh, "re", selections_only=False) for sh in shadows):
+    if not shadow_holds(det_id, pattern):
         errs.append(f"{det_id}: no shadow in shadows.yml holds the pattern of '{path}' under cs-uri-stem|re "
                     f"(rasd shadow path {path} prints it)")
     return errs

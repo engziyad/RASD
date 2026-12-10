@@ -2842,6 +2842,20 @@ class Deceive(unittest.TestCase):
         shadows = yaml.safe_load((ROOT / "detect" / "detections" / web["detection"] / "shadows.yml").read_text(encoding="utf-8"))["shadows"]
         self.assertIn(urlpath.spelled("/api/v1/backup"), deceive.stem_values(shadows[0], "re", selections_only=False))
 
+    def test_a_beacon_s_token_prefix_must_be_read_by_a_shadow_under_its_other_spellings(self):
+        import urlpath
+        doc = deceive.load_inventory()
+        beacon = next(d for d in doc["decoys"] if d["kind"] == "document_beacon")
+        rule = yaml.safe_load((ROOT / "detect" / "detections" / beacon["detection"] / "rule.yml").read_text(encoding="utf-8"))
+        self.assertEqual(deceive.beacon_errors(beacon, rule, beacon["detection"]), [])
+        self.assertTrue(deceive.shadow_holds(beacon["detection"], urlpath.spelled("/assets/t/")))
+        moved = copy.deepcopy(rule)
+        moved["detection"]["selection"] = {"cs-uri-stem|startswith": "/img/t/"}
+        errs = deceive.beacon_errors({**beacon, "beacon": "/img/t/0123456789abcdef.png"}, moved, beacon["detection"])
+        self.assertEqual(len(errs), 1, errs)
+        self.assertIn("no shadow in shadows.yml holds the pattern of the token prefix '/img/t/'", errs[0])
+        self.assertIn("rasd shadow path /img/t/", errs[0])
+
     def test_a_crackable_decoy_must_be_roastable_locked_and_watched_on_every_attempt(self):
         doc = copy.deepcopy(deceive.load_inventory())
         crackable = next(d for d in doc["decoys"] if d["kind"] == "crackable")
@@ -2941,7 +2955,7 @@ class Deceive(unittest.TestCase):
                 old_path, new_path = "/api/v1/backup", "/internal/config-export"
                 with self.assertRaises(SystemExit):                      # not a path a pattern can be made for
                     deceive.rename(deceive.load_inventory(), old_path, "/internal/../export")
-                changed = deceive.rename(deceive.load_inventory(), old_path, new_path)
+                changed = [c.replace("\\", "/") for c in deceive.rename(deceive.load_inventory(), old_path, new_path)]
                 wf = root / "detect" / "detections" / "T1595.003_decoy_web_path_request"
                 for name in ("rule.yml", "shadows.yml", "behavior.yml", "tests/true_positive.jsonl", "tests/mutations.yml"):
                     self.assertTrue(any(c.endswith(f"T1595.003_decoy_web_path_request/{name}") for c in changed), (name, changed))

@@ -30,3 +30,51 @@ mutations:
   set:
     cs-uri-stem: /rest/order-history/2
   should_match: false
+- name: self_reference_before_id
+  description: A self-reference between the type and the number, which a server drops
+  base: 1
+  set:
+    cs-uri-stem: /rest/basket/./2
+  should_match: true
+- name: empty_segment_before_id
+  description: Two slashes where one stands
+  base: 1
+  set:
+    cs-uri-stem: /rest/basket//2
+  should_match: true
+- name: detour_before_id
+  description: A detour through one segment and back
+  base: 1
+  set:
+    cs-uri-stem: /rest/basket/x7/../2
+  should_match: true
+- name: escaped_id
+  description: The number percent-encoded
+  base: 1
+  set:
+    cs-uri-stem: /rest/basket/%32
+  should_match: true
+- name: escaped_type_letter
+  description: A letter of the type percent-encoded
+  base: 1
+  set:
+    cs-uri-stem: /rest/%62asket/2
+  should_match: true
+- name: self_reference_after_id
+  description: A self-reference that ends the path
+  base: 1
+  set:
+    cs-uri-stem: /rest/basket/2/.
+  should_match: true
+- name: parent_reference_after_id
+  description: A parent reference after the number names the collection
+  base: 1
+  set:
+    cs-uri-stem: /rest/basket/2/..
+  should_match: false
+- name: escaped_letter_of_another_type
+  description: An escape that decodes to another word
+  base: 1
+  set:
+    cs-uri-stem: /rest/%63asket/2
+  should_match: false

@@ -90,7 +90,7 @@ Aggregate detections (Sigma correlation rules) proven by `rasd correlate`: event
 | Correlation | Condition | Scenarios | Parameter mutants | Aggregation parity | Guaranteed burst |
 |---|---|---|---|---|---|
 | [T1110.003_password_spray_burst](../detect/correlations/T1110.003_password_spray_burst/) | >= 5 distinct TargetUserName per IpAddress in 10m windows | 12 (6 fire) | 7/7 killed | 1296 runs, identical | 9+ always alert |
-| [T1190_object_id_enumeration](../detect/correlations/T1190_object_id_enumeration/) | >= 3 distinct cs-uri-stem per c-ip in 1m windows | 10 (4 fire) | 5/5 killed | 960 runs, identical | 5+ always alert |
+| [T1190_object_id_enumeration](../detect/correlations/T1190_object_id_enumeration/) | >= 3 distinct cs-uri-stem per c-ip in 1m windows | 13 (6 fire) | 5/5 killed | 978 runs, identical | 5+ always alert |
 | [T1558.003_kerberoasting_volume](../detect/correlations/T1558.003_kerberoasting_volume/) | >= 5 distinct ServiceName per IpAddress in 10m windows | 11 (6 fire) | 7/7 killed | 1288 runs, identical | 9+ always alert |
 | [T1595.003_api_auth_probing](../detect/correlations/T1595.003_api_auth_probing/) | >= 5 distinct cs-uri-stem per c-ip in 5m windows | 11 (3 fire) | 5/5 killed | 966 runs, identical | 9+ always alert |
 

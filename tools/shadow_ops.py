@@ -410,13 +410,7 @@ def closers(ds: list[dict], events: list[dict]) -> tuple[list[dict], list[str]]:
 
 
 def spellings(ev: dict) -> list[dict]:
-    """The event written again every way the fuzzer knows. The fuzzer has no form for a logged URL path, so a
-    record that holds one is also written again every way the path model does (tools/urlpath.py)."""
-    out = [new for _n, _c, new in fuzz.variants(ev)]
-    raw = ev.get("cs-uri-stem")
-    if isinstance(raw, str):
-        out += [{**ev, "cs-uri-stem": new} for new in urlpath.again(raw).values()]
-    return out
+    return [new for _n, _c, new in fuzz.variants(ev)]
 
 
 def deeper(d: dict) -> list[dict]:

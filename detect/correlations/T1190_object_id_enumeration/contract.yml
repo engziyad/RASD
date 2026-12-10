@@ -32,6 +32,7 @@ detection_logic:
   - Non-numeric identifiers (UUIDs, slugs)
   - Object types outside the base rule's list - edit it to your application's single-owner objects
   - A walk of 3 or 4 objects can be split by a window boundary; 5 or more within a minute always alert
+  - A number reached through a detour two segments deep (/basket/a/b/../../7) on a server that resolves it before routing; a log field with the routed path closes it
 coverage_depth:
   level: partial
   reason: Numeric IDs of five single-owner object types in the path; other identifier styles and object types need the base rule edited

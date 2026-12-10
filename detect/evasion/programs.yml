@@ -26,6 +26,13 @@
 # exit codes). Every case ends the process with a code of its own: 7 the encoded text ran, -196608 PowerShell
 # refused the value. rasd certify models the decoding from this list (tools/encoded.py), and rasd fuzz moves the
 # code a command line gives PowerShell into each spelling marked accepted that it knows how to write.
+#
+# A web server routes a request by the path it has decoded and normalised, while its access log keeps the request
+# line as it was sent. What the lab's own web servers answered for a path written another way is listed under
+# web_servers as it was observed: a spelling is accepted when the server answered it as it answers the path itself
+# and not as it answers a path it does not have. A server lists the forms that were sent to it. A log does not say
+# which server wrote it, so rasd fuzz tries every form that a server of the lab accepted against every rule that
+# reads a logged path, and a shadow that reads the spelling answers for it.
 forms:
   arg_empty_quotes: an empty quoted part inside an argument, as in /cr""eate
   arg_quoted_half: a quoted part that ends an argument, as in /cr"eate"
@@ -54,6 +61,13 @@ forms:
   ps_encoded_wide_character: a character above U+00FF in the text
   ps_encoded_nul: U+0000 in the text
   ps_encoded_url_alphabet: the URL-safe Base64 alphabet (- and _)
+  url_empty_segment: one more slash where a URL path has one, as in //api/v1/backup
+  url_empty_inside: one more slash before the last segment of a URL path, as in /api/v1//backup
+  url_self_reference: a segment that is a single dot, as in /api/v1/./backup
+  url_detour: a segment followed by a parent reference, as in /x7/../api/v1/backup
+  url_escape: a letter of a URL path written as its percent escape, as in /api/v1/%62ackup
+  url_escape_number: a digit of a URL path written as its percent escape, as in /api/Products/%31
+  url_deep_detour: two segments followed by two parent references, as in /api/v1/a/b/../../backup
 
 runs:
   lab-fs01-2026-12-09:
@@ -77,6 +91,32 @@ runs:
       the statements of red/lab/Test-RasdEncoded.ps1, given to the Azure VM run command as one line in two parts,
       as SYSTEM; each case is powershell.exe -NoProfile -NonInteractive -EncodedCommand <value>, started in the
       folder rasd-canary-e2d6bd2b8a9c, and the value is Base64 of the text shown, written as the case says
+  lab-web01-2026-12-10-decoy-path:
+    host: lab-web01, the Linux web host of the lab, asked by FS01
+    os: Ubuntu 24.04.5 LTS, tools/lab/beacon_web.py --decoy /api/v1/backup on Python's http.server, a second instance on port 8081
+    window_utc: 2026-12-10T06:18:04Z to 2026-12-10T06:18:21Z
+    how: >-
+      one curl request for each spelling with --path-as-is, typed into the Azure VM run command of FS01; the
+      decoy path as published was answered 401 and a path the server does not have 404
+      (purple/evasion_board/azure-20261210-decoy-web-path)
+  lab-web01-2026-12-10-token-path:
+    host: lab-web01, the same host, asked by FS01
+    os: Ubuntu 24.04.5 LTS, the beacon server as the lab has run it on port 80 since 6 December
+    window_utc: 2026-12-10T09:28:59Z to 2026-12-10T09:29:13Z
+    how: >-
+      one curl request for each spelling with --path-as-is, typed into the Azure VM run command of FS01; the
+      token path was answered 200 with its 70-byte image and a path the server does not have 404 with 10 bytes
+      (purple/evasion_board/azure-20261210-token-path)
+  lab-web01-2026-12-10-object-paths:
+    host: lab-web01, the same host, asking the application on its own address
+    os: Ubuntu 24.04.5 LTS, OWASP Juice Shop 17.1.1 (bkimminich/juice-shop:v17.1.1, an Express application) on port 3000
+    window_utc: 2026-12-10T10:21:05Z to 2026-12-10T10:21:06Z
+    how: >-
+      one curl 8.5.0 request for each spelling with --path-as-is and no session, typed into the Azure VM run command of
+      the host; /api/Products/1, which the application serves to anyone, was answered 200 with the 257 bytes of
+      product 1 and a product it does not have 404 with 35 bytes. /rest/basket/1 was answered 401 under every spelling
+      sent but the escaped letter (500): its login check stands on the folder and answers before a route is chosen,
+      so those answers say nothing about the route. The application's log is not forwarded to the SIEM
 
 programs:
   powershell.exe:
@@ -286,3 +326,101 @@ programs:
       saw: >-
         the folder was left in place, in the DLL name (adv"pack.dll,DelNodeRunDLL32") and in the export; an export
         wrapped whole in quotes was refused too, and only a DLL name wrapped whole in quotes was accepted
+
+web_servers:
+  beacon_web.py with a decoy route:
+    url_empty_segment:
+      state: accepted
+      run: lab-web01-2026-12-10-decoy-path
+      request: //api/v1/backup
+      saw: 401, the decoy's answer
+    url_self_reference:
+      state: accepted
+      run: lab-web01-2026-12-10-decoy-path
+      request: /api/v1/./backup
+      saw: 401
+    url_detour:
+      state: accepted
+      run: lab-web01-2026-12-10-decoy-path
+      request: /x7/../api/v1/backup
+      saw: 401
+      also: 401 for a detour inside the path (/api/v1/qZ3k9/../backup)
+    url_escape:
+      state: accepted
+      run: lab-web01-2026-12-10-decoy-path
+      request: /api/v1/%62ackup
+      saw: 401
+      also: >-
+        401 with every letter and digit escaped (/%61%70%69/%76%31/%62%61%63%6b%75%70) and with the forms mixed
+        (//api/v1/./x7/%2e%2E/%62ackup)
+    url_deep_detour:
+      state: accepted
+      run: lab-web01-2026-12-10-decoy-path
+      request: /api/v1/a/b/../../backup
+      saw: 401. No rule or shadow of the library reads this spelling; it is listed as an open gap
+  beacon server of 6 December:
+    url_empty_segment:
+      state: accepted
+      run: lab-web01-2026-12-10-token-path
+      request: //assets/t/d32544814766adc7.png
+      saw: 200 with the 70-byte image, as for the token path itself
+    url_self_reference:
+      state: refused
+      run: lab-web01-2026-12-10-token-path
+      request: /assets/./t/d32544814766adc7.png
+      saw: 404 with 10 bytes, as for a path the server does not have
+    url_detour:
+      state: refused
+      run: lab-web01-2026-12-10-token-path
+      request: /x7/../assets/t/d32544814766adc7.png
+      saw: 404
+      also: 404 for a detour inside the path (/assets/qZ3k9/../t/d32544814766adc7.png)
+    url_escape:
+      state: refused
+      run: lab-web01-2026-12-10-token-path
+      request: /assets/%74/d32544814766adc7.png
+      saw: 404
+      also: 404 with every letter of the prefix escaped
+    url_deep_detour:
+      state: refused
+      run: lab-web01-2026-12-10-token-path
+      request: /assets/a/b/../../t/d32544814766adc7.png
+      saw: 404
+  Juice Shop 17.1.1 on Express:
+    url_empty_segment:
+      state: accepted
+      run: lab-web01-2026-12-10-object-paths
+      request: //api/Products/1
+      saw: 200 with the 257 bytes of product 1, as for the path itself
+    url_empty_inside:
+      state: accepted
+      run: lab-web01-2026-12-10-object-paths
+      request: /api/Products//1
+      saw: 200 with the 257 bytes of product 1
+    url_self_reference:
+      state: refused
+      run: lab-web01-2026-12-10-object-paths
+      request: /api/Products/./1
+      saw: 500 with an error page of 3043 bytes
+      also: 500 for a self-reference that ends the path (/api/Products/1/.)
+    url_detour:
+      state: refused
+      run: lab-web01-2026-12-10-object-paths
+      request: /x7/../api/Products/1
+      saw: 200 with the 3748 bytes of the application's start page, which is its answer for a path outside its API
+      also: 500 for a detour inside the path (/api/Products/x7/../1)
+    url_escape:
+      state: refused
+      run: lab-web01-2026-12-10-object-paths
+      request: /api/%50roducts/1
+      saw: 500
+    url_escape_number:
+      state: accepted
+      run: lab-web01-2026-12-10-object-paths
+      request: /api/Products/%31
+      saw: 200 with the 257 bytes of product 1
+    url_deep_detour:
+      state: refused
+      run: lab-web01-2026-12-10-object-paths
+      request: /api/Products/a/b/../../1
+      saw: 500

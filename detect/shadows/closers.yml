@@ -45,3 +45,10 @@ closers:
       the web server's own log format. A field that holds the path the server routed (%U in Apache httpd's
       LogFormat, $uri in nginx's log_format), mapped as cs-uri-stem, is read by the rule whatever the request
       line looked like. The library's apps read the log as it arrives and cannot apply it.
+  - detection: T1039_decoy_document_beacon
+    gap: A detour two segments deep
+    kind: normalize
+    transform: routed_url_path
+    where: >-
+      the beacon server's own log format, as for the decoy web path: a field that holds the path the server
+      routed, mapped as cs-uri-stem. The library's apps read the log as it arrives and cannot apply it.

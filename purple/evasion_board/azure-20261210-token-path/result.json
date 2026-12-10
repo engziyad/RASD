@@ -1,0 +1,93 @@
+{
+ "window": [
+  1796891470.0,
+  1796895070.0
+ ],
+ "searches": {
+  "T1039_decoy_document_beacon.rule": 1,
+  "T1039_decoy_document_beacon.token_path_spelled_another_way": 7
+ },
+ "steps": [
+  {
+   "id": "beacon.core",
+   "rule_fired": true,
+   "shadow_fired": null,
+   "shadows": {
+    "token_path_spelled_another_way": false
+   },
+   "as_expected": true
+  },
+  {
+   "id": "beacon.escape",
+   "rule_fired": false,
+   "shadow_fired": true,
+   "shadows": {
+    "token_path_spelled_another_way": true
+   },
+   "as_expected": true
+  },
+  {
+   "id": "beacon.escape_all",
+   "rule_fired": false,
+   "shadow_fired": true,
+   "shadows": {
+    "token_path_spelled_another_way": true
+   },
+   "as_expected": true
+  },
+  {
+   "id": "beacon.empty_segment",
+   "rule_fired": false,
+   "shadow_fired": true,
+   "shadows": {
+    "token_path_spelled_another_way": true
+   },
+   "as_expected": true
+  },
+  {
+   "id": "beacon.self_reference",
+   "rule_fired": false,
+   "shadow_fired": true,
+   "shadows": {
+    "token_path_spelled_another_way": true
+   },
+   "as_expected": true
+  },
+  {
+   "id": "beacon.detour",
+   "rule_fired": false,
+   "shadow_fired": true,
+   "shadows": {
+    "token_path_spelled_another_way": true
+   },
+   "as_expected": true
+  },
+  {
+   "id": "beacon.detour_inside",
+   "rule_fired": false,
+   "shadow_fired": true,
+   "shadows": {
+    "token_path_spelled_another_way": true
+   },
+   "as_expected": true
+  },
+  {
+   "id": "beacon.mixed",
+   "rule_fired": false,
+   "shadow_fired": true,
+   "shadows": {
+    "token_path_spelled_another_way": true
+   },
+   "as_expected": true
+  },
+  {
+   "id": "beacon.twin",
+   "rule_fired": false,
+   "shadow_fired": null,
+   "shadows": {
+    "token_path_spelled_another_way": false
+   },
+   "as_expected": true
+  }
+ ]
+}

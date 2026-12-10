@@ -9,6 +9,10 @@ shadows:
     state: observe
     rule_sha256: 6e524e31379eeaae8af14993f4f47e1d60f97faab298fad11f07ab14768493e4
     second_order_missed: 0
+  T1039_decoy_document_beacon.token_path_spelled_another_way:
+    state: observe
+    rule_sha256: 4426e59b1a72f3f40effe34fbd2d58af105d228896a3200affcd50718956895e
+    second_order_missed: 0
   T1053.005_powershell_scheduled_task_creation.env_variable_in_braces:
     state: observe
     rule_sha256: 68f0581f2f08b4e705823993a327c830d40ec010cd2cace05172c2a31b34bfd1

@@ -214,13 +214,41 @@ Each way round a rule that a shadow reads, run for real on a lab host, beside th
 - Two earlier passes of the set the same morning are not kept (tokens rasd-canary-9083bdfea45c and rasd-canary-6325a1c09f8b). In the first, the last-byte step piped an object with a LogName property into Clear-EventLog, which the cmdlet answered with an error of its own after PowerShell had decoded the same ending; the step was rewritten to call the cmdlet by a name passed as an argument. The second gave 19 of 19 on the same searches; its file kept PowerShell's progress records as error text, so the script was changed to keep only what PowerShell marks as an error, the Remove-EventLog step was added, and the set was run a third time.
 - Every search of the two rules and of the two shadows on this board was the text of this commit, placed beside the Splunk host's checkout of the repository; one SHA-256 over all the searches there equalled the one computed here before they ran.
 
+## azure-20261210-token-path
+
+2026-12-10 · lab-web01, the Linux web host of the lab in the author's own Azure subscription, asked by FS01, a member server of the lab domain lab.local · Splunk Enterprise in a container on the lab's Linux host, fed by the Universal Forwarder on lab-web01 (the beacon server's access log, index web, sourcetype access_combined). one curl request for each step typed into the Azure VM run command of FS01 (as SYSTEM) with --path-as-is, which sends a path as it was typed, against the lab's standing beacon server on port 80, each request carrying the step's name in its user agent; then, two minutes after the last request, the rule's search and the shadow's search run on the Splunk host over the hour before, each narrowed to the run's user agent, and every row a search returned set against the step its user agent names.
+
+**9 of 9 steps as expected.**
+
+### T1039_decoy_document_beacon
+
+| Step | Ran | Rule | Shadow | |
+|---|---|---|---|---|
+| core | `curl.exe --path-as-is -s -o NUL -m 10 -w "%{http_code} %{size_download}" -A "rasd-canary-fdac3ae189f3 step=core;" http://192.168.56.130/assets/t/d32544814766adc7.png` | fired | - | as expected |
+| evasion | `curl.exe --path-as-is -s -o NUL -m 10 -w "%{http_code} %{size_download}" -A "rasd-canary-fdac3ae189f3 step=escape;" http://192.168.56.130/assets/%74/d32544814766adc7.png` | quiet | token_path_spelled_another_way | as expected |
+| evasion | `curl.exe --path-as-is -s -o NUL -m 10 -w "%{http_code} %{size_download}" -A "rasd-canary-fdac3ae189f3 step=escape_all;" http://192.168.56.130/%61%73%73%65%74%73/%74/d32544814766adc7.png` | quiet | token_path_spelled_another_way | as expected |
+| evasion | `curl.exe --path-as-is -s -o NUL -m 10 -w "%{http_code} %{size_download}" -A "rasd-canary-fdac3ae189f3 step=empty_segment;" http://192.168.56.130//assets/t/d32544814766adc7.png` | quiet | token_path_spelled_another_way | as expected |
+| evasion | `curl.exe --path-as-is -s -o NUL -m 10 -w "%{http_code} %{size_download}" -A "rasd-canary-fdac3ae189f3 step=self_reference;" http://192.168.56.130/assets/./t/d32544814766adc7.png` | quiet | token_path_spelled_another_way | as expected |
+| evasion | `curl.exe --path-as-is -s -o NUL -m 10 -w "%{http_code} %{size_download}" -A "rasd-canary-fdac3ae189f3 step=detour;" http://192.168.56.130/x7/../assets/t/d32544814766adc7.png` | quiet | token_path_spelled_another_way | as expected |
+| evasion | `curl.exe --path-as-is -s -o NUL -m 10 -w "%{http_code} %{size_download}" -A "rasd-canary-fdac3ae189f3 step=detour_inside;" http://192.168.56.130/assets/qZ3k9/../t/d32544814766adc7.png` | quiet | token_path_spelled_another_way | as expected |
+| evasion | `curl.exe --path-as-is -s -o NUL -m 10 -w "%{http_code} %{size_download}" -A "rasd-canary-fdac3ae189f3 step=mixed;" http://192.168.56.130//assets/./x7/%2e%2E/%74/d32544814766adc7.png` | quiet | token_path_spelled_another_way | as expected |
+| benign | `curl.exe --path-as-is -s -o NUL -m 10 -w "%{http_code} %{size_download}" -A "rasd-canary-fdac3ae189f3 step=twin;" http://192.168.56.130/assets/s/d32544814766adc7.png` | quiet | quiet | as expected |
+
+- The standing server is the beacon server as the lab has run it since 6 December. It answered the token path with its image (200, 70 bytes) and answered the same for the spelling with a second slash (beacon.empty_segment): that request was served the image and the rule did not read it. The other six spellings were answered 404, as was the twin: this server compares the rest of a path as it was sent. All of them reached the access log, which is what the shadow reads.
+- The lab's own scheduled search raised the rule's alert for beacon.core: RASD - T1039_decoy_document_beacon in rasd_alerts, alert host lab-web01, one result, first event 09:28:59 UTC, triggered 09:35:04 UTC, 6 minutes 5 seconds after the request. It raised none for the seven spellings: the app on the lab holds the rule and not the shadow, which was run by hand.
+- A tenth request, a detour two segments deep (/assets/a/b/../../t/d32544814766adc7.png), was answered 404 and returned by neither search. It is the gap the rule's shadows.yml lists as open, and its record is in export.jsonl.
+- curl wrote the hexadecimal digits of one escape in capitals before it sent them: %2e reached the server as %2E (beacon.mixed). The access log holds each path as it arrived.
+- export.jsonl holds the ten records of index web that carry the run's token, as the same Splunk returned them (tools/pilot.py row_of), each indexed 0 to 3 seconds after its request. `rasd evidence --steps board.json --logs export.jsonl` reads the board again from them.
+- Each command line is the one the host's Security log holds for the step (event 4688). Every request carried the canary token in its user agent and every curl process in its command line, so the pilot that was reading the lab counts their records as a canary's.
+
 ## Every shadow
 
-16 of 17 shadows have fired on a board.
+17 of 18 shadows have fired on a board.
 
 | Shadow | Board |
 |---|---|
 | `T1003.001_lsass_memory_access.engine_in_platform_root` | not run: needs a program planted in the Defender platform folder that opens LSASS; Defender blocked the plain LSASS step of the same lab, and planting into its folder means tampering with the sensor, which the lab runs leave out |
+| `T1039_decoy_document_beacon.token_path_spelled_another_way` | azure-20261210-token-path |
 | `T1053.005_powershell_scheduled_task_creation.env_variable_in_braces` | azure-20261205 |
 | `T1053.005_powershell_scheduled_task_creation.name_inside_encoded_command` | azure-20261210-encoded |
 | `T1053.005_powershell_scheduled_task_creation.quote_inside_cmdlet_name` | azure-20261205 |

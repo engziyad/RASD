@@ -9,12 +9,12 @@ Each detection with a behaviour spec (`behavior.yml` beside its rule) lists the 
 
 CI fails when a gap appears that the spec does not list, when a listed gap closes (the spec must then say `fires`), and when an exclusion fires.
 
-**130 variants over 20 detections: 57 proven for every event, 36 known gaps, 37 exclusions proven quiet.**
+**137 variants over 20 detections: 58 proven for every event, 42 known gaps, 37 exclusions proven quiet.**
 
 | Detection | Variants | Proven | Known gaps | Exclusions proven quiet |
 |---|---:|---:|---:|---:|
 | [T1003.001_lsass_memory_access](#t1003001-suspicious-process-access-to-lsass-memory) | 24 | 15 | 2 | 7 |
-| [T1039_decoy_document_beacon](#t1039-deception---decoy-document-opened-beacon-requested) | 2 | 1 | 0 | 1 |
+| [T1039_decoy_document_beacon](#t1039-deception---decoy-document-opened-beacon-requested) | 7 | 1 | 5 | 1 |
 | [T1046_decoy_service_interaction](#t1046-deception---interaction-with-a-decoy-network-service) | 7 | 3 | 0 | 4 |
 | [T1053.005_powershell_scheduled_task_creation](#t1053005-scheduled-task-registered-via-powershell-scheduledtasks-cmdlets) | 12 | 2 | 10 | 0 |
 | [T1053.005_schtasks_suspicious_creation](#t1053005-scheduled-task-created-with-suspicious-action) | 3 | 1 | 2 | 0 |
@@ -30,7 +30,7 @@ CI fails when a gap appears that the spec does not list, when a listed gap close
 | [T1685.005_security_log_cleared](#t1685005-security-audit-log-cleared-event-1102) | 1 | 1 | 0 | 0 |
 | [T1685.005_system_log_cleared](#t1685005-windows-event-log-cleared-system-event-104) | 2 | 2 | 0 | 0 |
 | [T1110.003_password_spray_burst](#t1110003-authentication-failure-for-an-account---wrong-password-unknown-or-disabled) | 6 | 3 | 1 | 2 |
-| [T1190_object_id_enumeration](#t1190-web-request-for-a-single-owner-object-by-numeric-id) | 3 | 1 | 2 | 0 |
+| [T1190_object_id_enumeration](#t1190-web-request-for-a-single-owner-object-by-numeric-id) | 5 | 2 | 3 | 0 |
 | [T1558.003_kerberoasting_volume](#t1558003-service-ticket-issued-for-a-user-based-service-account) | 3 | 1 | 0 | 2 |
 | [T1595.003_api_auth_probing](#t1595003-web-request-rejected-with-401-or-403) | 3 | 1 | 1 | 1 |
 
@@ -126,7 +126,7 @@ Sources:
 
 ## T1039 Deception - Decoy Document Opened (Beacon Requested)
 
-**Behaviour.** A reader renders a decoy document and fetches the image the document points to, a path under the token prefix that belongs to that document alone. The beacon server logs one record per request with the path (cs-uri-stem) and the client (c-ip). Nothing else links to the path, so any request for it from a client other than the authorised scanner is the signal, whatever its method, status or user agent.
+**Behaviour.** A reader renders a decoy document and fetches the image the document points to, a path under the token prefix that belongs to that document alone. The beacon server logs one record per request with the path (cs-uri-stem) and the client (c-ip). Nothing else links to the path, so any request for it from a client other than the authorised scanner is the signal, whatever its method, status or user agent. A server routes a request by the path it has normalised, so a request made by hand or by a tool can name the same path under another spelling, and the log keeps it as it was sent.
 
 [`T1039_decoy_document_beacon`](../detect/detections/T1039_decoy_document_beacon/) · [spec](../detect/detections/T1039_decoy_document_beacon/behavior.yml) · [rule](../detect/detections/T1039_decoy_document_beacon/rule.yml)
 
@@ -134,11 +134,58 @@ Sources:
 |---|---|---|
 | The document's image fetched when it is rendered | fires | **proven** for every event |
 | The authorised scanner crawling the token path | stays quiet | **proven** for every event |
+| Characters of the token prefix percent-encoded | known gap | slips past (event below) |
+| Empty segments and self-references in the token prefix | known gap | slips past (event below) |
+| A detour through one segment and back | known gap | slips past (event below) |
+| Those spellings together | known gap | slips past (event below) |
+| A detour two segments deep | known gap | slips past (event below) |
+
+Events found, each replayed through the engine and checked against its variant:
+
+*Characters of the token prefix percent-encoded*
+
+```text
+c-ip:        10.0.0.33
+cs-uri-stem: /assets/%74/d32544814766adc7.png
+```
+
+*Empty segments and self-references in the token prefix*
+
+```text
+c-ip:        10.0.0.33
+cs-uri-stem: //assets/t/d32544814766adc7.png
+```
+
+*A detour through one segment and back*
+
+```text
+c-ip:        10.0.0.33
+cs-uri-stem: /x7/../assets/t/d32544814766adc7.png
+```
+
+*Those spellings together*
+
+```text
+c-ip:        10.0.0.33
+cs-uri-stem: //assets/./x7/%2e%2E/%74/d32544814766adc7.png
+```
+
+*A detour two segments deep*
+
+```text
+c-ip:        10.0.0.33
+cs-uri-stem: /assets/a/b/../../t/d32544814766adc7.png
+```
 
 <details><summary>Why each variant, the gaps and the planned fixes</summary>
 
 - **The document's image fetched when it is rendered.** A browser, Word or a preview pane renders the document and requests its image; the server writes the request line's path into the log [[apache-combined](https://httpd.apache.org/docs/2.4/logs.html#combined)]. The document sits on a share, so whoever opened it took it from there [[attack-network-shared-drive](https://attack.mitre.org/techniques/T1039/)] [[d3fend-decoy-file](https://d3fend.mitre.org/technique/d3f:DecoyFile/)].
 - **The authorised scanner crawling the token path.** The lab's vulnerability scanner requests every path it can reach on its schedule [[apache-combined](https://httpd.apache.org/docs/2.4/logs.html#combined)]. *Why quiet:* The scanner's single address is filtered, a documented tuning.
+- **Characters of the token prefix percent-encoded.** The link can be read out of the document without rendering it, and the request made by hand or by a tool. A letter, digit, hyphen, dot, underscore or tilde written as its percent escape names the same path [[rfc3986-normalization](https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2)]; a server decodes it before it routes the request [[nginx-location](https://nginx.org/en/docs/http/ngx_http_core_module.html#location)] and the log keeps the escape [[apache-combined](https://httpd.apache.org/docs/2.4/logs.html#combined)]. A scanner writes paths this way on request [[nikto-evasion](https://cirt.net/nikto2-docs/options.html)]. *Gap:* The rule compares the start of the path with the text of the token prefix, and an escape is other text. *Fix:* A second rule that reads each character as itself or as its escape (the shadow token_path_spelled_another_way), or a log field that holds the path the server routed.
+- **Empty segments and self-references in the token prefix.** A server merges a run of slashes into one [[apache-core](https://httpd.apache.org/docs/2.4/mod/core.html), [nginx-location](https://nginx.org/en/docs/http/ngx_http_core_module.html#location)] and drops a segment that is a single dot [[rfc3986-normalization](https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2), [nginx-location](https://nginx.org/en/docs/http/ngx_http_core_module.html#location)], so //assets/t/ and /assets/./t/ are routed as the token prefix while the log keeps what was sent [[apache-combined](https://httpd.apache.org/docs/2.4/logs.html#combined)]. A scanner inserts self-references on request [[nikto-evasion](https://cirt.net/nikto2-docs/options.html)]. The variant is every such spelling with no escape and no parent reference in it. *Gap:* The rule looks for the prefix at the start of the text, and the text starts otherwise. *Fix:* The same shadow, which reads any run of slashes and any self-reference where one slash stands.
+- **A detour through one segment and back.** A segment followed by a parent reference is removed before the request is routed [[rfc3986-normalization](https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2), [nginx-location](https://nginx.org/en/docs/http/ngx_http_core_module.html#location)], so /x7/../assets/t/ is the token prefix. A scanner prepends a random segment this way on request [[nikto-evasion](https://cirt.net/nikto2-docs/options.html)]. The variant is every such spelling with no escape, no run of slashes and no self-reference in it. *Gap:* The rule looks for the prefix at the start of the text, and the text starts with the detour. *Fix:* The same shadow, which reads a detour through one segment of letters, digits, hyphens and underscores.
+- **Those spellings together.** Escapes, runs of slashes, self-references and one-segment detours can be mixed in one path, with the dots of a reference and the letters of a detour's segment written as escapes too [[rfc3986-normalization](https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2), [nginx-location](https://nginx.org/en/docs/http/ngx_http_core_module.html#location), [nikto-evasion](https://cirt.net/nikto2-docs/options.html)]. *Gap:* As for each of them alone. *Fix:* The same shadow reads the mix; tools/urlpath.py holds the pattern and what it leaves out.
+- **A detour two segments deep.** Parent references undo as many segments as there are of them [[rfc3986-normalization](https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2), [nginx-location](https://nginx.org/en/docs/http/ngx_http_core_module.html#location)], so /assets/a/b/../../t/ is the token prefix as well. The variant is that one spelling, which is enough to show the gap; the paths that climb back two segments or more are without end. *Gap:* The rule looks for the prefix at the start of the text. *Fix:* A log field that holds the path the server routed (%U in Apache's LogFormat, $uri in nginx's log_format), read by the same rule. No pattern over the raw path holds every depth.
 
 </details>
 
@@ -147,6 +194,10 @@ Sources:
 - [apache-combined](https://httpd.apache.org/docs/2.4/logs.html#combined): Apache HTTP Server documentation, log files (the combined log format)
 - [d3fend-decoy-file](https://d3fend.mitre.org/technique/d3f:DecoyFile/): MITRE D3FEND, Decoy File (D3-DF)
 - [attack-network-shared-drive](https://attack.mitre.org/techniques/T1039/): MITRE ATT&CK, T1039 Data from Network Shared Drive
+- [rfc3986-normalization](https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2): RFC 3986, Uniform Resource Identifier, section 6.2.2 (percent-encoding and path segment normalization)
+- [nginx-location](https://nginx.org/en/docs/http/ngx_http_core_module.html#location): nginx documentation, location (matching is done against the URI after decoding %XX, resolving . and .. and merging slashes)
+- [apache-core](https://httpd.apache.org/docs/2.4/mod/core.html): Apache HTTP Server documentation, core features (MergeSlashes, AllowEncodedSlashes)
+- [nikto-evasion](https://cirt.net/nikto2-docs/options.html): Nikto documentation, command line options (-evasion 1 random URI encoding, 2 directory self-reference, 4 prepend long random string)
 
 ## T1046 Deception - Interaction With a Decoy Network Service
 
@@ -912,17 +963,26 @@ Sources:
 
 ## T1190 Web Request for a Single-Owner Object by Numeric ID
 
-**Behaviour.** A client reads an object that belongs to one user (a basket, user record, account, profile or wallet) by its numeric identifier in the path, the request an IDOR enumeration repeats with the next number.
+**Behaviour.** A client reads an object that belongs to one user (a basket, user record, account, profile or wallet) by its numeric identifier in the path, the request an IDOR enumeration repeats with the next number. The log keeps the path as it was sent and the server routes it after decoding and normalising it, so the same object can be asked for under more than one spelling.
 
 [`T1190_object_id_enumeration`](../detect/correlations/T1190_object_id_enumeration/) · [spec](../detect/correlations/T1190_object_id_enumeration/behavior.yml) · [rule](../detect/correlations/T1190_object_id_enumeration/base.yml)
 
 | Variant | Expected | Result |
 |---|---|---|
 | GET of an owned object by number | fires | **proven** for every event |
+| The same path under another spelling | fires | **proven** for every event |
+| A detour two segments deep | known gap | slips past (event below) |
 | HEAD instead of GET | known gap | slips past (event below) |
 | The number in the query string | known gap | slips past (event below) |
 
 Events found, each replayed through the engine and checked against its variant:
+
+*A detour two segments deep*
+
+```text
+cs-method:   GET
+cs-uri-stem: /rest/basket/a/b/../../2
+```
 
 *HEAD instead of GET*
 
@@ -942,6 +1002,8 @@ cs-uri-stem:  /rest/basket
 <details><summary>Why each variant, the gaps and the planned fixes</summary>
 
 - **GET of an owned object by number.** The object's number in the path, under any prefix (/api, /rest), the resource name singular or plural in any letter case, with or without a trailing slash [[owasp-idor](https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/05-Authorization_Testing/04-Testing_for_Insecure_Direct_Object_References), [w3c-fields](https://learn.microsoft.com/windows/win32/http/w3c-logging)].
+- **The same path under another spelling.** A server decodes each %XX, merges slashes, drops self-references and resolves parent references before it routes [[rfc3986-normalization](https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2), [nginx-location](https://nginx.org/en/docs/http/ngx_http_core_module.html#location), [apache-core](https://httpd.apache.org/docs/2.4/mod/core.html)], and a scanner writes paths that way on request [[nikto-evasion](https://cirt.net/nikto2-docs/options.html)]. The type and the number with any character as its escape, and between them or after the number more slashes, self-references and detours through one segment and back.
+- **A detour two segments deep.** Parent references undo as many segments as there are of them [[rfc3986-normalization](https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2), [nginx-location](https://nginx.org/en/docs/http/ngx_http_core_module.html#location)], so /rest/basket/a/b/../../2 is basket 2 as well. The variant is that one spelling between the type and the number, which is enough to show the gap; the paths that climb back two segments or more are without end. *Gap:* The base rule reads a detour through one segment, and a pattern over the raw path cannot hold every depth. *Fix:* A log field that holds the path the server routed (%U in Apache's LogFormat, $uri in nginx's log_format), read by the same rule.
 - **HEAD instead of GET.** HEAD returns what GET would, without the content [[rfc9110](https://www.rfc-editor.org/rfc/rfc9110)], so the status alone tells whether each object exists. *Gap:* The base rule counts GET only. *Fix:* Count HEAD with GET (selection_method on both methods).
 - **The number in the query string.** Some applications take the object's number as a query parameter, which the log keeps in cs-uri-query, not in the path [[w3c-fields](https://learn.microsoft.com/windows/win32/http/w3c-logging), [owasp-idor](https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/05-Authorization_Testing/04-Testing_for_Insecure_Direct_Object_References)]. *Gap:* The base rule reads the path only. *Fix:* Add a selection on cs-uri-query for the same resource names with a numeric id parameter.
 
@@ -952,6 +1014,10 @@ Sources:
 - [owasp-idor](https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/05-Authorization_Testing/04-Testing_for_Insecure_Direct_Object_References): OWASP Web Security Testing Guide, Testing for Insecure Direct Object References
 - [rfc9110](https://www.rfc-editor.org/rfc/rfc9110): RFC 9110, HTTP Semantics (GET; HEAD is GET without the content)
 - [w3c-fields](https://learn.microsoft.com/windows/win32/http/w3c-logging): Microsoft Learn, W3C Logging (cs-uri-stem is the path; the query string is the separate cs-uri-query)
+- [rfc3986-normalization](https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2): RFC 3986, Uniform Resource Identifier, section 6.2.2 (percent-encoding and path segment normalization)
+- [nginx-location](https://nginx.org/en/docs/http/ngx_http_core_module.html#location): nginx documentation, location (matching is done against the URI after decoding %XX, resolving . and .. and merging slashes)
+- [apache-core](https://httpd.apache.org/docs/2.4/mod/core.html): Apache HTTP Server documentation, core features (MergeSlashes, AllowEncodedSlashes)
+- [nikto-evasion](https://cirt.net/nikto2-docs/options.html): Nikto documentation, command line options (-evasion 1 random URI encoding, 2 directory self-reference, 4 prepend long random string)
 
 ## T1558.003 Service Ticket Issued for a User-Based Service Account
 

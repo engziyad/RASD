@@ -118,7 +118,8 @@ sources:                        # every variant cites at least one
 define:                         # named pieces, used as {name}; {i:text} is text with ASCII letters in either case,
                                 # {tick:text} the same with the backticks PowerShell accepts inside it, {pct:text}
                                 # text with each character as itself or as its percent escape, {path:/a/b} every
-                                # spelling of that URL path a web server routes to it
+                                # spelling of that URL path a web server routes to it, {between} and {ending}
+                                # what such a server drops between two segments and after the last one
   switch: '(?:-|/){i:enc}'
 variants:
   - name: Documented spellings, plain arguments
@@ -171,9 +172,11 @@ That run also showed three things Windows PowerShell 5.1 takes and D does not mo
 
 A combined-format access log keeps the request line as the client sent it. The server routes the request by another text: the path after it has decoded each `%XX`, merged runs of slashes, dropped self-references and resolved parent references. So `/api/v1/backup` can be asked for as `/api/v1/%62ackup`, `//api/v1/backup`, `/api/v1/./backup` or `/x7/../api/v1/backup`: the answer is the same resource, and the log holds a path that a rule reading it as text does not know. Scanners write paths this way on request (nikto's `-evasion` 1, 2 and 4).
 
-`tools/urlpath.py` holds the model. `{pct:text}` is a text with each letter, digit, hyphen, dot, underscore and tilde as itself or as its escape. `{path:/a/b}` is every spelling of a path the model names: those escapes, any run of slashes where one stands, self-references between segments, and a detour through one segment of letters, digits, hyphens and underscores and back. `rasd shadow path /a/b` prints the same set as one pattern for a rule's `cs-uri-stem|re`, which reads the path without decoding anything, and `--examples` prints one spelling of each kind.
+`tools/urlpath.py` holds the model. `{pct:text}` is a text with each letter, digit, hyphen, dot, underscore and tilde as itself or as its escape. `{path:/a/b}` is every spelling of a path the model names: those escapes, any run of slashes where one stands, self-references between segments, and a detour through one segment of letters, digits, hyphens and underscores and back. `rasd shadow path /a/b` prints the same set as one pattern for a rule's `cs-uri-stem|re`, which reads the path without decoding anything, and `--examples` prints one spelling of each kind. A rule that reads how a path ends has its own pattern: `rasd shadow path --numbered basket user` prints the one for an object of a named kind by its number (`/api/Users/7`, the name singular or plural), and `{between}` and `{ending}` are its two pieces for a spec, what a server drops where one slash stands between two segments and after the last one. The base rule of the object-ID correlation is that pattern for its five kinds.
 
 What the set leaves out is stated in the module and held by its tests. A parent reference that undoes more than one segment: the paths that climb back any number of segments are not a regular set, so no pattern holds them all. An escape of an escape, which a server decodes once. An escaped slash, which servers treat differently. The tests check the pattern against a direct reading of the model on every text of up to thirteen characters over a slash, a dot and one letter, and check that reading against real servers where they are installed: Python's own `http.server` on every machine, Apache httpd and nginx where the test finds them (it serves one file from a folder of its own on a loopback port and asks for it under each spelling). A log field that holds the routed path (`%U` in Apache's `LogFormat`, `$uri` in nginx's `log_format`) makes all of this unnecessary: the rule then reads what the server routed. The same tests read that field on each server they start and require it to hold the one path for every spelling the server answered.
+
+`rasd fuzz` writes a logged path again in six of these ways (one more slash at its start and one before its last segment, a self-reference, a detour through one segment, a letter as its escape and the last digit as its escape) against every rule that reads one, in the gate. The forms at the start try a rule that reads how a path begins, the ones at the end a rule that reads an object's number. They are an evasion and nothing else, so a shadow that reads the spelling answers for it. What each web server of the lab answered for each form is kept in `detect/evasion/programs.yml` beside the Windows programs, and a form is in the gate once one of them served it: the server with the decoy route served every form it was sent like the path itself, the beacon server only the second slash, and the lab's application (Juice Shop on Express) the second slash anywhere and the number as its escape.
 
 ### What a behaviour proof does and does not say
 
@@ -211,7 +214,7 @@ A proof is as good as its spec. Each variant writes down documented behaviour an
 
 <!-- certify:start (generated by tools/certify.py) -->
 
-**25/25 Sigma rules compiled exactly** (21 single-event rules and 4 correlation base rules): 136 atoms, 287 value tests, 4097 automaton states in total. 50 witness events, one that fires and one that stays quiet per rule, each replayed through the engine with the verdict the automata predicted.
+**25/25 Sigma rules compiled exactly** (21 single-event rules and 4 correlation base rules): 136 atoms, 287 value tests, 4329 automaton states in total. 50 witness events, one that fires and one that stays quiet per rule, each replayed through the engine with the verdict the automata predicted.
 
 | Rule | Fields | Atoms | Tests | States | Classes (largest field) |
 |---|---:|---:|---:|---:|---:|
@@ -237,7 +240,7 @@ A proof is as good as its spec. Each variant writes down documented behaviour an
 | `T1685.005_security_log_cleared` | 1 | 1 | 1 | 6 | 5 |
 | `T1685.005_system_log_cleared` | 2 | 2 | 2 | 33 | 18 |
 | `T1110.003_password_spray_burst` (base rule) | 5 | 8 | 18 | 73 | 14 |
-| `T1190_object_id_enumeration` (base rule) | 2 | 2 | 2 | 35 | 20 |
+| `T1190_object_id_enumeration` (base rule) | 2 | 2 | 2 | 267 | 33 |
 | `T1558.003_kerberoasting_volume` (base rule) | 4 | 5 | 8 | 39 | 9 |
 | `T1595.003_api_auth_probing` (base rule) | 2 | 2 | 3 | 14 | 8 |
 

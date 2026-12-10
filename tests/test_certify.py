@@ -422,6 +422,16 @@ class BehaviourSpecs(unittest.TestCase):
             self.assertEqual(re.fullmatch(spelled, text) is not None, same, text)
         with self.assertRaisesRegex(certify.CertifyError, "starts with /"):
             certify.expand("{path:api}", {}, "w")
+        joined = certify.expand("a{between}b", {}, "w")
+        self.assertEqual(joined, "a(?:" + certify.urlpath.between() + ")b")
+        for text, same in (("a/b", True), ("a//b", True), ("a/./b", True), ("a/x7/../b", True), ("a/%2e/x/%2E%2e/b", True),
+                           ("ab", False), ("a/x/b", False), ("a/x/y/../../b", False)):
+            self.assertEqual(re.fullmatch(joined, text) is not None, same, text)
+        closed = certify.expand("a{ending}", {}, "w")
+        self.assertEqual(closed, "a(?:" + certify.urlpath.ending() + ")")
+        for text, same in (("a", True), ("a/", True), ("a//./", True), ("a/.", True), ("a/x7/..", True), ("a/x7/../", True),
+                           ("a/..", False), ("a/x", False), ("a/x/y/../..", False)):
+            self.assertEqual(re.fullmatch(closed, text) is not None, same, text)
 
 
 def _vrule(detection):

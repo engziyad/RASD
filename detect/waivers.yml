@@ -64,3 +64,18 @@ waivers:
       text every way the decoding takes; the shadow name_inside_encoded_command reads it, and the board
       azure-20261210-encoded ran it on the lab. Not signed yet: the signature is the key holder's to add.
     expires: 2027-05-31
+  - rule: T1039_decoy_document_beacon
+    metric: gaps
+    digest: 4426e59b1a72f3f40effe34fbd2d58af105d228896a3200affcd50718956895e
+    approver: Ziyad
+    reason: >-
+      The rule did not change. Its behaviour spec gained five documented gaps once the lab's own beacon server
+      was seen to answer the token path under another spelling: a second slash at the start was served the image
+      and the rule did not read it (detect/evasion/programs.yml, board azure-20261210-token-path). A server routes
+      a path it has normalised and the log keeps the path as sent, so the spec now documents the token prefix
+      with characters as percent escapes, with empty segments and self-references, with a detour through one
+      segment, with those mixed, and with a detour two segments deep. The shadow token_path_spelled_another_way
+      reads the first four and the board ran them on the lab; the fifth stays open with its closer in
+      detect/shadows/closers.yml. The count rose from 0 to 5. Not signed yet: the signature is the key holder's
+      to add.
+    expires: 2027-05-31

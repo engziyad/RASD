@@ -16,9 +16,12 @@ not know. Scanners write paths this way on request (nikto -evasion 1, 2 and 4).
                   back. A rule written with it reads the path without decoding anything.
   routed(raw)     the path a server routes for a raw path, read directly. The tests hold spelled() to it.
   examples(path)  one spelling of each kind, made from the path: a spec's examples and a lab run's requests.
+  numbered(names) the pattern of a path that ends at one object of a named kind by its number (/basket/7, the
+                  name singular or plural), under any prefix and under the same spellings.
 
   rasd shadow path /api/v1/backup          print the pattern, ready for a rule's cs-uri-stem|re
   rasd shadow path --routed RAW            the path a server routes for a raw path
+  rasd shadow path --numbered basket user  the pattern of an object of one of those kinds by its number
 
 What the pattern leaves out, on purpose. A parent reference that undoes more than one segment
 (/api/a/b/../../v1/backup): the spellings that climb back any number of segments are not a regular set, so no
@@ -28,8 +31,8 @@ with the deeper ones. An escape of an escape (%2562): a server decodes once. A c
 path is the server's choice, so such a character stays as written. The same holds for the pattern itself:
 it matches the text a path begins with, as a startswith comparison does, so what follows the path is free.
 
-Which server reads what was seen on a lab host and is kept in detect/evasion/programs.yml
-(red/lab/test_url_paths.sh).
+What the lab's own web servers did with each spelling is kept in detect/evasion/programs.yml (web_servers), and
+rasd fuzz tries the spellings against every rule that reads a logged path (again()).
 """
 from __future__ import annotations
 
@@ -75,6 +78,27 @@ def between(detours: bool = True) -> str:
     and, with detours, of detours through one plain segment and back."""
     noise = f"(?:{SELF}|{DETOUR})*" if detours else f"(?:{SELF})*"
     return SLASHES + noise
+
+
+def ending(detours: bool = True) -> str:
+    """What can follow the last segment of a path up to the end of the raw path and leave it the last one: nothing,
+    or a run of slashes, then self-references and, with detours, detours through one plain segment and back, the
+    last of them with or without the slash that closes it."""
+    back = f"|{WORD}{SLASHES}(?:{SELF})*{DOT}{DOT}" if detours else ""
+    return f"(?:{between(detours)}(?:{DOT}{back})?)?"
+
+
+def numbered(names: list[str] | tuple[str, ...], insensitive: bool = True, detours: bool = True) -> str:
+    """The pattern of every raw path that ends at one object of a named kind by its number: the name, singular or
+    with a plural s, then the number as the last segment, with a slash after it or none. What stands before the
+    name is free, as it is for a rule that looks for /basket/7 at the end of the text. A pattern that ignores case
+    opens with (?i): each letter in it stands in both cases already, and the flag says so to whatever reads the
+    rule."""
+    if not names or any(not n or any(c not in UNRESERVED for c in n) for n in names):
+        raise ValueError("a kind of object is named by letters, digits, hyphens, dots, underscores and tildes")
+    kinds = "|".join(literal(n, insensitive) for n in names)
+    return (("(?i)" if insensitive else "") + f"{SLASH}(?:{kinds})(?:{character('s', insensitive)})?{between(detours)}"
+            f"(?:[0-9]|%3[0-9])+{ending(detours)}$")
 
 
 def segments(path: str) -> list[str]:
@@ -155,34 +179,49 @@ def routed(raw: str) -> str | None:
 
 
 def again(raw: str) -> dict[str, str]:
-    """A raw path written once more in each way the model names, whatever spelling it already has: one more slash,
-    a self-reference before its last segment, a detour through one segment at its start, and the first letter that
-    is not part of an escape written as its escape. Only the ones that still route to the same path are kept."""
+    """A raw path written once more in each way the model names, whatever spelling it already has: one more slash
+    at its start and one before its last segment, a self-reference before its last segment, a detour through one
+    segment at its start, the first letter that is not part of an escape written as its escape, and the last digit
+    likewise. A rule that reads how a path begins is tried by the forms at the start and one that reads how it ends
+    (an object's number) by the forms at the end. Only the ones that still route to the same path are kept."""
     target = routed(raw)
     if target is None:
         return {}
     head, _, last = raw.rpartition("/")
-    forms = {"empty_segment": f"/{raw}", "self_reference": f"{head}/./{last}", "detour": f"/x7/..{raw}"}
-    i = 0
+    forms = {"empty_segment": f"/{raw}", "empty_inside": f"{head}//{last}", "self_reference": f"{head}/./{last}",
+             "detour": f"/x7/..{raw}"}
+    plain, i = [], 0
     while i < len(raw):
         if raw[i] == "%":
             i += 3
             continue
-        if raw[i].isascii() and raw[i].isalpha():
-            forms["escape"] = f"{raw[:i]}%{ord(raw[i]):02x}{raw[i + 1:]}"
-            break
+        plain.append(i)
         i += 1
+    letter = next((i for i in plain if raw[i].isascii() and raw[i].isalpha()), None)
+    digit = next((i for i in reversed(plain) if raw[i].isascii() and raw[i].isdigit()), None)
+    for name, at in (("escape", letter), ("escape_number", digit)):
+        if at is not None:
+            forms[name] = f"{raw[:at]}%{ord(raw[at]):02x}{raw[at + 1:]}"
     return {name: new for name, new in forms.items() if new != raw and routed(new) == target}
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("path", nargs="+", help="a URL path as the server routes it, such as /api/v1/backup")
+    ap.add_argument("--numbered", action="store_true", help="read the arguments as kinds of object and print the pattern of one "
+                    "of them by its number at the end of a path: /basket/7, /api/Users/12/")
     ap.add_argument("--routed", action="store_true", help="read each argument as a raw path and print the path a server routes for it")
     ap.add_argument("--exact-case", action="store_true", help="the letters in the case given only")
     ap.add_argument("--no-detours", action="store_true", help="leave out the detour through one segment and back")
     ap.add_argument("--examples", action="store_true", help="print one spelling of each kind for each path, and whether the pattern reads it")
     args = ap.parse_args()
+    if args.numbered:
+        try:
+            print(f"# one of: {', '.join(args.path)}, by its number\n- '{numbered(args.path, not args.exact_case, not args.no_detours)}'")
+        except ValueError as e:
+            print(e, file=sys.stderr)
+            return 1
+        return 0
     for given in args.path:
         if args.routed:
             read = routed(given)

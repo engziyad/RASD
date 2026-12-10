@@ -117,6 +117,7 @@ Documented, and not walked: the pipeline or the target decides them.
 |---|---|---|
 | `T1003.001_lsass_memory_access` | Memory read access written in decimal | The collector writes the access mask; the intruder does not choose the pipeline. rasd doctor answers for an export. |
 | `T1110.003_password_spray_burst` | NTLM credential validation on the domain controller | The sprayed host writes its own 4625 for every failure and the base rule counts it wherever that host's Security log is collected, so what stays out of the count is decided by the fleet's collection. |
+| `T1190_object_id_enumeration` | A detour two segments deep | The web server decides whether a parent reference is resolved before a path is routed. nginx and Apache httpd resolve it; the lab's own application answered such a path with an error. |
 | `T1190_object_id_enumeration` | The number in the query string | The application decides where an object's number travels. |
 | `T1595.003_api_auth_probing` | Forbidden paths answered with 404 | The server decides which status hides a forbidden path. |
 <!-- rasd:blindpath:end -->

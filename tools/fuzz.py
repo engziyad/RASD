@@ -21,6 +21,10 @@ Transform categories
                  or a backtick inside a word, and code moved into Base64, are an evasion and nothing else, so
                  RASD reads them with a shadow rule: a proven variant counts as caught when the rule or one
                  of its shadows fires. Every other variant has to be caught by the rule itself.
+                 A logged URL path written another way that a web server routes to the same resource (one more
+                 slash at its start or before its last segment, a self-reference, a detour through one segment
+                 and back, a letter or its last digit as a percent escape) is proven the same way: a web server
+                 of the lab answered each as it answers the path itself.
 
 Wider reading
   rasd fuzz --wider adds rewritings that hold for most Windows command-line programs and not for
@@ -57,6 +61,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import urlpath
 from common import BOLD, DIM, EVASION_BASELINE, GREEN, RED, RESET, YELLOW, load_detections, write_output
 from sigma_engine import SigmaError, matches
 
@@ -66,6 +71,7 @@ QUOTE_FORMS = ("arg_empty_quotes", "arg_quoted_half", "arg_quoted_whole")
 TICK_FORMS = ("ps_tick_cmdlet", "ps_tick_cmdlet_capital", "ps_tick_path", "ps_tick_path_capital", "ps_tick_url",
               "ps_tick_braced_variable")
 ENCODED_FORMS = ("ps_encoded_command", "ps_encoded_quote_inside", "ps_encoded_blank_inside")
+URL_FORMS = ("url_empty_segment", "url_empty_inside", "url_self_reference", "url_detour", "url_escape", "url_escape_number")
 CASE_FIELDS = ("Image", "CommandLine", "ParentImage", "TargetObject", "Details",
                "ImagePath", "ServiceName", "TargetImage", "SourceImage", "OriginalFileName")
 PS_NAMES = ("powershell.exe", "pwsh.exe", "pwsh.dll")
@@ -348,7 +354,26 @@ def proven_lines() -> list[str]:
         if ran:
             out.append(f"{what}, as each program took it on a lab host ({where}): tried against {', '.join(took) or 'none'}"
                        + (f"; not tried against {', '.join(refused)}, which refused it" if refused else ""))
+    servers = web_servers()
+    if servers:
+        sent = {name: [seen[form] for form in URL_FORMS if form in seen] for name, seen in servers.items()}
+        whole = sorted(name for name, states in sent.items() if states and all(state == "accepted" for state in states))
+        partly = sorted(name for name, states in sent.items() if name not in whole and "accepted" in states)
+        none = sorted(set(servers) - set(whole) - set(partly))
+        out.append(f"a URL path written another way, as each web server answered it on a lab host ({where}): tried against every rule that "
+                   f"reads a logged path, since a log does not say which server wrote it; every form sent was routed like the path itself by "
+                   f"{', '.join(whole) or 'none'}" + (f", in part by {', '.join(partly)}" if partly else "")
+                   + (f", in none of its forms by {', '.join(none)}" if none else ""))
     return out
+
+
+def web_servers() -> dict[str, dict[str, str]]:
+    """web server -> URL path form -> accepted or refused, as each was seen to answer on a lab host."""
+    if not PROGRAMS.exists():
+        return {}
+    doc = yaml.safe_load(PROGRAMS.read_text(encoding="utf-8")) or {}
+    return {str(name): {form: str(row.get("state")) for form, row in (forms or {}).items() if isinstance(row, dict)}
+            for name, forms in (doc.get("web_servers") or {}).items()}
 
 
 def _program(ev: dict) -> str:
@@ -528,6 +553,18 @@ def t_backticks(ev):
             yield name, "plausible", new
 
 
+def t_url_path(ev):
+    """A logged URL path written another way that a web server routes to the same resource: one more slash at its
+    start and one before its last segment, a self-reference before its last segment, a detour through one segment
+    at its start, a letter as its percent escape and its last digit likewise (tools/urlpath.py). A web server of the
+    lab answered each as it answers the path itself (detect/evasion/programs.yml), and an access log keeps the
+    request line as it was sent."""
+    raw = ev.get("cs-uri-stem")
+    if isinstance(raw, str):
+        for name, new in urlpath.again(raw).items():
+            yield f"url_{name}", "proven", _with(ev, **{"cs-uri-stem": new})
+
+
 def t_switch_prefix(ev):
     """Many Windows tools read `/switch` and `-switch` alike. Which do is a property of each program."""
     cmd = _get(ev, "CommandLine")
@@ -552,7 +589,7 @@ def t_tab_separator(ev):
 
 
 TRANSFORMS = (t_case, t_spacing, t_program_token, t_powershell, t_rename, t_schtasks, t_wevtutil,
-              t_comsvcs, t_forward_slash, t_service_path, t_normalization)
+              t_comsvcs, t_forward_slash, t_service_path, t_normalization, t_url_path)
 PROVEN = (t_proven_quotes, t_proven_backticks, t_proven_encoded)
 WIDER = (t_argument_quotes, t_backticks, t_encoded, t_switch_prefix, t_tab_separator)
 

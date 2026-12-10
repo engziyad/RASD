@@ -9,9 +9,9 @@
 | **Maturity** | **Reference** ([model](../../../docs/RASD_MATURITY_MODEL.md)) |
 | **Engineering Score** | 100/100 · operational 90/100 |
 | **Tests** | base rule: 5 true positive · 5 true negative · 5 technique mutations · 11 scenarios (3 fire, 8 silent) |
-| **Proof** | base rule: 100% of 4 mutants killed · fuzzer n/a (no evasion strategy applies to its fields) · correlation: 5/5 parameter mutants killed |
+| **Proof** | base rule: 100% of 4 mutants killed · fuzzer resistance 100% over 27 variants · correlation: 5/5 parameter mutants killed |
 | **Behaviour proof** | base rule: 1 of 3 variants proven for every event · 1 known gap, each with an engine-confirmed event · 1 exclusion proven quiet ([certificate](../../../docs/CERTIFICATES.md#t1595003-web-request-rejected-with-401-or-403)) |
-| **Parity** | base filter identical on 97 events · aggregation identical in SPL and KQL on 966 runs (161 sequences × 6 parameter sets) |
+| **Parity** | base filter identical on 130 events · aggregation identical in SPL and KQL on 966 runs (161 sequences × 6 parameter sets) |
 | **Guarantee** | a burst of 9+ always alerts, whatever the window alignment (checked with the engine at 120 alignments × 3 spreads); 8 can be split by a boundary |
 | **Public data** | no public dataset records it yet · [why](public_evidence.md) |
 | **Rule** | [`correlation.yml`](correlation.yml) · [`base.yml`](base.yml) · [KQL](../../../queries/kql/correlations/T1595.003_api_auth_probing.kql) · [SPL](../../../queries/spl/correlations/T1595.003_api_auth_probing.spl) · [scenarios](tests/scenarios.yml) |

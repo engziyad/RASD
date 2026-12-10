@@ -71,10 +71,11 @@ The status codes were read from the Security log of the lab domain controller be
 | Lures point at real decoys | every `credentials_for` entry is a decoy id |
 | A crackable decoy can be roasted, opens nothing and is watched on every attempt | an SPN decoy of the same account names it under `credentials_for`; its attributes declare `logon_hours: none` and required pre-authentication; the rule named in `also_detected_by` lists the account and holds a true positive for it |
 | A decoy web path is published, and its rule has the shadow for its other spellings | the decoy names the site (`host`) and the file that lists it (`published_in`); the rule holds the path under `cs-uri-stem\|startswith`; a shadow of the rule holds, under `cs-uri-stem\|re`, exactly the pattern `rasd shadow path` makes from the path |
+| A document beacon's token is read under its other spellings too | a shadow of the rule holds, under `cs-uri-stem\|re`, exactly the pattern `rasd shadow path` makes from the rule's token prefix |
 | The classes are honest | a `built` class has decoys, a `planned` class says what telemetry it needs, whether RASD maps it, whether a red test can produce it, what is missing and what comes next; each names its D3FEND technique |
 | The catalogue is current | `deceive/README.md` equals what the inventory renders (drift check, like every generated page) |
 
-The rules themselves are proven by the rest of the pipeline. For the seven deception rules today: every rule mutant killed or accepted as equivalent with its reason (`rasd prove`), every behaviour variant proven for every possible event, proven quiet or listed as a known gap with its event (`rasd certify`, 45 variants: 19 ways of touching a decoy caught, 19 exclusions quiet, 7 known gaps: two on the crackable decoy, and five spellings of the web path, four of which the rule's shadow reads), KQL and SPL identical to the engine on every test event and variant (`rasd parity`), Engineering Score 100.
+The rules themselves are proven by the rest of the pipeline. For the seven deception rules today: every rule mutant killed or accepted as equivalent with its reason (`rasd prove`), every behaviour variant proven for every possible event, proven quiet or listed as a known gap with its event (`rasd certify`, 50 variants: 19 ways of touching a decoy caught, 19 exclusions quiet, 12 known gaps: two on the crackable decoy, and five spellings each of the web path and of the beacon's token prefix, four of each read by the rule's shadow), KQL and SPL identical to the engine on every test event and variant (`rasd parity`), Engineering Score 100.
 
 ## Adopting your own decoys
 
@@ -254,6 +255,27 @@ aimed at: creating the scheduled task that opened the document fired `T1053.005_
 FS01 at 18:55:06.
 
 Since that run the deploy script also gives the document the audit entry the honey files carry (`Set-DecoyAudit`, and the File System audit subcategory), so opening it writes Security 4663 on the file server as well: a second record that does not depend on the opener reaching the beacon server. That record was read on the lab file server on 8 December 2026: after `Deploy-RasdDecoys.ps1 -Documents`, reading the document wrote Security 4663 at 03:38:58 UTC with `ObjectName` `C:\Shares\IT\Passwords\firewall_admin_access.htm` and `AccessMask` `0x1` (ReadData). The reader was PowerShell under the machine account, not Word: the lab server has no Office. The audit entry asks for ReadData by anyone, which is what any program that opens the file performs, but Word opening it was not observed. No rule alerts on the record yet: the honey-file rule names its own files, and a rule for the document needs a lab run of its own.
+
+### The token asked for under another spelling (lab of 2026-12-10)
+
+A rendered document asks for its image under the path it holds. A request for the same token spelled another way is
+made by hand or by a tool, and the rule, which compares the start of the path with the token prefix, does not read
+it. On 10 December ten requests went from FS01 to the lab's standing beacon server, each under a canary token
+([the board](../purple/evasion_board/README.md#azure-20261210-token-path)):
+
+| step | what | time (UTC) |
+| --- | --- | --- |
+| ask | the token path (200, the 70-byte image), eight other spellings of it, and a path under another folder (404) | 09:28:59 to 09:29:13 |
+| served | one of the eight, the path with a second slash at its start, was answered 200 with the image; the other seven were answered 404: this server compares the rest of a path as it was sent | 09:29:04 |
+| index | all ten are in `index=web`, each 0 to 3 s after its request | 09:28:59 to 09:29:14 |
+| judge | the rule's search returns the token path alone; the search of the shadow `token_path_spelled_another_way` returns seven of the eight spellings | 09:31:10 |
+| alert | the lab's own schedule raises `RASD - T1039_decoy_document_beacon` in `rasd_alerts` for the token path, one result | 09:35:04 |
+
+So on the lab a client was served the decoy's image and no alert was raised: the request with the second slash. The
+shadow reads it, with the six spellings this server refused and another server routes. The eighth spelling, a
+detour two segments deep, is the gap that stays open, as for the decoy web path below. The alert for the plain
+request came 6 minutes 5 seconds after it, by the schedule; the shadow is not in the app the lab runs, so its
+search was run by hand and raised nothing by itself.
 
 What this does not show: the document was opened by a browser. Word fetches a linked image the same way when the
 file is a .docx with an external relationship, but the lab has no Office, so a Word decoy is not claimed. A reader
