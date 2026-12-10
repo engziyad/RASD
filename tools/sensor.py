@@ -16,6 +16,14 @@ a URL) does not, on that sensor alone, and nothing in the rule's own tests says 
                  rasd fuzz holds every rule to this form of each of its true positives
   received(ev)   the command line of a record as the process received it: a Sysmon event 1 read back, any other
                  record as it is. `rasd evidence --steps` compares a step's command line with this too
+
+A SIEM can change the text once more. A field it reads out of the event XML by a pattern holds the XML text as
+written: &amp; for &, &gt; for >, &#xA; for a line feed. Where nothing decodes the field, a rule that looks for one
+of those characters reads past its own behaviour.
+
+  decoded(text)  a text with its XML entities and character references put back, once
+  logged(ev)     the record as the host logged it, and what was undone to read it so. `rasd doctor` runs every
+                 rule on both and names the records a rule matches only as the host logged them
 """
 from __future__ import annotations
 
@@ -24,6 +32,9 @@ import re
 FORM = "sensor_percent_doubled"
 SYSMON = "microsoft-windows-sysmon/operational"
 SIGNS = re.compile("%+")
+ENTITY = re.compile(r"&(amp|lt|gt|quot|apos|#[0-9]{1,7}|#[xX][0-9A-Fa-f]{1,6});")
+NAMED = {"amp": "&", "lt": "<", "gt": ">", "quot": '"', "apos": "'"}
+PERCENT = "percent signs"
 
 
 def sysmon_process(ev: dict) -> bool:
@@ -49,3 +60,33 @@ def received(ev: dict) -> str:
     if sysmon_process(ev) and all(len(m.group(0)) % 2 == 0 for m in SIGNS.finditer(line)):
         return SIGNS.sub(lambda m: m.group(0)[:len(m.group(0)) // 2], line)
     return line
+
+
+def _entity(m: re.Match) -> str:
+    name = m.group(1)
+    if name in NAMED:
+        return NAMED[name]
+    code = int(name[2:], 16) if name[1] in "xX" else int(name[1:])
+    return chr(code) if 0 < code < 0x110000 and not 0xD800 <= code < 0xE000 else m.group(0)
+
+
+def decoded(text: str) -> str:
+    """The text with each XML entity and character reference put back once: &amp;lt; reads &lt;, as an XML reader
+    would give it."""
+    return ENTITY.sub(_entity, text)
+
+
+def logged(ev: dict) -> tuple[dict, dict[str, list[str]]]:
+    """The record as the host logged it, and what was undone to read it so: the fields that held XML entities, and
+    the command line of a Sysmon event 1 that held each percent sign twice. An empty answer means the record is held
+    as it was logged, as far as this module knows."""
+    out, undone = dict(ev), {}
+    coded = [k for k, v in ev.items() if isinstance(v, str) and "&" in v and decoded(v) != v]
+    for k in coded:
+        out[k] = decoded(ev[k])
+    if coded:
+        undone["entities"] = sorted(coded)
+    if sysmon_process(out) and received(out) != str(out.get("CommandLine") or ""):
+        out["CommandLine"] = received(out)
+        undone[PERCENT] = ["CommandLine"]
+    return out, undone

@@ -41,7 +41,6 @@ Usage
 from __future__ import annotations
 
 import csv
-import html
 import json
 import sys
 from datetime import datetime, timedelta, timezone
@@ -80,7 +79,7 @@ def short(host: object) -> str:
 def norm(text: object) -> str:
     """A command line as it is compared: blanks folded, case left out, and the XML entities put back that a SIEM
     leaves in a field it read out of the event XML by a pattern (&amp; for &, &gt;, &lt;, &quot;, &apos;)."""
-    return " ".join(html.unescape(str(text or "")).split()).lower()
+    return " ".join(sensor.decoded(str(text or "")).split()).lower()
 
 
 def when(value: object, what: str, step: str) -> datetime:
@@ -213,11 +212,10 @@ def why_quiet(rule: dict, mine: list[dict], sources: dict[int, str | None]) -> s
         if sensor.sysmon_process(ev) and "%%" in str(ev.get("CommandLine")) and rule["match"]({**ev, "CommandLine": sensor.received(ev)}):
             return ("Sysmon wrote each percent sign of the command line twice, and the rule matches the command line as the "
                     "process received it, not as this record holds it")
-        logged = {k: html.unescape(v) if isinstance(v, str) else v for k, v in ev.items()}
-        coded = sorted(k for k, v in ev.items() if logged[k] != v)
-        if coded and rule["match"](logged):
-            return (f"the export holds {', '.join(coded)} with XML entities (&amp; for &), and the rule matches the value "
-                    "Windows logged, not the text this record holds")
+        logged, undone = sensor.logged(ev)
+        if undone.get("entities") and rule["match"](logged):
+            return (f"the export holds {', '.join(undone['entities'])} with XML entities (&amp; for &), and the rule matches the "
+                    "value Windows logged, not the text this record holds")
     best: tuple[int, list[str]] | None = None
     for ev in read:
         sels = explain(rule["rule"], ev)["selections"]

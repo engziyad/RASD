@@ -183,6 +183,86 @@ class TheDoctorOnARuleOfOnesOwn(unittest.TestCase):
         self.assertEqual(alone, beside)
 
 
+FROM_TEMP = yaml.safe_load(r"""
+title: Task From The Temp Folder
+id: 5a0e7c1d-2b7e-4a53-9a55-0c5f6f6f0002
+logsource: {product: windows, category: process_creation}
+detection:
+  selection:
+    Image|endswith: '\schtasks.exe'
+    CommandLine|contains: '%TEMP%\upd'
+  condition: selection
+level: medium
+""")
+CHAINED = yaml.safe_load(r"""
+title: Task Created By A Chained Command
+id: 5a0e7c1d-2b7e-4a53-9a55-0c5f6f6f0003
+logsource: {product: windows, category: process_creation}
+detection:
+  selection:
+    Image|endswith: '\schtasks.exe'
+    ParentCommandLine|contains: ' & schtasks'
+  condition: selection
+level: medium
+""")
+
+
+class TheDoctorOnRecordsAsTheyWereDelivered(unittest.TestCase):
+    """A record can reach the export otherwise than the host logged it (tools/sensor.py): doctor runs each rule on
+    both and names the records a rule matches only as the host logged them."""
+
+    TYPED = 'schtasks /create /tn Upd /tr "%TEMP%\\upd.exe" /sc onlogon'
+    PARENT = 'cmd.exe /c "whoami & schtasks /create /tn Upd /tr %TEMP%\\upd.exe"'
+
+    def events(self, **over) -> list[dict]:
+        quiet = [proc(i, "schtasks /query", ParentCommandLine="cmd.exe") for i in range(6)]
+        return [*quiet, proc(7, self.TYPED, **{"ParentCommandLine": self.PARENT, **over})]
+
+    def test_a_rule_that_needs_what_follows_the_sign_misses_sysmon_s_record_and_is_told(self):
+        row = doctor.diagnose(self.events(CommandLine=self.TYPED.replace("%", "%%")), [own(FROM_TEMP)])[0]
+        self.assertEqual((row["verdict"], row["delivery"]), ("DEGRADED", {"records": 1, "entities": [], "percent": True}))
+        self.assertIn("1 record(s) of the sample are the rule's as the host logged them and are missed as the export holds them: "
+                      "Sysmon wrote each percent sign of the command line twice", row["issues"])
+        self.assertTrue(any("%%?" in fix for fix in row["fixes"]))
+        as_typed = doctor.diagnose(self.events(), [own(FROM_TEMP)])[0]
+        self.assertEqual((as_typed["verdict"], "delivery" in as_typed), ("READY", False))
+
+    def test_a_field_left_with_xml_entities_is_named_when_the_rule_reads_it(self):
+        coded = self.PARENT.replace("&", "&amp;")
+        row = doctor.diagnose(self.events(ParentCommandLine=coded, User="CORP\\amal &amp; co"), [own(CHAINED)])[0]
+        self.assertEqual((row["verdict"], row["delivery"]), ("DEGRADED", {"records": 1, "entities": ["ParentCommandLine"], "percent": False}))
+        self.assertIn("ParentCommandLine holds XML entities (&amp; for &)", row["issues"][-1])
+        self.assertEqual(row["fixes"][-1], "decode the XML entities of ParentCommandLine where the SIEM reads the field out of the event XML")
+
+    def test_where_both_stand_in_the_way_only_what_trips_the_rule_is_named(self):
+        both = self.events(CommandLine=self.TYPED.replace("%", "%%"), ParentCommandLine=self.PARENT.replace("&", "&amp;"))
+        rows = {r["detection"]: r for r in doctor.diagnose(both, [own(FROM_TEMP, "from_temp"), own(CHAINED, "chained"), own(TASK, "task")])}
+        self.assertEqual(rows["from_temp"]["delivery"], {"records": 1, "entities": [], "percent": True})
+        self.assertEqual(rows["chained"]["delivery"], {"records": 1, "entities": ["ParentCommandLine"], "percent": False})
+        self.assertEqual((rows["task"]["verdict"], "delivery" in rows["task"]), ("READY", False), "a rule that reads neither is not touched")
+
+    def test_the_library_s_rules_lose_nothing_on_the_lab_s_records(self):
+        """The process records kept from the lab hold both differences, and no rule of the library misses one for it."""
+        from common import load_detections, load_jsonl
+        kept = load_jsonl(ROOT / "purple" / "lab_walks" / "azure-20261210-object-walk" / "host.jsonl")
+        self.assertEqual(len(doctor.delivered(kept)), 6)
+        self.assertFalse([r["detection"] for r in doctor.diagnose(kept, load_detections()) if r.get("delivery")])
+
+    def test_the_command_says_what_the_export_holds_and_which_rules_it_costs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            export, rule = Path(tmp) / "export.jsonl", Path(tmp) / "from_temp.yml"
+            both = self.events(CommandLine=self.TYPED.replace("%", "%%"), ParentCommandLine=self.PARENT.replace("&", "&amp;"))
+            export.write_text("".join(json.dumps(e) + "\n" for e in both), encoding="utf-8")
+            rule.write_text(yaml.safe_dump(FROM_TEMP), encoding="utf-8")
+            run = lambda *argv: subprocess.run([sys.executable, str(ROOT / "rasd.py"), "doctor", str(export), *argv],
+                                               capture_output=True, text=True, encoding="utf-8", timeout=300, check=False)
+            out, plain = run("--rules", str(rule)), run()
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn("as delivered: 1 field value(s) hold XML entities (ParentCommandLine 1); 1 Sysmon command line(s) hold each percent "
+                      "sign twice. 1 rule(s) above miss records because of it", out.stdout)
+        self.assertIn("No rule above misses a record because of it", plain.stdout)
+
+
 class ReplayAndAdopt(unittest.TestCase):
     def test_an_alert_of_one_s_own_rule_is_marked_and_a_rule_with_no_technique_is_no_technique_of_a_storyline(self):
         bare = {k: v for k, v in TASK.items() if k != "tags"}

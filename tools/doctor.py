@@ -19,6 +19,11 @@ Checks per detection
   * field naming              missing fields that exist under another common name
                               (ECS, CIM, 4688 names ...) -> exact mapping to add
   * truncation                CommandLine values piling up at a fixed maximum length
+  * as delivered              records the rule matches as the host logged them and misses as the
+                              export holds them: Sysmon writes each percent sign of a command line
+                              twice, and a field a SIEM reads out of the event XML by a pattern keeps
+                              its XML entities (&amp; for &). Each rule is run on both readings
+                              (tools/sensor.py); a closing line says what the export holds
 
 Telemetry profiles (profiles/) translate an export's own field names - Elastic ECS,
 Splunk CIM, Sentinel ASIM, Defender advanced hunting - into the rules' names first:
@@ -42,8 +47,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import BOLD, DIM, GREEN, RED, RESET, YELLOW, load_detections, load_jsonl, write_output
 from convert import logsource_key
 import profiles
+import sensor
 import techniques
 from replay import route
+from sigma_engine import SigmaError, compile_rule
 
 ALIASES = {
     "CommandLine": ["process.command_line", "command_line", "cmdline", "CommandLine_", "ProcessCommandLine", "process_command_line"],
@@ -171,6 +178,62 @@ def log_of(ev: dict) -> str | None:
     return "security" if ch.endswith("security") else "system" if ch.endswith("system") else None
 
 
+def delivered(events: list[dict]) -> list[tuple[dict, dict, dict]]:
+    """The records an export holds otherwise than the host logged them (tools/sensor.py): each as held, as logged,
+    and what differs."""
+    out = []
+    for ev in events:
+        back, undone = sensor.logged(ev)
+        if undone:
+            out.append((ev, back, undone))
+    return out
+
+
+def delivery_loss(rule: dict, changed: list[tuple[dict, dict, dict]]) -> dict | None:
+    """The records a rule matches as the host logged them and misses as the export holds them: how many, and what
+    stands between. None when there is none, or when the engine cannot read the rule."""
+    if not changed:
+        return None
+    import ownrules                                     # imported here: ownrules is loaded only when a rule is read
+    try:
+        match = compile_rule(rule)
+        reads = set(ownrules.read_fields(rule))
+        lost, entities, percent = 0, set(), False
+        for held, back, undone in changed:
+            if match(held) or not match(back):
+                continue
+            lost += 1
+            coded = [k for k in undone.get("entities") or [] if k in reads] or list(undone.get("entities") or [])
+            signs = sensor.PERCENT in undone
+            # name what this rule trips over: where two things differ, undo one alone and see whether it is enough
+            if signs and coded and match({**held, "CommandLine": sensor.received(held)}):
+                percent = True
+            elif signs and coded and match({**held, **{k: sensor.decoded(held[k]) for k in coded}}):
+                entities.update(coded)
+            else:
+                percent = percent or signs
+                entities.update(coded)
+    except (SigmaError, KeyError, TypeError, ValueError):
+        return None
+    if not lost:
+        return None
+    return {"records": lost, "entities": sorted(entities), "percent": percent}
+
+
+def delivery_lines(loss: dict) -> tuple[str, list[str]]:
+    what = []
+    fixes = []
+    if loss["percent"]:
+        what.append("Sysmon wrote each percent sign of the command line twice")
+        fixes.append("let the rule's pattern take the sign once or twice (%%? in a regular expression): Sysmon writes it twice, "
+                     "Security 4688 once")
+    if loss["entities"]:
+        what.append(f"{', '.join(loss['entities'])} hold{'s' if len(loss['entities']) == 1 else ''} XML entities (&amp; for &)")
+        fixes.append(f"decode the XML entities of {', '.join(loss['entities'])} where the SIEM reads the field out of the event XML")
+    return (f"{loss['records']} record(s) of the sample are the rule's as the host logged them and are missed as the export holds "
+            f"them: {'; '.join(what)}"), fixes
+
+
 def diagnose(events: list[dict], dets, profile: str | None = None) -> list[dict]:
     """profile: the name of the telemetry profile the events were normalised with (for messages)."""
     covers = None
@@ -178,11 +241,14 @@ def diagnose(events: list[dict], dets, profile: str | None = None) -> list[dict]
         covers = set((profiles.load(profile) or {}).get("covers") or [])
     flat = [flatten(e) for e in events]
     by_source = defaultdict(list)
+    held = defaultdict(list)
     logs = Counter(log for log in (log_of(e) for e in events) if log)
     for raw, f in zip(events, flat, strict=True):
         src = route(raw) or route({k.split(".")[-1]: v for k, v in f.items()})
         if src:
             by_source[src].append(f)
+            held[src].append(raw)
+    changed: dict[str, list] = {}
     results = []
     for d in dets:
         src = logsource_key(d.rule)
@@ -283,8 +349,17 @@ def diagnose(events: list[dict], dets, profile: str | None = None) -> list[dict]
                     if verdict == "READY":
                         verdict = "DEGRADED"
                     issues.append(f"{lengths[L]} command lines are exactly {L} chars - likely truncated at the collector")
+        if src not in changed:
+            changed[src] = delivered(held[src])
+        loss = delivery_loss(d.rule, changed[src])
+        if loss:
+            if verdict == "READY":
+                verdict = "DEGRADED"
+            line, how = delivery_lines(loss)
+            issues.append(line)
+            fixes.extend(how)
         results.append({"detection": d.id, "logsource": src, "events": len(evs), "verdict": verdict,
-                        "issues": issues, "fixes": fixes, "coverage": coverage})
+                        "issues": issues, "fixes": fixes, "coverage": coverage, **({"delivery": loss} if loss else {})})
     yours = {d.id for d in dets if getattr(d, "yours", False)}
     for row in results:
         if row["detection"] in yours:
@@ -324,6 +399,16 @@ def main() -> int:
             print(f"            {GREEN}+ fix: {f}{RESET}")
     for u in unread:
         print(f"  {DIM}NOT READ  {u['detection'] + ' (yours)':<48} {u['why']}{RESET}")
+    changed = delivered(events)
+    if changed:
+        coded = Counter(k for _held, _back, undone in changed for k in undone.get("entities") or [])
+        doubled = sum(1 for _held, _back, undone in changed if sensor.PERCENT in undone)
+        parts = ([f"{sum(coded.values())} field value(s) hold XML entities ({', '.join(f'{k} {n}' for k, n in coded.most_common(4))}"
+                  f"{', ...' if len(coded) > 4 else ''})"] if coded else []) \
+            + ([f"{doubled} Sysmon command line(s) hold each percent sign twice"] if doubled else [])
+        hit = sum(1 for r in res if r.get("delivery"))
+        print(f"\n  {DIM}as delivered: {'; '.join(parts)}. "
+              + (f"{hit} rule(s) above miss records because of it" if hit else "No rule above misses a record because of it") + f"{RESET}")
     tally = Counter(r["verdict"] for r in res)
     print(f"\n{BOLD}{tally.get('READY', 0)} ready · {tally.get('DEGRADED', 0)} degraded · {tally.get('QUIET', 0)} quiet · {tally.get('BLIND', 0)} blind{RESET}"
           + (f" · {sum(1 for r in res if r.get('yours'))} of them yours" if own else "")
