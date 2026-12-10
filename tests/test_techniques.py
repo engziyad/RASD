@@ -395,6 +395,35 @@ class EncodedCommands(unittest.TestCase):
         self.assertEqual(encoded.text(argv[7]), "Clear-EventLog -LogName Security")
         self.assertFalse(self.forms(image="C:\\Windows\\System32\\cmd.exe", line='cmd.exe /c "echo -Command x"', wider=True))
 
+    def test_another_letter_case_leaves_an_encoded_value_as_it_is(self):
+        import encoded
+        import fuzz
+
+        def cased(line, image=None):
+            got = {name: new["CommandLine"] for name, _cat, new in fuzz.t_case({"Image": image or self.POWERSHELL, "CommandLine": line})}
+            self.assertEqual(set(got), {"case_upper", "case_alternating"})
+            return got
+
+        value = "QwBsAGUAYQByAC0ARQB2AGUAbgB0AEwAbwBnACAAeAA="
+        for line in (f"powershell.exe -NoProfile -EncodedCommand {value}", f'powershell.exe -nop -e "{value[:9]} {value[9:]}" -NoLogo',
+                     f'powershell.exe "-enc" {value}', f'powershell.exe /"EC" {value} -NonInteractive',
+                     f'powershell.exe -w hidden -ep bypass --enc {value[:9]}"{value[9:14]}"{value[14:]}'):
+            for name, new in cased(line).items():
+                self.assertNotEqual(new, line, name)
+                self.assertEqual(new.lower(), line.lower(), name)
+                (start, end), = fuzz._encoded_values(new)
+                self.assertEqual(encoded.text(new[start:end].replace('"', "")), "Clear-EventLog x", name)
+        self.assertEqual(cased(f"powershell.exe -NoProfile -EncodedCommand {value}")["case_upper"],
+                         f"POWERSHELL.EXE -NOPROFILE -ENCODEDCOMMAND {value}")
+        self.assertEqual(cased(f"powershell.exe -ec {value} -encodeda {value} -nologo")["case_upper"],
+                         f"POWERSHELL.EXE -EC {value} -ENCODEDA {value} -NOLOGO", "each value is kept")
+        # what the host does not read as an encoded command changes case like the rest of the line
+        for line in ("powershell.exe -c Get-Item x -ea stop -e abc", "powershell.exe Out-File -Encoding ascii -e abc",
+                     "powershell.exe -File a.ps1 -e abc", "powershell.exe -ExecutionPolicy bypass -ex abc -ep abc"):
+            self.assertEqual(cased(line)["case_upper"], line.upper(), line)
+        self.assertEqual(cased("cmd.exe /c tool -e abc", "C:\\Windows\\System32\\cmd.exe")["case_upper"], "CMD.EXE /C TOOL -E ABC",
+                         "only a PowerShell value is kept")
+
     def test_a_shadow_answers_for_them_in_both_tiers(self):
         import fuzz
         for wider in (False, True):

@@ -917,7 +917,7 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 1875 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 1887 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1059.001_powershell_encoded_command.spl"
     },
     {

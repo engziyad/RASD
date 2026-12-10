@@ -113,11 +113,51 @@ def _with(ev: dict, **changes) -> dict:
 # --------------------------------------------------------------------------- #
 # transforms: each yields (name, category, mutated_event)
 # --------------------------------------------------------------------------- #
+ARGUMENT = re.compile(r'(?:[^\s"]|"[^"]*(?:"|$))+')
+SWITCH_NAME = re.compile(r"(?i)[-/\u2013\u2014\u2015]{1,2}([a-z?]+)")
+
+
+def _encoded_values(cmd: str) -> list[tuple[int, int]]:
+    """Where the values of -EncodedCommand and -EncodedArguments stand on a PowerShell command line. The host reads
+    its switches up to the code it is given, so a word after `-e` inside that code is no such value."""
+    spans = [m.span() for m in ARGUMENT.finditer(cmd)]
+    out, i = [], 1
+    while i < len(spans):
+        switch = SWITCH_NAME.fullmatch(cmd[spans[i][0]:spans[i][1]].replace('"', ""))
+        if not switch:
+            break
+        name = switch.group(1).lower()
+        if "command".startswith(name):
+            break
+        if name in ("ec", "ea") or "encodedcommand".startswith(name) or (len(name) > 7 and "encodedarguments".startswith(name)):
+            out += spans[i + 1:i + 2]
+            i += 2
+        elif "file".startswith(name):
+            break
+        else:
+            i += 2 if name in TAKES_A_VALUE_SHORT or any(word.startswith(name) for word in TAKES_A_VALUE) else 1
+    return out
+
+
+def _recased(text: str, fn, keep: list[tuple[int, int]]) -> str:
+    out, at = [], 0
+    for start, end in keep:
+        out += [fn(text[at:start]), text[start:end]]
+        at = end
+    return "".join(out) + fn(text[at:])
+
+
 def t_case(ev):
+    """Every letter in the other case. On a PowerShell command line the value of an encoded command keeps its
+    letters: Base64 in another letter case is other text, so changing it would change what runs."""
+    cmd = ev.get("CommandLine")
+    keep = _encoded_values(cmd) if isinstance(cmd, str) and _is_ps(ev) else []
     for name, fn in (("case_upper", str.upper),
                      ("case_alternating", lambda s: "".join(ch.upper() if i % 2 else ch.lower()
                                                             for i, ch in enumerate(s)))):
         changes = {f: fn(ev[f]) for f in CASE_FIELDS if isinstance(ev.get(f), str)}
+        if keep:
+            changes["CommandLine"] = _recased(cmd, fn, keep)
         if changes:
             yield name, "semantic", _with(ev, **changes)
 
