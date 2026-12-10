@@ -78,3 +78,21 @@ mutations:
   set:
     cs-uri-stem: /rest/%63asket/2
   should_match: false
+- name: head_method
+  description: HEAD returns the status GET would, without the content
+  base: 2
+  set:
+    cs-method: HEAD
+  should_match: true
+- name: options_method
+  description: A preflight asks what is allowed and reads no object
+  base: 2
+  set:
+    cs-method: OPTIONS
+  should_match: false
+- name: delete_method
+  description: A delete is not a read
+  base: 2
+  set:
+    cs-method: DELETE
+  should_match: false

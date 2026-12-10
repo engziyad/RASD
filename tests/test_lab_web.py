@@ -288,8 +288,9 @@ class TheObjectWalk(unittest.TestCase):
                          {"spelled": "respelled", "core": "core", "deep": "open gap", "twin": "benign"})
 
     def test_the_engine_reads_the_records_as_the_lab_s_search_did(self):
-        if hashlib.sha256((ROOT / self.QUERY).read_bytes()).hexdigest() != self.about["queries"][self.QUERY]:
-            self.skipTest("the search has changed since the walk ran: the record speaks for the search that ran")
+        """The rule has since learned to count HEAD with GET (the head walk below). Every request of this walk was a
+        GET, so today's rule reads these records as the search of that morning did."""
+        self.assertEqual({e["cs-method"] for e in self.records}, {"GET"})
         now = self.about["searches"]["now"]
         read = [s["id"] for s in self.steps if matches(self.corr.base, self.events[s["id"]])]
         self.assertEqual(read, now["base_rule_read"])
@@ -350,6 +351,79 @@ class TheObjectWalk(unittest.TestCase):
         steps = json.loads((self.FOLDER / "host-steps.json").read_text(encoding="utf-8"))
         self.assertEqual([s["command_line"].rsplit("http://192.168.56.130", 1)[1] for s in steps], [s["path"] for s in self.steps])
         self.assertTrue(all("%{http_code}" in s["command_line"] and "%%" not in s["command_line"] for s in steps))
+
+
+class TheHeadWalk(unittest.TestCase):
+    """The walk kept from the lab for HEAD: three walks of three requests as the lab's SIEM held them, read again by
+    today's base rule and by the rule as it stood while it counted GET alone."""
+
+    FOLDER = ROOT / "purple" / "lab_walks" / "azure-20261210-head-walk"
+    QUERY = "queries/spl/correlations/T1190_object_id_enumeration.spl"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.about = json.loads((cls.FOLDER / "run.json").read_text(encoding="utf-8"))
+        cls.steps = json.loads((cls.FOLDER / "walks.json").read_text(encoding="utf-8"))
+        cls.records = [json.loads(line) for line in (cls.FOLDER / "export.jsonl").read_text(encoding="utf-8").splitlines()]
+        cls.events = {str(e["cs-user-agent"]).split("step=")[-1].rstrip(";"): e for e in cls.records}
+        cls.corr = correlation_engine.load_correlations("T1190_object_id_enumeration")[0]
+
+    def alerts(self, base_fn=None) -> list[dict]:
+        found = correlation_engine.evaluate(self.corr, self.records, base_fn=base_fn)
+        return [{"window_start": a["window_start"].strftime("%Y-%m-%dT%H:%M:%SZ"), "client": a["group"]["c-ip"],
+                 "value_count": a["value_count"], "event_count": a["event_count"], "values": sorted(a["values"])} for a in found]
+
+    def test_the_export_is_the_one_the_run_names(self):
+        data = (self.FOLDER / "export.jsonl").read_bytes()
+        self.assertEqual(hashlib.sha256(data).hexdigest(), self.about["export"]["sha256"])
+        self.assertEqual((len(self.records), len(self.events), len(self.steps)), (9, 9, 9))
+        self.assertTrue(all(self.about["marker"] in e["cs-user-agent"] for e in self.records), "every record is tagged")
+
+    def test_the_log_kept_each_method_and_path_as_it_was_sent(self):
+        for step in self.steps:
+            got = self.events[step["id"]]
+            self.assertEqual((got["cs-method"], got["cs-uri-stem"], got["sc-status"]), (step["method"], step["path"], str(step["answer"])), step["id"])
+            self.assertEqual(got["TimeCreated"][:19], step["start_utc"][:19], step["id"])
+        self.assertEqual([s["method"] for s in self.steps], ["HEAD"] * 3 + ["GET", "HEAD", "GET"] + ["HEAD"] * 3)
+        self.assertEqual({s["walk"]: s["kind"] for s in self.steps}, {"head": "head", "mixed": "mixed", "twin": "benign"})
+
+    def test_a_head_answer_carries_no_content(self):
+        """The server sent the status and nothing after it: the log holds 0 bytes for HEAD and the page's 10 for GET."""
+        self.assertEqual({(e["cs-method"], e["bytes"]) for e in self.records}, {("HEAD", "0"), ("GET", "10")})
+        self.assertEqual({s["answer_bytes"] for s in self.steps if s["method"] == "HEAD"}, {0})
+
+    def test_the_engine_reads_the_records_as_the_lab_s_search_did(self):
+        if hashlib.sha256((ROOT / self.QUERY).read_bytes()).hexdigest() != self.about["queries"][self.QUERY]:
+            self.skipTest("the search has changed since the walk ran: the record speaks for the search that ran")
+        now = self.about["searches"]["now"]
+        read = [s["id"] for s in self.steps if matches(self.corr.base, self.events[s["id"]])]
+        self.assertEqual(read, now["base_rule_read"])
+        self.assertEqual(self.alerts(), now["alerts"])
+        self.assertEqual([a["window_start"][11:16] for a in now["alerts"]], ["15:10", "15:11"], "the HEAD walk and the mixed one")
+
+    def test_the_rule_as_it_stood_counted_get_alone_and_raised_nothing(self):
+        before = self.about["searches"]["before"]
+
+        def stood(event: dict) -> bool:
+            return str(event.get("cs-method", "")).lower() == "get" and matches(self.corr.base, event)
+
+        self.assertEqual([s["id"] for s in self.steps if stood(self.events[s["id"]])], before["base_rule_read"])
+        self.assertEqual(self.alerts(stood), before["alerts"])
+        self.assertEqual(before["alerts"], [], "two requests of the mixed walk are under the threshold of three")
+
+    def test_what_each_walk_asked_for(self):
+        """The first two walks name three baskets by number each; the twin names none and nothing reads it."""
+        routed = {s["id"]: urlpath.routed(s["path"]) for s in self.steps}
+        for walk, first in (("head", 9201), ("mixed", 9211)):
+            self.assertEqual([routed[f"{walk}.{i}"] for i in (1, 2, 3)], [f"/rest/basket/{first + i}" for i in range(3)], walk)
+        self.assertEqual([routed[f"twin.{i}"] for i in (1, 2, 3)], [f"/rest/basket/{9221 + i}/items" for i in range(3)])
+        self.assertFalse(any(matches(self.corr.base, self.events[f"twin.{i}"]) for i in (1, 2, 3)))
+
+    def test_the_application_answered_head_with_the_status_of_get(self):
+        answers = self.about["application"]["answers"]
+        self.assertEqual([(a["get"]["status"], a["head"]["status"]) for a in answers], [(200, 200), (404, 404), (401, 401)])
+        self.assertEqual({a["head"]["bytes"] for a in answers}, {0})
+        self.assertEqual([a["head"].get("content_length") for a in answers[:2]], [a["get"]["bytes"] for a in answers[:2]])
 
 
 if __name__ == "__main__":

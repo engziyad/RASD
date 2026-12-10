@@ -7,7 +7,7 @@ Some attacks are invisible one event at a time. One failed logon is a typo; one 
 | [Password Spray - One Source Failing Authentication for Many Accounts](../detect/correlations/T1110.003_password_spray_burst/) | 5+ distinct `TargetUserName` per `IpAddress` in a 10-minute window | failed authentication: 4771 `0x18` (wrong password), 4768 `0x6` / `0x12` (unknown or disabled account), 4625 `0xC000006A` / `0xC0000064` (wrong password, no such user); machine accounts and local sources excluded |
 | [Kerberoasting - One Client Requesting Tickets for Many Service Accounts](../detect/correlations/T1558.003_kerberoasting_volume/) | 5+ distinct `ServiceName` per `IpAddress` in a 10-minute window | successful service tickets for user-based accounts, any encryption |
 | [API Probing - One Client Rejected on Many Distinct Paths](../detect/correlations/T1595.003_api_auth_probing/) | 5+ distinct `cs-uri-stem` per `c-ip` in a 5-minute window | web requests answered 401 or 403, CORS preflights excluded |
-| [Object ID Enumeration - One Client Walking Single-Owner Objects](../detect/correlations/T1190_object_id_enumeration/) | 3+ distinct `cs-uri-stem` per `c-ip` in a 1-minute window | `GET` of a single-owner object (basket, user, account, profile, wallet) by numeric ID |
+| [Object ID Enumeration - One Client Walking Single-Owner Objects](../detect/correlations/T1190_object_id_enumeration/) | 3+ distinct `cs-uri-stem` per `c-ip` in a 1-minute window | `GET` or `HEAD` of a single-owner object (basket, user, account, profile, wallet) by numeric ID |
 
 The web correlations read access logs with the W3C / Sigma webserver field names (`c-ip`, `cs-uri-stem`, `sc-status`); [`tools/mappings.yml`](../tools/mappings.yml) renames them to plain column names for each SIEM (`clientip` / `cIP`), so the generated queries stay valid.
 
@@ -114,6 +114,20 @@ Four walks of three requests each were then sent from FS01 to the lab's web serv
 | the first walk's spellings on a path that is not one object | `/rest/basket/./9131/items` and the like | nothing | nothing |
 
 The lab's own schedule, which still runs the correlation as the pilot deployed it, alerted on the plain walk four minutes after it and on no other. That server does not have these paths and answered each with 404, which the correlation counts like any other answer; the run shows what the log keeps and what the searches read, and the application probe above shows what is routed. `rasd correlate --logs` on the kept export gives the same two alerts, and a test holds the record to the rule. One object written three ways reaches the threshold too, since distinct paths are counted as they were sent; a browser sends one spelling.
+
+### The same walk with HEAD
+
+HEAD returns what GET would without the content, so the status alone tells whether an object is there. The lab's application answered a product by its number with 200 for both methods and a number it does not have with 404 for both, and named the length of the content it did not send. The base rule counted GET alone, which its spec listed as an open gap and Blindpath as a way the intruder chooses. It now counts both methods.
+
+Three more walks were sent later the same day ([`purple/lab_walks/azure-20261210-head-walk`](../purple/lab_walks/azure-20261210-head-walk/)):
+
+| Walk | The three requests | The search as it stood | The search now |
+|---|---|---|---|
+| HEAD | `HEAD /rest/basket/9201` to `9203` | nothing | alert, 3 distinct paths |
+| both methods | `GET /rest/basket/9211`, `HEAD /rest/basket/9212`, `GET /rest/basket//%39213` | nothing (it read two requests) | alert, 3 distinct paths |
+| HEAD for a path that is not one object | `HEAD /rest/basket/9221/items` to `9223/items` | nothing | nothing |
+
+The lab's own schedule, which counts GET alone, raised nothing for any of them. What stays open is pace: a caller who asks for two objects a minute is under the threshold whatever the method, and no change to the base rule closes that.
 
 ## Everywhere else
 

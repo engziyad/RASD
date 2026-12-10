@@ -8,10 +8,10 @@
 | **Type** | Sigma correlation · >= 3 distinct cs-uri-stem per c-ip in 1m windows · base rule [`web_object_id_request`](base.yml) |
 | **Maturity** | **Reference** ([model](../../../docs/RASD_MATURITY_MODEL.md)) |
 | **Engineering Score** | 100/100 · operational 95/100 |
-| **Tests** | base rule: 8 true positive · 9 true negative · 13 technique mutations · 13 scenarios (6 fire, 7 silent) |
-| **Proof** | base rule: 100% of 2 mutants killed · fuzzer resistance 100% over 47 variants · correlation: 5/5 parameter mutants killed |
-| **Behaviour proof** | base rule: 2 of 5 variants proven for every event · 3 known gaps, each with an engine-confirmed event ([certificate](../../../docs/CERTIFICATES.md#t1190-web-request-for-a-single-owner-object-by-numeric-id)) |
-| **Parity** | base filter identical on 189 events · aggregation identical in SPL and KQL on 978 runs (163 sequences × 6 parameter sets) |
+| **Tests** | base rule: 10 true positive · 11 true negative · 16 technique mutations · 16 scenarios (8 fire, 8 silent) |
+| **Proof** | base rule: 100% of 4 mutants killed · fuzzer resistance 100% over 59 variants · correlation: 5/5 parameter mutants killed |
+| **Behaviour proof** | base rule: 3 of 5 variants proven for every event · 2 known gaps, each with an engine-confirmed event ([certificate](../../../docs/CERTIFICATES.md#t1190-web-request-for-a-single-owner-object-by-numeric-id)) |
+| **Parity** | base filter identical on 227 events · aggregation identical in SPL and KQL on 996 runs (166 sequences × 6 parameter sets) |
 | **Guarantee** | a burst of 5+ always alerts, whatever the window alignment (checked with the engine at 120 alignments × 3 spreads); 4 can be split by a boundary |
 | **Public data** | no public dataset records it yet · [why](public_evidence.md) |
 | **Rule** | [`correlation.yml`](correlation.yml) · [`base.yml`](base.yml) · [KQL](../../../queries/kql/correlations/T1190_object_id_enumeration.kql) · [SPL](../../../queries/spl/correlations/T1190_object_id_enumeration.spl) · [scenarios](tests/scenarios.yml) |
@@ -30,7 +30,7 @@ Each user owns one basket, one user record, one wallet. Reading your own is norm
 
 | Part | What it does |
 |---|---|
-| Base rule `web_object_id_request` | Keeps `GET` requests for `basket`, `user`, `account`, `profile` or `wallet` (singular or plural) addressed by a numeric ID at the end of the path. Never alerts on its own. |
+| Base rule `web_object_id_request` | Keeps `GET` and `HEAD` requests for `basket`, `user`, `account`, `profile` or `wallet` (singular or plural) addressed by a numeric ID at the end of the path. Never alerts on its own. |
 | Correlation | Counts **distinct object paths** per **client address** in tumbling **1-minute** windows and alerts at **3 or more**, whatever the response - a denied walk is the attacker learning where the check holds. |
 
 Edit the object types in [`base.yml`](base.yml) to the single-owner objects of your own application: `rasd shadow path --numbered <types>` prints the pattern for them, which reads each path under the spellings a server routes to it (an escaped character, more slashes, a self-reference, a detour through one segment).

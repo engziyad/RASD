@@ -9,7 +9,7 @@ Each detection with a behaviour spec (`behavior.yml` beside its rule) lists the 
 
 CI fails when a gap appears that the spec does not list, when a listed gap closes (the spec must then say `fires`), and when an exclusion fires.
 
-**137 variants over 20 detections: 58 proven for every event, 42 known gaps, 37 exclusions proven quiet.**
+**137 variants over 20 detections: 59 proven for every event, 41 known gaps, 37 exclusions proven quiet.**
 
 | Detection | Variants | Proven | Known gaps | Exclusions proven quiet |
 |---|---:|---:|---:|---:|
@@ -30,7 +30,7 @@ CI fails when a gap appears that the spec does not list, when a listed gap close
 | [T1685.005_security_log_cleared](#t1685005-security-audit-log-cleared-event-1102) | 1 | 1 | 0 | 0 |
 | [T1685.005_system_log_cleared](#t1685005-windows-event-log-cleared-system-event-104) | 2 | 2 | 0 | 0 |
 | [T1110.003_password_spray_burst](#t1110003-authentication-failure-for-an-account---wrong-password-unknown-or-disabled) | 6 | 3 | 1 | 2 |
-| [T1190_object_id_enumeration](#t1190-web-request-for-a-single-owner-object-by-numeric-id) | 5 | 2 | 3 | 0 |
+| [T1190_object_id_enumeration](#t1190-web-request-for-a-single-owner-object-by-numeric-id) | 5 | 3 | 2 | 0 |
 | [T1558.003_kerberoasting_volume](#t1558003-service-ticket-issued-for-a-user-based-service-account) | 3 | 1 | 0 | 2 |
 | [T1595.003_api_auth_probing](#t1595003-web-request-rejected-with-401-or-403) | 3 | 1 | 1 | 1 |
 
@@ -972,7 +972,7 @@ Sources:
 | GET of an owned object by number | fires | **proven** for every event |
 | The same path under another spelling | fires | **proven** for every event |
 | A detour two segments deep | known gap | slips past (event below) |
-| HEAD instead of GET | known gap | slips past (event below) |
+| HEAD instead of GET | fires | **proven** for every event |
 | The number in the query string | known gap | slips past (event below) |
 
 Events found, each replayed through the engine and checked against its variant:
@@ -982,13 +982,6 @@ Events found, each replayed through the engine and checked against its variant:
 ```text
 cs-method:   GET
 cs-uri-stem: /rest/basket/a/b/../../2
-```
-
-*HEAD instead of GET*
-
-```text
-cs-method:   HEAD
-cs-uri-stem: /api/Users/7
 ```
 
 *The number in the query string*
@@ -1004,7 +997,7 @@ cs-uri-stem:  /rest/basket
 - **GET of an owned object by number.** The object's number in the path, under any prefix (/api, /rest), the resource name singular or plural in any letter case, with or without a trailing slash [[owasp-idor](https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/05-Authorization_Testing/04-Testing_for_Insecure_Direct_Object_References), [w3c-fields](https://learn.microsoft.com/windows/win32/http/w3c-logging)].
 - **The same path under another spelling.** A server decodes each %XX, merges slashes, drops self-references and resolves parent references before it routes [[rfc3986-normalization](https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2), [nginx-location](https://nginx.org/en/docs/http/ngx_http_core_module.html#location), [apache-core](https://httpd.apache.org/docs/2.4/mod/core.html)], and a scanner writes paths that way on request [[nikto-evasion](https://cirt.net/nikto2-docs/options.html)]. The type and the number with any character as its escape, and between them or after the number more slashes, self-references and detours through one segment and back.
 - **A detour two segments deep.** Parent references undo as many segments as there are of them [[rfc3986-normalization](https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2), [nginx-location](https://nginx.org/en/docs/http/ngx_http_core_module.html#location)], so /rest/basket/a/b/../../2 is basket 2 as well. The variant is that one spelling between the type and the number, which is enough to show the gap; the paths that climb back two segments or more are without end. *Gap:* The base rule reads a detour through one segment, and a pattern over the raw path cannot hold every depth. *Fix:* A log field that holds the path the server routed (%U in Apache's LogFormat, $uri in nginx's log_format), read by the same rule.
-- **HEAD instead of GET.** HEAD returns what GET would, without the content [[rfc9110](https://www.rfc-editor.org/rfc/rfc9110)], so the status alone tells whether each object exists. *Gap:* The base rule counts GET only. *Fix:* Count HEAD with GET (selection_method on both methods).
+- **HEAD instead of GET.** HEAD returns what GET would, without the content [[rfc9110](https://www.rfc-editor.org/rfc/rfc9110)], so the status alone tells whether each object exists. The base rule counts it with GET, under the plain path and under its other spellings.
 - **The number in the query string.** Some applications take the object's number as a query parameter, which the log keeps in cs-uri-query, not in the path [[w3c-fields](https://learn.microsoft.com/windows/win32/http/w3c-logging), [owasp-idor](https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/05-Authorization_Testing/04-Testing_for_Insecure_Direct_Object_References)]. *Gap:* The base rule reads the path only. *Fix:* Add a selection on cs-uri-query for the same resource names with a numeric id parameter.
 
 </details>

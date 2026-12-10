@@ -111,3 +111,27 @@ scenarios:
     start: '2026-12-10T10:10:10Z'
     events:
       - {at: 0, every: 1, count: 4, c-ip: '10.0.0.25', set: {cs-uri-stem: '/rest/basket/a/b/../../{n}'}}
+
+  - name: a walk with HEAD - three accounts, no content asked for
+    expect: fire
+    groups: ['10.0.0.26']
+    alerts: 1
+    start: '2026-12-10T15:01:10Z'
+    events:
+      - {at: 0, every: 1, count: 3, c-ip: '10.0.0.26', cs-method: HEAD, sc-status: '403', set: {cs-uri-stem: '/api/accounts/20{n}'}}
+
+  - name: GET and HEAD mixed - three objects, two methods
+    expect: fire
+    groups: ['10.0.0.27']
+    alerts: 1
+    start: '2026-12-10T15:05:10Z'
+    events:
+      - {at: 0, c-ip: '10.0.0.27', cs-uri-stem: '/rest/basket/1'}
+      - {at: 1, c-ip: '10.0.0.27', cs-method: HEAD, cs-uri-stem: '/rest/basket/2'}
+      - {at: 2, c-ip: '10.0.0.27', cs-method: head, cs-uri-stem: '/rest/basket/3'}
+
+  - name: preflights for three user records - nothing read
+    expect: silent
+    start: '2026-12-10T15:10:10Z'
+    events:
+      - {at: 0, every: 1, count: 3, c-ip: '10.0.0.28', cs-method: OPTIONS, sc-status: '204', set: {cs-uri-stem: '/api/Users/{n}'}}

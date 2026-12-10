@@ -3,16 +3,16 @@
   "atoms": 2,
   "classes": 33,
   "fields": 2,
-  "states": 267,
-  "tests": 2
+  "states": 270,
+  "tests": 3
  },
- "automaton_sha256": "9fea52aae83b88f744e065e345f835fc0a6f11b6945cf3f98c52c141757f6715",
- "digest": "28c61f7326ebd4c3843df6f9cde625c1dde5c5dec71381acaceee1ac4232defe",
+ "automaton_sha256": "6134532299967dd73c2e059bdbe9114771d852cf0400e36a62a57297aadb2918",
+ "digest": "810c774ed06e2a4f51672ed9a72a72441989dc00067a9adf257c444a1403a7a2",
  "format": 1,
  "kind": "base rule",
  "rule": "T1190_object_id_enumeration",
  "rule_file": "detect/correlations/T1190_object_id_enumeration/base.yml",
- "rule_sha256": "9c69b3826f891de4d6e3fbd9c53f41047a0a86f1a0db25cb4a5b08e07e335e3a",
+ "rule_sha256": "75e3d6525766c1666692ed1dba00f2555a27f9989738ff4728a36648e6463153",
  "unicode": "15.1.0",
  "witnesses": [
   {
@@ -76,8 +76,16 @@
     "cs-method": "HEAD",
     "cs-uri-stem": "/api/Users/7"
    },
-   "fires": false,
+   "fires": true,
    "name": "behaviour HEAD instead of GET #1"
+  },
+  {
+   "event": {
+    "cs-method": "head",
+    "cs-uri-stem": "/rest/basket//%32"
+   },
+   "fires": true,
+   "name": "behaviour HEAD instead of GET #2"
   },
   {
    "event": {

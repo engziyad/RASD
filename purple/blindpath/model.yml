@@ -214,8 +214,6 @@ ways:
     - variant: A detour two segments deep
       by: environment
       why: The web server decides whether a parent reference is resolved before a path is routed. nginx and Apache httpd resolve it; the lab's own application answered such a path with an error.
-    - variant: HEAD instead of GET
-      by: intruder
     - variant: The number in the query string
       by: environment
       why: The application decides where an object's number travels.
