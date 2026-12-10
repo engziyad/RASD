@@ -157,7 +157,7 @@
       "host": "FS01",
       "latency_seconds": 0.219,
       "result": "fired",
-      "rule_sha256": "d61c9eecb15fc5b920e84cfb0804fa533a08fee7077b67ca477d90955b9c8993",
+      "rule_sha256": "ba395358389518c1a046b99026ec6f47e5f738021d5c603c84b3f712c05ae5d5",
       "run_utc": "2026-12-05T05:36:54.989595Z",
       "siem_alerts": 1,
       "siem_latency_seconds": 491.01,
@@ -211,7 +211,7 @@
       "test": "event_log_clearing"
     }
   },
-  "conclusions_sha256": "f8310dcd1b0ebf6bb1d94745c80c4f118f0f7bc03f5a6a5750999def22fabc83",
+  "conclusions_sha256": "4445fadabf0941ebea78672175a56c138549e183e5e7d44091510d649c199952",
   "environment": {
     "rasd_version": "2.0.0",
     "splunk_apps": "6ae11c7ca75d5279ac252715c69dada07d7e99428ea3fe9886e1f51c62204a7f",

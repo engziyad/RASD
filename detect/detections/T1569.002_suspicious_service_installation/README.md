@@ -7,9 +7,10 @@
 | **Severity** | `high` |
 | **Maturity** | **Reference** ([model](../../../docs/RASD_MATURITY_MODEL.md)) |
 | **Engineering Score** | 100/100 · operational 90/100 |
-| **Tests** | 24 true positive · 8 true negative · 4 technique mutations |
-| **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 87 variants |
-| **Parity** | KQL and SPL identical to the rule on 459 events (RASD's offline KQL / SPL model) · the Splunk alert was raised by a live Splunk's own scheduler in the lab ([evidence](evidence.md)) |
+| **Tests** | 26 true positive · 8 true negative · 7 technique mutations |
+| **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 94 variants |
+| **Behaviour proof** | 5 of 8 variants proven for every event · 2 known gaps, each with an engine-confirmed event · 1 exclusion proven quiet ([certificate](../../../docs/CERTIFICATES.md#t1569002-suspicious-service-installation-psexec-style--command-services)) |
+| **Parity** | KQL and SPL identical to the rule on 491 events (RASD's offline KQL / SPL model) · the Splunk alert was raised by a live Splunk's own scheduler in the lab ([evidence](evidence.md)) |
 | **Public data** | fires on 7 of 9 public recordings of its behaviour · held-out: 2 of 2 · 10 alerts · 0 labelled false positives · in-sample (changed after replaying them) · [evidence](public_evidence.md) |
 | **Rule** | [`rule.yml`](rule.yml) · [KQL](../../../queries/kql/T1569.002_suspicious_service_installation.kql) · [SPL](../../../queries/spl/T1569.002_suspicious_service_installation.spl) |
 | **Operations** | [triage](triage.md) · [response](response.md) · [closure](closure.md) · [tuning](tuning.yml) · [contract](contract.yml) |
@@ -34,7 +35,8 @@ Most SMB lateral movement (PsExec, Impacket `psexec.py` / `smbexec.py`, CrackMap
 Rule mutation testing marks two of the names as *equivalent* (default PsExec and smbexec also match another selection); they stay for attribution, with the reason recorded in `tests/mutations.yml`.
 
 ## Evasion & coverage gaps
-- Service name and binary randomized + binary placed in `System32` (requires custom tooling).
+- **A tool told which names to use** - `psexec -r <name>` and Impacket's `psexec.py -service-name <name> -remote-binary-name <file>` leave the rule nothing it knows them by. The component still lands in the Windows folder, which the shadow [`program_in_the_windows_folder`](../../shadows/T1569.002_suspicious_service_installation/program_in_the_windows_folder.yml) reads under any name.
+- **A program copied into `System32`** and installed under a name of the caller's (`sc.exe \\host create ... binPath= C:\Windows\System32\<file>.exe`). One 7045 record of it reads like a service of Windows itself; a first-seen service name or program per host closes it, or the file's creation in System32 over the network (Sysmon event 11 by the System process).
 - Modifying an **existing** service's `ImagePath` (`sc config`) - no 7045; cover with Sysmon EID 13 on `Services\*\ImagePath`.
 - WMI / WinRM / DCOM lateral movement - different telemetry entirely.
 - A UNC path to the loopback written as `\\localhost\` or another 127.x address (`\\127.0.0.2\`) does not match the share fingerprint.

@@ -28,9 +28,13 @@ class KeptBoard(unittest.TestCase):
     def test_the_page_is_what_the_boards_say(self):
         self.assertEqual(evasionboard.PAGE.read_text(encoding="utf-8"), evasionboard.page(self.items))
 
-    def test_every_query_a_board_ran_is_the_text_in_the_repository_today(self):
+    def test_every_query_a_board_ran_has_been_run_as_it_stands_today(self):
+        """A board keeps the digest of each query as it ran. When a rule changes afterwards, the board stays as the
+        record of the earlier text and another board has to have run today's."""
+        self.assertEqual(evasionboard.unanswered(self.items), [])
         for b in self.items:
-            self.assertEqual(evasionboard.changed(b), [], b["name"])
+            for path in evasionboard.changed(b):
+                self.assertTrue(evasionboard.run_again(path, self.items), f"{b['name']} {path}")
 
     def test_every_rule_on_a_board_has_a_core_step_and_a_twin_and_its_shadows_are_run_between_the_boards(self):
         """A board is one dated run, and a shadow written after it gets a board of its own: a board may run a part
@@ -90,6 +94,21 @@ class Verdicts(unittest.TestCase):
         got["shadows"][name] = True
         self.assertFalse(evasionboard.verdict(self.board["steps"][i], got))
 
+    def test_an_open_step_is_a_gap_nothing_reads(self):
+        """A known gap that no shadow closes is run so that the board shows it: as expected while neither the rule
+        nor a shadow fires, and no longer once either does. It names no shadow and is no evasion without one."""
+        i = self.first("benign")
+        step = dict(self.board["steps"][i], kind="open", shadow=None)
+        got = copy.deepcopy(self.board["result"]["steps"][i])
+        self.assertTrue(evasionboard.verdict(step, got))
+        self.assertFalse(evasionboard.verdict(step, dict(got, rule_fired=True)))
+        name = next(iter(got["shadows"]))
+        self.assertFalse(evasionboard.verdict(step, dict(got, shadows={**got["shadows"], name: True})))
+        self.board["steps"][i] = step
+        self.assertEqual(evasionboard.problems([self.board]), evasionboard.problems([copy.deepcopy(evasionboard.boards()[0])]))
+        self.board["steps"][i] = dict(step, kind="unheard of")
+        self.assertTrue(any("of no known kind" in line for line in evasionboard.problems([self.board])))
+
     def test_a_written_verdict_its_results_do_not_give_is_refused(self):
         i = self.first("core")
         self.board["result"]["steps"][i]["rule_fired"] = False
@@ -122,6 +141,27 @@ class Staleness(unittest.TestCase):
         self.assertEqual(evasionboard.changed(self.board, self.tmp), [path])
         self.assertIn(f"`{path}`", evasionboard.page([self.board], self.tmp))
 
+    def test_a_changed_query_no_board_has_run_since_is_refused(self):
+        path = next(iter(self.board["about"]["queries"]))
+        (self.tmp / path).write_text("index=sysmon changed\n", encoding="utf-8")
+        self.assertEqual(evasionboard.run_again(path, [self.board], self.tmp), [])
+        bad = evasionboard.unanswered([self.board], self.tmp)
+        self.assertEqual(len(bad), 1)
+        self.assertIn("no board has run it as it stands today", bad[0])
+        self.assertIn(bad[0], evasionboard.problems([self.board], self.tmp))
+
+    def test_a_later_board_that_ran_today_s_text_answers_for_it(self):
+        path = next(iter(self.board["about"]["queries"]))
+        (self.tmp / path).write_text("index=sysmon changed\n", encoding="utf-8")
+        later = copy.deepcopy(self.board)
+        later["name"] = "a-later-board"
+        later["about"]["queries"] = {path: hashlib.sha256((self.tmp / path).read_bytes()).hexdigest()}
+        both = [self.board, later]
+        self.assertEqual(evasionboard.run_again(path, both, self.tmp), ["a-later-board"])
+        self.assertEqual(evasionboard.unanswered(both, self.tmp), [])
+        self.assertEqual(evasionboard.changed(self.board, self.tmp), [path], "the earlier board still speaks for the earlier text")
+        self.assertIn(f"`{path}` (run as it stands today on a-later-board)", evasionboard.page(both, self.tmp))
+
     def test_the_digests_kept_are_the_sha256_of_the_query_text(self):
         for path, digest in self.board["about"]["queries"].items():
             self.assertEqual(hashlib.sha256((self.tmp / path).read_bytes()).hexdigest(), digest)
@@ -142,6 +182,7 @@ class LabSide(unittest.TestCase):
         self.assertEqual(evasion_board.expected({"kind": "core"}), (True, None))
         self.assertEqual(evasion_board.expected({"kind": "evasion"}), (False, True))
         self.assertEqual(evasion_board.expected({"kind": "benign"}), (False, False))
+        self.assertEqual(evasion_board.expected({"kind": "open"}), (False, False))
 
     def test_the_kept_result_came_from_the_kept_board(self):
         b = evasionboard.boards()[0]

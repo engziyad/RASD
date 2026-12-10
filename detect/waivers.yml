@@ -79,3 +79,28 @@ waivers:
       detect/shadows/closers.yml. The count rose from 0 to 5. Not signed yet: the signature is the key holder's
       to add.
     expires: 2027-05-31
+  - rule: T1021.006_wsmprovhost_suspicious_child
+    metric: gaps
+    digest: ca56b79b1da561cc322ef196fcf0de285c32749dc5e6bea3a38df36af0eb6d3f
+    approver: Ziyad
+    reason: >-
+      The rule did not change. It had no behaviour spec, so its gaps were counted as none. The spec written for
+      it documents two ways the intruder chooses and no second rule closes: another program under the session
+      host, and PowerShell with its command in the clear. Both stood in the rule's own page as coverage gaps;
+      each is now proven by an event and placed in the route model, where the move into a host is no longer held
+      on this rule's tests alone. The count rose from 0 to 2. Not signed yet: the signature is the key holder's
+      to add.
+    expires: 2027-05-31
+  - rule: T1569.002_suspicious_service_installation
+    metric: gaps
+    digest: ba395358389518c1a046b99026ec6f47e5f738021d5c603c84b3f712c05ae5d5
+    approver: Ziyad
+    reason: >-
+      The rule had no behaviour spec, so its gaps were counted as none. The spec written for it documents two: a
+      remote-execution tool told which names to use, which the shadow program_in_the_windows_folder closes and
+      the board azure-20261210-service ran on the lab, and a program copied into System32 and installed under a
+      name of the caller's, which stays open with its closer in detect/shadows/closers.yml. In the same change
+      the rule itself was widened, not narrowed: it reads PowerShell 7 as a service's command, and its filter
+      for Defender's drivers reads two plain names. The count rose from 0 to 2. Not signed yet: the signature is
+      the key holder's to add.
+    expires: 2027-05-31

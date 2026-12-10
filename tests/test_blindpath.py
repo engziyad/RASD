@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import blindpath as bp  # noqa: E402
 import silence as sil  # noqa: E402
 import survivability  # noqa: E402
-from common import load_detections  # noqa: E402
+from common import load_detections, load_jsonl  # noqa: E402
 from correlation_engine import evaluate, load_correlations  # noqa: E402
 from replay import load_assets, replay, route  # noqa: E402
 from sigma_engine import matches  # noqa: E402
@@ -42,6 +42,16 @@ def sample() -> SimpleNamespace:
     assets = load_assets(str(sil.SAMPLE_ASSETS))
     return SimpleNamespace(model=model, book=book, quiet=quiet, assets=assets, res=bp.assess(quiet, model, assets=assets),
                            ways=bp.all_ways(model, book), trace=survivability.load_model())
+
+
+@functools.lru_cache(maxsize=1)
+def walked() -> SimpleNamespace:
+    """The sample fleet walked with the library's shadows beside its rules, as `rasd blindpath --shadows` walks it.
+    The rules alone leave every route unseen; with the shadows every route is first seen at its first leg."""
+    s = sample()
+    beside = bp.shadows_beside()
+    quiet = sil.assess(load_jsonl(sil.SAMPLE_EXPORT), assets=s.assets, extra=beside)
+    return SimpleNamespace(beside=beside, quiet=quiet, res=bp.assess(quiet, s.model, assets=s.assets, extra=beside))
 
 
 def cell(res: dict, host: str, stage: str) -> dict:
@@ -274,26 +284,49 @@ class SampleFleet(unittest.TestCase):
 
     def test_the_routes(self):
         c = self.res["counts"]
-        self.assertEqual((c["routes"], c["routes_unseen"], c["routes_seen"]), (12, 6, 6))
-        self.assertEqual(c["first_sight"], {"3": {"routes": 6, "on_tests": 6}})
+        self.assertEqual((c["routes"], c["routes_unseen"], c["routes_seen"]), (12, 12, 0))
+        self.assertEqual(c["first_sight"], {})
         self.assertEqual(self.res["ends"], "the roles of the assets file")
         self.assertEqual((len(self.res["origins"]), self.res["targets"]), (6, [DC, FS]))
         for g in self.res["routes"]:
-            self.assertEqual(g["verdict"], "unseen" if g["targets"] == [FS] else "seen", g)
-            self.assertEqual(g["seen_at"], None if g["targets"] == [FS] else 3)
+            self.assertEqual((g["verdict"], g["seen_at"]), ("unseen", None), g)
         self.assertEqual(sum(g["count"] for g in self.res["routes"]), 12)
 
+    def test_the_routes_with_the_shadows_beside_the_rules(self):
+        """The shadows close the four ways round the encoded-command rule, so the first leg holds on every origin."""
+        res = walked().res
+        c = res["counts"]
+        self.assertEqual((c["routes"], c["routes_unseen"], c["routes_seen"]), (12, 0, 12))
+        self.assertEqual(c["first_sight"], {"1": {"routes": 12, "on_tests": 12}})
+        for g in res["routes"]:
+            self.assertEqual((g["verdict"], g["seen_at"]), ("seen", 1), g)
+
     def test_the_summary_says_what_the_first_sight_rests_on(self):
-        self.assertEqual(bp.summary_line(self.res), "12 routes from 6 origins to 2 targets: 6 unseen end to end, 6 first seen at leg 3 "
-                                                    "(Move into the target, on rules with no behaviour spec)")
+        self.assertEqual(bp.summary_line(self.res), "12 routes from 6 origins to 2 targets: 12 unseen end to end")
+        self.assertEqual(bp.summary_line(walked().res), "12 routes from 6 origins to 2 targets: 0 unseen end to end, 12 first seen at leg 1 "
+                                                        "(Run code on the origin, on rules with no behaviour spec)")
 
     def test_the_map(self):
         expect = {(WS1, "entry"): "-", (WS1, "execution"): "open 1/2", (WS1, "persistence"): "open 2/3",
-                  (WS1, "credentials"): "open 3/3", (WS1, "movement"): "held*", (WS1, "cover"): "held",
-                  (FS, "execution"): "open 2/2", (FS, "persistence"): "open 3/3", (FS, "movement"): "open 1/2", (FS, "cover"): "held",
-                  (DC, "movement"): "held*"}
+                  (WS1, "credentials"): "open 3/3", (WS1, "movement"): "open 2/2", (WS1, "cover"): "held",
+                  (FS, "execution"): "open 2/2", (FS, "persistence"): "open 3/3", (FS, "movement"): "open 2/2", (FS, "cover"): "held",
+                  (DC, "movement"): "open 2/2"}
         for (host, stage), text in expect.items():
             self.assertEqual(bp.cell_text(cell(self.res, host, stage)), text, (host, stage))
+        beside = walked().res
+        self.assertEqual([bp.cell_text(cell(beside, host, "execution")) for host in (WS1, DC, FS)], ["held*", "held*", "open 2/2"],
+                         "with the shadows the stage holds where Sysmon records, on a rule with no behaviour spec")
+        self.assertEqual(bp.cell_text(cell(beside, WS1, "movement")), "open 2/2", "no shadow closes the move into a host")
+
+    def test_no_rule_holds_the_move_into_a_host(self):
+        """Both move-in rules have a behaviour spec, and each lists a way the intruder chooses: a tool told which
+        names to use, a program of its own under the session host. The stage is open wherever its sensors record."""
+        for host in (WS1, DC):
+            got = cell(self.res, host, "movement")
+            self.assertEqual([(st["step"], st["verdict"], st["by"]) for st in got["steps"]],
+                             [("remote_service", "unseen", "witness"), ("winrm_command", "unseen", "witness")], host)
+        self.assertEqual([(st["step"], st["by"]) for st in cell(self.res, FS, "movement")["steps"]],
+                         [("remote_service", "witness"), ("winrm_command", "dark")], "the file server sends no process record")
 
     def test_a_host_with_no_sysmon_is_dark_and_one_with_it_needs_a_witness(self):
         self.assertEqual((step(self.res, FS, "encoded_powershell")["by"], step(self.res, WS1, "encoded_powershell")["by"]),
@@ -316,16 +349,18 @@ class SampleFleet(unittest.TestCase):
 
     def test_a_hold_says_whether_it_is_proven(self):
         self.assertTrue(cell(self.res, WS1, "cover")["proven"])
-        self.assertFalse(cell(self.res, WS1, "movement")["proven"])
-        self.assertEqual(self.res["counts"]["held_on_tests"], 7)
+        self.assertEqual(self.res["counts"]["held_on_tests"], 0, "the rules alone hold no leg of a route")
+        beside = walked().res
+        self.assertFalse(cell(beside, WS1, "execution")["proven"], "the rundll32 rule has no behaviour spec")
+        self.assertEqual(beside["counts"]["held_on_tests"], 7)
 
     def test_the_plan(self):
         rungs = self.res["ladder"]
         self.assertEqual([(r["count"], r["side"], r["same_as"], r["exact"]) for r in rungs],
-                         [(4, "every origin", None, True), (4, "every origin", 1, True), (1, "every target", None, True),
-                          (1, "every target", 3, True)])
-        self.assertEqual({c["rule"] for c in rungs[0]["changes"]}, {ENCODED})
-        self.assertEqual([(c["kind"], c["host"], c["reads"]) for c in rungs[2]["changes"]], [("sensor", FS, "Sysmon 1 (ProcessCreate)")])
+                         [(4, "every origin", None, True), (4, "every origin", 1, True), (4, "every origin", 1, True),
+                          (4, "every origin", 1, True)])
+        self.assertEqual({(c["kind"], c["rule"]) for c in rungs[0]["changes"]}, {("rule", ENCODED)})
+        self.assertEqual([len(r["cannot"]) for r in rungs], [0, 2, 0, 0], "no leg after the first is cheaper to hold than the first")
         self.assertEqual(len(rungs[1]["cannot"]), 2)
         self.assertTrue(all("paced under a threshold" in x for x in rungs[1]["cannot"]))
 
@@ -338,7 +373,7 @@ class SampleFleet(unittest.TestCase):
     def test_the_summary_for_the_metrics_pages(self):
         s = bp.sample_summary()
         self.assertEqual((s["steps"], s["stages"], s["legs"], s["hosts"], s["routes"], s["routes_unseen"], s["plan"], s["plan_leg"]),
-                         (16, 6, 4, 8, 12, 6, 1, 3))
+                         (16, 6, 4, 8, 12, 12, 4, 1))
 
 
 class Proofs(unittest.TestCase):
@@ -373,7 +408,7 @@ class Proofs(unittest.TestCase):
 
     def test_every_unseen_behaviour_of_the_sample_fleet_has_its_proof(self):
         self.assertEqual(self.proven(self.s.quiet, self.s.res), self.s.res["counts"]["unseen"])
-        self.assertEqual(self.s.res["counts"]["unseen"], 51)
+        self.assertEqual(self.s.res["counts"]["unseen"], 66)
 
     def test_the_same_on_fleets_changed_at_random(self):
         rng = random.Random(20261115)
@@ -399,12 +434,17 @@ class ChangedFleets(unittest.TestCase):
     def assess(self, rows: dict, **kw) -> dict:
         return bp.assess(changed(self.s.quiet, rows), self.s.model, assets=self.s.assets, **kw)
 
-    def test_sysmon_on_the_file_server_ends_the_unseen_routes(self):
+    def test_sysmon_on_the_file_server_turns_dark_into_a_witness_and_ends_no_route(self):
+        """A sensor turned on is not a route seen: what was unseen for want of a record is now unseen by a way round
+        the rule that reads it, and the one behaviour its rule holds is seen."""
         sysmon = [t.id for t in self.s.book.targets.values() if t.artifact == "sysmon_1"]
         res = self.assess({(rule, FS): "live" for rule in sysmon})
-        self.assertEqual(res["counts"]["routes_unseen"], 0)
-        self.assertEqual(bp.cell_text(cell(res, FS, "movement")), "held*")
+        self.assertEqual(res["counts"]["routes_unseen"], 12)
+        self.assertEqual((res["counts"]["unseen"], self.s.res["counts"]["unseen"]), (65, 66))
+        self.assertEqual(bp.cell_text(cell(res, FS, "movement")), "open 2/2")
+        self.assertEqual(step(res, FS, "winrm_command")["by"], "witness")
         self.assertEqual(step(res, FS, "encoded_powershell")["by"], "witness", "a sensor turned on meets the same four variants")
+        self.assertEqual((step(self.s.res, FS, "rundll32_proxy")["verdict"], step(res, FS, "rundll32_proxy")["verdict"]), ("unseen", "seen"))
 
     def test_a_security_log_that_is_not_collected_opens_the_clearing(self):
         res = self.assess({(CLEARED, WS1): "dark"})
@@ -427,11 +467,11 @@ class ChangedFleets(unittest.TestCase):
     def test_a_sensor_whose_quiet_is_not_attested_still_counts_as_recording(self):
         quiet = copy.deepcopy(self.s.quiet)
         for r in quiet["pairs"]:
-            if (r["detection"], r["host"]) == (WINRM, DC):
+            if (r["detection"], r["host"]) == (CLEARED, DC):
                 r.update(verdict="unattested", reason="no_stretch", why="too few records")
         res = bp.assess(quiet, self.s.model, assets=self.s.assets)
-        self.assertEqual(step(res, DC, "winrm_command")["verdict"], "seen")
-        self.assertIn({"rule": WINRM, "host": DC, "why": "too few records"}, res["caveats"])
+        self.assertEqual(step(res, DC, "clear_security_log")["verdict"], "seen")
+        self.assertIn({"rule": CLEARED, "host": DC, "why": "too few records"}, res["caveats"])
 
     def test_a_stage_with_no_sensor_anywhere_is_unwatched_and_cannot_be_planned(self):
         quiet = copy.deepcopy(self.s.quiet)
@@ -453,8 +493,8 @@ class ChangedFleets(unittest.TestCase):
         self.assertEqual((res["origins"], res["targets"], res["counts"]["routes"]), ([WS1], [WS1], 1))
         self.assertEqual(res["ends"], "one host: the walk on this host alone")
         self.assertEqual(step(res, WS1, "encoded_powershell")["by"], "witness")
-        self.assertEqual(res["routes"][0]["seen_at"], 3)
-        self.assertIn("On this host alone the walk is first seen at leg 3", bp.summary_line(res))
+        self.assertEqual((res["routes"][0]["verdict"], res["routes"][0]["seen_at"]), ("unseen", None))
+        self.assertEqual(bp.summary_line(res), "On this host alone the walk is unseen end to end")
         self.assertEqual(next(r["side"] for r in res["ladder"] if r["reachable"]), "this host")
 
     def test_without_an_assets_file_the_hosts_that_record_for_others_are_the_targets(self):
@@ -591,7 +631,7 @@ class Plan(unittest.TestCase):
             big["pairs"] += [{**r, "host": f"PC{i:04d}.corp.lab"} for r in rows]
         res = bp.assess(big, s.model)
         self.assertEqual((len(res["origins"]), res["counts"]["routes"]), (606, 1212))
-        self.assertEqual([r["count"] for r in res["ladder"]], [4, 4, 1, 1])
+        self.assertEqual([r["count"] for r in res["ladder"]], [4, 4, 4, 4])
         self.assertLessEqual(len(res["routes"]), 8, "routes whose legs read the same are one group")
 
 
@@ -599,9 +639,14 @@ class WhatEachChangeBuys(unittest.TestCase):
     def test_the_ranking_on_the_sample_fleet(self):
         rows = sample().res["leverage"]
         self.assertEqual([(r["kind"], r["changes"], r["legs_held"], r["routes_seen"], r["every_route_by"]) for r in rows],
-                         [("rule", 4, 7, 6, 1), ("sensor", 1, 1, 6, 3)])
+                         [("rule", 4, 7, 12, 1)])
         self.assertIn(ENCODED, rows[0]["what"])
-        self.assertEqual(rows[1]["what"], "SRV-FS01.corp.lab: turn on Sysmon 1 (ProcessCreate)")
+
+    def test_a_sensor_is_ranked_once_a_route_can_be_seen(self):
+        """With the shadows beside the rules every route is seen at its first leg, and the ranking turns to the legs
+        still open: the file server's missing process record holds one more leg and lets no further route be seen."""
+        rows = {r["what"]: (r["kind"], r["changes"], r["legs_held"], r["routes_seen"]) for r in walked().res["leverage"]}
+        self.assertEqual(rows["SRV-FS01.corp.lab: turn on Sysmon 1 (ProcessCreate)"], ("sensor", 1, 1, 0))
 
     def test_every_row_is_what_a_full_walk_gives(self):
         s = sample()
@@ -641,9 +686,13 @@ class WhatEachChangeBuys(unittest.TestCase):
 
 class Baseline(unittest.TestCase):
     def setUp(self):
-        self.s = sample()
-        sysmon = [t.id for t in self.s.book.targets.values() if t.artifact == "sysmon_1"]
-        self.fixed = bp.assess(changed(self.s.quiet, {(rule, FS): "live" for rule in sysmon}), self.s.model, assets=self.s.assets)
+        """Two answers for one fleet, walked with the shadows beside the rules: there every route is first seen at its
+        first leg, so a workstation whose process record stops is a route lost."""
+        self.s, self.w = sample(), walked()
+        sysmon = {t.id for t in self.s.book.targets.values() if t.artifact == "sysmon_1"}
+        rows = {(r["detection"], WS1): "dark" for r in self.w.quiet["pairs"] if r["host"] == WS1
+                and (r["detection"] in sysmon or (r.get("shadow") and r["detection"].rsplit(".", 1)[0] in sysmon))}
+        self.lost = bp.assess(changed(self.w.quiet, rows), self.s.model, assets=self.s.assets, extra=self.w.beside)
         self.titles = {st["id"]: st["title"] for st in self.s.res["stages"]}
 
     def test_an_answer_against_itself_changed_nothing(self):
@@ -653,20 +702,30 @@ class Baseline(unittest.TestCase):
                          ["nothing changed: every route, leg and behaviour reads as it did"])
 
     def test_a_sensor_turned_on_reads_as_better(self):
-        d = bp.since(self.fixed, self.s.res)
+        d = bp.since(self.w.res, self.lost)
         self.assertFalse(d["worse"])
-        self.assertEqual((len(d["routes_better"]), len(d["routes_worse"]), d["legs_opened"]), (6, 0, []))
-        self.assertIn({"host": FS, "stage": "movement", "was": "open", "now": "held"}, d["legs_held"])
-        self.assertIn({"origin": WS1, "target": FS, "was": None, "now": 3}, d["routes_better"])
+        self.assertEqual((len(d["routes_better"]), len(d["routes_worse"]), d["legs_opened"]), (2, 0, []))
+        self.assertEqual(d["legs_held"], [{"host": WS1, "stage": "execution", "was": "open", "now": "held"}])
+        self.assertIn({"origin": WS1, "target": FS, "was": None, "now": 1}, d["routes_better"])
+        self.assertIn({"origin": WS1, "target": DC, "was": 4, "now": 1}, d["routes_better"], "seen three legs earlier is better too")
+
+    def test_a_sensor_turned_on_where_no_route_can_be_seen_is_a_behaviour_seen_and_no_more(self):
+        sysmon = [t.id for t in self.s.book.targets.values() if t.artifact == "sysmon_1"]
+        fixed = bp.assess(changed(self.s.quiet, {(rule, FS): "live" for rule in sysmon}), self.s.model, assets=self.s.assets)
+        d = bp.since(fixed, self.s.res)
+        self.assertEqual((d["worse"], d["routes_better"], d["legs_held"]), (False, [], []))
+        self.assertEqual(bp.since_lines(d, self.s.res["steps"], self.titles),
+                         [f"now seen: Run code through rundll32 from a script handler or a user-writable folder on {FS}"])
 
     def test_a_sensor_lost_reads_as_worse(self):
-        d = bp.since(self.s.res, self.fixed)
+        d = bp.since(self.lost, self.w.res)
         self.assertTrue(d["worse"])
-        self.assertEqual(len(d["routes_worse"]), 6)
+        self.assertEqual(len(d["routes_worse"]), 2)
         lines = bp.since_lines(d, self.s.res["steps"], self.titles)
-        self.assertEqual(lines[0], f"worse: {WS1} → {FS} was seen at leg 3, now unseen end to end")
-        self.assertIn(f"worse: Move in on {FS} was held, now open", lines)
-        self.assertIn(f"now unseen: Run a command on the target through WinRM on {FS}", lines)
+        self.assertEqual(lines[0], f"worse: {WS1} → {DC} was seen at leg 1, now seen at leg 4")
+        self.assertIn(f"worse: {WS1} → {FS} was seen at leg 1, now unseen end to end", lines)
+        self.assertIn(f"worse: Run code on {WS1} was held, now open", lines)
+        self.assertIn(f"now unseen: Run PowerShell with an encoded command on {WS1}", lines)
 
     def test_hosts_that_come_and_go_are_named_and_not_judged(self):
         old = json.loads(json.dumps(self.s.res))
@@ -680,9 +739,9 @@ class Baseline(unittest.TestCase):
                 bp.since(self.s.res, bad)
 
     def test_many_changes_are_counted_not_listed_without_end(self):
-        d = bp.since(self.s.res, self.fixed)
+        d = bp.since(self.lost, self.w.res)
         lines = bp.since_lines(d, self.s.res["steps"], self.titles, most=2)
-        self.assertIn("and 4 more", lines)
+        self.assertIn("and 1 more", lines)
 
 
 class Reports(unittest.TestCase):
@@ -730,9 +789,15 @@ class Reports(unittest.TestCase):
         said = io.StringIO()
         with contextlib.redirect_stdout(said):
             bp.print_report(self.res)
-        for part in ("12 routes from 6 origins to 2 targets", "UNSEEN", "SEEN", "The plan", "leg 3 Move into the target",
-                     "turn on Sysmon 1 (ProcessCreate)", "What each change buys alone", "every route seen by leg 1", "Tripwires",
-                     "Held means no way around is known here"):
+        for part in ("12 routes from 6 origins to 2 targets: 12 unseen end to end", "UNSEEN", "The plan", "leg 3 Move into the target",
+                     "close 'Quoted parts inside an argument'", "The same as for leg 1.", "What each change buys alone",
+                     "every route seen by leg 1", "Tripwires", "Held means no way around is known here"):
+            self.assertIn(part, said.getvalue())
+        self.assertNotIn("  SEEN ", said.getvalue(), "the rules alone see no route of this fleet")
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            bp.print_report(walked().res)
+        for part in ("0 unseen end to end, 12 first seen at leg 1", "  SEEN   ", "1 held on rules with no behaviour spec Run code on the origin"):
             self.assertIn(part, said.getvalue())
 
     def test_the_result_is_json(self):
@@ -758,7 +823,7 @@ class CommandLine(unittest.TestCase):
         out = self.run_rasd("fleet.jsonl", "--assets", "assets.csv", "--certificate", "out/route.md", "--json", "out/route.json",
                             "--html", "out/route.html", cwd=tmp)
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
-        for part in ("the route through the green cells", "6 unseen end to end", "The map", "Witnesses the engine replayed", "The plan"):
+        for part in ("the route through the green cells", "12 unseen end to end", "The map", "Witnesses the engine replayed", "The plan"):
             self.assertIn(part, out.stdout)
         doc = json.loads((tmp / "out" / "route.json").read_text(encoding="utf-8"))
         self.assertEqual((doc["format"], doc["inputs"][0]["name"], len(doc["inputs"][0]["sha256"])), (1, "fleet.jsonl", 64))
@@ -768,16 +833,18 @@ class CommandLine(unittest.TestCase):
         self.assertIn("rasd blindpath fleet.jsonl --assets assets.csv", cert.decode("utf-8"))
         self.assertIn("| `assets.csv` | 8 |", cert.decode("utf-8"), "every input is named with its hash")
         page = (tmp / "out" / "route.html").read_text(encoding="utf-8")
-        for part in ("<title>RASD-Blindpath</title>", "The map", "SRV-FS01.corp.lab", 'class="cell open"', 'class="cell tests"',
+        for part in ("<title>RASD-Blindpath</title>", "The map", "SRV-FS01.corp.lab", 'class="cell open"', 'class="cell held"',
                      "unseen end to end", "What this does not say"):
             self.assertIn(part, page)
 
     def test_strict_stops_a_pipeline_on_an_unseen_route_only(self):
         tmp = self.folder()
         self.assertEqual(self.run_rasd("fleet.jsonl", "--assets", "assets.csv", "--strict", cwd=tmp).returncode, 1)
-        out = self.run_rasd("fleet.jsonl", "--assets", "assets.csv", "--target", "DC01", "--strict", cwd=tmp)
+        self.assertEqual(self.run_rasd("fleet.jsonl", "--assets", "assets.csv", "--target", "DC01", "--strict", cwd=tmp).returncode, 1)
+        closing = str(ROOT / "detect" / "shadows" / ENCODED)
+        out = self.run_rasd("fleet.jsonl", "--assets", "assets.csv", "--rules", closing, "--strict", cwd=tmp)
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
-        self.assertIn("6 routes from 6 origins to 1 target: 0 unseen end to end", out.stdout)
+        self.assertIn("12 routes from 6 origins to 2 targets: 0 unseen end to end, 12 first seen at leg 1", out.stdout)
 
     def test_a_baseline_says_what_changed_and_stops_a_pipeline_when_it_got_worse(self):
         tmp = self.folder()

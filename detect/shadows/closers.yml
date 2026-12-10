@@ -52,3 +52,25 @@ closers:
     where: >-
       the beacon server's own log format, as for the decoy web path: a field that holds the path the server
       routed, mapped as cs-uri-stem. The library's apps read the log as it arrives and cannot apply it.
+  - detection: T1569.002_suspicious_service_installation
+    gap: A program copied into System32 and installed under a name of the caller's
+    kind: no_signal
+    reason: >-
+      One 7045 record of it reads like a service of Windows itself: the folder is where the system's own services
+      live and the names are the caller's. A service name or program a host has not had before tells it, and so
+      does the file's creation in System32 over the network (Sysmon event 11 by the System process); neither is
+      in the record this rule reads.
+  - detection: T1021.006_wsmprovhost_suspicious_child
+    gap: Another program under the session host
+    kind: no_signal
+    reason: >-
+      Every program an administrator starts over remoting is a child of the session host too. What tells an
+      intruder's session from theirs is the network logon that opened it (Security 4624, type 3, on the target)
+      and whether its source is a host administrators work from; neither is in the process record.
+  - detection: T1021.006_wsmprovhost_suspicious_child
+    gap: PowerShell with its command in the clear
+    kind: no_signal
+    reason: >-
+      A second PowerShell with -Command or -File under the session host is how scripts are run over remoting
+      every day. Script block logging (event 4104) on the target records what ran; the process record does not
+      tell whose session it was.

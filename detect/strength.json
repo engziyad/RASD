@@ -14,13 +14,13 @@
   "T1021.006_wsmprovhost_suspicious_child": {
    "digest": "ca56b79b1da561cc322ef196fcf0de285c32749dc5e6bea3a38df36af0eb6d3f",
    "failed": 0,
-   "gaps": 0,
+   "gaps": 2,
    "level": 2,
    "mutations": 7,
-   "proven": 0,
+   "proven": 3,
    "true_negatives": 7,
    "true_positives": 18,
-   "variants": 0
+   "variants": 5
   },
   "T1039_decoy_document_beacon": {
    "digest": "4426e59b1a72f3f40effe34fbd2d58af105d228896a3200affcd50718956895e",
@@ -177,15 +177,15 @@
    "variants": 5
   },
   "T1569.002_suspicious_service_installation": {
-   "digest": "d61c9eecb15fc5b920e84cfb0804fa533a08fee7077b67ca477d90955b9c8993",
+   "digest": "ba395358389518c1a046b99026ec6f47e5f738021d5c603c84b3f712c05ae5d5",
    "failed": 0,
-   "gaps": 0,
+   "gaps": 2,
    "level": 3,
-   "mutations": 4,
-   "proven": 0,
+   "mutations": 7,
+   "proven": 5,
    "true_negatives": 8,
-   "true_positives": 24,
-   "variants": 0
+   "true_positives": 26,
+   "variants": 8
   },
   "T1595.003_decoy_web_path_request": {
    "digest": "06781362dd01f326f929e42ca1a4b9394b63b81f50744c751b00e13b2c19414f",

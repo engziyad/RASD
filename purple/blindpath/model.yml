@@ -191,6 +191,16 @@ ways:
     - variant: Blanks around the switch inside its quotes (pwsh)
       by: intruder
       needs: PowerShell 7 (pwsh.exe) on the host
+  T1021.006_wsmprovhost_suspicious_child:
+    - variant: Another program under the session host
+      by: intruder
+    - variant: PowerShell with its command in the clear
+      by: intruder
+  T1569.002_suspicious_service_installation:
+    - variant: A remote-execution tool told which names to use
+      by: intruder
+    - variant: A program copied into System32 and installed under a name of the caller's
+      by: intruder
   T1685.005_event_log_clearing:
     - variant: wevtutil cl, quoted part inside the command word
       by: intruder

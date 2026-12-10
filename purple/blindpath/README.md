@@ -17,20 +17,20 @@ The fleet is the one RASD-Silence reads: [`samples/silence/fleet.jsonl`](../../s
 <!-- rasd:blindpath:start -->
 **Sample fleet:** `samples/silence/fleet.jsonl`, 2221 records from 8 hosts over 23 h 59 min (2026-11-02 06:00:05 to 2026-11-03 05:59:15 UTC); origins and targets: the roles of the assets file.
 
-**12 routes from 6 origins to 2 targets: 6 unseen end to end, 6 first seen at leg 3 (Move into the target, on rules with no behaviour spec).** 16 behaviours over 6 stages were walked on every host: 96 have a sensor in the export, 51 of them unseen (43 by a witness the engine replays, 8 for want of a sensor) and 45 seen. 36 ways around were replayed through 21 rules and 4 correlations; 32 raise no alert.
+**12 routes from 6 origins to 2 targets: 12 unseen end to end.** 16 behaviours over 6 stages were walked on every host: 96 have a sensor in the export, 66 of them unseen (58 by a witness the engine replays, 8 for want of a sensor) and 30 seen. 40 ways around were replayed through 21 rules and 4 correlations; 36 raise no alert.
 
 ### The map
 
 | Host | Role | Get in | Run code | Stay | Take credentials | Move in | Erase the record |
 |---|---|---|---|---|---|---|---|
-| DC01.corp.lab | domain-controller | - | open 1/2 | open 2/3 | open 3/3 | held* | held |
-| SRV-FS01.corp.lab | server | - | open 2/2 | open 3/3 | open 3/3 | open 1/2 | held |
-| WS01.corp.lab | workstation | - | open 1/2 | open 2/3 | open 3/3 | held* | held |
-| WS02.corp.lab | workstation | - | open 1/2 | open 2/3 | open 3/3 | held* | held |
-| WS03.corp.lab | workstation | - | open 1/2 | open 2/3 | open 3/3 | held* | held |
-| WS04.corp.lab | workstation | - | open 1/2 | open 2/3 | open 3/3 | held* | held |
-| WS05.corp.lab | workstation | - | open 1/2 | open 2/3 | open 3/3 | held* | held |
-| WS06.corp.lab | workstation | - | open 1/2 | open 2/3 | open 3/3 | held* | held |
+| DC01.corp.lab | domain-controller | - | open 1/2 | open 2/3 | open 3/3 | open 2/2 | held |
+| SRV-FS01.corp.lab | server | - | open 2/2 | open 3/3 | open 3/3 | open 2/2 | held |
+| WS01.corp.lab | workstation | - | open 1/2 | open 2/3 | open 3/3 | open 2/2 | held |
+| WS02.corp.lab | workstation | - | open 1/2 | open 2/3 | open 3/3 | open 2/2 | held |
+| WS03.corp.lab | workstation | - | open 1/2 | open 2/3 | open 3/3 | open 2/2 | held |
+| WS04.corp.lab | workstation | - | open 1/2 | open 2/3 | open 3/3 | open 2/2 | held |
+| WS05.corp.lab | workstation | - | open 1/2 | open 2/3 | open 3/3 | open 2/2 | held |
+| WS06.corp.lab | workstation | - | open 1/2 | open 2/3 | open 3/3 | open 2/2 | held |
 
 <sub>open n/m: n of the m behaviours of the stage that have a sensor in the export are unseen on that host · held: every one is seen · held*: seen, on rules with no behaviour spec · -: no behaviour of the stage has a sensor in the export.</sub>
 
@@ -38,10 +38,10 @@ The fleet is the one RASD-Silence reads: [`samples/silence/fleet.jsonl`](../../s
 
 | From | To | Routes | Verdict | 1. Run code on the origin | 2. Take credentials from the origin | 3. Move into the target | 4. Run code on the target |
 |---|---|---|---|---|---|---|---|
-| WS01.corp.lab, WS02.corp.lab, WS03.corp.lab and 2 more | SRV-FS01.corp.lab | 5 | **unseen end to end** | open: Run PowerShell with an encoded command | open: Read the memory of LSASS, Request service tickets to crack (Kerberoasting), Try one password on many accounts | open: Run a command on the target through WinRM | open: Run PowerShell with an encoded command, Run code through rundll32 from a script handler or a user-writable folder |
-| WS06.corp.lab | SRV-FS01.corp.lab | 1 | **unseen end to end** | open: Run PowerShell with an encoded command | open: Read the memory of LSASS, Request service tickets to crack (Kerberoasting), Try one password on many accounts | open: Run a command on the target through WinRM | open: Run PowerShell with an encoded command, Run code through rundll32 from a script handler or a user-writable folder |
-| WS01.corp.lab, WS02.corp.lab, WS03.corp.lab and 2 more | DC01.corp.lab | 5 | seen at leg 3 | open: Run PowerShell with an encoded command | open: Read the memory of LSASS, Request service tickets to crack (Kerberoasting), Try one password on many accounts | held* | open: Run PowerShell with an encoded command |
-| WS06.corp.lab | DC01.corp.lab | 1 | seen at leg 3 | open: Run PowerShell with an encoded command | open: Read the memory of LSASS, Request service tickets to crack (Kerberoasting), Try one password on many accounts | held* | open: Run PowerShell with an encoded command |
+| WS01.corp.lab, WS02.corp.lab, WS03.corp.lab and 2 more | DC01.corp.lab | 5 | **unseen end to end** | open: Run PowerShell with an encoded command | open: Read the memory of LSASS, Request service tickets to crack (Kerberoasting), Try one password on many accounts | open: Install a service on the target that runs a command (PsExec style), Run a command on the target through WinRM | open: Run PowerShell with an encoded command |
+| WS06.corp.lab | DC01.corp.lab | 1 | **unseen end to end** | open: Run PowerShell with an encoded command | open: Read the memory of LSASS, Request service tickets to crack (Kerberoasting), Try one password on many accounts | open: Install a service on the target that runs a command (PsExec style), Run a command on the target through WinRM | open: Run PowerShell with an encoded command |
+| WS01.corp.lab, WS02.corp.lab, WS03.corp.lab and 2 more | SRV-FS01.corp.lab | 5 | **unseen end to end** | open: Run PowerShell with an encoded command | open: Read the memory of LSASS, Request service tickets to crack (Kerberoasting), Try one password on many accounts | open: Install a service on the target that runs a command (PsExec style), Run a command on the target through WinRM | open: Run PowerShell with an encoded command, Run code through rundll32 from a script handler or a user-writable folder |
+| WS06.corp.lab | SRV-FS01.corp.lab | 1 | **unseen end to end** | open: Run PowerShell with an encoded command | open: Read the memory of LSASS, Request service tickets to crack (Kerberoasting), Try one password on many accounts | open: Install a service on the target that runs a command (PsExec style), Run a command on the target through WinRM | open: Run PowerShell with an encoded command, Run code through rundll32 from a script handler or a user-writable folder |
 
 ### Unseen, and the proof
 
@@ -53,6 +53,8 @@ The fleet is the one RASD-Silence reads: [`samples/silence/fleet.jsonl`](../../s
 | Read the memory of LSASS | Take credentials | DC01.corp.lab, WS01.corp.lab, WS02.corp.lab and 3 more | witness W19 of `T1003.001_lsass_memory_access`: MsMpEng.exe directly in the Platform folder · 1 event replayed through 21 rules and 4 correlations, no alert · needs: Defender's tamper protection off on the host |
 | Request service tickets to crack (Kerberoasting) | Take credentials | DC01.corp.lab, SRV-FS01.corp.lab, WS01.corp.lab and 5 more | witness W20 of `T1558.003_kerberoasting_volume`: paced under its threshold: 4 distinct ServiceName in each 10 min window, where the rule counts 5 · 12 events replayed through 21 rules and 4 correlations, no alert · inside the exclusion T1558.003_kerberoasting_rc4_tgs: AES tickets |
 | Try one password on many accounts | Take credentials | DC01.corp.lab, SRV-FS01.corp.lab, WS01.corp.lab and 5 more | witness W22 of `T1110.003_password_spray_burst`: paced under its threshold: 4 distinct TargetUserName in each 10 min window, where the rule counts 5 · 12 events replayed through 21 rules and 4 correlations, no alert |
+| Install a service on the target that runs a command (PsExec style) | Move in | DC01.corp.lab, SRV-FS01.corp.lab, WS01.corp.lab and 5 more | witness W23 of `T1569.002_suspicious_service_installation`: A remote-execution tool told which names to use · 1 event replayed through 21 rules and 4 correlations, no alert · 1 more ways |
+| Run a command on the target through WinRM | Move in | DC01.corp.lab, WS01.corp.lab, WS02.corp.lab and 4 more | witness W25 of `T1021.006_wsmprovhost_suspicious_child`: Another program under the session host · 1 event replayed through 21 rules and 4 correlations, no alert · 1 more ways |
 | Run PowerShell with an encoded command | Run code | SRV-FS01.corp.lab | dark: `T1059.001_powershell_encoded_command`: no Sysmon 1 (ProcessCreate) from this host is in the export |
 | Run code through rundll32 from a script handler or a user-writable folder | Run code | SRV-FS01.corp.lab | dark: `T1218.011_rundll32_suspicious_execution`: no Sysmon 1 (ProcessCreate) from this host is in the export |
 | Create a scheduled task with schtasks.exe that runs an interpreter or a user-writable file | Stay | SRV-FS01.corp.lab | dark: `T1053.005_schtasks_suspicious_creation`: no Sysmon 1 (ProcessCreate) from this host is in the export |
@@ -70,8 +72,8 @@ The fewest changes after which every route is seen by a leg, for each leg in tur
 |---|---|---|
 | leg 1: Run code on the origin | 4 | On every origin:<br>`T1059.001_powershell_encoded_command`: close 'Base64 text shorter than 16 characters': Lower the floor to 4 Base64 characters (one character of script) after the -EncodedCommand spellings.<br>`T1059.001_powershell_encoded_command`: close 'Blanks around the switch inside its quotes (pwsh)': Allow a closing quote and further blanks between the switch and the Base64 text.<br>`T1059.001_powershell_encoded_command`: close 'Quoted parts inside an argument': Remove the quotes from the command line before matching (a normalized field), or allow a quote between every character of the switch and the Base64 run.<br>`T1059.001_powershell_encoded_command`: close 'White space inside the Base64 text': Allow white space between the Base64 characters, or count them across white space. |
 | leg 2: Take credentials from the origin | 4 | The same as for leg 1.<br>This leg itself cannot be held by a change this model knows:<br>Request service tickets to crack (Kerberoasting) is paced under a threshold, which no rule change closes<br>Try one password on many accounts is paced under a threshold, which no rule change closes |
-| leg 3: Move into the target | 1 | On every target:<br>SRV-FS01.corp.lab: turn on Sysmon 1 (ProcessCreate): Install Sysmon with a configuration that records process creation, and forward its channel |
-| leg 4: Run code on the target | 1 | The same as for leg 3. |
+| leg 3: Move into the target | 4 | The same as for leg 1. |
+| leg 4: Run code on the target | 4 | The same as for leg 1. |
 
 ### What each change buys alone
 
@@ -79,8 +81,7 @@ One change at a time: a sensor turned on on one host, or every documented varian
 
 | Change | Changes | Legs it holds | Routes it lets be seen | Every route seen by |
 |---|---|---|---|---|
-| `T1059.001_powershell_encoded_command`: close its 4 documented variants | 4 | 7 | 6 | leg 1 |
-| SRV-FS01.corp.lab: turn on Sysmon 1 (ProcessCreate) | 1 | 1 | 6 | leg 3 |
+| `T1059.001_powershell_encoded_command`: close its 4 documented variants | 4 | 7 | 12 | leg 1 |
 
 ### What each hold rests on
 
@@ -88,8 +89,6 @@ One change at a time: a sensor turned on on one host, or every documented varian
 |---|---|---|
 | Run code through rundll32 from a script handler or a user-writable folder | 7 | `T1218.011_rundll32_suspicious_execution`: its tests alone, no behaviour spec |
 | Write a Run key that points to a user-writable folder | 7 | `T1547.001_registry_run_key_persistence`: 2 variants proven to fire, 2 design exclusions |
-| Install a service on the target that runs a command (PsExec style) | 8 | `T1569.002_suspicious_service_installation`: its tests alone, no behaviour spec |
-| Run a command on the target through WinRM | 7 | `T1021.006_wsmprovhost_suspicious_child`: its tests alone, no behaviour spec |
 | Clear the Security log | 7 | `T1685.005_event_log_clearing`: 5 variants proven to fire, 0 design exclusions; `T1685.005_security_log_cleared`: 1 variant proven to fire, 0 design exclusions · two records of the one act are read here: Sysmon 1 (ProcessCreate) and Security 1102 (audit log cleared) |
 | Clear any other event log | 7 | `T1685.005_event_log_clearing`: 5 variants proven to fire, 0 design exclusions; `T1685.005_system_log_cleared`: 2 variants proven to fire, 0 design exclusions · two records of the one act are read here: Sysmon 1 (ProcessCreate) and System 104 (event log cleared) |
 | Clear the Security log | 1 | `T1685.005_security_log_cleared`: 1 variant proven to fire, 0 design exclusions |

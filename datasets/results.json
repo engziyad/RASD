@@ -35,7 +35,7 @@
   "tuning:T1558.003_honey_spn_ticket_request": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1558.003_kerberoasting_rc4_tgs": "e84198e2ed8241e2d7559b9e07636369810b6f4bf81bcdecec449c8da16cbe53",
   "tuning:T1558.003_kerberoasting_rc4_tgs": "15eb68c6b42f9b7ac945d8d0312ffebf762aef2572ebe3ce55090c9628a3bc43",
-  "rule:T1569.002_suspicious_service_installation": "31b4249074c8815a384fc327e44a8d1adfb52a1e30a554e13373a72daf22f771",
+  "rule:T1569.002_suspicious_service_installation": "80b229603122f77215ebd0a295184c9b4bcb0b5d3b1b7c9a2345d5f8cbd8d8ef",
   "tuning:T1569.002_suspicious_service_installation": "cffee4cf478ca2c105eae8763a94bbce54181f2cb0dccae512dc1da1c00a359a",
   "rule:T1595.003_decoy_web_path_request": "6e7e92e8e45c33e15ba30dc3f33f85badf763270d27ae677b415bcf1982bf765",
   "tuning:T1595.003_decoy_web_path_request": "7783475362c68eaf424f95d45c3da0aec48822547ff9f3eb8d3fc4b9436f0764",

@@ -1,0 +1,31 @@
+# Shadow rules of T1569.002_suspicious_service_installation: one for each known gap of behavior.yml that a second
+# rule can close. Each entry holds the widened selections only; rasd shadow composes the deployed rule as
+# (the widened condition) and not (the rule's own condition), and proves it closes the gap, never repeats the
+# rule's alert and stays quiet on the rule's exclusions (docs/SHADOWS.md).
+shadows:
+  - name: program_in_the_windows_folder
+    id: 32be6e21-dffd-43e6-8681-c242d7dd9856
+    closes: A remote-execution tool told which names to use
+    kind: evasion
+    title: Evasion - Service Whose Program Is an Executable Directly in the Windows Folder
+    description: >-
+      A new service starts an executable that sits directly in the Windows folder, under any name. PsExec,
+      PAExec, RemCom and Impacket's psexec drop their service component there through ADMIN$, and each can
+      be told which names to use, which is all the rule knows them by. The system's own services live in
+      System32 and products install theirs under Program Files.
+    date: 2026-12-10
+    level: medium
+    detection:
+      windows_folder_program:
+        ImagePath|re: '(?i)^"?(%SystemRoot%|[a-z]:\\Windows)\\[^\\/"]+\.exe"?(\s|$)'
+      condition: selection_event and windows_folder_program
+    falsepositives:
+      - Sysmon, which installs its own service program in the Windows folder
+      - A vendor agent whose installer puts its service program there
+open:
+  - gap: A program copied into System32 and installed under a name of the caller's
+    reason: >-
+      One 7045 record of it reads like a service of Windows itself: the folder is where the system's own
+      services live and the names are the caller's. What closes it is not in that record: a service name or
+      program a host has not had before, or the file's creation in System32 over the network (Sysmon event
+      11 by the System process).

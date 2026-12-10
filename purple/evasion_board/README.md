@@ -1,6 +1,6 @@
 # The evasion board
 
-Each way round a rule that a shadow reads, run for real on a lab host, beside the spelling the rule names and a harmless twin, with what the SIEM's own searches made of it. A core step should fire the rule, an evasion should slip past the rule and fire its shadow, and a twin should fire neither. Written by `rasd board --write`; how a shadow is made is in [SHADOWS](../../docs/SHADOWS.md).
+Each way round a rule that a shadow reads, run for real on a lab host, beside the spelling the rule names and a harmless twin, with what the SIEM's own searches made of it. A core step should fire the rule, an evasion should slip past the rule and fire its shadow, and a twin should fire neither; an open step is a known gap that no shadow closes, run so that the board shows it, and fires neither. Written by `rasd board --write`; how a shadow is made is in [SHADOWS](../../docs/SHADOWS.md).
 
 ## azure-20261205
 
@@ -57,6 +57,8 @@ Each way round a rule that a shadow reads, run for real on a lab host, beside th
 2026-12-05 · FS01, a member server of the lab domain lab.local in the author's own Azure subscription · Splunk Enterprise in a container on the lab's Linux host, fed by the Universal Forwarder on FS01 (Sysmon and the System log). red/lab/Invoke-RasdEvasionBoard.ps1 -Set twins run through the Azure VM run command (as SYSTEM), then red/lab/evasion_board.py on the Splunk host over the board's window.
 
 **6 of 6 steps as expected.**
+
+These queries have changed since the board ran, so for them it speaks of the earlier text: `queries/spl/T1569.002_suspicious_service_installation.spl` (run as it stands today on azure-20261210-service).
 
 ### T1218.011_rundll32_suspicious_execution
 
@@ -214,6 +216,32 @@ Each way round a rule that a shadow reads, run for real on a lab host, beside th
 - Two earlier passes of the set the same morning are not kept (tokens rasd-canary-9083bdfea45c and rasd-canary-6325a1c09f8b). In the first, the last-byte step piped an object with a LogName property into Clear-EventLog, which the cmdlet answered with an error of its own after PowerShell had decoded the same ending; the step was rewritten to call the cmdlet by a name passed as an argument. The second gave 19 of 19 on the same searches; its file kept PowerShell's progress records as error text, so the script was changed to keep only what PowerShell marks as an error, the Remove-EventLog step was added, and the set was run a third time.
 - Every search of the two rules and of the two shadows on this board was the text of this commit, placed beside the Splunk host's checkout of the repository; one SHA-256 over all the searches there equalled the one computed here before they ran.
 
+## azure-20261210-service
+
+2026-12-10 · FS01, a member server of the lab domain lab.local in the author's own Azure subscription · Splunk Enterprise in a container on the lab's Linux host, fed by the Universal Forwarder on FS01 (System log, Security log, Sysmon). the statements of red/lab/Invoke-RasdEvasionBoard.ps1 -Set service, given to the Azure VM run command as one line (as SYSTEM), then red/lab/evasion_board.py on the Splunk host over the board's window, five minutes after the last step.
+
+**8 of 8 steps as expected.**
+
+### T1569.002_suspicious_service_installation
+
+| Step | Ran | Rule | Shadow | |
+|---|---|---|---|---|
+| core | `sc.exe create rasd-canary-f1294e75ca86_s1 binPath= "cmd.exe /c echo rasd-canary-f1294e75ca86" start= demand` | fired | - | as expected |
+| core | `sc.exe create rasd-canary-f1294e75ca86_s2 binPath= "pwsh.exe -nop -c echo rasd-canary-f1294e75ca86" start= demand` | fired | - | as expected |
+| core | `sc.exe start rasd-canary-f1294e75ca86_s3` | fired | - | as expected |
+| evasion | `sc.exe create rasd-canary-f1294e75ca86_s4 binPath= "%SystemRoot%\rasd-canary-f1294e75ca86_s4.exe" start= demand` | quiet | program_in_the_windows_folder | as expected |
+| evasion | `sc.exe create HTSvc_rasd-canary-f1294e75ca86_s5 binPath= "%systemroot%\spool_rasd-canary-f1294e75ca86.exe" start= demand` | quiet | program_in_the_windows_folder | as expected |
+| evasion | `sc.exe create rasd-canary-f1294e75ca86_s6 binPath= "C:\Windows\rasd-canary-f1294e75ca86_s6.exe" start= demand` | quiet | program_in_the_windows_folder | as expected |
+| open | `sc.exe create rasd-canary-f1294e75ca86_s7 binPath= "C:\Windows\System32\rasd-canary-f1294e75ca86_s7.exe" start= demand` | quiet | quiet | as expected |
+| benign | `sc.exe create rasd-canary-f1294e75ca86_s8 binPath= "\"C:\Program Files\Common Files\rasd-canary-f1294e75ca86\agent.exe\" /service" start= demand` | quiet | quiet | as expected |
+
+- Every service was created and deleted at once, and every step ended with the service removed. No program was dropped for any of them: none but the third was started, and that one starts cmd.exe with echo.
+- The third step is the command line the rule's filter for Defender's drivers used to leave out: it starts under Defender's Platform folder, in a folder that does not exist, climbs out of it with forward slashes and ends in .sys. Started once, the service ended with 1053, the answer for a program that ran and was no service, and both process sensors of the host recorded cmd.exe under services.exe with that command line at 17:48:01Z. Windows runs it, so the fit was a way past the rule and not only a spelling.
+- The rule's search as the branch held it before (66b4de9, SHA-256 3b77975a587f526a2fe2c4f345aaa45f0ea05510b46b932341cddffbeb152aca) was run over the same window at 17:54:03Z: of the eight services it read the first alone. The lab's own schedule, which runs the rule as the pilot deployed it, wrote one alert for it at 17:55:06Z, for the first step, 7 minutes 21 seconds after the service was created, and none for another step.
+- The host was being read by a pilot when the set ran. Every service is named with a canary token (rasd-canary-f1294e75ca86), so an alert a step raises there is counted as a canary's.
+- The System log's record of each service reached the SIEM within two seconds and holds the program path as it was given: %SystemRoot% is not expanded in it.
+- The searches were the text of this commit, placed beside the Splunk host's checkout of the repository and checked there by SHA-256 before they ran.
+
 ## azure-20261210-token-path
 
 2026-12-10 · lab-web01, the Linux web host of the lab in the author's own Azure subscription, asked by FS01, a member server of the lab domain lab.local · Splunk Enterprise in a container on the lab's Linux host, fed by the Universal Forwarder on lab-web01 (the beacon server's access log, index web, sourcetype access_combined). one curl request for each step typed into the Azure VM run command of FS01 (as SYSTEM) with --path-as-is, which sends a path as it was typed, against the lab's standing beacon server on port 80, each request carrying the step's name in its user agent; then, two minutes after the last request, the rule's search and the shadow's search run on the Splunk host over the hour before, each narrowed to the run's user agent, and every row a search returned set against the step its user agent names.
@@ -243,7 +271,7 @@ Each way round a rule that a shadow reads, run for real on a lab host, beside th
 
 ## Every shadow
 
-17 of 18 shadows have fired on a board.
+18 of 19 shadows have fired on a board.
 
 | Shadow | Board |
 |---|---|
@@ -259,6 +287,7 @@ Each way round a rule that a shadow reads, run for real on a lab host, beside th
 | `T1059.001_powershell_encoded_command.quote_inside_switch_or_payload` | azure-20261205 |
 | `T1059.001_powershell_encoded_command.short_encoded_command` | azure-20261205 |
 | `T1059.001_powershell_encoded_command.white_space_inside_quotes` | azure-20261205 |
+| `T1569.002_suspicious_service_installation.program_in_the_windows_folder` | azure-20261210-service |
 | `T1595.003_decoy_web_path_request.path_spelled_another_way` | azure-20261210-decoy-web-path |
 | `T1685.005_event_log_clearing.cmdlet_name_concatenated` | azure-20261205 |
 | `T1685.005_event_log_clearing.eventlog_objects_cleared` | azure-20261205 |

@@ -25,10 +25,17 @@
     the text with its last byte written as three characters and ==; beside them the spelling each rule names and a
     harmless twin. The log is the one named after the marker (its last step removes it), and every step starts in
     a folder named after the marker.
+    -Set service installs services the way remote-execution tools do and deletes each at once: the command
+    interpreter and PowerShell 7 as the service's command, a command line written to fit the rule's filter for
+    Defender's drivers (that one is started once, to see whether Windows runs it), a program directly in the
+    Windows folder under three names of the caller's, which the shadow program_in_the_windows_folder reads, one in
+    System32, which nothing reads (kind open), and a harmless twin under Program Files. No program is dropped: a
+    service that is never started needs none, and the one that is started runs cmd.exe with echo.
     The marker has the shape of a `rasd canary` token (rasd-canary-<12 hex>). A step that carries it on its command
     line, as every step of -Set quoted and -Set backtick does, or in its working folder, as every step of
-    -Set encoded does (Sysmon writes it as CurrentDirectory), raises alerts that `rasd replay` and a pilot count as
-    a canary's, so those sets can be run on a host that is being watched.
+    -Set encoded does (Sysmon writes it as CurrentDirectory), or in the name of the service it installs, as every
+    step of -Set service does, raises alerts that `rasd replay` and a pilot count as a canary's, so those sets can
+    be run on a host that is being watched.
     Lab use only: an elevated Windows PowerShell 5.1 on a disposable VM marked as a RASD lab host.
 #>
 [CmdletBinding()]
@@ -36,7 +43,7 @@ param(
     [Parameter(Mandatory)] [switch] $LabConfirmed,
     [string] $OutFile = (Join-Path $env:TEMP 'evasion-board.json'),
     [int] $GapSeconds = 20,
-    [ValidateSet('evasion', 'twins', 'quoted', 'backtick', 'encoded')] [string] $Set = 'evasion'
+    [ValidateSet('evasion', 'twins', 'quoted', 'backtick', 'encoded', 'service')] [string] $Set = 'evasion'
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -273,10 +280,45 @@ $steps = @(
        exe = $ps; args = "-NoProfile -Command Get-ScheduledTask -TaskPath '\Microsoft\Windows\Defrag\' | Out-Null" }
 )
 
+# Services as remote-execution tools install them. Each is deleted at once; only the third is ever started.
+$svc = 'T1569.002_suspicious_service_installation'
+$inwin = 'program_in_the_windows_folder'
+$fitted = (Join-Path $env:ProgramData 'Microsoft\Windows Defender\Platform\x') + '\../../../../../Windows/System32/cmd.exe'
+$service = @(
+    @{ id = 'service.cmd'; rule = $svc; shadow = $null; kind = 'core'; token = "${m}_s1"
+       exe = $sc; args = "create ${m}_s1 binPath= `"cmd.exe /c echo $m`" start= demand"
+       cleanup = { sc.exe delete "${m}_s1" | Out-Null } }
+    @{ id = 'service.pwsh'; rule = $svc; shadow = $null; kind = 'core'; token = "${m}_s2"
+       exe = $sc; args = "create ${m}_s2 binPath= `"pwsh.exe -nop -c echo $m`" start= demand"
+       cleanup = { sc.exe delete "${m}_s2" | Out-Null } }
+    # created in setup and then started: the step's exit code says whether Windows ran a path that climbs out of
+    # a folder which need not exist (1053: the program ran and was no service; 2 or 3: the path was not found)
+    @{ id = 'service.fitted_to_the_driver_filter'; rule = $svc; shadow = $null; kind = 'core'; token = "${m}_s3"
+       setup = { New-Service -Name "${m}_s3" -BinaryPathName "$fitted /c echo $m & rem .sys" -StartupType Manual | Out-Null }
+       exe = $sc; args = "start ${m}_s3"
+       cleanup = { sc.exe delete "${m}_s3" | Out-Null } }
+    @{ id = 'service.named_like_psexec'; rule = $svc; shadow = $inwin; kind = 'evasion'; token = "${m}_s4"
+       exe = $sc; args = "create ${m}_s4 binPath= `"%SystemRoot%\${m}_s4.exe`" start= demand"
+       cleanup = { sc.exe delete "${m}_s4" | Out-Null } }
+    @{ id = 'service.named_like_impacket'; rule = $svc; shadow = $inwin; kind = 'evasion'; token = "${m}_s5"
+       exe = $sc; args = "create HTSvc_${m}_s5 binPath= `"%systemroot%\spool_${m}.exe`" start= demand"
+       cleanup = { sc.exe delete "HTSvc_${m}_s5" | Out-Null } }
+    @{ id = 'service.named_full_path'; rule = $svc; shadow = $inwin; kind = 'evasion'; token = "${m}_s6"
+       exe = $sc; args = "create ${m}_s6 binPath= `"$env:SystemRoot\${m}_s6.exe`" start= demand"
+       cleanup = { sc.exe delete "${m}_s6" | Out-Null } }
+    @{ id = 'service.system32'; rule = $svc; shadow = $null; kind = 'open'; token = "${m}_s7"
+       exe = $sc; args = "create ${m}_s7 binPath= `"$sys\${m}_s7.exe`" start= demand"
+       cleanup = { sc.exe delete "${m}_s7" | Out-Null } }
+    @{ id = 'service.benign'; rule = $svc; shadow = $null; kind = 'benign'; token = "${m}_s8"
+       exe = $sc; args = "create ${m}_s8 binPath= `"\`"C:\Program Files\Common Files\${m}\agent.exe\`" /service`" start= demand"
+       cleanup = { sc.exe delete "${m}_s8" | Out-Null } }
+)
+
 if ($Set -eq 'twins') { $steps = $twins }
 if ($Set -eq 'quoted') { $steps = $quoted }
 if ($Set -eq 'backtick') { $steps = $backtick }
 if ($Set -eq 'encoded') { $steps = $encoded; New-Item -ItemType Directory -Force -Path $folder | Out-Null }
+if ($Set -eq 'service') { $steps = $service }
 $records = foreach ($s in $steps) {
     if ($s.ContainsKey('setup')) { & $s.setup }
     $start = [DateTime]::UtcNow

@@ -1975,7 +1975,7 @@
      "System Event ID 7045 (Service Control Manager)",
      "Security 4697 (investigation only, not read by the rule)"
     ],
-    "tests": 32,
+    "tests": 34,
     "response": [
      "triage.md",
      "response.md",
@@ -1990,35 +1990,35 @@
      "stage": "Tests",
      "layer": "code",
      "state": "passed",
-     "detail": "24 true positives and 8 true negatives, all pass",
+     "detail": "26 true positives and 8 true negatives, all pass",
      "proof": "detect/detections/T1569.002_suspicious_service_installation/tests/"
     },
     {
      "stage": "Mutations",
      "layer": "code",
      "state": "passed",
-     "detail": "4 evasion mutations caught; every value, field and branch of the rule proven by a test (100%)",
+     "detail": "7 evasion mutations caught; every value, field and branch of the rule proven by a test (100%)",
      "proof": "detect/detections/T1569.002_suspicious_service_installation/tests/mutations.yml"
     },
     {
      "stage": "Evasion fuzzer",
      "layer": "code",
      "state": "passed",
-     "detail": "87 generated evasions, resistance 100%",
+     "detail": "94 generated evasions, resistance 100%",
      "proof": "docs/PROOFS.md"
     },
     {
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 459 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 491 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1569.002_suspicious_service_installation.spl"
     },
     {
      "stage": "Exact automaton",
      "layer": "code",
      "state": "passed",
-     "detail": "compiled to 275 states over 4 fields; a firing event and its nearest quiet event built and replayed",
+     "detail": "compiled to 277 states over 4 fields; a firing event and its nearest quiet event built and replayed",
      "proof": "docs/CERTIFICATES.md"
     },
     {
@@ -2488,7 +2488,7 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 122 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 124 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1685.005_system_log_cleared.spl"
     },
     {

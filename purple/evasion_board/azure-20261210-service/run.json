@@ -1,0 +1,20 @@
+{
+ "run": "azure-20261210-service",
+ "date": "2026-12-10",
+ "host": "FS01, a member server of the lab domain lab.local in the author's own Azure subscription",
+ "siem": "Splunk Enterprise in a container on the lab's Linux host, fed by the Universal Forwarder on FS01 (System log, Security log, Sysmon)",
+ "how": "the statements of red/lab/Invoke-RasdEvasionBoard.ps1 -Set service, given to the Azure VM run command as one line (as SYSTEM), then red/lab/evasion_board.py on the Splunk host over the board's window, five minutes after the last step",
+ "notes": [
+  "Every service was created and deleted at once, and every step ended with the service removed. No program was dropped for any of them: none but the third was started, and that one starts cmd.exe with echo.",
+  "The third step is the command line the rule's filter for Defender's drivers used to leave out: it starts under Defender's Platform folder, in a folder that does not exist, climbs out of it with forward slashes and ends in .sys. Started once, the service ended with 1053, the answer for a program that ran and was no service, and both process sensors of the host recorded cmd.exe under services.exe with that command line at 17:48:01Z. Windows runs it, so the fit was a way past the rule and not only a spelling.",
+  "The rule's search as the branch held it before (66b4de9, SHA-256 3b77975a587f526a2fe2c4f345aaa45f0ea05510b46b932341cddffbeb152aca) was run over the same window at 17:54:03Z: of the eight services it read the first alone. The lab's own schedule, which runs the rule as the pilot deployed it, wrote one alert for it at 17:55:06Z, for the first step, 7 minutes 21 seconds after the service was created, and none for another step.",
+  "The host was being read by a pilot when the set ran. Every service is named with a canary token (rasd-canary-f1294e75ca86), so an alert a step raises there is counted as a canary's.",
+  "The System log's record of each service reached the SIEM within two seconds and holds the program path as it was given: %SystemRoot% is not expanded in it.",
+  "The searches were the text of this commit, placed beside the Splunk host's checkout of the repository and checked there by SHA-256 before they ran."
+ ],
+ "not_run": {},
+ "queries": {
+  "queries/shadows/spl/T1569.002_suspicious_service_installation.program_in_the_windows_folder.spl": "071fb2e86da81179c6540d208ea4906bba9b0b094e9ab67a9c36e61529ef0811",
+  "queries/spl/T1569.002_suspicious_service_installation.spl": "6122998e5ac04b880ce0b6b1ec35a43e0102605664580cdcde4aa4eb4948573f"
+ }
+}

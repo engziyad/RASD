@@ -12,16 +12,18 @@ Splunk over that window. A step is as expected when
   core     the rule fires on it
   evasion  the rule misses it and the shadow named for it fires
   benign   neither the rule nor any of its shadows fires
+  open     a known gap that no shadow closes, run so that the board shows it: neither fires
 
 Each kept board lives in purple/evasion_board/<run>/: board.json (the steps, as the lab host wrote
 them), result.json (what the searches returned, as the Splunk host wrote it) and run.json (where it
 ran, notes, the shadows left off the board with the reason, and the SHA-256 of every query as it ran).
 A query changed since then is shown as such: the board speaks for the query that ran, not for its
-successor.
+successor, and a later board has to have run the text as it stands today.
 
   --check    CI: every board is whole (the same steps in both files, every verdict recomputes, every
-             query it names exists), every shadow is either fired on a board or listed with a reason,
-             and purple/evasion_board/README.md is up to date
+             query it names exists), a query changed since its board ran has been run again by another,
+             every shadow is either fired on a board or listed with a reason, and
+             purple/evasion_board/README.md is up to date
   --write    write purple/evasion_board/README.md
 
 Usage
@@ -46,7 +48,7 @@ BOARDS = ROOT / "purple" / "evasion_board"
 PAGE = BOARDS / "README.md"
 SHADOW_SPL = ROOT / "queries" / "shadows" / "spl"
 RULE_SPL = ROOT / "queries" / "spl"
-KINDS = ("core", "evasion", "benign")
+KINDS = ("core", "evasion", "benign", "open")
 
 
 def load(folder: Path) -> dict:
@@ -89,7 +91,7 @@ def problems(items: list[dict], root: Path = ROOT) -> list[str]:
             if s["kind"] not in KINDS:
                 out.append(f"{name}: {s['id']} is of no known kind ({s['kind']})")
                 continue
-            if (s["kind"] == "evasion") != bool(s["shadow"]) and s["kind"] != "benign":
+            if (s["kind"] == "evasion") != bool(s["shadow"]) and s["kind"] not in ("benign", "open"):
                 out.append(f"{name}: {s['id']} - an evasion names its shadow and a core step names none")
             if not (root / "queries" / "spl" / f"{s['rule']}.spl").is_file():
                 out.append(f"{name}: {s['id']} names a rule with no search ({s['rule']})")
@@ -101,6 +103,7 @@ def problems(items: list[dict], root: Path = ROOT) -> list[str]:
         for path in b["about"].get("queries", {}):
             if not (root / path).is_file():
                 out.append(f"{name}: run.json names {path}, which is not in the repository")
+    out += unanswered(items, root)
     fired = {f"{s['rule']}.{s['shadow']}" for b in items for s, g in pairs(b)
              if s["kind"] == "evasion" and verdict(s, g)}
     reasons = {k for b in items for k in b["about"].get("not_run", {})}
@@ -114,6 +117,22 @@ def changed(b: dict, root: Path = ROOT) -> list[str]:
     """The queries whose text is no longer the one the board ran."""
     return [path for path, digest in sorted(b["about"].get("queries", {}).items())
             if (root / path).is_file() and hashlib.sha256((root / path).read_bytes()).hexdigest() != digest]
+
+
+def run_again(path: str, items: list[dict], root: Path = ROOT) -> list[str]:
+    """The boards that ran a query as its text stands today."""
+    file = root / path
+    if not file.is_file():
+        return []
+    today = hashlib.sha256(file.read_bytes()).hexdigest()
+    return [b["name"] for b in items if b["about"].get("queries", {}).get(path) == today]
+
+
+def unanswered(items: list[dict], root: Path = ROOT) -> list[str]:
+    """A rule on a board is held to a lab run of its text of today: a query that has changed since a board ran it
+    must have been run again by another board. The earlier board stays as the record of the earlier text."""
+    return [f"{b['name']}: {path} has changed since the board ran and no board has run it as it stands today"
+            for b in items for path in changed(b, root) if not run_again(path, items, root)]
 
 
 def short(command: str) -> str:
@@ -152,7 +171,8 @@ def page(items: list[dict], root: Path = ROOT) -> str:
     lines = ["# The evasion board", "",
              "Each way round a rule that a shadow reads, run for real on a lab host, beside the spelling the rule names "
              "and a harmless twin, with what the SIEM's own searches made of it. A core step should fire the rule, an "
-             "evasion should slip past the rule and fire its shadow, and a twin should fire neither. Written by "
+             "evasion should slip past the rule and fire its shadow, and a twin should fire neither; an open step is a known "
+             "gap that no shadow closes, run so that the board shows it, and fires neither. Written by "
              "`rasd board --write`; how a shadow is made is in [SHADOWS](../../docs/SHADOWS.md).", ""]
     fired: dict[str, str] = {}
     for b in items:
@@ -164,7 +184,8 @@ def page(items: list[dict], root: Path = ROOT) -> str:
         stale = changed(b, root)
         if stale:
             lines += ["These queries have changed since the board ran, so for them it speaks of the earlier text: "
-                      + ", ".join(f"`{p}`" for p in stale) + ".", ""]
+                      + ", ".join(f"`{p}`" + (f" (run as it stands today on {' and '.join(again)})" if (again := run_again(p, items, root)) else "")
+                                  for p in stale) + ".", ""]
         rule = None
         for s, g in pairs(b):
             if s["rule"] != rule:

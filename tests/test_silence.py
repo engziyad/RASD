@@ -646,8 +646,12 @@ class Verdicts(unittest.TestCase):
         self.assertGreater(spec["fires"], 0)
         self.assertIn("Quoted parts inside an argument", spec["gaps"])
         self.assertIn("slip past", sil.scope_text(spec))
-        self.assertFalse(res["detections"][SERVICE]["behaviour"]["spec"])
-        self.assertIn("no behaviour spec", sil.scope_text(res["detections"][SERVICE]["behaviour"]))
+        bare = res["detections"]["T1218.011_rundll32_suspicious_execution"]["behaviour"]
+        self.assertFalse(bare["spec"])
+        self.assertIn("no behaviour spec", sil.scope_text(bare))
+        service = res["detections"][SERVICE]["behaviour"]
+        self.assertTrue(service["spec"])
+        self.assertIn("A program copied into System32 and installed under a name of the caller's", service["gaps"])
         self.assertEqual(sil.scope_text({"spec": True, "fires": 1, "gaps": ["x"], "exclusions": 0}),
                          "1 variant proven on every event · 1 documented variant slips past")
 

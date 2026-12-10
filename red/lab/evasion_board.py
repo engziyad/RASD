@@ -7,7 +7,7 @@ rule's search (queries/spl) and every shadow's search (queries/shadows/spl) over
 step fired or missed by each search: a row of that search whose CommandLine is the step's, on the step's host, inside
 its window (a step that writes a registry value or a service names it in `token`, and a row holding that name is
 the step's). The verdict of each step is set against what it was meant to show (core: the rule fires; evasion: the rule
-misses and its shadow fires; benign: neither fires).
+misses and its shadow fires; benign: neither fires; open, a known gap that no shadow closes: neither fires).
 
 Usage
   SPLUNK_PASSWORD=... python3 red/lab/evasion_board.py --url https://127.0.0.1:8089 --board evasion-board.json \\
@@ -48,7 +48,7 @@ def norm(text: str) -> str:
 
 def expected(step: dict) -> tuple[bool, bool | None]:
     """What the rule and the step's shadow should do: core fires the rule, an evasion its shadow, a twin neither."""
-    return {"core": (True, None), "evasion": (False, True), "benign": (False, False)}[step["kind"]]
+    return {"core": (True, None), "evasion": (False, True), "benign": (False, False), "open": (False, False)}[step["kind"]]
 
 
 def main() -> int:
@@ -95,7 +95,7 @@ def main() -> int:
         shadows = {name: hit(searches[(step["rule"], name)]) for (rule, name) in searches if rule == step["rule"] and name}
         shadow_fired = shadows.get(step["shadow"]) if step["shadow"] else None
         want_rule, want_shadow = expected(step)
-        if step["kind"] == "benign":
+        if step["kind"] in ("benign", "open"):
             ok = not rule_fired and not any(shadows.values())
         else:
             ok = rule_fired == want_rule and (want_shadow is None or shadow_fired == want_shadow)

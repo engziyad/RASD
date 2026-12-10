@@ -32,7 +32,7 @@ class Library(unittest.TestCase):
             self.assertTrue(r["needed"] and set(r["only"]) == set(r["closes"]), r["name"])
         closed = sum(len(r["closes"]) for r in self.report["shadows"])
         self.assertEqual(closed + len(self.report["open"]), self.report["gaps"])
-        self.assertEqual((len(self.report["shadows"]), closed, len(self.report["open"])), (18, 31, 6))
+        self.assertEqual((len(self.report["shadows"]), closed, len(self.report["open"])), (19, 32, 9))
 
     def test_generated_rules_queries_and_page_are_current(self):
         self.assertEqual(shadow.stale(self.report), [], "run: rasd shadow --write")

@@ -1,0 +1,84 @@
+{
+ "window": [
+  1796924744.864649,
+  1796925041.734454
+ ],
+ "searches": {
+  "T1569.002_suspicious_service_installation.rule": 3,
+  "T1569.002_suspicious_service_installation.program_in_the_windows_folder": 3
+ },
+ "steps": [
+  {
+   "id": "service.cmd",
+   "rule_fired": true,
+   "shadow_fired": null,
+   "shadows": {
+    "program_in_the_windows_folder": false
+   },
+   "as_expected": true
+  },
+  {
+   "id": "service.pwsh",
+   "rule_fired": true,
+   "shadow_fired": null,
+   "shadows": {
+    "program_in_the_windows_folder": false
+   },
+   "as_expected": true
+  },
+  {
+   "id": "service.fitted_to_the_driver_filter",
+   "rule_fired": true,
+   "shadow_fired": null,
+   "shadows": {
+    "program_in_the_windows_folder": false
+   },
+   "as_expected": true
+  },
+  {
+   "id": "service.named_like_psexec",
+   "rule_fired": false,
+   "shadow_fired": true,
+   "shadows": {
+    "program_in_the_windows_folder": true
+   },
+   "as_expected": true
+  },
+  {
+   "id": "service.named_like_impacket",
+   "rule_fired": false,
+   "shadow_fired": true,
+   "shadows": {
+    "program_in_the_windows_folder": true
+   },
+   "as_expected": true
+  },
+  {
+   "id": "service.named_full_path",
+   "rule_fired": false,
+   "shadow_fired": true,
+   "shadows": {
+    "program_in_the_windows_folder": true
+   },
+   "as_expected": true
+  },
+  {
+   "id": "service.system32",
+   "rule_fired": false,
+   "shadow_fired": null,
+   "shadows": {
+    "program_in_the_windows_folder": false
+   },
+   "as_expected": true
+  },
+  {
+   "id": "service.benign",
+   "rule_fired": false,
+   "shadow_fired": null,
+   "shadows": {
+    "program_in_the_windows_folder": false
+   },
+   "as_expected": true
+  }
+ ]
+}
