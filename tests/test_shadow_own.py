@@ -199,6 +199,63 @@ class ARuleOfOnesOwn(unittest.TestCase):
         self.assertEqual(got["shadows"]["blanks_between_words"]["hits"], 1)
 
 
+POWERSHELL = r"""title: PowerShell Download Cradle
+id: 5a0f0d6e-2b9d-4a53-9d0e-3c1d6a2b7e11
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    Image|endswith: '\powershell.exe'
+  selection_cradle:
+    CommandLine|contains|all:
+      - 'DownloadString'
+      - 'Invoke-Expression'
+  condition: selection_img and selection_cradle
+level: high
+"""
+
+
+class WordsInsideAnEncodedCommand(unittest.TestCase):
+    """The fifth tolerance: each word the rule reads, as it is or inside the Base64 text of an encoded command."""
+
+    def test_a_word_is_read_as_it_is_or_inside_base64_in_either_case(self):
+        import base64
+        got, changed, _kept = own.widen_selection({"CommandLine|contains": "DownloadString"}, own.inside_base64)
+        self.assertEqual(changed, 1)
+        pattern = got["CommandLine|re"]
+        for text in ("x downloadSTRING y", base64.b64encode("iex (New-Object Net.WebClient).downloadstring('u')".encode("utf-16-le")).decode()):
+            self.assertIsNotNone(re.search(pattern, text), text)
+        self.assertIsNone(re.search(pattern, base64.b64encode("DownloadStrinq".encode("utf-16-le")).decode()))
+        cased = own.widen_selection({"CommandLine|contains|cased": "DownloadString"}, own.inside_base64)[0]["CommandLine|re"]
+        self.assertIsNone(re.search(cased, "x downloadstring y"))
+        self.assertIsNone(re.search(cased, base64.b64encode("downloadstring".encode("utf-16-le")).decode()))
+        self.assertIsNotNone(re.search(cased, base64.b64encode(" DownloadString".encode("utf-16-le")).decode()))
+
+    def test_what_has_no_place_inside_base64_is_left_as_the_rule_has_it(self):
+        for sel in ({"CommandLine|startswith": "powershell"}, {"CommandLine|endswith": "exit 0"}, {"CommandLine": "a*b"},
+                    {"CommandLine|contains": "iex"}, {"CommandLine|contains": "caf\u0142e"}):
+            self.assertEqual(own.widen_selection(sel, own.inside_base64), (sel, 0, 0), sel)
+
+    def test_a_powershell_rule_of_ones_own_gets_the_shadow_and_its_proof(self):
+        row = judged(POWERSHELL, "ps_download.yml")
+        made = {s["name"]: s for s in row["shadows"]}
+        self.assertIn("words_inside_encoded_command", made)
+        shadow = made["words_inside_encoded_command"]
+        self.assertEqual(shadow["kind"], "evasion")
+        self.assertEqual(sorted(shadow["closes"]), ["ps_encoded_blank_inside", "ps_encoded_command", "ps_encoded_quote_inside"])
+        slipped = [s for s in row["slips"] if s["variant"].startswith("ps_encoded_")]
+        self.assertEqual(len(slipped), 3)
+        for s in slipped:
+            event = {**row["fires"], **s["changed"]}
+            self.assertTrue(matches(shadow["rule"], event), s["variant"])
+            self.assertNotIn("DownloadString".lower(), event["CommandLine"].lower())
+
+    def test_a_rule_on_another_program_is_not_offered_it(self):
+        row = judged(SCHTASKS, "schtasks_cmd.yml")
+        self.assertNotIn("words_inside_encoded_command", {s["name"] for s in row["shadows"]})
+
+
 class OtherRules(unittest.TestCase):
     def test_a_program_nobody_ran_gets_no_shadow_until_its_spellings_are_tried(self):
         row = judged(CERTUTIL, "certutil_fetch.yml")

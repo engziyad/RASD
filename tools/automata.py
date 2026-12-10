@@ -858,6 +858,9 @@ def product(dfas: Sequence[DFA], accept: Callable[[tuple[bool, ...]], bool]) -> 
     return DFA(ab, delta, [value(st) for st in order]).minimize()
 
 
+_NEVER = object()        # in a row of _Constraints: this class leads where the constraint can never hold
+
+
 class _Constraints:
     """Automata read in lockstep, each wanted to accept or to reject. A component that is settled
     (it accepts or rejects whatever follows, as wanted) drops out; a combination that can never
@@ -869,6 +872,16 @@ class _Constraints:
             raise AutomataError("constraints over different alphabets")
         self.plan = [(d, want, d.dead_states() if want else d.universal_states(),
                       d.universal_states() if want else d.dead_states()) for d, want in constraints]
+        self._rows: list[dict[int, list]] = [{} for _ in self.plan]
+
+    def row(self, i: int, s: int) -> list:
+        """Where component i goes from state s on each class, settling folded in: None once it is settled as
+        wanted, _NEVER once it can no longer be. Kept per state, since a search comes back to a state often."""
+        kept = self._rows[i].get(s)
+        if kept is None:
+            d, _want, bad, done = self.plan[i]
+            kept = self._rows[i][s] = [_NEVER if n in bad else None if n in done else n for n in d.delta[s]]
+        return kept
 
     def norm(self, states: Sequence[int | None]) -> tuple[int | None, ...] | None:
         out: list[int | None] = []
@@ -907,6 +920,42 @@ def solve(constraints: Sequence[tuple[DFA, bool]]) -> list[int] | None:
 
     None means no string at all satisfies every constraint: the breadth-first search visits
     every reachable combination of states, a finite set, so None is a proof, not a timeout."""
+    if not constraints:
+        return []
+    cs = _Constraints(constraints)
+    first = cs.first()
+    if first is None:
+        return None
+    if cs.ok(first):
+        return []
+    parent: dict[tuple, tuple[tuple, int] | None] = {first: None}
+    queue = deque([first])
+    size = cs.ab.size
+    while queue:
+        st = queue.popleft()
+        live = [(i, cs.row(i, s)) for i, s in enumerate(st) if s is not None]
+        for k in range(size):
+            moved = list(st)                         # the same step as cs.step(st, k), over the components still open
+            for i, row in live:
+                to = row[k]
+                if to is _NEVER:
+                    break
+                moved[i] = to
+            else:
+                nxt = tuple(moved)
+                if nxt in parent:
+                    continue
+                parent[nxt] = (st, k)
+                if cs.ok(nxt):
+                    return _walk_back(parent, nxt)
+                if len(parent) >= STATE_LIMIT:
+                    raise AutomataError(f"a search grows past {STATE_LIMIT} combinations; refused")
+                queue.append(nxt)
+    return None
+
+
+def _solve_by_steps(constraints: Sequence[tuple[DFA, bool]]) -> list[int] | None:
+    """solve() written with _Constraints.step alone: the reading the faster loop above is tested against."""
     if not constraints:
         return []
     cs = _Constraints(constraints)

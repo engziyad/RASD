@@ -136,6 +136,7 @@ variants:
 | `pattern` | the value matches the pattern in full |
 | `{match: [...], not: [...]}` | every `match` pattern matches in full, no `not` pattern does |
 | `{argv: pattern}` | the arguments the program receives, after the C runtime splits the command line, joined by NUL (`\x00`), match the pattern in full |
+| `{encoded: pattern}` | the same arguments, each replaced by the text PowerShell decodes from it as the value of `-EncodedCommand`, joined by NUL, match the pattern in full; `{decoded}` is the text of an argument that decoded whole |
 | `{..., missing: true}` | the event may also lack the field |
 | `null` | the event lacks the field |
 | not written | any value, or missing: the attacker controls it |
@@ -154,6 +155,16 @@ A Windows program does not see its command line. It sees argv, the arguments the
 
 Three readings are left out because they need escapes or differ between runtime versions: a NUL, a backslash right before a quote, and two quotes in a row inside a quoted part. A command line holding one is outside every argv variant rather than guessed at. Unit tests compare T with a direct parser on every string of up to six characters over the characters that matter, and with Microsoft's documented examples.
 
+### Encoded commands as PowerShell reads them
+
+`powershell.exe -EncodedCommand <value>` runs the text the value decodes to: Base64 of UTF-16LE text. The command line then holds none of the names in that text, so a rule that looks for `Clear-EventLog` finds nothing while the cmdlet runs. To make "every command line whose encoded command names X" a set certify can prove things about, the decoding is a second transducer D (`tools/encoded.py`, 102 states): four Base64 characters give three bytes and two bytes give one character, so a state holds at most six bits, how far the group has come and which half of a character is in progress. An `encoded:` pattern E describes the command lines T⁻¹(D⁻¹(E)): split by the C runtime, then every argument decoded.
+
+D writes the characters U+0001 to U+00FF as they are. A character above U+00FF is written as its low byte followed by a mark, so text in any script can stand around a name, and `{decoded}` is written so that a name next to it is that name and never the low byte of a wider character. Where an argument stops being Base64 of UTF-16 text, D writes another mark, which `{decoded}` leaves out. White space is skipped wherever it stands, the bits that padding discards may hold anything, and nothing follows the padding: the reading of `Convert.FromBase64String`, each point run on a lab host (`red/lab/Test-RasdEncoded.ps1`, results in `detect/evasion/programs.yml`).
+
+That run also showed three things Windows PowerShell 5.1 takes and D does not model: text that ends on half a character, U+0000 inside a comment, and a last byte written as three characters and `==` (the .NET Framework returns one byte made of the second and third characters). D marks all three as not decoding whole, so a statement proven about an `encoded:` pattern leaves them out, and says so.
+
+`rasd shadow encoded TEXT` prints the other half: three patterns that find a text inside such Base64 on the raw command line, one for each place its first byte can take in a group of three bytes. A Base64 character that holds bits of the text and of its neighbours, or the bit that separates a capital from a small letter, can take several values, so each position of a pattern is the set of characters it can be; quotes and white space are allowed between positions, and one more character before the last two positions where the three-characters-and-`==` ending can reach. A rule's shadow written with them is proven against the `encoded:` variant like any other shadow: no command line with an argument that decodes to the name is left.
+
 ### What a behaviour proof does and does not say
 
 A proof is as good as its spec. Each variant writes down documented behaviour and cites it; behaviour nobody wrote down is not proven. A variant wider than real behaviour can only make a proof harder, never fake one, while a variant that is too narrow can hide a gap, which is why specs cite their sources and are reviewed like code. A known gap is a fact about the rule as it stands, shown by a replayed event; the planned fix sits with it in the certificate.
@@ -162,7 +173,7 @@ A proof is as good as its spec. Each variant writes down documented behaviour an
 
 1. **Replay.** Every event certify builds goes through `sigma_engine.matches` and through the automata. If the verdicts differ, the build fails: an automaton bug cannot produce a report.
 2. **Conformance testing.** For every value test of every rule, the unit tests compare the automaton with the engine on its complete **W-method suite** (Chow, 1978): a shortest word to each state, every class read from there, then words that tell every pair of states apart. Any automaton with at most as many states that agrees on the whole suite accepts the same language, so for that class of implementations the suite is a proof, not a sample. Random strings drawn uniformly from each automaton and from its complement, with random members of each class, come on top.
-3. **The argument transducer.** The transducer agrees with a direct parser of the same rules on every string of up to six characters over the significant characters, and with the examples Microsoft documents; every argv automaton is checked against the parser on random command lines.
+3. **The argument transducer.** The transducer agrees with a direct parser of the same rules on every string of up to six characters over the significant characters, and with the examples Microsoft documents; every argv automaton is checked against the parser on random command lines. The decoder of encoded commands agrees with a direct reading of the same bytes on every string of up to five characters over its significant characters, and with Python's own Base64 and UTF-16 decoding on random text in any script.
 4. **Differential corpus.** Every rule's verdict computed from its automata alone equals the engine's on every true positive, true negative, technique and case mutation, fuzzer variant, correlation scenario event, replay event and thousands of synthetic events.
 5. **Python's own facts, on every code point.** The characters `\b` treats as word characters are exactly those `\w` matches, and `str.lower()` depends on neighbouring characters only for capital sigma.
 6. **Refusals.** Keyword selections (which search every field joined together), list-valued fields and every construct listed above are refused with the reason. Nothing is approximated.

@@ -2,7 +2,9 @@
 # rasd certify proves the rule fires on every event of each variant, or prints one that slips past
 # (docs/CERTIFY.md). Patterns are Python regular expressions matched in full; an argv pattern is matched
 # against the arguments the program receives, joined by NUL (\x00), after the C runtime has split the
-# command line. {i:text} is text with each ASCII letter in either case.
+# command line. {i:text} is text with each ASCII letter in either case. An encoded pattern is matched against
+# the same arguments, each replaced by the text PowerShell would decode from it as the value of
+# -EncodedCommand; {decoded} is such a text that decoded whole.
 behaviour: >-
   A process clears or removes a Windows event log: wevtutil cl / clear-log, the PowerShell event log
   cmdlets and .NET methods, or the ClearEventLog method of WMI's Win32_NTEventlogFile.
@@ -41,6 +43,12 @@ sources:
   - id: invoke-obfuscation
     title: D. Bohannon, Invoke-Obfuscation (2016) - token obfuscation with ticks inside command names and arguments
     url: https://github.com/danielbohannon/Invoke-Obfuscation
+  - id: encoded-command
+    title: Microsoft Learn, about_PowerShell_exe (-EncodedCommand accepts a Base64-encoded string version of a command, UTF-16LE)
+    url: https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_powershell_exe?view=powershell-5.1
+  - id: frombase64
+    title: .NET Convert.FromBase64String (tab, line feed, carriage return and space are ignored anywhere; up to two trailing '=')
+    url: https://learn.microsoft.com/dotnet/api/system.convert.frombase64string
 
 define:
   wevtutil: '.*\\{i:wevtutil.exe}'
@@ -52,6 +60,8 @@ define:
   any: '[\s\S]*'
   # {tick:text} is text as PowerShell reads it with backticks inside (docs/CERTIFY.md)
   ticked_cmdlet: '(?:{tick:Clear-EventLog}|{tick:Remove-EventLog}|{tick:Limit-EventLog})'
+  # every name the rule reads on a PowerShell command line, as text an encoded command decodes to
+  named: '(?:{i:Clear-EventLog}|{i:Remove-EventLog}|{i:Limit-EventLog}|{i:.ClearLog(}|{i:ClearEventLog})'
 
 variants:
   - name: wevtutil cl, plain arguments
@@ -213,3 +223,33 @@ variants:
     examples:
       - Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
         CommandLine: 'powershell.exe -c "& (''Clear-Event''+''Log'') -LogName Security"'
+
+  - name: Cmdlet or method named inside an encoded command
+    expect: bypass
+    why: >-
+      PowerShell runs the text that the value of -EncodedCommand decodes to, Base64 of UTF-16LE text
+      [encoded-command], and decodes it with Convert.FromBase64String, which skips white space wherever it
+      stands [frombase64]; quotes inside the value are dropped before PowerShell reads it [crt-args]. The
+      command line then holds Base64 text and none of the names, while Clear-EventLog runs
+      [clear-eventlog]. Windows PowerShell 5.1 on a lab host ran such text as it stands, in another letter
+      case, with quotes inside the Base64 text and with white space inside it (detect/evasion/programs.yml).
+      The variant is every command line with an argument that decodes whole to text holding one of the
+      names; text that ends on half a character, holds U+0000, or writes its last byte as three characters
+      and == also ran there and is outside what is modelled (tools/encoded.py).
+    reason: The rule looks for the names in the raw command line, where Base64 spells them another way.
+    fix: >-
+      Search the command line for each name as it stands inside Base64 of UTF-16LE text, at the three
+      places its first byte can take in a group of three (rasd shadow encoded prints the patterns), or
+      decode the value before matching.
+    sources: [encoded-command, frombase64, crt-args, clear-eventlog]
+    event:
+      Image: '{powershell}'
+      CommandLine:
+        encoded: '(?:{token}\x00)+{decoded}{named}{decoded}(?:\x00{token})*'
+    examples:
+      - Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        CommandLine: 'powershell.exe -NoProfile -EncodedCommand QwBsAGUAYQByAC0ARQB2AGUAbgB0AEwAbwBnACAALQBMAG8AZwBOAGEAbQBlACAAUwBlAGMAdQByAGkAdAB5AA=='
+      - Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        CommandLine: 'powershell.exe -nop -w hidden -e "YwBsAGUAYQByA C0AZQB2AGUAbgB0AGwAbwBnACAA cwBlAGMAdQByAGkAdAB5ACwAIABzAHkAcwB0AGUAbQA="'
+      - Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        CommandLine: 'powershell.exe -enc IABbAFMAeQBzAHQAZQBtAC4ARABpAG""EAZwBuAG8AcwB0AGkAYwBzAC4ARQB2AGUAbgB0AGkAbgBnAC4AUgBlAGEAZABlAHIALgBFA"HYAZQBuAHQATABvAGcAUwBlAHMAcwBpAG8AbgBdADoAOgBHAGwAbwBiAGEAbABTAGUAcwBzAGkAbwBuAC4AQwBsAGUAYQByAEwAbwBnACgAJwBTAGUAYwB1AHIAaQB0AHkAJwApAA=="'

@@ -173,6 +173,8 @@ ways:
       by: intruder
     - variant: Register-ScheduledJob, backtick inside the name
       by: intruder
+    - variant: Task registration inside an encoded command
+      by: intruder
   T1053.005_schtasks_suspicious_creation:
     - variant: cmd with another spacing or switch
       by: intruder
@@ -201,6 +203,8 @@ ways:
     - variant: EventLog.Clear on the objects of Get-EventLog -List, backtick inside the cmdlet name
       by: intruder
     - variant: Cmdlet name built at run time
+      by: intruder
+    - variant: Cmdlet or method named inside an encoded command
       by: intruder
   T1110.003_password_spray_burst:
     - variant: NTLM credential validation on the domain controller

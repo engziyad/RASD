@@ -93,3 +93,46 @@ shadows:
       condition: selection_ps_img and joined_name
     falsepositives:
       - None known; a cmdlet name split in two and joined on the command line was written to defeat text matching
+  - name: name_inside_encoded_command
+    id: 1e3976bf-1dc3-4296-9261-71bb8468b0fc
+    closes: Cmdlet or method named inside an encoded command
+    kind: evasion
+    title: Evasion - Event Log Clearing Named Inside a PowerShell Encoded Command
+    description: >-
+      A PowerShell command line whose Base64 text holds Clear-EventLog, Remove-EventLog, Limit-EventLog,
+      .ClearLog( or ClearEventLog as UTF-16LE text, in any letter case: what -EncodedCommand decodes and
+      runs, while none of the names appears in the command line. Each name is read at the three places its
+      first byte can take in a group of three bytes, through quotes and white space inside the Base64 text
+      (rasd shadow encoded prints the patterns). The encoded-command rule fires on the same process; this
+      alert says what the text does. A name that is itself broken or built at run time inside the encoded
+      text is outside these patterns.
+    date: 2026-12-10
+    level: high
+    tags:
+      - attack.t1027.010
+    detection:
+      encoded_name:
+        CommandLine|re:
+          # Clear-EventLog
+          - '[QY][\s"]*w[\s"]*B[\s"]*[Ms][\s"]*A[\s"]*[EG][\s"]*U[\s"]*A[\s"]*[QY][\s"]*Q[\s"]*B[\s"]*[Sy][\s"]*A[\s"]*C[\s"]*0[\s"]*A[\s"]*[RZ][\s"]*Q[\s"]*B[\s"]*[2W][\s"]*A[\s"]*[EG][\s"]*U[\s"]*A[\s"]*[Tb][\s"]*g[\s"]*B[\s"]*[0U][\s"]*A[\s"]*[EG][\s"]*w[\s"]*A[\s"]*[Tb][\s"]*w[\s"]*B[\s"]*[Hn][\s"]*(?:[A-Za-z0-9+/][\s"]*)?A[\s"]*[A-P]'
+          - '[02EGUWkm][\s"]*M[\s"]*A[\s"]*[Tb][\s"]*A[\s"]*B[\s"]*[Fl][\s"]*A[\s"]*[EG][\s"]*E[\s"]*A[\s"]*[Uc][\s"]*g[\s"]*A[\s"]*t[\s"]*A[\s"]*[EG][\s"]*U[\s"]*A[\s"]*[Vd][\s"]*g[\s"]*B[\s"]*[Fl][\s"]*A[\s"]*[EG][\s"]*4[\s"]*A[\s"]*[Vd][\s"]*A[\s"]*B[\s"]*[Ms][\s"]*A[\s"]*[EG][\s"]*8[\s"]*A[\s"]*[RZ][\s"]*w[\s"]*[A-D]'
+          - '[159BFJNRVZdhlptx][\s"]*[Dj][\s"]*A[\s"]*[EG][\s"]*w[\s"]*A[\s"]*[RZ][\s"]*Q[\s"]*B[\s"]*[Bh][\s"]*A[\s"]*[FH][\s"]*I[\s"]*A[\s"]*L[\s"]*Q[\s"]*B[\s"]*[Fl][\s"]*A[\s"]*[FH][\s"]*Y[\s"]*A[\s"]*[RZ][\s"]*Q[\s"]*B[\s"]*[Ou][\s"]*A[\s"]*[FH][\s"]*Q[\s"]*A[\s"]*[Tb][\s"]*A[\s"]*B[\s"]*[Pv][\s"]*A[\s"]*[EG][\s"]*c[\s"]*A'
+          # Remove-EventLog
+          - '[Uc][\s"]*g[\s"]*B[\s"]*[Fl][\s"]*A[\s"]*[EG][\s"]*0[\s"]*A[\s"]*[Tb][\s"]*w[\s"]*B[\s"]*[2W][\s"]*A[\s"]*[EG][\s"]*U[\s"]*A[\s"]*L[\s"]*Q[\s"]*B[\s"]*[Fl][\s"]*A[\s"]*[FH][\s"]*Y[\s"]*A[\s"]*[RZ][\s"]*Q[\s"]*B[\s"]*[Ou][\s"]*A[\s"]*[FH][\s"]*Q[\s"]*A[\s"]*[Tb][\s"]*A[\s"]*B[\s"]*[Pv][\s"]*A[\s"]*[EG][\s"]*c[\s"]*A'
+          - '[13FHVXln][\s"]*I[\s"]*A[\s"]*[RZ][\s"]*Q[\s"]*B[\s"]*[Nt][\s"]*A[\s"]*[EG][\s"]*8[\s"]*A[\s"]*[Vd][\s"]*g[\s"]*B[\s"]*[Fl][\s"]*A[\s"]*C[\s"]*0[\s"]*A[\s"]*[RZ][\s"]*Q[\s"]*B[\s"]*[2W][\s"]*A[\s"]*[EG][\s"]*U[\s"]*A[\s"]*[Tb][\s"]*g[\s"]*B[\s"]*[0U][\s"]*A[\s"]*[EG][\s"]*w[\s"]*A[\s"]*[Tb][\s"]*w[\s"]*B[\s"]*[Hn][\s"]*(?:[A-Za-z0-9+/][\s"]*)?A[\s"]*[A-P]'
+          - '[159BFJNRVZdhlptx][\s"]*[Sy][\s"]*A[\s"]*[EG][\s"]*U[\s"]*A[\s"]*[Tb][\s"]*Q[\s"]*B[\s"]*[Pv][\s"]*A[\s"]*[FH][\s"]*Y[\s"]*A[\s"]*[RZ][\s"]*Q[\s"]*A[\s"]*t[\s"]*A[\s"]*[EG][\s"]*U[\s"]*A[\s"]*[Vd][\s"]*g[\s"]*B[\s"]*[Fl][\s"]*A[\s"]*[EG][\s"]*4[\s"]*A[\s"]*[Vd][\s"]*A[\s"]*B[\s"]*[Ms][\s"]*A[\s"]*[EG][\s"]*8[\s"]*A[\s"]*[RZ][\s"]*w[\s"]*[A-D]'
+          # Limit-EventLog
+          - '[Tb][\s"]*A[\s"]*B[\s"]*[Jp][\s"]*A[\s"]*[EG][\s"]*0[\s"]*A[\s"]*[Sa][\s"]*Q[\s"]*B[\s"]*[0U][\s"]*A[\s"]*C[\s"]*0[\s"]*A[\s"]*[RZ][\s"]*Q[\s"]*B[\s"]*[2W][\s"]*A[\s"]*[EG][\s"]*U[\s"]*A[\s"]*[Tb][\s"]*g[\s"]*B[\s"]*[0U][\s"]*A[\s"]*[EG][\s"]*w[\s"]*A[\s"]*[Tb][\s"]*w[\s"]*B[\s"]*[Hn][\s"]*(?:[A-Za-z0-9+/][\s"]*)?A[\s"]*[A-P]'
+          - '[02EGUWkm][\s"]*w[\s"]*A[\s"]*[Sa][\s"]*Q[\s"]*B[\s"]*[Nt][\s"]*A[\s"]*[EG][\s"]*k[\s"]*A[\s"]*[Vd][\s"]*A[\s"]*A[\s"]*t[\s"]*A[\s"]*[EG][\s"]*U[\s"]*A[\s"]*[Vd][\s"]*g[\s"]*B[\s"]*[Fl][\s"]*A[\s"]*[EG][\s"]*4[\s"]*A[\s"]*[Vd][\s"]*A[\s"]*B[\s"]*[Ms][\s"]*A[\s"]*[EG][\s"]*8[\s"]*A[\s"]*[RZ][\s"]*w[\s"]*[A-D]'
+          - '[159BFJNRVZdhlptx][\s"]*[Ms][\s"]*A[\s"]*[EG][\s"]*k[\s"]*A[\s"]*[Tb][\s"]*Q[\s"]*B[\s"]*[Jp][\s"]*A[\s"]*[FH][\s"]*Q[\s"]*A[\s"]*L[\s"]*Q[\s"]*B[\s"]*[Fl][\s"]*A[\s"]*[FH][\s"]*Y[\s"]*A[\s"]*[RZ][\s"]*Q[\s"]*B[\s"]*[Ou][\s"]*A[\s"]*[FH][\s"]*Q[\s"]*A[\s"]*[Tb][\s"]*A[\s"]*B[\s"]*[Pv][\s"]*A[\s"]*[EG][\s"]*c[\s"]*A'
+          # .ClearLog(
+          - 'L[\s"]*g[\s"]*B[\s"]*[Dj][\s"]*A[\s"]*[EG][\s"]*w[\s"]*A[\s"]*[RZ][\s"]*Q[\s"]*B[\s"]*[Bh][\s"]*A[\s"]*[FH][\s"]*I[\s"]*A[\s"]*[Tb][\s"]*A[\s"]*B[\s"]*[Pv][\s"]*A[\s"]*[EG][\s"]*c[\s"]*A[\s"]*K[\s"]*A[\s"]*[A-D]'
+          - '[CSiy][\s"]*4[\s"]*A[\s"]*[QY][\s"]*w[\s"]*B[\s"]*[Ms][\s"]*A[\s"]*[EG][\s"]*U[\s"]*A[\s"]*[QY][\s"]*Q[\s"]*B[\s"]*[Sy][\s"]*A[\s"]*[EG][\s"]*w[\s"]*A[\s"]*[Tb][\s"]*w[\s"]*B[\s"]*[Hn][\s"]*A[\s"]*C[\s"]*g[\s"]*A'
+          - '[048AEIMQUYcgkosw][\s"]*u[\s"]*A[\s"]*[EG][\s"]*M[\s"]*A[\s"]*[Tb][\s"]*A[\s"]*B[\s"]*[Fl][\s"]*A[\s"]*[EG][\s"]*E[\s"]*A[\s"]*[Uc][\s"]*g[\s"]*B[\s"]*[Ms][\s"]*A[\s"]*[EG][\s"]*8[\s"]*A[\s"]*[RZ][\s"]*w[\s"]*A[\s"]*o[\s"]*(?:[A-Za-z0-9+/][\s"]*)?A[\s"]*[A-P]'
+          # ClearEventLog
+          - '[QY][\s"]*w[\s"]*B[\s"]*[Ms][\s"]*A[\s"]*[EG][\s"]*U[\s"]*A[\s"]*[QY][\s"]*Q[\s"]*B[\s"]*[Sy][\s"]*A[\s"]*[EG][\s"]*U[\s"]*A[\s"]*[Vd][\s"]*g[\s"]*B[\s"]*[Fl][\s"]*A[\s"]*[EG][\s"]*4[\s"]*A[\s"]*[Vd][\s"]*A[\s"]*B[\s"]*[Ms][\s"]*A[\s"]*[EG][\s"]*8[\s"]*A[\s"]*[RZ][\s"]*w[\s"]*[A-D]'
+          - '[02EGUWkm][\s"]*M[\s"]*A[\s"]*[Tb][\s"]*A[\s"]*B[\s"]*[Fl][\s"]*A[\s"]*[EG][\s"]*E[\s"]*A[\s"]*[Uc][\s"]*g[\s"]*B[\s"]*[Fl][\s"]*A[\s"]*[FH][\s"]*Y[\s"]*A[\s"]*[RZ][\s"]*Q[\s"]*B[\s"]*[Ou][\s"]*A[\s"]*[FH][\s"]*Q[\s"]*A[\s"]*[Tb][\s"]*A[\s"]*B[\s"]*[Pv][\s"]*A[\s"]*[EG][\s"]*c[\s"]*A'
+          - '[159BFJNRVZdhlptx][\s"]*[Dj][\s"]*A[\s"]*[EG][\s"]*w[\s"]*A[\s"]*[RZ][\s"]*Q[\s"]*B[\s"]*[Bh][\s"]*A[\s"]*[FH][\s"]*I[\s"]*A[\s"]*[RZ][\s"]*Q[\s"]*B[\s"]*[2W][\s"]*A[\s"]*[EG][\s"]*U[\s"]*A[\s"]*[Tb][\s"]*g[\s"]*B[\s"]*[0U][\s"]*A[\s"]*[EG][\s"]*w[\s"]*A[\s"]*[Tb][\s"]*w[\s"]*B[\s"]*[Hn][\s"]*(?:[A-Za-z0-9+/][\s"]*)?A[\s"]*[A-P]'
+      condition: selection_ps_img and encoded_name
+    falsepositives:
+      - A maintenance script that clears a log on test machines and is started as an encoded command

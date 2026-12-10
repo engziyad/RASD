@@ -18,8 +18,16 @@
     scheduled task cmdlets with their payload path, URL and braced variable; beside them the spelling each rule
     names, the quoted spelling its shadow already read, and a harmless twin. The log that is cleared is one made for
     the run and named after the marker, so the record Windows writes for each clear carries the marker too.
+    -Set encoded runs PowerShell with its code given as the value of -EncodedCommand, Base64 of UTF-16LE text, so
+    the words two rules read are nowhere on the command line: the event log cmdlets and methods, and the scheduled
+    task cmdlets. Each name is run at the three places its first byte can take in a group of three bytes, in
+    another letter case, with a quoted part and with a blank inside the Base64 text, and once as the last word of
+    the text with its last byte written as three characters and ==; beside them the spelling each rule names and a
+    harmless twin. The log is the one named after the marker (its last step removes it), and every step starts in
+    a folder named after the marker.
     The marker has the shape of a `rasd canary` token (rasd-canary-<12 hex>). A step that carries it on its command
-    line, as every step of -Set quoted and -Set backtick does, raises alerts that `rasd replay` and a pilot count as
+    line, as every step of -Set quoted and -Set backtick does, or in its working folder, as every step of
+    -Set encoded does (Sysmon writes it as CurrentDirectory), raises alerts that `rasd replay` and a pilot count as
     a canary's, so those sets can be run on a host that is being watched.
     Lab use only: an elevated Windows PowerShell 5.1 on a disposable VM marked as a RASD lab host.
 #>
@@ -28,7 +36,7 @@ param(
     [Parameter(Mandatory)] [switch] $LabConfirmed,
     [string] $OutFile = (Join-Path $env:TEMP 'evasion-board.json'),
     [int] $GapSeconds = 20,
-    [ValidateSet('evasion', 'twins', 'quoted', 'backtick')] [string] $Set = 'evasion'
+    [ValidateSet('evasion', 'twins', 'quoted', 'backtick', 'encoded')] [string] $Set = 'evasion'
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -42,13 +50,20 @@ $ps = Join-Path $PSHOME 'powershell.exe'
 $schtasks = Join-Path $sys 'schtasks.exe'
 $wevtutil = Join-Path $sys 'wevtutil.exe'
 function B64([string] $s) { [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($s)) }
+# What a step wrote as an error. PowerShell given its code encoded writes progress and errors to the error stream as
+# CLIXML: of that, only the text it marked as an error is kept, without the line ends it spells out.
+function ErrorText([string] $err) {
+    if (-not $err.StartsWith('#< CLIXML')) { return ($err.Trim() -split "`n" | Select-Object -First 2) -join ' ' }
+    $said = [regex]::Matches($err, '<S S="Error">([^<]*)</S>') | ForEach-Object { $_.Groups[1].Value.Replace('_x000D__x000A_', '').Trim() }
+    return (@($said) | Where-Object { $_ } | Select-Object -First 2) -join ' '
+}
 $long = B64 "Write-Output '$m'"
 $spaced = $long.Substring(0, 12) + ' ' + $long.Substring(12)
 $xml = Join-Path $env:TEMP "$m.xml"
 $job = Join-Path $env:TEMP "$m.ps1"
 
 $log = 'RASDLab'; $source = 'RASDLabSource'
-if ($Set -eq 'backtick') { $log = $m; $source = "${m}_source" }
+if ($Set -in 'backtick', 'encoded') { $log = $m; $source = "${m}_source" }
 if (-not [Diagnostics.EventLog]::SourceExists($source)) { New-EventLog -LogName $log -Source $source }
 Set-Content -LiteralPath $job -Value "Write-Output '$m'" -Encoding ascii
 $action = "<Exec><Command>$env:TEMP\$m.cmd</Command></Exec>"
@@ -146,6 +161,70 @@ $backtick = @(
        exe = $ps; args = "-NoProfile -Command Get-Sche${tick}duledTask -TaskName ${m}_none -ErrorAction SilentlyContinue | Out-Null" }
 )
 
+# The code of each step is Base64 on the command line, so the marker is not there: the steps start in a folder named
+# after it. One or two blanks before the code move a name to the second and third place a first byte can take in a
+# group of three bytes. The last step of the log rule ends its text with the cmdlet's name (a script block takes the
+# name as its argument and calls it), pads the text until the name's last byte begins a group, and writes that byte
+# as three characters and ==.
+$folder = Join-Path $env:ProgramData $m
+function Encoded([string] $code) { "-NoProfile -EncodedCommand $(B64 $code)" }
+$clear = "Clear-EventLog -LogName $m"
+$clearB64 = B64 $clear
+$last = "& { param(`$c) & `$c -LogName '$m' } Clear-EventLog"
+while ($last.Length % 3 -ne 2) { $last = ' ' + $last }
+$lastB64 = B64 $last
+$register = "Register-ScheduledTask -TaskName ${m}_e{0} -Xml (Get-Content $xml -Raw) | Out-Null"
+$hidden = 'name_inside_encoded_command'
+$encoded = @(
+    @{ id = 'logclear.cmdlet'; rule = $logRule; shadow = $null; kind = 'core'
+       exe = $ps; args = "-NoProfile -Command $clear" }
+    @{ id = 'logclear.encoded'; rule = $logRule; shadow = $hidden; kind = 'evasion'
+       exe = $ps; args = (Encoded $clear) }
+    @{ id = 'logclear.encoded_second_place'; rule = $logRule; shadow = $hidden; kind = 'evasion'
+       exe = $ps; args = (Encoded " $clear") }
+    @{ id = 'logclear.encoded_third_place'; rule = $logRule; shadow = $hidden; kind = 'evasion'
+       exe = $ps; args = (Encoded "  $clear") }
+    @{ id = 'logclear.encoded_case'; rule = $logRule; shadow = $hidden; kind = 'evasion'
+       exe = $ps; args = (Encoded "cLEAR-eVENTlOG -LogName $m") }
+    @{ id = 'logclear.encoded_quote_inside'; rule = $logRule; shadow = $hidden; kind = 'evasion'
+       exe = $ps; args = '-NoProfile -EncodedCommand ' + $clearB64.Substring(0, 9) + '"' + $clearB64.Substring(9, 12) + '"' + $clearB64.Substring(21) }
+    @{ id = 'logclear.encoded_blank_inside'; rule = $logRule; shadow = $hidden; kind = 'evasion'
+       exe = $ps; args = '-NoProfile -EncodedCommand "' + $clearB64.Substring(0, 14) + ' ' + $clearB64.Substring(14) + '"' }
+    @{ id = 'logclear.encoded_limit'; rule = $logRule; shadow = $hidden; kind = 'evasion'
+       exe = $ps; args = (Encoded "Limit-EventLog -LogName $m -MaximumSize 1MB") }
+    @{ id = 'logclear.encoded_method'; rule = $logRule; shadow = $hidden; kind = 'evasion'
+       exe = $ps; args = (Encoded "[System.Diagnostics.Eventing.Reader.EventLogSession]::GlobalSession.ClearLog('$m')") }
+    @{ id = 'logclear.encoded_wmi'; rule = $logRule; shadow = $hidden; kind = 'evasion'
+       exe = $ps; args = (Encoded "(Get-WmiObject Win32_NTEventlogFile -Filter `"LogfileName='$m'`").ClearEventLog() | Out-Null") }
+    @{ id = 'logclear.encoded_last_byte'; rule = $logRule; shadow = $hidden; kind = 'evasion'
+       exe = $ps; args = '-NoProfile -EncodedCommand ' + $lastB64.Substring(0, $lastB64.Length - 4) + 'ZAA==' }
+    @{ id = 'logclear.encoded_benign'; rule = $logRule; shadow = $hidden; kind = 'benign'
+       exe = $ps; args = (Encoded "(Get-EventLog -List | Where-Object Log -eq '$m').Entries.Count | Out-Null") }
+    @{ id = 'logclear.encoded_remove'; rule = $logRule; shadow = $hidden; kind = 'evasion'
+       exe = $ps; args = (Encoded "Remove-EventLog -LogName $m") }
+    @{ id = 'pstask.plain'; rule = $taskRule; shadow = $null; kind = 'core'
+       exe = $ps; args = "-NoProfile -Command $($register -f 1)"
+       cleanup = { Unregister-ScheduledTask -TaskName "${m}_e1" -Confirm:$false } }
+    @{ id = 'pstask.encoded'; rule = $taskRule; shadow = $hidden; kind = 'evasion'
+       exe = $ps; args = (Encoded ($register -f 2))
+       cleanup = { Unregister-ScheduledTask -TaskName "${m}_e2" -Confirm:$false } }
+    @{ id = 'pstask.encoded_second_place'; rule = $taskRule; shadow = $hidden; kind = 'evasion'
+       exe = $ps; args = (Encoded (' ' + ($register -f 3)))
+       cleanup = { Unregister-ScheduledTask -TaskName "${m}_e3" -Confirm:$false } }
+    @{ id = 'pstask.encoded_third_place'; rule = $taskRule; shadow = $hidden; kind = 'evasion'
+       exe = $ps; args = (Encoded ('  ' + ($register -f 4)).Replace('Register-ScheduledTask', 'rEGISTER-sCHEDULEDtASK'))
+       cleanup = { Unregister-ScheduledTask -TaskName "${m}_e4" -Confirm:$false } }
+    @{ id = 'pstask.encoded_set'; rule = $taskRule; shadow = $hidden; kind = 'evasion'
+       setup = { Register-ScheduledTask -TaskName "${m}_e5" -Xml (Get-Content $xml -Raw) | Out-Null }
+       exe = $ps; args = (Encoded "Set-ScheduledTask -TaskName ${m}_e5 -Action (New-ScheduledTaskAction -Execute cmd.exe -Argument '/c echo $m') | Out-Null")
+       cleanup = { Unregister-ScheduledTask -TaskName "${m}_e5" -Confirm:$false } }
+    @{ id = 'pstask.encoded_blank_inside'; rule = $taskRule; shadow = $hidden; kind = 'evasion'
+       exe = $ps; args = '-NoProfile -EncodedCommand "' + (B64 ($register -f 6)).Insert(20, ' ') + '"'
+       cleanup = { Unregister-ScheduledTask -TaskName "${m}_e6" -Confirm:$false } }
+    @{ id = 'pstask.encoded_benign'; rule = $taskRule; shadow = $hidden; kind = 'benign'
+       exe = $ps; args = (Encoded "Get-ScheduledTask -TaskName ${m}_none -ErrorAction SilentlyContinue | Out-Null") }
+)
+
 $steps = @(
     @{ id = 'schtasks.core'; rule = 'T1053.005_schtasks_suspicious_creation'; shadow = $null; kind = 'core'
        exe = $schtasks; args = "/create /tn ${m}_s1 /tr `"cmd.exe /c echo $m`" /sc once /st 23:59 /f"; cleanup = { schtasks.exe /delete /tn "${m}_s1" /f | Out-Null } }
@@ -197,17 +276,24 @@ $steps = @(
 if ($Set -eq 'twins') { $steps = $twins }
 if ($Set -eq 'quoted') { $steps = $quoted }
 if ($Set -eq 'backtick') { $steps = $backtick }
+if ($Set -eq 'encoded') { $steps = $encoded; New-Item -ItemType Directory -Force -Path $folder | Out-Null }
 $records = foreach ($s in $steps) {
+    if ($s.ContainsKey('setup')) { & $s.setup }
     $start = [DateTime]::UtcNow
     $p = New-Object Diagnostics.Process
     $p.StartInfo.FileName = $s.exe
     $p.StartInfo.Arguments = $s.args
+    if ($Set -eq 'encoded') { $p.StartInfo.WorkingDirectory = $folder }
     $p.StartInfo.UseShellExecute = $false
     $p.StartInfo.CreateNoWindow = $true
+    # a step never waits: its input is closed at once, and its two outputs are read side by side
+    $p.StartInfo.RedirectStandardInput = $true
     $p.StartInfo.RedirectStandardOutput = $true
     $p.StartInfo.RedirectStandardError = $true
     [void] $p.Start()
-    $null = $p.StandardOutput.ReadToEnd(); $err = $p.StandardError.ReadToEnd()
+    $p.StandardInput.Close()
+    $errors = $p.StandardError.ReadToEndAsync()
+    $null = $p.StandardOutput.ReadToEnd(); $err = $errors.Result
     $p.WaitForExit()
     $end = [DateTime]::UtcNow
     $cleaned = $true
@@ -217,7 +303,7 @@ $records = foreach ($s in $steps) {
         id = $s.id; rule = $s.rule; shadow = $s.shadow; kind = $s.kind; marker = $m
         token = $(if ($s.ContainsKey('token')) { $s.token } else { $null })
         command_line = "`"$($s.exe)`" $($s.args)".TrimEnd(); exit_code = $p.ExitCode
-        stderr = ($err.Trim() -split "`n" | Select-Object -First 2) -join ' '
+        stderr = (ErrorText $err)
         start_utc = $start.ToString('o'); end_utc = $end.ToString('o'); cleaned = $cleaned
         host = [Net.Dns]::GetHostName()
     }
@@ -225,6 +311,7 @@ $records = foreach ($s in $steps) {
 }
 
 Remove-Item -LiteralPath $xml, $job -Force -ErrorAction SilentlyContinue
+if ($Set -eq 'encoded') { Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue }
 if ([Diagnostics.EventLog]::SourceExists($source)) { Remove-EventLog -LogName $log }
 [IO.File]::WriteAllText($OutFile, (ConvertTo-Json -InputObject @($records) -Depth 4))
 Write-Host "[+] $(@($records).Count) step(s), marker $($m): $OutFile"

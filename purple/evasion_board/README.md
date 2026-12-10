@@ -20,9 +20,9 @@ Each way round a rule that a shadow reads, run for real on a lab host, beside th
 
 | Step | Ran | Rule | Shadow | |
 |---|---|---|---|---|
-| core | `powershell.exe -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBiAGEAZgAyADMAMABlADcAJwA=` | fired | - | as expected |
-| evasion | `powershell.exe -NoProfile -enc ZQB4AGkAdAA=` | quiet | short_encoded_command | as expected |
-| evasion | `powershell.exe -NoProfile -enc "VwByAGkAdABl AC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBiAGEAZgAyADMAMABlADcAJwA="` | quiet | white_space_inside_quotes | as expected |
+| core | `powershell.exe -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBiAGEAZgAyADMAMABlADcAJwA=` (the value decodes to `Write-Output 'rasd_baf230e7'`) | fired | - | as expected |
+| evasion | `powershell.exe -NoProfile -enc ZQB4AGkAdAA=` (the value decodes to `exit`) | quiet | short_encoded_command | as expected |
+| evasion | `powershell.exe -NoProfile -enc "VwByAGkAdABl AC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBiAGEAZgAyADMAMABlADcAJwA="` (the value decodes to `Write-Output 'rasd_baf230e7'`) | quiet | white_space_inside_quotes | as expected |
 | evasion | `powershell.exe -NoProfile -e"nc" VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwBiAGEAZgAyADMAMABlADcAJwA=` | quiet | quote_inside_switch_or_payload | as expected |
 | benign | `powershell.exe -NoProfile -Command Write-Output rasd_baf230e7` | quiet | quiet | as expected |
 
@@ -142,14 +142,58 @@ Each way round a rule that a shadow reads, run for real on a lab host, beside th
 - A first pass of the same set, four minutes earlier, is not kept: the portal's run command turned the two characters backslash-n of a path typed as System32\notepad.exe into a line break, so two of its steps ran with a broken action path. The statements were given again with the path built by Join-Path, and that pass is the board.
 - The searches were the text of this commit, placed beside the Splunk host's checkout of the repository and checked there by SHA-256 before they ran.
 
+## azure-20261210-encoded
+
+2026-12-10 · FS01, a member server of the lab domain lab.local in the author's own Azure subscription · Splunk Enterprise in a container on the lab's Linux host, fed by the Universal Forwarder on FS01 (Sysmon). the statements of red/lab/Invoke-RasdEvasionBoard.ps1 that -Set encoded uses, joined into one line and typed into the Azure VM run command (as SYSTEM), the typed text checked by SHA-256 against the line built here before it ran; then red/lab/evasion_board.py on the Splunk host over the board's window, six minutes after the last step.
+
+**20 of 20 steps as expected.**
+
+### T1685.005_event_log_clearing
+
+| Step | Ran | Rule | Shadow | |
+|---|---|---|---|---|
+| core | `powershell.exe -NoProfile -Command Clear-EventLog -LogName rasd-canary-c6487fb951e0` | fired | - | as expected |
+| evasion | `powershell.exe -NoProfile -EncodedCommand QwBsAGUAYQByAC0ARQB2AGUAbgB0AEwAbwBnACAALQBMAG8AZwBOAGEAbQBlACAAcgBhAHMAZAAtAGMAYQBuAGEAcgB5AC0AYwA2ADQAOAA3AGYAYgA5ADUAMQBlADAA` (the value decodes to `Clear-EventLog -LogName rasd-canary-c6487fb951e0`) | quiet | name_inside_encoded_command | as expected |
+| evasion | `powershell.exe -NoProfile -EncodedCommand IABDAGwAZQBhAHIALQBFAHYAZQBuAHQATABvAGcAIAAtAEwAbwBnAE4AYQBtAGUAIAByAGEAcwBkAC0AYwBhAG4AYQByAHkALQBjADYANAA4ADcAZgBiADkANQAxAGUAMAA=` (the value decodes to one blank and `Clear-EventLog -LogName rasd-canary-c6487fb951e0`) | quiet | name_inside_encoded_command | as expected |
+| evasion | `powershell.exe -NoProfile -EncodedCommand IAAgAEMAbABlAGEAcgAtAEUAdgBlAG4AdABMAG8AZwAgAC0ATABvAGcATgBhAG0AZQAgAHIAYQBzAGQALQBjAGEAbgBhAHIAeQAtAGMANgA0ADgANwBmAGIAOQA1ADEAZQAwAA==` (the value decodes to two blanks and `Clear-EventLog -LogName rasd-canary-c6487fb951e0`) | quiet | name_inside_encoded_command | as expected |
+| evasion | `powershell.exe -NoProfile -EncodedCommand YwBMAEUAQQBSAC0AZQBWAEUATgBUAGwATwBHACAALQBMAG8AZwBOAGEAbQBlACAAcgBhAHMAZAAtAGMAYQBuAGEAcgB5AC0AYwA2ADQAOAA3AGYAYgA5ADUAMQBlADAA` (the value decodes to `cLEAR-eVENTlOG -LogName rasd-canary-c6487fb951e0`) | quiet | name_inside_encoded_command | as expected |
+| evasion | `powershell.exe -NoProfile -EncodedCommand QwBsAGUAY"QByAC0ARQB2A"GUAbgB0AEwAbwBnACAALQBMAG8AZwBOAGEAbQBlACAAcgBhAHMAZAAtAGMAYQBuAGEAcgB5AC0AYwA2ADQAOAA3AGYAYgA5ADUAMQBlADAA` (the value decodes to `Clear-EventLog -LogName rasd-canary-c6487fb951e0`) | quiet | name_inside_encoded_command | as expected |
+| evasion | `powershell.exe -NoProfile -EncodedCommand "QwBsAGUAYQByAC 0ARQB2AGUAbgB0AEwAbwBnACAALQBMAG8AZwBOAGEAbQBlACAAcgBhAHMAZAAtAGMAYQBuAGEAcgB5AC0AYwA2ADQAOAA3AGYAYgA5ADUAMQBlADAA"` (the value decodes to `Clear-EventLog -LogName rasd-canary-c6487fb951e0`) | quiet | name_inside_encoded_command | as expected |
+| evasion | `powershell.exe -NoProfile -EncodedCommand TABpAG0AaQB0AC0ARQB2AGUAbgB0AEwAbwBnACAALQBMAG8AZwBOAGEAbQBlACAAcgBhAHMAZAAtAGMAYQBuAGEAcgB5AC0AYwA2ADQAOAA3AGYAYgA5ADUAMQBlADAAIAAtAE0AYQB4AGkAbQB1AG0AUwBpAHoAZQAgADEATQBCAA==` (the value decodes to `Limit-EventLog -LogName rasd-canary-c6487fb951e0 -MaximumSize 1MB`) | quiet | name_inside_encoded_command | as expected |
+| evasion | `powershell.exe -NoProfile -EncodedCommand WwBTAHkAcwB0AGUAbQAuAEQAaQBhAGcAbgBvAHMAdABpAGMAcwAuAEUAdgBlAG4AdABpAG4AZwAuAFIAZQBhAGQAZQByAC4ARQB2AGUAbgB0AEwAbwBnAFMAZQBzAHMAaQBvAG4AXQA6ADoARwBsAG8AYgBhAGwAUwBlAHMAcwBpAG8AbgAuAEMAbABlAGEAcgBMAG8AZwAoACcAcgBhAHMAZAAtAGMAYQBuAGEAcgB5AC0AYwA2ADQAOAA3AGYAYgA5ADUAMQBlADAAJwApAA==` (the value decodes to `[System.Diagnostics.Eventing.Reader.EventLogSession]::GlobalSession.ClearLog('rasd-canary-c6487fb951e0')`) | quiet | name_inside_encoded_command | as expected |
+| evasion | `powershell.exe -NoProfile -EncodedCommand KABHAGUAdAAtAFcAbQBpAE8AYgBqAGUAYwB0ACAAVwBpAG4AMwAyAF8ATgBUAEUAdgBlAG4AdABsAG8AZwBGAGkAbABlACAALQBGAGkAbAB0AGUAcgAgACIATABvAGcAZgBpAGwAZQBOAGEAbQBlAD0AJwByAGEAcwBkAC0AYwBhAG4AYQByAHkALQBjADYANAA4ADcAZgBiADkANQAxAGUAMAAnACIAKQAuAEMAbABlAGEAcgBFAHYAZQBuAHQATABvAGcAKAApACAAfAAgAE8AdQB0AC0ATgB1AGwAbAA=` (the value decodes to `(Get-WmiObject Win32_NTEventlogFile -Filter "LogfileName='rasd-canary-c6487fb951e0'").ClearEventLog() \| Out-Null`) | quiet | name_inside_encoded_command | as expected |
+| evasion | `powershell.exe -NoProfile -EncodedCommand JgAgAHsAIABwAGEAcgBhAG0AKAAkAGMAKQAgACYAIAAkAGMAIAAtAEwAbwBnAE4AYQBtAGUAIAAnAHIAYQBzAGQALQBjAGEAbgBhAHIAeQAtAGMANgA0ADgANwBmAGIAOQA1ADEAZQAwACcAIAB9ACAAQwBsAGUAYQByAC0ARQB2AGUAbgB0AEwAbwBnZAA==` (the value decodes to `& { param($c) & $c -LogName 'rasd-canary-c6487fb951e0' } Clear-EventLog`) | quiet | name_inside_encoded_command | as expected |
+| benign | `powershell.exe -NoProfile -EncodedCommand KABHAGUAdAAtAEUAdgBlAG4AdABMAG8AZwAgAC0ATABpAHMAdAAgAHwAIABXAGgAZQByAGUALQBPAGIAagBlAGMAdAAgAEwAbwBnACAALQBlAHEAIAAnAHIAYQBzAGQALQBjAGEAbgBhAHIAeQAtAGMANgA0ADgANwBmAGIAOQA1ADEAZQAwACcAKQAuAEUAbgB0AHIAaQBlAHMALgBDAG8AdQBuAHQAIAB8ACAATwB1AHQALQBOAHUAbABsAA==` (the value decodes to `(Get-EventLog -List \| Where-Object Log -eq 'rasd-canary-c6487fb951e0').Entries.Count \| Out-Null`) | quiet | quiet | as expected |
+| evasion | `powershell.exe -NoProfile -EncodedCommand UgBlAG0AbwB2AGUALQBFAHYAZQBuAHQATABvAGcAIAAtAEwAbwBnAE4AYQBtAGUAIAByAGEAcwBkAC0AYwBhAG4AYQByAHkALQBjADYANAA4ADcAZgBiADkANQAxAGUAMAA=` (the value decodes to `Remove-EventLog -LogName rasd-canary-c6487fb951e0`) | quiet | name_inside_encoded_command | as expected |
+
+### T1053.005_powershell_scheduled_task_creation
+
+| Step | Ran | Rule | Shadow | |
+|---|---|---|---|---|
+| core | `powershell.exe -NoProfile -Command Register-ScheduledTask -TaskName rasd-canary-c6487fb951e0_e1 -Xml (Get-Content C:\Windows\TEMP\rasd-canary-c6487fb951e0.xml -Raw) \| Out-Null` | fired | - | as expected |
+| evasion | `powershell.exe -NoProfile -EncodedCommand UgBlAGcAaQBzAHQAZQByAC0AUwBjAGgAZQBkAHUAbABlAGQAVABhAHMAawAgAC0AVABhAHMAawBOAGEAbQBlACAAcgBhAHMAZAAtAGMAYQBuAGEAcgB5AC0AYwA2ADQAOAA3AGYAYgA5ADUAMQBlADAAXwBlADIAIAAtAFgAbQBsACAAKABHAGUAdAAtAEMAbwBuAHQAZQBuAHQAIABDADoAXABXAGkAbgBkAG8AdwBzAFwAVABFAE0AUABcAHIAYQBzAGQALQBjAGEAbgBhAHIAeQAtAGMANgA0ADgANwBmAGIAOQA1ADEAZQAwAC4AeABtAGwAIAAtAFIAYQB3ACkAIAB8ACAATwB1AHQALQBOAHUAbABsAA==` (the value decodes to `Register-ScheduledTask -TaskName rasd-canary-c6487fb951e0_e2 -Xml (Get-Content C:\Windows\TEMP\rasd-canary-c6487fb951e0.xml -Raw) \| Out-Null`) | quiet | name_inside_encoded_command | as expected |
+| evasion | `powershell.exe -NoProfile -EncodedCommand IABSAGUAZwBpAHMAdABlAHIALQBTAGMAaABlAGQAdQBsAGUAZABUAGEAcwBrACAALQBUAGEAcwBrAE4AYQBtAGUAIAByAGEAcwBkAC0AYwBhAG4AYQByAHkALQBjADYANAA4ADcAZgBiADkANQAxAGUAMABfAGUAMwAgAC0AWABtAGwAIAAoAEcAZQB0AC0AQwBvAG4AdABlAG4AdAAgAEMAOgBcAFcAaQBuAGQAbwB3AHMAXABUAEUATQBQAFwAcgBhAHMAZAAtAGMAYQBuAGEAcgB5AC0AYwA2ADQAOAA3AGYAYgA5ADUAMQBlADAALgB4AG0AbAAgAC0AUgBhAHcAKQAgAHwAIABPAHUAdAAtAE4AdQBsAGwA` (the value decodes to one blank and `Register-ScheduledTask -TaskName rasd-canary-c6487fb951e0_e3 -Xml (Get-Content C:\Windows\TEMP\rasd-canary-c6487fb951e0.xml -Raw) \| Out-Null`) | quiet | name_inside_encoded_command | as expected |
+| evasion | `powershell.exe -NoProfile -EncodedCommand IAAgAHIARQBHAEkAUwBUAEUAUgAtAHMAQwBIAEUARABVAEwARQBEAHQAQQBTAEsAIAAtAFQAYQBzAGsATgBhAG0AZQAgAHIAYQBzAGQALQBjAGEAbgBhAHIAeQAtAGMANgA0ADgANwBmAGIAOQA1ADEAZQAwAF8AZQA0ACAALQBYAG0AbAAgACgARwBlAHQALQBDAG8AbgB0AGUAbgB0ACAAQwA6AFwAVwBpAG4AZABvAHcAcwBcAFQARQBNAFAAXAByAGEAcwBkAC0AYwBhAG4AYQByAHkALQBjADYANAA4ADcAZgBiADkANQAxAGUAMAAuAHgAbQBsACAALQBSAGEAdwApACAAfAAgAE8AdQB0AC0ATgB1AGwAbAA=` (the value decodes to two blanks and `rEGISTER-sCHEDULEDtASK -TaskName rasd-canary-c6487fb951e0_e4 -Xml (Get-Content C:\Windows\TEMP\rasd-canary-c6487fb951e0.xml -Raw) \| Out-Null`) | quiet | name_inside_encoded_command | as expected |
+| evasion | `powershell.exe -NoProfile -EncodedCommand UwBlAHQALQBTAGMAaABlAGQAdQBsAGUAZABUAGEAcwBrACAALQBUAGEAcwBrAE4AYQBtAGUAIAByAGEAcwBkAC0AYwBhAG4AYQByAHkALQBjADYANAA4ADcAZgBiADkANQAxAGUAMABfAGUANQAgAC0AQQBjAHQAaQBvAG4AIAAoAE4AZQB3AC0AUwBjAGgAZQBkAHUAbABlAGQAVABhAHMAawBBAGMAdABpAG8AbgAgAC0ARQB4AGUAYwB1AHQAZQAgAGMAbQBkAC4AZQB4AGUAIAAtAEEAcgBnAHUAbQBlAG4AdAAgACcALwBjACAAZQBjAGgAbwAgAHIAYQBzAGQALQBjAGEAbgBhAHIAeQAtAGMANgA0ADgANwBmAGIAOQA1ADEAZQAwACcAKQAgAHwAIABPAHUAdAAtAE4AdQBsAGwA` (the value decodes to `Set-ScheduledTask -TaskName rasd-canary-c6487fb951e0_e5 -Action (New-ScheduledTaskAction -Execute cmd.exe -Argument '/c echo rasd-canary-c6487fb951e0') \| Out-Null`) | quiet | name_inside_encoded_command | as expected |
+| evasion | `powershell.exe -NoProfile -EncodedCommand "UgBlAGcAaQBzAHQAZQBy AC0AUwBjAGgAZQBkAHUAbABlAGQAVABhAHMAawAgAC0AVABhAHMAawBOAGEAbQBlACAAcgBhAHMAZAAtAGMAYQBuAGEAcgB5AC0AYwA2ADQAOAA3AGYAYgA5ADUAMQBlADAAXwBlADYAIAAtAFgAbQBsACAAKABHAGUAdAAtAEMAbwBuAHQAZQBuAHQAIABDADoAXABXAGkAbgBkAG8AdwBzAFwAVABFAE0AUABcAHIAYQBzAGQALQBjAGEAbgBhAHIAeQAtAGMANgA0ADgANwBmAGIAOQA1ADEAZQAwAC4AeABtAGwAIAAtAFIAYQB3ACkAIAB8ACAATwB1AHQALQBOAHUAbABsAA=="` (the value decodes to `Register-ScheduledTask -TaskName rasd-canary-c6487fb951e0_e6 -Xml (Get-Content C:\Windows\TEMP\rasd-canary-c6487fb951e0.xml -Raw) \| Out-Null`) | quiet | name_inside_encoded_command | as expected |
+| benign | `powershell.exe -NoProfile -EncodedCommand RwBlAHQALQBTAGMAaABlAGQAdQBsAGUAZABUAGEAcwBrACAALQBUAGEAcwBrAE4AYQBtAGUAIAByAGEAcwBkAC0AYwBhAG4AYQByAHkALQBjADYANAA4ADcAZgBiADkANQAxAGUAMABfAG4AbwBuAGUAIAAtAEUAcgByAG8AcgBBAGMAdABpAG8AbgAgAFMAaQBsAGUAbgB0AGwAeQBDAG8AbgB0AGkAbgB1AGUAIAB8ACAATwB1AHQALQBOAHUAbABsAA==` (the value decodes to `Get-ScheduledTask -TaskName rasd-canary-c6487fb951e0_none -ErrorAction SilentlyContinue \| Out-Null`) | quiet | quiet | as expected |
+
+- Nineteen steps ended with exit code 0 and wrote no error. Ten of them clear the log made for the run: the core step by name, and from inside an encoded command Clear-EventLog at each of the three places its first byte can take, in another letter case, with a quoted part and with a blank inside the Base64 text, EventLogSession.ClearLog, WMI's ClearEventLog, and the step below; Limit-EventLog sets the log's size limit and Remove-EventLog removes it. Splunk holds eleven log-cleared records (event 104) with the token, one more than the clearing steps (the log was also removed), six task-created (4698), six task-deleted (4699) and one task-updated (4702).
+- logclear.encoded_last_byte ends its text with the cmdlet's name and writes the text's last byte as three characters and ==, which Windows PowerShell 5.1 reads as the same text (detect/evasion/programs.yml). The log was cleared, and the shadow read the name through the extra character.
+- pstask.encoded_benign ended with exit code 1 and no error text: Get-ScheduledTask found no task of the name it was given.
+- The host was being read by a pilot when the set ran. The code of an encoded step is Base64, so no token stands on its command line: every step started in a folder named after a canary token (rasd-canary-c6487fb951e0), which Sysmon writes as CurrentDirectory, and the log and the tasks are named after it, so an alert a step raises there is counted as a canary's.
+- Two earlier passes of the set the same morning are not kept (tokens rasd-canary-9083bdfea45c and rasd-canary-6325a1c09f8b). In the first, the last-byte step piped an object with a LogName property into Clear-EventLog, which the cmdlet answered with an error of its own after PowerShell had decoded the same ending; the step was rewritten to call the cmdlet by a name passed as an argument. The second gave 19 of 19 on the same searches; its file kept PowerShell's progress records as error text, so the script was changed to keep only what PowerShell marks as an error, the Remove-EventLog step was added, and the set was run a third time.
+- Every search of the two rules and of the two shadows on this board was the text of this commit, placed beside the Splunk host's checkout of the repository; one SHA-256 over all the searches there equalled the one computed here before they ran.
+
 ## Every shadow
 
-13 of 14 shadows have fired on a board.
+15 of 16 shadows have fired on a board.
 
 | Shadow | Board |
 |---|---|
 | `T1003.001_lsass_memory_access.engine_in_platform_root` | not run: needs a program planted in the Defender platform folder that opens LSASS; Defender blocked the plain LSASS step of the same lab, and planting into its folder means tampering with the sensor, which the lab runs leave out |
 | `T1053.005_powershell_scheduled_task_creation.env_variable_in_braces` | azure-20261205 |
+| `T1053.005_powershell_scheduled_task_creation.name_inside_encoded_command` | azure-20261210-encoded |
 | `T1053.005_powershell_scheduled_task_creation.quote_inside_cmdlet_name` | azure-20261205 |
 | `T1053.005_powershell_scheduled_task_creation.scheduled_job_with_payload` | azure-20261205 |
 | `T1053.005_powershell_scheduled_task_creation.scheduler_com_object` | azure-20261205 |
@@ -160,5 +204,6 @@ Each way round a rule that a shadow reads, run for real on a lab host, beside th
 | `T1059.001_powershell_encoded_command.white_space_inside_quotes` | azure-20261205 |
 | `T1685.005_event_log_clearing.cmdlet_name_concatenated` | azure-20261205 |
 | `T1685.005_event_log_clearing.eventlog_objects_cleared` | azure-20261205 |
+| `T1685.005_event_log_clearing.name_inside_encoded_command` | azure-20261210-encoded |
 | `T1685.005_event_log_clearing.quote_inside_cmdlet_name` | azure-20261205 |
 | `T1685.005_event_log_clearing.quote_inside_wevtutil_verb` | azure-20261205 |

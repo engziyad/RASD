@@ -46,6 +46,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import automata as fa
+import encoded
 from common import BOLD, DIM, GREEN, RED, RESET, ROOT, YELLOW, load_detections
 from correlation_engine import load_correlations
 from sigma_engine import (
@@ -525,11 +526,26 @@ def argv_dfa(pattern: str) -> fa.DFA:
 
 
 # --------------------------------------------------------------------------- #
+# PowerShell's -EncodedCommand: an argv as the texts its arguments decode to (tools/encoded.py)
+# --------------------------------------------------------------------------- #
+@functools.cache
+def encoded_dfa(pattern: str) -> fa.DFA:
+    """The command lines whose argv, every argument replaced by the text PowerShell would decode from it and
+    the arguments joined by NUL, the pattern matches in full."""
+    try:
+        inner = fa.preimage(encoded.transducer(), fa.compile_regex(pattern, 0, False, False).dfa())
+        return fa.preimage(crt_transducer(), inner)
+    except fa.AutomataError as e:
+        raise CertifyError(f"encoded pattern {pattern!r}: {e}") from e
+
+
+# --------------------------------------------------------------------------- #
 # Behaviour specs: every way a technique can appear in the events a rule reads
 # --------------------------------------------------------------------------- #
 SPEC = "behavior.yml"
 EXPECTATIONS = ("fires", "bypass", "quiet")
-BUILTINS = {"token": "[^\\x00]*"}            # one argument inside an argv pattern
+# one argument inside an argv pattern, and inside an encoded pattern the text of an argument that decoded whole
+BUILTINS = {"token": "[^\\x00]*", "decoded": encoded.DECODED}
 _REF = re.compile(r"(?<!\\)((?:\\\\)*)\{([A-Za-z_][A-Za-z0-9_]*)\}")     # {name}, unless its brace is escaped
 _ASCII_CI = re.compile(r"\{i:([^{}]*)\}")
 _LOWER_EQ = re.compile(r"\{l:([^{}]*)\}")
@@ -748,8 +764,9 @@ def number_spec(raw: Any, where: str) -> NumberSpec:
 @dataclass
 class FieldSpec:
     """The values one field takes in a variant: every `match` pattern and none of the `not`
-    patterns match in full, and the command line's argv matches `argv`; `missing` lets the event
-    lack the field, and a field written as null must be missing."""
+    patterns match in full, the command line's argv matches `argv`, and the same argv with each
+    argument decoded as PowerShell decodes -EncodedCommand matches `encoded`; `missing` lets the
+    event lack the field, and a field written as null must be missing."""
     name: str
     match: list[str]
     exclude: list[str]
@@ -757,6 +774,7 @@ class FieldSpec:
     missing: bool
     must_be_missing: bool = False
     number: NumberSpec | None = None
+    encoded: str | None = None
 
     def automata(self) -> list[tuple[fa.DFA, bool]]:
         try:
@@ -766,6 +784,8 @@ class FieldSpec:
             raise CertifyError(f"{self.name}: {e}") from e
         if self.argv is not None:
             out.append((argv_dfa(self.argv), True))
+        if self.encoded is not None:
+            out.append((encoded_dfa(self.encoded), True))
         if self.number is not None:
             out.append((self.number.dfa(), True))
         return out
@@ -787,9 +807,12 @@ class FieldSpec:
             return False
         if self.number is not None and self.number.value(v) is None:
             return False
-        if self.argv is not None:
+        if self.argv is not None or self.encoded is not None:
             args = crt_argv(v)
-            return args is not None and re.fullmatch(self.argv, ARGV_SEP.join(args)) is not None
+            if args is None or (self.argv is not None and re.fullmatch(self.argv, ARGV_SEP.join(args)) is None):
+                return False
+            decoded = None if self.encoded is None else encoded.argv_view(args)
+            return self.encoded is None or (decoded is not None and re.fullmatch(self.encoded, decoded) is not None)
         return True
 
 
@@ -861,18 +884,19 @@ def load_spec(path: Path) -> Spec:
             elif isinstance(fval, str):
                 fs = FieldSpec(str(fname), [expand(fval, define, fwhere)], [], None, missing=False)
             elif isinstance(fval, dict):
-                extra = set(fval) - {"match", "not", "argv", "missing", "number"}
+                extra = set(fval) - {"match", "not", "argv", "encoded", "missing", "number"}
                 if extra:
                     raise CertifyError(f"{fwhere}: unknown keys {sorted(extra)}")
-                argv = fval.get("argv")
+                argv, coded = fval.get("argv"), fval.get("encoded")
                 fs = FieldSpec(str(fname), [expand(p, define, fwhere) for p in _listed(fval.get("match"))],
                                [expand(p, define, fwhere) for p in _listed(fval.get("not"))],
                                None if argv is None else expand(str(argv), define, fwhere),
                                missing=bool(fval.get("missing", False)),
-                               number=None if fval.get("number") is None else number_spec(fval["number"], fwhere))
+                               number=None if fval.get("number") is None else number_spec(fval["number"], fwhere),
+                               encoded=None if coded is None else expand(str(coded), define, fwhere))
             else:
-                raise CertifyError(f"{fwhere}: write a pattern, a map (match / not / argv / number / missing) or null")
-            for p in [*fs.match, *fs.exclude, *([fs.argv] if fs.argv else [])]:
+                raise CertifyError(f"{fwhere}: write a pattern, a map (match / not / argv / encoded / number / missing) or null")
+            for p in [*fs.match, *fs.exclude, *([fs.argv] if fs.argv else []), *([fs.encoded] if fs.encoded else [])]:
                 try:
                     re.compile(p)
                 except re.error as e:

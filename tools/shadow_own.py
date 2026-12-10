@@ -16,6 +16,8 @@ A shadow is the rule read again with one tolerance, minus everything the rule al
   blanks_between_words     more than one blank, or a tab, where the rule reads one blank
   dash_or_slash_switch     a switch written with the other of - and /
   either_path_separator    a path written with / where the rule reads a backslash, or the reverse
+  words_inside_encoded_command   the words the rule reads, as they are or inside the Base64 text of a PowerShell
+                           encoded command, where the command line no longer spells them (tools/encoded.py)
 
 A tolerance is offered only when the shadow it gives catches a spelling that slipped. Every shadow that is offered
 carries its proof: it can fire, no event fires it and the rule together (proven with the automata of
@@ -51,6 +53,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import certify
+import encoded
 from common import BOLD, DIM, GREEN, RED, RESET, VERSION, YELLOW, load_jsonl, md_text, write_output
 from convert import convert, logsource_key
 from parity import compile_query
@@ -205,6 +208,20 @@ def separators(items: list[Any]) -> str:
     return "".join(out)
 
 
+def inside_base64(items: list[Any], cased: bool = False) -> str | None:
+    """A word as it is, or as it stands inside Base64 of UTF-16LE text: what PowerShell decodes and runs when its
+    code is given as an encoded command. None for a word with a wildcard, with a character Base64 patterns are not
+    built for, or shorter than four characters (its Base64 patterns would be met by chance)."""
+    if len(items) < 4 or not all(isinstance(c, str) for c in items):
+        return None
+    try:
+        found = encoded.search("".join(items), insensitive=not cased)
+    except ValueError:
+        return None
+    plain = "".join(_piece(c) if cased or not (c.isascii() and c.isalpha()) else f"[{c.lower()}{c.upper()}]" for c in items)
+    return "(?:" + "|".join([plain, *found]) + ")"
+
+
 TOLERANCES = (
     ("quotes_inside_words", "evasion", quotes, "Quotes Inside a Word the Rule Reads",
      "a quote inside or around a word the rule reads. Windows removes the quotes before most programs read their "
@@ -216,6 +233,10 @@ TOLERANCES = (
      "a switch written with / where the rule reads -, or the reverse. Many Windows programs take both."),
     ("either_path_separator", "variant", separators, "A Path Written With the Other Separator",
      "a path written with / where the rule reads a backslash, or the reverse. Most Windows interfaces take both."),
+    ("words_inside_encoded_command", "evasion", inside_base64, "Words the Rule Reads, Inside a PowerShell Encoded Command",
+     "the words it reads being given inside the Base64 text of a PowerShell encoded command, where the command line no "
+     "longer spells them. PowerShell decodes the text and runs it. Each word is read as it is, or inside Base64 of "
+     "UTF-16LE text at the three places its first byte can take in a group of three bytes."),
 )
 
 
@@ -243,6 +264,15 @@ def widen_selection(sel: Any, how) -> tuple[Any, int, int]:
             continue
         if set(mods) - AFFIX - {"all", "cased"} or not values or not all(isinstance(v, str) and v for v in values):
             out[key] = copy.deepcopy(value)
+            continue
+        if how is inside_base64:                   # a word found anywhere: an anchored one has no place inside Base64
+            found = [inside_base64(_items(v, wildcards=False), "cased" in mods) for v in values] if "contains" in mods else [None]
+            new_key = f"{field}|re" + ("|all" if "all" in mods else "")
+            if any(f is None for f in found) or new_key in out:
+                out[key] = copy.deepcopy(value)
+                continue
+            out[new_key] = found if len(found) > 1 or isinstance(value, list) else found[0]
+            changed += 1
             continue
         flag = "" if "cased" in mods else "(?i)"
         wide = []

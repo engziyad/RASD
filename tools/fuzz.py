@@ -14,18 +14,19 @@ Transform categories
                  (decimal vs hex codes, expanded registry hive names ...)
   plausible      Usually equivalent, but depends on the program or the shell
                  (forward slashes in paths, '-' instead of '/' switches ...)
-  proven         A quoted part inside an argument, for the programs seen to accept it on a lab host, and a
+  proven         A quoted part inside an argument, for the programs seen to accept it on a lab host; a
                  backtick inside a command name, a path, a URL or a braced variable of PowerShell code, where
-                 Windows PowerShell was seen to accept one (detect/evasion/programs.yml). Quotes or a backtick
-                 inside a word are an evasion and nothing else, so RASD reads them with a shadow rule: a
-                 proven variant counts as caught when the rule or one of its shadows fires. Every other
-                 variant has to be caught by the rule itself.
+                 Windows PowerShell was seen to accept one; and the code a command line gives PowerShell moved into
+                 an encoded command, the way Windows PowerShell was seen to run one (detect/evasion/programs.yml). Quotes
+                 or a backtick inside a word, and code moved into Base64, are an evasion and nothing else, so
+                 RASD reads them with a shadow rule: a proven variant counts as caught when the rule or one
+                 of its shadows fires. Every other variant has to be caught by the rule itself.
 
 Wider reading
   rasd fuzz --wider adds rewritings that hold for most Windows command-line programs and not for
   every one: a quoted part inside an argument (the C runtime removes the quotes), / for - before a
-  switch, a tab between arguments, and the backticked spellings for a PowerShell they were never run
-  against (pwsh). Each is reported as plausible and stays out of the gate and the
+  switch, a tab between arguments, and the backticked and encoded spellings for a PowerShell they were
+  never run against (pwsh). Each is reported as plausible and stays out of the gate and the
   scores until it has been run against the program the rule names. Once a program has been run, the
   result is written in detect/evasion/programs.yml: a spelling it accepted moves into the gate as
   proven, and one it refused is no longer tried against it.
@@ -45,6 +46,7 @@ Usage
 from __future__ import annotations
 
 import argparse
+import base64
 import copy
 import functools
 import json
@@ -63,6 +65,7 @@ PROGRAMS = EVASION_BASELINE.parent / "programs.yml"
 QUOTE_FORMS = ("arg_empty_quotes", "arg_quoted_half", "arg_quoted_whole")
 TICK_FORMS = ("ps_tick_cmdlet", "ps_tick_cmdlet_capital", "ps_tick_path", "ps_tick_path_capital", "ps_tick_url",
               "ps_tick_braced_variable")
+ENCODED_FORMS = ("ps_encoded_command", "ps_encoded_quote_inside", "ps_encoded_blank_inside")
 CASE_FIELDS = ("Image", "CommandLine", "ParentImage", "TargetObject", "Details",
                "ImagePath", "ServiceName", "TargetImage", "SourceImage", "OriginalFileName")
 PS_NAMES = ("powershell.exe", "pwsh.exe", "pwsh.dll")
@@ -297,7 +300,8 @@ def proven_lines() -> list[str]:
     out = []
     where = PROGRAMS.relative_to(PROGRAMS.parents[2]).as_posix()
     for what, forms in (("a quoted part inside an argument", QUOTE_FORMS),
-                        ("a backtick inside a command name, a path, a URL or a braced variable", TICK_FORMS)):
+                        ("a backtick inside a command name, a path, a URL or a braced variable", TICK_FORMS),
+                        ("the code a command line gives PowerShell, moved into an encoded command", ENCODED_FORMS)):
         ran = {name: seen for name, seen in programs().items() if any(form in seen for form in forms)}
         took = sorted(name for name, seen in ran.items() if any(seen.get(form) == "accepted" for form in forms))
         refused = sorted(set(ran) - set(took))
@@ -402,6 +406,72 @@ def _backticked(ev):
             yield name, _with(ev, CommandLine=lead + new)
 
 
+COMMAND_SWITCH = re.compile(r"(?i)[-/\u2013\u2014\u2015]c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?")
+HOST_SWITCH = re.compile(r"(?i)[-/\u2013\u2014\u2015]([a-z?]+)")
+TAKES_A_VALUE = ("executionpolicy", "windowstyle", "version", "inputformat", "outputformat", "psconsolefile", "configurationname")
+TAKES_A_VALUE_SHORT = ("ep", "ex", "if", "of")
+NOT_CODE = ("file", "encodedcommand", "ec", "encodedarguments", "ea")
+
+
+def _code_starts(argv: list[str]) -> int | None:
+    """Where the code PowerShell is given on its command line begins: after -Command, or at the first argument that
+    is no switch of the host and no value of one (Windows PowerShell reads the rest as its command). None when the
+    command line gives a file or an encoded command instead."""
+    i = 1
+    while i < len(argv):
+        if COMMAND_SWITCH.fullmatch(argv[i]):
+            return i + 1 if i + 1 < len(argv) else None
+        switch = HOST_SWITCH.fullmatch(argv[i])
+        if not switch:
+            return i
+        name = switch.group(1).lower()
+        if any(word.startswith(name) for word in NOT_CODE):
+            return None
+        i += 2 if name in TAKES_A_VALUE_SHORT or any(word.startswith(name) for word in TAKES_A_VALUE) else 1
+    return None
+
+
+def _encoded(ev):
+    """PowerShell runs the text its -EncodedCommand value decodes to, Base64 of UTF-16LE text, so the code a
+    command line gives, after -Command or as its first argument that is no switch, can be given encoded instead,
+    and every name in it leaves the command line: the text that is logged is the Base64. Each form is written
+    the way a lab host took it
+    (detect/evasion/programs.yml): the value as it stands, with a quoted part inside it, and in quotes with a
+    blank inside it."""
+    cmd = _get(ev, "CommandLine")
+    if not cmd or not _is_ps(ev):
+        return
+    import certify
+    argv = certify.crt_argv(cmd) or []
+    code = _code_starts(argv)
+    if code is None:
+        return
+    at = code - 1 if COMMAND_SWITCH.fullmatch(argv[code - 1]) and code > 1 else code
+    value = base64.b64encode(" ".join(argv[code:]).encode("utf-16-le")).decode()
+    head = " ".join(f'"{a}"' if " " in a or "\t" in a else a for a in argv[:at])
+    cut = len(value) // 2
+    for name, written in (("ps_encoded_command", value),
+                          ("ps_encoded_quote_inside", value[:cut] + '"' + value[cut:cut + 5] + '"' + value[cut + 5:]),
+                          ("ps_encoded_blank_inside", '"' + value[:cut] + " " + value[cut:] + '"')):
+        yield name, _with(ev, CommandLine=f"{head} -EncodedCommand {written}")
+
+
+def t_proven_encoded(ev):
+    """The encoded spellings PowerShell was seen to run on a lab host (detect/evasion/programs.yml)."""
+    seen = programs().get(_program(ev)) or {}
+    for name, new in _encoded(ev):
+        if seen.get(name) == "accepted":
+            yield name, "proven", new
+
+
+def t_encoded(ev):
+    """The same spellings for a PowerShell nobody has run them against yet (pwsh): to be confirmed."""
+    seen = programs().get(_program(ev)) or {}
+    for name, new in _encoded(ev):
+        if name not in seen:
+            yield name, "plausible", new
+
+
 def t_proven_backticks(ev):
     """The backticked spellings PowerShell was seen to accept on a lab host (detect/evasion/programs.yml)."""
     seen = programs().get(_program(ev)) or {}
@@ -443,8 +513,8 @@ def t_tab_separator(ev):
 
 TRANSFORMS = (t_case, t_spacing, t_program_token, t_powershell, t_rename, t_schtasks, t_wevtutil,
               t_comsvcs, t_forward_slash, t_service_path, t_normalization)
-PROVEN = (t_proven_quotes, t_proven_backticks)
-WIDER = (t_argument_quotes, t_backticks, t_switch_prefix, t_tab_separator)
+PROVEN = (t_proven_quotes, t_proven_backticks, t_proven_encoded)
+WIDER = (t_argument_quotes, t_backticks, t_encoded, t_switch_prefix, t_tab_separator)
 
 
 def variants(ev: dict, wider: bool = False, proven: bool = False):
@@ -495,9 +565,10 @@ def fuzz(filter_: str | None = None, wider: bool = False) -> dict:
                 except SigmaError as e:
                     hit = False
                     name = f"{name} (error: {e})"
-                # quotes or a backtick inside a word are an evasion whether or not a given program takes them, so a
-                # shadow that reads the spelling answers for it; every other rewriting is the rule's own to catch
-                if not hit and (cat == "proven" or name in QUOTE_FORMS or name in TICK_FORMS):
+                # quotes or a backtick inside a word, and code moved into an encoded command, are an evasion whether or
+                # not a given program takes them, so a shadow that reads the spelling answers for it; every other
+                # rewriting is the rule's own to catch
+                if not hit and (cat == "proven" or name in QUOTE_FORMS or name in TICK_FORMS or name in ENCODED_FORMS):
                     by = shadow_that_fires(d.id, new)
                     if by:
                         shadowed.append({"id": f"tp{i}:{name}", "shadow": by})

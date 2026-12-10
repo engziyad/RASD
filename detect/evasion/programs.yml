@@ -20,6 +20,12 @@
 # compared). Every case ends in an exit code that depends on the result: 7 the code did what it does without the
 # backtick, 5 the name it then held was not found or not accepted, 3 it ran and gave another answer, 1 PowerShell
 # refused the code as written.
+#
+# PowerShell also runs the text its -EncodedCommand value decodes to: Base64 of UTF-16LE text. What Windows
+# PowerShell takes as that value is listed below as it was observed (red/lab/Test-RasdEncoded.ps1: a date read and
+# exit codes). Every case ends the process with a code of its own: 7 the encoded text ran, -196608 PowerShell
+# refused the value. rasd certify models the decoding from this list (tools/encoded.py), and rasd fuzz moves the
+# code a command line gives PowerShell into each spelling marked accepted that it knows how to write.
 forms:
   arg_empty_quotes: an empty quoted part inside an argument, as in /cr""eate
   arg_quoted_half: a quoted part that ends an argument, as in /cr"eate"
@@ -37,6 +43,17 @@ forms:
   ps_tick_single_quoted: a backtick inside a single-quoted string
   ps_tick_variable: a backtick inside a variable name with no braces, as in $env:TE`MP
   ps_tick_host_switch: a backtick inside a switch of powershell.exe itself, as in -e`nc
+  ps_encoded_command: the code given as the value of -EncodedCommand, Base64 of UTF-16LE text
+  ps_encoded_quote_inside: a quoted part or an empty pair of quotes inside that Base64 text
+  ps_encoded_blank_inside: a blank, a tab, a line feed or a carriage return inside that Base64 text
+  ps_encoded_other_space: a vertical tab, a form feed or a no-break space inside that Base64 text
+  ps_encoded_loose_padding: any value in the bits that padding discards, and blanks around the padding
+  ps_encoded_padding_missing: the padding left out, or text after it
+  ps_encoded_three_then_two_pads: the last byte written as three characters and ==
+  ps_encoded_odd_byte: text that ends on half a character
+  ps_encoded_wide_character: a character above U+00FF in the text
+  ps_encoded_nul: U+0000 in the text
+  ps_encoded_url_alphabet: the URL-safe Base64 alphabet (- and _)
 
 runs:
   lab-fs01-2026-12-09:
@@ -52,9 +69,89 @@ runs:
       the statements of red/lab/Test-RasdBackticks.ps1, given to the Azure VM run command as one line, as SYSTEM;
       each case is the code below wrapped as try { if (...) { exit 7 } else { exit 3 } } catch { exit 5 } and given
       to powershell.exe on its command line (-Command), started in the folder rasd-canary-d1362f4cbfbb
+  lab-fs01-2026-12-10-encoded:
+    host: FS01, the same member server
+    os: Microsoft Windows Server 2022 Datacenter Azure Edition 10.0.20348, Windows PowerShell 5.1.20348.5773
+    window_utc: 2026-12-10T01:50:43Z to 2026-12-10T01:51:13Z, and 2026-12-10T01:56:45Z to 2026-12-10T01:56:51Z for the three_then_two_pads cases
+    how: >-
+      the statements of red/lab/Test-RasdEncoded.ps1, given to the Azure VM run command as one line in two parts,
+      as SYSTEM; each case is powershell.exe -NoProfile -NonInteractive -EncodedCommand <value>, started in the
+      folder rasd-canary-e2d6bd2b8a9c, and the value is Base64 of the text shown, written as the case says
 
 programs:
   powershell.exe:
+    ps_encoded_command:
+      state: accepted
+      run: lab-fs01-2026-12-10-encoded
+      command: 'exit 7'
+      saw: exit 7
+      also: >-
+        exit 7 for if ((gEt-dAtE -Format yyyy) -eq (Get-Date).Year) { exit 7 } else { exit 3 }, the cmdlet name in
+        another letter case inside the encoded text
+    ps_encoded_quote_inside:
+      state: accepted
+      run: lab-fs01-2026-12-10-encoded
+      command: 'exit 7, as ZQB4AG"kAdAA"gADcA'
+      saw: exit 7
+      also: exit 7 with an empty pair of quotes inside the value (ZQB4AG""kAdAAgADcA)
+    ps_encoded_blank_inside:
+      state: accepted
+      run: lab-fs01-2026-12-10-encoded
+      command: 'exit 7, as "ZQB4AG kAdAAgADcA"'
+      saw: exit 7
+      also: >-
+        exit 7 with a tab or a line feed in the same place inside the quotes, and with a line feed or a carriage
+        return there and no quotes at all
+    ps_encoded_other_space:
+      state: refused
+      run: lab-fs01-2026-12-10-encoded
+      command: 'exit 7, with a vertical tab inside the quoted value'
+      saw: exit -196608
+      also: the same for a form feed and for a no-break space
+    ps_encoded_loose_padding:
+      state: accepted
+      run: lab-fs01-2026-12-10-encoded
+      command: 'exit 7 and a blank, as ZQB4AGkAdAAgADcAIAB= where the plain value ends in IAA='
+      saw: exit 7
+      also: >-
+        exit 7 for the text with two blanks written to end in P== where the plain value ends in A==, for a blank
+        after the single = inside quotes, and for a blank between the two = inside quotes
+    ps_encoded_padding_missing:
+      state: refused
+      run: lab-fs01-2026-12-10-encoded
+      command: 'exit 7 and a blank, as ZQB4AGkAdAAgADcAIAA'
+      saw: exit -196608
+      also: the same for one = where two belong, and for a second value written straight after the padding
+    ps_encoded_three_then_two_pads:
+      state: accepted
+      run: lab-fs01-2026-12-10-encoded
+      command: 'exit 7 and two blanks, as ZQB4AGkAdAAgADcAIAAgZAA== where the plain value ends in AgAA=='
+      saw: exit 7
+      also: >-
+        exit 7 with ZAP== and with "ZAA= =" in the same place; asked directly, Convert.FromBase64String("QUI==")
+        returned one byte, 80, which is the six bits of the second character and the two highest bits of the
+        third, the first character adding nothing
+    ps_encoded_odd_byte:
+      state: accepted
+      run: lab-fs01-2026-12-10-encoded
+      command: 'the bytes of exit 7 # followed by one more byte'
+      saw: exit 7
+    ps_encoded_wide_character:
+      state: accepted
+      run: lab-fs01-2026-12-10-encoded
+      command: 'exit 7 # and U+03A9'
+      saw: exit 7
+    ps_encoded_nul:
+      state: accepted
+      run: lab-fs01-2026-12-10-encoded
+      command: 'exit 7 #, U+0000 and x'
+      saw: exit 7
+      also: 'exit 1 for exit 7, U+0000 and three closing brackets: the text after U+0000 is still read as code'
+    ps_encoded_url_alphabet:
+      state: refused
+      run: lab-fs01-2026-12-10-encoded
+      command: '[Convert]::FromBase64String("ab-_")'
+      saw: an exception (exit 5 from the case that caught it)
     ps_tick_cmdlet:
       state: accepted
       run: lab-fs01-2026-12-09-backtick

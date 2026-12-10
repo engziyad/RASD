@@ -38,6 +38,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import encoded
+
 ROOT = Path(__file__).resolve().parent.parent
 BOARDS = ROOT / "purple" / "evasion_board"
 PAGE = BOARDS / "README.md"
@@ -119,6 +122,23 @@ def short(command: str) -> str:
     return f"{exe.strip(chr(34)).rsplit(chr(92), 1)[-1]} {rest}".strip()
 
 
+ENCODED = re.compile(r"(?i)\s[-/]e(?:c|n(?:c(?:o(?:d(?:e(?:d(?:c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?)?)?)?)?)?)?)?\s+(\S.*)$")
+
+
+def decoded(command: str) -> str | None:
+    """The text a step's encoded command decodes to, when its command line gives one after the switch."""
+    found = ENCODED.search(command)
+    read = encoded.text(found.group(1).replace('"', "")) if found else None
+    return read if read and read.strip() and read.isprintable() else None
+
+
+def shown(read: str) -> str:
+    """A decoded text for the page: blanks before it are counted in words, since inline code does not show them."""
+    lead = len(read) - len(read.lstrip(" "))
+    before = {0: "", 1: "one blank and ", 2: "two blanks and "}.get(lead, f"{lead} blanks and ")
+    return f" (the value decodes to {before}{cell(read.strip())})"
+
+
 def cell(text: str) -> str:
     """A command line as inline code in a table cell: a pipe escaped, and a text that holds backticks fenced by
     one more than its longest run of them, so a backtick on a command line is shown as it was typed."""
@@ -155,7 +175,9 @@ def page(items: list[dict], root: Path = ROOT) -> str:
                       ", ".join(n for n, hit in g["shadows"].items() if hit) or "quiet")
             if s["kind"] == "evasion" and verdict(s, g):
                 fired.setdefault(f"{s['rule']}.{s['shadow']}", b["name"])
-            lines.append(f"| {s['kind']} | {cell(short(s['command_line']))} | {'fired' if g['rule_fired'] else 'quiet'} "
+            ran = decoded(s["command_line"])
+            lines.append(f"| {s['kind']} | {cell(short(s['command_line']))}{shown(ran) if ran else ''} "
+                         f"| {'fired' if g['rule_fired'] else 'quiet'} "
                          f"| {shadow} | {'as expected' if verdict(s, g) else '**not as expected**'} |")
         lines.append("")
         for note in about.get("notes", []):

@@ -53,6 +53,20 @@ class Page(unittest.TestCase):
         self.assertEqual(evasionboard.short('"C:\\Windows\\System32\\rundll32.exe"'), "rundll32.exe")
         self.assertEqual(evasionboard.short("C:\\Windows\\System32\\cmd.exe /c x"), "cmd.exe /c x")
 
+    def test_an_encoded_step_shows_the_text_its_value_decodes_to(self):
+        import base64
+        value = base64.b64encode("Clear-EventLog -LogName x".encode("utf-16-le")).decode()
+        ps = '"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile '
+        self.assertEqual(evasionboard.decoded(ps + "-EncodedCommand " + value), "Clear-EventLog -LogName x")
+        self.assertEqual(evasionboard.decoded(ps + '-enc "' + value[:9] + " " + value[9:] + '"'), "Clear-EventLog -LogName x")
+        self.assertEqual(evasionboard.decoded(ps + "-e " + value[:9] + '"' + value[9:20] + '"' + value[20:]), "Clear-EventLog -LogName x")
+        self.assertIsNone(evasionboard.decoded(ps + "-Command Clear-EventLog -LogName x"))
+        self.assertIsNone(evasionboard.decoded(ps + "-ExecutionPolicy Bypass -File x.ps1"))
+        page = evasionboard.page(evasionboard.boards())
+        self.assertIn("(the value decodes to `Limit-EventLog -LogName rasd-canary-c6487fb951e0 -MaximumSize 1MB`)", page)
+        self.assertIn("(the value decodes to one blank and `Clear-EventLog -LogName rasd-canary-c6487fb951e0`)", page)
+        self.assertIn("(the value decodes to two blanks and `Clear-EventLog -LogName rasd-canary-c6487fb951e0`)", page)
+
     def test_a_rule_without_shadows_shows_no_shadow_column_value(self):
         text = evasionboard.page(evasionboard.boards())
         self.assertIn("| benign | `rundll32.exe advapi32.dll,ProcessIdleTasks` | quiet | - | as expected |", text)

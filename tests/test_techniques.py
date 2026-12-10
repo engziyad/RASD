@@ -247,9 +247,11 @@ class WiderSpellings(unittest.TestCase):
         import fuzz
         report = fuzz.fuzz("T1685.005_event_log_clearing")["T1685.005_event_log_clearing"]
         self.assertFalse(report["bypasses"])
-        self.assertEqual({row["shadow"] for row in report["shadowed"]}, {"quote_inside_wevtutil_verb", "quote_inside_cmdlet_name"})
-        self.assertTrue(all(":arg_" in row["id"] or ":ps_tick_" in row["id"] for row in report["shadowed"]),
-                        "a shadow answers for quotes and backticks inside a word and for nothing else")
+        self.assertEqual({row["shadow"] for row in report["shadowed"]},
+                         {"quote_inside_wevtutil_verb", "quote_inside_cmdlet_name", "name_inside_encoded_command"})
+        self.assertTrue(all(":arg_" in row["id"] or ":ps_tick_" in row["id"] or ":ps_encoded_" in row["id"] for row in report["shadowed"]),
+                        "a shadow answers for quotes and backticks inside a word, for code moved into Base64, and for nothing else")
+        self.assertEqual({row["shadow"] for row in report["shadowed"] if ":ps_encoded_" in row["id"]}, {"name_inside_encoded_command"})
         schtasks = fuzz.fuzz("T1053.005_schtasks")["T1053.005_schtasks_suspicious_creation"]
         self.assertFalse(schtasks["bypasses"])
         self.assertEqual({row["shadow"] for row in schtasks["shadowed"]}, {"quote_inside_switch_or_action"})
@@ -336,10 +338,77 @@ class Backticks(unittest.TestCase):
 
     def test_the_summary_names_what_each_kind_of_spelling_was_tried_against(self):
         import fuzz
-        quoted, ticked = fuzz.proven_lines()
+        quoted, ticked, _moved = fuzz.proven_lines()
         self.assertIn("tried against schtasks.exe, wevtutil.exe; not tried against rundll32.exe, wmic.exe, which refused it", quoted)
         self.assertIn("a backtick inside a command name", ticked)
         self.assertTrue(ticked.endswith("tried against powershell.exe"))
+
+
+class EncodedCommands(unittest.TestCase):
+    """The code after -Command is moved into an encoded command the ways Windows PowerShell was seen to run one."""
+
+    POWERSHELL = Backticks.POWERSHELL
+    LINE = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Clear-EventLog -LogName Security; exit 0"'
+
+    def forms(self, image: str = POWERSHELL, line: str = LINE, **tiers) -> dict:
+        import fuzz
+        return {name: (cat, new["CommandLine"]) for name, cat, new in fuzz.variants({"Image": image, "CommandLine": line}, **tiers)
+                if name.startswith("ps_encoded_")}
+
+    def test_each_form_decodes_to_the_code_the_command_line_gave(self):
+        import certify
+        import encoded
+        import fuzz
+        got = self.forms(proven=True)
+        self.assertEqual(set(got), set(fuzz.ENCODED_FORMS))
+        self.assertEqual({cat for cat, _line in got.values()}, {"proven"})
+        for name, (_cat, line) in got.items():
+            argv = certify.crt_argv(line)
+            self.assertEqual(argv[:4], ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass"], name)
+            self.assertEqual(argv[4], "-EncodedCommand", name)
+            self.assertEqual(encoded.text(argv[5]), "Clear-EventLog -LogName Security; exit 0", name)
+            self.assertNotIn("Clear-EventLog", line, name)
+        self.assertEqual(got["ps_encoded_quote_inside"][1].count('"'), 2)
+        self.assertIn(" ", certify.crt_argv(got["ps_encoded_blank_inside"][1])[5])
+
+    def test_every_spelling_the_gate_writes_was_accepted_on_the_lab(self):
+        import fuzz
+        seen = fuzz.programs()["powershell.exe"]
+        for name in fuzz.ENCODED_FORMS:
+            self.assertEqual(seen.get(name), "accepted", name)
+
+    def test_the_gate_writes_them_for_windows_powershell_and_the_wider_tier_for_pwsh(self):
+        pwsh = "C:\\Program Files\\PowerShell\\7\\pwsh.exe"
+        self.assertFalse(self.forms(image=pwsh, proven=True), "never run against pwsh, so not in the gate")
+        self.assertEqual({cat for cat, _line in self.forms(image=pwsh, wider=True).values()}, {"plausible"})
+        self.assertFalse(self.forms(), "the rule's own set is unchanged")
+        self.assertFalse(self.forms(line="powershell.exe -NoProfile -File C:\\x.ps1", proven=True), "no code on the command line")
+        self.assertFalse(self.forms(line="powershell.exe -NoProfile -enc ZQB4AGkAdAA=", proven=True), "already encoded")
+
+    def test_code_given_without_the_switch_is_moved_too(self):
+        import certify
+        import encoded
+        got = self.forms(line="powershell.exe -NoProfile -ExecutionPolicy Bypass -w hidden Clear-EventLog -LogName Security", proven=True)
+        argv = certify.crt_argv(got["ps_encoded_command"][1])
+        self.assertEqual(argv[:6], ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-w", "hidden"])
+        self.assertEqual(argv[6], "-EncodedCommand")
+        self.assertEqual(encoded.text(argv[7]), "Clear-EventLog -LogName Security")
+        self.assertFalse(self.forms(image="C:\\Windows\\System32\\cmd.exe", line='cmd.exe /c "echo -Command x"', wider=True))
+
+    def test_a_shadow_answers_for_them_in_both_tiers(self):
+        import fuzz
+        for wider in (False, True):
+            for detection in ("T1053.005_powershell_scheduled_task_creation", "T1685.005_event_log_clearing"):
+                report = fuzz.fuzz(detection, wider=wider)[detection]
+                self.assertFalse(report["bypasses"], f"{detection} wider={wider}")
+                moved = [row for row in report["shadowed"] if ":ps_encoded_" in row["id"]]
+                self.assertEqual({row["shadow"] for row in moved}, {"name_inside_encoded_command"})
+                self.assertGreaterEqual(len(moved), 12)
+
+    def test_the_summary_names_what_the_encoded_spellings_were_tried_against(self):
+        import fuzz
+        self.assertTrue(fuzz.proven_lines()[2].startswith("the code a command line gives PowerShell, moved into an encoded command"))
+        self.assertTrue(fuzz.proven_lines()[2].endswith("tried against powershell.exe"))
 
 
 class TheScan(unittest.TestCase):

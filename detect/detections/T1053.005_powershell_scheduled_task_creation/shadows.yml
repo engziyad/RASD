@@ -100,6 +100,39 @@ shadows:
       condition: selection_img and register_job and 1 of susp_*
     falsepositives:
     - A deployment script that registers a PowerShell scheduled job from a download or temporary folder
+  - name: name_inside_encoded_command
+    id: 41f7efe5-5a99-4e06-a363-2ed30428df74
+    closes: Task registration inside an encoded command
+    kind: evasion
+    title: Evasion - Scheduled Task Registration Named Inside a PowerShell Encoded Command
+    description: >-
+      A PowerShell command line whose Base64 text holds Register-ScheduledTask or Set-ScheduledTask as
+      UTF-16LE text, in any letter case: what -EncodedCommand decodes and runs, while neither name appears
+      in the command line. Each name is read at the three places its first byte can take in a group of
+      three bytes, through quotes and white space inside the Base64 text (rasd shadow encoded prints the
+      patterns). The payload is not asked for: a registration that hides its own name is reported
+      whatever it starts. The encoded-command rule fires on the same process; this alert says what the
+      text does. A name that is itself broken or built at run time inside the encoded text, a scheduled
+      job and the Task Scheduler COM object inside it are outside these patterns.
+    date: 2026-12-10
+    level: medium
+    tags:
+      - attack.t1027.010
+    detection:
+      encoded_name:
+        CommandLine|re:
+          # Register-ScheduledTask
+          - '[Uc][\s"]*g[\s"]*B[\s"]*[Fl][\s"]*A[\s"]*[EG][\s"]*c[\s"]*A[\s"]*[Sa][\s"]*Q[\s"]*B[\s"]*[Tz][\s"]*A[\s"]*[FH][\s"]*Q[\s"]*A[\s"]*[RZ][\s"]*Q[\s"]*B[\s"]*[Sy][\s"]*A[\s"]*C[\s"]*0[\s"]*A[\s"]*[Uc][\s"]*w[\s"]*B[\s"]*[Dj][\s"]*A[\s"]*[EG][\s"]*g[\s"]*A[\s"]*[RZ][\s"]*Q[\s"]*B[\s"]*[Ek][\s"]*A[\s"]*[FH][\s"]*U[\s"]*A[\s"]*[Tb][\s"]*A[\s"]*B[\s"]*[Fl][\s"]*A[\s"]*[EG][\s"]*Q[\s"]*A[\s"]*[Vd][\s"]*A[\s"]*B[\s"]*[Bh][\s"]*A[\s"]*[FH][\s"]*M[\s"]*A[\s"]*[Sa][\s"]*w[\s"]*[A-D]'
+          - '[13FHVXln][\s"]*I[\s"]*A[\s"]*[RZ][\s"]*Q[\s"]*B[\s"]*[Hn][\s"]*A[\s"]*[EG][\s"]*k[\s"]*A[\s"]*[Uc][\s"]*w[\s"]*B[\s"]*[0U][\s"]*A[\s"]*[EG][\s"]*U[\s"]*A[\s"]*[Uc][\s"]*g[\s"]*A[\s"]*t[\s"]*A[\s"]*[FH][\s"]*M[\s"]*A[\s"]*[QY][\s"]*w[\s"]*B[\s"]*[Io][\s"]*A[\s"]*[EG][\s"]*U[\s"]*A[\s"]*[RZ][\s"]*A[\s"]*B[\s"]*[1V][\s"]*A[\s"]*[EG][\s"]*w[\s"]*A[\s"]*[RZ][\s"]*Q[\s"]*B[\s"]*[Ek][\s"]*A[\s"]*[FH][\s"]*Q[\s"]*A[\s"]*[QY][\s"]*Q[\s"]*B[\s"]*[Tz][\s"]*A[\s"]*[EG][\s"]*s[\s"]*A'
+          - '[159BFJNRVZdhlptx][\s"]*[Sy][\s"]*A[\s"]*[EG][\s"]*U[\s"]*A[\s"]*[RZ][\s"]*w[\s"]*B[\s"]*[Jp][\s"]*A[\s"]*[FH][\s"]*M[\s"]*A[\s"]*[Vd][\s"]*A[\s"]*B[\s"]*[Fl][\s"]*A[\s"]*[FH][\s"]*I[\s"]*A[\s"]*L[\s"]*Q[\s"]*B[\s"]*[Tz][\s"]*A[\s"]*[EG][\s"]*M[\s"]*A[\s"]*[Sa][\s"]*A[\s"]*B[\s"]*[Fl][\s"]*A[\s"]*[EG][\s"]*Q[\s"]*A[\s"]*[Vd][\s"]*Q[\s"]*B[\s"]*[Ms][\s"]*A[\s"]*[EG][\s"]*U[\s"]*A[\s"]*[RZ][\s"]*A[\s"]*B[\s"]*[0U][\s"]*A[\s"]*[EG][\s"]*E[\s"]*A[\s"]*[Uc][\s"]*w[\s"]*B[\s"]*[Lr][\s"]*(?:[A-Za-z0-9+/][\s"]*)?A[\s"]*[A-P]'
+          # Set-ScheduledTask
+          - '[Uc][\s"]*w[\s"]*B[\s"]*[Fl][\s"]*A[\s"]*[FH][\s"]*Q[\s"]*A[\s"]*L[\s"]*Q[\s"]*B[\s"]*[Tz][\s"]*A[\s"]*[EG][\s"]*M[\s"]*A[\s"]*[Sa][\s"]*A[\s"]*B[\s"]*[Fl][\s"]*A[\s"]*[EG][\s"]*Q[\s"]*A[\s"]*[Vd][\s"]*Q[\s"]*B[\s"]*[Ms][\s"]*A[\s"]*[EG][\s"]*U[\s"]*A[\s"]*[RZ][\s"]*A[\s"]*B[\s"]*[0U][\s"]*A[\s"]*[EG][\s"]*E[\s"]*A[\s"]*[Uc][\s"]*w[\s"]*B[\s"]*[Lr][\s"]*(?:[A-Za-z0-9+/][\s"]*)?A[\s"]*[A-P]'
+          - '[13FHVXln][\s"]*M[\s"]*A[\s"]*[RZ][\s"]*Q[\s"]*B[\s"]*[0U][\s"]*A[\s"]*C[\s"]*0[\s"]*A[\s"]*[Uc][\s"]*w[\s"]*B[\s"]*[Dj][\s"]*A[\s"]*[EG][\s"]*g[\s"]*A[\s"]*[RZ][\s"]*Q[\s"]*B[\s"]*[Ek][\s"]*A[\s"]*[FH][\s"]*U[\s"]*A[\s"]*[Tb][\s"]*A[\s"]*B[\s"]*[Fl][\s"]*A[\s"]*[EG][\s"]*Q[\s"]*A[\s"]*[Vd][\s"]*A[\s"]*B[\s"]*[Bh][\s"]*A[\s"]*[FH][\s"]*M[\s"]*A[\s"]*[Sa][\s"]*w[\s"]*[A-D]'
+          - '[159BFJNRVZdhlptx][\s"]*[Tz][\s"]*A[\s"]*[EG][\s"]*U[\s"]*A[\s"]*[Vd][\s"]*A[\s"]*A[\s"]*t[\s"]*A[\s"]*[FH][\s"]*M[\s"]*A[\s"]*[QY][\s"]*w[\s"]*B[\s"]*[Io][\s"]*A[\s"]*[EG][\s"]*U[\s"]*A[\s"]*[RZ][\s"]*A[\s"]*B[\s"]*[1V][\s"]*A[\s"]*[EG][\s"]*w[\s"]*A[\s"]*[RZ][\s"]*Q[\s"]*B[\s"]*[Ek][\s"]*A[\s"]*[FH][\s"]*Q[\s"]*A[\s"]*[QY][\s"]*Q[\s"]*B[\s"]*[Tz][\s"]*A[\s"]*[EG][\s"]*s[\s"]*A'
+      condition: selection_img and encoded_name
+    falsepositives:
+      - A management agent that sends its scripts as encoded commands and registers a task in one
+
 open:
   - gap: Register-ScheduledJob with no payload the rule names
     reason: >-

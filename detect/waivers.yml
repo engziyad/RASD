@@ -43,7 +43,10 @@ waivers:
       the lab host, to accept a backtick inside a command name (detect/evasion/programs.yml): the event log
       cmdlets written that way, and Get-EventLog written that way before -List and .Clear(). The shadows
       quote_inside_cmdlet_name and eventlog_objects_cleared now read both, and the board azure-20261209-backtick
-      ran them on the lab. The count rose from 4 to 6. Not signed yet: the signature is the key holder's to add.
+      ran them on the lab. The count rose from 4 to 6. On 10 December it rose to 7: a name the rule reads, given
+      inside an encoded command, documented once the lab host had run such text every way the decoding takes;
+      the shadow name_inside_encoded_command reads it, and the board azure-20261210-encoded ran it on the lab.
+      Not signed yet: the signature is the key holder's to add.
     expires: 2027-05-31
   - rule: T1053.005_powershell_scheduled_task_creation
     metric: gaps
@@ -56,6 +59,8 @@ waivers:
       inside a command name, a path, a URL scheme and a braced variable (detect/evasion/programs.yml): the task
       cmdlets, the payload words, the ProgID of the COM object and Register-ScheduledJob, each written that way.
       The shadows quote_inside_cmdlet_name, scheduler_com_object and scheduled_job_with_payload now read them,
-      and the board azure-20261209-backtick ran them on the lab. The count rose from 5 to 9. Not signed yet: the
-      signature is the key holder's to add.
+      and the board azure-20261209-backtick ran them on the lab. The count rose from 5 to 9. On 10 December it
+      rose to 10: a task registration given inside an encoded command, documented once the lab host had run such
+      text every way the decoding takes; the shadow name_inside_encoded_command reads it, and the board
+      azure-20261210-encoded ran it on the lab. Not signed yet: the signature is the key holder's to add.
     expires: 2027-05-31

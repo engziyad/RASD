@@ -9,14 +9,14 @@ Each detection with a behaviour spec (`behavior.yml` beside its rule) lists the 
 
 CI fails when a gap appears that the spec does not list, when a listed gap closes (the spec must then say `fires`), and when an exclusion fires.
 
-**121 variants over 19 detections: 56 proven for every event, 29 known gaps, 36 exclusions proven quiet.**
+**123 variants over 19 detections: 56 proven for every event, 31 known gaps, 36 exclusions proven quiet.**
 
 | Detection | Variants | Proven | Known gaps | Exclusions proven quiet |
 |---|---:|---:|---:|---:|
 | [T1003.001_lsass_memory_access](#t1003001-suspicious-process-access-to-lsass-memory) | 24 | 15 | 2 | 7 |
 | [T1039_decoy_document_beacon](#t1039-deception---decoy-document-opened-beacon-requested) | 2 | 1 | 0 | 1 |
 | [T1046_decoy_service_interaction](#t1046-deception---interaction-with-a-decoy-network-service) | 7 | 3 | 0 | 4 |
-| [T1053.005_powershell_scheduled_task_creation](#t1053005-scheduled-task-registered-via-powershell-scheduledtasks-cmdlets) | 11 | 2 | 9 | 0 |
+| [T1053.005_powershell_scheduled_task_creation](#t1053005-scheduled-task-registered-via-powershell-scheduledtasks-cmdlets) | 12 | 2 | 10 | 0 |
 | [T1053.005_schtasks_suspicious_creation](#t1053005-scheduled-task-created-with-suspicious-action) | 3 | 1 | 2 | 0 |
 | [T1059.001_powershell_encoded_command](#t1059001-powershell-execution-with-encoded-command) | 7 | 2 | 4 | 1 |
 | [T1078.002_honey_account_authentication](#t1078002-deception---authentication-attempt-with-a-honey-account) | 8 | 6 | 0 | 2 |
@@ -25,7 +25,7 @@ CI fails when a gap appears that the spec does not list, when a listed gap close
 | [T1552.001_honey_file_access](#t1552001-deception---honey-credentials-file-opened) | 5 | 1 | 0 | 4 |
 | [T1558.003_honey_spn_ticket_request](#t1558003-deception---service-ticket-requested-for-a-honey-spn-account) | 4 | 2 | 0 | 2 |
 | [T1558.003_kerberoasting_rc4_tgs](#t1558003-kerberoasting---rc4-service-ticket-requested-for-user-account) | 5 | 2 | 0 | 3 |
-| [T1685.005_event_log_clearing](#t1685005-windows-event-log-clearing-via-command-line) | 11 | 5 | 6 | 0 |
+| [T1685.005_event_log_clearing](#t1685005-windows-event-log-clearing-via-command-line) | 12 | 5 | 7 | 0 |
 | [T1685.005_security_log_cleared](#t1685005-security-audit-log-cleared-event-1102) | 1 | 1 | 0 | 0 |
 | [T1685.005_system_log_cleared](#t1685005-windows-event-log-cleared-system-event-104) | 2 | 2 | 0 | 0 |
 | [T1110.003_password_spray_burst](#t1110003-authentication-failure-for-an-account---wrong-password-unknown-or-disabled) | 6 | 3 | 1 | 2 |
@@ -200,6 +200,7 @@ Sources:
 | Backtick inside the payload path or URL | known gap | slips past (event below) |
 | Task Scheduler COM object, backtick inside the ProgID | known gap | slips past (event below) |
 | Register-ScheduledJob, backtick inside the name | known gap | slips past (event below) |
+| Task registration inside an encoded command | known gap | slips past (event below) |
 
 Events found, each replayed through the engine and checked against its variant:
 
@@ -266,6 +267,13 @@ CommandLine: powershell.exe -c "Register-Sche`duledJob -Name Updater -ScriptBloc
 Image:       C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
 ```
 
+*Task registration inside an encoded command*
+
+```text
+CommandLine: powershell.exe -NoProfile -EncodedCommand UgBlAGcAaQBzAHQAZQByAC0AUwBjAGgAZQBkAHUAbABlAGQAVABhAHMAawAgAC0AVABhAHMAawBOAGEAbQBlACAAVQBwAGQAYQB0AGUAcgAgAC0AQQBjAHQAaQBvAG4AIAAoAE4AZQB3AC0AUwBjAGgAZQBkAHUAbABlAGQAVABhAHMAawBBAGMAdABpAG8AbgAgAC0ARQB4AGUAYwB1AHQAZQAgAEMAOgBcAFUAcwBlAHIAcwBcAFAAdQBiAGwAaQBjAFwAdQAuAGUAeABlACkAIAAtAFQAcgBpAGcAZwBlAHIAIAAoAE4AZQB3AC0AUwBjAGgAZQBkAHUAbABlAGQAVABhAHMAawBUAHIAaQBnAGcAZQByACAALQBBAHQATABvAGcATwBuACkA
+Image:       C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+```
+
 <details><summary>Why each variant, the gaps and the planned fixes</summary>
 
 - **Task registered with an inline action.** The documented way to build and register a task in one command: New-ScheduledTaskAction for the action [[new-scheduledtaskaction](https://learn.microsoft.com/powershell/module/scheduledtasks/new-scheduledtaskaction)], Register-ScheduledTask or Set-ScheduledTask to store it [[register-scheduledtask](https://learn.microsoft.com/powershell/module/scheduledtasks/register-scheduledtask)], in any letter case and order.
@@ -279,6 +287,7 @@ Image:       C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
 - **Backtick inside the payload path or URL.** In a word written bare or in double quotes a backtick before a character that begins no escape sequence stands for that character alone [[special-characters](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_special_characters?view=powershell-5.1)], so C:\Users\Pub`lic\t.xml is C:\Users\Public\t.xml and https`://host is https://host; inside a braced variable name it does the same, so ${env:TE`MP} is $env:TEMP [[about-variables](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_variables)]. Windows PowerShell 5.1 on a lab host read each of them that way (detect/evasion/programs.yml). Here the task comes from XML, so no New-ScheduledTaskAction appears [[register-scheduledtask](https://learn.microsoft.com/powershell/module/scheduledtasks/register-scheduledtask)]. *Gap:* The rule reads the payload's folder names, URL scheme and variable name as unbroken text. *Fix:* Remove the backticks from the command line before matching (a normalized field).
 - **Task Scheduler COM object, backtick inside the ProgID.** The ProgID of the TaskService object [[taskservice](https://learn.microsoft.com/windows/win32/taskschd/taskservice)] is a word written bare or in double quotes after New-Object -ComObject, and in such a word a backtick before a character that begins no escape sequence stands for that character alone [[special-characters](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_special_characters?view=powershell-5.1)], so Sched`ule.Service is Schedule.Service. Windows PowerShell 5.1 on a lab host read a bare word and a double-quoted one that way (detect/evasion/programs.yml); the method name RegisterTaskDefinition takes no backtick. *Gap:* The rule knows only the ScheduledTasks cmdlets, and a reader of the ProgID as unbroken text misses it too. *Fix:* Read Schedule.Service with backticks removed, with RegisterTaskDefinition on the same command line.
 - **Register-ScheduledJob, backtick inside the name.** Register-ScheduledJob [[register-scheduledjob](https://learn.microsoft.com/powershell/module/psscheduledjob/register-scheduledjob?view=powershell-5.1)] written with a backtick inside it, as in Register-Sche`duledJob: in a command name a backtick before a character that begins no escape sequence stands for that character alone [[special-characters](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_special_characters?view=powershell-5.1)]. Windows PowerShell 5.1 on a lab host read command names that way (detect/evasion/programs.yml). As for the plain name, the command line also names a payload the rule already treats as suspicious. *Gap:* The rule knows only the ScheduledTasks cmdlets, and a reader of the cmdlet name as unbroken text misses it too. *Fix:* Read Register-ScheduledJob with backticks removed, beside a payload, for powershell.exe.
+- **Task registration inside an encoded command.** PowerShell runs the text that the value of -EncodedCommand decodes to, Base64 of UTF-16LE text [[encoded-command](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_powershell_exe?view=powershell-5.1)], and decodes it with Convert.FromBase64String, which skips white space wherever it stands [[frombase64](https://learn.microsoft.com/dotnet/api/system.convert.frombase64string)]; quotes inside the value are dropped before PowerShell reads it [[crt-args](https://learn.microsoft.com/cpp/c-language/parsing-c-command-line-arguments)]. The command line then holds Base64 text and neither the cmdlet nor the payload, while the task is registered [[register-scheduledtask](https://learn.microsoft.com/powershell/module/scheduledtasks/register-scheduledtask)]. Windows PowerShell 5.1 on a lab host ran such text as it stands, in another letter case, with quotes inside the Base64 text and with white space inside it (detect/evasion/programs.yml). The variant is every command line with an argument that decodes whole to text holding a registration and a payload the rule names; what the decoding leaves out is listed in tools/encoded.py. *Gap:* The rule looks for the cmdlet and the payload in the raw command line, where Base64 spells them another way. *Fix:* Search the command line for the cmdlet names as they stand inside Base64 of UTF-16LE text, at the three places a name's first byte can take in a group of three (rasd shadow encoded prints the patterns), or decode the value before matching.
 
 </details>
 
@@ -295,6 +304,8 @@ Sources:
 - [dosfuscation](https://www.exploit-db.com/docs/44347): D. Bohannon, DOSfuscation (2018) - double quotes inside arguments change nothing at run time and stay in the logged command line
 - [special-characters](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_special_characters?view=powershell-5.1): Microsoft Learn, about_Special_Characters (the backtick is the escape character; the sequences it begins are listed)
 - [invoke-obfuscation](https://github.com/danielbohannon/Invoke-Obfuscation): D. Bohannon, Invoke-Obfuscation (2016) - token obfuscation with ticks inside command names and arguments
+- [encoded-command](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_powershell_exe?view=powershell-5.1): Microsoft Learn, about_PowerShell_exe (-EncodedCommand accepts a Base64-encoded string version of a command, UTF-16LE)
+- [frombase64](https://learn.microsoft.com/dotnet/api/system.convert.frombase64string): .NET Convert.FromBase64String (tab, line feed, carriage return and space are ignored anywhere; up to two trailing '=')
 
 ## T1053.005 Scheduled Task Created With Suspicious Action
 
@@ -648,6 +659,7 @@ Sources:
 | EventLog.Clear on the objects of Get-EventLog -List | known gap | slips past (event below) |
 | EventLog.Clear on the objects of Get-EventLog -List, backtick inside the cmdlet name | known gap | slips past (event below) |
 | Cmdlet name built at run time | known gap | slips past (event below) |
+| Cmdlet or method named inside an encoded command | known gap | slips past (event below) |
 
 Events found, each replayed through the engine and checked against its variant:
 
@@ -693,6 +705,13 @@ CommandLine: powershell.exe -c "& ('Clear-Event'+'Log') -LogName Security"
 Image:       C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
 ```
 
+*Cmdlet or method named inside an encoded command*
+
+```text
+CommandLine: powershell.exe -NoProfile -EncodedCommand QwBsAGUAYQByAC0ARQB2AGUAbgB0AEwAbwBnACAALQBMAG8AZwBOAGEAbQBlACAAUwBlAGMAdQByAGkAdAB5AA==
+Image:       C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+```
+
 <details><summary>Why each variant, the gaps and the planned fixes</summary>
 
 - **wevtutil cl, plain arguments.** The documented command word, short or long, in any letter case, then the log and any options [[wevtutil](https://learn.microsoft.com/windows-server/administration/windows-commands/wevtutil)].
@@ -706,6 +725,7 @@ Image:       C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
 - **EventLog.Clear on the objects of Get-EventLog -List.** Get-EventLog -List returns System.Diagnostics.EventLog objects [[get-eventlog](https://learn.microsoft.com/powershell/module/microsoft.powershell.management/get-eventlog?view=powershell-5.1)], and their Clear method removes every entry of the log [[eventlog-clear](https://learn.microsoft.com/dotnet/api/system.diagnostics.eventlog.clear)]. *Gap:* The rule knows the cmdlets, ClearLog and ClearEventLog, but not the Clear method of an EventLog object. *Fix:* Add Get-EventLog with -List and .Clear( on the same command line, for powershell.exe.
 - **EventLog.Clear on the objects of Get-EventLog -List, backtick inside the cmdlet name.** The same call with Get-EventLog written with a backtick inside it, as in Get-Event`Log -List: in a command name a backtick before a character that begins no escape sequence stands for that character alone [[special-characters](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_special_characters?view=powershell-5.1)], so the log objects come back [[get-eventlog](https://learn.microsoft.com/powershell/module/microsoft.powershell.management/get-eventlog?view=powershell-5.1)] and their Clear method empties them [[eventlog-clear](https://learn.microsoft.com/dotnet/api/system.diagnostics.eventlog.clear)]. Windows PowerShell 5.1 on a lab host read command names that way; a parameter and a method name took no backtick (detect/evasion/programs.yml). *Gap:* The rule knows no Clear method of an EventLog object, and a reader of Get-EventLog as unbroken text misses it too. *Fix:* Read Get-EventLog with backticks removed, with -List and .Clear( on the same command line, for powershell.exe.
 - **Cmdlet name built at run time.** The call operator runs a command whose name is held in a string [[call-operator](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_operators?view=powershell-5.1)], so the name can be assembled from pieces and never appears whole on the command line. *Gap:* A command-line rule reads only the text that was typed. PowerShell Script Block Logging (event 4104) records the code that actually ran and is where this belongs.
+- **Cmdlet or method named inside an encoded command.** PowerShell runs the text that the value of -EncodedCommand decodes to, Base64 of UTF-16LE text [[encoded-command](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_powershell_exe?view=powershell-5.1)], and decodes it with Convert.FromBase64String, which skips white space wherever it stands [[frombase64](https://learn.microsoft.com/dotnet/api/system.convert.frombase64string)]; quotes inside the value are dropped before PowerShell reads it [[crt-args](https://learn.microsoft.com/cpp/c-language/parsing-c-command-line-arguments)]. The command line then holds Base64 text and none of the names, while Clear-EventLog runs [[clear-eventlog](https://learn.microsoft.com/powershell/module/microsoft.powershell.management/clear-eventlog?view=powershell-5.1)]. Windows PowerShell 5.1 on a lab host ran such text as it stands, in another letter case, with quotes inside the Base64 text and with white space inside it (detect/evasion/programs.yml). The variant is every command line with an argument that decodes whole to text holding one of the names; text that ends on half a character, holds U+0000, or writes its last byte as three characters and == also ran there and is outside what is modelled (tools/encoded.py). *Gap:* The rule looks for the names in the raw command line, where Base64 spells them another way. *Fix:* Search the command line for each name as it stands inside Base64 of UTF-16LE text, at the three places its first byte can take in a group of three (rasd shadow encoded prints the patterns), or decode the value before matching.
 
 </details>
 
@@ -722,6 +742,8 @@ Sources:
 - [dosfuscation](https://www.exploit-db.com/docs/44347): D. Bohannon, DOSfuscation (2018) - double quotes inside arguments change nothing at run time and stay in the logged command line
 - [special-characters](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_special_characters?view=powershell-5.1): Microsoft Learn, about_Special_Characters (the backtick is the escape character; the sequences it begins are listed)
 - [invoke-obfuscation](https://github.com/danielbohannon/Invoke-Obfuscation): D. Bohannon, Invoke-Obfuscation (2016) - token obfuscation with ticks inside command names and arguments
+- [encoded-command](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_powershell_exe?view=powershell-5.1): Microsoft Learn, about_PowerShell_exe (-EncodedCommand accepts a Base64-encoded string version of a command, UTF-16LE)
+- [frombase64](https://learn.microsoft.com/dotnet/api/system.convert.frombase64string): .NET Convert.FromBase64String (tab, line feed, carriage return and space are ignored anywhere; up to two trailing '=')
 
 ## T1685.005 Security Audit Log Cleared (Event 1102)
 

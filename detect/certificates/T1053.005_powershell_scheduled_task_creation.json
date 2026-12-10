@@ -7,7 +7,7 @@
   "tests": 12
  },
  "automaton_sha256": "6e4f075657a61bb57c37feac349d0555b1bfa7b751c202ab796b10eabf003963",
- "digest": "8f927e714b7be8e75fca4008a73c6a6a405b7ac1700278acbbd4bc484a7bf5c5",
+ "digest": "8b70f2234b432f1eee75c35c626c1a06ffb62daa8d17b7d9fc21620b9393c273",
  "format": 1,
  "kind": "rule",
  "rule": "T1053.005_powershell_scheduled_task_creation",
@@ -142,6 +142,22 @@
    },
    "fires": false,
    "name": "behaviour Register-ScheduledJob, backtick inside the name #1"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -NoProfile -EncodedCommand UgBlAGcAaQBzAHQAZQByAC0AUwBjAGgAZQBkAHUAbABlAGQAVABhAHMAawAgAC0AVABhAHMAawBOAGEAbQBlACAAVQBwAGQAYQB0AGUAcgAgAC0AQQBjAHQAaQBvAG4AIAAoAE4AZQB3AC0AUwBjAGgAZQBkAHUAbABlAGQAVABhAHMAawBBAGMAdABpAG8AbgAgAC0ARQB4AGUAYwB1AHQAZQAgAEMAOgBcAFUAcwBlAHIAcwBcAFAAdQBiAGwAaQBjAFwAdQAuAGUAeABlACkAIAAtAFQAcgBpAGcAZwBlAHIAIAAoAE4AZQB3AC0AUwBjAGgAZQBkAHUAbABlAGQAVABhAHMAawBUAHIAaQBnAGcAZQByACAALQBBAHQATABvAGcATwBuACkA",
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+   },
+   "fires": false,
+   "name": "behaviour Task registration inside an encoded command #1"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -ec \"JABhACAAPQAgAG4AZQB3AC 0AcwBjAGgAZQBkAHUAbABlAGQAdABhAHMAawBhAGMAdABpAG8AbgAgAC0AZQB4AGUAYwB1AHQAZQAgAGMAYQBsAGMALgBlAHgAZQA7ACAAcwBlAHQALQBzAGMAaABlAGQAdQBsAGUAZAB0AGEAcwBrACAALQB0AGEAcwBrAG4AYQBtAGUAIABVAHAAZABhAHQAZQByACAALQBhAGMAdABpAG8AbgAgACQAYQA=\"",
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+   },
+   "fires": false,
+   "name": "behaviour Task registration inside an encoded command #2"
   },
   {
    "event": {

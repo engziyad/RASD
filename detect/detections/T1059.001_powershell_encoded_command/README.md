@@ -8,7 +8,7 @@
 | **Maturity** | **Reference** ([model](../../../docs/RASD_MATURITY_MODEL.md)) |
 | **Engineering Score** | 100/100 · operational 90/100 |
 | **Tests** | 13 true positive · 6 true negative · 8 technique mutations |
-| **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 224 variants |
+| **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 227 variants |
 | **Behaviour proof** | 2 of 7 variants proven for every event · 4 known gaps, each with an engine-confirmed event · 1 exclusion proven quiet ([certificate](../../../docs/CERTIFICATES.md#t1059001-powershell-execution-with-encoded-command)) |
 | **Parity** | KQL and SPL identical to the rule on 1875 events · Defender advanced hunting identical on the same events (RASD's offline KQL / SPL model) · the Splunk alert was raised by a live Splunk's own scheduler in the lab ([evidence](evidence.md)) |
 | **Public data** | fires on 8 of 13 public recordings of its behaviour · held-out: 6 of 6 · 15 alerts · 0 labelled false positives · [evidence](public_evidence.md) |

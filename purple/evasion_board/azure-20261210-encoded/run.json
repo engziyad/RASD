@@ -1,0 +1,22 @@
+{
+ "run": "azure-20261210-encoded",
+ "date": "2026-12-10",
+ "host": "FS01, a member server of the lab domain lab.local in the author's own Azure subscription",
+ "siem": "Splunk Enterprise in a container on the lab's Linux host, fed by the Universal Forwarder on FS01 (Sysmon)",
+ "how": "the statements of red/lab/Invoke-RasdEvasionBoard.ps1 that -Set encoded uses, joined into one line and typed into the Azure VM run command (as SYSTEM), the typed text checked by SHA-256 against the line built here before it ran; then red/lab/evasion_board.py on the Splunk host over the board's window, six minutes after the last step",
+ "notes": [
+  "Nineteen steps ended with exit code 0 and wrote no error. Ten of them clear the log made for the run: the core step by name, and from inside an encoded command Clear-EventLog at each of the three places its first byte can take, in another letter case, with a quoted part and with a blank inside the Base64 text, EventLogSession.ClearLog, WMI's ClearEventLog, and the step below; Limit-EventLog sets the log's size limit and Remove-EventLog removes it. Splunk holds eleven log-cleared records (event 104) with the token, one more than the clearing steps (the log was also removed), six task-created (4698), six task-deleted (4699) and one task-updated (4702).",
+  "logclear.encoded_last_byte ends its text with the cmdlet's name and writes the text's last byte as three characters and ==, which Windows PowerShell 5.1 reads as the same text (detect/evasion/programs.yml). The log was cleared, and the shadow read the name through the extra character.",
+  "pstask.encoded_benign ended with exit code 1 and no error text: Get-ScheduledTask found no task of the name it was given.",
+  "The host was being read by a pilot when the set ran. The code of an encoded step is Base64, so no token stands on its command line: every step started in a folder named after a canary token (rasd-canary-c6487fb951e0), which Sysmon writes as CurrentDirectory, and the log and the tasks are named after it, so an alert a step raises there is counted as a canary's.",
+  "Two earlier passes of the set the same morning are not kept (tokens rasd-canary-9083bdfea45c and rasd-canary-6325a1c09f8b). In the first, the last-byte step piped an object with a LogName property into Clear-EventLog, which the cmdlet answered with an error of its own after PowerShell had decoded the same ending; the step was rewritten to call the cmdlet by a name passed as an argument. The second gave 19 of 19 on the same searches; its file kept PowerShell's progress records as error text, so the script was changed to keep only what PowerShell marks as an error, the Remove-EventLog step was added, and the set was run a third time.",
+  "Every search of the two rules and of the two shadows on this board was the text of this commit, placed beside the Splunk host's checkout of the repository; one SHA-256 over all the searches there equalled the one computed here before they ran."
+ ],
+ "not_run": {},
+ "queries": {
+  "queries/shadows/spl/T1053.005_powershell_scheduled_task_creation.name_inside_encoded_command.spl": "b00c81ea7f0f46a5423e2bc247d8ad5365c276d342d715d46719552c3075957b",
+  "queries/shadows/spl/T1685.005_event_log_clearing.name_inside_encoded_command.spl": "6dd05f527b68df7ff1cba9da884415333eb1a995cf36fb1b22df875a08c4c89c",
+  "queries/spl/T1053.005_powershell_scheduled_task_creation.spl": "13da4ddff4cdc74ad279bfa17256531582aa0cc80508c63ff7c96b0adb9bd474",
+  "queries/spl/T1685.005_event_log_clearing.spl": "81a60c6cfa696ca3e7ea595be50bc3ac4504280addf7efa08c5c2985f97e52e9"
+ }
+}

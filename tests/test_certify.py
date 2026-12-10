@@ -152,6 +152,24 @@ class Patterns(unittest.TestCase):
         self.assertEqual(dfa(r"ab", 0, False).count(2), 1)
         self.assertEqual(dfa(r"[^a]", 0, False).count(1), 0x110000 - 1)
 
+    def test_the_search_over_open_components_is_the_search_by_steps(self):
+        """solve() steps only the components still open; the plain loop over _Constraints.step gives the same word."""
+        rng = random.Random(12)
+        pats = [r"a", r"b$", r"^ab", r"\ba\b", r"a.b", r"(?i)c[ab]*c", r"[ab]{3}", r"ab|ba", r"^[^c]*$", r"c"]
+        seen = {"word": 0, "none": 0}
+        for _ in range(400):
+            chosen = [(dfa(p, 0, rng.random() < 0.5), rng.random() < 0.5) for p in rng.sample(pats, rng.randrange(1, 6))]
+            ab = fa.joint([d.alphabet for d, _want in chosen])
+            lifted = [(d.lift(ab), want) for d, want in chosen]
+            fast, plain = fa.solve(lifted), fa._solve_by_steps(lifted)
+            self.assertEqual(fast, plain, [(d.pattern if hasattr(d, "pattern") else "", w) for d, w in chosen])
+            seen["none" if fast is None else "word"] += 1
+            if fast is not None:
+                text = ab.text(fast)
+                for (d, want) in lifted:
+                    self.assertEqual(d.run(text), want)
+        self.assertTrue(all(n > 20 for n in seen.values()), seen)
+
     def test_nearest_is_an_optimal_correction(self):
         d = dfa(r"ab{2}c", 0, False)
         alphabet = "abcx"
@@ -330,6 +348,25 @@ class BehaviourSpecs(unittest.TestCase):
         self.assertEqual([(r["variant"], r["result"], r["ok"]) for r in rows],
                          [("caught", "proven", True), ("gap", "bypass", True), ("excluded", "proven", True)])
 
+    def test_a_word_inside_an_encoded_command_is_a_gap_the_spec_can_name(self):
+        import base64
+        hidden = base64.b64encode("x -Secret y".encode("utf-16-le")).decode()
+        pattern = r"(?:{token}\x00)+{decoded}{i:-secret}{decoded}(?:\x00{token})*"
+        spec = ("  - name: encoded\n    expect: bypass\n    reason: r\n    why: w\n    sources: [s]\n    event:\n"
+                "      Image: '.*\\\\tool\\.exe'\n      CommandLine: {encoded: 'PATTERN'}\n    examples:\n"
+                "      - {Image: 'C:\\tool.exe', CommandLine: 'tool.exe -e PLAIN'}\n"
+                "      - {Image: 'C:\\tool.exe', CommandLine: 'tool.exe -e \"SPACED\"'}\n")
+        rows = self.check(spec.replace("PATTERN", pattern).replace("PLAIN", hidden).replace("SPACED", hidden[:7] + " " + hidden[7:]))
+        self.assertEqual([(r["variant"], r["result"], r["ok"]) for r in rows], [("encoded", "bypass", True)])
+        line = rows[0]["event"]["CommandLine"]
+        self.assertNotIn("-secret", line.lower())
+        self.assertTrue(any("-secret" in (certify.encoded.text(a) or "").lower() for a in certify.crt_argv(line)), line)
+        with self.assertRaisesRegex(certify.CertifyError, "not in the variant"):
+            self.check("  - {name: v, expect: bypass, reason: r, why: w, sources: [s], event: {CommandLine: {encoded: 'PATTERN'}}, "
+                       "examples: [{CommandLine: 'tool.exe -secret'}]}".replace("PATTERN", pattern))
+        with self.assertRaisesRegex(certify.CertifyError, "unknown keys"):
+            self.check("  - {name: v, why: w, sources: [s], event: {CommandLine: {decoded: 'x'}}}")
+
     def test_an_unlisted_gap_and_a_closed_gap_fail(self):
         rows = self.check("""
   - {name: open, why: w, sources: [s], event: {Image: '.*\\\\tool\\.exe', CommandLine: '.*-secret.*'}}
@@ -376,6 +413,7 @@ class BehaviourSpecs(unittest.TestCase):
             self.assertEqual(re.fullmatch(ticked, text) is not None, same, text)
         self.assertEqual(certify.expand("{tick:a0}", {}, "w"), "(?:(?:`+A|[aA])0)", "no backtick before the digit 0: that is the null character")
         self.assertEqual(certify.expand(r"\\{x}\{y}", {"x": "X"}, "w"), r"\\(?:X)\{y}")
+        self.assertEqual(certify.expand("{decoded}", {}, "w"), "(?:" + certify.encoded.DECODED + ")")
 
 
 def _vrule(detection):
