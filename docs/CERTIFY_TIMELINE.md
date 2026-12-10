@@ -49,6 +49,8 @@ Every commit that changed a rule, certified again with today's engine and judged
 | 9ccc655eec | 2026-12-10 | 25 | 65 | 47 | 0 | `████████████░░░░░░░░` |
 | e99daa1159 | 2026-12-10 | 25 | 66 | 46 | 0 | `████████████░░░░░░░░` |
 | 84084b550c | 2026-12-10 | 25 | 67 | 45 | 0 | `████████████░░░░░░░░` |
+| e2f5c4bc95 | 2026-12-11 | 25 | 67 | 45 | 0 | `████████████░░░░░░░░` |
+| fd36bf3a2d | 2026-12-11 | 25 | 67 | 45 | 0 | `████████████░░░░░░░░` |
 | working tree | now | 25 | 67 | 45 | 0 | `████████████░░░░░░░░` |
 
 The filled part of a bar is what was caught, the shaded part what was missed.
