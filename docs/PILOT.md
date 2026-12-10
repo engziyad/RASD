@@ -135,6 +135,16 @@ Read on 10 December at 06:13 UTC over the 24 hours before: 168,756 records from 
 
 The replay counts 406 alerts from 7 of the 24 detections, and none of them is ordinary activity. 129 are the pulse's own touches of the decoy from the file server. The other 277 fall inside the four sessions of that day in which evasion probes and boards were run on the file server, each under a canary token ([the boards](../purple/evasion_board/README.md)). The library's shadow rules, replayed over the same day, hit nothing outside canary records: 16 shadows, 0 hits, 178 on canary records.
 
+### The second day read again, and what its records hold
+
+The same 24 hours were read again on 10 December at 12:30 UTC with the library as it stood by then. Silence now sets a canary's own alerts apart ([how](SILENCE.md)), so the day reads 30 attested · 0 fired · 8 unattested of 38 detection-host pairs, 83.3% of the watched time attested and no break, with 410 alerts counted apart as a canary's. The seven pairs the first reading called fired had fired on nothing but the lab's own tagged runs and the pulse. The replay counts no alert outside those 410.
+
+Three things were then read from the pilot's own hour files, each after a tagged, harmless run on the lab that day:
+
+- A client that walks single-owner objects with each number written another way was counted by nothing; the correlation's search now alerts on it ([the walk](CORRELATIONS.md#a-path-written-another-way-lab-of-2026-12-10)). `rasd correlate --logs` on the hour that holds the walks gives the same two alerts as the lab's Splunk.
+- Sysmon on the file server writes each percent sign of a command line twice, and Security 4688 writes it once ([what a sensor writes](CERTIFY.md#what-a-sensor-writes)). `rasd evidence --steps` ties each of the twelve commands of that walk to its Sysmon record in the hour that holds them; before, it tied none, because every one of them carries a percent sign.
+- `rasd doctor` on the hour after reads 4,189 records: 12 field values are held with XML entities (10 of them the task XML in scheduled-task records, 2 a `ParentCommandLine`) and 2 Sysmon command lines hold the sign twice. Two rules written for the test miss two records each because of it and are told which; no rule of the library misses one.
+
 ### A deliberate gap on the first day
 
 On 8 December the file server's Sysmon was cut on purpose for [the Silence test](SILENCELIVE.md) and the restore failed: Sysmon was blind there from 03:41:45 to 04:37:57 UTC, the Security log was cleared once, File System auditing was off for 150 seconds, and the server restarted twice. Those hours belong to the baseline day. The cut also made two of the quiet sources speak once (event 1102, and the 4663 of a decoy document read at 03:38:58).
