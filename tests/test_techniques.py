@@ -527,6 +527,114 @@ class UrlPaths(unittest.TestCase):
                 self.assertIsNotNone(urlpath.routed(row["request"]), row["request"])
 
 
+STRICT = """title: Task From The Temp Folder
+logsource: {product: windows, category: process_creation}
+detection:
+  selection:
+    Image|endswith: '\\schtasks.exe'
+    CommandLine|contains: '%TEMP%\\upd'
+  condition: selection
+"""
+
+
+class WhatASensorWrites(unittest.TestCase):
+    """Sysmon holds each percent sign of a command line twice: the form the gate writes, what reads it back, what a
+    rule from outside is told, and the record of what each sensor of the lab host wrote."""
+
+    TYPED = 'schtasks /create /tn Upd /tr "%TEMP%\\upd.exe" /sc onlogon'
+    SYSMON = MappingProxyType({"Channel": "Microsoft-Windows-Sysmon/Operational", "EventID": 1})
+
+    def test_the_record_as_sysmon_writes_it(self):
+        import sensor
+        typed = {"Image": "C:\\Windows\\System32\\schtasks.exe", "CommandLine": self.TYPED}
+        self.assertEqual(sensor.written(typed)["CommandLine"], 'schtasks /create /tn Upd /tr "%%TEMP%%\\upd.exe" /sc onlogon')
+        self.assertEqual(sensor.written({**typed, **self.SYSMON})["CommandLine"], sensor.written(typed)["CommandLine"])
+        self.assertIsNone(sensor.written({**typed, "CommandLine": "schtasks /query"}), "nothing Sysmon would write another way")
+        self.assertIsNone(sensor.written({**typed, "Channel": "Security", "EventID": 4688}), "Security 4688 keeps the sign once")
+        self.assertIsNone(sensor.written({"cs-uri-stem": "/a%20b"}))
+
+    def test_a_sysmon_record_is_read_back_and_no_other_record_is(self):
+        import sensor
+        held = {**self.SYSMON, "CommandLine": 'cmd /c "echo 50%%done & for %%%%i in (1) do rem"'}
+        self.assertEqual(sensor.received(held), 'cmd /c "echo 50%done & for %%i in (1) do rem"')
+        self.assertEqual(sensor.received({**held, "Channel": "Security", "EventID": 4688}), held["CommandLine"])
+        self.assertEqual(sensor.received({**held, "EventID": 13}), held["CommandLine"])
+        odd = {**self.SYSMON, "CommandLine": "echo 50%%done 5%"}
+        self.assertEqual(sensor.received(odd), odd["CommandLine"], "a run of odd length was not written by doubling")
+        for text in ("a%b", "%%", "100%% %TEMP%\\x %1", "", "no sign"):
+            self.assertEqual(sensor.received({**self.SYSMON, "CommandLine": text.replace("%", "%%")}), text, text)
+
+    def test_the_gate_writes_each_true_positive_as_the_sensor_would(self):
+        import fuzz
+        import sensor
+        event = {"Image": "C:\\Windows\\System32\\schtasks.exe", "CommandLine": self.TYPED}
+        made = [(name, cat, new["CommandLine"]) for name, cat, new in fuzz.variants(event) if name == sensor.FORM]
+        self.assertEqual(made, [(sensor.FORM, "sensor", self.TYPED.replace("%", "%%"))])
+        self.assertFalse([n for n, _c, _e in fuzz.variants({**event, "CommandLine": "schtasks /query"}, wider=True) if n == sensor.FORM])
+        rule = "T1053.005_schtasks_suspicious_creation"
+        tried = [new for d in fuzz.load_detections(rule) for ev in d.tests("true_positive") for name, _c, new in fuzz.variants(ev) if name == sensor.FORM]
+        self.assertEqual(len(tried), 3, "the library's true positives with a percent sign on the command line")
+        self.assertFalse(fuzz.fuzz(rule)[rule]["bypasses"], "the rule looks for the variable anywhere, so it reads both sensors")
+
+    def test_a_rule_that_misses_the_sensor_s_form_is_a_bypass_and_no_shadow_answers_for_it(self):
+        import fuzz
+        import sensor
+        import yaml
+        from unittest import mock
+
+        class Strict:
+            id = "strict"
+            rule = MappingProxyType(yaml.safe_load(STRICT))
+
+            def tests(self, _kind):
+                return [{"Image": "C:\\Windows\\System32\\schtasks.exe", "CommandLine": WhatASensorWrites.TYPED}]
+
+        with mock.patch.object(fuzz, "load_detections", lambda _f=None: [Strict()]), \
+                mock.patch.object(fuzz, "shadow_that_fires", lambda _d, _e: "a_shadow_that_reads_everything"):
+            report = fuzz.fuzz()["strict"]
+        missed = {b["id"].split(":", 1)[1]: b["category"] for b in report["bypasses"]}
+        self.assertEqual(missed.get(sensor.FORM), "sensor")
+        self.assertNotIn(sensor.FORM, {row["id"].split(":", 1)[1] for row in report["shadowed"]})
+
+    def test_a_rule_from_outside_is_told_what_sysmon_writes_and_its_verdict_is_left_as_it_is(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "rule.yml"
+            path.write_text(STRICT, encoding="utf-8")
+            told = certify.outside(str(path))
+            out = tool("certify", "rule.yml", cwd=Path(tmp))
+        self.assertEqual([e["variant"] for e in told["sensor"]], ["sensor_percent_doubled"])
+        self.assertIn("%%temp%%", told["sensor"][0]["changed"]["CommandLine"].lower())
+        self.assertNotIn("sensor_percent_doubled", {e["variant"] for e in [*told["evasions"], *told["plausible"]]})
+        self.assertIn("missed as Sysmon writes it", out.stdout)
+        self.assertIn("on Sysmon  the record holds each percent sign of the command line twice", out.stdout)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "rule.yml"
+            path.write_text(PLAIN, encoding="utf-8")
+            self.assertEqual(certify.outside(str(path))["sensor"], [])
+        self.assertIn("on Sysmon the rule misses", techniques.after("certify", {"state": "held", "sensor": told["sensor"]}))
+
+    def test_the_record_says_what_each_sensor_of_the_lab_host_wrote(self):
+        import fuzz
+        import sensor
+        import yaml
+        doc = yaml.safe_load(fuzz.PROGRAMS.read_text(encoding="utf-8"))
+        self.assertIn(sensor.FORM, doc["forms"])
+        rows = {name: forms[sensor.FORM] for name, forms in doc["sensors"].items()}
+        self.assertEqual({name: row["state"] for name, row in rows.items()},
+                         {"Sysmon event 1, CommandLine": "written", "Sysmon event 1, ParentCommandLine": "not written",
+                          "Security event 4688, CommandLine": "not written"})
+        for name, row in rows.items():
+            self.assertIn(row["run"], doc["runs"], name)
+            self.assertIn("50%done", row["command"], name)
+        written = rows["Sysmon event 1, CommandLine"]
+        self.assertEqual(written["saw"], sensor.written({"CommandLine": written["command"]})["CommandLine"],
+                         "what the host's Sysmon wrote is what the gate writes")
+        self.assertEqual(sensor.received({**self.SYSMON, "CommandLine": written["saw"]}), written["command"])
+        script = (ROOT / "red" / "lab" / "Test-RasdSensorPercent.ps1").read_text(encoding="utf-8")
+        self.assertIn("50%done", script)
+        self.assertIn("RASD_LAB_HOST", script)
+
+
 class TheScan(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

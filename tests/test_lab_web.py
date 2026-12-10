@@ -30,6 +30,7 @@ import deceive  # noqa: E402
 import export_access_log  # noqa: E402
 import ownrun  # noqa: E402
 import rasd_web  # noqa: E402
+import sensor  # noqa: E402
 import shadow  # noqa: E402
 import urlpath  # noqa: E402
 from sigma_engine import matches  # noqa: E402
@@ -316,6 +317,39 @@ class TheObjectWalk(unittest.TestCase):
         self.assertEqual([routed[f"twin.{i}"] for i in (1, 2, 3)], [f"/rest/basket/{9131 + i}/items" for i in range(3)])
         for walk in ("deep", "twin"):
             self.assertFalse(any(matches(self.corr.base, self.events[f"{walk}.{i}"]) for i in (1, 2, 3)), walk)
+
+    def test_the_asking_host_s_two_sensors_wrote_the_same_commands_each_in_its_own_way(self):
+        """host.jsonl: Sysmon's process creation holds each percent sign of a command line twice, Security 4688 and the
+        ParentCommandLine of a child's Sysmon event hold it once (tools/sensor.py)."""
+        import html
+        about = self.about["host_records"]
+        data = (self.FOLDER / "host.jsonl").read_bytes()
+        self.assertEqual((hashlib.sha256(data).hexdigest(), len(data.splitlines())), (about["sha256"], about["records"]))
+        rows = [json.loads(line) for line in data.decode("utf-8").splitlines()]
+        sysmon = [r for r in rows if sensor.sysmon_process(r)]
+        security = [r for r in rows if r["Channel"] == "Security" and r["EventID"] == 4688]
+        self.assertEqual((len(sysmon), len(security)), (5, 4))
+        logged = {html.unescape(r["CommandLine"]) for r in security}
+        own = [r for r in sysmon if r["CommandLine"] != "hostname.exe"]
+        self.assertEqual({sensor.received(r) for r in own}, logged, "read back, Sysmon's four command lines are the four of Security 4688")
+        for r in own:
+            self.assertIn("%%", r["CommandLine"])
+            self.assertEqual(r["CommandLine"], sensor.written({"CommandLine": sensor.received(r)})["CommandLine"])
+            self.assertNotIn(r["CommandLine"], logged)
+        child = next(r for r in sysmon if r["CommandLine"] == "hostname.exe")
+        parent = next(r for r in security if "hostname.exe" in r["CommandLine"])
+        self.assertEqual(child["ParentCommandLine"], parent["CommandLine"], "the sign once, in the child's record of its parent")
+        self.assertIn("50%done &gt;NUL &amp; hostname.exe", child["ParentCommandLine"], "and with XML entities, as the SIEM read the field")
+        self.assertIn("50%%done >NUL & hostname.exe", next(r for r in own if "hostname.exe" in r["CommandLine"])["CommandLine"])
+
+    def test_each_command_of_the_first_walk_is_tied_to_both_of_its_records(self):
+        doc = ownrun.run(str(self.FOLDER / "host-steps.json"), [str(self.FOLDER / "host.jsonl")])
+        records = {row["id"]: row["records"] for row in doc["steps"]}
+        self.assertEqual({k: v for k, v in records.items() if k.startswith("spelled.")}, {"spelled.1": 2, "spelled.2": 2, "spelled.3": 2})
+        self.assertEqual(len(records), 12)
+        steps = json.loads((self.FOLDER / "host-steps.json").read_text(encoding="utf-8"))
+        self.assertEqual([s["command_line"].rsplit("http://192.168.56.130", 1)[1] for s in steps], [s["path"] for s in self.steps])
+        self.assertTrue(all("%{http_code}" in s["command_line"] and "%%" not in s["command_line"] for s in steps))
 
 
 if __name__ == "__main__":

@@ -1519,16 +1519,20 @@ def outside_lines(path: str, row: dict) -> list[str]:
     state = told["state"]
     if state in ("held", "evaded"):
         out.append(f"        realistic {json.dumps(told['fires'], ensure_ascii=False)}")
-        slips, may = told["evasions"], told["plausible"]
+        slips, may, sensed = told["evasions"], told["plausible"], told.get("sensor") or []
         out.append(f"        spellings {told['tried']} tried on that event: "
                    + (f"{RED}{len(slips)} slip past{RESET}" if slips else f"{GREEN}none slips past{RESET}")
-                   + (f", {YELLOW}{len(may)} may{RESET}" if may else ""))
+                   + (f", {YELLOW}{len(may)} may{RESET}" if may else "")
+                   + (f", {RED}missed as Sysmon writes it{RESET}" if sensed else ""))
         for e in slips:
             out.append(f"          {RED}slips{RESET}  {e['variant']}: {json.dumps(e['changed'], ensure_ascii=False)}")
         for e in told["plausible"]:
             out.append(f"          {YELLOW}may slip{RESET}  {e['variant']} (depends on the program): "
                        f"{json.dumps(e['changed'], ensure_ascii=False)}")
-        if not slips and not may:
+        for e in sensed:
+            out.append(f"          {RED}on Sysmon{RESET}  the record holds each percent sign of the command line twice and the rule "
+                       f"does not match it: {json.dumps(e['changed'], ensure_ascii=False)}")
+        if not slips and not may and not sensed:
             out.append(f"        {DIM}held against the spellings RASD knows, which is not every spelling there is{RESET}")
     elif state == "not judged":
         out.append(f"        spellings not tried: {told['why']}")

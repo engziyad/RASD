@@ -161,6 +161,60 @@ class OwnSteps(unittest.TestCase):
         self.assertEqual(row["verdict"], "not as expected")
         self.assertEqual(row["missed"], [{"rule": "certutil_fetch", "why": "its record was read and the rule did not match: selection_cli"}])
 
+    def test_a_command_line_with_a_percent_sign_binds_to_the_record_each_sensor_wrote(self):
+        """Sysmon writes each percent sign of a command line twice and Security 4688 writes it once (tools/sensor.py):
+        both records are the step's, and a rule that looks for the variable anywhere fires on both."""
+        typed = 'schtasks /create /tn Upd2 /tr "%TEMP%\\upd.exe" /sc onlogon'
+        at = T0 + timedelta(minutes=30)
+        sysmon = process(at, typed.replace("%", "%%"))
+        security = {"TimeCreated": iso(at), "Channel": "Security", "EventID": 4688, "Computer": "FS01.lab.local", "CommandLine": typed,
+                    "NewProcessName": "C:\\Windows\\System32\\schtasks.exe", "SubjectUserName": "tester"}
+        step = self.step(id="task", start=iso(at), command_line=typed, expect=SCHTASKS)
+        both = judged([step], [*self.events, sysmon, security], self.mine)["task"]
+        self.assertEqual((both["records"], both["verdict"]), (2, "as expected"))
+        alone = judged([step], [*self.events, sysmon], self.mine)["task"]
+        self.assertEqual((alone["records"], alone["verdict"]), (1, "as expected"))
+        self.assertEqual(judged([step], [*self.events, process(at, typed.replace("%TEMP%", "%%TEMP%"))], self.mine)["task"]["records"], 0,
+                         "a record that is not the command line with each sign twice is another command")
+        self.assertEqual(judged([step], [*self.events, {**security, "CommandLine": typed.replace("%", "%%")}], self.mine)["task"]["records"], 0,
+                         "Security 4688 writes the sign once: one with it twice is another command")
+
+    def test_a_rule_that_needs_what_follows_the_sign_is_told_what_sysmon_wrote(self):
+        import yaml
+        strict = {"key": "task_from_temp", "kind": "yours", "title": "Task From The Temp Folder", "names": {"task_from_temp"},
+                  "rule": yaml.safe_load("title: Task From The Temp Folder\nlogsource: {product: windows, category: process_creation}\n"
+                                         "detection:\n  selection:\n    CommandLine|contains: '%TEMP%\\upd'\n  condition: selection\n")}
+        typed = 'schtasks /create /tn Upd2 /tr "%TEMP%\\upd.exe" /sc onlogon'
+        at = T0 + timedelta(minutes=30)
+        step = self.step(id="task", start=iso(at), command_line=typed, expect="task_from_temp")
+        row = judged([step], [*self.events, process(at, typed.replace("%", "%%"))], [strict])["task"]
+        self.assertEqual((row["records"], row["verdict"]), (1, "not as expected"))
+        self.assertEqual(row["missed"], [{"rule": "task_from_temp", "why": "Sysmon wrote each percent sign of the command line twice, and the rule "
+                                          "matches the command line as the process received it, not as this record holds it"}])
+        as_typed = judged([step], [*self.events, process(at, typed)], [strict])["task"]
+        self.assertEqual(as_typed["verdict"], "as expected", "a record that holds the command line as typed fires the rule")
+
+    def test_a_record_the_siem_left_with_xml_entities_is_the_step_s_and_a_rule_is_told_what_the_record_holds(self):
+        """A field a SIEM read out of the event XML by a pattern holds &amp; for &: the lab's export does for the command
+        line of Security 4688 and for Sysmon's ParentCommandLine."""
+        import yaml
+        typed = '"C:\\Windows\\System32\\cmd.exe" /c "echo x 50%done >NUL & hostname.exe"'
+        at = T0 + timedelta(minutes=40)
+        security = {"TimeCreated": iso(at), "Channel": "Security", "EventID": 4688, "Computer": "FS01.lab.local",
+                    "NewProcessName": "C:\\Windows\\System32\\cmd.exe", "Image": "C:\\Windows\\System32\\cmd.exe",
+                    "CommandLine": typed.replace("&", "&amp;").replace(">", "&gt;")}
+        sysmon = process(at, typed.replace("%", "%%"), "C:\\Windows\\System32\\cmd.exe")
+        chained = {"key": "cmd_chain", "kind": "yours", "title": "Cmd Chains A Second Program", "names": {"cmd_chain"},
+                   "rule": yaml.safe_load("title: Cmd Chains A Second Program\nlogsource: {product: windows, category: process_creation}\n"
+                                          "detection:\n  selection:\n    CommandLine|contains: '>NUL & '\n  condition: selection\n")}
+        step = self.step(id="chain", start=iso(at), command_line=typed, expect="cmd_chain")
+        both = judged([step], [*self.events, security, sysmon], [chained])["chain"]
+        self.assertEqual((both["records"], both["verdict"]), (2, "as expected"), "Sysmon's record holds the characters as they are")
+        alone = judged([step], [*self.events, security], [chained])["chain"]
+        self.assertEqual((alone["records"], alone["verdict"]), (1, "not as expected"))
+        self.assertEqual(alone["missed"][0]["why"], "the export holds CommandLine with XML entities (&amp; for &), and the rule matches the "
+                         "value Windows logged, not the text this record holds")
+
     def test_a_step_with_no_record_says_whether_the_host_wrote_anything_then(self):
         row = judged([self.step(id="gone", command_line="certutil.exe -decode a b", expect="certutil_fetch")], self.events, self.mine)["gone"]
         self.assertEqual((row["records"], row["missed"][0]["why"]), (0, "no record of the step is in the export"))

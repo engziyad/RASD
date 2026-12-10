@@ -104,6 +104,7 @@ def judge(name: str, rule: dict, wider: bool = False) -> dict:
         return {**row, "state": "no realistic firing event"}
     proven: list[dict] = []
     plausible: list[dict] = []
+    as_written: list[dict] = []
     for vname, cat, new in fuzz.variants(event, wider):
         try:
             hit = matches(rule, new)
@@ -112,8 +113,10 @@ def judge(name: str, rule: dict, wider: bool = False) -> dict:
         if not hit:
             changed = {k: v for k, v in new.items() if new.get(k) != event.get(k)}
             sure = cat == "proven" or (cat == "semantic" and not vname.startswith("case_") and vname != "binary_renamed")
-            (proven if sure else plausible).append({"variant": vname, "category": cat, "changed": changed})
-    return {**row, "state": "evaded" if proven else "held", "fires": event, "evasions": proven, "plausible": plausible}
+            # what a sensor writes is no spelling an intruder chose: it is told apart and leaves the verdict as it is
+            (as_written if cat == "sensor" else proven if sure else plausible).append({"variant": vname, "category": cat, "changed": changed})
+    return {**row, "state": "evaded" if proven else "held", "fires": event, "evasions": proven, "plausible": plausible,
+            "sensor": as_written}
 
 
 def summarise(rows: list[dict]) -> dict:

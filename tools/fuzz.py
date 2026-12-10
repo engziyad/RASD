@@ -61,6 +61,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sensor
 import urlpath
 from common import BOLD, DIM, EVASION_BASELINE, GREEN, RED, RESET, YELLOW, load_detections, write_output
 from sigma_engine import SigmaError, matches
@@ -565,6 +566,15 @@ def t_url_path(ev):
             yield f"url_{name}", "proven", _with(ev, **{"cs-uri-stem": new})
 
 
+def t_sensor(ev):
+    """The record as the sensor writes it where that is not what the process received: Sysmon holds each percent
+    sign of a command line twice (tools/sensor.py, seen on a lab host: detect/evasion/programs.yml). No intruder
+    chooses this form and no shadow answers for it: a rule that misses it misses its own true positive on Sysmon."""
+    new = sensor.written(ev)
+    if new is not None:
+        yield sensor.FORM, "sensor", new
+
+
 def t_switch_prefix(ev):
     """Many Windows tools read `/switch` and `-switch` alike. Which do is a property of each program."""
     cmd = _get(ev, "CommandLine")
@@ -589,7 +599,7 @@ def t_tab_separator(ev):
 
 
 TRANSFORMS = (t_case, t_spacing, t_program_token, t_powershell, t_rename, t_schtasks, t_wevtutil,
-              t_comsvcs, t_forward_slash, t_service_path, t_normalization, t_url_path)
+              t_comsvcs, t_forward_slash, t_service_path, t_normalization, t_url_path, t_sensor)
 PROVEN = (t_proven_quotes, t_proven_backticks, t_proven_encoded)
 WIDER = (t_argument_quotes, t_backticks, t_encoded, t_switch_prefix, t_tab_separator)
 

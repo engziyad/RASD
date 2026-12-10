@@ -788,14 +788,14 @@
      "stage": "Evasion fuzzer",
      "layer": "code",
      "state": "passed",
-     "detail": "312 generated evasions, resistance 100% (46 of them read by a shadow rule, not by the rule)",
+     "detail": "315 generated evasions, resistance 100% (46 of them read by a shadow rule, not by the rule)",
      "proof": "docs/PROOFS.md"
     },
     {
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 1878 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 1881 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1053.005_schtasks_suspicious_creation.spl"
     },
     {

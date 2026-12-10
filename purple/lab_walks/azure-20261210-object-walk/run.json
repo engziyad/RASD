@@ -81,6 +81,22 @@
  },
  "notes": [
   "The lab's own schedule, which runs the correlation as the pilot deployed it, wrote one alert for T1190_object_id_enumeration to its alert index at 10:30:03Z, four minutes after the walk it can read. It wrote none for the first walk.",
-  "The beacon server does not have these paths, so this run shows what the log keeps and what the searches read, not what an application routes. What the lab's application routes is in detect/evasion/programs.yml (lab-web01-2026-12-10-object-paths)."
- ]
+  "The beacon server does not have these paths, so this run shows what the log keeps and what the searches read, not what an application routes. What the lab's application routes is in detect/evasion/programs.yml (lab-web01-2026-12-10-object-paths).",
+  "Sysmon wrote each percent sign of these command lines twice and Security 4688 once (host.jsonl). The lab's export holds the command line of Security 4688 and Sysmon's ParentCommandLine with XML entities (&gt; and &amp;), as the SIEM read them out of the event XML."
+ ],
+ "host_records": {
+  "file": "host.jsonl",
+  "records": 9,
+  "sha256": "fb2ef114a882d85f8a8ef2877471224207e86fcfb09f34dcdd4a6b0a7aaa4030",
+  "search": "index=* NOT index=web (\"rasd-canary-d07763595963 step=spelled\" OR \"rasd-canary-c5ce111bec77\"), process creations only (Sysmon event 1 and Security 4688)",
+  "fields": "a selection: time, channel, event number, host, image, command line, parent, process ids, user",
+  "what": "the three requests of the first walk as the asking host's two process sensors recorded them, and the one command of red/lab/Test-RasdSensorPercent.ps1 run on the same host at 12:00:20Z, read from the lab's Splunk at 12:13:14Z",
+  "steps": "host-steps.json: the twelve curl commands as the processes received them, for rasd evidence --steps",
+  "evidence_before": {
+   "commit": "6deb8a6",
+   "logs": "the pilot's own hour file that holds 10:00Z to 11:00Z (it keeps Sysmon's process records and no Security 4688)",
+   "records_per_step": 0,
+   "why": "each command line holds a percent sign, which Sysmon wrote twice, and the step's command line was compared with the record as it stood"
+  }
+ }
 }

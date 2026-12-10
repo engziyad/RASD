@@ -33,6 +33,11 @@
 # and not as it answers a path it does not have. A server lists the forms that were sent to it. A log does not say
 # which server wrote it, so rasd fuzz tries every form that a server of the lab accepted against every rule that
 # reads a logged path, and a shadow that reads the spelling answers for it.
+#
+# A sensor can write a command line otherwise than the process received it. What each process sensor of a lab host
+# wrote for one command line with a percent sign in it is listed under sensors as it was observed
+# (red/lab/Test-RasdSensorPercent.ps1: the same process read in three places). No intruder chooses this form and
+# no shadow answers for it: rasd fuzz writes each true positive as the sensor would, and the rule has to fire.
 forms:
   arg_empty_quotes: an empty quoted part inside an argument, as in /cr""eate
   arg_quoted_half: a quoted part that ends an argument, as in /cr"eate"
@@ -68,6 +73,7 @@ forms:
   url_escape: a letter of a URL path written as its percent escape, as in /api/v1/%62ackup
   url_escape_number: a digit of a URL path written as its percent escape, as in /api/Products/%31
   url_deep_detour: two segments followed by two parent references, as in /api/v1/a/b/../../backup
+  sensor_percent_doubled: each percent sign of a command line written twice in the record, as in %%TEMP%%\upd.exe for %TEMP%\upd.exe
 
 runs:
   lab-fs01-2026-12-09:
@@ -117,6 +123,15 @@ runs:
       product 1 and a product it does not have 404 with 35 bytes. /rest/basket/1 was answered 401 under every spelling
       sent but the escaped letter (500): its login check stands on the folder and answers before a route is chosen,
       so those answers say nothing about the route. The application's log is not forwarded to the SIEM
+  lab-fs01-2026-12-10-percent:
+    host: FS01, the same member server
+    os: Microsoft Windows Server 2022 Datacenter Azure Edition 10.0.20348, Sysmon 15.22
+    window_utc: 2026-12-10T12:00:19Z to 2026-12-10T12:00:26Z
+    how: >-
+      the statements of red/lab/Test-RasdSensorPercent.ps1, given to the Azure VM run command as one line, as
+      SYSTEM, with the tag rasd-canary-c5ce111bec77: cmd.exe /c "echo <tag> 50%done >NUL & hostname.exe", then the
+      three records read from each event's own data. The twelve curl commands of the object walk an hour and a
+      half earlier (purple/lab_walks/azure-20261210-object-walk/host.jsonl) show the same in the lab's SIEM
 
 programs:
   powershell.exe:
@@ -326,6 +341,26 @@ programs:
       saw: >-
         the folder was left in place, in the DLL name (adv"pack.dll,DelNodeRunDLL32") and in the export; an export
         wrapped whole in quotes was refused too, and only a DLL name wrapped whole in quotes was accepted
+
+sensors:
+  Sysmon event 1, CommandLine:
+    sensor_percent_doubled:
+      state: written
+      run: lab-fs01-2026-12-10-percent
+      command: '"C:\Windows\System32\cmd.exe" /c "echo rasd-canary-c5ce111bec77 50%done >NUL & hostname.exe"'
+      saw: '"C:\Windows\System32\cmd.exe" /c "echo rasd-canary-c5ce111bec77 50%%done >NUL & hostname.exe"'
+  Sysmon event 1, ParentCommandLine:
+    sensor_percent_doubled:
+      state: not written
+      run: lab-fs01-2026-12-10-percent
+      command: '"C:\Windows\System32\cmd.exe" /c "echo rasd-canary-c5ce111bec77 50%done >NUL & hostname.exe"'
+      saw: the command line as cmd.exe received it, in the event of its child hostname.exe
+  Security event 4688, CommandLine:
+    sensor_percent_doubled:
+      state: not written
+      run: lab-fs01-2026-12-10-percent
+      command: '"C:\Windows\System32\cmd.exe" /c "echo rasd-canary-c5ce111bec77 50%done >NUL & hostname.exe"'
+      saw: the command line as cmd.exe received it
 
 web_servers:
   beacon_web.py with a decoy route:

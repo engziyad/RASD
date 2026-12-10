@@ -56,6 +56,9 @@ def after(name: str, result: dict | None = None, export: str = "EXPORT") -> str:
         if slips:
             return (f"next: {len(slips)} spelling(s) slip past; widen the rule and run this again, or bring it into the "
                     "library with `rasd new` and close each one with a shadow (`rasd shadow`)")
+        if r.get("sensor"):
+            return ("next: on Sysmon the rule misses the command line it was written for; let the pattern take the sign "
+                    "once or twice (%%? in a regular expression) and run this again")
         if r.get("plausible"):
             return (f"next: {len(r['plausible'])} spelling(s) may slip past; run each once against the program the rule "
                     "names, and widen the rule for those the program accepts")

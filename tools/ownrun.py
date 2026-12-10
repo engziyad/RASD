@@ -18,7 +18,8 @@ The steps file is a list (JSON, JSON lines, YAML or CSV). A step has
   id            a name of your choice
   host          the host it ran on, or a list: every host that records it
   start, end    UTC times; without an end the step is given a minute
-  command_line  the exact command line, when the step is a process: its record must carry it
+  command_line  the exact command line, when the step is a process: its record must carry it. Sysmon's record
+                holds each percent sign of it twice and is read back (tools/sensor.py)
   marker        a text only this step's records carry (a task name, a file name, a token)
   expect        the rules that should fire: ids of the library, DETECTION.SHADOW for a shadow rule, the id, title
                 or file name of a rule of your own; `none` for a harmless twin that should fire nothing
@@ -40,6 +41,7 @@ Usage
 from __future__ import annotations
 
 import csv
+import html
 import json
 import sys
 from datetime import datetime, timedelta, timezone
@@ -49,6 +51,7 @@ from typing import Any
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sensor
 from common import BOLD, DIM, GREEN, RED, RESET, VERSION, YELLOW, load_detections, load_jsonl, md_text, read_text
 from convert import logsource_key
 from replay import CANARY, HOST_FIELDS, first, parse_time, route
@@ -75,8 +78,9 @@ def short(host: object) -> str:
 
 
 def norm(text: object) -> str:
-    """A command line as it is compared: blanks folded, case left out, the quotes an export escapes put back."""
-    return " ".join(str(text or "").replace("&quot;", '"').split()).lower()
+    """A command line as it is compared: blanks folded, case left out, and the XML entities put back that a SIEM
+    leaves in a field it read out of the event XML by a pattern (&amp; for &, &gt;, &lt;, &quot;, &apos;)."""
+    return " ".join(html.unescape(str(text or "")).split()).lower()
 
 
 def when(value: object, what: str, step: str) -> datetime:
@@ -188,8 +192,9 @@ def compiled(rows: list[dict]) -> list[dict]:
 
 
 def belongs(ev: dict, step: dict) -> bool:
-    """The record carries what the step names: its command line, or one of its markers."""
-    if step["command_line"] and norm(ev.get("CommandLine")) == norm(step["command_line"]):
+    """The record carries what the step names: its command line, or one of its markers. The command line is the
+    one the process received: Sysmon writes each percent sign of it twice (tools/sensor.py)."""
+    if step["command_line"] and norm(step["command_line"]) in (norm(ev.get("CommandLine")), norm(sensor.received(ev))):
         return True
     return any(m.lower() in str(v).lower() for m in step["markers"] for k, v in ev.items() if not str(k).startswith("_"))
 
@@ -204,6 +209,15 @@ def why_quiet(rule: dict, mine: list[dict], sources: dict[int, str | None]) -> s
     if not read:
         got = sorted({str(sources[id(ev)]) for ev in mine})
         return f"the step's records are of {', '.join(got)}; the rule reads {rule['source']}"
+    for ev in read:
+        if sensor.sysmon_process(ev) and "%%" in str(ev.get("CommandLine")) and rule["match"]({**ev, "CommandLine": sensor.received(ev)}):
+            return ("Sysmon wrote each percent sign of the command line twice, and the rule matches the command line as the "
+                    "process received it, not as this record holds it")
+        logged = {k: html.unescape(v) if isinstance(v, str) else v for k, v in ev.items()}
+        coded = sorted(k for k, v in ev.items() if logged[k] != v)
+        if coded and rule["match"](logged):
+            return (f"the export holds {', '.join(coded)} with XML entities (&amp; for &), and the rule matches the value "
+                    "Windows logged, not the text this record holds")
     best: tuple[int, list[str]] | None = None
     for ev in read:
         sels = explain(rule["rule"], ev)["selections"]
