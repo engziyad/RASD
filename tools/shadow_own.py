@@ -57,7 +57,7 @@ import encoded
 from common import BOLD, DIM, GREEN, RED, RESET, VERSION, YELLOW, load_jsonl, md_text, write_output
 from convert import convert, logsource_key
 from parity import compile_query
-from replay import CANARY, HOST_FIELDS, first, route
+from replay import CANARY, HOST_FIELDS, first, hit_text, route
 from sigma_engine import SigmaError, compile_rule, conditions, matches, selection_names
 from validate import lint_rule
 
@@ -499,8 +499,7 @@ def replayed(rule: dict, shadows: list[dict], events: list[dict]) -> dict:
                 continue
         ours = [ev for ev in found if any(isinstance(v, str) and CANARY.search(v) for v in ev.values())]
         return {"hits": len(found) - len(ours), "canary_hits": len(ours),
-                "samples": [{"host": str(first(ev, HOST_FIELDS) or ""), "record": str(ev.get("CommandLine") or ev.get("EventID") or "")[:300]}
-                            for ev in found[:3]]}
+                "samples": [{"host": str(first(ev, HOST_FIELDS) or ""), "record": hit_text(r, ev, 300)} for ev in found[:3]]}
     return {"records": len(mine), "source": source, "rule": hits(rule), "shadows": {s["name"]: hits(s["rule"]) for s in shadows}}
 
 

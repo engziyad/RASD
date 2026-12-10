@@ -198,6 +198,17 @@ class ARuleOfOnesOwn(unittest.TestCase):
         self.assertEqual((got["shadows"]["quotes_inside_words"]["hits"], got["shadows"]["quotes_inside_words"]["canary_hits"]), (1, 1))
         self.assertEqual(got["shadows"]["blanks_between_words"]["hits"], 1)
 
+    def test_a_hit_on_a_record_with_no_command_line_shows_the_fields_the_rule_read(self):
+        """A service installation has no command line; its hit was shown as "7045" (the lab pilot's first day)."""
+        rule = {"title": "A service started from the Windows folder", "logsource": {"product": "windows", "service": "system"},
+                "detection": {"selection": {"Provider_Name": "Service Control Manager", "EventID": 7045, "ImagePath|startswith": "C:\\Windows\\"},
+                              "condition": "selection"}}
+        record = {"Channel": "System", "Provider_Name": "Service Control Manager", "EventID": 7045, "Computer": "FS01.lab.local",
+                  "ServiceName": "Sysmon64", "ImagePath": "C:\\Windows\\Sysmon64.exe", "AccountName": "LocalSystem"}
+        got = own.replayed(rule, [], [record])
+        self.assertEqual(got["rule"]["hits"], 1)
+        self.assertEqual(got["rule"]["samples"], [{"host": "FS01.lab.local", "record": "ImagePath C:\\Windows\\Sysmon64.exe"}])
+
 
 POWERSHELL = r"""title: PowerShell Download Cradle
 id: 5a0f0d6e-2b9d-4a53-9d0e-3c1d6a2b7e11

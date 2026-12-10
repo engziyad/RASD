@@ -262,7 +262,7 @@ def run_certify(s: Scan) -> dict:
 def run_shadow(s: Scan) -> dict:
     import shadow
     from convert import logsource_key
-    from replay import CANARY, HOST_FIELDS, first, route
+    from replay import CANARY, HOST_FIELDS, first, hit_text, route
     from sigma_engine import SigmaError, compile_rule
     by_source: dict[str, list[dict]] = defaultdict(list)
     for ev in s.events:
@@ -281,8 +281,7 @@ def run_shadow(s: Scan) -> dict:
             ours = [ev for ev in hits if any(isinstance(v, str) and CANARY.search(v) for v in ev.values())]
             rows.append({"shadow": f"{d['id']}.{sh['name']}", "detection": d["id"], "closes": shadow.closed_by(sh),
                          "kind": sh.get("kind"), "hits": len(hits) - len(ours), "canary_hits": len(ours),
-                         "samples": [{"host": str(first(ev, HOST_FIELDS) or ""),
-                                      "record": str(ev.get("CommandLine") or ev.get("Image") or ev.get("EventID") or "")[:200]}
+                         "samples": [{"host": str(first(ev, HOST_FIELDS) or ""), "record": hit_text(rule, ev)}
                                      for ev in [e for e in hits if e not in ours][:3]]})
     out: dict[str, Any] = {"records": len(s.events), "shadows": rows}
     if s.args.rules:
@@ -429,13 +428,13 @@ def headline(name: str, r: dict) -> str:
     if name == "shadow":
         rows = r["shadows"]
         ours = sum(x["canary_hits"] for x in rows)
-        line = (f"{len(rows)} shadow rules replayed on {r['records']} records · {sum(x['hits'] for x in rows)} hits"
+        line = (f"{len(rows)} shadow rules replayed on {count(r['records'], 'record')} · {count(sum(x['hits'] for x in rows), 'hit')}"
                 + (f" · {ours} more on canary records" if ours else ""))
         mine = [x for x in r.get("own") or [] if "shadow" in x]
         if r.get("own") is not None:
             canary = sum(x["canary_hits"] for x in mine)
             line += (f" · your own: {count(len(mine), 'shadow')} for the spellings that slip past {count(len({x['detection'] for x in mine}), 'rule')}"
-                     f" · {sum(x['hits'] for x in mine)} hits" + (f" · {canary} more on canary records" if canary else ""))
+                     f" · {count(sum(x['hits'] for x in mine), 'hit')}" + (f" · {canary} more on canary records" if canary else ""))
         return line
     if name == "doctor":
         t = Counter(x["verdict"] for x in r["rows"])

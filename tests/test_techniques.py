@@ -691,6 +691,36 @@ class TheScan(unittest.TestCase):
         self.assertEqual((row(shown)["decision"], row(shown)["decided_by"]), ("deploy", "evidence"), row(shown))
         self.assertIn("quiet attested on 1 of 1 host", row(shown)["says"]["silence"])
 
+    def test_a_shadow_s_hit_on_a_record_with_no_command_line_says_what_it_read(self):
+        """The lab pilot's first day, 2026-12-08: Sysmon was installed again on the file server, the shadow for a service
+        program directly in the Windows folder read the installation, and the scan showed the hit as "7045"."""
+        service = {"TimeCreated": "2026-12-08T04:37:43.000Z", "EventID": 7045, "EventRecordID": 2196, "Channel": "System",
+                   "Provider_Name": "Service Control Manager", "Computer": "FS01.lab.local", "ServiceName": "Sysmon64",
+                   "ImagePath": "C:\\Windows\\Sysmon64.exe", "ServiceType": "user mode service", "StartType": "auto start",
+                   "AccountName": "LocalSystem"}
+        with tempfile.TemporaryDirectory() as tmp:
+            export = Path(tmp) / "day.jsonl"
+            export.write_text(json.dumps(service) + "\n", encoding="utf-8")
+            _out, doc = self.scanned(str(export), "--only", "shadow")
+        shadows = next(t for t in doc["techniques"] if t["technique"] == "shadow")
+        hit = [x for x in shadows["result"]["shadows"] if x["hits"]]
+        self.assertEqual([x["shadow"] for x in hit], ["T1569.002_suspicious_service_installation.program_in_the_windows_folder"])
+        self.assertEqual(hit[0]["samples"], [{"host": "FS01.lab.local", "record": "ImagePath C:\\Windows\\Sysmon64.exe · ServiceName Sysmon64"}])
+        self.assertEqual(shadows["headline"], "19 shadow rules replayed on 1 record · 1 hit")
+        self.assertEqual(shadows["findings"], ["T1569.002_suspicious_service_installation.program_in_the_windows_folder fired 1 time, "
+                                               "the first on FS01.lab.local: ImagePath C:\\Windows\\Sysmon64.exe · ServiceName Sysmon64"])
+
+    def test_a_hit_shows_the_command_line_where_there_is_one_and_the_fields_read_where_there_is_none(self):
+        from replay import hit_text
+        rule = {"detection": {"selection": {"EventID": 7045, "Provider_Name": "Service Control Manager", "ImagePath|endswith": ".exe"},
+                              "named": {"ServiceName|startswith": "PSEXESVC"}, "condition": "selection and not named"}}
+        self.assertEqual(hit_text(rule, {"EventID": 1, "CommandLine": "whoami /all", "Image": "C:\\Windows\\System32\\whoami.exe"}), "whoami /all")
+        self.assertEqual(hit_text(rule, {"EventID": 7045, "ImagePath": "C:\\Windows\\a.exe", "ServiceName": "a", "AccountName": "LocalSystem"}),
+                         "ImagePath C:\\Windows\\a.exe · ServiceName a")
+        self.assertEqual(hit_text(rule, {"EventID": 7045, "ImagePath": "C:\\Windows\\" + "a" * 400 + ".exe"}, 40), ("ImagePath C:\\Windows\\" + "a" * 400)[:40])
+        self.assertEqual(hit_text(rule, {"EventID": 7045}), "7045", "a record that carries none of them is still shown by its number")
+        self.assertEqual(hit_text({}, {"EventID": 11, "Image": "C:\\x.exe"}), "C:\\x.exe")
+
     def test_each_technique_says_what_it_says_by_itself(self):
         log = str(SAMPLE / "lab-day.jsonl")
         alone = tool("doctor", log).stdout
@@ -959,7 +989,7 @@ class TheScan(unittest.TestCase):
         mine = {x["shadow"]: x for x in part["result"]["own"]}
         self.assertEqual({name: (x["hits"], x["canary_hits"]) for name, x in mine.items()},
                          {"schtasks_cmd.quotes_inside_words": (1, 0), "schtasks_cmd.blanks_between_words": (0, 0)})
-        self.assertIn("your own: 2 shadows for the spellings that slip past 1 rule · 1 hits", part["headline"])
+        self.assertIn("your own: 2 shadows for the spellings that slip past 1 rule · 1 hit", part["headline"])
         self.assertTrue(any("schtasks_cmd.quotes_inside_words (a shadow of your own rule) fired 1 time" in line for line in part["findings"]))
         row = next(r for r in doc["decisions"] if r.get("yours"))
         self.assertEqual((row["detection"], row["decision"], row["decided_by"]), ("schtasks_cmd", "fix first", "certify"))

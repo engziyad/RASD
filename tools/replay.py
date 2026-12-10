@@ -70,7 +70,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import yaml
 
 from common import ATTACK_TACTICS, BOLD, DIM, GOLD, GREEN, RED, RESET, YELLOW, load_detections, load_jsonl, write_output
-from convert import logsource_key
+from convert import logsource_key, referenced_fields
 from sigma_engine import SigmaError, compile_rule
 
 TACTIC_ORDER = list(ATTACK_TACTICS)
@@ -156,6 +156,20 @@ def first(ev: dict, fields) -> str:
         if ev.get(f):
             return str(ev[f])
     return "-"
+
+
+SAID_BY_THE_SOURCE = ("EventID", "EventCode", "Provider_Name", "Channel")
+
+
+def hit_text(rule: dict, ev: dict, limit: int = 200) -> str:
+    """What a hit shows of its record: the command line where the record has one, else each field the rule reads
+    that the record carries, by name. A service installation has no command line, and "7045" says nothing of which
+    service or which program: seen on the lab pilot, where a shadow's one hit of a day was shown as that number."""
+    if ev.get("CommandLine"):
+        return str(ev["CommandLine"])[:limit]
+    read = [f"{name} {ev[name]}" for name in referenced_fields(rule.get("detection") or {})
+            if name not in SAID_BY_THE_SOURCE and ev.get(name) not in (None, "")]
+    return (" · ".join(read) or str(ev.get("Image") or ev.get("EventID") or ""))[:limit]
 
 
 def summary(ev: dict) -> str:
