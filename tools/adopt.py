@@ -244,6 +244,9 @@ def assess(logs: list[str], profile: str | None, assets: str | None, users: str 
     if not isinstance(seen_rows, list) or not isinstance(replay, dict):
         raise SystemExit("rasd adopt: doctor or replay wrote something this version cannot read")
     forecast = {r["rule"]: dict(r) for r in replay.get("forecast") or []}
+    # replay counts a canary's alerts apart; a row here carries every alert of its rule, with how many were a canary's
+    for row in forecast.values():
+        row["alerts"] = int(row.get("alerts") or 0) + int(row.get("canary") or 0)
     for rule, made in Counter(a["rule"] for a in replay.get("alerts") or [] if a.get("canary")).items():
         forecast.setdefault(rule, {"alerts": made, "per_day": None})["canary"] = made
     health = read_health(Path(health_file)) if health_file else {}

@@ -3297,6 +3297,20 @@ class Advise(unittest.TestCase):
         self.assertTrue(all(f.id.startswith(("telemetry.", "noise.", "replay.", "nearmiss.env.", "headroom.env.", "profile."))
                             for f in findings), ids)
 
+    def test_a_canary_s_alerts_are_neither_noise_nor_a_storyline(self):
+        fires = load_jsonl(ROOT / "detect" / "detections" / "T1053.005_schtasks_suspicious_creation" / "tests" / "true_positive.jsonl")[0]
+        rows = [{**fires, "Computer": "WS01", "Channel": "Microsoft-Windows-Sysmon/Operational", "User": "CORP\\amal",
+                 "TimeCreated": f"2026-12-10T10:{n:02d}:00.000Z"} for n in range(30)]
+        with tempfile.TemporaryDirectory() as tmp:
+            plain, tagged = Path(tmp, "plain.jsonl"), Path(tmp, "tagged.jsonl")
+            plain.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+            tagged.write_text("".join(json.dumps({**r, "CommandLine": r["CommandLine"].replace("OneDrive Sync", "rasd-canary-0123456789ab")}) + "\n"
+                                      for r in rows), encoding="utf-8")
+            noisy = {f.id for f in advise.environment_counsel([plain], None)[0]}
+            quiet = {f.id for f in advise.environment_counsel([tagged], None)[0]}
+        self.assertIn("noise.T1053.005_schtasks_suspicious_creation", noisy)
+        self.assertNotIn("noise.T1053.005_schtasks_suspicious_creation", quiet)
+
     def test_a_test_proposal_is_engine_verified(self):
         det = find_detection("T1218.011_rundll32_suspicious_execution")
         quiet = {"EventID": 1, "Image": "C:\\Windows\\System32\\notepad.exe", "CommandLine": "notepad.exe C:\\notes.txt"}

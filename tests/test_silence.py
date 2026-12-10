@@ -500,6 +500,32 @@ class Verdicts(unittest.TestCase):
         self.assertEqual((row["verdict"], row["alerts"]), ("fired", 1))
         self.assertEqual(res["counts"]["fired"], 1)
 
+    def test_an_alert_on_a_canary_s_own_record_is_not_a_break_of_the_quiet(self):
+        canary = ev(51, SYSTEM, 7045, None, Provider_Name="Service Control Manager", ServiceName="rasd-canary-0123456789ab",
+                    ImagePath="%SystemRoot%\\PSEXESVC.exe")
+        res = sil.assess(numbered(steady(SYSTEM, 40) + [canary]))
+        row = pair(res, SERVICE)
+        self.assertEqual((row["verdict"], row["alerts"], row["canary_alerts"]), ("attested", 0, 1))
+        self.assertTrue(row["first_canary_alert"])
+        self.assertEqual((res["counts"]["fired"], res["counts"]["canary_alerts"]), (0, 1))
+        self.assertEqual([a.get("canary") for a in res["alerts"]], ["0123456789ab"], "the alert is still listed, marked as the canary's")
+        self.assertIn("1 alert on a canary's own records, counted apart", sil.summary_line(res))
+        self.assertNotIn("canary_alerts", pair(res, SYSTEM_CLEARED))
+
+    def test_a_pair_with_a_canary_s_alert_and_another_is_judged_on_the_other(self):
+        canary = ev(51, SYSTEM, 7045, None, Provider_Name="Service Control Manager", ServiceName="rasd-canary-0123456789ab",
+                    ImagePath="%SystemRoot%\\PSEXESVC.exe")
+        real = ev(53, SYSTEM, 7045, None, **PSEXEC)
+        res = sil.assess(numbered(steady(SYSTEM, 40) + [canary, real]))
+        row = pair(res, SERVICE)
+        self.assertEqual((row["verdict"], row["alerts"], row["canary_alerts"]), ("fired", 1, 1))
+        self.assertEqual(res["counts"]["fired"], 1)
+        text = io.StringIO()
+        with contextlib.redirect_stdout(text):
+            sil.print_report(res)
+        self.assertRegex(text.getvalue(), r"FIRED\s+\S+\s+H1\s+1 alert")
+        self.assertRegex(text.getvalue(), r"CANARY\s+\S+\s+H1\s+1 alert.*the pair is fired")
+
     def test_a_rule_that_needs_a_setting_is_unattested_until_a_record_of_its_kind_shows_it_on(self):
         quiet = steady(SYSMON, 40, eid=1, **PROCESS)
         row = pair(sil.assess(quiet), LSASS)

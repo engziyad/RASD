@@ -24,6 +24,11 @@ then has a rhythm and a missing beat is a break. `verify --pulse` reads the last
 named with a canary token, so whatever a detection says about them is counted as a canary's and not as an alert to
 read, and `pulse --remove` takes both away.
 
+The same holds wherever an export is read. An alert on a record that carries a canary token is counted apart by
+`rasd adopt` and `rasd scan` (a canary that fired a rule is the proof that it fires), left out of the storylines and
+the alert volume of `rasd replay`, not a break of the quiet for `rasd silence`, and implies no step for `rasd infer`.
+Each of them says how many such alerts it set aside.
+
 On the lab (9 December 2026, two Windows hosts, the decoy touched from the file server): twelve beats from each host in the first three hours and forty minutes, one every twenty minutes, in the Application log of both and in the decoy's log; `verify --pulse` reads all five as alive, each within a second of its event. The first reading called both PowerShell beats missing while their records were in Splunk: a script block record logs the whole beat, three tokens in one event, and the search kept only the first token of a record. It now reads every token.
 
 What running it live taught (each one fixed in the repo):

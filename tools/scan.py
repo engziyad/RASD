@@ -371,7 +371,8 @@ def headline(name: str, r: dict) -> str:
     if name == "silence":
         return (f"{c['attested']} attested · {c['fired']} fired · {c['unattested']} unattested of {c['pairs']} "
                 f"detection-host pairs · {c['coverage']:.1%} of the watched time attested · {len(r.get('breaks') or [])} "
-                "breaks in the record")
+                "breaks in the record" + (f" · {c['canary_alerts']} alerts on a canary's own records, counted apart"
+                                          if c.get("canary_alerts") else ""))
     if name == "blindpath":
         line = (f"{c['routes_unseen']} of {c['routes']} routes can be walked unseen · {c['unseen']} of {c['walked']} "
                 f"steps unseen ({c['by_witness']} by a replayed event, {c['by_dark']} by a sensor the export does not hold)")
@@ -540,12 +541,15 @@ def says(s: Scan) -> dict[str, dict[str, dict]]:
         for p in f["silence"]["pairs"]:
             pairs[p["detection"]].append(p)
         for det, d in f["silence"]["detections"].items():
-            n, live = d["hosts"], d["attested"] + d["fired"]
+            # a canary that fired the rule on a host has shown the rule fires there, whatever the quiet around it is worth
+            shown = sum(1 for p in pairs[det] if p.get("canary_alerts") and p["verdict"] == "unattested")
+            n, live = d["hosts"], d["attested"] + d["fired"] + shown
             if not n:
                 out[det]["silence"] = {"says": "no host of the export sends what it reads"}
                 continue
             one = {"says": f"quiet attested on {d['attested']} of {n} host{'' if n == 1 else 's'}"
-                           + (f", fired on {d['fired']}" if d["fired"] else "") + (f", not evidence on {d['unattested']}" if d["unattested"] else "")}
+                           + (f", fired on {d['fired']}" if d["fired"] else "") + (f", not evidence on {d['unattested']}" if d["unattested"] else "")
+                           + (f", fired by its canary on {d['canary_fired']}" if d.get("canary_fired") else "")}
             if not live:
                 reasons = Counter(p["reason"] for p in pairs[det] if p["verdict"] == "unattested")
                 worst = pairs[det][0] if not reasons else next(p for p in pairs[det] if p["reason"] == reasons.most_common(1)[0][0])

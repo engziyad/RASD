@@ -481,10 +481,26 @@ def when_text(stats: dict) -> str:
     return f"{start:%Y-%m-%d %H:%M:%S} → {last} UTC"
 
 
-def print_report(alerts, stats, fc, stories, noisy_per_day: float = 20):
+def apart(alerts: list[dict]) -> tuple[list[dict], list[dict]]:
+    """The alerts that are read as activity, and the ones on a canary's own records. A canary is your own test: its
+    alert shows the rule fires, and it is neither noise to tune nor a step of an attack."""
+    own = [a for a in alerts if canary_of(a)]
+    return ([a for a in alerts if not canary_of(a)], own) if own else (alerts, [])
+
+
+def canary_note(own: list[dict]) -> str:
+    rules = Counter(a["rule"] for a in own)
+    return (f"{len(own)} more alert{'' if len(own) == 1 else 's'} on a canary's own records, from {len(rules)} "
+            f"detection{'' if len(rules) == 1 else 's'}: the test firing, left out of the storylines and the volume")
+
+
+def print_report(alerts, stats, fc, stories, noisy_per_day: float = 20, own: list[dict] | None = None):
     span = when_text(stats)
     print(f"{BOLD}Replayed {stats['events']} events{RESET} ({stats['routed']} routed, {stats['unrouted']} unrouted)  {DIM}{span}{RESET}")
-    print(f"{BOLD}{len(alerts)} alerts{RESET} from {sum(1 for r in fc if r['alerts'])} of {len(fc)} detections\n")
+    print(f"{BOLD}{len(alerts)} alerts{RESET} from {sum(1 for r in fc if r['alerts'])} of {len(fc)} detections")
+    if own:
+        print(f"{DIM}{canary_note(own)}{RESET}")
+    print()
     print(f"{BOLD}Attack storylines{RESET}")
     if not stories:
         print(f"  {DIM}none (no entity triggered two or more techniques inside the window){RESET}")
@@ -506,7 +522,8 @@ def print_report(alerts, stats, fc, stories, noisy_per_day: float = 20):
         colour = RED if r["verdict"].startswith("noisy") else (DIM if r["verdict"] == "silent" else GREEN)
         per_day = "" if r["per_day"] is None else f"{r['per_day']:6.1f}/day  "
         print(f"  {r['alerts']:4d} alerts  {per_day}{r['entities']:3d} entities  "
-              f"{colour}{r['verdict']:<32}{RESET} {r['rule']}{' (yours)' if r.get('yours') else ''}")
+              f"{colour}{r['verdict']:<32}{RESET} {r['rule']}{' (yours)' if r.get('yours') else ''}"
+              + (f"{DIM} · {r['canary']} more on canary records{RESET}" if r.get("canary") else ""))
     print(f"  {DIM}{volume_note(stats, noisy_per_day)}{RESET}")
 
 
@@ -585,7 +602,8 @@ def _alert_fields(alert: dict, rules: dict) -> list[tuple[str, str]]:
     return rows
 
 
-def write_html(path: str, alerts, stats, fc, stories, source: str, noisy_per_day: float = 20, rules: dict | None = None):
+def write_html(path: str, alerts, stats, fc, stories, source: str, noisy_per_day: float = 20, rules: dict | None = None,
+               own: list[dict] | None = None):
     e = lambda x: html.escape(str(x))
     daily = any(r["per_day"] is not None for r in fc)
     rules = rules or {}
@@ -626,6 +644,7 @@ def write_html(path: str, alerts, stats, fc, stories, source: str, noisy_per_day
 <title>RASD replay</title><style>{REPORT_CSS}</style></head><body>
 <header><h1>RASD replay</h1><p class="src">{e(", ".join(Path(x).name for x in source.split(", ")))} · {e(when_text(stats))}</p>
 <p class="counts">{count(stats['events'], 'event')}<i>·</i>{count(len(alerts), 'alert')}<i>·</i>{count(len(stories), 'storyline')}<i>·</i><b>{fired}</b> of {len(fc)} rules fired</p>
+{f'<p class="src">{e(canary_note(own))}</p>' if own else ''}
 </header>
 <nav><a href="#storylines">Storylines</a><a href="#alerts">Alerts</a><a href="#volume">Alert volume</a></nav>
 <main>
@@ -967,14 +986,20 @@ def main() -> int:
     start, end = (int(x) for x in args.hours.split("-"))
     alerts, stats = replay(events, dets, assets,
                            RiskContext(assets, load_users(args.users), (start, end), args.utc_offset), corrs)
+    everything = alerts
+    alerts, canary = apart(everything)
     fc = forecast(alerts, stats, [*dets, *corrs], args.noisy)
+    tests = Counter(a["rule"] for a in canary)
+    for row in fc:
+        if tests.get(row["rule"]):
+            row["canary"] = tests[row["rule"]]
     stories = storylines(alerts, args.window)
-    print_report(alerts, stats, fc, stories, args.noisy)
+    print_report(alerts, stats, fc, stories, args.noisy, canary)
     for u in unread:
         print(f"  {DIM}not read  {u['detection']} (yours): {u['why']}{RESET}")
     if args.html:
         write_html(args.html, alerts, stats, fc, stories, ", ".join(args.logs), args.noisy,
-                   {**{d.id: d for d in dets}, **{c.id: c for c in corrs}})
+                   {**{d.id: d for d in dets}, **{c.id: c for c in corrs}}, canary)
         print(f"\n[+] HTML report: {args.html}")
     if args.json:
         clean = lambda o: o.isoformat() if isinstance(o, datetime) else str(o)
@@ -983,7 +1008,7 @@ def main() -> int:
         out = {"stats": stats, "forecast": fc,
                "storylines": [{**{k: v for k, v in s.items() if k not in ("steps", "pivots")},
                                "pivots": [public(a) for a in s.get("pivots") or []]} for s in stories],
-               "alerts": [public(a) for a in alerts]}
+               "alerts": [public(a) for a in everything]}
         if args.rules:
             out["not_read"] = unread
         write_output(args.json, json.dumps(out, indent=2, default=clean, ensure_ascii=False) + "\n")

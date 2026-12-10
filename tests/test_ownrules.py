@@ -195,6 +195,33 @@ class ReplayAndAdopt(unittest.TestCase):
         rows = replay.forecast(alerts, stats, [own(TASK, "tagged")], 20)
         self.assertEqual((rows[0]["rule"], rows[0]["yours"], rows[0]["alerts"]), ("tagged", True, 2))
 
+    def test_a_canary_s_alerts_are_left_out_of_the_volume_and_the_storylines(self):
+        events = [proc(0, "schtasks /create /tn a /tr b"), proc(1, "schtasks /create /tn rasd-canary-0123456789ab /tr d")]
+        alerts, stats = replay.replay(events, [own(TASK, "tagged")], {})
+        judged, canary = replay.apart(alerts)
+        self.assertEqual((len(alerts), len(judged), len(canary)), (2, 1, 1))
+        self.assertEqual(replay.canary_of(canary[0]), "0123456789ab")
+        self.assertEqual(replay.forecast(judged, stats, [own(TASK, "tagged")], 20)[0]["alerts"], 1)
+        self.assertIn("1 more alert on a canary's own records, from 1 detection", replay.canary_note(canary))
+        self.assertEqual(replay.apart(judged), (judged, []), "an export with no canary record is read as before")
+
+    def test_the_replay_command_says_how_many_alerts_were_a_canary_s(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            export, rule, out = Path(tmp, "export.jsonl"), Path(tmp, "task.yml"), Path(tmp, "out.json")
+            export.write_text("".join(json.dumps(e) + "\n" for e in (
+                proc(0, "schtasks /create /tn a /tr b"), proc(1, "schtasks /create /tn rasd-canary-0123456789ab /tr d"),
+                proc(2, "schtasks /create /tn rasd-canary-0123456789ab_2 /tr d"))), encoding="utf-8")
+            rule.write_text(yaml.safe_dump(TASK), encoding="utf-8")
+            r = subprocess.run([sys.executable, str(ROOT / "rasd.py"), "replay", str(export), "--filter", "no-library-rule", "--rules", str(rule),
+                                "--json", str(out)], capture_output=True, text=True, encoding="utf-8", timeout=300, check=False)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertIn("1 alerts", r.stdout)
+            self.assertIn("2 more alerts on a canary's own records, from 1 detection", r.stdout)
+            self.assertIn("2 more on canary records", r.stdout)
+            doc = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual([bool(a.get("canary")) for a in doc["alerts"]], [False, True, True], "every alert is kept in the JSON, marked")
+            self.assertEqual((doc["forecast"][0]["alerts"], doc["forecast"][0]["canary"]), (1, 2))
+
     def seen(self, verdict: str = "READY", **more) -> dict:
         return {"detection": "mine", "logsource": "process_creation", "events": 9, "verdict": verdict, "issues": [], "fixes": [], "yours": True, **more}
 

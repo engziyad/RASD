@@ -760,6 +760,7 @@ def environment_counsel(logs: list[Path], profile: str | None, noisy_per_day: fl
             evidence=f"{r['events']} events of log source {r['logsource']} in the export; " + ("; ".join(r["issues"]) or "no issue recorded"),
             action=fixes, weight=1 if r["verdict"] == "BLIND" else 0.5, data={"detection": r["detection"], "verdict": r["verdict"]}))
     alerts, stats = replay.replay(events, dets, {}, None, corrs)
+    alerts, _tests = replay.apart(alerts)            # a canary's alert is the test firing: neither noise nor a storyline
     fc = replay.forecast(alerts, stats, [*dets, *corrs], noisy_per_day)
     by_id = {d.id: d for d in dets}
     for row in fc:

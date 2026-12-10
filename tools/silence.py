@@ -1316,14 +1316,15 @@ def assess(events: list[dict], sm: Model | None = None, trace: survivability.Mod
             most = max(carried.values(), default=0)
             scope = [h for h in hosts if (most and carried[h] == most) or fired.get((t.id, h))]
         if not scope:
-            rows.append({"detection": t.id, "host": None, "verdict": "fired" if fired_corr.get(t.id) else "unattested", "grade": None,
+            real, own = apart(fired_corr.get(t.id, []))
+            rows.append({"detection": t.id, "host": None, "verdict": "fired" if real else "unattested", "grade": None,
                          "coverage": 0.0, "attested_seconds": 0.0, "watched_seconds": 0.0, "down_seconds": 0.0, "sensors": [],
                          "intervals": [], "holes": [], "caveats": [], "reason": "no_observer", "fix": None,
-                         "alerts": len(fired_corr.get(t.id, [])), "why": f"no host in the export writes what this rule reads: {t.reads}"})
+                         "alerts": len(real), "why": f"no host in the export writes what this rule reads: {t.reads}", **own})
             continue
         for h in scope:
-            got = fired_corr.get(t.id, []) if t.kind == "correlation" else fired.get((t.id, h), [])
-            rows.append(judge(fleet, sensors, t, h, got, ready.get((h, t.id)), w0, w1, proofs))
+            real, own = apart(fired_corr.get(t.id, []) if t.kind == "correlation" else fired.get((t.id, h), []))
+            rows.append({**judge(fleet, sensors, t, h, real, ready.get((h, t.id)), w0, w1, proofs), **own})
     # on a host read directly, a channel that is there and could not be read is not a sensor that is missing: the
     # rows that wait on it say so, and what to do about it
     closed = {str(n.get("channel", "")).lower() for n in notes or [] if n.get("denied")}
@@ -1345,6 +1346,7 @@ def assess(events: list[dict], sm: Model | None = None, trace: survivability.Mod
             "hosts": sum(1 for r in mine if r["host"]), "attested": sum(1 for r in mine if r["verdict"] == "attested"),
             "fired": sum(1 for r in mine if r["verdict"] == "fired"),
             "unattested": sum(1 for r in mine if r["verdict"] == "unattested"),
+            "canary_fired": sum(1 for r in mine if r.get("canary_alerts")),
             "coverage": round(sum(r["attested_seconds"] for r in mine) / watched, 4) if watched else 0.0,
             **({"yours": True} if t.id in yours else {"shadow": True} if t.id in shadows else {}),
         }
@@ -1361,7 +1363,7 @@ def assess(events: list[dict], sm: Model | None = None, trace: survivability.Mod
         "records": fleet.total, "undated": fleet.undated, "hosts": [fleet.hosts[h] for h in hosts],
         "claim": sm.claim, "limits": sm.limits, "position": trace.position,
         "counts": {"pairs": len(rows), "fired": counts.get("fired", 0), "attested": counts.get("attested", 0),
-                   "unattested": counts.get("unattested", 0),
+                   "unattested": counts.get("unattested", 0), "canary_alerts": sum(r.get("canary_alerts", 0) for r in rows),
                    "coverage": round(sum(r["attested_seconds"] for r in rows) / watched, 4) if watched else 0.0,
                    "sequence": sum(1 for r in rows if r["grade"] == "sequence"),
                    "rhythm": sum(1 for r in rows if r["grade"] == "rhythm")},
@@ -1371,6 +1373,16 @@ def assess(events: list[dict], sm: Model | None = None, trace: survivability.Mod
                     "entity": a.get("entity"), "summary": a.get("summary", ""),
                     **({"canary": canary_of(a)} if canary_of(a) else {}), **({"yours": True} if a.get("yours") else {})} for a in alerts],
     }
+
+
+def apart(alerts: list[dict]) -> tuple[list[dict], dict]:
+    """The alerts a pair is judged on, and what is said of the others. An alert on a record that carries a canary
+    token is the operator's own test firing: it shows the rule fires here, and it is not a break of the quiet."""
+    own = [a for a in alerts if canary_of(a)]
+    if not own:
+        return alerts, {}
+    times = sorted(a["at"] for a in own if a.get("at"))
+    return [a for a in alerts if not canary_of(a)], {"canary_alerts": len(own), "first_canary_alert": stamp(times[0]) if times else ""}
 
 
 def sensor_json(fleet: Fleet, s: Sensor) -> dict:
@@ -1645,7 +1657,8 @@ def summary_line(res: dict) -> str:
     high = sum(1 for b in res["breaks"] if b["severity"] == "high")
     return (f"{c['pairs']} detection-host pairs: {c['attested']} attested ({c['sequence']} by record sequence, {c['rhythm']} by rhythm), "
             f"{c['fired']} fired, {c['unattested']} unattested · {pct(c['coverage'])} of the watched time attested · "
-            f"{plural(len(res['breaks']), 'break')} in the record ({high} high)")
+            f"{plural(len(res['breaks']), 'break')} in the record ({high} high)"
+            + (f" · {plural(c['canary_alerts'], 'alert')} on a canary's own records, counted apart" if c.get("canary_alerts") else ""))
 
 
 def break_rows(res: dict) -> list[str]:
@@ -1730,6 +1743,15 @@ def certificate(res: dict, inputs: list[dict], notes: list[dict] | None = None, 
         lines += ["### The quiet is broken", "", "| Detection | Host | Alerts | First |", "|---|---|---|---|"]
         lines += [f"| `{r['detection']}` | {r['host'] or 'the fleet'} | {r['alerts']} | {r.get('first_alert', '')} |" for r in fired]
         lines += ["", "`rasd replay` turns these alerts into storylines and case folders.", ""]
+    own = [r for r in res["pairs"] if r.get("canary_alerts")]
+    if own:
+        lines += ["### A canary's own alerts", "",
+                  "Alerts on records that carry a canary token: the test firing, which shows the rule fires on that host. "
+                  "They are not a break of the quiet, and each pair below is judged on its other alerts.", "",
+                  "| Detection | Host | Alerts | First | The pair |", "|---|---|---|---|---|"]
+        lines += [f"| `{r['detection']}` | {r['host'] or 'the fleet'} | {r['canary_alerts']} | {r.get('first_canary_alert', '')} | {r['verdict']} |"
+                  for r in own]
+        lines.append("")
     lines += ["### Attested", "",
               "| Detection | Host | Watched time attested | Grade | Sensor | What the quiet covers |", "|---|---|---|---|---|---|"]
     for r in res["pairs"]:
@@ -1845,6 +1867,8 @@ def write_html(path: str, res: dict, inputs: list[dict], notes: list[dict] | Non
     blind = [[f"<b>{e(i)}</b>", e(", ".join(names)), e(why), e(fix)] for (i, why, fix), names in groups.items()]
     fired = [[f"<b>{e(r['detection'])}</b>", e(r["host"] or "the fleet"), str(r["alerts"]), e(r.get("first_alert", ""))]
              for r in res["pairs"] if r["verdict"] == "fired"]
+    own = [[f"<b>{e(r['detection'])}</b>", e(r["host"] or "the fleet"), str(r["canary_alerts"]), e(r.get("first_canary_alert", "")), e(r["verdict"])]
+           for r in res["pairs"] if r.get("canary_alerts")]
     read = [[e(i["name"]), str(i["records"]), f"<code>{e(i['sha256'])}</code>"] for i in inputs]
     read += [[e(n["channel"]) + " (this host)", str(n["records"]), e(n["state"])] for n in notes or []]
     off = "".join(f"<li>{e(d['host'])} {e(d['what'])} for {e(human(d['seconds']))} ({e(d['start'])} to {e(d['end'])})</li>" for d in res["down"])
@@ -1882,7 +1906,8 @@ li{{margin:4px 0}}footer{{margin-top:40px;color:var(--muted);font-size:13px}}
 <span><i class="high"></i>break, high</span><span><i class="medium"></i>break, medium</span><span><i class="low"></i>break, low</span>
 <span><i class="hit" style="width:2px"></i>alert</span><span>no colour: no record to answer for</span></div>
 <div class="row axisrow"><span></span><div class="axis">{axis}</div></div>{maps}
-<h2>The quiet is broken</h2>{table(["Detection", "Host", "Alerts", "First"], fired, "No rule raised an alert in the window.")}
+<h2>The quiet is broken</h2>{table(["Detection", "Host", "Alerts", "First"], fired, "No rule raised an alert in the window." if not own else "No rule raised an alert on a record that was not a canary's.")}
+{'<h2>A canary&#39;s own alerts</h2><p class="muted">The test firing: it shows the rule fires on that host, and it is not a break of the quiet. Each pair is judged on its other alerts.</p>' + table(["Detection", "Host", "Alerts", "First", "The pair"], own, "") if own else ""}
 <h2>Every detection</h2>{table(["Detection", "Reads", "Hosts", "Attested", "Fired", "Unattested", "Watched time attested", "What the quiet covers"], detections, "No detection.")}
 <h2>Breaks in the record</h2>{table(["Severity", "Host", "Channel", "From", "To", "What the records say", "The host meanwhile"], breaks, "None: every sensor's records are bracketed and whole over the window.")}
 {f'<p class="muted">Not counted for or against any detection:</p><ul>{off}</ul>' if off else ''}
@@ -1911,6 +1936,12 @@ def print_report(res: dict, notes: list[dict] | None = None, top: int = 12) -> N
         for r in fired:
             print(f"  {RED}FIRED     {RESET} {named(res, r['detection']):<46} {r['host'] or 'the fleet':<20} {plural(r['alerts'], 'alert')}"
                   f"{DIM}, first {r.get('first_alert', '')}{RESET}")
+    own = [r for r in res["pairs"] if r.get("canary_alerts")]
+    if own:
+        print(f"\n{BOLD}A canary's own alerts{RESET}  {DIM}(the test firing: not a break of the quiet; the pair is judged on its other alerts){RESET}")
+        for r in own:
+            print(f"  {GREEN}CANARY    {RESET} {named(res, r['detection']):<46} {r['host'] or 'the fleet':<20} {plural(r['canary_alerts'], 'alert')}"
+                  f"{DIM}, first {r.get('first_canary_alert', '')} · the pair is {r['verdict']}{RESET}")
     if c["attested"]:
         print(f"\n{BOLD}Quiet that is evidence{RESET}  {DIM}(hosts attested · their watched time attested · grade){RESET}")
     for ident, d in res["detections"].items():
@@ -1956,7 +1987,8 @@ def print_report(res: dict, notes: list[dict] | None = None, top: int = 12) -> N
         for d in off:
             print(f"  {DIM}not counted: {host} {d['what']} for {human(d['seconds'])} ({d['start'][5:16]} → {d['end'][5:16]}){RESET}")
     print(f"\n{BOLD}{c['attested']} attested · {c['fired']} fired · {c['unattested']} unattested{RESET} of {c['pairs']} detection-host pairs · "
-          f"{pct(c['coverage'])} of the watched time attested · {plural(len(res['breaks']), 'break')} in the record")
+          f"{pct(c['coverage'])} of the watched time attested · {plural(len(res['breaks']), 'break')} in the record"
+          + (f" · {plural(c['canary_alerts'], 'alert')} on a canary's own records, counted apart" if c.get("canary_alerts") else ""))
     mine = [r for r in res["pairs"] if r.get("yours")]
     if mine or res.get("not_read"):
         tally = Counter(r["verdict"] for r in mine)

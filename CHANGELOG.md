@@ -61,3 +61,4 @@ What changed in RASD, newest first. Earlier history is in the commit log.
 - The command reference lists the live checks under the lab, where they run.
 - The CI drift check also covers `status/`.
 - The deception line of the metrics pages names every kind of decoy it counts. It named four kinds beside a total that held six.
+- `rasd silence` judges a detection on a host by the alerts that are not a canary's own. An alert on a record that carries a canary token used to break the quiet like any other, so a day of the pilot read seven detections as fired when every alert was the lab's own tagged test. The canary's alerts are now listed apart, and the scan takes a rule its canary fired on a host as shown to fire there. `rasd replay` leaves them out of its storylines and its alert volume, where the same day had called the encoded-command rule noisy, and says how many there were.
