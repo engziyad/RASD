@@ -10,7 +10,7 @@
     "2026-12-08T01:58:46Z",
     "2026-12-08T14:48:01Z"
   ],
-  "records_in_window": 72285,
+  "records_in_window": 55701,
   "hosts": [
     "LAB-DC01.lab.local",
     "FS01.lab.local"
@@ -53,12 +53,15 @@
     },
     {
       "source_image": "C:\\Windows\\Sysmon64.exe",
+      "granted_access": "0x1fffff",
       "alerts": {
-        "FS01.lab.local": 1
+        "FS01.lab.local": 1,
+        "LAB-DC01.lab.local": 1
       },
-      "note": "Sysmon's own installer, once, when Sysmon was reinstalled that day. Not excepted."
+      "note": "Sysmon's own installer, once on each host as the pilot started (02:00 UTC). Not excepted."
     }
   ],
   "not_alerting": "MsSense.exe also opened LSASS with 0x1000 twice; that mask has no memory-read bit and the rule does not read it.",
+  "counted_again": "On 2026-12-10 the window was exported again with a reader that drops the preview rows Splunk's export repeats, and every group was counted from it: the same 135 alerts. records_in_window was first written as 72285, the lines of an export that is not kept, and the installer's group as one alert on the file server.",
   "limits": "One day, two hosts, one build of the sensor and one build of the agent. No frame on any of these stacks was outside a named module. The masks and stacks of other builds are not known from this."
 }

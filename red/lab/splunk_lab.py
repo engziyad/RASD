@@ -139,7 +139,8 @@ class Splunk:
         for line in body.decode("utf-8", "replace").splitlines():
             if line.strip():
                 item = json.loads(line)
-                if isinstance(item.get("result"), dict):
+                # while a search runs the stream repeats its rows as previews: only the final ones are the answer
+                if isinstance(item.get("result"), dict) and item.get("preview") is not True:
                     rows.append(item["result"])
         return rows
 

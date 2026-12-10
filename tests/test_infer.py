@@ -141,7 +141,7 @@ class Inference(unittest.TestCase):
 
 
 class OnAnExportOfADay(unittest.TestCase):
-    """What made this slow on the lab pilot's day of 144,317 records: every shadow proven again on each run, and the
+    """What made this slow on the lab pilot's day export of 144,317 lines: every shadow proven again on each run, and the
     whole export walked once for every way and host."""
 
     def record(self, minute: int, host: str, cmd: str, **more) -> dict:

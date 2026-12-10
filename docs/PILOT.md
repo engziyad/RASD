@@ -56,7 +56,7 @@ Started 8 December 2026, 02:05 UTC. Five machines: the router, the domain contro
 | 9 Dec 06:07 | health, 05:00 to 06:00 | 3,479 events (Sysmon 2,141 · Windows logs 1,294 · web 44) · 22 healthy · 2 unknown |
 | 9 Dec 07:07 to 10:07 | four health readings | 3,786 · 3,574 · 3,617 · 3,604 events · 22 healthy · 2 unknown in each |
 | 9 Dec 11:07 to 10 Dec 07:07 | twenty-one health readings, none missed | 3,500 to 5,206 events an hour · 22 healthy · 2 unknown in each |
-| 10 Dec 06:13 | the 24 hours before, with the other tools (`pilot.sh day`) | 168,756 records · Silence: 22 attested · 7 fired · 8 unattested of 37 detection-host pairs, 82.8% of the watched time attested, 0 breaks in the record (below) |
+| 10 Dec 06:13 | the 24 hours before, with the other tools (`pilot.sh day`) | 93,960 records ([not the 168,756 first written](#the-day-exports-repeated-rows)) · Silence: 22 attested · 7 fired · 8 unattested of 37 detection-host pairs, 82.8% of the watched time attested, 0 breaks in the record (below) |
 
 The baseline day closes with the reading of 9 December 02:07. Health readings run from 9 December 03:07 to 16 December 00:07, 166 of them if none is missed. Standing in the pilot needs 160, so the earliest a detection can reach it is the reading of 15 December 21:07.
 
@@ -95,7 +95,7 @@ After the baseline day `rasd health` judges these five by the log that carries t
 
 ### The first day read by the other tools
 
-`pilot.sh day` exports the day once (72,285 records over 12 h 49 min) and gives the same file to `rasd silence`, `rasd replay`, `rasd blindpath` and `rasd infer`. `pilot.sh prove` makes each rare record once with `rasd canary --rare`: 16 of 16 canaries arrived from both Windows hosts through the right log. What the day showed:
+`pilot.sh day` exports the day once (55,701 records over 12 h 49 min) and gives the same file to `rasd silence`, `rasd replay`, `rasd blindpath` and `rasd infer`. `pilot.sh prove` makes each rare record once with `rasd canary --rare`: 16 of 16 canaries arrived from both Windows hosts through the right log. What the day showed:
 
 - **Silence attested half an hour in which Sysmon was dead.** The driver was unloaded at 03:41 and the host restarted at 04:10. With whole record numbers and a shutdown on record, only the restart was a stretch. `rasd silence` now treats a channel quiet beyond its rhythm on a host that is awake as a break up to a stop and after a start. Read again, the day shows the whole stretch: no Sysmon record for 55 minutes.
 - **A canary's clear of its own log read as three real logs cleared.** The export dropped the name a 104 carries, and a clear that names no log is read as a clear of every log. It dropped the record number too. Both are kept now, and the false breaks are gone.
@@ -109,11 +109,11 @@ After the baseline day `rasd health` judges these five by the log that carries t
 
 - **The report of breaks hid the hour that mattered.** Any two quiet stretches of a host that touched were merged, so the Application log, which the forwarder ships two event ids of, swallowed Sysmon's 55 minutes into one row from morning to afternoon. Two stretches are now one row only when they cover much the same time, and the cut reads as its own row: Sysmon stopped 03:41:45 to 04:37:44.
 - **Every start of a host read as records missing, then as a log replaced.** At a start Windows writes the last records of the shutdown before it, numbered after the start's own and stamped with the old time. An export by event time leaves them out; read by number they run backwards. The day export now takes what the SIEM indexed in the window, and `rasd silence` reads a short run of old times right behind a start record as the end of the previous session. A longer run, or one with no start before it, still breaks.
-- **No shadow rule fired.** `rasd shadow ops price` on the day: 13 of 13 shadows, 0 hits in 144,317 records.
+- **No shadow rule fired.** `rasd shadow ops price` on the day: 13 of 13 shadows, 0 hits in the day's 70,513 records ([the file held most of them twice](#the-day-exports-repeated-rows)).
 
 What the day's report still shows as breaks and is not one: the Application log on both hosts and the PowerShell log on the domain controller are quiet for hours because nothing writes to them, and the decoy's log is quiet between touches. Listening cannot tell that from a dead channel, so they stay listed.
 
-The whole day read again after these changes (81,207 records): 31 alerts, of which 28 on canary records, 2 on Sysmon's installer and 1 on the Security log cleared on purpose. No shadow rule fired on any ordinary record. The route from the file server to the domain controller is seen at its third leg.
+The whole day read again after these changes: 21 alerts in 70,513 records, of which 18 on canary records, 2 on Sysmon's installer and 1 on the Security log cleared on purpose. That is the count of 10 December from a clean export; the reading of 8 December gave 31 and 28 from a file that held rows twice ([below](#the-day-exports-repeated-rows)). No shadow rule fired on any ordinary record. The route from the file server to the domain controller is seen at its third leg.
 
 ### What the first health readings found
 
@@ -131,13 +131,13 @@ The first day's report listed the Application log of both hosts, the domain cont
 
 ### The second day read by the other tools
 
-Read on 10 December at 06:13 UTC over the 24 hours before: 168,756 records from four hosts. With the pulse beating, Silence finds no break in the record, and the Application logs, the domain controller's PowerShell log and the decoy's log are no longer listed. Eight detection-host pairs stay quiet without proof, and the pulse does not reach them: the two Linux rules (no Linux process record in the pilot), the three rules that read a failed logon (no 4625, 4771 or 4776 was written on the domain controller or the file server in those hours) and the Run-key rule on both Windows hosts (no Sysmon 13 in the export).
+Read on 10 December at 06:13 UTC over the 24 hours before: 93,960 records from four hosts. With the pulse beating, Silence finds no break in the record, and the Application logs, the domain controller's PowerShell log and the decoy's log are no longer listed. Eight detection-host pairs stay quiet without proof, and the pulse does not reach them: the two Linux rules (no Linux process record in the pilot), the three rules that read a failed logon (no 4625, 4771 or 4776 was written on the domain controller or the file server in those hours) and the Run-key rule on both Windows hosts (no Sysmon 13 in the export).
 
-The replay counts 406 alerts from 7 of the 24 detections, and none of them is ordinary activity. 129 are the pulse's own touches of the decoy from the file server. The other 277 fall inside the four sessions of that day in which evasion probes and boards were run on the file server, each under a canary token ([the boards](../purple/evasion_board/README.md)). The library's shadow rules, replayed over the same day, hit nothing outside canary records: 16 shadows, 0 hits, 178 on canary records.
+The replay counts 198 alerts from 7 detections, and none of them is ordinary activity. 72 are the pulse's own touches of the decoy from the file server. The other 126 fall inside the four sessions of that day in which evasion probes and boards were run on the file server, each under a canary token ([the boards](../purple/evasion_board/README.md)). The library's shadow rules, replayed over the same day, hit nothing outside canary records: 19 shadows, 0 hits, 80 on canary records. These are the counts of a clean export, read on the evening of 10 December with the library as pushed that day; the reading of 06:13 gave 406, 129, 277 and 178 from a file that held rows twice ([below](#the-day-exports-repeated-rows)).
 
 ### The second day read again, and what its records hold
 
-The same 24 hours were read again on 10 December at 12:30 UTC with the library as it stood by then. Silence now sets a canary's own alerts apart ([how](SILENCE.md)), so the day reads 30 attested · 0 fired · 8 unattested of 38 detection-host pairs, 83.3% of the watched time attested and no break, with 410 alerts counted apart as a canary's. The seven pairs the first reading called fired had fired on nothing but the lab's own tagged runs and the pulse. The replay counts no alert outside those 410.
+The same 24 hours were read again on 10 December at 12:30 UTC with the library as it stood by then. Silence now sets a canary's own alerts apart ([how](SILENCE.md)), so the day reads 30 attested · 0 fired · 8 unattested of 38 detection-host pairs, 83.3% of the watched time attested and no break, with 198 alerts counted apart as a canary's. The seven pairs the first reading called fired had fired on nothing but the lab's own tagged runs and the pulse. The replay counts no alert outside those 198.
 
 Three things were then read from the pilot's own hour files, each after a tagged, harmless run on the lab that day:
 
@@ -150,10 +150,40 @@ Three things were then read from the pilot's own hour files, each after a tagged
 The same 24 hours were read on 10 December by the techniques that had not yet read them, read only, on the lab's SIEM host:
 
 - `rasd health` against the pilot's own baseline: 23 detections healthy and 2 with nothing to compare, the two Linux rules, since no Linux host runs in the pilot. The saved baseline and the same 24 hour files given as an export give the same verdicts. With three Sigma rules given as rules of one's own (`--rules`), each read healthy beside the library's: against the saved baseline two of them were told that it had not counted a field they read, against the export none, and a fourth rule on a firewall log was listed as not read.
-- `rasd infer`: no alert to read, all 410 being a canary's.
+- `rasd infer`: no alert to read, all 198 being a canary's.
 - `rasd blindpath --shadows` from the file server to the domain controller, with the library as pushed at 19:10 UTC: the one route is unseen end to end through the rules alone, 24 of 30 steps unseen; with the 19 shadows deployed it can no longer be walked unseen, 18 of 30 steps unseen. The reading of the same day before that push called the route seen at its third leg, 20 steps unseen and 14 with the shadows. The two rules of that leg, the service installation and the WinRM child, had no behaviour spec then, and the leg was written "held on rules with no behaviour spec". Both have one now, with the ways past each, and the leg reads open. Nothing in the pilot changed between the two readings: the map lost a hold that rested on tests alone.
 
 Two harmless steps were then run by hand on the file server, at 19:01 and 19:28 UTC, and read with rules and a decoy given as one's own ([what was read](OWN_RULES.md#read-once-in-the-lab), [the records](../purple/own_runs/azure-20261210-own-run/)). No rule of the library reads those records.
+
+### The day exports repeated rows
+
+Splunk's export endpoint sends the rows of a long search more than once: while the search runs it repeats what it has so far, each row marked `"preview": true`, and the final rows come last. The reader behind `pilot.sh day` kept every row. Found on 10 December at 20:12 UTC, when a hunt run on the lab's SIEM answered 27 rows for 3 results. The two day files kept on the SIEM host were then counted:
+
+| File | Lines | Records |
+|---|---|---|
+| the day of 8 December, written 18:45 UTC | 144,317 | 70,513 |
+| the day of 10 December, written 06:13 UTC | 168,756 | 93,960 |
+
+An hour's export ends before the first preview. Of the 66 hour files kept by then, none from 8 December 15:00 UTC on holds a line twice. The twelve before it hold 2,333 repeated lines, all of kinds written in bursts (Security 4660, 4672, 4673, 4674 and 5379, and Sysmon 10) and from before the export kept the record number, so the file cannot say whether two such lines are two records of one second or one record twice. The files of 04:00 and 05:00 that day share 2,038 records. Those hours belong to the baseline day, which is left as it was saved: changing it would change what the remaining readings are compared with.
+
+The reader now drops preview rows ([the change](../CHANGELOG.md)). Both days were exported again on 10 December at 20:23 UTC and read with the library as pushed that day:
+
+| | Written first | Read again |
+|---|---|---|
+| Second day, records | 168,756 | 93,960 in that file; 93,956 in the export made again, of what arrived from 9 December 06:00:00 to 10 December 06:13:30 UTC |
+| Second day, alerts, every one on a canary record | 406, then 410 | 198: 72 touches of the decoy by the pulse, 126 on the records of that day's tagged probes and boards |
+| Second day, shadow rules | 16 shadows, 0 hits, 178 on canary records | 19 shadows, 0 hits, 80 on canary records |
+| First day, records | 144,317 | 70,513 |
+| First day, alerts after that day's changes | 31, of which 28 on canary records | 21, of which 18 on canary records; the 2 on Sysmon's installer and the 1 on the Security log cleared on purpose are the same |
+| First day, shadow rules | 13 shadows, 0 hits | 19 shadows, 1 hit and none on a canary record: the shadow added on 10 December for a service whose program sits directly in the Windows folder reads Sysmon's own service, installed again on the file server at 04:37 after the cut |
+
+The first day's one shadow hit is the false positive the shadow's own text names, and it is left to fire: the name of the service and of its program is the one thing a remote-execution tool is free to choose, so an exception for Sysmon's would be a name to hide under. The scan showed the hit as `7045`, the number of the event, and now shows the program and the service the rule read.
+
+What the repeats did not change. Read from the clean file, each of these is what the file with repeats gave earlier that day: `rasd silence` gives the second day 30 attested · 0 fired · 8 unattested of 38 detection-host pairs, 83.3% of the watched time attested and no break; `rasd health` gives 23 healthy and 2 with nothing to compare; the route from the file server to the domain controller is unseen end to end through the rules alone, 24 of 30 steps unseen, and 18 with the shadows; `rasd infer` finds no alert to read. The verdicts of the reading of 06:13 (22 attested · 7 fired · 8 unattested) were not read again with the library of that morning.
+
+The LSASS measurement of the first day was counted again in its window from a clean export: 96 and 8 alerts on the Defender sensor, 29 on `netstat` and 2 on Sysmon's installer, one on each host as the pilot started, 135 as measured. The window holds 55,701 records; the 72,285 first written were the lines of that hour's export, which is not kept.
+
+The pilot's own checkout keeps the reader it started with, so that nothing in the pilot changes while it runs. Its hour exports have held no preview so far. A day is now exported with the corrected reader from a second checkout on the SIEM host.
 
 ### A deliberate gap on the first day
 
