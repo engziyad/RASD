@@ -32,6 +32,7 @@ import re
 FORM = "sensor_percent_doubled"
 SYSMON = "microsoft-windows-sysmon/operational"
 SIGNS = re.compile("%+")
+WINDOWS_PATH = re.compile(r"(?i)[a-z]:\\|\\\\")
 ENTITY = re.compile(r"&(amp|lt|gt|quot|apos|#[0-9]{1,7}|#[xX][0-9A-Fa-f]{1,6});")
 NAMED = {"amp": "&", "lt": "<", "gt": ">", "quot": '"', "apos": "'"}
 PERCENT = "percent signs"
@@ -44,10 +45,13 @@ def sysmon_process(ev: dict) -> bool:
 
 def written(ev: dict) -> dict | None:
     """The event with its command line as Sysmon's event 1 holds it. An event of another channel is left alone;
-    one that names no channel is a process creation as a rule's tests write them, which either sensor delivers."""
+    one that names no channel is a process creation as a rule's tests write them, which either sensor delivers.
+    Only a Windows process is written so: that is where the sensor was seen to do it."""
     line = ev.get("CommandLine")
     channel = str(ev.get("Channel") or "").lower()
     if not isinstance(line, str) or "%" not in line or (channel and channel != SYSMON):
+        return None
+    if not channel and not WINDOWS_PATH.match(str(ev.get("Image") or "")):
         return None
     return {**ev, "CommandLine": line.replace("%", "%%")}
 

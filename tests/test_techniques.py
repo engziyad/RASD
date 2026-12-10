@@ -552,6 +552,10 @@ class WhatASensorWrites(unittest.TestCase):
         self.assertIsNone(sensor.written({**typed, "CommandLine": "schtasks /query"}), "nothing Sysmon would write another way")
         self.assertIsNone(sensor.written({**typed, "Channel": "Security", "EventID": 4688}), "Security 4688 keeps the sign once")
         self.assertIsNone(sensor.written({"cs-uri-stem": "/a%20b"}))
+        linux = {"Image": "/usr/bin/date", "CommandLine": "date +%s"}
+        self.assertIsNone(sensor.written(linux), "seen on Windows; nothing is claimed for Sysmon for Linux")
+        self.assertIsNone(sensor.written({**linux, "Channel": "Linux-Sysmon/Operational", "EventID": 1}))
+        self.assertIsNone(sensor.written({"CommandLine": self.TYPED}), "an event that names no program is not taken for a Windows process")
 
     def test_a_sysmon_record_is_read_back_and_no_other_record_is(self):
         import sensor
@@ -627,8 +631,8 @@ class WhatASensorWrites(unittest.TestCase):
             self.assertIn(row["run"], doc["runs"], name)
             self.assertIn("50%done", row["command"], name)
         written = rows["Sysmon event 1, CommandLine"]
-        self.assertEqual(written["saw"], sensor.written({"CommandLine": written["command"]})["CommandLine"],
-                         "what the host's Sysmon wrote is what the gate writes")
+        as_run = {"Image": "C:\\Windows\\System32\\cmd.exe", "CommandLine": written["command"]}
+        self.assertEqual(written["saw"], sensor.written(as_run)["CommandLine"], "what the host's Sysmon wrote is what the gate writes")
         self.assertEqual(sensor.received({**self.SYSMON, "CommandLine": written["saw"]}), written["command"])
         script = (ROOT / "red" / "lab" / "Test-RasdSensorPercent.ps1").read_text(encoding="utf-8")
         self.assertIn("50%done", script)

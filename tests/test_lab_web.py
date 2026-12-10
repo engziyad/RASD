@@ -334,7 +334,7 @@ class TheObjectWalk(unittest.TestCase):
         self.assertEqual({sensor.received(r) for r in own}, logged, "read back, Sysmon's four command lines are the four of Security 4688")
         for r in own:
             self.assertIn("%%", r["CommandLine"])
-            self.assertEqual(r["CommandLine"], sensor.written({"CommandLine": sensor.received(r)})["CommandLine"])
+            self.assertEqual(r["CommandLine"], sensor.written({**r, "CommandLine": sensor.received(r)})["CommandLine"])
             self.assertNotIn(r["CommandLine"], logged)
         child = next(r for r in sysmon if r["CommandLine"] == "hostname.exe")
         parent = next(r for r in security if "hostname.exe" in r["CommandLine"])
