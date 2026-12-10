@@ -876,6 +876,29 @@
     "T1595.003_decoy_web_path_request": 5,
     "T1685.005_event_log_clearing": 7
    }
+  },
+  {
+   "commit": "e99daa1159",
+   "date": "2026-12-10",
+   "rules": 25,
+   "unmodelled": 0,
+   "checked_variants": 137,
+   "caught": 59,
+   "missed": 41,
+   "exclusions_broken": 0,
+   "missed_by_rule": {
+    "T1003.001_lsass_memory_access": 2,
+    "T1039_decoy_document_beacon": 5,
+    "T1053.005_powershell_scheduled_task_creation": 10,
+    "T1053.005_schtasks_suspicious_creation": 2,
+    "T1059.001_powershell_encoded_command": 4,
+    "T1110.002_crackable_decoy_correct_password": 2,
+    "T1110.003_password_spray_burst": 1,
+    "T1190_object_id_enumeration": 2,
+    "T1595.003_api_auth_probing": 1,
+    "T1595.003_decoy_web_path_request": 5,
+    "T1685.005_event_log_clearing": 7
+   }
   }
  ],
  "now": {
