@@ -48,6 +48,7 @@ Every commit that changed a rule, certified again with today's engine and judged
 | c211c81e80 | 2026-12-10 | 25 | 65 | 47 | 0 | `████████████░░░░░░░░` |
 | 9ccc655eec | 2026-12-10 | 25 | 65 | 47 | 0 | `████████████░░░░░░░░` |
 | e99daa1159 | 2026-12-10 | 25 | 66 | 46 | 0 | `████████████░░░░░░░░` |
+| 84084b550c | 2026-12-10 | 25 | 67 | 45 | 0 | `████████████░░░░░░░░` |
 | working tree | now | 25 | 67 | 45 | 0 | `████████████░░░░░░░░` |
 
 The filled part of a bar is what was caught, the shaded part what was missed.
