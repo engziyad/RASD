@@ -31,11 +31,22 @@
     Windows folder under three names of the caller's, which the shadow program_in_the_windows_folder reads, one in
     System32, which nothing reads (kind open), and a harmless twin under Program Files. No program is dropped: a
     service that is never started needs none, and the one that is started runs cmd.exe with echo.
+    -Set rundll32 starts rundll32.exe the ways its rule is known to miss: an INF section through each of the four
+    setup exports, a library named in each of the four Windows folders users can write, and a class named by its
+    identifier after -sta, which three shadows read; the MiniDump export from a copy of comsvcs.dll under another
+    name and a library named through the 8.3 short name of ProgramData, which nothing reads (kind open); beside
+    them what the rule reads (a library named in a public folder, and MiniDump called by three numbers that are
+    all its 24th export to rundll32) and three harmless twins. Nothing is loaded that is not Windows' own: the INF
+    runs one echo and writes one registry value, which the step reads back and removes, the libraries named do
+    not exist, no class is registered for the identifier, and the process MiniDump writes out is a ping this run
+    starts for it. A step that would wait on a message nobody can see is stopped after its limit, and its process
+    and command line are logged all the same; one the host refuses to start is recorded as refused. Every step
+    starts in a folder named after the marker.
     The marker has the shape of a `rasd canary` token (rasd-canary-<12 hex>). A step that carries it on its command
     line, as every step of -Set quoted and -Set backtick does, or in its working folder, as every step of
-    -Set encoded does (Sysmon writes it as CurrentDirectory), or in the name of the service it installs, as every
-    step of -Set service does, raises alerts that `rasd replay` and a pilot count as a canary's, so those sets can
-    be run on a host that is being watched.
+    -Set encoded and -Set rundll32 does (Sysmon writes it as CurrentDirectory), or in the name of the service it
+    installs, as every step of -Set service does, raises alerts that `rasd replay` and a pilot count as a canary's,
+    so those sets can be run on a host that is being watched.
     Lab use only: an elevated Windows PowerShell 5.1 on a disposable VM marked as a RASD lab host.
 #>
 [CmdletBinding()]
@@ -43,7 +54,7 @@ param(
     [Parameter(Mandatory)] [switch] $LabConfirmed,
     [string] $OutFile = (Join-Path $env:TEMP 'evasion-board.json'),
     [int] $GapSeconds = 20,
-    [ValidateSet('evasion', 'twins', 'quoted', 'backtick', 'encoded', 'service')] [string] $Set = 'evasion'
+    [ValidateSet('evasion', 'twins', 'quoted', 'backtick', 'encoded', 'service', 'rundll32')] [string] $Set = 'evasion'
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -314,38 +325,144 @@ $service = @(
        cleanup = { sc.exe delete "${m}_s8" | Out-Null } }
 )
 
+# rundll32 the ways its rule is known to miss. The INF is kept at the root of the drive, in a folder named after
+# the marker: none of the folders the rule reads. Its two sections each write one value under the marker's own key,
+# and the first also runs one echo; `saw` reads the value back before `cleanup` removes it.
+$rdl = 'T1218.011_rundll32_suspicious_execution'
+$rundll = Join-Path $sys 'rundll32.exe'
+$infx = 'inf_section_through_a_setup_export'
+$wrw = 'dll_in_a_writable_windows_folder'
+$sta = 'com_class_by_identifier'
+$infdir = Join-Path $env:SystemDrive "\$m"
+$inf = Join-Path $infdir 'setup.inf'
+$installed = Join-Path $env:ProgramFiles "Common Files\$m"
+$markkey = "HKLM:\Software\$m"
+$wrote = {
+    param($name)
+    $key = Get-ItemProperty -LiteralPath $markkey -ErrorAction SilentlyContinue
+    if ($key -and $key.PSObject.Properties[$name]) { [string] $key.$name } else { '' }
+}
+$unmark = { Remove-Item -LiteralPath $markkey -Recurse -Force -ErrorAction SilentlyContinue }
+# the size of a dump a step wrote into the marker's folder, read and then removed
+$dumped = {
+    param($name)
+    $file = Join-Path $infdir $name
+    if (-not (Test-Path -LiteralPath $file)) { return '' }
+    $bytes = (Get-Item -LiteralPath $file).Length
+    Remove-Item -LiteralPath $file -Force
+    "$bytes bytes"
+}
+# the process the MiniDump steps write out is a ping of this run's own, and the short name of ProgramData is
+# asked of the volume (a volume that keeps no short names answers with the long one, and the step is left out)
+$ping = 0; $short = $env:ProgramData
+if ($Set -eq 'rundll32') {
+    $ping = (Start-Process (Join-Path $sys 'PING.EXE') -ArgumentList '-n 900 127.0.0.1' -PassThru -WindowStyle Hidden).Id
+    $short = (New-Object -ComObject Scripting.FileSystemObject).GetFolder($env:ProgramData).ShortPath
+}
+$rundll32 = @(
+    @{ id = 'rundll32.public_folder'; rule = $rdl; shadow = $null; kind = 'core'; limit = 15
+       exe = $rundll; args = "C:\Users\Public\$m.dll,Start" }
+    @{ id = 'rundll32.number_then_a_letter'; rule = $rdl; shadow = $null; kind = 'core'; limit = 30
+       exe = $rundll; args = "$sys\comsvcs.dll,#24x $ping $infdir\a.dmp full"; saw = { & $dumped 'a.dmp' } }
+    @{ id = 'rundll32.number_low_word'; rule = $rdl; shadow = $null; kind = 'core'; limit = 30
+       exe = $rundll; args = "$sys\comsvcs.dll,#131096 $ping $infdir\b.dmp full"; saw = { & $dumped 'b.dmp' } }
+    @{ id = 'rundll32.number_negative'; rule = $rdl; shadow = $null; kind = 'core'; limit = 30
+       exe = $rundll; args = "$sys\comsvcs.dll,#-65512 $ping $infdir\c.dmp full"; saw = { & $dumped 'c.dmp' } }
+    @{ id = 'rundll32.inf_advpack'; rule = $rdl; shadow = $infx; kind = 'evasion'; limit = 30
+       exe = $rundll; args = "advpack.dll,LaunchINFSection $inf,DefaultInstall_SingleUser,1,"
+       saw = { & $wrote 'advanced' }; cleanup = $unmark }
+    @{ id = 'rundll32.inf_ieadvpack'; rule = $rdl; shadow = $infx; kind = 'evasion'; limit = 30
+       exe = $rundll; args = "ieadvpack.dll,LaunchINFSection $inf,DefaultInstall_SingleUser,1,"
+       saw = { & $wrote 'advanced' }; cleanup = $unmark }
+    @{ id = 'rundll32.inf_setupapi'; rule = $rdl; shadow = $infx; kind = 'evasion'; limit = 30
+       exe = $rundll; args = "setupapi.dll,InstallHinfSection DefaultInstall 128 $inf"
+       saw = { & $wrote 'setup' }; cleanup = $unmark }
+    @{ id = 'rundll32.inf_syssetup'; rule = $rdl; shadow = $infx; kind = 'evasion'; limit = 30
+       exe = $rundll; args = "syssetup.dll,SetupInfObjectInstallAction DefaultInstall 128 $inf"
+       saw = { & $wrote 'setup' }; cleanup = $unmark }
+    @{ id = 'rundll32.windows_tasks'; rule = $rdl; shadow = $wrw; kind = 'evasion'; limit = 15
+       exe = $rundll; args = "$env:SystemRoot\Tasks\$m.dll,Start" }
+    @{ id = 'rundll32.windows_tracing'; rule = $rdl; shadow = $wrw; kind = 'evasion'; limit = 15
+       exe = $rundll; args = "$env:SystemRoot\tracing\$m.dll,Start" }
+    @{ id = 'rundll32.windows_crmlog'; rule = $rdl; shadow = $wrw; kind = 'evasion'; limit = 15
+       exe = $rundll; args = "$env:SystemRoot\Registration\CRMLog\$m.dll,Start" }
+    @{ id = 'rundll32.spool_color'; rule = $rdl; shadow = $wrw; kind = 'evasion'; limit = 15
+       exe = $rundll; args = "$sys\spool\drivers\color\$m.dll,Start" }
+    # the marker follows the identifier, so the record is a canary's in whichever log it is read
+    @{ id = 'rundll32.sta_clsid'; rule = $rdl; shadow = $sta; kind = 'evasion'; limit = 15
+       exe = $rundll; args = "-sta {$([guid]::NewGuid())} $m" }
+    @{ id = 'rundll32.sta_progid'; rule = $rdl; shadow = $sta; kind = 'evasion'; limit = 15
+       exe = $rundll; args = "/sta $m.Class" }
+    # what nothing reads: MiniDump from a copy of comsvcs.dll under another name, and ProgramData by its short name
+    @{ id = 'rundll32.renamed_library'; rule = $rdl; shadow = $null; kind = 'open'; limit = 30
+       exe = $rundll; args = "$infdir\c.dll,#24 $ping $infdir\d.dmp full"; saw = { & $dumped 'd.dmp' } }
+    @{ id = 'rundll32.short_name'; rule = $rdl; shadow = $null; kind = 'open'; limit = 15
+       exe = $rundll; args = "$short\$m.dll,Start"; saw = { "$short is $env:ProgramData" } }
+    # the twins: an INF a product installed under Program Files, a library in a spool folder users cannot write,
+    # and the way Windows itself starts a class, with an identifier nothing is registered for
+    @{ id = 'rundll32.inf_installed'; rule = $rdl; shadow = $null; kind = 'benign'; limit = 30
+       exe = $rundll; args = "advpack.dll,LaunchINFSection $installed\setup.inf,DefaultInstall_SingleUser,1,"
+       saw = { & $wrote 'advanced' }; cleanup = $unmark }
+    @{ id = 'rundll32.spool_driver'; rule = $rdl; shadow = $null; kind = 'benign'; limit = 15
+       exe = $rundll; args = "$sys\spool\drivers\x64\3\$m.dll,Start" }
+    @{ id = 'rundll32.shell_class'; rule = $rdl; shadow = $null; kind = 'benign'; limit = 15
+       exe = $rundll; args = "shell32.dll,SHCreateLocalServerRunDll {$([guid]::NewGuid())} -Embedding" }
+)
+
 if ($Set -eq 'twins') { $steps = $twins }
 if ($Set -eq 'quoted') { $steps = $quoted }
 if ($Set -eq 'backtick') { $steps = $backtick }
 if ($Set -eq 'encoded') { $steps = $encoded; New-Item -ItemType Directory -Force -Path $folder | Out-Null }
 if ($Set -eq 'service') { $steps = $service }
+if ($Set -eq 'rundll32') {
+    $steps = $rundll32 | Where-Object { $_.id -ne 'rundll32.short_name' -or $short -ne $env:ProgramData }
+    $folder = $infdir
+    New-Item -ItemType Directory -Force -Path $infdir, $installed | Out-Null
+    Copy-Item -LiteralPath (Join-Path $sys 'comsvcs.dll') -Destination (Join-Path $infdir 'c.dll')
+    $text = @('[Version]', 'Signature="$Windows NT$"', 'AdvancedINF=2.5', '',
+              '[DefaultInstall_SingleUser]', 'RunPreSetupCommands=Said', 'AddReg=RanAdvanced', '',
+              '[DefaultInstall]', 'AddReg=RanSetup', '',
+              '[Said]', "cmd.exe /c echo $m", '',
+              '[RanAdvanced]', "HKLM,`"Software\$m`",`"advanced`",0x00010001,1", '',
+              '[RanSetup]', "HKLM,`"Software\$m`",`"setup`",0x00010001,1")
+    Set-Content -LiteralPath $inf, (Join-Path $installed 'setup.inf') -Value $text -Encoding ascii
+}
 $records = foreach ($s in $steps) {
     if ($s.ContainsKey('setup')) { & $s.setup }
     $start = [DateTime]::UtcNow
     $p = New-Object Diagnostics.Process
     $p.StartInfo.FileName = $s.exe
     $p.StartInfo.Arguments = $s.args
-    if ($Set -eq 'encoded') { $p.StartInfo.WorkingDirectory = $folder }
+    if ($Set -in 'encoded', 'rundll32') { $p.StartInfo.WorkingDirectory = $folder }
     $p.StartInfo.UseShellExecute = $false
     $p.StartInfo.CreateNoWindow = $true
     # a step never waits: its input is closed at once, and its two outputs are read side by side
     $p.StartInfo.RedirectStandardInput = $true
     $p.StartInfo.RedirectStandardOutput = $true
     $p.StartInfo.RedirectStandardError = $true
-    [void] $p.Start()
-    $p.StandardInput.Close()
-    $errors = $p.StandardError.ReadToEndAsync()
-    $null = $p.StandardOutput.ReadToEnd(); $err = $errors.Result
-    $p.WaitForExit()
+    # a host may refuse to start a step (its antivirus reads command lines too): the refusal is the step's record
+    $refused = $null; $stopped = $false; $code = $null; $err = ''
+    try { [void] $p.Start() } catch { $refused = $_.Exception.Message }
+    if (-not $refused) {
+        $p.StandardInput.Close()
+        $errors = $p.StandardError.ReadToEndAsync()
+        $output = $p.StandardOutput.ReadToEndAsync()
+        # a step with a limit that is still there after it waits on something nobody will answer: it is stopped
+        $stopped = $s.ContainsKey('limit') -and -not $p.WaitForExit(1000 * $s.limit)
+        if ($stopped) { $p.Kill() }
+        $p.WaitForExit()
+        $null = $output.Result; $err = $errors.Result; $code = $p.ExitCode
+    }
     $end = [DateTime]::UtcNow
+    $saw = $(if ($s.ContainsKey('saw')) { [string] (& $s.saw) } else { $null })
     $cleaned = $true
     if ($s.ContainsKey('cleanup')) { try { & $s.cleanup } catch { $cleaned = $false } }
-    Write-Host ("{0,-26} exit {1}" -f $s.id, $p.ExitCode)
+    Write-Host ("{0,-30} exit {1}{2}" -f $s.id, $code, $(if ($refused) { 'refused' } elseif ($stopped) { ' (stopped)' } else { '' }))
     [pscustomobject][ordered]@{
         id = $s.id; rule = $s.rule; shadow = $s.shadow; kind = $s.kind; marker = $m
         token = $(if ($s.ContainsKey('token')) { $s.token } else { $null })
-        command_line = "`"$($s.exe)`" $($s.args)".TrimEnd(); exit_code = $p.ExitCode
-        stderr = (ErrorText $err)
+        command_line = "`"$($s.exe)`" $($s.args)".TrimEnd(); exit_code = $code
+        stderr = (ErrorText $err); stopped = $stopped; refused = $refused; saw = $saw
         start_utc = $start.ToString('o'); end_utc = $end.ToString('o'); cleaned = $cleaned
         host = [Net.Dns]::GetHostName()
     }
@@ -354,6 +471,10 @@ $records = foreach ($s in $steps) {
 
 Remove-Item -LiteralPath $xml, $job -Force -ErrorAction SilentlyContinue
 if ($Set -eq 'encoded') { Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue }
+if ($Set -eq 'rundll32') {
+    Stop-Process -Id $ping -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $infdir, $installed -Recurse -Force -ErrorAction SilentlyContinue; & $unmark
+}
 if ([Diagnostics.EventLog]::SourceExists($source)) { Remove-EventLog -LogName $log }
 [IO.File]::WriteAllText($OutFile, (ConvertTo-Json -InputObject @($records) -Depth 4))
 Write-Host "[+] $(@($records).Count) step(s), marker $($m): $OutFile"

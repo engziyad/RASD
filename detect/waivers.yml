@@ -104,3 +104,17 @@ waivers:
       for Defender's drivers reads two plain names. The count rose from 0 to 2. Not signed yet: the signature is
       the key holder's to add.
     expires: 2027-05-31
+  - rule: T1218.011_rundll32_suspicious_execution
+    metric: gaps
+    digest: 6bfbec07a30125cb820cd025cdcc0d97e955941b25c10d32e27037d932d2f0e0
+    approver: Ziyad
+    reason: >-
+      The rule had no behaviour spec, so its gaps were counted as none. The spec written for it documents five:
+      an INF section run through a setup export, a DLL in a Windows folder users can write and a COM class
+      started by its identifier, each closed by a shadow and run on the lab by the board
+      azure-20261211-rundll32; and a copy of comsvcs.dll under another name and ProgramData by its 8.3 short
+      name, which stay open with their closers in detect/shadows/closers.yml. In the same change the rule
+      itself was widened, not narrowed: beside comsvcs it reads any number after #, since rundll32 keeps the
+      low 16 bits of that number and ignores what follows its digits. The count rose from 0 to 5. Not signed
+      yet: the signature is the key holder's to add.
+    expires: 2027-05-31

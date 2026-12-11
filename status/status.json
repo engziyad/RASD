@@ -204,7 +204,7 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 1901 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 1905 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1021.006_wsmprovhost_suspicious_child.spl"
     },
     {
@@ -673,7 +673,7 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 1773 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 1777 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1053.005_powershell_scheduled_task_creation.spl"
     },
     {
@@ -795,7 +795,7 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 1881 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 1885 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1053.005_schtasks_suspicious_creation.spl"
     },
     {
@@ -917,7 +917,7 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 1887 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 1891 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1059.001_powershell_encoded_command.spl"
     },
     {
@@ -1366,7 +1366,7 @@
     "contract": [
      "Sysmon Event ID 1 (ProcessCreate) - the generated KQL and SPL read Sysmon; Security 4688 works only after remapping NewProcessName and ParentProcessName in tools/mappings.yml, and has no OriginalFileName"
     ],
-    "tests": 29,
+    "tests": 33,
     "response": [
      "triage.md",
      "response.md",
@@ -1382,35 +1382,35 @@
      "stage": "Tests",
      "layer": "code",
      "state": "passed",
-     "detail": "21 true positives and 8 true negatives, all pass",
+     "detail": "24 true positives and 9 true negatives, all pass",
      "proof": "detect/detections/T1218.011_rundll32_suspicious_execution/tests/"
     },
     {
      "stage": "Mutations",
      "layer": "code",
      "state": "passed",
-     "detail": "4 evasion mutations caught; every value, field and branch of the rule proven by a test (100%)",
+     "detail": "7 evasion mutations caught; every value, field and branch of the rule proven by a test (100%)",
      "proof": "detect/detections/T1218.011_rundll32_suspicious_execution/tests/mutations.yml"
     },
     {
      "stage": "Evasion fuzzer",
      "layer": "code",
      "state": "passed",
-     "detail": "178 generated evasions, resistance 100%",
+     "detail": "205 generated evasions, resistance 100%",
      "proof": "docs/PROOFS.md"
     },
     {
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 1860 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 1921 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1218.011_rundll32_suspicious_execution.spl"
     },
     {
      "stage": "Exact automaton",
      "layer": "code",
      "state": "passed",
-     "detail": "compiled to 379 states over 3 fields; a firing event and its nearest quiet event built and replayed",
+     "detail": "compiled to 363 states over 3 fields; a firing event and its nearest quiet event built and replayed",
      "proof": "docs/CERTIFICATES.md"
     },
     {
@@ -1452,7 +1452,7 @@
      "stage": "False positives",
      "layer": "noise",
      "state": "unknown",
-     "detail": "8 true-negative tests quiet; 0 labelled false positives in the public lab captures; tuning proposed, not applied: msi_custom_actions; no benign baseline of a real environment yet",
+     "detail": "9 true-negative tests quiet; 0 labelled false positives in the public lab captures; tuning proposed, not applied: msi_custom_actions; no benign baseline of a real environment yet",
      "proof": "detect/detections/T1218.011_rundll32_suspicious_execution/tuning.yml"
     }
    ],
@@ -2242,7 +2242,7 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 1742 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 1746 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1685.005_event_log_clearing.spl"
     },
     {

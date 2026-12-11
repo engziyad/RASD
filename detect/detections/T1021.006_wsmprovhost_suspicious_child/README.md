@@ -10,7 +10,7 @@
 | **Tests** | 18 true positive · 7 true negative · 7 technique mutations |
 | **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 193 variants |
 | **Behaviour proof** | 3 of 5 variants proven for every event · 2 known gaps, each with an engine-confirmed event ([certificate](../../../docs/CERTIFICATES.md#t1021006-suspicious-child-process-of-a-winrm-session-host)) |
-| **Parity** | KQL and SPL identical to the rule on 1901 events · Defender advanced hunting identical on the same events (RASD's offline KQL / SPL model) · the Splunk alert was raised by a live Splunk's own scheduler in the lab ([evidence](evidence.md)) |
+| **Parity** | KQL and SPL identical to the rule on 1905 events · Defender advanced hunting identical on the same events (RASD's offline KQL / SPL model) · the Splunk alert was raised by a live Splunk's own scheduler in the lab ([evidence](evidence.md)) |
 | **Public data** | fires on 5 of 8 public recordings of its behaviour · 37 alerts · 0 labelled false positives · [evidence](public_evidence.md) |
 | **Rule** | [`rule.yml`](rule.yml) · [KQL](../../../queries/kql/T1021.006_wsmprovhost_suspicious_child.kql) · [SPL](../../../queries/spl/T1021.006_wsmprovhost_suspicious_child.spl) · [Defender](../../../queries/mde/T1021.006_wsmprovhost_suspicious_child.kql) |
 | **Operations** | [triage](triage.md) · [response](response.md) · [closure](closure.md) · [tuning](tuning.yml) · [contract](contract.yml) |

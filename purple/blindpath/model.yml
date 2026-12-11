@@ -191,6 +191,20 @@ ways:
     - variant: Blanks around the switch inside its quotes (pwsh)
       by: intruder
       needs: PowerShell 7 (pwsh.exe) on the host
+  T1218.011_rundll32_suspicious_execution:
+    - variant: An INF section run through a setup export
+      by: intruder
+    - variant: A DLL in a Windows folder users can write
+      by: intruder
+    - variant: A COM class started by its identifier
+      by: intruder
+      needs: a class registered or hijacked under the identifier
+    - variant: A copy of comsvcs.dll under another name
+      by: intruder
+      needs: the right to read the memory of the process it writes out
+    - variant: ProgramData by its 8.3 short name
+      by: intruder
+      needs: a volume that keeps 8.3 short names
   T1021.006_wsmprovhost_suspicious_child:
     - variant: Another program under the session host
       by: intruder

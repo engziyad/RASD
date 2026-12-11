@@ -954,6 +954,10 @@ def _value(event: dict | None, field: str) -> Any:
     return next((v for k, v in event.items() if k.lower() == field), None)
 
 
+class _Farther(Exception):
+    """A term has an event of the variant, and none within the edits asked for."""
+
+
 class VariantCheck:
     """One variant against one rule: is there an event of the variant with the opposite verdict?"""
 
@@ -963,6 +967,7 @@ class VariantCheck:
         self.ab = {f: model.alphabet(f, variant.fields[f].alphabets() if f in variant.fields else [])
                    for f in self.fields}
         self.domain = {f: fs.constraints(self.ab[f]) for f, fs in variant.fields.items() if not fs.must_be_missing}
+        self._fits: dict[tuple, list[int] | None] = {}
         for f, fs in variant.fields.items():
             if not fs.must_be_missing and not fs.missing and fa.solve(self.domain[f]) is None:
                 raise CertifyError(f"variant '{variant.name}': no value of {fs.name} fits its patterns, "
@@ -971,8 +976,10 @@ class VariantCheck:
     def name(self, f: str) -> str:
         return self.v.fields[f].name if f in self.v.fields else self.model.names[f]
 
-    def realize(self, term: Term, base: dict | None) -> tuple[int, dict] | None:
-        """The event of the variant closest to `base` (fewest edits) that satisfies the term."""
+    def realize(self, term: Term, base: dict | None, within: int | None = None) -> tuple[int, dict] | None:
+        """The event of the variant closest to `base` (fewest edits) that satisfies the term. With `within`,
+        only an event of fewer than that many edits is looked for, and _Farther is raised when the term has
+        an event but none that near."""
         by_field: dict[str, list[tuple[int, bool]]] = {}
         for i, want in term:
             by_field.setdefault(self.model.atoms[i].field, []).append((i, want))
@@ -994,14 +1001,25 @@ class VariantCheck:
             options: list[tuple[int, str | None]] = []
             if missing_ok:
                 options.append((0 if current is None else len(str(current)) + 1, None))
-            word = fa.solve(cons)               # cheap: decides whether any value fits at all
+            word = self.any_value(f, lits, cons)        # cheap: decides whether any value fits at all
             if word is not None:
-                found = fa.nearest(cons, str(current)) if current is not None else None
-                options.append(found if found is not None else (len(word) + 1, self.ab[f].text(word)))
+                if current is None:
+                    options.append((len(word) + 1, self.ab[f].text(word)))
+                else:
+                    left = None if within is None else within - cost
+                    found = fa.nearest(cons, str(current), left)
+                    if found is not None:
+                        options.append(found)
+                    elif left is None:
+                        options.append((len(word) + 1, self.ab[f].text(word)))
+                    elif not options or options[0][0] >= left:      # a value fits, and none this near
+                        raise _Farther
             if not options:
                 return None
             c, value = min(options, key=lambda o: (o[0], o[1] is None))
             cost += c
+            if within is not None and cost >= within:
+                raise _Farther
             if value is not None:
                 event[self.name(f)] = value
             else:
@@ -1011,17 +1029,38 @@ class VariantCheck:
                 event[k] = v
         return cost, event
 
+    def any_value(self, f: str, lits: list[tuple[int, bool]], cons: list) -> list[int] | None:
+        """One value of a field that fits the variant and the term's atoms, or None; asked once for each."""
+        key = (f, tuple(lits))
+        if key not in self._fits:
+            self._fits[key] = fa.solve(cons)
+        return self._fits[key]
+
     def counterexample(self) -> tuple[int, dict] | None:
         """None proves that every event of the variant gets the expected verdict; otherwise the
-        counterexample closest to one of the variant's examples (or the shortest)."""
+        counterexample closest to one of the variant's examples (or the shortest).
+
+        The search goes out in rings: every term from every example within one edit, then two, four and
+        so on, and it stops at the first ring that holds a counterexample. A term whose nearest event is
+        far from an example (a sibling's exclusion that the example nowhere resembles) is then never
+        followed all the way, and the answer is the one a search without rings gives: every pair nearer
+        than the ring is answered in it, in the same order."""
         want = self.v.expect == "quiet"         # a quiet variant is broken by an event that fires
         best: tuple[int, dict] | None = None
         bases: list[dict | None] = list(self.v.examples) or [None]
-        for term in dnf(self.model.formula, want):
-            for base in bases:
-                found = self.realize(term, base)
+        open_pairs = [(term, base) for term in dnf(self.model.formula, want) for base in bases]
+        within = 1
+        while open_pairs and best is None:
+            farther = []
+            for term, base in open_pairs:
+                try:
+                    found = self.realize(term, base, within)
+                except _Farther:
+                    farther.append((term, base))
+                    continue
                 if found is not None and (best is None or found[0] < best[0]):
                     best = found
+            open_pairs, within = farther, within * 2
         if best is None:
             return None
         event = best[1]

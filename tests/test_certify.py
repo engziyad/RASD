@@ -188,6 +188,28 @@ class Patterns(unittest.TestCase):
                 self.assertTrue(d.run(fixed))
                 self.assertEqual(cost, dist(s, "abbc"))
 
+    def test_nearest_within_a_bound_is_the_same_correction_or_none(self):
+        rng = random.Random(11)
+        pats = [r"ab{2}c", r"(?i)-enc\s+[a-z0-9]{3,}", r"x+y", r"[\\/]tasks[\\/]", r"\.inf\s*(,|$)", r"^a.*c$"]
+        texts = ["", "abc", "abxbc", "tool -enc AAAA", "c:\\tasks\\a.inf,run", "xxy.inf", "a" * 9]
+        near = far = 0
+        for _ in range(60):
+            chosen = [(dfa(pat, 0, rng.random() < 0.7), rng.random() < 0.7) for pat in rng.sample(pats, rng.randrange(1, 4))]
+            ab = fa.joint([d.alphabet for d, _want in chosen])
+            cons = [(d.lift(ab), want) for d, want in chosen]
+            for text in texts:
+                plain = fa.nearest(cons, text)
+                for below in (1, 2, 3, 5, 9):
+                    bounded = fa.nearest(cons, text, below)
+                    if plain is not None and plain[0] < below:
+                        self.assertEqual(bounded, plain, (text, below))
+                        near += 1
+                    else:
+                        self.assertIsNone(bounded, (text, below))
+                        far += plain is not None
+        self.assertGreater(near, 200)
+        self.assertGreater(far, 200)
+
     def test_the_conformance_suite_catches_a_wrong_automaton(self):
         d = dfa(r"(?i)\s-e(nc)?\s+[a-z0-9+/]{4,}", 0, True)
         suite = fa.conformance_suite(d)
@@ -366,6 +388,58 @@ class BehaviourSpecs(unittest.TestCase):
                        "examples: [{CommandLine: 'tool.exe -secret'}]}".replace("PATTERN", pattern))
         with self.assertRaisesRegex(certify.CertifyError, "unknown keys"):
             self.check("  - {name: v, why: w, sources: [s], event: {CommandLine: {decoded: 'x'}}}")
+
+    def plain(self, check):
+        """The nearest counterexample by following every term from every example all the way."""
+        best = None
+        for term in certify.dnf(check.model.formula, check.v.expect == "quiet"):
+            for base in list(check.v.examples) or [None]:
+                found = check.realize(term, base)
+                if found is not None and (best is None or found[0] < best[0]):
+                    best = found
+        return best
+
+    def test_a_term_far_from_the_example_does_not_stop_the_search(self):
+        import tempfile
+        # the rule stays quiet for two reasons: the word is quoted, or the line names an installed path.
+        # The example is one edit from the first and some thirty from the second.
+        rule = {"detection": {"sel": {"CommandLine|contains": "-secret"},
+                              "kept": {"CommandLine|re": r"(?i)Launch(Ex)?\s+\"?[a-z]:\\(Program Files( \(x86\))?|Windows\\INF)\\[^.,\"]*\.inf"},
+                              "condition": "sel and not kept"}}
+        line = "tool.exe --verbose --output C:\\Users\\Public\\Documents\\report-2026-quarter-4.txt -secret now"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "behavior.yml"
+            path.write_text("behaviour: test\nsources: [{id: s, title: t, url: 'https://example.org'}]\nvariants:\n"
+                            "  - name: quoted\n    expect: bypass\n    reason: r\n    why: w\n    sources: [s]\n"
+                            "    event:\n      CommandLine: '.*-s\"?ecret.*'\n"
+                            f"    examples:\n      - {{CommandLine: '{line}'}}\n", encoding="utf-8")
+            spec = certify.load_spec(path)
+        variant = spec.variants[0]
+        found = certify.VariantCheck(certify.RuleModel(rule, "t"), variant).counterexample()
+        self.assertEqual(found[0], 1)
+        self.assertIn('-s"ecret', found[1]["CommandLine"])
+        self.assertEqual(found, self.plain(certify.VariantCheck(certify.RuleModel(rule, "t"), variant)))
+        limit, fa.STATE_LIMIT = fa.STATE_LIMIT, 2000
+        try:
+            with self.assertRaisesRegex(fa.AutomataError, "correction search"):
+                self.plain(certify.VariantCheck(certify.RuleModel(rule, "t"), variant))
+            again = certify.VariantCheck(certify.RuleModel(rule, "t"), variant).counterexample()
+        finally:
+            fa.STATE_LIMIT = limit
+        self.assertEqual(again, found)
+
+    def test_the_search_in_rings_answers_as_the_search_all_the_way(self):
+        seen = 0
+        for det in load_detections("T1218.011"):
+            spec_path = det.folder / "behavior.yml"
+            if not spec_path.exists():
+                continue
+            model = certify.RuleModel(det.rule, det.id)
+            for variant in certify.load_spec(spec_path).variants:
+                seen += 1
+                self.assertEqual(certify.VariantCheck(model, variant).counterexample(),
+                                 self.plain(certify.VariantCheck(model, variant)), variant.name)
+        self.assertGreater(seen, 5)
 
     def test_an_unlisted_gap_and_a_closed_gap_fail(self):
         rows = self.check("""

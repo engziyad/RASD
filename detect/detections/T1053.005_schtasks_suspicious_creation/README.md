@@ -10,7 +10,7 @@
 | **Tests** | 25 true positive · 6 true negative · 7 technique mutations |
 | **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 315 variants (46 of them read by a shadow rule, not by the rule) |
 | **Behaviour proof** | 1 of 3 variants proven for every event · 2 known gaps, each with an engine-confirmed event ([certificate](../../../docs/CERTIFICATES.md#t1053005-scheduled-task-created-with-suspicious-action)) |
-| **Parity** | KQL and SPL identical to the rule on 1881 events · Defender advanced hunting identical on the same events (RASD's offline KQL / SPL model) · the Splunk alert was raised by a live Splunk's own scheduler in the lab ([evidence](evidence.md)) |
+| **Parity** | KQL and SPL identical to the rule on 1885 events · Defender advanced hunting identical on the same events (RASD's offline KQL / SPL model) · the Splunk alert was raised by a live Splunk's own scheduler in the lab ([evidence](evidence.md)) |
 | **Public data** | fires on 10 of 11 public recordings of its behaviour · held-out: 6 of 6 · 16 alerts · 0 labelled false positives · [evidence](public_evidence.md) |
 | **Rule** | [`rule.yml`](rule.yml) · [KQL](../../../queries/kql/T1053.005_schtasks_suspicious_creation.kql) · [SPL](../../../queries/spl/T1053.005_schtasks_suspicious_creation.spl) · [Defender](../../../queries/mde/T1053.005_schtasks_suspicious_creation.kql) |
 | **Operations** | [triage](triage.md) · [response](response.md) · [closure](closure.md) · [tuning](tuning.yml) · [contract](contract.yml) |

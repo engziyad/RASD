@@ -122,15 +122,15 @@
    "variants": 12
   },
   "T1218.011_rundll32_suspicious_execution": {
-   "digest": "5aed0682fdc49cc87f01a8ba96c7d2d52ca256e4d2d9a4aaaa319a743d929481",
+   "digest": "6bfbec07a30125cb820cd025cdcc0d97e955941b25c10d32e27037d932d2f0e0",
    "failed": 0,
-   "gaps": 0,
+   "gaps": 5,
    "level": 3,
-   "mutations": 4,
-   "proven": 0,
-   "true_negatives": 8,
-   "true_positives": 21,
-   "variants": 0
+   "mutations": 7,
+   "proven": 10,
+   "true_negatives": 9,
+   "true_positives": 24,
+   "variants": 15
   },
   "T1547.001_registry_run_key_persistence": {
    "digest": "3b442c3e0b0e67bbdf172fe4d5a93979232b524b827f9f1e7a4fe9a666ec2e7a",

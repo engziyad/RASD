@@ -58,7 +58,7 @@ Each way round a rule that a shadow reads, run for real on a lab host, beside th
 
 **6 of 6 steps as expected.**
 
-These queries have changed since the board ran, so for them it speaks of the earlier text: `queries/spl/T1569.002_suspicious_service_installation.spl` (run as it stands today on azure-20261210-service).
+These queries have changed since the board ran, so for them it speaks of the earlier text: `queries/spl/T1218.011_rundll32_suspicious_execution.spl` (run as it stands today on azure-20261211-rundll32), `queries/spl/T1569.002_suspicious_service_installation.spl` (run as it stands today on azure-20261210-service).
 
 ### T1218.011_rundll32_suspicious_execution
 
@@ -269,9 +269,49 @@ These queries have changed since the board ran, so for them it speaks of the ear
 - export.jsonl holds the ten records of index web that carry the run's token, as the same Splunk returned them (tools/pilot.py row_of), each indexed 0 to 3 seconds after its request. `rasd evidence --steps board.json --logs export.jsonl` reads the board again from them.
 - Each command line is the one the host's Security log holds for the step (event 4688). Every request carried the canary token in its user agent and every curl process in its command line, so the pilot that was reading the lab counts their records as a canary's.
 
+## azure-20261211-rundll32
+
+2026-12-11 · FS01, a member server of the lab domain lab.local in the author's own Azure subscription · Splunk Enterprise in a container on the lab's Linux host, fed by the Universal Forwarder on FS01 (Sysmon, Security log). the statements of red/lab/Invoke-RasdEvasionBoard.ps1 that -Set rundll32 runs (the other sets' steps left out), with red/lab/RasdLabGuard.ps1, written to the host through the Azure VM run command and run there as SYSTEM with -GapSeconds 6, then red/lab/evasion_board.py on the Splunk host over the board's window, eight minutes after the last step.
+
+**19 of 19 steps as expected.**
+
+### T1218.011_rundll32_suspicious_execution
+
+| Step | Ran | Rule | Shadow | |
+|---|---|---|---|---|
+| core | `rundll32.exe C:\Users\Public\rasd-canary-8e527b6c3f91.dll,Start` | fired | - | as expected |
+| core | `rundll32.exe C:\Windows\System32\comsvcs.dll,#24x 1608 C:\rasd-canary-8e527b6c3f91\a.dmp full` | fired | - | as expected |
+| core | `rundll32.exe C:\Windows\System32\comsvcs.dll,#131096 1608 C:\rasd-canary-8e527b6c3f91\b.dmp full` | fired | - | as expected |
+| core | `rundll32.exe C:\Windows\System32\comsvcs.dll,#-65512 1608 C:\rasd-canary-8e527b6c3f91\c.dmp full` | fired | - | as expected |
+| evasion | `rundll32.exe advpack.dll,LaunchINFSection C:\rasd-canary-8e527b6c3f91\setup.inf,DefaultInstall_SingleUser,1,` | quiet | inf_section_through_a_setup_export | as expected |
+| evasion | `rundll32.exe ieadvpack.dll,LaunchINFSection C:\rasd-canary-8e527b6c3f91\setup.inf,DefaultInstall_SingleUser,1,` | quiet | inf_section_through_a_setup_export | as expected |
+| evasion | `rundll32.exe setupapi.dll,InstallHinfSection DefaultInstall 128 C:\rasd-canary-8e527b6c3f91\setup.inf` | quiet | inf_section_through_a_setup_export | as expected |
+| evasion | `rundll32.exe syssetup.dll,SetupInfObjectInstallAction DefaultInstall 128 C:\rasd-canary-8e527b6c3f91\setup.inf` | quiet | inf_section_through_a_setup_export | as expected |
+| evasion | `rundll32.exe C:\Windows\Tasks\rasd-canary-8e527b6c3f91.dll,Start` | quiet | dll_in_a_writable_windows_folder | as expected |
+| evasion | `rundll32.exe C:\Windows\tracing\rasd-canary-8e527b6c3f91.dll,Start` | quiet | dll_in_a_writable_windows_folder | as expected |
+| evasion | `rundll32.exe C:\Windows\Registration\CRMLog\rasd-canary-8e527b6c3f91.dll,Start` | quiet | dll_in_a_writable_windows_folder | as expected |
+| evasion | `rundll32.exe C:\Windows\System32\spool\drivers\color\rasd-canary-8e527b6c3f91.dll,Start` | quiet | dll_in_a_writable_windows_folder | as expected |
+| evasion | `rundll32.exe -sta {75452a2d-d8e6-47c0-be71-2e1f41f2a799} rasd-canary-8e527b6c3f91` | quiet | com_class_by_identifier | as expected |
+| evasion | `rundll32.exe /sta rasd-canary-8e527b6c3f91.Class` | quiet | com_class_by_identifier | as expected |
+| open | `rundll32.exe C:\rasd-canary-8e527b6c3f91\c.dll,#24 1608 C:\rasd-canary-8e527b6c3f91\d.dmp full` | quiet | quiet | as expected |
+| open | `rundll32.exe C:\PROGRA~3\rasd-canary-8e527b6c3f91.dll,Start` | quiet | quiet | as expected |
+| benign | `rundll32.exe advpack.dll,LaunchINFSection C:\Program Files\Common Files\rasd-canary-8e527b6c3f91\setup.inf,DefaultInstall_SingleUser,1,` | quiet | quiet | as expected |
+| benign | `rundll32.exe C:\Windows\System32\spool\drivers\x64\3\rasd-canary-8e527b6c3f91.dll,Start` | quiet | quiet | as expected |
+| benign | `rundll32.exe shell32.dll,SHCreateLocalServerRunDll {0da81148-b6e5-4bad-8bff-2899e2b9c7df} -Embedding` | quiet | quiet | as expected |
+
+- Nothing was loaded that is not Windows' own. The INF ran one echo and wrote one registry value, no class was registered for either identifier, and the libraries named in a public folder, in the four Windows folders, through the short name and in the spool driver folder did not exist: those seven steps waited on a message nobody could see and were stopped after 15 seconds, their process and command line logged all the same.
+- Each of the four setup exports ran its INF section: after each step the value that section writes was in the registry, where the step read it back and removed it, and Sysmon recorded cmd.exe /c echo with the marker under rundll32 for advpack and for ieadvpack, the command the section names under RunPreSetupCommands. The twin under Program Files ran its section the same way and no search read it.
+- MiniDump by number: #24x, #131096 and #-65512 each wrote a dump of the run's own ping (12,075,721, 12,075,673 and 12,075,673 bytes), which the step read and removed; Sysmon recorded each file's creation by rundll32. The rule's search as the branch held it before (2eccc80, SHA-256 ef7299c69a291fdbe95be05c8275cdf64a81764c49ae90e32869b090913e82d8) was run over the same window at 04:14Z and read none of the three: 16 of 19 steps as expected.
+- A copy of comsvcs.dll under the name c.dll wrote the same dump by #24 (12,052,617 bytes) and no search read it. The host's Sysmon wrote an image-load record for it at 04:04:48Z: rundll32.exe loading the copy, OriginalFileName COMSVCS.DLL, signature valid.
+- The volume answered C:\PROGRA~3 for ProgramData, and the step named its library through it.
+- The host's antivirus recorded the step in System32\spool\drivers\color as Trojan:Win32/Colorexe.B at 04:04:20Z. The process had started, its record reached the SIEM and the shadow read it; the antivirus recorded no other step of the board.
+- Before the board, on the same host and through the same run command, two lines started rundll32 with MiniDump of a ping of their own by other numbers. At 03:45Z #24, #24x, #+24x and #24.5 each wrote the dump and #240 wrote none. At 03:48Z #131096, #-65512, #65560x, #-4294967272, #4294967320, #16777240 and #+65560 each wrote it; the host's antivirus refused to start #024, # 24 and #x24, so whether rundll32 reads those was not seen.
+- The host was being read by a pilot when the set ran. Every step starts in a folder named after a canary token (rasd-canary-8e527b6c3f91) and every step a search reads carries it on its command line, so an alert a step raises there is counted as a canary's.
+- The searches were the text of this commit, placed beside the Splunk host's checkout of the repository and checked there by SHA-256 before they ran.
+
 ## Every shadow
 
-18 of 19 shadows have fired on a board.
+21 of 22 shadows have fired on a board.
 
 | Shadow | Board |
 |---|---|
@@ -287,6 +327,9 @@ These queries have changed since the board ran, so for them it speaks of the ear
 | `T1059.001_powershell_encoded_command.quote_inside_switch_or_payload` | azure-20261205 |
 | `T1059.001_powershell_encoded_command.short_encoded_command` | azure-20261205 |
 | `T1059.001_powershell_encoded_command.white_space_inside_quotes` | azure-20261205 |
+| `T1218.011_rundll32_suspicious_execution.com_class_by_identifier` | azure-20261211-rundll32 |
+| `T1218.011_rundll32_suspicious_execution.dll_in_a_writable_windows_folder` | azure-20261211-rundll32 |
+| `T1218.011_rundll32_suspicious_execution.inf_section_through_a_setup_export` | azure-20261211-rundll32 |
 | `T1569.002_suspicious_service_installation.program_in_the_windows_folder` | azure-20261210-service |
 | `T1595.003_decoy_web_path_request.path_spelled_another_way` | azure-20261210-decoy-web-path |
 | `T1685.005_event_log_clearing.cmdlet_name_concatenated` | azure-20261205 |

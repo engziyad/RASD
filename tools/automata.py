@@ -981,14 +981,18 @@ def _solve_by_steps(constraints: Sequence[tuple[DFA, bool]]) -> list[int] | None
     return None
 
 
-def nearest(constraints: Sequence[tuple[DFA, bool]], text: str) -> tuple[int, str] | None:
+def nearest(constraints: Sequence[tuple[DFA, bool]], text: str, below: int | None = None) -> tuple[int, str] | None:
     """The fewest single-character edits (insert, delete, substitute) that turn `text` into a
     string satisfying every constraint, with that string; None when no string satisfies them.
 
     Wagner's correction algorithm for regular languages: a shortest path over (position in
     text, combination of states), where keeping a character costs 0 and each edit costs 1
     (0-1 breadth-first search, so the first goal reached is optimal). Kept characters are the
-    original characters, edits use each class's representative."""
+    original characters, edits use each class's representative.
+
+    With `below`, only corrections of fewer than that many edits are looked for, and None also means
+    that the nearest one needs `below` edits or more. A path only grows, so leaving out what lies at
+    that distance changes neither the order of what is nearer nor the answer when there is one."""
     cs = _Constraints(constraints) if constraints else None
     n = len(text)
     first = cs.first() if cs else ()
@@ -1026,6 +1030,8 @@ def nearest(constraints: Sequence[tuple[DFA, bool]], text: str) -> tuple[int, st
                 moves.append(((i + 1, nxt), 1, rep))               # substitute
         for nxt_node, cost, ch in moves:
             nd = d + cost
+            if below is not None and nd >= below:
+                continue
             if nd < dist.get(nxt_node, nd + 1):
                 dist[nxt_node] = nd
                 parent[nxt_node] = (node, ch)

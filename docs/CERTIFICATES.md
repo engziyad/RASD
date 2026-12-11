@@ -9,7 +9,7 @@ Each detection with a behaviour spec (`behavior.yml` beside its rule) lists the 
 
 CI fails when a gap appears that the spec does not list, when a listed gap closes (the spec must then say `fires`), and when an exclusion fires.
 
-**150 variants over 22 detections: 67 proven for every event, 45 known gaps, 38 exclusions proven quiet.**
+**165 variants over 23 detections: 77 proven for every event, 50 known gaps, 38 exclusions proven quiet.**
 
 | Detection | Variants | Proven | Known gaps | Exclusions proven quiet |
 |---|---:|---:|---:|---:|
@@ -22,6 +22,7 @@ CI fails when a gap appears that the spec does not list, when a listed gap close
 | [T1059.001_powershell_encoded_command](#t1059001-powershell-execution-with-encoded-command) | 7 | 2 | 4 | 1 |
 | [T1078.002_honey_account_authentication](#t1078002-deception---authentication-attempt-with-a-honey-account) | 8 | 6 | 0 | 2 |
 | [T1110.002_crackable_decoy_correct_password](#t1110002-deception---correct-password-presented-for-the-crackable-decoy-account) | 12 | 5 | 2 | 5 |
+| [T1218.011_rundll32_suspicious_execution](#t1218011-rundll32-proxy-execution-from-suspicious-context) | 15 | 10 | 5 | 0 |
 | [T1547.001_registry_run_key_persistence](#t1547001-run-key-persistence-pointing-to-suspicious-location) | 4 | 2 | 0 | 2 |
 | [T1552.001_honey_file_access](#t1552001-deception---honey-credentials-file-opened) | 5 | 1 | 0 | 4 |
 | [T1558.003_honey_spn_ticket_request](#t1558003-deception---service-ticket-requested-for-a-honey-spn-account) | 4 | 2 | 0 | 2 |
@@ -627,6 +628,100 @@ Sources:
 - [kile-account-policy](https://learn.microsoft.com/openspecs/windows_protocols/ms-kile/e19be8b8-9130-40a4-9cd1-92d0cbd46a51): Microsoft Open Specifications, MS-KILE 3.3.5.7.1: outside LogonHours the KDC returns KDC_ERR_CLIENT_REVOKED
 - [attack-password-cracking](https://attack.mitre.org/techniques/T1110/002/): MITRE ATT&CK, T1110.002 Brute Force: Password Cracking (done offline, outside the reach of the target network)
 - [attack-kerberoasting](https://attack.mitre.org/techniques/T1558/003/): MITRE ATT&CK, T1558.003 Kerberoasting (a service ticket is requested and cracked offline for the service account's password)
+
+## T1218.011 Rundll32 Proxy Execution From Suspicious Context
+
+**Behaviour.** rundll32.exe, under its own name or a copy's, is started to run code for someone else: a script through a protocol handler, a DLL from a place any user can write or straight from a share, an export of a Windows library that starts another program or opens whatever path it is handed, the MiniDump export of comsvcs.dll, or with no argument at all as a host to inject into.
+
+[`T1218.011_rundll32_suspicious_execution`](../detect/detections/T1218.011_rundll32_suspicious_execution/) · [spec](../detect/detections/T1218.011_rundll32_suspicious_execution/behavior.yml) · [rule](../detect/detections/T1218.011_rundll32_suspicious_execution/rule.yml)
+
+| Variant | Expected | Result |
+|---|---|---|
+| A script through a protocol handler | fires | **proven** for every event |
+| A DLL in a folder any user can write | fires | **proven** for every event |
+| The MiniDump export of comsvcs.dll by its name | fires | **proven** for every event |
+| The MiniDump export of comsvcs.dll by its number | fires | **proven** for every event |
+| rundll32 with no argument | fires | **proven** for every event |
+| An export that starts another program | fires | **proven** for every event |
+| A shell handler handed a path or a URL | fires | **proven** for every event |
+| A DLL straight from a share | fires | **proven** for every event |
+| A DLL in the root of a user's profile | fires | **proven** for every event |
+| A copy of rundll32 under another name | fires | **proven** for every event |
+| An INF section run through a setup export | known gap | slips past (event below) |
+| A DLL in a Windows folder users can write | known gap | slips past (event below) |
+| A COM class started by its identifier | known gap | slips past (event below) |
+| A copy of comsvcs.dll under another name | known gap | slips past (event below) |
+| ProgramData by its 8.3 short name | known gap | slips past (event below) |
+
+Events found, each replayed through the engine and checked against its variant:
+
+*An INF section run through a setup export*
+
+```text
+CommandLine: rundll32.exe advpack.dll,LaunchINFSection C:\Windows\Tasks\t.inf,DefaultInstall_SingleUser,1,
+Image:       C:\Windows\System32\rundll32.exe
+```
+
+*A DLL in a Windows folder users can write*
+
+```text
+CommandLine: rundll32.exe C:\Windows\Tasks\x.dll,Start
+Image:       C:\Windows\System32\rundll32.exe
+```
+
+*A COM class started by its identifier*
+
+```text
+CommandLine: rundll32.exe -sta {fcc2867c-69ea-4d85-8058-7c214e611c97}
+Image:       C:\Windows\System32\rundll32.exe
+```
+
+*A copy of comsvcs.dll under another name*
+
+```text
+CommandLine: rundll32.exe C:\Intel\c.dll,#24 624 C:\Intel\l.dmp full
+Image:       C:\Windows\System32\rundll32.exe
+```
+
+*ProgramData by its 8.3 short name*
+
+```text
+CommandLine: rundll32.exe C:\PROGRA~3\wu.dll,DllMain
+Image:       C:\Windows\System32\rundll32.exe
+```
+
+<details><summary>Why each variant, the gaps and the planned fixes</summary>
+
+- **A script through a protocol handler.** rundll32 handed javascript: or vbscript: loads mshtml and runs the script that follows through RunHTMLApplication, with no file on the host [[attack-rundll32](https://attack.mitre.org/techniques/T1218/011/), [lolbas-rundll32](https://lolbas-project.github.io/lolbas/Binaries/Rundll32/)].
+- **A DLL in a folder any user can write.** The library is loaded from AppData, ProgramData, the Public profile, the Windows temporary folder or a Downloads folder, where an ordinary user can put a file [[attack-rundll32](https://attack.mitre.org/techniques/T1218/011/)]. Windows takes either separator in the path.
+- **The MiniDump export of comsvcs.dll by its name.** The MiniDump export of comsvcs.dll writes the memory of a process, LSASS among them, to a file [[attack-rundll32](https://attack.mitre.org/techniques/T1218/011/)].
+- **The MiniDump export of comsvcs.dll by its number.** An export can be named by its number [[attack-rundll32](https://attack.mitre.org/techniques/T1218/011/)], and MiniDump is the 24th of comsvcs.dll. rundll32 keeps the low 16 bits of the number and ignores whatever follows its digits: on a lab host #24x, #24.5, #+24x, #65560x, #131096, #16777240, #4294967320, #-65512 and #-4294967272 each wrote the dump that #24 writes, and #240 wrote none (purple/evasion_board/azure-20261211-rundll32). No list of numbers holds them all, so the rule reads any number after # beside comsvcs.
+- **rundll32 with no argument.** A rundll32 that was given nothing to load does nothing of its own; it is started that way as a host for code injected into it [[attack-rundll32](https://attack.mitre.org/techniques/T1218/011/)].
+- **An export that starts another program.** RouteTheCall of zipfldr.dll, RegisterOCX of advpack.dll and LaunchApplication of pcwutl.dll start the program or load the library they are handed [[lolbas-rundll32](https://lolbas-project.github.io/lolbas/Binaries/Rundll32/)].
+- **A shell handler handed a path or a URL.** ShellExec_RunDLL of shell32.dll and FileProtocolHandler and OpenURL of url.dll pass whatever they are given to the shell, which opens it with the program registered for it [[lolbas-rundll32](https://lolbas-project.github.io/lolbas/Binaries/Rundll32/)].
+- **A DLL straight from a share.** The library is named by a UNC path and loaded over SMB or WebDAV without being copied to the host first [[lolbas-rundll32](https://lolbas-project.github.io/lolbas/Binaries/Rundll32/)].
+- **A DLL in the root of a user's profile.** A library, control panel item or OCX sits directly in a profile folder, where its owner can write and nothing is installed [[attack-rundll32](https://attack.mitre.org/techniques/T1218/011/)].
+- **A copy of rundll32 under another name.** A copy of rundll32.exe under another file name keeps the name it was built with in its version resource, which the process record carries as OriginalFileName [[attack-rundll32](https://attack.mitre.org/techniques/T1218/011/)].
+- **An INF section run through a setup export.** LaunchINFSection of advpack.dll and of ieadvpack.dll, InstallHinfSection of setupapi.dll and SetupInfObjectInstallAction of syssetup.dll run a section of an INF file [[launchinfsection](https://learn.microsoft.com/en-us/previous-versions/windows/internet-explorer/ie-developer/platform-apis/gg441316(v=vs.85)), [installhinfsection](https://learn.microsoft.com/windows/win32/api/setupapi/nf-setupapi-installhinfsectiona)], and a section can name a script component to fetch and run or a command to start [[inf-sct](https://bohops.com/2018/02/26/leveraging-inf-sct-fetch-execute-techniques-for-bypass-evasion-persistence/), [splunk-inf-exports](https://research.splunk.com/endpoint/1ef5dab0-e1f1-495d-a272-d134583c10b1/)]. *Gap:* The rule names three exports that start a program and none of the four that run an INF section: a product's own setup installs its INF this way from Program Files, and Windows from its INF store. *Fix:* Read these exports unless the path handed to LaunchINFSection starts under Program Files or in the Windows INF store and holds no dot before its .inf. Only an administrator writes there.
+- **A DLL in a Windows folder users can write.** A few folders under Windows let an ordinary user create files: Tasks, tracing, Registration\CRMLog and System32\spool\drivers\color among them [[writable-windows-folders](https://github.com/api0cradle/UltimateAppLockerByPassList/blob/master/Generic-AppLockerbypasses.md)]. A library dropped there is loaded like one from the Public profile. *Gap:* The rule names five folders a user can write and these are not among them. *Fix:* Read these folders too. Nothing loads a library from them in ordinary work.
+- **A COM class started by its identifier.** rundll32 -sta, or /sta, followed by a class identifier or a programmatic identifier loads the binary registered for that class; a class registered or hijacked under the user's own hive runs with no DLL path on the command line [[com-sta](https://bohops.com/2018/06/28/abusing-com-registry-structure-clsid-localserver32-inprocserver32/), [lolbas-rundll32](https://lolbas-project.github.io/lolbas/Binaries/Rundll32/)]. *Gap:* The command line names no library, no export and no folder; the rule reads all three and nothing else. *Fix:* Read the switch itself. Windows does not start its own classes this way.
+- **A copy of comsvcs.dll under another name.** The library is copied under another name and its MiniDump export called from the copy, by name or by number, so that the command line no longer holds the word a detection reads [[comsvcs-renamed](https://www.elastic.co/guide/en/security/current/potential-credential-access-via-renamed-com-services-dll.html)]. *Gap:* The rule knows the library by its name on the command line, and a copy's name is the caller's. *Fix:* Nothing on the command line tells a copy from any other library. The copy's original name is in the image-load record (Sysmon event 7), and the dump's read of LSASS in the access record that T1003.001_lsass_memory_access reads.
+- **ProgramData by its 8.3 short name.** A folder with a long name also answers to an 8.3 alias [[short-names](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file)]: ProgramData is PROGRA~ and a digit the volume gave it, and a path through the alias loads the same file. *Gap:* The rule reads the folders any user can write by their long names. *Fix:* Program Files answers to the same letters with another digit, so the text cannot tell a folder users write from one they cannot. The long path is what the sensor would have to write.
+
+</details>
+
+Sources:
+
+- [attack-rundll32](https://attack.mitre.org/techniques/T1218/011/): MITRE ATT&CK T1218.011, System Binary Proxy Execution - Rundll32 (script handlers, exports by ordinal, Control_RunDLL, DLLs from user-writable folders)
+- [lolbas-rundll32](https://lolbas-project.github.io/lolbas/Binaries/Rundll32/): LOLBAS, Rundll32.exe (script protocol handlers, a DLL from a share, shell32 and url.dll handlers, a COM class by its identifier with -sta)
+- [launchinfsection](https://learn.microsoft.com/en-us/previous-versions/windows/internet-explorer/ie-developer/platform-apis/gg441316(v=vs.85)): Microsoft Learn, LaunchINFSection function (advpack.dll launches a section of an .inf file and can be called with Rundll32.exe from the command line)
+- [installhinfsection](https://learn.microsoft.com/windows/win32/api/setupapi/nf-setupapi-installhinfsectiona): Microsoft Learn, InstallHinfSection function (an entry point of setupapi.dll that runs a section of an .inf file through Rundll32.exe)
+- [inf-sct](https://bohops.com/2018/02/26/leveraging-inf-sct-fetch-execute-techniques-for-bypass-evasion-persistence/): bohops, Leveraging INF-SCT Fetch & Execute Techniques For Bypass, Evasion, & Persistence (2018) - InstallHinfSection of setupapi.dll and LaunchINFSection of advpack.dll launch a script component named in an INF file
+- [splunk-inf-exports](https://research.splunk.com/endpoint/1ef5dab0-e1f1-495d-a272-d134583c10b1/): Splunk Threat Research, Windows Application Whitelisting Bypass Attempt via Rundll32 (advpack, ieadvpack, syssetup and setupapi with LaunchINFSection, InstallHinfSection and SetupInfObjectInstallAction)
+- [com-sta](https://bohops.com/2018/06/28/abusing-com-registry-structure-clsid-localserver32-inprocserver32/): bohops, Abusing the COM Registry Structure - CLSID, LocalServer32, & InprocServer32 (2018) - rundll32.exe -sta {CLSID}, or /sta, loads the binary a class identifier refers to
+- [writable-windows-folders](https://github.com/api0cradle/UltimateAppLockerByPassList/blob/master/Generic-AppLockerbypasses.md): api0cradle, UltimateAppLockerByPassList - Generic AppLocker bypasses (folders under Windows that ordinary users can write by default)
+- [comsvcs-renamed](https://www.elastic.co/guide/en/security/current/potential-credential-access-via-renamed-com-services-dll.html): Elastic Security, Potential Credential Access via Renamed COM+ Services DLL (a renamed COMSVCS.DLL gets past detections that read the command line; the image-load record keeps its original name)
+- [short-names](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file): Microsoft Learn, Naming Files, Paths, and Namespaces - Short vs. Long Names (a long name also has an 8.3 alias with a tilde and a digit, and either opens the file)
 
 ## T1547.001 Run Key Persistence Pointing to Suspicious Location
 
