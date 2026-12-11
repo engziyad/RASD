@@ -518,8 +518,8 @@ def headline(name: str, r: dict) -> str:
             line += f" · {shown} seen to fire on a canary's touch" if shown else ""
         return line
     if name == "infer":
-        return (f"{c['alerts']} alerts · {c['steps']} steps implied before them · {c['seen']} seen · {c['unseen']} "
-                "raised no alert")
+        return (f"{count(c['alerts'], 'alert')} · {count(c['steps'], 'step')} implied before {'it' if c['alerts'] == 1 else 'them'} · "
+                f"{c['seen']} seen · {c['unseen']} raised no alert")
     told = r.get("summary") or {}
     return " · ".join(f"{told.get(k, 0)} {k}" for k in ("healthy", "degraded", "blind", "unknown"))
 
@@ -646,9 +646,12 @@ def took(name: str, s: Scan) -> list[str]:
         if "silence" in f:
             out.append(f"silence: {c['with_break']} of the silent steps fall in a break of the record")
         if "blindpath" in f:
-            out.append(f"blindpath: {c['with_way']} have a proven way past the rules or a dark sensor; {c['unwatched']} are on hosts nothing watches")
+            out.append(f"blindpath: {c['with_way']} {'has' if c['with_way'] == 1 else 'have'} a proven way past the rules or a dark sensor; "
+                       + ("1 is on a host nothing watches" if c["unwatched"] == 1 else f"{c['unwatched']} are on hosts nothing watches"))
         if "shadow" in f:
-            out.append(f"shadow: {c['shadow_hits']} shadow hits beside those steps")
+            ours = c.get("shadow_canary_hits", 0)
+            out.append(f"shadow: {count(c['shadow_hits'], 'shadow hit')} beside those steps"
+                       + (f" · {ours} more on a canary's own records, left out" if ours else ""))
     return out
 
 
@@ -702,7 +705,8 @@ def says(s: Scan) -> dict[str, dict[str, dict]]:
                 reasons = Counter(p["reason"] for p in pairs[det] if p["verdict"] == "unattested")
                 worst = pairs[det][0] if not reasons else next(p for p in pairs[det] if p["reason"] == reasons.most_common(1)[0][0])
                 one.update(decision="fix first" if reasons.get("blind") else "prove first",
-                           why=f"its quiet is evidence on none of its {n} host{'' if n == 1 else 's'}: {worst.get('why') or d['why']}")
+                           why=("its quiet is not evidence on its one host" if n == 1 else f"its quiet is evidence on none of its {n} hosts")
+                           + f": {worst.get('why') or d['why']}")
             out[det]["silence"] = one
     if "certify" in f:
         for x in f["certify"]["library"]:

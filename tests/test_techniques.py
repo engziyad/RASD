@@ -691,6 +691,20 @@ class TheScan(unittest.TestCase):
         self.assertEqual((row(shown)["decision"], row(shown)["decided_by"]), ("deploy", "evidence"), row(shown))
         self.assertIn("quiet attested on 1 of 1 host", row(shown)["says"]["silence"])
 
+    def test_what_infer_is_handed_agrees_in_number_and_counts_a_canary_s_records_apart(self):
+        """The lab pilot's third day: "1 are on hosts nothing watches", and three shadow hits that were a board's own."""
+        from types import SimpleNamespace
+        counts = {"with_break": 0, "with_way": 1, "unwatched": 1, "shadow_hits": 1, "shadow_canary_hits": 3}
+        run = SimpleNamespace(found={"infer": {"counts": counts}, "silence": {}, "blindpath": {}, "shadow": {}})
+        self.assertEqual(scan.took("infer", run), [
+            "silence: 0 of the silent steps fall in a break of the record",
+            "blindpath: 1 has a proven way past the rules or a dark sensor; 1 is on a host nothing watches",
+            "shadow: 1 shadow hit beside those steps · 3 more on a canary's own records, left out"])
+        counts.update(with_way=3, unwatched=2, shadow_hits=0, shadow_canary_hits=0)
+        self.assertEqual(scan.took("infer", run)[1:], [
+            "blindpath: 3 have a proven way past the rules or a dark sensor; 2 are on hosts nothing watches",
+            "shadow: 0 shadow hits beside those steps"])
+
     def test_a_shadow_s_hit_on_a_record_with_no_command_line_says_what_it_read(self):
         """The lab pilot's first day, 2026-12-08: Sysmon was installed again on the file server, the shadow for a service
         program directly in the Windows folder read the installation, and the scan showed the hit as "7045"."""
@@ -833,7 +847,7 @@ class TheScan(unittest.TestCase):
         self.assertEqual(next(r for r in alone["decisions"] if r["detection"] == name)["decision"], "deploy")
         row = next(r for r in self.doc["decisions"] if r["detection"] == name)
         self.assertEqual((row["decision"], row["decided_by"]), ("prove first", "silence"))
-        self.assertIn("evidence on none", row["why"])
+        self.assertIn("its quiet is not evidence on its one host", row["why"])
         self.assertIn("silence", row["says"])
 
     def test_it_says_what_the_decisions_do_not_rest_on(self):

@@ -54,6 +54,7 @@ Which host a step was taken on follows the record. A rule that reads the host's 
 - A way listed is proven able to pass unseen there. It is not shown to have been used.
 - No way known is not proof that the record was tampered with, and not proof that no way exists.
 - A shadow is replayed over the records the export holds. A record that was cleared, or a sensor that is dark, leaves it quiet for that reason alone.
+- A shadow's hit on a record that carries a canary's token is a test's and not a trace of a step: it is counted beside the answer and not shown as a hit.
 - The answer has been produced on the sample fleet and on unit-test exports. It has not been run against a lab intrusion; that is part of the next lab run.
 
 ## Related work

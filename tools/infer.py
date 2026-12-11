@@ -50,7 +50,7 @@ import shadow
 import silence
 from common import BOLD, DIM, GREEN, PURPLE, RED, RESET, ROOT, VERSION, YELLOW, load_jsonl, md_text
 from convert import logsource_key
-from replay import HOST_FIELDS, first, hit_text, load_assets, parse_time, route
+from replay import HOST_FIELDS, canary_of, first, hit_text, load_assets, parse_time, route
 from sigma_engine import compile_rule
 import techniques
 
@@ -173,9 +173,18 @@ class Records:
         return self.by.get((source, host.lower()), [])
 
 
-def shadow_hits(sh: dict, events: list[dict] | Records, host: str, lo: datetime, hi: datetime) -> list[dict]:
+def shadow_reads(sh: dict, events: list[dict] | Records, host: str, lo: datetime, hi: datetime) -> tuple[list[dict], int]:
+    """The records of a host a shadow fires on in a window, and beside them the number it fires on that are a
+    canary's own: a test's record is no trace of a step taken, so it is counted and not shown as one."""
     rows = (events if isinstance(events, Records) else Records(events)).at(sh["source"], host)
-    return [{"time": t.strftime(STAMP), "record": hit_text(sh.get("rule") or {}, ev)} for t, ev in rows if lo <= t <= hi and sh["match"](ev)]
+    fired = [(t, ev) for t, ev in rows if lo <= t <= hi and sh["match"](ev)]
+    ours = sum(1 for _t, ev in fired if canary_of({"_event": ev}))
+    return ([{"time": t.strftime(STAMP), "record": hit_text(sh.get("rule") or {}, ev)} for t, ev in fired
+             if not canary_of({"_event": ev})], ours)
+
+
+def shadow_hits(sh: dict, events: list[dict] | Records, host: str, lo: datetime, hi: datetime) -> list[dict]:
+    return shadow_reads(sh, events, host, lo, hi)[0]
 
 
 def explain(leg: dict, host: str, lo: datetime, hi: datetime, res: dict, quiet: dict, events: list[dict] | Records) -> dict:
@@ -195,9 +204,10 @@ def explain(leg: dict, host: str, lo: datetime, hi: datetime, res: dict, quiet: 
         for wid in step["ways"]:
             w = ways[wid]
             sh = shadow_rules().get((w["rule"], w["variant"]))
-            hits = shadow_hits(sh, events, host, lo, hi) if sh else []
-            out["ways"].append({"step": step["step"], "rule": w["rule"], "variant": w["variant"], "needs": w["needs"], "fix": w["fix"],
-                                "shadow": {"name": sh["name"], "title": sh["title"], "hits": hits} if sh else None})
+            hits, ours = shadow_reads(sh, events, host, lo, hi) if sh else ([], 0)
+            out["ways"].append({"step": step["step"], "rule": w["rule"], "variant": w["variant"], "kind": w["kind"], "label": w["label"],
+                                "needs": w["needs"], "fix": w["fix"],
+                                "shadow": {"name": sh["name"], "title": sh["title"], "hits": hits, "canary_hits": ours} if sh else None})
     return out
 
 
@@ -263,6 +273,7 @@ def assess(events: list[dict], quiet: dict, res: dict, m: dict | None = None, ro
             "no_way_known": sum(1 for s in unseen if all(p["verdict"] == "held" and not p["breaks"] for p in s["on"])),
             "unwatched": sum(1 for s in unseen if all(p["verdict"] == "unwatched" for p in s["on"])),
             "shadow_hits": sum(len(w["shadow"]["hits"]) for p in places for w in p["ways"] if w["shadow"]),
+            "shadow_canary_hits": sum(w["shadow"].get("canary_hits", 0) for p in places for w in p["ways"] if w["shadow"]),
         },
     }
 
@@ -300,11 +311,14 @@ def place_lines(p: dict) -> list[str]:
     for d in p["dark"]:
         lines.append(f"dark: the export holds no record `{d['rule']}` reads from there ({d['why']})")
     for w in p["ways"]:
-        text = f"passes unseen: {w['variant']} (`{w['rule']}`)" + (f", needs {w['needs']}" if w["needs"] else "")
+        # a paced witness is named by its pace: its variant is the rule's own true positive, which the rule reads
+        what = w["label"] if w.get("kind") == "pace" and w.get("label") else w["variant"]
+        text = f"passes unseen: {what} (`{w['rule']}`)" + (f", needs {w['needs']}" if w["needs"] else "")
         if w["shadow"]:
-            hits = w["shadow"]["hits"]
+            hits, ours = w["shadow"]["hits"], w["shadow"].get("canary_hits", 0)
             text += (f" · shadow `{w['shadow']['name']}` FIRES on {len(hits)} record(s) in the window, first {hits[0]['time'][5:]}: {hits[0]['record']}"
                      if hits else f" · shadow `{w['shadow']['name']}` is quiet there in the window")
+            text += f" ({ours} more on a canary's own records, left out)" if ours else ""
         else:
             text += " · no shadow closes it"
         lines.append(text)
@@ -318,9 +332,12 @@ def place_lines(p: dict) -> list[str]:
 
 def summary_line(res: dict) -> str:
     c = res["counts"]
-    return (f"{c['alerts']} alerts · {c['implying']} imply earlier steps · {c['steps']} implied steps: {c['seen']} seen, {c['unseen']} not seen "
+    one = {True: ("alert", "implies", "step"), False: ("alerts", "imply", "steps")}
+    return (f"{c['alerts']} {one[c['alerts'] == 1][0]} · {c['implying']} {one[c['implying'] == 1][1]} earlier steps · "
+            f"{c['steps']} implied {one[c['steps'] == 1][2]}: {c['seen']} seen, {c['unseen']} not seen "
             f"({c['with_break']} with a break in the record, {c['with_way']} with a proven way past the rules, {c['no_way_known']} with no way known, "
             f"{c['unwatched']} unwatched) · {c['shadow_hits']} shadow hit(s)"
+            + (f" · {c['shadow_canary_hits']} shadow hit(s) on canary records left out" if c.get("shadow_canary_hits") else "")
             + (f" · {c['canary_alerts']} alert(s) on canary records left out" if c.get("canary_alerts") else ""))
 
 

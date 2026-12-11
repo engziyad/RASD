@@ -110,6 +110,37 @@ class Inference(unittest.TestCase):
         self.assertIn("shadow `quote_inside_switch_or_payload` is quiet there in the window", text)
         self.assertNotIn("quiet on this export", text)
 
+    def test_a_shadow_s_hit_on_a_canary_s_own_record_is_counted_apart(self):
+        """The lab pilot's third day: under the one alert that was not a canary's, three hits of the service shadow
+        were shown beside the implied steps, and each was a board's own tagged service."""
+        (t1, n1), (t2, n2) = after_last("WS04.corp.lab", 2)
+        ours = {"TimeCreated": t1, "Channel": SYSMON, "Computer": "WS04.corp.lab", "EventRecordID": n1, "EventID": 1, "User": "CORP\\eman",
+                "Image": PS, "OriginalFileName": "PowerShell.EXE", "CommandLine": f'powershell.exe -nop -e"n"c {B64} # rasd-canary-0123456789ab',
+                "ParentImage": "C:\\Windows\\explorer.exe"}
+        run_key = {"TimeCreated": t2, "Channel": SYSMON, "Computer": "WS04.corp.lab", "EventRecordID": n2, "EventID": 13, "EventType": "SetValue",
+                   "Image": PS, "TargetObject": "HKU\\S-1-5-21-1000-5\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\Updater",
+                   "Details": "C:\\Users\\eman\\AppData\\Roaming\\upd\\u.exe"}
+        res = answer([ours, run_key], host="WS04")
+        way = next(w for w in res["alerts"][0]["before"][0]["on"][0]["ways"] if w["variant"] == "Quoted parts inside an argument")
+        self.assertEqual((way["shadow"]["hits"], way["shadow"]["canary_hits"]), ([], 1))
+        self.assertEqual((res["counts"]["shadow_hits"], res["counts"]["shadow_canary_hits"]), (0, 1))
+        text = "\n".join(infer.place_lines(res["alerts"][0]["before"][0]["on"][0]))
+        self.assertIn("shadow `quote_inside_switch_or_payload` is quiet there in the window (1 more on a canary's own records, left out)", text)
+        self.assertIn("0 shadow hit(s) · 1 shadow hit(s) on canary records left out", infer.summary_line(res))
+
+    def test_a_paced_witness_is_named_by_its_pace(self):
+        """The lab pilot's third day: "passes unseen: AES-256 service ticket for a SQL service account" stood under an
+        alert. That is the name of the correlation's own true positive, which the rule reads; what passes is the pace."""
+        pace = "paced under its threshold: 4 distinct ServiceName in each 10 min window, where the rule counts 5"
+        place = {"breaks": [], "dark": [], "verdict": "open", "ways": [
+            {"step": "kerberoast", "rule": "T1558.003_kerberoasting_volume", "variant": "AES-256 service ticket for a SQL service account",
+             "kind": "pace", "label": pace, "needs": "", "fix": "", "shadow": None}]}
+        self.assertEqual(infer.place_lines(place), [f"passes unseen: {pace} (`T1558.003_kerberoasting_volume`) · no shadow closes it"])
+        res = answer(host="WS03")
+        ways = [w for a in res["alerts"] for b in a["before"] for p in b["on"] for w in p["ways"]]
+        self.assertTrue(ways)
+        self.assertTrue(all(w["kind"] in ("variant", "pace", "burst", "uncounted") and w["label"] for w in ways), {w["kind"] for w in ways})
+
     def test_the_watch_can_be_stated(self):
         """An export taken by arrival can begin with records stamped before the collection did: --from says where the watch starts."""
         _events, bare, _res = infer.load([str(silence.SAMPLE_EXPORT)], None, None, [], [])
