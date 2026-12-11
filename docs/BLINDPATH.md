@@ -77,7 +77,7 @@ A step that is not unseen is **seen**, with what the hold rests on: the variants
 
 A leg is **open** on a host when one behaviour of its stage is unseen there: the intruder chooses the technique. It is **held** when every behaviour of the stage with a sensor in the export is seen, and marked when that rests on rules with no behaviour spec. The map shows this for every host and every stage.
 
-A route goes from an origin to a target. With an assets file (`ip,host,role`) the roles of the model decide the ends; without one the hosts that record tickets and logons for others are the targets and the rest are origins; `--origin` and `--target` name them directly. A route is **unseen end to end** when every leg is open, and otherwise it is **seen at** its first held leg. Routes whose legs read the same are grouped.
+A route goes from an origin to a target. With an assets file (`ip,host,role`) the roles of the model decide the ends; without one the hosts that record tickets and logons for others are the targets and the rest are origins, except a host that sends nothing but a decoy's records, which is where a walk is caught and is neither unless it is named; `--origin` and `--target` name them directly. A route is **unseen end to end** when every leg is open, and otherwise it is **seen at** its first held leg. Routes whose legs read the same are grouped.
 
 ## The plan
 

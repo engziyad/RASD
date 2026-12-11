@@ -503,6 +503,22 @@ class ChangedFleets(unittest.TestCase):
         self.assertEqual(len(res["origins"]), 6)
         self.assertIn("no assets file", res["ends"])
 
+    def test_a_host_that_sends_only_a_decoy_s_records_is_no_end_of_a_route(self):
+        """The lab pilot's second day: the decoy service's node was taken for a target, and the route to it, which no
+        rule or shadow can close, read as the one still walked unseen with the shadows deployed."""
+        quiet = copy.deepcopy(self.s.quiet)
+        decoy, wire = "lab-canary-01", "T1046_decoy_service_interaction"
+        row = dict(next(r for r in quiet["pairs"] if r["host"] == DC), detection=wire, host=decoy, verdict="attested", reason=None)
+        quiet["hosts"] = [*quiet["hosts"], decoy]
+        quiet["pairs"] = [r for r in quiet["pairs"] if r["detection"] != wire] + [row]
+        before = bp.assess(self.s.quiet, self.s.model)
+        res = bp.assess(quiet, self.s.model)
+        self.assertEqual((res["origins"], res["targets"]), (before["origins"], before["targets"]))
+        self.assertEqual(res["counts"]["routes"], before["counts"]["routes"])
+        self.assertTrue(res["ends"].endswith(f"; {decoy} sends only a decoy's records and is neither"), res["ends"])
+        named = bp.assess(quiet, self.s.model, origins=["ws01"], targets=[decoy])
+        self.assertEqual((named["targets"], named["ends"]), ([decoy], "named on the command line"))
+
     def test_the_ends_can_be_named(self):
         res = bp.assess(self.s.quiet, self.s.model, assets=self.s.assets, origins=["ws01"], targets=[DC])
         self.assertEqual((res["origins"], res["targets"], res["counts"]["routes"], res["ends"]), ([WS1], [DC], 1, "named on the command line"))

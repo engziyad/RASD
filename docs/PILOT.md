@@ -185,6 +185,17 @@ The LSASS measurement of the first day was counted again in its window from a cl
 
 The pilot's own checkout keeps the reader it started with, so that nothing in the pilot changes while it runs. Its hour exports have held no preview so far. A day is now exported with the corrected reader from a second checkout on the SIEM host.
 
+### The second day read by the scan whole
+
+`rasd scan` was run on the clean export of the second day on 11 December at 00:47 UTC, with the first day as the earlier export and the library as pushed on 10 December, every technique chosen: 14 detections leave with deploy, 3 with deploy silent (the LSASS rule, the decoy document and the decoy web path, whose alert the library has not seen raised), 6 with prove first (the three rules that read a failed logon, the Run key, the service installation and the cleared Security log: the day holds no record of their kind) and 2 with hold (the Linux rules). Health reads 23 healthy and 2 unknown, Silence and the shadows as above, and no decoy was touched.
+
+Two answers of that scan were wrong, and both are corrected:
+
+- **A decoy host was taken for the end of a route.** With no assets file the walk takes the hosts that record for others as targets, and the decoy service's node, which sends nothing but its own records, was one of them. Of three routes the one to the decoy was the one still walked unseen with the shadows deployed. A host that sends only a decoy's records is now neither origin nor target unless it is named: the day reads two routes from the web server, both unseen through the rules alone and neither with the shadows, 24 of 30 steps unseen and 18 with them.
+- **The decoys' answer did not say the pulse had touched one, and could not say which decoy a touch was of.** One rule reads both honey accounts and the crackable account, another the three honey files, and each decoy was given every alert of its rule. Each touch is now given to the decoy its record names: the day reads 11 decoys armed, none touched, and the decoy service seen to fire on 72 touches by the pulse (2 on the first day). The pilot holds no touch of an account or a file, so the division between them is held by a test.
+
+The walk took 260 of that scan's 336 seconds, on a library version the host had not seen: the certificate of the library is worked out once for a version and kept. How much of the 260 seconds it was is not measured on the lab; on a workstation it is all but half a second of a walk over 15,720 records.
+
 ### A deliberate gap on the first day
 
 On 8 December the file server's Sysmon was cut on purpose for [the Silence test](SILENCELIVE.md) and the restore failed: Sysmon was blind there from 03:41:45 to 04:37:57 UTC, the Security log was cleared once, File System auditing was off for 150 seconds, and the server restarted twice. Those hours belong to the baseline day. The cut also made two of the quiet sources speak once (event 1102, and the 4663 of a decoy document read at 03:38:58).

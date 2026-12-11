@@ -647,31 +647,48 @@ def pick(names: list[str], fleet: Fleet, flag: str) -> list[str]:
     return out
 
 
+def decoy_hosts(fleet: Fleet, m: Model) -> list[str]:
+    """The hosts that send nothing but what a decoy's rule reads. A decoy host is where a walk is caught: it is
+    not a place an intruder starts from, and reaching it is not the end of a route."""
+    wires = {t.detection for t in m.tripwires}
+    reads: dict[str, set[str]] = defaultdict(set)
+    for rule, rows in fleet.rows.items():
+        for h in rows:
+            if h is not None:
+                reads[str(h)].add(rule)
+    return [h for h in fleet.hosts if reads.get(h) and reads[h] <= wires]
+
+
 def ends(fleet: Fleet, m: Model, assets: dict | None, origins: list[str], targets: list[str]) -> tuple[list[str], list[str], str]:
     """The hosts routes start from and end on, and how they were chosen."""
     roles = roles_of(fleet, assets)
     o, t = pick(origins, fleet, "origin"), pick(targets, fleet, "target")
     if len(fleet.hosts) == 1:
         return list(fleet.hosts), list(fleet.hosts), "one host: the walk on this host alone"
+    decoys = decoy_hosts(fleet, m)
+    estate = [h for h in fleet.hosts if h not in decoys] or list(fleet.hosts)
+    left = [h for h in decoys if h not in estate]                   # unless a decoy host is named or given a role, no route ends on it
     told_o, told_t = "named" if o else "", "named" if t else ""
     if not t:
         t = [h for h in fleet.hosts if roles.get(h) in m.targets] if roles else \
             sorted({str(h) for rule, rows in fleet.rows.items() if rule in fleet.b.targets and not fleet.b.local(rule)
-                    for h in rows if h is not None})
+                    for h in rows if h is not None and str(h) in estate})
         told_t = ("roles" if roles else "observers") if t else "all"
-        t = t or list(fleet.hosts)
+        t = t or estate
     if not o:
         o = [h for h in fleet.hosts if roles.get(h) in m.origins] if roles else []
         told_o = "roles" if o else "rest"
-        o = o or [h for h in fleet.hosts if h not in t] or list(fleet.hosts)
+        o = o or [h for h in estate if h not in t] or estate
+    left = [h for h in left if h not in o and h not in t]
+    aside = f"; {', '.join(left)} sends only a decoy's records and is neither" if left else ""
     if told_o == told_t and told_t in ("named", "roles"):
-        return o, t, "named on the command line" if told_t == "named" else "the roles of the assets file"
+        return o, t, ("named on the command line" if told_t == "named" else "the roles of the assets file") + aside
     said_t = {"named": "targets named on the command line", "roles": "targets by the roles of the assets file",
               "observers": "no assets file: the hosts that record for others are the targets",
               "all": "no target could be told apart: every host is one"}[told_t]
     said_o = {"named": "origins named on the command line", "roles": "origins by the roles of the assets file",
-              "rest": "every host an origin" if set(o) == set(fleet.hosts) else "every other host an origin"}[told_o]
-    return o, t, f"{said_t}; {said_o}"
+              "rest": "every host an origin" if set(o) == set(estate) else "every other host an origin"}[told_o]
+    return o, t, f"{said_t}; {said_o}{aside}"
 
 
 def signature(c: dict) -> tuple:
