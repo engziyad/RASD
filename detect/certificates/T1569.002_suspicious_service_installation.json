@@ -7,7 +7,7 @@
   "tests": 19
  },
  "automaton_sha256": "beef5f8c88bb80cfc5b59cfeb9e5af305aa691e69ee4e7a58933857b98cfa1de",
- "digest": "c1d3ce35097373a6e2827dfac00b93c415ace6abfdf8f1bde7b6ffbfd9f264c0",
+ "digest": "506dcc008655be45c6c158697feee8c863bb42e9d54df4f6ce5d4085f982d519",
  "format": 1,
  "kind": "rule",
  "rule": "T1569.002_suspicious_service_installation",
@@ -152,6 +152,16 @@
    },
    "fires": false,
    "name": "behaviour A program copied into System32 and installed under a name of the caller's #1"
+  },
+  {
+   "event": {
+    "EventID": 7045,
+    "ImagePath": "C:\\PROGRA~3\\upd\\svc.exe",
+    "Provider_Name": "Service Control Manager",
+    "ServiceName": "UpdSvc"
+   },
+   "fires": false,
+   "name": "behaviour ProgramData by its 8.3 short name #1"
   },
   {
    "event": {

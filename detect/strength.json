@@ -69,13 +69,13 @@
   "T1053.005_schtasks_suspicious_creation": {
    "digest": "d79fcb79e49b9a16eb78397c59aac22caaf3278614a7deace893a713ce046b57",
    "failed": 0,
-   "gaps": 2,
+   "gaps": 3,
    "level": 2,
    "mutations": 7,
    "proven": 1,
    "true_negatives": 6,
    "true_positives": 25,
-   "variants": 3
+   "variants": 4
   },
   "T1059.001_powershell_encoded_command": {
    "digest": "01acc2751b1ad4c602442e9a405ed8d0450b150ea9a2e4572e7c384e29892afd",
@@ -135,13 +135,13 @@
   "T1547.001_registry_run_key_persistence": {
    "digest": "3b442c3e0b0e67bbdf172fe4d5a93979232b524b827f9f1e7a4fe9a666ec2e7a",
    "failed": 0,
-   "gaps": 0,
+   "gaps": 1,
    "level": 2,
    "mutations": 4,
    "proven": 2,
    "true_negatives": 6,
    "true_positives": 20,
-   "variants": 4
+   "variants": 5
   },
   "T1552.001_honey_file_access": {
    "digest": "8b831e39c4a356de164929fc05b869d7fdbfaaa4b6c3681f6bc990c81a21806c",
@@ -179,13 +179,13 @@
   "T1569.002_suspicious_service_installation": {
    "digest": "ba395358389518c1a046b99026ec6f47e5f738021d5c603c84b3f712c05ae5d5",
    "failed": 0,
-   "gaps": 2,
+   "gaps": 3,
    "level": 3,
    "mutations": 7,
    "proven": 5,
    "true_negatives": 8,
    "true_positives": 26,
-   "variants": 8
+   "variants": 9
   },
   "T1595.003_decoy_web_path_request": {
    "digest": "06781362dd01f326f929e42ca1a4b9394b63b81f50744c751b00e13b2c19414f",

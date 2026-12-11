@@ -7,7 +7,7 @@
   "tests": 18
  },
  "automaton_sha256": "4f860cbbe2a2df52b0bf5b3ea1820ff14d9f8ba086bf63dbc29b01c7b48cb9cb",
- "digest": "4bf721a56d773c8ef0dcc483c2fc013a74201ec8e228910b78d232ffc6c495d6",
+ "digest": "84dc8f4eb7773b1ace4134dbc2f3b436c996ba0b6ae0f9d0e05707c30e05afa7",
  "format": 1,
  "kind": "rule",
  "rule": "T1547.001_registry_run_key_persistence",
@@ -46,6 +46,14 @@
    },
    "fires": true,
    "name": "behaviour A binary dropped straight into a user profile #1"
+  },
+  {
+   "event": {
+    "Details": "C:\\PROGRA~3\\upd\\updater.exe",
+    "TargetObject": "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\Updater"
+   },
+   "fires": false,
+   "name": "behaviour ProgramData by its 8.3 short name #1"
   },
   {
    "event": {

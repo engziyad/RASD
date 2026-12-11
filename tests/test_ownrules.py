@@ -603,7 +603,7 @@ class TheRouteWithTheShadowsDeployed(unittest.TestCase):
 
     def test_the_sample_fleet_in_numbers(self):
         c = self.part["counts"]
-        self.assertEqual((self.plain["counts"]["routes_unseen"], self.plain["counts"]["unseen"]), (12, 73))
+        self.assertEqual((self.plain["counts"]["routes_unseen"], self.plain["counts"]["unseen"]), (12, 80))
         self.assertEqual((c["routes_unseen"], c["routes"], c["unseen"], c["walked"]), (0, 12, 46, 96))
 
     def test_the_command_keeps_its_own_answer_and_adds_the_comparison(self):
@@ -618,7 +618,7 @@ class TheRouteWithTheShadowsDeployed(unittest.TestCase):
             self.assertEqual(doc["routes"], self.plain["routes"])
             self.assertEqual(doc["shadows"]["counts"], self.part["counts"])
             self.assertIn("With the shadows deployed", done.stdout)
-            self.assertIn("0 of 12 routes can then be walked unseen (now 12); 46 of 96 steps unseen (now 73)", done.stdout)
+            self.assertIn("0 of 12 routes can then be walked unseen (now 12); 46 of 96 steps unseen (now 80)", done.stdout)
             page = cert.read_text(encoding="utf-8")
             self.assertIn("## With the shadows deployed", page)
             self.assertIn("rasd blindpath", page.split("## How it was made")[1])

@@ -7,7 +7,7 @@
   "tests": 21
  },
  "automaton_sha256": "1e0c932b4b5c7e92c5533f90d2d5acde41feb0410762e866154787564e868bc9",
- "digest": "af45ba0508a8ac529eaef102e1737808286892412fa78d25216d7a44b3e280f4",
+ "digest": "a0f3d33e63e13470691e72e0f2758b2df183533a5370f9eced9a0b0a14d8dd45",
  "format": 1,
  "kind": "rule",
  "rule": "T1053.005_schtasks_suspicious_creation",
@@ -78,6 +78,14 @@
    },
    "fires": false,
    "name": "behaviour Quoted part inside an argument #2"
+  },
+  {
+   "event": {
+    "CommandLine": "schtasks.exe /create /tn Upd /tr C:\\PROGRA~3\\upd\\u.exe /sc onlogon",
+    "Image": "C:\\Windows\\System32\\schtasks.exe"
+   },
+   "fires": false,
+   "name": "behaviour ProgramData by its 8.3 short name #1"
   },
   {
    "event": {

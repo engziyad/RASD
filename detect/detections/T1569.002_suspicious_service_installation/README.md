@@ -9,7 +9,7 @@
 | **Engineering Score** | 100/100 · operational 90/100 |
 | **Tests** | 26 true positive · 8 true negative · 7 technique mutations |
 | **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 94 variants |
-| **Behaviour proof** | 5 of 8 variants proven for every event · 2 known gaps, each with an engine-confirmed event · 1 exclusion proven quiet ([certificate](../../../docs/CERTIFICATES.md#t1569002-suspicious-service-installation-psexec-style--command-services)) |
+| **Behaviour proof** | 5 of 9 variants proven for every event · 3 known gaps, each with an engine-confirmed event · 1 exclusion proven quiet ([certificate](../../../docs/CERTIFICATES.md#t1569002-suspicious-service-installation-psexec-style--command-services)) |
 | **Parity** | KQL and SPL identical to the rule on 491 events (RASD's offline KQL / SPL model) · the Splunk alert was raised by a live Splunk's own scheduler in the lab ([evidence](evidence.md)) |
 | **Public data** | fires on 7 of 9 public recordings of its behaviour · held-out: 2 of 2 · 10 alerts · 0 labelled false positives · in-sample (changed after replaying them) · [evidence](public_evidence.md) |
 | **Rule** | [`rule.yml`](rule.yml) · [KQL](../../../queries/kql/T1569.002_suspicious_service_installation.kql) · [SPL](../../../queries/spl/T1569.002_suspicious_service_installation.spl) |
@@ -40,6 +40,7 @@ Rule mutation testing marks two of the names as *equivalent* (default PsExec and
 - Modifying an **existing** service's `ImagePath` (`sc config`) - no 7045; cover with Sysmon EID 13 on `Services\*\ImagePath`.
 - WMI / WinRM / DCOM lateral movement - different telemetry entirely.
 - A UNC path to the loopback written as `\\localhost\` or another 127.x address (`\\127.0.0.2\`) does not match the share fingerprint.
+- A writable folder reached through its 8.3 short name (`C:\PROGRA~3\...`): the path branch reads long names only, and Program Files answers to the same letters with another digit, so the rule cannot tell them apart. The shadow `short_name_in_the_path` reads any alias in a new service's command.
 
 ## False positives & tuning
 Administrators using Sysinternals PsExec. Correlate with change management and the source host (Security 4624 logon type 3 just before).

@@ -24,9 +24,13 @@ sources:
   - id: impacket-psexec
     title: Impacket, examples/psexec.py (-service-name and -remote-binary-name; a random service name and a random eight-letter executable when they are not given, uploaded through ADMIN$)
     url: https://github.com/fortra/impacket/blob/master/examples/psexec.py
+  - id: short-names
+    title: Microsoft Learn, Naming Files, Paths, and Namespaces - Short vs. Long Names (a long name also has an 8.3 alias with a tilde and a digit, and either opens the file)
+    url: https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file
 
 define:
   any: '[\s\S]*'
+  sep: '[\\/]'
   scm: 'Service Control Manager'
   windir: '(?:%{i:SystemRoot}%|[A-Za-z]:\\{i:Windows})'
   name: '[A-Za-z0-9_$-]+'
@@ -175,6 +179,29 @@ variants:
         Provider_Name: Service Control Manager
         ServiceName: WinTelemetrySvc
         ImagePath: 'C:\Windows\System32\wintelsvc.exe'
+
+  - name: ProgramData by its 8.3 short name
+    expect: bypass
+    why: >-
+      A folder with a long name also answers to an 8.3 alias [short-names]: ProgramData is PROGRA~ and a digit
+      the volume gave it, and a service whose command is a path through the alias starts the same program.
+    reason: The rule reads the folders any user can write by their long names.
+    fix: >-
+      Program Files answers to the same letters with another digit, so the text cannot tell a folder users
+      write from one they cannot. Read any alias in a new service's command: a person and a current installer
+      write long names, an old installer that writes Program Files short is the price, and a shadow carries
+      it.
+    sources: [short-names]
+    event:
+      EventID: '7045'
+      Provider_Name: '{scm}'
+      ServiceName: '{name}'
+      ImagePath: '"?[A-Za-z]:{sep}{i:PROGRA~}[0-9]{sep}{name}{sep}{name}\.{i:exe}"?'
+    examples:
+      - EventID: 7045
+        Provider_Name: Service Control Manager
+        ServiceName: UpdSvc
+        ImagePath: 'C:\PROGRA~3\upd\svc.exe'
 
   - name: Defender's own kernel driver
     expect: quiet

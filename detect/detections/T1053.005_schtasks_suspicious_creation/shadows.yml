@@ -49,3 +49,21 @@ shadows:
       condition: selection_img and switch_quoted and (quoted_action or quoted_path or quoted_remote)
     falsepositives:
       - None known; a switch or a program name with quotes inside it was written to defeat text matching
+  - name: short_name_in_the_path
+    id: f794e6d1-6afa-4496-a58f-29dd7e767fbb
+    closes: ProgramData by its 8.3 short name
+    kind: evasion
+    title: Evasion - Scheduled Task Created With an 8.3 Short Name on Its Command Line
+    description: >-
+      schtasks.exe creates or changes a task with an 8.3 alias in a path on its command line: six characters
+      or fewer, a tilde and a number, as in C:\PROGRA~3 for ProgramData. The rule reads the folders any user
+      can write by their long names, and an alias opens the same folder. A person and a current installer
+      write long names.
+    date: 2026-12-11
+    level: medium
+    detection:
+      short_name:
+        CommandLine|re: '(?i)[\\/][^\\/\s"~]{1,6}~[0-9]+[\\/]'
+      condition: selection_img and selection_create and short_name
+    falsepositives:
+      - An old installer that registers a task for a program under Program Files through its short name

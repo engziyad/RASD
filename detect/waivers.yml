@@ -31,8 +31,9 @@ waivers:
       The rule did not get weaker: it now also reads /s and /ru wrapped whole in quotes. Its behaviour spec gained
       a second documented gap, a quoted part inside the switch or inside a name the rule reads, written down once
       schtasks was seen to accept such spellings on the lab host (detect/evasion/programs.yml). The shadow
-      quote_inside_switch_or_action closes it, and its board ran on the lab. Not signed yet: the signature is the
-      key holder's to add.
+      quote_inside_switch_or_action closes it, and its board ran on the lab. A third gap was written down on
+      2026-12-11, ProgramData by its 8.3 short name: the shadow short_name_in_the_path closes it and the board
+      azure-20261211-short-paths ran it on the lab. Not signed yet: the signature is the key holder's to add.
     expires: 2027-05-31
   - rule: T1685.005_event_log_clearing
     metric: gaps
@@ -101,8 +102,9 @@ waivers:
       the board azure-20261210-service ran on the lab, and a program copied into System32 and installed under a
       name of the caller's, which stays open with its closer in detect/shadows/closers.yml. In the same change
       the rule itself was widened, not narrowed: it reads PowerShell 7 as a service's command, and its filter
-      for Defender's drivers reads two plain names. The count rose from 0 to 2. Not signed yet: the signature is
-      the key holder's to add.
+      for Defender's drivers reads two plain names. The count rose from 0 to 2, and to 3 on 2026-12-11 with
+      ProgramData by its 8.3 short name, which the shadow short_name_in_the_path closes and the board
+      azure-20261211-short-paths ran on the lab. Not signed yet: the signature is the key holder's to add.
     expires: 2027-05-31
   - rule: T1218.011_rundll32_suspicious_execution
     metric: gaps
@@ -117,4 +119,14 @@ waivers:
       itself was widened, not narrowed: beside comsvcs it reads any number after #, since rundll32 keeps the
       low 16 bits of that number and ignores what follows its digits. The count rose from 0 to 5. Not signed
       yet: the signature is the key holder's to add.
+    expires: 2027-05-31
+  - rule: T1547.001_registry_run_key_persistence
+    metric: gaps
+    digest: 3b442c3e0b0e67bbdf172fe4d5a93979232b524b827f9f1e7a4fe9a666ec2e7a
+    approver: Ziyad
+    reason: >-
+      The rule did not change. Its behaviour spec documented no gap; it now records one, ProgramData by its 8.3
+      short name: the data of a Run value names a program through the alias of a folder the rule reads by its
+      long name. The shadow short_name_in_the_path closes it and the board azure-20261211-short-paths ran it on
+      the lab. The count rose from 0 to 1. Not signed yet: the signature is the key holder's to add.
     expires: 2027-05-31

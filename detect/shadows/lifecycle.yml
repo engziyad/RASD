@@ -41,6 +41,10 @@ shadows:
     state: observe
     rule_sha256: d79fcb79e49b9a16eb78397c59aac22caaf3278614a7deace893a713ce046b57
     second_order_missed: 0
+  T1053.005_schtasks_suspicious_creation.short_name_in_the_path:
+    state: observe
+    rule_sha256: d79fcb79e49b9a16eb78397c59aac22caaf3278614a7deace893a713ce046b57
+    second_order_missed: 0
   T1059.001_powershell_encoded_command.quote_inside_switch_or_payload:
     state: observe
     rule_sha256: 01acc2751b1ad4c602442e9a405ed8d0450b150ea9a2e4572e7c384e29892afd
@@ -69,7 +73,15 @@ shadows:
     state: observe
     rule_sha256: 6bfbec07a30125cb820cd025cdcc0d97e955941b25c10d32e27037d932d2f0e0
     second_order_missed: 0
+  T1547.001_registry_run_key_persistence.short_name_in_the_path:
+    state: observe
+    rule_sha256: 3b442c3e0b0e67bbdf172fe4d5a93979232b524b827f9f1e7a4fe9a666ec2e7a
+    second_order_missed: 0
   T1569.002_suspicious_service_installation.program_in_the_windows_folder:
+    state: observe
+    rule_sha256: ba395358389518c1a046b99026ec6f47e5f738021d5c603c84b3f712c05ae5d5
+    second_order_missed: 0
+  T1569.002_suspicious_service_installation.short_name_in_the_path:
     state: observe
     rule_sha256: ba395358389518c1a046b99026ec6f47e5f738021d5c603c84b3f712c05ae5d5
     second_order_missed: 0

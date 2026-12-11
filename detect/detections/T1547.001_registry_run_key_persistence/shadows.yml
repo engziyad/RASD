@@ -1,0 +1,23 @@
+# Shadow rules of T1547.001_registry_run_key_persistence: one for each known gap of behavior.yml that a second
+# rule can close. Each entry holds the widened selections only; rasd shadow composes the deployed rule as
+# (the widened condition) and not (the rule's own condition), and proves it closes the gap, never repeats the
+# rule's alert and stays quiet on the rule's exclusions (docs/SHADOWS.md).
+shadows:
+  - name: short_name_in_the_path
+    id: 98a097f9-4685-4810-9ba8-a7bef8b9eedf
+    closes: ProgramData by its 8.3 short name
+    kind: evasion
+    title: Evasion - Run Key Value Whose Data Holds an 8.3 Short Name
+    description: >-
+      A value written under a Run or RunOnce key holds an 8.3 alias in its path: six characters or fewer, a
+      tilde and a number, as in C:\PROGRA~3 for ProgramData. The rule reads the folders any user can write
+      by their long names, and an alias opens the same folder. A person and a current installer write long
+      names.
+    date: 2026-12-11
+    level: medium
+    detection:
+      short_name:
+        Details|re: '(?i)[\\/][^\\/\s"~]{1,6}~[0-9]+[\\/]'
+      condition: selection_key and short_name and not filter_onedrive and not filter_teams
+    falsepositives:
+      - An old installer that registers an autostart under Program Files through its short name

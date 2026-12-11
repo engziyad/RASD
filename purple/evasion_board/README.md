@@ -58,7 +58,7 @@ Each way round a rule that a shadow reads, run for real on a lab host, beside th
 
 **6 of 6 steps as expected.**
 
-These queries have changed since the board ran, so for them it speaks of the earlier text: `queries/spl/T1218.011_rundll32_suspicious_execution.spl` (run as it stands today on azure-20261211-rundll32 and azure-20261211-short-name), `queries/spl/T1569.002_suspicious_service_installation.spl` (run as it stands today on azure-20261210-service).
+These queries have changed since the board ran, so for them it speaks of the earlier text: `queries/spl/T1218.011_rundll32_suspicious_execution.spl` (run as it stands today on azure-20261211-rundll32 and azure-20261211-short-name), `queries/spl/T1569.002_suspicious_service_installation.spl` (run as it stands today on azure-20261210-service and azure-20261211-short-paths).
 
 ### T1218.011_rundll32_suspicious_execution
 
@@ -329,9 +329,46 @@ These queries have changed since the board ran, so for them it speaks of the ear
 - Run at 06:13Z over the five days before it, the shadow's search returned two records among the 81 process starts of rundll32 in the lab's Sysmon index: this board's step and the open step of azure-20261211-rundll32.
 - The searches were the text of this commit, placed beside the Splunk host's checkout of the repository and checked there by SHA-256 before they ran.
 
+## azure-20261211-short-paths
+
+2026-12-11 · FS01, a member server of the lab domain lab.local in the author's own Azure subscription · Splunk Enterprise in a container on the lab's Linux host, fed by the Universal Forwarder on FS01 (Sysmon, System log, Security log). the statements of red/lab/Invoke-RasdEvasionBoard.ps1 that -Set shortpaths runs (the other sets' steps and the help left out), with red/lab/RasdLabGuard.ps1 in place of the line that loads it, written to the host through the Azure VM run command and run there as SYSTEM with -GapSeconds 6, then red/lab/evasion_board.py on the Splunk host over the board's window, seven minutes after the last step.
+
+**9 of 9 steps as expected.**
+
+### T1053.005_schtasks_suspicious_creation
+
+| Step | Ran | Rule | Shadow | |
+|---|---|---|---|---|
+| core | `schtasks.exe /create /tn rasd-canary-6a9275d8c43f_t1 /tr C:\ProgramData\rasd-canary-6a9275d8c43f\agent.exe /sc once /st 23:59 /f` | fired | - | as expected |
+| evasion | `schtasks.exe /create /tn rasd-canary-6a9275d8c43f_t2 /tr C:\PROGRA~3\rasd-canary-6a9275d8c43f\agent.exe /sc once /st 23:59 /f` | quiet | short_name_in_the_path | as expected |
+| benign | `schtasks.exe /create /tn rasd-canary-6a9275d8c43f_t3 /tr "\"C:\Program Files\Common Files\rasd-canary-6a9275d8c43f\agent.exe\"" /sc once /st 23:59 /f` | quiet | quiet | as expected |
+
+### T1547.001_registry_run_key_persistence
+
+| Step | Ran | Rule | Shadow | |
+|---|---|---|---|---|
+| core | `reg.exe add HKLM\Software\Microsoft\Windows\CurrentVersion\Run /v rasd-canary-6a9275d8c43f_r1 /t REG_SZ /d C:\ProgramData\rasd-canary-6a9275d8c43f\agent.exe /f` | fired | - | as expected |
+| evasion | `reg.exe add HKLM\Software\Microsoft\Windows\CurrentVersion\Run /v rasd-canary-6a9275d8c43f_r2 /t REG_SZ /d C:\PROGRA~3\rasd-canary-6a9275d8c43f\agent.exe /f` | quiet | short_name_in_the_path | as expected |
+| benign | `reg.exe add HKLM\Software\Microsoft\Windows\CurrentVersion\Run /v rasd-canary-6a9275d8c43f_r3 /t REG_SZ /d "\"C:\Program Files\Common Files\rasd-canary-6a9275d8c43f\agent.exe\" /background" /f` | quiet | quiet | as expected |
+
+### T1569.002_suspicious_service_installation
+
+| Step | Ran | Rule | Shadow | |
+|---|---|---|---|---|
+| core | `sc.exe create rasd-canary-6a9275d8c43f_v1 binPath= C:\ProgramData\rasd-canary-6a9275d8c43f\agent.exe start= demand` | fired | - | as expected |
+| evasion | `sc.exe create rasd-canary-6a9275d8c43f_v2 binPath= C:\PROGRA~3\rasd-canary-6a9275d8c43f\agent.exe start= demand` | quiet | short_name_in_the_path | as expected |
+| benign | `sc.exe create rasd-canary-6a9275d8c43f_v3 binPath= "\"C:\Program Files\Common Files\rasd-canary-6a9275d8c43f\agent.exe\" /service" start= demand` | quiet | quiet | as expected |
+
+- No program existed at any of the nine paths. No task was run, each Run value was removed as soon as it was written and no service was started; every step ended with its task, value or service removed.
+- The volume answered C:\PROGRA~3 for ProgramData. Named through it, the program was missed by each rule's search and read by each rule's shadow: as the action of a task (a process start of schtasks.exe in Sysmon), as the data of a Run value (Sysmon event 13) and as the command of a new service (event 7045 of the System log). The same program in ProgramData by its long name fired each rule, and one under Program Files\Common Files fired neither the rule nor the shadow.
+- The board ran each rule's search and this shadow's search. The two other shadows of the schtasks rule and the other shadow of the service rule were not run here; they are on azure-20261205, azure-20261209-quoted and azure-20261210-service.
+- Run at 09:59Z over the five days before it, each shadow's search returned one record, this board's own step: among 42 process starts of schtasks.exe, 8 values Sysmon recorded under a Run key and 18 services the System log recorded as installed, all in the lab's index.
+- The host was being read by a pilot when the set ran. Every task, value and service is named with a canary token (rasd-canary-6a9275d8c43f), so an alert a step raises there is counted as a canary's.
+- The three shadow searches were the text of this commit, placed beside the Splunk host's checkout of the repository and checked there by SHA-256 before they ran. The three rule searches were that checkout's own files; the first sixteen characters of their SHA-256 were read there and are those of the digests below.
+
 ## Every shadow
 
-22 of 23 shadows have fired on a board.
+25 of 26 shadows have fired on a board.
 
 | Shadow | Board |
 |---|---|
@@ -344,6 +381,7 @@ These queries have changed since the board ran, so for them it speaks of the ear
 | `T1053.005_powershell_scheduled_task_creation.scheduler_com_object` | azure-20261205 |
 | `T1053.005_schtasks_suspicious_creation.cmd_any_spacing_or_switch` | azure-20261205 |
 | `T1053.005_schtasks_suspicious_creation.quote_inside_switch_or_action` | azure-20261209-quoted |
+| `T1053.005_schtasks_suspicious_creation.short_name_in_the_path` | azure-20261211-short-paths |
 | `T1059.001_powershell_encoded_command.quote_inside_switch_or_payload` | azure-20261205 |
 | `T1059.001_powershell_encoded_command.short_encoded_command` | azure-20261205 |
 | `T1059.001_powershell_encoded_command.white_space_inside_quotes` | azure-20261205 |
@@ -351,7 +389,9 @@ These queries have changed since the board ran, so for them it speaks of the ear
 | `T1218.011_rundll32_suspicious_execution.dll_in_a_writable_windows_folder` | azure-20261211-rundll32 |
 | `T1218.011_rundll32_suspicious_execution.inf_section_through_a_setup_export` | azure-20261211-rundll32 |
 | `T1218.011_rundll32_suspicious_execution.short_name_in_the_path` | azure-20261211-short-name |
+| `T1547.001_registry_run_key_persistence.short_name_in_the_path` | azure-20261211-short-paths |
 | `T1569.002_suspicious_service_installation.program_in_the_windows_folder` | azure-20261210-service |
+| `T1569.002_suspicious_service_installation.short_name_in_the_path` | azure-20261211-short-paths |
 | `T1595.003_decoy_web_path_request.path_spelled_another_way` | azure-20261210-decoy-web-path |
 | `T1685.005_event_log_clearing.cmdlet_name_concatenated` | azure-20261205 |
 | `T1685.005_event_log_clearing.eventlog_objects_cleared` | azure-20261205 |

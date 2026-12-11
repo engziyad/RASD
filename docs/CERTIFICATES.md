@@ -9,7 +9,7 @@ Each detection with a behaviour spec (`behavior.yml` beside its rule) lists the 
 
 CI fails when a gap appears that the spec does not list, when a listed gap closes (the spec must then say `fires`), and when an exclusion fires.
 
-**165 variants over 23 detections: 77 proven for every event, 50 known gaps, 38 exclusions proven quiet.**
+**168 variants over 23 detections: 77 proven for every event, 53 known gaps, 38 exclusions proven quiet.**
 
 | Detection | Variants | Proven | Known gaps | Exclusions proven quiet |
 |---|---:|---:|---:|---:|
@@ -18,16 +18,16 @@ CI fails when a gap appears that the spec does not list, when a listed gap close
 | [T1039_decoy_document_beacon](#t1039-deception---decoy-document-opened-beacon-requested) | 7 | 1 | 5 | 1 |
 | [T1046_decoy_service_interaction](#t1046-deception---interaction-with-a-decoy-network-service) | 7 | 3 | 0 | 4 |
 | [T1053.005_powershell_scheduled_task_creation](#t1053005-scheduled-task-registered-via-powershell-scheduledtasks-cmdlets) | 12 | 2 | 10 | 0 |
-| [T1053.005_schtasks_suspicious_creation](#t1053005-scheduled-task-created-with-suspicious-action) | 3 | 1 | 2 | 0 |
+| [T1053.005_schtasks_suspicious_creation](#t1053005-scheduled-task-created-with-suspicious-action) | 4 | 1 | 3 | 0 |
 | [T1059.001_powershell_encoded_command](#t1059001-powershell-execution-with-encoded-command) | 7 | 2 | 4 | 1 |
 | [T1078.002_honey_account_authentication](#t1078002-deception---authentication-attempt-with-a-honey-account) | 8 | 6 | 0 | 2 |
 | [T1110.002_crackable_decoy_correct_password](#t1110002-deception---correct-password-presented-for-the-crackable-decoy-account) | 12 | 5 | 2 | 5 |
 | [T1218.011_rundll32_suspicious_execution](#t1218011-rundll32-proxy-execution-from-suspicious-context) | 15 | 10 | 5 | 0 |
-| [T1547.001_registry_run_key_persistence](#t1547001-run-key-persistence-pointing-to-suspicious-location) | 4 | 2 | 0 | 2 |
+| [T1547.001_registry_run_key_persistence](#t1547001-run-key-persistence-pointing-to-suspicious-location) | 5 | 2 | 1 | 2 |
 | [T1552.001_honey_file_access](#t1552001-deception---honey-credentials-file-opened) | 5 | 1 | 0 | 4 |
 | [T1558.003_honey_spn_ticket_request](#t1558003-deception---service-ticket-requested-for-a-honey-spn-account) | 4 | 2 | 0 | 2 |
 | [T1558.003_kerberoasting_rc4_tgs](#t1558003-kerberoasting---rc4-service-ticket-requested-for-user-account) | 5 | 2 | 0 | 3 |
-| [T1569.002_suspicious_service_installation](#t1569002-suspicious-service-installation-psexec-style--command-services) | 8 | 5 | 2 | 1 |
+| [T1569.002_suspicious_service_installation](#t1569002-suspicious-service-installation-psexec-style--command-services) | 9 | 5 | 3 | 1 |
 | [T1595.003_decoy_web_path_request](#t1595003-deception---decoy-web-path-requested) | 7 | 1 | 5 | 1 |
 | [T1685.005_event_log_clearing](#t1685005-windows-event-log-clearing-via-command-line) | 12 | 5 | 7 | 0 |
 | [T1685.005_security_log_cleared](#t1685005-security-audit-log-cleared-event-1102) | 1 | 1 | 0 | 0 |
@@ -421,6 +421,7 @@ Sources:
 | Task whose action starts PowerShell | fires | **proven** for every event |
 | cmd with another spacing or switch | known gap | slips past (event below) |
 | Quoted part inside an argument | known gap | slips past (event below) |
+| ProgramData by its 8.3 short name | known gap | slips past (event below) |
 
 Events found, each replayed through the engine and checked against its variant:
 
@@ -438,11 +439,19 @@ CommandLine: schtasks.exe /cr"eate" /tn Upd /tr power"shell -w hidden -f C:\Prog
 Image:       C:\Windows\System32\schtasks.exe
 ```
 
+*ProgramData by its 8.3 short name*
+
+```text
+CommandLine: schtasks.exe /create /tn Upd /tr C:\PROGRA~3\upd\u.exe /sc onlogon
+Image:       C:\Windows\System32\schtasks.exe
+```
+
 <details><summary>Why each variant, the gaps and the planned fixes</summary>
 
 - **Task whose action starts PowerShell.** The action of a task created or changed with schtasks names powershell.exe or pwsh.exe, in any letter case.
 - **cmd with another spacing or switch.** cmd carries out a command after /c, after /k [[cmd](https://learn.microsoft.com/windows-server/administration/windows-commands/cmd)], and after /r, which is the same as /c [[cmd-r](https://www.oreilly.com/library/view/microsoft-windows-desktop/0735618984/apes02.html)]; blanks between cmd and the switch, more than one or none at all, change nothing [[dosfuscation](https://www.exploit-db.com/docs/44347)]. *Gap:* The rule looks for the text 'cmd /c' and 'cmd.exe /c', with exactly one blank and only that switch. *Fix:* Read the interpreter with any number of blanks and any of the three switches, as cmd(\.exe)?"?\s*/[ckr].
 - **Quoted part inside an argument.** schtasks reads its arguments after the C runtime has split the command line and dropped the quotes [[crt-args](https://learn.microsoft.com/cpp/c-language/parsing-c-command-line-arguments)], so /cr"eate" reaches it as /create and power"shell" as powershell; the quotes stay in the logged command line and change nothing at run time [[dosfuscation](https://www.exploit-db.com/docs/44347)]. Run on a lab host, schtasks answered /qu""ery, /qu"ery" and "/query" as it answers /query (detect/evasion/programs.yml). *Gap:* The rule allows a quote only around a whole switch, and reads the names of interpreters and folders as unbroken text. *Fix:* Remove the quotes from the command line before matching (a normalized field), or allow a quote between the letters of the switch and of every name the rule reads.
+- **ProgramData by its 8.3 short name.** A folder with a long name also answers to an 8.3 alias [[short-names](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file)]: ProgramData is PROGRA~ and a digit the volume gave it, and a task whose action is a path through the alias starts the same program. *Gap:* The rule reads the folders any user can write by their long names. *Fix:* Program Files answers to the same letters with another digit, so the text cannot tell a folder users write from one they cannot. Read any alias in the command line that creates or changes a task: a person and a current installer write long names, an old installer that writes Program Files short is the price, and a shadow carries it.
 
 </details>
 
@@ -452,6 +461,7 @@ Sources:
 - [cmd-r](https://www.oreilly.com/library/view/microsoft-windows-desktop/0735618984/apes02.html): Microsoft Windows XP Professional Resource Kit, cmd options (for compatibility, /r is the same as /c)
 - [dosfuscation](https://www.exploit-db.com/docs/44347): D. Bohannon, DOSfuscation (2018) - extra white space, and none, between cmd and its switch run the same command; double quotes inside arguments change nothing at run time and stay in the logged command line
 - [crt-args](https://learn.microsoft.com/cpp/c-language/parsing-c-command-line-arguments): Microsoft Learn, Parsing C command-line arguments (how wmain's argv is split; a quoted string can sit inside an argument)
+- [short-names](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file): Microsoft Learn, Naming Files, Paths, and Namespaces - Short vs. Long Names (a long name also has an 8.3 alias with a tilde and a digit, and either opens the file)
 
 ## T1059.001 PowerShell Execution With Encoded Command
 
@@ -733,13 +743,24 @@ Sources:
 |---|---|---|
 | A Run key launching a script interpreter | fires | **proven** for every event |
 | A binary dropped straight into a user profile | fires | **proven** for every event |
+| ProgramData by its 8.3 short name | known gap | slips past (event below) |
 | OneDrive's own autostart | stays quiet | **proven** for every event |
 | Microsoft Teams' Squirrel updater | stays quiet | **proven** for every event |
+
+Events found, each replayed through the engine and checked against its variant:
+
+*ProgramData by its 8.3 short name*
+
+```text
+Details:      C:\PROGRA~3\upd\updater.exe
+TargetObject: HKLM\Software\Microsoft\Windows\CurrentVersion\Run\Updater
+```
 
 <details><summary>Why each variant, the gaps and the planned fixes</summary>
 
 - **A Run key launching a script interpreter.** Logon persistence most often runs an interpreter from the Run key, which the rule lists by name (PowerShell, pwsh, mshta, wscript, cscript, rundll32, regsvr32, cmd /c) [[run-keys](https://learn.microsoft.com/en-us/windows/desktop/SetupApi/run-and-runonce-registry-keys), [mitre](https://attack.mitre.org/techniques/T1547/001/)]. The two signed-vendor exclusions are excluded here, because their filters read the whole value and a crafted user name could otherwise place "powershell" inside an OneDrive-shaped path.
 - **A binary dropped straight into a user profile.** A value whose data is an executable or script placed directly in a profile folder (C:\Users\<name>\<file>.exe) is caught by the profile-root branch [[mitre](https://attack.mitre.org/techniques/T1547/001/)]; the vendor exclusions sit deeper under AppData\Local\Microsoft, so a profile-root drop is never one of them.
+- **ProgramData by its 8.3 short name.** A folder with a long name also answers to an 8.3 alias [[short-names](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file)]: ProgramData is PROGRA~ and a digit the volume gave it, and a Run value whose data is a path through the alias starts the same program at logon [[run-keys](https://learn.microsoft.com/en-us/windows/desktop/SetupApi/run-and-runonce-registry-keys)]. *Gap:* The rule reads the folders any user can write by their long names. *Fix:* Program Files answers to the same letters with another digit, so the text cannot tell a folder users write from one they cannot. Read any alias in the data of a Run value: a person and a current installer write long names, an old installer that writes Program Files short is the price, and a shadow carries it.
 - **OneDrive's own autostart.** OneDrive registers its signed client under the Run key at every sign-in; this is normal. *Why quiet:* filter_onedrive excludes exactly OneDrive.exe under the user's AppData\Local\Microsoft\OneDrive folder, with nothing appended but an optional /background.
 - **Microsoft Teams' Squirrel updater.** The Teams machine-wide installer registers Squirrel's Update.exe to start Teams at logon. *Why quiet:* filter_teams excludes exactly Update.exe under AppData\Local\Microsoft\Teams starting Teams.exe; any other binary under that folder still alerts.
 
@@ -750,6 +771,7 @@ Sources:
 - [run-keys](https://learn.microsoft.com/en-us/windows/desktop/SetupApi/run-and-runonce-registry-keys): Microsoft Learn, Run and RunOnce Registry Keys (HKLM/HKCU ...\CurrentVersion\Run and RunOnce start a program at logon)
 - [mitre](https://attack.mitre.org/techniques/T1547/001/): MITRE ATT&CK, T1547.001 Boot or Logon Autostart Execution - Registry Run Keys / Startup Folder
 - [sysmon13](https://isc.sans.edu/diary/28558): SANS ISC, Sysmon's RegistryEvent (Value Set) - event 13 carries TargetObject (the value) and Details (its data)
+- [short-names](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file): Microsoft Learn, Naming Files, Paths, and Namespaces - Short vs. Long Names (a long name also has an 8.3 alias with a tilde and a digit, and either opens the file)
 
 ## T1552.001 Deception - Honey Credentials File Opened
 
@@ -852,6 +874,7 @@ Sources:
 | A program in a folder any user can write, or started over ADMIN$ | fires | **proven** for every event |
 | A remote-execution tool told which names to use | known gap | slips past (event below) |
 | A program copied into System32 and installed under a name of the caller's | known gap | slips past (event below) |
+| ProgramData by its 8.3 short name | known gap | slips past (event below) |
 | Defender's own kernel driver | stays quiet | **proven** for every event |
 
 Events found, each replayed through the engine and checked against its variant:
@@ -874,6 +897,15 @@ Provider_Name: Service Control Manager
 ServiceName:   WinTelemetrySvc
 ```
 
+*ProgramData by its 8.3 short name*
+
+```text
+EventID:       7045
+ImagePath:     C:\PROGRA~3\upd\svc.exe
+Provider_Name: Service Control Manager
+ServiceName:   UpdSvc
+```
+
 <details><summary>Why each variant, the gaps and the planned fixes</summary>
 
 - **The command interpreter as the service's command.** A service whose command is cmd or %COMSPEC% runs whatever follows /c as SYSTEM and needs no file on the host [[cmd](https://learn.microsoft.com/windows-server/administration/windows-commands/cmd)]; it is how a command is run through the service control manager with nothing dropped [[attack-service-execution](https://attack.mitre.org/techniques/T1569/002/)].
@@ -883,6 +915,7 @@ ServiceName:   WinTelemetrySvc
 - **A program in a folder any user can write, or started over ADMIN$.** The service starts an executable from a temporary folder, a user's AppData or Downloads, ProgramData or the Public profile, or names it by its path on an ADMIN$ share; no product installs its service there.
 - **A remote-execution tool told which names to use.** PsExec creates its service under the name given with -r [[psexec](https://learn.microsoft.com/sysinternals/downloads/psexec)], and Impacket's psexec takes the service name and the name of the uploaded executable as options [[impacket-psexec](https://github.com/fortra/impacket/blob/master/examples/psexec.py)]. The component still lands in the Windows folder through ADMIN$; only its names are the caller's. Three services installed that way on a lab host were read by the shadow and not by the rule (purple/evasion_board/azure-20261210-service). *Gap:* The rule knows these tools by their default service names, and Impacket's executable by its eight random letters. *Fix:* Read any executable a new service starts directly from the Windows folder, whatever its name; the system's own services live in System32 and products install theirs under Program Files.
 - **A program copied into System32 and installed under a name of the caller's.** sc.exe takes a remote server and any path as the new service's program [[attack-service-execution](https://attack.mitre.org/techniques/T1569/002/)], and an administrator of the target can first copy that program anywhere on it over an administrative share. Placed in System32, it sits where the system's own services are. *Gap:* Nothing in the record sets it apart from a service of Windows itself; the name and the file are the caller's. *Fix:* No pattern over one 7045 record closes it. A first-seen service name or program per host does, and so does the file's creation in System32 over the network (Sysmon event 11 by the System process).
+- **ProgramData by its 8.3 short name.** A folder with a long name also answers to an 8.3 alias [[short-names](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file)]: ProgramData is PROGRA~ and a digit the volume gave it, and a service whose command is a path through the alias starts the same program. *Gap:* The rule reads the folders any user can write by their long names. *Fix:* Program Files answers to the same letters with another digit, so the text cannot tell a folder users write from one they cannot. Read any alias in a new service's command: a person and a current installer write long names, an old installer that writes Program Files short is the price, and a shadow carries it.
 - **Defender's own kernel driver.** Defender installs its kernel drivers as services from its Definition Updates and Platform folders under ProgramData, which only Defender and SYSTEM can write [[otrf-defender-driver](https://github.com/OTRF/Security-Datasets)]. *Why quiet:* filter_defender_driver leaves out a .sys file two folders below either of them, each part a plain name with no blank, quote or slash, so a command line cannot be written to fit it. One that fitted the filter as it stood (it started under the Platform folder, climbed out with forward slashes and ended in .sys) was started by Windows on a lab host and ran cmd.exe (purple/evasion_board/azure-20261210-service).
 
 </details>
@@ -894,6 +927,7 @@ Sources:
 - [psexec](https://learn.microsoft.com/sysinternals/downloads/psexec): Microsoft Learn, Sysinternals PsExec (-r gives the name of the remote service to create)
 - [otrf-defender-driver](https://github.com/OTRF/Security-Datasets): OTRF Security Datasets, empire_schtasks_creation_execution_elevated_user (a host's record of Defender installing its MpKslDrv driver from its Definition Updates folder)
 - [impacket-psexec](https://github.com/fortra/impacket/blob/master/examples/psexec.py): Impacket, examples/psexec.py (-service-name and -remote-binary-name; a random service name and a random eight-letter executable when they are not given, uploaded through ADMIN$)
+- [short-names](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file): Microsoft Learn, Naming Files, Paths, and Namespaces - Short vs. Long Names (a long name also has an 8.3 alias with a tilde and a digit, and either opens the file)
 
 ## T1595.003 Deception - Decoy Web Path Requested
 

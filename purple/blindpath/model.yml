@@ -182,6 +182,9 @@ ways:
       by: intruder
     - variant: Quoted part inside an argument
       by: intruder
+    - variant: ProgramData by its 8.3 short name
+      by: intruder
+      needs: a volume that keeps 8.3 short names
   T1059.001_powershell_encoded_command:
     - variant: Quoted parts inside an argument
       by: intruder
@@ -209,6 +212,10 @@ ways:
     - variant: ProgramData by its 8.3 short name
       by: intruder
       needs: a volume that keeps 8.3 short names
+  T1547.001_registry_run_key_persistence:
+    - variant: ProgramData by its 8.3 short name
+      by: intruder
+      needs: a volume that keeps 8.3 short names
   T1021.006_wsmprovhost_suspicious_child:
     - variant: Another program under the session host
       by: intruder
@@ -219,6 +226,9 @@ ways:
       by: intruder
     - variant: A program copied into System32 and installed under a name of the caller's
       by: intruder
+    - variant: ProgramData by its 8.3 short name
+      by: intruder
+      needs: a volume that keeps 8.3 short names
   T1685.005_event_log_clearing:
     - variant: wevtutil cl, quoted part inside the command word
       by: intruder

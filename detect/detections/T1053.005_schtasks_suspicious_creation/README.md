@@ -9,7 +9,7 @@
 | **Engineering Score** | 100/100 · operational 90/100 |
 | **Tests** | 25 true positive · 6 true negative · 7 technique mutations |
 | **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 315 variants (46 of them read by a shadow rule, not by the rule) |
-| **Behaviour proof** | 1 of 3 variants proven for every event · 2 known gaps, each with an engine-confirmed event ([certificate](../../../docs/CERTIFICATES.md#t1053005-scheduled-task-created-with-suspicious-action)) |
+| **Behaviour proof** | 1 of 4 variants proven for every event · 3 known gaps, each with an engine-confirmed event ([certificate](../../../docs/CERTIFICATES.md#t1053005-scheduled-task-created-with-suspicious-action)) |
 | **Parity** | KQL and SPL identical to the rule on 1885 events · Defender advanced hunting identical on the same events (RASD's offline KQL / SPL model) · the Splunk alert was raised by a live Splunk's own scheduler in the lab ([evidence](evidence.md)) |
 | **Public data** | fires on 10 of 11 public recordings of its behaviour · held-out: 6 of 6 · 16 alerts · 0 labelled false positives · [evidence](public_evidence.md) |
 | **Rule** | [`rule.yml`](rule.yml) · [KQL](../../../queries/kql/T1053.005_schtasks_suspicious_creation.kql) · [SPL](../../../queries/spl/T1053.005_schtasks_suspicious_creation.spl) · [Defender](../../../queries/mde/T1053.005_schtasks_suspicious_creation.kql) |
@@ -36,6 +36,7 @@ The switch is matched as a switch (`/create` or `-create` surrounded by whitespa
 - Tasks created by writing XML directly to `C:\Windows\System32\Tasks` plus registry (`TaskCache`) - "hidden task" tradecraft.
 - Benign path in the task, malicious content in the referenced script.
 - A renamed copy of schtasks.exe is caught only when its `OriginalFileName` reads `schtasks.exe`; many Windows builds record `sctasks.exe` (public data shows both), so a renamed copy on those builds is missed. Adding `sctasks.exe` is planned with the next public-data run.
+- A writable folder reached through its 8.3 short name (`/tr C:\PROGRA~3\...`): the path branch reads long names only, and Program Files answers to the same letters with another digit, so the rule cannot tell them apart. The shadow `short_name_in_the_path` reads any alias on the command line that creates or changes a task.
 
 ## False positives & tuning
 IT automation scheduling PowerShell scripts, and Office Click-to-Run, whose `Integrator.exe` registers Office's update and telemetry tasks with `schtasks /Create /XML` files under `C:\ProgramData\Microsoft\ClickToRun` - the writable-path branch reads the whole command line, so every host where Office is installed or updated raises it (public data, [held-out evidence](public_evidence.md)). Because the action words are matched anywhere on the command line, a task *name* such as `\Microsoft\Windows\PowerShell\ScheduledJobs\...` changed with `/change` matches too. Allow-list by task name **and** script path, never by task name alone; the [tuning guide](tuning.yml) proposes a filter for the Click-to-Run case on its parent and folder.

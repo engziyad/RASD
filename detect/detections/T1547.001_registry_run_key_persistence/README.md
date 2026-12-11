@@ -9,7 +9,7 @@
 | **Engineering Score** | 100/100 · operational 90/100 |
 | **Tests** | 20 true positive · 6 true negative · 4 technique mutations |
 | **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 96 variants |
-| **Behaviour proof** | 2 of 4 variants proven for every event · no known gap · 2 exclusions proven quiet ([certificate](../../../docs/CERTIFICATES.md#t1547001-run-key-persistence-pointing-to-suspicious-location)) |
+| **Behaviour proof** | 2 of 5 variants proven for every event · 1 known gap, each with an engine-confirmed event · 2 exclusions proven quiet ([certificate](../../../docs/CERTIFICATES.md#t1547001-run-key-persistence-pointing-to-suspicious-location)) |
 | **Parity** | KQL and SPL identical to the rule on 289 events · Defender advanced hunting identical on the same events (RASD's offline KQL / SPL model) · the Splunk alert was raised by a live Splunk's own scheduler in the lab ([evidence](evidence.md)) |
 | **Public data** | fires on 7 of 7 public recordings of its behaviour · held-out: 2 of 2 · 7 alerts · 0 labelled false positives · in-sample (changed after replaying them) · [evidence](public_evidence.md) |
 | **Rule** | [`rule.yml`](rule.yml) · [KQL](../../../queries/kql/T1547.001_registry_run_key_persistence.kql) · [SPL](../../../queries/spl/T1547.001_registry_run_key_persistence.spl) · [Defender](../../../queries/mde/T1547.001_registry_run_key_persistence.kql) |
@@ -28,6 +28,7 @@ Writing a Run key value is extremely common for legitimate software, so alerting
 - Other autostart locations: `Winlogon\Userinit`, `Shell`, `Image File Execution Options`, Startup folder, `UserInitMprLogonScript`. Each deserves its own rule.
 - Payload in a trusted path (DLL side-loading next to a legitimate EXE).
 - Registry writes via direct `NtSetValueKey` are still seen by Sysmon, but values written offline (hive edit) are not.
+- A writable folder reached through its 8.3 short name (`C:\PROGRA~3\...`): the path branch reads long names only, and Program Files answers to the same letters with another digit, so the rule cannot tell them apart. The shadow `short_name_in_the_path` reads any alias in the data of a Run value ([`shadows.yml`](shadows.yml)).
 
 ## False positives & tuning
 Per-user installers (Slack, Zoom, Discord, Spotify) living in `AppData`. Add filters with the full path pattern.

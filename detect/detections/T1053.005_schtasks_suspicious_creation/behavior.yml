@@ -20,11 +20,15 @@ sources:
   - id: crt-args
     title: Microsoft Learn, Parsing C command-line arguments (how wmain's argv is split; a quoted string can sit inside an argument)
     url: https://learn.microsoft.com/cpp/c-language/parsing-c-command-line-arguments
+  - id: short-names
+    title: Microsoft Learn, Naming Files, Paths, and Namespaces - Short vs. Long Names (a long name also has an 8.3 alias with a tilde and a digit, and either opens the file)
+    url: https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file
 
 define:
   schtasks: '.*\\{i:schtasks.exe}'
   create: '(?:[\s\S]*\s)?"?[-/](?:{i:create}|{i:change})"?(?:\s[\s\S]*)?'
   any: '[\s\S]*'
+  sep: '[\\/]'
   # after the C runtime has split the command line: the create or change switch as its own argument, and an
   # argument that names PowerShell, in either order
   switch_arg: '[-/](?:{i:create}|{i:change})'
@@ -79,3 +83,22 @@ variants:
         CommandLine: 'schtasks.exe /cr"eate" /tn Upd /tr power"shell -w hidden -f C:\ProgramData\u.ps1" /sc onlogon'
       - Image: 'C:\Windows\System32\schtasks.exe'
         CommandLine: 'schtasks.exe /cr""eate /tn Upd /tr "powershell -w hidden -f C:\PerfLogs\u.ps1" /sc onlogon'
+
+  - name: ProgramData by its 8.3 short name
+    expect: bypass
+    why: >-
+      A folder with a long name also answers to an 8.3 alias [short-names]: ProgramData is PROGRA~ and a digit
+      the volume gave it, and a task whose action is a path through the alias starts the same program.
+    reason: The rule reads the folders any user can write by their long names.
+    fix: >-
+      Program Files answers to the same letters with another digit, so the text cannot tell a folder users
+      write from one they cannot. Read any alias in the command line that creates or changes a task: a person
+      and a current installer write long names, an old installer that writes Program Files short is the
+      price, and a shadow carries it.
+    sources: [short-names]
+    event:
+      Image: '{schtasks}'
+      CommandLine: {match: ['{create}', '{any}{sep}{i:PROGRA~}[0-9]{sep}{any}']}
+    examples:
+      - Image: 'C:\Windows\System32\schtasks.exe'
+        CommandLine: 'schtasks.exe /create /tn Upd /tr C:\PROGRA~3\upd\u.exe /sc onlogon'

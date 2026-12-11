@@ -720,7 +720,7 @@ class TheScan(unittest.TestCase):
         hit = [x for x in shadows["result"]["shadows"] if x["hits"]]
         self.assertEqual([x["shadow"] for x in hit], ["T1569.002_suspicious_service_installation.program_in_the_windows_folder"])
         self.assertEqual(hit[0]["samples"], [{"host": "FS01.lab.local", "record": "ImagePath C:\\Windows\\Sysmon64.exe · ServiceName Sysmon64"}])
-        self.assertEqual(shadows["headline"], "23 shadow rules replayed on 1 record · 1 hit")
+        self.assertEqual(shadows["headline"], "26 shadow rules replayed on 1 record · 1 hit")
         self.assertEqual(shadows["findings"], ["T1569.002_suspicious_service_installation.program_in_the_windows_folder fired 1 time, "
                                                "the first on FS01.lab.local: ImagePath C:\\Windows\\Sysmon64.exe · ServiceName Sysmon64"])
 

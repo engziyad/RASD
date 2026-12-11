@@ -22,6 +22,23 @@ shadows:
     falsepositives:
       - Sysmon, which installs its own service program in the Windows folder
       - A vendor agent whose installer puts its service program there
+  - name: short_name_in_the_path
+    id: d77c1904-6e29-4c93-afd2-4fd1288736ae
+    closes: ProgramData by its 8.3 short name
+    kind: evasion
+    title: Evasion - Service Installed With an 8.3 Short Name in Its Command
+    description: >-
+      A new service's command holds an 8.3 alias in its path: six characters or fewer, a tilde and a number,
+      as in C:\PROGRA~3 for ProgramData. The rule reads the folders any user can write by their long names,
+      and an alias opens the same folder. A person and a current installer write long names.
+    date: 2026-12-11
+    level: medium
+    detection:
+      short_name:
+        ImagePath|re: '(?i)[\\/][^\\/\s"~]{1,6}~[0-9]+[\\/]'
+      condition: selection_event and short_name and not filter_defender_driver
+    falsepositives:
+      - An old installer that registers a service under Program Files through its short name
 open:
   - gap: A program copied into System32 and installed under a name of the caller's
     reason: >-

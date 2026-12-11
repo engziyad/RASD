@@ -33,6 +33,7 @@ DC, FS, WS1, WS6 = "DC01.corp.lab", "SRV-FS01.corp.lab", "WS01.corp.lab", "WS06.
 ENCODED, RUNDLL, LSASS = "T1059.001_powershell_encoded_command", "T1218.011_rundll32_suspicious_execution", "T1003.001_lsass_memory_access"
 CLEARING, CLEARED, WINRM = "T1685.005_event_log_clearing", "T1685.005_security_log_cleared", "T1021.006_wsmprovhost_suspicious_child"
 RC4, VOLUME, SPRAY = "T1558.003_kerberoasting_rc4_tgs", "T1558.003_kerberoasting_volume", "T1110.003_password_spray_burst"
+RUNKEY = "T1547.001_registry_run_key_persistence"
 SEEING = ("attested", "fired")
 
 
@@ -365,7 +366,7 @@ class SampleFleet(unittest.TestCase):
                          "(Run code on the origin, on rules with no behaviour spec)")
 
     def test_the_map(self):
-        expect = {(WS1, "entry"): "-", (WS1, "execution"): "open 2/2", (WS1, "persistence"): "open 2/3",
+        expect = {(WS1, "entry"): "-", (WS1, "execution"): "open 2/2", (WS1, "persistence"): "open 3/3",
                   (WS1, "credentials"): "open 3/3", (WS1, "movement"): "open 2/2", (WS1, "cover"): "held",
                   (FS, "execution"): "open 2/2", (FS, "persistence"): "open 3/3", (FS, "movement"): "open 2/2", (FS, "cover"): "held",
                   (DC, "movement"): "open 2/2"}
@@ -420,13 +421,13 @@ class SampleFleet(unittest.TestCase):
     def test_the_plan(self):
         rungs = self.res["ladder"]
         self.assertEqual([(r["count"], r["side"], r["same_as"], r["exact"]) for r in rungs],
-                         [(8, "every origin", None, True), (8, "every origin", 1, True), (5, "every target", None, True),
-                          (5, "every target", 3, True)])
+                         [(8, "every origin", None, True), (8, "every origin", 1, True), (6, "every target", None, True),
+                          (6, "every target", 3, True)])
         self.assertEqual({(c["kind"], c["rule"]) for c in rungs[0]["changes"]}, {("rule", ENCODED), ("rule", RUNDLL)},
                          "four variants of each rule that watches code run on a host")
         self.assertEqual({(c["kind"], c.get("rule")) for c in rungs[2]["changes"]},
                          {("rule", WINRM), ("rule", "T1569.002_suspicious_service_installation"), ("sensor", None)},
-                         "the move into a target is the cheaper leg: two variants of each rule and one sensor")
+                         "the move into a target is the cheaper leg: two variants of one rule, three of the other and one sensor")
         self.assertEqual([len(r["cannot"]) for r in rungs], [0, 2, 0, 0])
         with_one = beside_rundll().res["ladder"]
         self.assertEqual([(r["count"], r["side"], r["same_as"]) for r in with_one],
@@ -445,7 +446,7 @@ class SampleFleet(unittest.TestCase):
     def test_the_summary_for_the_metrics_pages(self):
         s = bp.sample_summary()
         self.assertEqual((s["steps"], s["stages"], s["legs"], s["hosts"], s["routes"], s["routes_unseen"], s["plan"], s["plan_leg"]),
-                         (16, 6, 4, 8, 12, 12, 5, 3))
+                         (16, 6, 4, 8, 12, 12, 6, 3))
 
 
 class Proofs(unittest.TestCase):
@@ -480,7 +481,7 @@ class Proofs(unittest.TestCase):
 
     def test_every_unseen_behaviour_of_the_sample_fleet_has_its_proof(self):
         self.assertEqual(self.proven(self.s.quiet, self.s.res), self.s.res["counts"]["unseen"])
-        self.assertEqual(self.s.res["counts"]["unseen"], 73)
+        self.assertEqual(self.s.res["counts"]["unseen"], 80)
 
     def test_the_same_on_fleets_changed_at_random(self):
         rng = random.Random(20261115)
@@ -512,7 +513,7 @@ class ChangedFleets(unittest.TestCase):
         sysmon = [t.id for t in self.s.book.targets.values() if t.artifact == "sysmon_1"]
         res = self.assess({(rule, FS): "live" for rule in sysmon})
         self.assertEqual(res["counts"]["routes_unseen"], 12)
-        self.assertEqual((res["counts"]["unseen"], self.s.res["counts"]["unseen"]), (73, 73))
+        self.assertEqual((res["counts"]["unseen"], self.s.res["counts"]["unseen"]), (80, 80))
         self.assertEqual(bp.cell_text(cell(res, FS, "movement")), "open 2/2")
         self.assertEqual(step(res, FS, "winrm_command")["by"], "witness")
         self.assertEqual(step(res, FS, "encoded_powershell")["by"], "witness", "a sensor turned on meets the same four variants")
@@ -686,19 +687,33 @@ class Plan(unittest.TestCase):
             _cells, groups = bp.walk(fleet, s.model, s.ways, origins, targets, False, fixes)
             return all(g["seen_at"] is not None and g["seen_at"] <= leg for g in groups)
 
-        # A change never hides a route, so a change without which every other change together still leaves a
-        # route unseen is in every answer: only the rest of an answer is searched, set by set.
+        # A change never hides a route. So when a set of changes fails, a group of the others without which
+        # everything else together still leaves a route unseen has a member in every answer that holds the set:
+        # the search takes each member of one such group in turn, and so tries every answer of a size.
         everything = frozenset(universe)
+        failed: set[tuple[frozenset, int, int]] = set()
+
+        def within(fixed: frozenset, room: int, leg: int) -> bool:
+            if seen_by(fixed, leg):
+                return True
+            if not room or (fixed, room, leg) in failed:
+                return False
+            group = [a for a in universe if a not in fixed]
+            for a in list(group):
+                if not seen_by(everything - frozenset(x for x in group if x != a), leg):
+                    group.remove(a)
+            if any(within(fixed | {a}, room - 1, leg) for a in group):
+                return True
+            failed.add((fixed, room, leg))
+            return False
+
         for rung in s.res["ladder"]:
             plan = frozenset(tuple(a) for a in rung["atoms"])
             self.assertTrue(plan <= set(universe))
             self.assertTrue(seen_by(plan, rung["leg"]), rung["leg"])
             self.assertTrue(seen_by(everything, rung["leg"]), rung["leg"])
-            needed = frozenset(a for a in plan if not seen_by(everything - {a}, rung["leg"]))
-            rest = [a for a in universe if a not in needed]
-            for size in range(rung["count"] - len(needed)):
-                for fewer in combinations(rest, size):
-                    self.assertFalse(seen_by(needed | frozenset(fewer), rung["leg"]), (rung["leg"], fewer))
+            self.assertTrue(within(frozenset(), rung["count"], rung["leg"]), rung["leg"])
+            self.assertFalse(within(frozenset(), rung["count"] - 1, rung["leg"]), rung["leg"])
 
     def test_a_later_leg_never_takes_more(self):
         counts = [r["count"] for r in sample().res["ladder"]]
@@ -726,7 +741,7 @@ class Plan(unittest.TestCase):
             big["pairs"] += [{**r, "host": f"PC{i:04d}.corp.lab"} for r in rows]
         res = bp.assess(big, s.model)
         self.assertEqual((len(res["origins"]), res["counts"]["routes"]), (606, 1212))
-        self.assertEqual([r["count"] for r in res["ladder"]], [8, 8, 5, 5])
+        self.assertEqual([r["count"] for r in res["ladder"]], [8, 8, 6, 6])
         self.assertLessEqual(len(res["routes"]), 8, "routes whose legs read the same are one group")
 
 
@@ -810,12 +825,21 @@ class Baseline(unittest.TestCase):
         self.assertIn({"origin": WS1, "target": DC, "was": 4, "now": 1}, d["routes_better"], "seen three legs earlier is better too")
 
     def test_a_sensor_turned_on_where_no_route_can_be_seen_is_a_behaviour_seen_and_no_more(self):
+        """Every rule of the sample fleet whose record is missing on a host has a documented way round it today, the
+        Run key rule its short name. The model is read here without that one: a record turned on is then a behaviour
+        seen and no more, and with it the same record changes nothing."""
         registry = [t.id for t in self.s.book.targets.values() if t.artifact == "sysmon_13"]
-        fixed = bp.assess(changed(self.s.quiet, {(rule, FS): "live" for rule in registry}), self.s.model, assets=self.s.assets)
-        d = bp.since(fixed, self.s.res)
+        on = changed(self.s.quiet, {(rule, FS): "live" for rule in registry})
+        tight = dataclasses.replace(self.s.model, ways={k: w for k, w in self.s.model.ways.items() if k[0] != RUNKEY})
+        self.assertLess(len(tight.ways), len(self.s.model.ways))
+        was = bp.assess(self.s.quiet, tight, assets=self.s.assets)
+        d = bp.since(bp.assess(on, tight, assets=self.s.assets), was)
         self.assertEqual((d["worse"], d["routes_better"], d["legs_held"]), (False, [], []))
-        self.assertEqual(bp.since_lines(d, self.s.res["steps"], self.titles),
+        self.assertEqual(bp.since_lines(d, was["steps"], self.titles),
                          [f"now seen: Write a Run key that points to a user-writable folder on {FS}"])
+        today = bp.since(bp.assess(on, self.s.model, assets=self.s.assets), self.s.res)
+        self.assertEqual(bp.since_lines(today, self.s.res["steps"], self.titles),
+                         ["nothing changed: every route, leg and behaviour reads as it did"])
 
     def test_a_sensor_turned_on_onto_a_rule_with_ways_round_it_changes_nothing(self):
         sysmon = [t.id for t in self.s.book.targets.values() if t.artifact == "sysmon_1"]

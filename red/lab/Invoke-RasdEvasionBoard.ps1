@@ -45,10 +45,16 @@
     -Set shortname names a library through the 8.3 short name of ProgramData, which the shadow
     short_name_in_the_path reads, beside one in a public folder, which the rule reads, and one under Program
     Files by its long name, which nothing reads. No library exists; each step is stopped after its limit.
+    -Set shortpaths hands three more rules a program through the 8.3 short name of ProgramData: as the action of
+    a scheduled task, as the data of a Run value and as the command of a new service, which the shadow
+    short_name_in_the_path of each rule reads; beside each, the same program in ProgramData by its long name,
+    which the rule reads, and one under Program Files, which nothing reads. No program exists: no task is run,
+    each value is removed at once and no service is started.
     The marker has the shape of a `rasd canary` token (rasd-canary-<12 hex>). A step that carries it on its command
     line, as every step of -Set quoted and -Set backtick does, or in its working folder, as every step of
     -Set encoded and -Set rundll32 does (Sysmon writes it as CurrentDirectory), or in the name of the service it
-    installs, as every step of -Set service does, raises alerts that `rasd replay` and a pilot count as a canary's,
+    installs, as every step of -Set service does, or in the name of its task, value or service, as every step of
+    -Set shortpaths does, raises alerts that `rasd replay` and a pilot count as a canary's,
     so those sets can be run on a host that is being watched.
     Lab use only: an elevated Windows PowerShell 5.1 on a disposable VM marked as a RASD lab host.
 #>
@@ -57,7 +63,7 @@ param(
     [Parameter(Mandatory)] [switch] $LabConfirmed,
     [string] $OutFile = (Join-Path $env:TEMP 'evasion-board.json'),
     [int] $GapSeconds = 20,
-    [ValidateSet('evasion', 'twins', 'quoted', 'backtick', 'encoded', 'service', 'rundll32', 'shortname')] [string] $Set = 'evasion'
+    [ValidateSet('evasion', 'twins', 'quoted', 'backtick', 'encoded', 'service', 'rundll32', 'shortname', 'shortpaths')] [string] $Set = 'evasion'
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -364,7 +370,7 @@ $ping = 0; $short = $env:ProgramData
 if ($Set -eq 'rundll32') {
     $ping = (Start-Process (Join-Path $sys 'PING.EXE') -ArgumentList '-n 900 127.0.0.1' -PassThru -WindowStyle Hidden).Id
 }
-if ($Set -in 'rundll32', 'shortname') {
+if ($Set -in 'rundll32', 'shortname', 'shortpaths') {
     $short = (New-Object -ComObject Scripting.FileSystemObject).GetFolder($env:ProgramData).ShortPath
 }
 $rundll32 = @(
@@ -426,6 +432,43 @@ $shortname = @(
        exe = $rundll; args = "`"$env:ProgramFiles\Common Files\$m.dll`",Start" }
 )
 
+# A program handed to three more rules through the short name of ProgramData, beside the same program there by
+# its long name, which each rule reads, and one under Program Files, which nothing reads.
+$tsk = 'T1053.005_schtasks_suspicious_creation'
+$rkey = 'T1547.001_registry_run_key_persistence'
+$inpath = 'short_name_in_the_path'
+$regexe = Join-Path $sys 'reg.exe'
+$agent = "$m\agent.exe"
+$shortpaths = @(
+    @{ id = 'shortpaths.task_long_name'; rule = $tsk; shadow = $null; kind = 'core'
+       exe = $schtasks; args = "/create /tn ${m}_t1 /tr $env:ProgramData\$agent $once"
+       cleanup = { schtasks.exe /delete /tn "${m}_t1" /f | Out-Null } }
+    @{ id = 'shortpaths.task_short_name'; rule = $tsk; shadow = $inpath; kind = 'evasion'
+       exe = $schtasks; args = "/create /tn ${m}_t2 /tr $short\$agent $once"; saw = { "$short is $env:ProgramData" }
+       cleanup = { schtasks.exe /delete /tn "${m}_t2" /f | Out-Null } }
+    @{ id = 'shortpaths.task_program_files'; rule = $tsk; shadow = $null; kind = 'benign'
+       exe = $schtasks; args = "/create /tn ${m}_t3 /tr `"\`"$env:ProgramFiles\Common Files\$agent\`"`" $once"
+       cleanup = { schtasks.exe /delete /tn "${m}_t3" /f | Out-Null } }
+    @{ id = 'shortpaths.value_long_name'; rule = $rkey; shadow = $null; kind = 'core'; token = "${m}_r1"
+       exe = $regexe; args = "add $reg /v ${m}_r1 /t REG_SZ /d $env:ProgramData\$agent /f"
+       cleanup = { reg.exe delete $reg /v "${m}_r1" /f | Out-Null } }
+    @{ id = 'shortpaths.value_short_name'; rule = $rkey; shadow = $inpath; kind = 'evasion'; token = "${m}_r2"
+       exe = $regexe; args = "add $reg /v ${m}_r2 /t REG_SZ /d $short\$agent /f"
+       cleanup = { reg.exe delete $reg /v "${m}_r2" /f | Out-Null } }
+    @{ id = 'shortpaths.value_program_files'; rule = $rkey; shadow = $null; kind = 'benign'; token = "${m}_r3"
+       exe = $regexe; args = "add $reg /v ${m}_r3 /t REG_SZ /d `"\`"$env:ProgramFiles\Common Files\$agent\`" /background`" /f"
+       cleanup = { reg.exe delete $reg /v "${m}_r3" /f | Out-Null } }
+    @{ id = 'shortpaths.service_long_name'; rule = $svc; shadow = $null; kind = 'core'; token = "${m}_v1"
+       exe = $sc; args = "create ${m}_v1 binPath= $env:ProgramData\$agent start= demand"
+       cleanup = { sc.exe delete "${m}_v1" | Out-Null } }
+    @{ id = 'shortpaths.service_short_name'; rule = $svc; shadow = $inpath; kind = 'evasion'; token = "${m}_v2"
+       exe = $sc; args = "create ${m}_v2 binPath= $short\$agent start= demand"
+       cleanup = { sc.exe delete "${m}_v2" | Out-Null } }
+    @{ id = 'shortpaths.service_program_files'; rule = $svc; shadow = $null; kind = 'benign'; token = "${m}_v3"
+       exe = $sc; args = "create ${m}_v3 binPath= `"\`"$env:ProgramFiles\Common Files\$agent\`" /service`" start= demand"
+       cleanup = { sc.exe delete "${m}_v3" | Out-Null } }
+)
+
 if ($Set -eq 'twins') { $steps = $twins }
 if ($Set -eq 'quoted') { $steps = $quoted }
 if ($Set -eq 'backtick') { $steps = $backtick }
@@ -448,6 +491,10 @@ if ($Set -eq 'shortname') {
     if ($short -eq $env:ProgramData) { throw 'This volume keeps no short name for ProgramData: nothing to run.' }
     $steps = $shortname; $folder = $infdir
     New-Item -ItemType Directory -Force -Path $infdir | Out-Null
+}
+if ($Set -eq 'shortpaths') {
+    if ($short -eq $env:ProgramData) { throw 'This volume keeps no short name for ProgramData: nothing to run.' }
+    $steps = $shortpaths
 }
 $records = foreach ($s in $steps) {
     if ($s.ContainsKey('setup')) { & $s.setup }
