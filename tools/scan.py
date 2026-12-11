@@ -19,7 +19,7 @@ Choose any of them with --only, or leave some out with --skip; with neither, eve
 runs. A technique chosen together with one it takes from is handed that answer and does not work it out
 again: shadow replays the rules that close certify's gaps, evidence reads Delivered from health, blindpath
 walks the sensors silence judged and says what the walk becomes with shadow's rules deployed, deceive stands
-its decoys on blindpath's routes and counts the touches evidence saw, and infer explains each silent step
+its decoys on blindpath's routes and gives each touch in the export to the decoy it names, and infer explains each silent step
 with silence's breaks, blindpath's ways and shadow's rules. Chosen alone, each still answers whole.
 
 The scan ends with one decision for every detection, in the words of `rasd adopt`: deploy, deploy silent,
@@ -97,7 +97,7 @@ ASKS = {
     "infer": "What do the alerts imply about the steps before them?",
 }
 TAKES = {"shadow": ("certify",), "evidence": ("health",), "blindpath": ("silence", "shadow"),
-         "deceive": ("silence", "blindpath", "evidence"), "infer": ("silence", "blindpath", "shadow")}
+         "deceive": ("silence", "blindpath"), "infer": ("silence", "blindpath", "shadow")}
 FORMER = {"doctor": "evidence", "adopt": "evidence", "decoy": "deceive", "decoys": "deceive"}
 ORDER = ("deploy", "deploy silent", "prove first", "fix first", "hold")
 EXPORT = "the export"
@@ -341,9 +341,41 @@ def run_blindpath(s: Scan) -> dict:
     return res
 
 
+ACCOUNTS = {"crackable": "account"}                 # a crackable decoy is an account: a logon record names it the same way
+
+
+def library_touches(s: Scan) -> dict[str, dict]:
+    """Every touch of each of the library's decoys in the export, by decoy. One rule reads every decoy of its kind
+    (the honey accounts, the honey files), and the honey-account rule reads the crackable account too, so a rule's
+    alerts do not say which decoy was touched: the record does. A record two rules read is one touch."""
+    import deceive
+    import deceive_own
+    import yaml
+
+    def kind(d: dict) -> str:
+        k = deceive_own.ALIASES.get(str(d.get("kind")), str(d.get("kind")))
+        return ACCOUNTS.get(k, k)
+
+    held = [d for d in deceive.load_inventory()["decoys"] if kind(d) in deceive_own.KINDS]
+    records: dict[str, dict[int, dict]] = defaultdict(dict)
+    for det in sorted({str(d.get("detection") or "") for d in held}):
+        path = deceive_own.DETECTIONS / det / "rule.yml"
+        if not path.is_file():
+            continue
+        family = kind(next(d for d in held if d.get("detection") == det))
+        known = deceive_own.KINDS[family]
+        names = {str(d[known["key"]]): d["id"] for d in held if kind(d) == family and d.get(known["key"])}
+        for ev in deceive_own.reads(yaml.safe_load(path.read_text(encoding="utf-8")), s.events):
+            name = deceive_own.named(str(ev.get(known["field"].split("|")[0]) or ""), list(names))
+            if name:
+                records[names[name]][id(ev)] = ev
+    return {d["id"]: deceive_own.summed(list(records[d["id"]].values()), deceive_own.KINDS[kind(d)]["who"]) for d in held}
+
+
 def run_deceive(s: Scan) -> dict:
     import blindpath
     decoys = tool_json("deceive.py", [])["decoys"]
+    touches = library_touches(s)
     # a decoy's sensor is read as blindpath reads a tripwire's: live where its records are in the export, proven or not
     at: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
     for p in s.quiet["pairs"]:
@@ -352,15 +384,15 @@ def run_deceive(s: Scan) -> dict:
             at[p["detection"]]["dark" if not proven and p["reason"] in blindpath.DARK else "armed"].append(p["host"])
             if not proven and p["reason"] not in blindpath.DARK:
                 at[p["detection"]]["unproven"].append(p["host"])
-    alerts = {r["detection"]: r for r in (s.found.get("evidence") or {}).get("adopt", {}).get("detections") or []}
     rows = []
     for d in decoys:
         det = str(d.get("detection") or "")
-        mine, a = at.get(det) or {}, alerts.get(det)
+        mine, t = at.get(det) or {}, touches.get(d["id"])
         rows.append({"decoy": d["id"], "kind": d.get("kind"), "name": d.get("name"), "detection": det,
                      "state": "armed" if mine.get("armed") else "dark" if mine.get("dark") else "not in this export",
                      "armed_on": sorted(mine.get("armed") or []), "unproven_on": sorted(mine.get("unproven") or []),
-                     "touched": a["alerts"] if a else None, "canary_touches": a["canary_alerts"] if a else None})
+                     "touched": t["touches"] if t else None, "canary_touches": t["canary"] if t else None,
+                     "first": t["first"] if t else None, "last": t["last"] if t else None, "by": t["by"] if t else []})
     out: dict[str, Any] = {"decoys": rows}
     if s.mine:
         import adopt
@@ -458,8 +490,10 @@ def headline(name: str, r: dict) -> str:
     if name == "deceive":
         t = Counter(x["state"] for x in r["decoys"])
         touched = sum(1 for x in r["decoys"] if x["touched"])
+        proved = sum(1 for x in r["decoys"] if x.get("canary_touches"))
         line = (f"{len(r['decoys'])} decoys · {t['armed']} armed · {t['dark']} dark · {t['not in this export']} not in this export"
-                + (f" · {touched} touched" if any(x["touched"] is not None for x in r["decoys"]) else ""))
+                + (f" · {touched} touched" if any(x["touched"] is not None for x in r["decoys"]) else "")
+                + (f" · {proved} seen to fire on a canary's touch" if proved else ""))
         if r.get("yours"):
             mine = [(k["state"], one) for k in r["yours"] for one in k["decoys"].values()]
             states = Counter(state for state, _one in mine)
@@ -508,7 +542,11 @@ def findings(name: str, r: dict, most: int = 5) -> list[str]:
     elif name == "blindpath":
         out = [f"{x['what']} ({count(x['changes'], 'change')}, {count(x['routes_seen'], 'route')} seen after it)" for x in r.get("leverage") or []]
     elif name == "deceive":
-        out = [f"{x['decoy']} was touched {count(x['touched'], 'time')}: nothing legitimate touches a decoy" for x in r["decoys"] if x["touched"]]
+        for x in r["decoys"]:
+            if x["touched"]:
+                when = x.get("first") if x.get("first") == x.get("last") else f"{x.get('first')} to {x.get('last')}"
+                said = f" ({when}" + (f", by {', '.join(x['by'])}" if x.get("by") else "") + ")" if x.get("first") else ""
+                out.append(f"{x['decoy']} was touched {count(x['touched'], 'time')}{said}: nothing legitimate touches a decoy")
         for k in r.get("yours") or []:
             for name, one in k["decoys"].items():
                 if one["touches"]:
@@ -589,8 +627,6 @@ def took(name: str, s: Scan) -> list[str]:
             r = f["deceive"]["routes"]
             out.append(f"blindpath: {r['past_a_decoy']} of the {r['unseen']} routes walked unseen pass a stage where a decoy stands armed"
                        + (f"; {r['past_a_decoy_of_yours']} pass one where a decoy of yours does" if "past_a_decoy_of_yours" in r else ""))
-        if "evidence" in f:
-            out.append(f"evidence: {sum(x['touched'] or 0 for x in f['deceive']['decoys'])} alerts of the decoys' rules in the export")
     if name == "infer":
         c = f["infer"]["counts"]
         if "silence" in f:

@@ -721,6 +721,48 @@ class TheScan(unittest.TestCase):
         self.assertEqual(hit_text(rule, {"EventID": 7045}), "7045", "a record that carries none of them is still shown by its number")
         self.assertEqual(hit_text({}, {"EventID": 11, "Image": "C:\\x.exe"}), "C:\\x.exe")
 
+    def test_a_touch_is_given_to_the_decoy_the_record_names(self):
+        """One rule reads every honey account and the crackable account, another every honey file. The scan gave each
+        decoy of a rule all of that rule's alerts, so one touch read as a touch of each of them."""
+        dc, fs = "LAB-DC01.lab.local", "LAB-FS01.lab.local"
+
+        def logon(minute, account, **more):
+            return {"TimeCreated": f"2026-12-10T09:{minute:02d}:00.000Z", "EventID": 4625, "Channel": "Security", "Computer": dc,
+                    "TargetUserName": account, "TargetDomainName": "LAB", "Status": "0xc000006d", "SubStatus": "0xc000006a",
+                    "LogonType": "3", "AuthenticationPackageName": "NTLM", "WorkstationName": "LAB-WS01", "IpAddress": "10.0.0.7", **more}
+
+        records = [
+            logon(1, "svc_backup_adm"), logon(4, "svc_backup_adm"),
+            logon(6, "svc_intranet_app"),                                     # read by the honey-account rule alone
+            {"TimeCreated": "2026-12-10T09:07:00.000Z", "EventID": 4776, "Channel": "Security", "Computer": dc, "Workstation": "LAB-WS01",
+             "PackageName": "MICROSOFT_AUTHENTICATION_PACKAGE_V1_0", "TargetUserName": "svc_intranet_app", "Status": "0xc000006f"},
+            {"TimeCreated": "2026-12-10T09:09:00.000Z", "EventID": 4663, "Channel": "Security", "Computer": fs, "SubjectUserName": "lab.user04",
+             "ObjectServer": "Security", "ObjectType": "File", "ObjectName": "D:\\Shares\\IT\\Tools\\credentials_backup.kdbx",
+             "AccessList": "%%4416", "AccessMask": "0x1", "ProcessName": "System"},
+            {"dst_host": "10.0.0.40", "dst_port": 21, "utc_time": "2026-12-10 09:15:02.418221", "logtype": 2000, "node_id": "lab-canary-01",
+             "logdata": {"USERNAME": "rasd-canary-0123456789ab", "PASSWORD": "x"}, "USERNAME": "rasd-canary-0123456789ab",
+             "src_host": "10.0.0.21", "src_port": 51002},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            export = Path(tmp) / "day.jsonl"
+            export.write_text("".join(json.dumps(r) + "\n" for r in records), encoding="utf-8")
+            _out, doc = self.scanned(str(export), "--only", "deceive")
+        part = next(t for t in doc["techniques"] if t["technique"] == "deceive")
+        got = {x["decoy"]: x for x in part["result"]["decoys"]}
+        self.assertEqual({k: (x["touched"], x["canary_touches"]) for k, x in got.items() if x["touched"] or x["canary_touches"]},
+                         {"honey_account_backup_admin": (2, 0), "crackable_account_intranet": (2, 0), "honey_file_keepass": (1, 0),
+                          "decoy_service_canary": (0, 1)})
+        self.assertEqual((got["honey_account_helpdesk_asrep"]["touched"], got["honey_spn_intranet"]["touched"],
+                          got["honey_file_vpn_codes"]["touched"]), (0, 0, 0))
+        self.assertEqual((got["honey_account_backup_admin"]["first"], got["honey_account_backup_admin"]["last"]),
+                         ("2026-12-10T09:01:00Z", "2026-12-10T09:04:00Z"))
+        self.assertTrue(part["headline"].endswith("· 3 touched · 1 seen to fire on a canary's touch"), part["headline"])
+        self.assertIn("honey_account_backup_admin was touched 2 times (2026-12-10T09:01:00Z to 2026-12-10T09:04:00Z, by 10.0.0.7 "
+                      f"(recorded on {dc})): nothing legitimate touches a decoy", part["findings"])
+        self.assertIn(f"honey_file_keepass was touched 1 time (2026-12-10T09:09:00Z, by lab.user04 (recorded on {fs})): "
+                      "nothing legitimate touches a decoy", part["findings"])
+        self.assertEqual(sum(x["touched"] for x in got.values()), 5, "a record two rules read is one touch")
+
     def test_each_technique_says_what_it_says_by_itself(self):
         log = str(SAMPLE / "lab-day.jsonl")
         alone = tool("doctor", log).stdout

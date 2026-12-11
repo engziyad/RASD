@@ -319,6 +319,56 @@ def own_shadow(kind: str, rule: dict, identities: list[str]) -> dict | None:
 # --------------------------------------------------------------------------- #
 # The user's logs
 # --------------------------------------------------------------------------- #
+def reads(rule: dict, events: list[dict]) -> list[dict]:
+    """The records of an export a rule reads."""
+    source = logsource_key(rule)
+    match = compile_rule(rule)
+    out = []
+    for ev in events:
+        if route(ev) != source:
+            continue
+        try:
+            if match(ev):
+                out.append(ev)
+        except SigmaError:
+            continue
+    return out
+
+
+def named(value: str, identities: list[str]) -> str | None:
+    """The decoy a record names: the longest identity its field holds, or none of them."""
+    value = value.lower()
+    return next((i for i in sorted(identities, key=len, reverse=True) if i.lower() in value), None)
+
+
+def summed(records: list[dict], who: tuple[str, ...]) -> dict[str, Any]:
+    """The touches of one decoy as one row: how many, a canary's counted apart, the first, the last and by whom."""
+    row: dict[str, Any] = {"touches": 0, "canary": 0, "first": None, "last": None, "by": []}
+    for ev in records:
+        if any(isinstance(v, str) and CANARY.search(v) for v in ev.values()):
+            row["canary"] += 1
+            continue
+        row["touches"] += 1
+        t = parse_time(ev)
+        stamp = t.strftime("%Y-%m-%dT%H:%M:%SZ") if t else None
+        row["first"] = stamp if row["first"] is None or (stamp and stamp < row["first"]) else row["first"]
+        row["last"] = stamp if row["last"] is None or (stamp and stamp > row["last"]) else row["last"]
+        by = next((str(ev[f]) for f in who if ev.get(f) not in (None, "", "-")), "")
+        where = str(first(ev, HOST_FIELDS) or "")
+        label = f"{by} (recorded on {where})" if by and where and where != by else by or where
+        if label and label not in row["by"] and len(row["by"]) < 5:
+            row["by"].append(label)
+    return row
+
+
+def touches_of(rule: dict, identities: list[str], events: list[dict], field: str, who: tuple[str, ...]) -> dict[str, dict[str, Any]]:
+    """Every touch of each decoy the export holds: a record the rule reads, given to the decoy its field names."""
+    mine: dict[str, list[dict]] = {i: [] for i in identities}
+    for ev in reads(rule, events):
+        mine[named(str(ev.get(field) or ""), identities) or identities[0]].append(ev)
+    return {i: summed(records, who) for i, records in mine.items()}
+
+
 def in_export(kind: str, rule: dict, identities: list[str], events: list[dict], proofs: list[dict]) -> dict:
     """Whether the export holds the kind of record the rule reads, and every touch of a decoy it holds."""
     import adopt
@@ -329,34 +379,7 @@ def in_export(kind: str, rule: dict, identities: list[str], events: list[dict], 
     proved = adopt.proof_of(seen, proofs) if verdict == "QUIET" or (verdict == "BLIND" and not seen.get("events")) else []
     if proved:
         verdict = "PROVED"
-    source = logsource_key(rule)
-    match = compile_rule(rule)
-    field = KINDS[kind]["field"].split("|")[0]
-    touches: dict[str, dict[str, Any]] = {i: {"touches": 0, "canary": 0, "first": None, "last": None, "by": []} for i in identities}
-    for ev in events:
-        if route(ev) != source:
-            continue
-        try:
-            if not match(ev):
-                continue
-        except SigmaError:
-            continue
-        value = str(ev.get(field) or "").lower()
-        mine = next((i for i in sorted(identities, key=len, reverse=True) if i.lower() in value), identities[0])
-        row = touches[mine]
-        if any(isinstance(v, str) and CANARY.search(v) for v in ev.values()):
-            row["canary"] += 1
-            continue
-        row["touches"] += 1
-        t = parse_time(ev)
-        stamp = t.strftime("%Y-%m-%dT%H:%M:%SZ") if t else None
-        row["first"] = stamp if row["first"] is None or (stamp and stamp < row["first"]) else row["first"]
-        row["last"] = stamp if row["last"] is None or (stamp and stamp > row["last"]) else row["last"]
-        who = next((str(ev[f]) for f in KINDS[kind]["who"] if ev.get(f) not in (None, "", "-")), "")
-        where = str(first(ev, HOST_FIELDS) or "")
-        label = f"{who} (recorded on {where})" if who and where and where != who else who or where
-        if label and label not in row["by"] and len(row["by"]) < 5:
-            row["by"].append(label)
+    touches = touches_of(rule, identities, events, KINDS[kind]["field"].split("|")[0], KINDS[kind]["who"])
     why = "; ".join(seen.get("issues") or [])
     if proved:
         hosts = ", ".join(sorted({str(p.get("host")) for p in proved}))
