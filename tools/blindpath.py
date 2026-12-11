@@ -143,6 +143,7 @@ class Choice:
     by: str
     needs: str
     why: str
+    at: str = ""        # the step this variant is a way of, when it is not the act its rule watches
 
 
 @dataclass(frozen=True)
@@ -206,7 +207,7 @@ def load_model(path: Path = MODEL) -> Model:
             key = (str(rule), str((w or {}).get("variant", "")))
             if key in ways:
                 doubled.append(f"variant `{key[1]}` of `{key[0]}`")
-            ways[key] = Choice(str(w.get("by", "")), str(w.get("needs", "") or ""), str(w.get("why", "") or ""))
+            ways[key] = Choice(str(w.get("by", "")), str(w.get("needs", "") or ""), str(w.get("why", "") or ""), str(w.get("at", "") or ""))
     apart = doc.get("apart") or {}
     if not isinstance(apart, dict):
         raise BlindpathError(f"{rel(path)}: `apart` must map a detection to its reason")
@@ -481,7 +482,7 @@ def ways_of(step: Step, m: Model, b: Book) -> list[Way]:
         for row in b.variants(o, "bypass"):
             choice, v = m.ways.get((o, row["variant"])), named.get(row["variant"])
             template = dress(row["event"], t) if row.get("result") == "bypass" else None
-            if template is None or v is None or choice is None or choice.by != "intruder":
+            if template is None or v is None or choice is None or choice.by != "intruder" or (choice.at and choice.at != step.id):
                 continue
             events, kind = sequence(template, v, corr, b)
             urls = tuple(str((spec.sources.get(s) or {}).get("url", "")) for s in row.get("sources") or []) if spec else ()
@@ -993,7 +994,9 @@ def assess(res: dict, m: Model | None = None, *, assets: dict | None = None, ori
         armed, dark = sorted(h for h, s in rows.items() if s.state == "live"), sorted(h for h, s in rows.items() if s.state == "dark")
         tripwires.append({"detection": tw.detection, "stage": tw.stage, "catches": tw.catches, "misses": tw.misses, "armed": armed,
                           "state": "armed" if armed else "dark" if dark else "not in this export"})
-    not_walked = [{"rule": rule, "variant": name, "why": c.why} for (rule, name), c in m.ways.items() if c.by == "environment"]
+    watched = {s.id: set(s.observers) for s in m.steps}
+    not_walked = [{"rule": rule, "variant": name, "why": c.why} for (rule, name), c in m.ways.items()
+                  if c.by == "environment" or (c.at and rule not in watched.get(c.at, ()))]
     caveats = sorted({(r["rule"], c["host"], r["caveat"]) for c in cells.values() for s in c["steps"] for r in s["rests"] if r["caveat"]})
     out: dict[str, Any] = {
         "format": FORMAT, "rasd": VERSION, "profile": res.get("profile"), "claim": m.claim, "position": m.position,
@@ -1117,11 +1120,18 @@ def check(m: Model, b: Book) -> list[str]:
             errs.append(f"`ways`: '{name}' of `{rule}`: `by` must be one of {', '.join(DECIDERS)}")
         if c.by == "environment" and not c.why:
             errs.append(f"`ways`: '{name}' of `{rule}`: a variant the intruder does not choose needs its `why`")
+        if c.at and c.at not in {s.id for s in m.steps}:
+            errs.append(f"`ways`: '{name}' of `{rule}`: `at` names no step of the model (`{c.at}`)")
+        if c.at and not c.why:
+            errs.append(f"`ways`: '{name}' of `{rule}`: a variant that is a way of another act needs its `why`")
     if errs:
         return errs
     ways = all_ways(m, b)
     built = {(w.detection, w.variant) for group in ways.values() for w in group if w.kind != "pace"}
+    watched = {s.id: set(s.observers) for s in m.steps}
     for (rule, name), c in sorted(m.ways.items()):
+        if c.at and rule not in watched.get(c.at, ()):
+            continue                    # a way of an act this rule does not watch: listed, and walked nowhere
         if c.by == "intruder" and (rule, name) not in built:
             errs.append(f"`{rule}`: the engine cannot route the witness of '{name}' to the log source of its rule")
     for group in ways.values():
@@ -1337,7 +1347,8 @@ def tables(res: dict, most: int = 3) -> list[str]:
     for t in res["tripwires"]:
         state = t["state"] + (f" on {listed(t['armed'])}" if t["armed"] else "")
         lines.append(f"| `{t['detection']}` | {titles.get(t['stage'], '')} | {state} | {t['catches']} | {t['misses']} |")
-    lines += ["", "### Variants the intruder does not choose", "", "Documented, and not walked: the pipeline or the target decides them.",
+    lines += ["", "### Variants not walked", "",
+              "Documented, and not walked: the pipeline or the target decides them, or they are a way of an act their rule does not watch.",
               "", "| Rule | Variant | Why |", "|---|---|---|"]
     lines += [f"| `{v['rule']}` | {v['variant']} | {md_text(v['why'])} |" for v in res["not_walked"]]
     return lines

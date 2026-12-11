@@ -42,6 +42,9 @@
     starts for it. A step that would wait on a message nobody can see is stopped after its limit, and its process
     and command line are logged all the same; one the host refuses to start is recorded as refused. Every step
     starts in a folder named after the marker.
+    -Set shortname names a library through the 8.3 short name of ProgramData, which the shadow
+    short_name_in_the_path reads, beside one in a public folder, which the rule reads, and one under Program
+    Files by its long name, which nothing reads. No library exists; each step is stopped after its limit.
     The marker has the shape of a `rasd canary` token (rasd-canary-<12 hex>). A step that carries it on its command
     line, as every step of -Set quoted and -Set backtick does, or in its working folder, as every step of
     -Set encoded and -Set rundll32 does (Sysmon writes it as CurrentDirectory), or in the name of the service it
@@ -54,7 +57,7 @@ param(
     [Parameter(Mandatory)] [switch] $LabConfirmed,
     [string] $OutFile = (Join-Path $env:TEMP 'evasion-board.json'),
     [int] $GapSeconds = 20,
-    [ValidateSet('evasion', 'twins', 'quoted', 'backtick', 'encoded', 'service', 'rundll32')] [string] $Set = 'evasion'
+    [ValidateSet('evasion', 'twins', 'quoted', 'backtick', 'encoded', 'service', 'rundll32', 'shortname')] [string] $Set = 'evasion'
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -82,7 +85,10 @@ $job = Join-Path $env:TEMP "$m.ps1"
 
 $log = 'RASDLab'; $source = 'RASDLabSource'
 if ($Set -in 'backtick', 'encoded') { $log = $m; $source = "${m}_source" }
-if (-not [Diagnostics.EventLog]::SourceExists($source)) { New-EventLog -LogName $log -Source $source }
+# Only the sets whose steps read or clear an event log make one. Removing it writes a System 104 under the
+# log's name, and a set run on a watched host must leave no record without the marker.
+$logged = $Set -in 'evasion', 'backtick', 'encoded'
+if ($logged -and -not [Diagnostics.EventLog]::SourceExists($source)) { New-EventLog -LogName $log -Source $source }
 Set-Content -LiteralPath $job -Value "Write-Output '$m'" -Encoding ascii
 $action = "<Exec><Command>$env:TEMP\$m.cmd</Command></Exec>"
 $task = '<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task"><Triggers><TimeTrigger><StartBoundary>2030-01-01T00:00:00</StartBoundary></TimeTrigger></Triggers><Actions Context="Author">' + $action + '</Actions></Task>'
@@ -357,6 +363,8 @@ $dumped = {
 $ping = 0; $short = $env:ProgramData
 if ($Set -eq 'rundll32') {
     $ping = (Start-Process (Join-Path $sys 'PING.EXE') -ArgumentList '-n 900 127.0.0.1' -PassThru -WindowStyle Hidden).Id
+}
+if ($Set -in 'rundll32', 'shortname') {
     $short = (New-Object -ComObject Scripting.FileSystemObject).GetFolder($env:ProgramData).ShortPath
 }
 $rundll32 = @(
@@ -408,6 +416,15 @@ $rundll32 = @(
     @{ id = 'rundll32.shell_class'; rule = $rdl; shadow = $null; kind = 'benign'; limit = 15
        exe = $rundll; args = "shell32.dll,SHCreateLocalServerRunDll {$([guid]::NewGuid())} -Embedding" }
 )
+# A library named through the short name of ProgramData, beside one the rule reads and one nothing reads.
+$shortname = @(
+    @{ id = 'shortname.public_folder'; rule = $rdl; shadow = $null; kind = 'core'; limit = 15
+       exe = $rundll; args = "C:\Users\Public\$m.dll,Start" }
+    @{ id = 'shortname.programdata'; rule = $rdl; shadow = 'short_name_in_the_path'; kind = 'evasion'; limit = 15
+       exe = $rundll; args = "$short\$m.dll,Start"; saw = { "$short is $env:ProgramData" } }
+    @{ id = 'shortname.long_name'; rule = $rdl; shadow = $null; kind = 'benign'; limit = 15
+       exe = $rundll; args = "`"$env:ProgramFiles\Common Files\$m.dll`",Start" }
+)
 
 if ($Set -eq 'twins') { $steps = $twins }
 if ($Set -eq 'quoted') { $steps = $quoted }
@@ -427,13 +444,18 @@ if ($Set -eq 'rundll32') {
               '[RanSetup]', "HKLM,`"Software\$m`",`"setup`",0x00010001,1")
     Set-Content -LiteralPath $inf, (Join-Path $installed 'setup.inf') -Value $text -Encoding ascii
 }
+if ($Set -eq 'shortname') {
+    if ($short -eq $env:ProgramData) { throw 'This volume keeps no short name for ProgramData: nothing to run.' }
+    $steps = $shortname; $folder = $infdir
+    New-Item -ItemType Directory -Force -Path $infdir | Out-Null
+}
 $records = foreach ($s in $steps) {
     if ($s.ContainsKey('setup')) { & $s.setup }
     $start = [DateTime]::UtcNow
     $p = New-Object Diagnostics.Process
     $p.StartInfo.FileName = $s.exe
     $p.StartInfo.Arguments = $s.args
-    if ($Set -in 'encoded', 'rundll32') { $p.StartInfo.WorkingDirectory = $folder }
+    if ($Set -in 'encoded', 'rundll32', 'shortname') { $p.StartInfo.WorkingDirectory = $folder }
     $p.StartInfo.UseShellExecute = $false
     $p.StartInfo.CreateNoWindow = $true
     # a step never waits: its input is closed at once, and its two outputs are read side by side
@@ -471,10 +493,11 @@ $records = foreach ($s in $steps) {
 
 Remove-Item -LiteralPath $xml, $job -Force -ErrorAction SilentlyContinue
 if ($Set -eq 'encoded') { Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue }
+if ($Set -eq 'shortname') { Remove-Item -LiteralPath $infdir -Recurse -Force -ErrorAction SilentlyContinue }
 if ($Set -eq 'rundll32') {
     Stop-Process -Id $ping -Force -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath $infdir, $installed -Recurse -Force -ErrorAction SilentlyContinue; & $unmark
 }
-if ([Diagnostics.EventLog]::SourceExists($source)) { Remove-EventLog -LogName $log }
+if ($logged -and [Diagnostics.EventLog]::SourceExists($source)) { Remove-EventLog -LogName $log }
 [IO.File]::WriteAllText($OutFile, (ConvertTo-Json -InputObject @($records) -Depth 4))
 Write-Host "[+] $(@($records).Count) step(s), marker $($m): $OutFile"

@@ -144,7 +144,9 @@ steps:
 # Every variant a behaviour spec marks `expect: bypass` for an observer, and who decides it. An intruder
 # in the position above writes `intruder` variants at will, and they are walked. `environment` variants
 # are decided by the pipeline or by the target, never by the intruder's wording: they are listed and not
-# walked. `needs` is what a variant asks for beyond the position; it is printed beside every proof.
+# walked. `needs` is what a variant asks for beyond the position; it is printed beside every proof. `at` names
+# the step a variant is a way of when that is not the act its rule watches: it is walked there if the rule
+# watches that step, listed with its `why` if it does not, and never walked for the rule's own step.
 ways:
   T1003.001_lsass_memory_access:
     - variant: Memory read access written in decimal
@@ -201,6 +203,8 @@ ways:
       needs: a class registered or hijacked under the identifier
     - variant: A copy of comsvcs.dll under another name
       by: intruder
+      at: lsass_read
+      why: It writes out a process's memory and runs no code of the intruder's, so it is a way of reading LSASS and not of running code through rundll32. The rule that watches that act reads the access to LSASS itself, whatever library asks for it.
       needs: the right to read the memory of the process it writes out
     - variant: ProgramData by its 8.3 short name
       by: intruder

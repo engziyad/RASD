@@ -58,7 +58,7 @@ Each way round a rule that a shadow reads, run for real on a lab host, beside th
 
 **6 of 6 steps as expected.**
 
-These queries have changed since the board ran, so for them it speaks of the earlier text: `queries/spl/T1218.011_rundll32_suspicious_execution.spl` (run as it stands today on azure-20261211-rundll32), `queries/spl/T1569.002_suspicious_service_installation.spl` (run as it stands today on azure-20261210-service).
+These queries have changed since the board ran, so for them it speaks of the earlier text: `queries/spl/T1218.011_rundll32_suspicious_execution.spl` (run as it stands today on azure-20261211-rundll32 and azure-20261211-short-name), `queries/spl/T1569.002_suspicious_service_installation.spl` (run as it stands today on azure-20261210-service).
 
 ### T1218.011_rundll32_suspicious_execution
 
@@ -309,9 +309,29 @@ These queries have changed since the board ran, so for them it speaks of the ear
 - The host was being read by a pilot when the set ran. Every step starts in a folder named after a canary token (rasd-canary-8e527b6c3f91) and every step a search reads carries it on its command line, so an alert a step raises there is counted as a canary's.
 - The searches were the text of this commit, placed beside the Splunk host's checkout of the repository and checked there by SHA-256 before they ran.
 
+## azure-20261211-short-name
+
+2026-12-11 · FS01, a member server of the lab domain lab.local in the author's own Azure subscription · Splunk Enterprise in a container on the lab's Linux host, fed by the Universal Forwarder on FS01 (Sysmon, Security log). the statements of red/lab/Invoke-RasdEvasionBoard.ps1 that -Set shortname runs (the other sets' steps left out), with red/lab/RasdLabGuard.ps1, written to the host through the Azure VM run command and run there as SYSTEM with -GapSeconds 6, then red/lab/evasion_board.py on the Splunk host over the board's window, fourteen minutes after the last step.
+
+**3 of 3 steps as expected.**
+
+### T1218.011_rundll32_suspicious_execution
+
+| Step | Ran | Rule | Shadow | |
+|---|---|---|---|---|
+| core | `rundll32.exe C:\Users\Public\rasd-canary-1c3e67f89db5.dll,Start` | fired | - | as expected |
+| evasion | `rundll32.exe C:\PROGRA~3\rasd-canary-1c3e67f89db5.dll,Start` | quiet | short_name_in_the_path | as expected |
+| benign | `rundll32.exe "C:\Program Files\Common Files\rasd-canary-1c3e67f89db5.dll",Start` | quiet | quiet | as expected |
+
+- None of the three libraries existed: each step waited on a message nobody could see and was stopped after 15 seconds, its process and command line logged all the same.
+- The volume answered C:\PROGRA~3 for ProgramData, and the step named its library through it. The rule's search did not read it and the shadow's did; the same library named in the public folder fired the rule, and the one under Program Files\Common Files by its long name fired neither.
+- The board ran the rule's search and this shadow's search. The rule's three other shadows were not run here; they are on azure-20261211-rundll32, whose short-name step ran as an open one before this shadow was written.
+- Run at 06:13Z over the five days before it, the shadow's search returned two records among the 81 process starts of rundll32 in the lab's Sysmon index: this board's step and the open step of azure-20261211-rundll32.
+- The searches were the text of this commit, placed beside the Splunk host's checkout of the repository and checked there by SHA-256 before they ran.
+
 ## Every shadow
 
-21 of 22 shadows have fired on a board.
+22 of 23 shadows have fired on a board.
 
 | Shadow | Board |
 |---|---|
@@ -330,6 +350,7 @@ These queries have changed since the board ran, so for them it speaks of the ear
 | `T1218.011_rundll32_suspicious_execution.com_class_by_identifier` | azure-20261211-rundll32 |
 | `T1218.011_rundll32_suspicious_execution.dll_in_a_writable_windows_folder` | azure-20261211-rundll32 |
 | `T1218.011_rundll32_suspicious_execution.inf_section_through_a_setup_export` | azure-20261211-rundll32 |
+| `T1218.011_rundll32_suspicious_execution.short_name_in_the_path` | azure-20261211-short-name |
 | `T1569.002_suspicious_service_installation.program_in_the_windows_folder` | azure-20261210-service |
 | `T1595.003_decoy_web_path_request.path_spelled_another_way` | azure-20261210-decoy-web-path |
 | `T1685.005_event_log_clearing.cmdlet_name_concatenated` | azure-20261205 |

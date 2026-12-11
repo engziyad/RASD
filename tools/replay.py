@@ -279,9 +279,9 @@ def correlation_alerts(events: list[dict], corrs, assets: dict, risk: RiskContex
         read = value_reader(p)
         try:
             base, src = compile_rule(corr.base), logsource_key(corr.base)
-            counted = [ev for ev in events if route(ev) == src and base(ev)] if p.counted else []
+            matched = [ev for ev in events if route(ev) == src and base(ev)]
         except SigmaError:
-            counted = []
+            matched = []
         for a in evaluate(corr, events):
             label = group_label(a)
             ent = assets.get(label, {}).get("host", label) if p.group_by else "-"
@@ -291,13 +291,17 @@ def correlation_alerts(events: list[dict], corrs, assets: dict, risk: RiskContex
             values = ", ".join(a["values"][:6]) + ("…" if len(a["values"]) > 6 else "")
             seen: dict[str, list[datetime]] = {}
             lo, group = a["window_start"], tuple(a["group"].values())
-            for ev in counted:
+            tokens: set[str | None] = set()         # the canary each record under the alert is of, None for a record of no canary
+            for ev in matched:
                 t = parse_time(ev)
                 if t and lo <= t < lo + timedelta(seconds=p.timespan) and tuple(read(ev, g) for g in p.group_by) == group:
-                    v = read(ev, p.counted)
+                    tokens.add(canary_of({"_event": ev}))
+                    v = read(ev, p.counted) if p.counted else None
                     if v:
                         seen.setdefault(v, []).append(t)
             out.append({
+                # a count made of a canary's own records and of nothing else is the canary's alert
+                **({"_canary": min(t for t in tokens if t)} if tokens and None not in tokens else {}),
                 "_value_times": {v: (min(ts), max(ts)) for v, ts in seen.items()},
                 "time": a["crossed_at"], "entity": ent, "host": "-", "user": "-", "rule": corr.id,
                 "title": corr.title, "level": corr.level, "technique": corr.technique, "tactics": corr.tactics,
@@ -392,7 +396,10 @@ CANARY = re.compile(r"(?i)rasd-canary-([0-9a-f]{12})")
 
 
 def canary_of(alert: dict) -> str | None:
-    """The token of the `rasd canary` record this alert fired on, if it fired on one."""
+    """The token of the `rasd canary` record this alert fired on, if it fired on one. A correlation's alert is a
+    canary's when every record it counted is."""
+    if alert.get("_canary"):
+        return str(alert["_canary"])
     for value in (alert.get("_event") or {}).values():
         hit = CANARY.search(value) if isinstance(value, str) else None
         if hit:

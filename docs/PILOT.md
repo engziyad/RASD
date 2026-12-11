@@ -57,6 +57,8 @@ Started 8 December 2026, 02:05 UTC. Five machines: the router, the domain contro
 | 9 Dec 07:07 to 10:07 | four health readings | 3,786 · 3,574 · 3,617 · 3,604 events · 22 healthy · 2 unknown in each |
 | 9 Dec 11:07 to 10 Dec 07:07 | twenty-one health readings, none missed | 3,500 to 5,206 events an hour · 22 healthy · 2 unknown in each |
 | 10 Dec 06:13 | the 24 hours before, with the other tools (`pilot.sh day`) | 93,960 records ([not the 168,756 first written](#the-day-exports-repeated-rows)) · Silence: 22 attested · 7 fired · 8 unattested of 37 detection-host pairs, 82.8% of the watched time attested, 0 breaks in the record (below) |
+| 10 Dec 08:07 to 11 Dec 05:07 | twenty-two health readings, none missed | 22 healthy · 2 unknown in each; 51 readings since the baseline day |
+| 11 Dec 05:20 | the 23 hours before, with every technique (`rasd scan`) | 87,832 records · Health: 23 healthy · 2 unknown · Silence: 28 attested · 1 fired · 8 unattested of 37 detection-host pairs, 82.8% of the watched time attested, 0 breaks in the record, [after three corrections](#the-third-day-read-by-the-scan) |
 
 The baseline day closes with the reading of 9 December 02:07. Health readings run from 9 December 03:07 to 16 December 00:07, 166 of them if none is missed. Standing in the pilot needs 160, so the earliest a detection can reach it is the reading of 15 December 21:07.
 
@@ -195,6 +197,18 @@ Two answers of that scan were wrong, and both are corrected:
 - **The decoys' answer did not say the pulse had touched one, and could not say which decoy a touch was of.** One rule reads both honey accounts and the crackable account, another the three honey files, and each decoy was given every alert of its rule. Each touch is now given to the decoy its record names: the day reads 11 decoys armed, none touched, and the decoy service seen to fire on 72 touches by the pulse (2 on the first day). The pilot holds no touch of an account or a file, so the division between them is held by a test.
 
 The walk took 260 of that scan's 336 seconds, on a library version the host had not seen: the certificate of the library is worked out once for a version and kept. How much of the 260 seconds it was is not measured on the lab; on a workstation it is all but half a second of a walk over 15,720 records.
+
+### The third day read by the scan
+
+`rasd scan` was run on the third day on 11 December at 05:25 UTC, every technique chosen: 87,832 records that arrived between 10 December 06:13 and 11 December 05:20 UTC (Sysmon 52,987 · Windows logs 33,770 · web 1,006 · decoy service 69), the first day as the earlier export and the watch stated, the library as pushed at 04:17 UTC. 837 of the records carry a canary token: the day holds the lab runs of 10 and 11 December beside the pulse.
+
+Three of its answers were wrong, and each is corrected:
+
+- **A day without a burst read as a silent host.** Health gave the honey-file rule as degraded, `windows/security event 4663: 1 of 2 hosts silent`, about 52 events expected, and Evidence gave it fix first. The file server had written 581 records of that kind in four hours of one night of the first day's export and six in two other hours; on the third day it had written none by the time of the export, and the domain controller 108 in one minute at 02:45. A kind that is absent from most hours was read at its mean, and that one night set the mean. It is now read by its usual stretch: each unbroken stretch of hours the kind filled counts for no more than the usual one, and a kind that came in one stretch only counts once. The kind is then too rare to judge by its own volume and is judged by its channel, which arrives from both hosts.
+- **A correlation's alert on a canary's records was read as activity.** The replay counted 6 alerts from 3 detections as ordinary. Five were counted on requests that each carried a token: four of the object-id rule on the two walks kept as its proof, one of the probing rule on the decoy path's board. A canary's alert was told by the record it fired on, and a correlation's alert holds none; it is now the canary's when every record it counted is.
+- **The one alert left was a board's own.** The System log's record of a log removed, on the file server at 04:05:49: the evasion board's script made an event log for the sets that write to one and removed it at the end of every run, and that record carries no token. The script now makes the log only for those sets: the board of the short name ran with it at 05:58, and at 06:50 the rule's search returned the one record of 04:05 and none after it.
+
+Read again at 06:38 UTC with the first two corrections on the same library: Health 23 healthy and 2 unknown, and no detection leaves with fix first: 14 with deploy, 4 with deploy silent, 5 with prove first, 2 with hold. Silence gives 28 attested · 1 fired · 8 unattested of 37 detection-host pairs, 82.8% of the watched time attested and no break in the record, with 94 alerts on a canary's own records counted apart, 69 of them the pulse's touches of the decoy service. The 19 shadows have no hit and 17 on canary records. The two routes from the web server are unseen through the rules alone, 24 of 30 steps, and neither with the shadows, 18 steps. 11 decoys stand armed, none was touched, and 3 were seen to fire on a canary's touch. `rasd infer` reads the one alert, the board's own.
 
 ### The first day read with the watch stated
 

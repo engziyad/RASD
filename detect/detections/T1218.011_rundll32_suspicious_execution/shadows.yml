@@ -60,6 +60,23 @@ shadows:
       condition: selection_img and sta_switch
     falsepositives:
       - None known. Windows starts its own classes through SHCreateLocalServerRunDll of shell32.dll
+  - name: short_name_in_the_path
+    id: 2e7c9a14-5d3b-4f86-a0c1-6b8d4e2f7a59
+    closes: ProgramData by its 8.3 short name
+    kind: evasion
+    title: Evasion - Rundll32 Handed a Path Through an 8.3 Short Name
+    description: >-
+      rundll32.exe is handed a path with an 8.3 alias in it: six characters or fewer, a tilde and a number,
+      as in C:\PROGRA~3 for ProgramData. The rule reads the folders any user can write by their long names,
+      and an alias opens the same folder. A person and a current installer write long names.
+    date: 2026-12-11
+    level: medium
+    detection:
+      short_name:
+        CommandLine|re: '(?i)[\\/][^\\/\s"~]{1,6}~[0-9]+[\\/]'
+      condition: selection_img and short_name
+    falsepositives:
+      - An old installer or uninstaller that writes Program Files through its short name
 open:
   - gap: A copy of comsvcs.dll under another name
     reason: >-
@@ -67,8 +84,3 @@ open:
       called by number looks like any other. What tells it is not in this record: the copy's original name in
       the image-load record (Sysmon event 7), and the dump's read of LSASS, which
       T1003.001_lsass_memory_access reads.
-  - gap: ProgramData by its 8.3 short name
-    reason: >-
-      The alias is PROGRA~ and a digit the volume gave it, and Program Files answers to the same letters with
-      another digit, so a second rule on the alias would fire on every old installer that writes Program Files
-      short. The long path is in no field of this record.

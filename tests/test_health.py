@@ -241,6 +241,74 @@ class Verdicts(unittest.TestCase):
         v = health.judge(need, b, health.measure(gone, [need, PROCESS]))
         self.assertEqual(checks(v), [("silent", "blind")])
 
+    def test_one_burst_of_a_kind_with_no_usual_hour_is_not_a_day_of_it(self):
+        # Found on the lab pilot's third day: a file server wrote 581 object-access records in four hours of one
+        # night of a two-day baseline and six in two other hours. A kind absent from most hours was read at its
+        # mean, which that one night set, and the next day without it read as a silent host.
+        day0 = datetime(2026, 12, 6, 19, 0, 0)
+        day2, night = day0 + timedelta(days=2), day0 + timedelta(hours=31)
+        need = health.Need("D_object", "an object-access rule", "windows/security", ("4663",), ("ObjectName",), {},
+                           frozenset({"ObjectName"}), 300, "RASD - D_object")
+
+        def alive(t):
+            return security(t, "fs01", 4624)
+
+        def touch(t):
+            return security(t, "fs01", 4663, ObjectName="C:\\Temp\\x")
+
+        strays = [touch(day0 + timedelta(hours=h, minutes=m)) for h in (40, 45) for m in (1, 2, 3)]
+        base = stretch(day0, day2, 10, alive) + stretch(night, night + timedelta(hours=4), 1, touch) * 2 + strays
+        b = health.measure(base, [need], until=day2)
+        flow = b.feeds["windows/security#4663"].hosts["fs01"]
+        self.assertEqual(sorted(health.stretches(flow)), [3, 3, 480])
+        after = day2 + timedelta(days=1)
+        today = stretch(after, after + timedelta(hours=23), 10, alive)
+        self.assertGreater(health.expected(flow, b, after, after + timedelta(hours=23)), 200, "the night as it was")
+        self.assertLess(health.expected(flow, b, after, after + timedelta(hours=23), steady=True), 2)
+        v = health.judge(need, b, health.measure(today, [need]))
+        self.assertEqual((v.verdict, checks(v)), ("healthy", []))
+        self.assertTrue(any("too rare to judge by its own volume (486 in the baseline, in 3 stretches of hours); judged by its "
+                            "channel, security" in f.text for f in v.findings), [f.text for f in v.findings])
+        # the host is still found when the log that carries the kind stops
+        stopped = [process(t, "fs01") for t in (after + timedelta(minutes=10 * n) for n in range(138))]
+        v = health.judge(need, b, health.measure(stopped, [need]))
+        self.assertEqual(checks(v), [("silent", "blind")])
+
+    def test_a_kind_that_comes_back_at_the_same_hours_is_judged_by_its_own_volume(self):
+        day0 = datetime(2026, 12, 7, 0, 0, 0)
+        day2 = day0 + timedelta(days=2)
+        need = health.Need("D_object", "an object-access rule", "windows/security", ("4663",), ("ObjectName",), {},
+                           frozenset({"ObjectName"}), 300, "RASD - D_object")
+        base = (stretch(day0, day2, 10, lambda t: security(t, "fs01", 4624))
+                + stretch(day0, day2, 10, lambda t: security(t, "fs01", 4663, ObjectName="C:\\Temp\\x"), (8, 18)))
+        b = health.measure(base, [need], until=day2)
+        flow = b.feeds["windows/security#4663"].hosts["fs01"]
+        self.assertEqual(health.stretches(flow), [60, 60], "two working days, one stretch each")
+        self.assertEqual(round(health.usual_mean(flow, b), 2), 2.5, "the mean of two days alike is their mean")
+        today = stretch(day2, day2 + timedelta(hours=23), 10, lambda t: security(t, "fs01", 4624))
+        v = health.judge(need, b, health.measure(today, [need]))
+        self.assertEqual(checks(v), [("silent", "blind")])
+        self.assertIn("none of this kind", v.findings[0].text)
+
+    def test_a_kind_that_came_in_one_stretch_only_counts_once(self):
+        day0 = datetime(2026, 12, 8, 0, 0, 0)
+        day1 = day0 + timedelta(days=1)
+        need = health.Need("D_object", "an object-access rule", "windows/security", ("4663",), ("ObjectName",), {},
+                           frozenset({"ObjectName"}), 300, "RASD - D_object")
+        base = (stretch(day0, day1, 10, lambda t: security(t, "fs01", 4624))
+                + stretch(day0 + timedelta(hours=2), day0 + timedelta(hours=6), 1, lambda t: security(t, "fs01", 4663, ObjectName="C:\\x")))
+        b = health.measure(base, [need], until=day1)
+        flow = b.feeds["windows/security#4663"].hosts["fs01"]
+        self.assertEqual((health.stretches(flow), round(health.usual_mean(flow, b) * 24, 6)), ([240], 1.0))
+        today = stretch(day1, day1 + timedelta(hours=23), 10, lambda t: security(t, "fs01", 4624))
+        v = health.judge(need, b, health.measure(today, [need]))
+        self.assertEqual((v.verdict, checks(v)), ("healthy", []))
+
+    def test_a_stretch_runs_on_from_sunday_night_into_monday(self):
+        flow = health.Flow(14, None, None, {167: 2, 0: 3, 1: 1, 50: 4, 51: 4})
+        self.assertEqual(sorted(health.stretches(flow)), [6, 8])
+        self.assertEqual(health.stretches(health.Flow()), [])
+
     def test_an_export_too_short_to_tell_says_nothing(self):
         early = office(FRIDAY, FRIDAY + timedelta(hours=4), hosts=("ws01",))      # 06:00 to 10:00: ws02 would have sent 12
         self.assertEqual(verdict(self.base, early).verdict, "healthy")

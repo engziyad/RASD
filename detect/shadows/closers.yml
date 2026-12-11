@@ -89,10 +89,3 @@ closers:
       event 7; a lab host wrote it for the copy, purple/evasion_board/azure-20261211-rundll32), which no rule
       of the library reads, and the dump's read of LSASS is in the access record that
       T1003.001_lsass_memory_access reads.
-  - detection: T1218.011_rundll32_suspicious_execution
-    gap: ProgramData by its 8.3 short name
-    kind: no_signal
-    reason: >-
-      The alias is PROGRA~ and a digit the volume gave it, and Program Files answers to the same letters with
-      another digit, so the text cannot tell a folder users write from one they cannot. The long path is in no
-      field of the process record.

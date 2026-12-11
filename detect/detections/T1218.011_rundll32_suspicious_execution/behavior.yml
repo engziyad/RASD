@@ -293,7 +293,9 @@ variants:
     reason: The rule reads the folders any user can write by their long names.
     fix: >-
       Program Files answers to the same letters with another digit, so the text cannot tell a folder users
-      write from one they cannot. The long path is what the sensor would have to write.
+      write from one they cannot. Read any alias in a path handed to rundll32: a person and a current
+      installer write long names, an old installer that writes Program Files short is the price, and a
+      shadow carries it.
     sources: [short-names]
     event:
       Image: '{rundll}'

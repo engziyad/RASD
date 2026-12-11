@@ -25,7 +25,7 @@
   "tuning:T1078.002_honey_account_authentication": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1110.002_crackable_decoy_correct_password": "03586f42ec13542bfc79fe54c22ac902b0879fb0fcfaff9ba5f366aabc683018",
   "tuning:T1110.002_crackable_decoy_correct_password": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-  "rule:T1218.011_rundll32_suspicious_execution": "c20551d6a535434a0056965331abe2e48e9aa89e6096c6beb6eb2eb385a53e4e",
+  "rule:T1218.011_rundll32_suspicious_execution": "c4a872d9f698438f0baf340ed0c9dbf2c131610c02c60b77d01902084c1147ad",
   "tuning:T1218.011_rundll32_suspicious_execution": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1547.001_registry_run_key_persistence": "161177fec45957b1f12d556313771096eac6cc77dade6ec421c0c8b9193d4dda",
   "tuning:T1547.001_registry_run_key_persistence": "8a1fb5e854f1dbe257b0209c073054a34eb2cfc7bc8e289065651a50c2281502",

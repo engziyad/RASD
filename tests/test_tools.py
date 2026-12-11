@@ -3218,7 +3218,11 @@ class Advise(unittest.TestCase):
         self.assertEqual([f.data["technique"] for f in backlog], ["T1083", "T1505.003", "T1087.002", "T1606"])
         self.assertEqual([f.priority for f in backlog], [2, 3, 3, 3])
         # tunings measured on the corpus and against the behaviour spec
-        self.assertEqual(self.by_id["tune.proposed.T1218.011_rundll32_suspicious_execution.msi-custom-actions"].proposal, "tuning")
+        self.assertEqual(self.by_id["tune.proposed.T1053.003_crontab_noninteractive_install.configuration-management-parent"].proposal,
+                         "tuning")
+        cuts = self.by_id["tune.spec.T1218.011_rundll32_suspicious_execution.msi-custom-actions"]
+        self.assertIsNone(cuts.proposal, "safe on the corpus, and it cuts into variants the rule's spec proves")
+        self.assertIn("A script through a protocol handler", cuts.data["breaks"])
         spec = self.by_id["tune.spec.T1558.003_kerberoasting_rc4_tgs.legacy-rc4-scanner"]
         self.assertIsNone(spec.proposal)
         self.assertIn("RC4 or DES ticket as the domain controller writes it", spec.data["breaks"])
@@ -3325,6 +3329,24 @@ class Advise(unittest.TestCase):
         self.assertIn("noise.T1053.005_schtasks_suspicious_creation", noisy)
         self.assertNotIn("noise.T1053.005_schtasks_suspicious_creation", quiet)
 
+    def test_a_correlation_counted_on_a_canary_s_records_alone_is_the_canary_s_alert(self):
+        """The walks kept from the lab carry their token in the user agent of every request. The alert of the
+        object-id rule holds no record of its own, and it was read as activity on the pilot's third day."""
+        rows = load_jsonl(ROOT / "purple" / "lab_walks" / "azure-20261210-object-walk" / "export.jsonl")
+        self.assertTrue(all(replay.canary_of({"_event": r}) for r in rows))
+        corrs = [c for c in load_correlations() if c.id == "T1190_object_id_enumeration"]
+        alerts = replay.correlation_alerts(rows, corrs, {})
+        self.assertTrue(alerts)
+        judged, canary = replay.apart(alerts)
+        self.assertEqual((judged, len(canary)), ([], len(alerts)))
+        self.assertEqual({replay.canary_of(a) for a in alerts}, {"d07763595963"})
+        # requests of no canary among them, and the count is no longer the canary's alone
+        mixed = [r if n == 0 else {k: replay.CANARY.sub("curl", v) if isinstance(v, str) else v for k, v in r.items()}
+                 for n, r in enumerate(rows)]
+        mixed_alerts = replay.correlation_alerts(mixed, corrs, {})
+        self.assertTrue(mixed_alerts)
+        self.assertEqual([replay.canary_of(a) for a in mixed_alerts], [None] * len(mixed_alerts))
+
     def test_a_test_proposal_is_engine_verified(self):
         det = find_detection("T1218.011_rundll32_suspicious_execution")
         quiet = {"EventID": 1, "Image": "C:\\Windows\\System32\\notepad.exe", "CommandLine": "notepad.exe C:\\notes.txt"}
@@ -3344,18 +3366,27 @@ class Advise(unittest.TestCase):
             advise.draft_tests(f, det)
 
     def test_a_tuning_proposal_carries_the_tests_the_filter_needs(self):
-        f = self.by_id["tune.proposed.T1218.011_rundll32_suspicious_execution.msi-custom-actions"]
+        """A filter of two conditions: the proposal the crontab rule ships has one, so a second is given to it here.
+        (The rundll32 rule's two-condition proposal is no longer drafted: it cuts into what the rule's spec proves.)"""
+        import tune
+        f = self.by_id["tune.proposed.T1053.003_crontab_noninteractive_install.configuration-management-parent"]
         det = find_detection(f.data["detection"])
-        files, checks = advise.draft_tuning(f, det)
+        shipped, _checks = advise.draft_tuning(f, det)
         folder = f"detect/detections/{det.id}"
+        self.assertEqual(set(shipped), {f"{folder}/rule.yml", f"{folder}/tuning.yml", f"{folder}/tests/true_negative.jsonl"},
+                         "one condition has no other to fail, so no true positive is added")
+        doc = copy.deepcopy(tune.load_tuning(det))
+        doc["tunings"][0]["filter"]["User"] = "ansible"
+        with mock.patch.object(tune, "load_tuning", return_value=doc):
+            files, checks = advise.draft_tuning(f, det)
         self.assertEqual(set(files), {f"{folder}/rule.yml", f"{folder}/tuning.yml", f"{folder}/tests/true_negative.jsonl",
                                       f"{folder}/tests/true_positive.jsonl"})
         rule = yaml.safe_load(files[f"{folder}/rule.yml"])
-        self.assertIn("filter_msi_custom_actions", rule["detection"])
-        self.assertTrue(rule["detection"]["condition"].endswith("and not filter_msi_custom_actions"))
+        self.assertIn("filter_configuration_management_parent", rule["detection"])
+        self.assertTrue(rule["detection"]["condition"].endswith("and not filter_configuration_management_parent"))
         tunings = {t["id"]: t for t in yaml.safe_load(files[f"{folder}/tuning.yml"])["tunings"]}
-        self.assertEqual(tunings["msi_custom_actions"]["status"], "applied")
-        self.assertEqual(tunings["msi_custom_actions"]["selection"], "filter_msi_custom_actions")
+        self.assertEqual(tunings["configuration_management_parent"]["status"], "applied")
+        self.assertEqual(tunings["configuration_management_parent"]["selection"], "filter_configuration_management_parent")
         new_tns = [json.loads(ln) for ln in files[f"{folder}/tests/true_negative.jsonl"].splitlines()][len(det.tests("true_negative")):]
         new_tps = [json.loads(ln) for ln in files[f"{folder}/tests/true_positive.jsonl"].splitlines()][len(det.tests("true_positive")):]
         self.assertEqual((len(new_tns), len(new_tps)), (1, 2))
@@ -3366,15 +3397,18 @@ class Advise(unittest.TestCase):
         self.assertEqual(validate.unexercised_filters(rule, det.tests("true_negative") + new_tns), [])
         self.assertTrue(any("mutation proof stays at 100%" in c for c in checks), checks)
         # a filter that already falls under `not 1 of filter_*` leaves the condition alone
-        text = advise._rule_text_with_filter((det.folder / "rule.yml").read_text(encoding="utf-8").replace(
+        wild = find_detection("T1218.011_rundll32_suspicious_execution")
+        text = advise._rule_text_with_filter((wild.folder / "rule.yml").read_text(encoding="utf-8").replace(
             "condition: selection_img and 1 of susp_*", "condition: selection_img and 1 of susp_* and not 1 of filter_*"),
-            {**det.rule, "detection": {**det.rule["detection"], "condition": "selection_img and 1 of susp_* and not 1 of filter_*"}},
+            {**wild.rule, "detection": {**wild.rule["detection"], "condition": "selection_img and 1 of susp_* and not 1 of filter_*"}},
             "filter_x", {"ParentImage|endswith": "\\x.exe"})
         self.assertEqual(yaml.safe_load(text)["detection"]["condition"], "selection_img and 1 of susp_* and not 1 of filter_*")
         # a tuning that contradicts the behaviour spec is refused, whatever the corpus says
-        spec = self.by_id["tune.spec.T1558.003_kerberoasting_rc4_tgs.legacy-rc4-scanner"]
-        with self.assertRaisesRegex(advise.ProposalError, "contradicts the behaviour spec"):
-            advise.draft_tuning(spec, find_detection(spec.data["detection"]))
+        for ident in ("tune.spec.T1558.003_kerberoasting_rc4_tgs.legacy-rc4-scanner",
+                      "tune.spec.T1218.011_rundll32_suspicious_execution.msi-custom-actions"):
+            spec = self.by_id[ident]
+            with self.assertRaisesRegex(advise.ProposalError, "contradicts the behaviour spec"):
+                advise.draft_tuning(spec, find_detection(spec.data["detection"]))
 
     def test_a_model_rule_edit_is_gated(self):
         f = self.by_id["certify.gap.T1053.005_powershell_scheduled_task_creation.register-scheduledjob"]

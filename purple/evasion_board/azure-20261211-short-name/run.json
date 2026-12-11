@@ -1,0 +1,19 @@
+{
+ "run": "azure-20261211-short-name",
+ "date": "2026-12-11",
+ "host": "FS01, a member server of the lab domain lab.local in the author's own Azure subscription",
+ "siem": "Splunk Enterprise in a container on the lab's Linux host, fed by the Universal Forwarder on FS01 (Sysmon, Security log)",
+ "how": "the statements of red/lab/Invoke-RasdEvasionBoard.ps1 that -Set shortname runs (the other sets' steps left out), with red/lab/RasdLabGuard.ps1, written to the host through the Azure VM run command and run there as SYSTEM with -GapSeconds 6, then red/lab/evasion_board.py on the Splunk host over the board's window, fourteen minutes after the last step",
+ "notes": [
+  "None of the three libraries existed: each step waited on a message nobody could see and was stopped after 15 seconds, its process and command line logged all the same.",
+  "The volume answered C:\\PROGRA~3 for ProgramData, and the step named its library through it. The rule's search did not read it and the shadow's did; the same library named in the public folder fired the rule, and the one under Program Files\\Common Files by its long name fired neither.",
+  "The board ran the rule's search and this shadow's search. The rule's three other shadows were not run here; they are on azure-20261211-rundll32, whose short-name step ran as an open one before this shadow was written.",
+  "Run at 06:13Z over the five days before it, the shadow's search returned two records among the 81 process starts of rundll32 in the lab's Sysmon index: this board's step and the open step of azure-20261211-rundll32.",
+  "The searches were the text of this commit, placed beside the Splunk host's checkout of the repository and checked there by SHA-256 before they ran."
+ ],
+ "not_run": {},
+ "queries": {
+  "queries/shadows/spl/T1218.011_rundll32_suspicious_execution.short_name_in_the_path.spl": "4eee49472af5ae28413dfb33d40beacbe7485d80cdcc736f81875379f923dc2b",
+  "queries/spl/T1218.011_rundll32_suspicious_execution.spl": "cc6d48f82d5e85ae155282ae5d27e7e401f7162c989c5f85da881b17f22b4f0f"
+ }
+}

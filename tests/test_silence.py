@@ -646,7 +646,7 @@ class Verdicts(unittest.TestCase):
         self.assertGreater(spec["fires"], 0)
         self.assertIn("Quoted parts inside an argument", spec["gaps"])
         self.assertIn("slip past", sil.scope_text(spec))
-        bare = res["detections"]["T1218.011_rundll32_suspicious_execution"]["behaviour"]
+        bare = res["detections"]["T1053.003_crontab_noninteractive_install"]["behaviour"]
         self.assertFalse(bare["spec"])
         self.assertIn("no behaviour spec", sil.scope_text(bare))
         service = res["detections"][SERVICE]["behaviour"]

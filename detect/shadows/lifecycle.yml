@@ -65,6 +65,10 @@ shadows:
     state: observe
     rule_sha256: 6bfbec07a30125cb820cd025cdcc0d97e955941b25c10d32e27037d932d2f0e0
     second_order_missed: 0
+  T1218.011_rundll32_suspicious_execution.short_name_in_the_path:
+    state: observe
+    rule_sha256: 6bfbec07a30125cb820cd025cdcc0d97e955941b25c10d32e27037d932d2f0e0
+    second_order_missed: 0
   T1569.002_suspicious_service_installation.program_in_the_windows_folder:
     state: observe
     rule_sha256: ba395358389518c1a046b99026ec6f47e5f738021d5c603c84b3f712c05ae5d5

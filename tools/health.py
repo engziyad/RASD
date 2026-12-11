@@ -276,13 +276,37 @@ def occurrences(start: datetime, end: datetime) -> list[float]:
     return out
 
 
+def stretches(flow: Flow) -> list[int]:
+    """The events of each unbroken stretch of hours of the week in which a flow came."""
+    groups: list[list[int]] = []
+    for b in sorted(b for b, n in flow.hours.items() if n):
+        if groups and groups[-1][-1] == b - 1:
+            groups[-1].append(b)
+        else:
+            groups.append([b])
+    if len(groups) > 1 and groups[0][0] == 0 and groups[-1][-1] == WEEK - 1:
+        groups[0] = groups.pop() + groups[0]             # Sunday night runs on into Monday
+    return [sum(flow.hours[b] for b in g) for g in groups]
+
+
+def usual_mean(flow: Flow, base: Measure) -> float:
+    """Events per hour of a kind that is absent from most hours, counted so that one burst cannot move it: each
+    stretch of hours it filled counts for no more than its usual stretch. A kind that came in one stretch only is
+    one sample of when it comes and none of how much, and counts once."""
+    sizes = sorted(stretches(flow))
+    if len(sizes) < 2:
+        return len(sizes) / base.hours
+    usual = sizes[(len(sizes) - 1) // 2]
+    return sum(min(n, usual) for n in sizes) / base.hours
+
+
 def rates(flow: Flow, base: Measure, steady: bool = False) -> list[float]:
     """Events per hour the baseline shows at each hour of the week: read by hour of the week when the
     baseline spans one, by hour of the day when it is shorter.
 
     steady: an hour the baseline holds only once or twice is one sample, and one burst in it (a restart, a
     test) would be taken for that hour's rhythm ever after. Such an hour is read at no more than the flow's
-    usual hour across the baseline."""
+    usual hour across the baseline, or at no more than its usual mean when the kind has no usual hour."""
     occ = base.occurrences
     if base.hours >= WEEK:
         seen = occ
@@ -296,9 +320,9 @@ def rates(flow: Flow, base: Measure, steady: bool = False) -> list[float]:
         seen = [spans[b % 24] for b in range(WEEK)]
         out = [by_day[b % 24] for b in range(WEEK)]
     if steady and base.hours:
-        # the usual hour, which one burst cannot move; a kind too rare to have one is read at its mean
+        # the usual hour, which one burst cannot move; a kind too rare to have one is read at its usual mean
         usual = sorted(r for b, r in enumerate(out[:WEEK if base.hours >= WEEK else 24]) if seen[b])
-        overall = (usual[len(usual) // 2] if usual else 0.0) or sum(flow.hours.values()) / base.hours
+        overall = (usual[len(usual) // 2] if usual else 0.0) or usual_mean(flow, base)
         out = [min(r, overall) if seen[b] < FEW_SAMPLES else r for b, r in enumerate(out)]
     return out
 
@@ -661,8 +685,10 @@ def judge(n: Need, base: Measure, cur: Measure, scheduler: dict[str, dict] | Non
             v.findings.append(_silence(feed, quiet, len(b.hosts), cur))
             blind_feeds += len(quiet) == len(b.hosts)
         elif thin and not judged:
-            v.findings.append(Finding("note", "note", f"{label(feed)}: too rare to judge by its own volume ({b.events} in the "
-                                                      f"baseline); judged by its channel, {channel or 'which the baseline does not name'}"))
+            came = sum(len(stretches(flow)) for flow in b.hosts.values())
+            held = f"{b.events} in the baseline" + (f", in {came} stretches of hours" if b.events >= MIN_EXPECTED else "")
+            v.findings.append(Finding("note", "note", f"{label(feed)}: too rare to judge by its own volume ({held}); "
+                                                      f"judged by its channel, {channel or 'which the baseline does not name'}"))
         steady = [h for h in b.hosts if h not in quiet]
         saw = sum(expected(b.hosts[h], base, cur.start, cur.end, steady=True) for h in steady)
         now = sum(c.hosts[h].events for h in steady if h in c.hosts)
