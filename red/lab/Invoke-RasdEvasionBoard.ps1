@@ -32,9 +32,9 @@
     System32, which nothing reads (kind open), and a harmless twin under Program Files. No program is dropped: a
     service that is never started needs none, and the one that is started runs cmd.exe with echo.
     -Set rundll32 starts rundll32.exe the ways its rule is known to miss: an INF section through each of the four
-    setup exports, a library named in each of the four Windows folders users can write, and a class named by its
-    identifier after -sta, which three shadows read; the MiniDump export from a copy of comsvcs.dll under another
-    name and a library named through the 8.3 short name of ProgramData, which nothing reads (kind open); beside
+    setup exports, a library named in each of the four Windows folders users can write, a class named by its
+    identifier after -sta and a library named through the 8.3 short name of ProgramData, which four shadows read;
+    the MiniDump export from a copy of comsvcs.dll under another name, which nothing reads (kind open); beside
     them what the rule reads (a library named in a public folder, and MiniDump called by three numbers that are
     all its 24th export to rundll32) and three harmless twins. Nothing is loaded that is not Windows' own: the INF
     runs one echo and writes one registry value, which the step reads back and removes, the libraries named do
@@ -401,11 +401,11 @@ $rundll32 = @(
        exe = $rundll; args = "-sta {$([guid]::NewGuid())} $m" }
     @{ id = 'rundll32.sta_progid'; rule = $rdl; shadow = $sta; kind = 'evasion'; limit = 15
        exe = $rundll; args = "/sta $m.Class" }
-    # what nothing reads: MiniDump from a copy of comsvcs.dll under another name, and ProgramData by its short name
+    @{ id = 'rundll32.short_name'; rule = $rdl; shadow = 'short_name_in_the_path'; kind = 'evasion'; limit = 15
+       exe = $rundll; args = "$short\$m.dll,Start"; saw = { "$short is $env:ProgramData" } }
+    # what nothing reads: MiniDump from a copy of comsvcs.dll under another name
     @{ id = 'rundll32.renamed_library'; rule = $rdl; shadow = $null; kind = 'open'; limit = 30
        exe = $rundll; args = "$infdir\c.dll,#24 $ping $infdir\d.dmp full"; saw = { & $dumped 'd.dmp' } }
-    @{ id = 'rundll32.short_name'; rule = $rdl; shadow = $null; kind = 'open'; limit = 15
-       exe = $rundll; args = "$short\$m.dll,Start"; saw = { "$short is $env:ProgramData" } }
     # the twins: an INF a product installed under Program Files, a library in a spool folder users cannot write,
     # and the way Windows itself starts a class, with an identifier nothing is registered for
     @{ id = 'rundll32.inf_installed'; rule = $rdl; shadow = $null; kind = 'benign'; limit = 30
