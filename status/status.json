@@ -6,7 +6,7 @@
  "counts": {
   "Verified": 22,
   "Partially Verified": 0,
-  "Unverified": 0,
+  "Unverified": 2,
   "Failed": 0,
   "Blocked": 1,
   "Degraded": 0,
@@ -18,10 +18,10 @@
   "attested": 1
  },
  "library": {
-  "detections": 23,
-  "rules": 19,
+  "detections": 25,
+  "rules": 21,
   "correlations": 4,
-  "techniques": 18
+  "techniques": 19
  },
  "detections": [
   {
@@ -49,7 +49,7 @@
     "contract": [
      "Sysmon Event ID 10 (ProcessAccess) with an include rule for TargetImage lsass.exe"
     ],
-    "tests": 56,
+    "tests": 68,
     "response": [
      "triage.md",
      "response.md",
@@ -64,7 +64,7 @@
      "stage": "Tests",
      "layer": "code",
      "state": "passed",
-     "detail": "39 true positives and 17 true negatives, all pass",
+     "detail": "47 true positives and 21 true negatives, all pass",
      "proof": "detect/detections/T1003.001_lsass_memory_access/tests/"
     },
     {
@@ -78,21 +78,21 @@
      "stage": "Evasion fuzzer",
      "layer": "code",
      "state": "passed",
-     "detail": "149 generated evasions, resistance 100%",
+     "detail": "181 generated evasions, resistance 100%",
      "proof": "docs/PROOFS.md"
     },
     {
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 915 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 1095 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1003.001_lsass_memory_access.spl"
     },
     {
      "stage": "Exact automaton",
      "layer": "code",
      "state": "passed",
-     "detail": "compiled to 666 states over 5 fields; a firing event and its nearest quiet event built and replayed",
+     "detail": "compiled to 1275 states over 5 fields; a firing event and its nearest quiet event built and replayed",
      "proof": "docs/CERTIFICATES.md"
     },
     {
@@ -127,12 +127,12 @@
      "stage": "False positives",
      "layer": "noise",
      "state": "attention",
-     "detail": "17 true-negative tests quiet; 1 labelled false positive in the public lab captures; tuning proposed, not applied: edr_agent_by_full_path, defender_program_files",
+     "detail": "21 true-negative tests quiet; 1 labelled false positive in the public lab captures; tuning proposed, not applied: edr_agent_by_full_path, defender_program_files",
      "proof": "detect/detections/T1003.001_lsass_memory_access/tuning.yml"
     }
    ],
    "gaps": [
-    "False positives: 17 true-negative tests quiet; 1 labelled false positive in the public lab captures; tuning proposed, not applied: edr_agent_by_full_path, defender_program_files"
+    "False positives: 21 true-negative tests quiet; 1 labelled false positive in the public lab captures; tuning proposed, not applied: edr_agent_by_full_path, defender_program_files"
    ],
    "conflicts": []
   },
@@ -204,7 +204,7 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 1900 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 1905 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1021.006_wsmprovhost_suspicious_child.spl"
     },
     {
@@ -261,6 +261,111 @@
     "False positives: 7 true-negative tests quiet; 0 labelled false positives in the public lab captures; 2 alerts in the lab with no step asking for it; tuning proposed, not applied: management_script_share",
     "DFIR evidence: the lab run collected no artifact for the investigation (its closure note names what to collect)"
    ],
+   "conflicts": []
+  },
+  {
+   "id": "T1039_decoy_document_beacon",
+   "kind": "rule",
+   "technique": "T1039",
+   "title": "Deception - Decoy Document Opened (Beacon Requested)",
+   "level": "high",
+   "folder": "detect/detections/T1039_decoy_document_beacon",
+   "verdict": "Unverified",
+   "why": "Passes every code check; no lab run has fired it on its attack step yet.",
+   "critical": true,
+   "blocker": null,
+   "next": "Run the lab: the `lab-run.yml` workflow (hosted runners, a live Splunk when its terms are accepted), or `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed` on a lab of your own, then `rasd evidence --run`",
+   "next_key": "lab",
+   "also": [],
+   "evidence": null,
+   "foundation": {
+    "rule": "detect/detections/T1039_decoy_document_beacon/rule.yml",
+    "contract": [
+     "The access log of the web server that hosts the beacon tokens (Apache combined or IIS W3C), forwarded to the SIEM; one record per request"
+    ],
+    "tests": 9,
+    "response": [
+     "triage.md",
+     "response.md",
+     "closure.md"
+    ],
+    "steps": [
+     "decoy_document_open/open_decoy_document"
+    ]
+   },
+   "checks": [
+    {
+     "stage": "Tests",
+     "layer": "code",
+     "state": "passed",
+     "detail": "5 true positives and 4 true negatives, all pass",
+     "proof": "detect/detections/T1039_decoy_document_beacon/tests/"
+    },
+    {
+     "stage": "Mutations",
+     "layer": "code",
+     "state": "passed",
+     "detail": "9 evasion mutations caught; every value, field and branch of the rule proven by a test (100%)",
+     "proof": "detect/detections/T1039_decoy_document_beacon/tests/mutations.yml"
+    },
+    {
+     "stage": "Evasion fuzzer",
+     "layer": "code",
+     "state": "passed",
+     "detail": "30 generated evasions, resistance 100% (15 of them read by a shadow rule, not by the rule)",
+     "proof": "docs/PROOFS.md"
+    },
+    {
+     "stage": "Query parity",
+     "layer": "code",
+     "state": "passed",
+     "detail": "the generated KQL and SPL return the rule's verdict on 106 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/T1039_decoy_document_beacon.spl"
+    },
+    {
+     "stage": "Exact automaton",
+     "layer": "code",
+     "state": "passed",
+     "detail": "compiled to 22 states over 2 fields; a firing event and its nearest quiet event built and replayed",
+     "proof": "docs/CERTIFICATES.md"
+    },
+    {
+     "stage": "Public attack data",
+     "layer": "replay",
+     "state": "n/a",
+     "detail": "no public recording of this behaviour",
+     "proof": "detect/detections/T1039_decoy_document_beacon/public_evidence.md"
+    },
+    {
+     "stage": "Lab run",
+     "layer": "lab",
+     "state": "pending",
+     "detail": "no kept lab run has run its step yet",
+     "proof": "docs/EVIDENCE_PLAN.md"
+    },
+    {
+     "stage": "Live SIEM",
+     "layer": "siem",
+     "state": "pending",
+     "detail": "needs the lab step first",
+     "proof": null
+    },
+    {
+     "stage": "Telemetry health",
+     "layer": "health",
+     "state": "unknown",
+     "detail": "production: unknown until its SIEM's numbers are read (`rasd health --json`, then `rasd status --health`)",
+     "proof": "docs/HEALTH.md"
+    },
+    {
+     "stage": "False positives",
+     "layer": "noise",
+     "state": "unknown",
+     "detail": "4 true-negative tests quiet; tuning proposed, not applied: share_preview_service; no benign baseline of a real environment yet",
+     "proof": "detect/detections/T1039_decoy_document_beacon/tuning.yml"
+    }
+   ],
+   "gaps": [],
    "conflicts": []
   },
   {
@@ -561,14 +666,14 @@
      "stage": "Evasion fuzzer",
      "layer": "code",
      "state": "passed",
-     "detail": "158 generated evasions, resistance 100%",
+     "detail": "218 generated evasions, resistance 100% (60 of them read by a shadow rule, not by the rule)",
      "proof": "docs/PROOFS.md"
     },
     {
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 1772 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 1777 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1053.005_powershell_scheduled_task_creation.spl"
     },
     {
@@ -654,7 +759,7 @@
      "Sysmon Event ID 1 (ProcessCreate) - the generated KQL and SPL read Sysmon; Security 4688 works only after remapping NewProcessName and ParentProcessName in tools/mappings.yml, and has no OriginalFileName",
      "Security 4698 (recommended, holds the task XML)"
     ],
-    "tests": 30,
+    "tests": 31,
     "response": [
      "triage.md",
      "response.md",
@@ -669,7 +774,7 @@
      "stage": "Tests",
      "layer": "code",
      "state": "passed",
-     "detail": "24 true positives and 6 true negatives, all pass",
+     "detail": "25 true positives and 6 true negatives, all pass",
      "proof": "detect/detections/T1053.005_schtasks_suspicious_creation/tests/"
     },
     {
@@ -683,21 +788,21 @@
      "stage": "Evasion fuzzer",
      "layer": "code",
      "state": "passed",
-     "detail": "231 generated evasions, resistance 100%",
+     "detail": "315 generated evasions, resistance 100% (46 of them read by a shadow rule, not by the rule)",
      "proof": "docs/PROOFS.md"
     },
     {
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 1865 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 1885 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1053.005_schtasks_suspicious_creation.spl"
     },
     {
      "stage": "Exact automaton",
      "layer": "code",
      "state": "passed",
-     "detail": "compiled to 226 states over 3 fields; a firing event and its nearest quiet event built and replayed",
+     "detail": "compiled to 233 states over 3 fields; a firing event and its nearest quiet event built and replayed",
      "proof": "docs/CERTIFICATES.md"
     },
     {
@@ -805,14 +910,14 @@
      "stage": "Evasion fuzzer",
      "layer": "code",
      "state": "passed",
-     "detail": "224 generated evasions, resistance 100%",
+     "detail": "227 generated evasions, resistance 100%",
      "proof": "docs/PROOFS.md"
     },
     {
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 1874 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 1891 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1059.001_powershell_encoded_command.spl"
     },
     {
@@ -1261,7 +1366,7 @@
     "contract": [
      "Sysmon Event ID 1 (ProcessCreate) - the generated KQL and SPL read Sysmon; Security 4688 works only after remapping NewProcessName and ParentProcessName in tools/mappings.yml, and has no OriginalFileName"
     ],
-    "tests": 29,
+    "tests": 33,
     "response": [
      "triage.md",
      "response.md",
@@ -1277,35 +1382,35 @@
      "stage": "Tests",
      "layer": "code",
      "state": "passed",
-     "detail": "21 true positives and 8 true negatives, all pass",
+     "detail": "24 true positives and 9 true negatives, all pass",
      "proof": "detect/detections/T1218.011_rundll32_suspicious_execution/tests/"
     },
     {
      "stage": "Mutations",
      "layer": "code",
      "state": "passed",
-     "detail": "4 evasion mutations caught; every value, field and branch of the rule proven by a test (100%)",
+     "detail": "7 evasion mutations caught; every value, field and branch of the rule proven by a test (100%)",
      "proof": "detect/detections/T1218.011_rundll32_suspicious_execution/tests/mutations.yml"
     },
     {
      "stage": "Evasion fuzzer",
      "layer": "code",
      "state": "passed",
-     "detail": "178 generated evasions, resistance 100%",
+     "detail": "205 generated evasions, resistance 100%",
      "proof": "docs/PROOFS.md"
     },
     {
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 1859 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 1921 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1218.011_rundll32_suspicious_execution.spl"
     },
     {
      "stage": "Exact automaton",
      "layer": "code",
      "state": "passed",
-     "detail": "compiled to 379 states over 3 fields; a firing event and its nearest quiet event built and replayed",
+     "detail": "compiled to 363 states over 3 fields; a firing event and its nearest quiet event built and replayed",
      "proof": "docs/CERTIFICATES.md"
     },
     {
@@ -1347,7 +1452,7 @@
      "stage": "False positives",
      "layer": "noise",
      "state": "unknown",
-     "detail": "8 true-negative tests quiet; 0 labelled false positives in the public lab captures; tuning proposed, not applied: msi_custom_actions; no benign baseline of a real environment yet",
+     "detail": "9 true-negative tests quiet; 0 labelled false positives in the public lab captures; tuning proposed, not applied: msi_custom_actions; no benign baseline of a real environment yet",
      "proof": "detect/detections/T1218.011_rundll32_suspicious_execution/tuning.yml"
     }
    ],
@@ -1870,7 +1975,7 @@
      "System Event ID 7045 (Service Control Manager)",
      "Security 4697 (investigation only, not read by the rule)"
     ],
-    "tests": 32,
+    "tests": 34,
     "response": [
      "triage.md",
      "response.md",
@@ -1885,35 +1990,35 @@
      "stage": "Tests",
      "layer": "code",
      "state": "passed",
-     "detail": "24 true positives and 8 true negatives, all pass",
+     "detail": "26 true positives and 8 true negatives, all pass",
      "proof": "detect/detections/T1569.002_suspicious_service_installation/tests/"
     },
     {
      "stage": "Mutations",
      "layer": "code",
      "state": "passed",
-     "detail": "4 evasion mutations caught; every value, field and branch of the rule proven by a test (100%)",
+     "detail": "7 evasion mutations caught; every value, field and branch of the rule proven by a test (100%)",
      "proof": "detect/detections/T1569.002_suspicious_service_installation/tests/mutations.yml"
     },
     {
      "stage": "Evasion fuzzer",
      "layer": "code",
      "state": "passed",
-     "detail": "87 generated evasions, resistance 100%",
+     "detail": "94 generated evasions, resistance 100%",
      "proof": "docs/PROOFS.md"
     },
     {
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 459 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 491 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1569.002_suspicious_service_installation.spl"
     },
     {
      "stage": "Exact automaton",
      "layer": "code",
      "state": "passed",
-     "detail": "compiled to 275 states over 4 fields; a firing event and its nearest quiet event built and replayed",
+     "detail": "compiled to 277 states over 4 fields; a firing event and its nearest quiet event built and replayed",
      "proof": "docs/CERTIFICATES.md"
     },
     {
@@ -1962,6 +2067,111 @@
    "gaps": [
     "False positives: 8 true-negative tests quiet; 0 labelled false positives in the public lab captures; 2 alerts in the lab with no step asking for it"
    ],
+   "conflicts": []
+  },
+  {
+   "id": "T1595.003_decoy_web_path_request",
+   "kind": "rule",
+   "technique": "T1595.003",
+   "title": "Deception - Decoy Web Path Requested",
+   "level": "high",
+   "folder": "detect/detections/T1595.003_decoy_web_path_request",
+   "verdict": "Unverified",
+   "why": "Passes every code check; no lab run has fired it on its attack step yet.",
+   "critical": true,
+   "blocker": null,
+   "next": "Run the lab: the `lab-run.yml` workflow (hosted runners, a live Splunk when its terms are accepted), or `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed` on a lab of your own, then `rasd evidence --run`",
+   "next_key": "lab",
+   "also": [],
+   "evidence": null,
+   "foundation": {
+    "rule": "detect/detections/T1595.003_decoy_web_path_request/rule.yml",
+    "contract": [
+     "The access log of the web server that publishes the decoy path (Apache combined or IIS W3C), forwarded to the SIEM; one record per request, whatever the status"
+    ],
+    "tests": 12,
+    "response": [
+     "triage.md",
+     "response.md",
+     "closure.md"
+    ],
+    "steps": [
+     "decoy_web_path_probe/follow_robots_txt"
+    ]
+   },
+   "checks": [
+    {
+     "stage": "Tests",
+     "layer": "code",
+     "state": "passed",
+     "detail": "6 true positives and 6 true negatives, all pass",
+     "proof": "detect/detections/T1595.003_decoy_web_path_request/tests/"
+    },
+    {
+     "stage": "Mutations",
+     "layer": "code",
+     "state": "passed",
+     "detail": "11 evasion mutations caught; every value, field and branch of the rule proven by a test (100%)",
+     "proof": "detect/detections/T1595.003_decoy_web_path_request/tests/mutations.yml"
+    },
+    {
+     "stage": "Evasion fuzzer",
+     "layer": "code",
+     "state": "passed",
+     "detail": "36 generated evasions, resistance 100% (34 of them read by a shadow rule, not by the rule)",
+     "proof": "docs/PROOFS.md"
+    },
+    {
+     "stage": "Query parity",
+     "layer": "code",
+     "state": "passed",
+     "detail": "the generated KQL and SPL return the rule's verdict on 128 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/T1595.003_decoy_web_path_request.spl"
+    },
+    {
+     "stage": "Exact automaton",
+     "layer": "code",
+     "state": "passed",
+     "detail": "compiled to 26 states over 2 fields; a firing event and its nearest quiet event built and replayed",
+     "proof": "docs/CERTIFICATES.md"
+    },
+    {
+     "stage": "Public attack data",
+     "layer": "replay",
+     "state": "n/a",
+     "detail": "no public recording of this behaviour",
+     "proof": "detect/detections/T1595.003_decoy_web_path_request/public_evidence.md"
+    },
+    {
+     "stage": "Lab run",
+     "layer": "lab",
+     "state": "pending",
+     "detail": "no kept lab run has run its step yet",
+     "proof": "docs/EVIDENCE_PLAN.md"
+    },
+    {
+     "stage": "Live SIEM",
+     "layer": "siem",
+     "state": "pending",
+     "detail": "needs the lab step first",
+     "proof": null
+    },
+    {
+     "stage": "Telemetry health",
+     "layer": "health",
+     "state": "unknown",
+     "detail": "production: unknown until its SIEM's numbers are read (`rasd health --json`, then `rasd status --health`)",
+     "proof": "docs/HEALTH.md"
+    },
+    {
+     "stage": "False positives",
+     "layer": "noise",
+     "state": "unknown",
+     "detail": "6 true-negative tests quiet; tuning proposed, not applied: uptime_monitor; no benign baseline of a real environment yet",
+     "proof": "detect/detections/T1595.003_decoy_web_path_request/tuning.yml"
+    }
+   ],
+   "gaps": [],
    "conflicts": []
   },
   {
@@ -2025,14 +2235,14 @@
      "stage": "Evasion fuzzer",
      "layer": "code",
      "state": "passed",
-     "detail": "127 generated evasions, resistance 100%",
+     "detail": "159 generated evasions, resistance 100% (20 of them read by a shadow rule, not by the rule)",
      "proof": "docs/PROOFS.md"
     },
     {
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 1741 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 1746 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1685.005_event_log_clearing.spl"
     },
     {
@@ -2278,7 +2488,7 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 122 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 124 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1685.005_system_log_cleared.spl"
     },
     {
@@ -2492,7 +2702,7 @@
     "contract": [
      "Web server or reverse-proxy access log with client address, method and path - the generated KQL reads W3CIISLog and the SPL reads sourcetype access_combined; other tables need their columns in tools/mappings.yml"
     ],
-    "tests": 11,
+    "tests": 21,
     "response": [
      "triage.md",
      "response.md",
@@ -2507,35 +2717,35 @@
      "stage": "Tests",
      "layer": "code",
      "state": "passed",
-     "detail": "5 true positives and 6 true negatives, all pass",
+     "detail": "10 true positives and 11 true negatives, all pass",
      "proof": "detect/correlations/T1190_object_id_enumeration/tests/"
     },
     {
      "stage": "Mutations",
      "layer": "code",
      "state": "passed",
-     "detail": "5 evasion mutations and 5 parameter mutants; 0 survive",
+     "detail": "16 evasion mutations and 5 parameter mutants; 0 survive",
      "proof": "detect/correlations/T1190_object_id_enumeration/tests/mutations.yml"
     },
     {
      "stage": "Scenarios",
      "layer": "code",
      "state": "passed",
-     "detail": "10 scenarios (4 that must fire, 1 documented limit); burst guarantee: 5",
+     "detail": "16 scenarios (8 that must fire, 3 documented limits); burst guarantee: 5",
      "proof": "detect/correlations/T1190_object_id_enumeration/tests/scenarios.yml"
     },
     {
      "stage": "Evasion fuzzer",
      "layer": "code",
      "state": "passed",
-     "detail": "0 generated evasions, resistance 100%",
+     "detail": "59 generated evasions, resistance 100%",
      "proof": "docs/PROOFS.md"
     },
     {
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 80 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 227 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/correlations/T1190_object_id_enumeration.spl"
     },
     {
@@ -2577,7 +2787,7 @@
      "stage": "False positives",
      "layer": "noise",
      "state": "unknown",
-     "detail": "6 true-negative tests quiet; tuning proposed, not applied: support_console; no benign baseline of a real environment yet",
+     "detail": "11 true-negative tests quiet; tuning proposed, not applied: support_console; no benign baseline of a real environment yet",
      "proof": "detect/correlations/T1190_object_id_enumeration/tuning.yml"
     }
    ],
@@ -2768,14 +2978,14 @@
      "stage": "Evasion fuzzer",
      "layer": "code",
      "state": "passed",
-     "detail": "0 generated evasions, resistance 100%",
+     "detail": "27 generated evasions, resistance 100%",
      "proof": "docs/PROOFS.md"
     },
     {
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 76 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 134 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/correlations/T1595.003_api_auth_probing.spl"
     },
     {

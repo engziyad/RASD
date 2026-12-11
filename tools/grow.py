@@ -932,18 +932,18 @@ def banner(stand: Mapping[str, Any] | None, rule: Mapping[str, Any]) -> str:
     if state == "approved":
         return ("> **Candidate, approved.** Drafted by a language model for RASD-Agent, kept by every gate of `rasd grow`, and "
                 f"approved by {who} as the rule text on this page (SHA-256 `{governance.digest(rule_text(rule))[:16]}`). It is "
-                "still outside the core: no lab run has validated it, and the core's scores, proofs and certificates do not count "
+                "still outside the core: no lab run has verified it, and the core's scores, proofs and certificates do not count "
                 f"it until a person promotes it. {tail} · [governance](../../../docs/GOVERNANCE.md).")
     if state == "revise":
         return ("> **Candidate, to revise.** Drafted by a language model for RASD-Agent and kept by every gate of `rasd grow`. "
-                f"Reviewed by {who}: to revise before it can be promoted. No lab run has validated it, and the core's scores, "
+                f"Reviewed by {who}: to revise before it can be promoted. No lab run has verified it, and the core's scores, "
                 f"proofs and certificates do not count it. {tail} · [governance](../../../docs/GOVERNANCE.md).")
     if state == "stale":
         return ("> **Candidate.** Drafted by a language model for RASD-Agent and kept because every gate of `rasd grow` accepted "
                 f"it. A review by {who} judged an earlier text of this rule and no longer stands: no person has reviewed this one, "
-                f"no lab run has validated it, and the core's scores, proofs and certificates do not count it. {tail}.")
+                f"no lab run has verified it, and the core's scores, proofs and certificates do not count it. {tail}.")
     return ("> **Candidate.** Drafted by a language model for RASD-Agent and kept because every gate of `rasd grow` accepted "
-            "it. No person has reviewed it, no lab run has validated it, and the core's scores, proofs and certificates do not count it. "
+            "it. No person has reviewed it, no lab run has verified it, and the core's scores, proofs and certificates do not count it. "
             f"{tail}.")
 
 
@@ -1089,7 +1089,7 @@ def render_page(st: Mapping[str, Any], techs: Mapping[str, Technique]) -> str:
            "every gate of `rasd grow` accepted them: the engine, the field vocabulary of the log source, every attacker "
            "variation of the fuzzer, the events the repository records as benign, KQL and SPL parity, and a complete rule "
            "mutation proof. What the gates cannot know is whether a rule means what its technique means: that is a person's "
-           "judgement, recorded in the Review column below, and no lab run has validated any of them. So they are a second "
+           "judgement, recorded in the Review column below, and no lab run has verified any of them. So they are a second "
            "library beside the core, never counted in the core's scores, proofs or certificates. "
            "[How the lane works, and its limits](../../docs/GROW.md).\n",
            review_line(st["reviews"]) + "\n",

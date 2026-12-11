@@ -1464,7 +1464,7 @@ def run_all(cat: Catalog, cache: Path, only: str | None, verbose: bool, write: b
                 keep = plan.keep | profile_sources(ds.profile)
                 prof = profiles.load(ds.profile)
                 extracts[ds.id] = [extract_line(h, keep, plan, prof, ds) for h in hits]
-                result["extract"] = {"file": str(ds.extract.relative_to(ROOT)), "events": len(hits)}
+                result["extract"] = {"file": ds.extract.relative_to(ROOT).as_posix(), "events": len(hits)}
             else:
                 result["extract"] = None
         except RunError as e:
@@ -1876,7 +1876,7 @@ def render_page(rid: str, item: Any, cat: Catalog, res: dict, s: dict) -> str:
     langs = "KQL, SPL and Defender" if _defender(item) else "KQL and SPL"
     out += (f"| Query parity on these events | `rasd parity` evaluates the generated {langs} queries on every committed "
             "extract event of this log source, with RASD's model of each language's semantics (not on a SIEM) |\n")
-    out += f"| Validated (lab evidence) | {lab_cell(rid, up)} |\n"
+    out += f"| Verified (lab evidence) | {lab_cell(rid, up)} |\n"
     out += f"| SIEM replay | pending ([replay checklist]({up}docs/PUBLIC_DATA_VALIDATION.md#siem-replay-checklist)) |\n"
     out += "| Production | pending |\n\n"
     who = "Client (group)" if isinstance(item, Correlation) else "Host"
@@ -2129,7 +2129,7 @@ def render_doc(cat: Catalog, res: dict) -> str:
             f"of {sc['holdout_files']} files labelled before their first replay, {sc['holdout_detections']} of {sc['total']} detections)"
             if sc["holdout_expected"] else "")
     out += (f"**Public dataset replay: {sc['validated']} of {sc['total']} detections** fire on the pinned public attack data "
-            f"that records their behaviour{held} · **Validated (lab evidence): {lab_count()} of {sc['total']}** "
+            f"that records their behaviour{held} · **Verified (lab evidence): {lab_count()} of {sc['total']}** "
             "([status](../status/README.md)) · "
             "**SIEM replay: pending** · **Production: pending**\n\n")
     out += ("A dataset is not evidence; a dataset every rule ran on, with the result recorded where anyone can check it, is. "
@@ -2341,7 +2341,8 @@ IDENTITY_FIELDS = ("Computer", "Hostname", "TargetUserName", "SubjectUserName", 
                    "SourceProcessGUID", "TargetProcessGUID")
 PATH_FIELDS = ("Image", "ParentImage", "SourceImage", "TargetImage", "TargetFilename", "ImagePath")
 GENERIC = {"system", "local service", "network service", "administrator", "anonymous logon", "nt authority", "workgroup",
-           "builtin", "window manager", "font driver host", "localhost", "127.0.0.1", "::1", "s-1-5-18", "s-1-5-19", "s-1-5-20"}
+           "builtin", "window manager", "font driver host", "localhost", "127.0.0.1", "::1", "s-1-5-18", "s-1-5-19", "s-1-5-20",
+           "python.exe", "pythonw.exe"}
 _TOKEN = re.compile(r"[a-z0-9_$.\-]+")
 # the record of a public Sigma release (tools/sigmahq.py): every value in it is built by the certify engine from that
 # release's own rule text, read from an archive pinned by its SHA-256 and nothing else, so a program name a public rule

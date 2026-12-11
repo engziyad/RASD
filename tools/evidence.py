@@ -65,7 +65,12 @@ a statement to be trusted but a result to be recomputed:
   --refresh   rewrites the evidence of every kept run (after a rule's title or fields changed)
   --page      writes purple/lab_runs/README.md: the kept runs, their files and what they carry
 
+A run you made yourself, with your own steps and not RASD's tests, is read with --steps (tools/ownrun.py): each
+step's records, every rule that fired on them (the library's, its shadows, your own with --rules), what you
+expected and what the SIEM raised. It writes a report of yours and nothing into the library.
+
 Usage
+  rasd evidence --steps my-run.yml --logs export.jsonl --rules my-rules/ --out my-run.md
   rasd evidence --run lab-20261012-101500.zip dc-export.jsonl siem-alerts.csv
   rasd evidence --run lab-20261012-101500.zip dc-export.jsonl siem-alerts.csv --strict
   rasd evidence --run red/results/lab-20261012-101500 --dry-run
@@ -1635,7 +1640,35 @@ def main() -> int:
     ap.add_argument("--prune", action="store_true",
                     help="remove every kept part that fires no detection today (a part a later run superseded stays as a witness)")
     ap.add_argument("--page", action="store_true", help="write purple/lab_runs/README.md")
+    ap.add_argument("--steps", metavar="FILE",
+                    help="a run of your own: the steps you ran (host, start, command line or marker, what you expect), read "
+                         "against --logs; nothing is written into the library (tools/ownrun.py)")
+    ap.add_argument("--rules", nargs="+", default=[], metavar="PATH", help="with --steps: Sigma rules of your own, files or folders")
+    ap.add_argument("--out", metavar="REPORT.md", help="with --steps: write the report")
+    ap.add_argument("--json", metavar="FILE", help="with --steps: write the answer as JSON")
     args = ap.parse_args()
+    if args.steps:
+        if args.run or args.results or args.keep or args.check or args.refresh or args.prune or args.page:
+            ap.error("--steps reads a run of your own with --logs: give it without --run, --results, --keep or the kept-run options")
+        if not args.logs:
+            ap.error("--steps: give the export of the logs with --logs")
+        import ownrun
+        try:
+            doc = ownrun.run(args.steps, args.logs, rules=args.rules, siem_alerts=args.siem_alerts, profile=args.profile,
+                             grace=args.grace, siem_grace=args.siem_grace)
+        except ownrun.RunError as e:
+            print(f"  {RED}✗{RESET} {e}")
+            return 2
+        ownrun.show(doc)
+        if args.out:
+            write_output(args.out, ownrun.report(doc, args.logs))
+            print(f"[+] report: {args.out}")
+        if args.json:
+            write_output(args.json, json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+            print(f"[+] JSON: {args.json}")
+        return 1 if doc["counts"]["not as expected"] or doc["counts"]["not judged"] else 0
+    if args.rules or args.out or args.json:
+        ap.error("--rules, --out and --json belong to a run of your own: give them with --steps")
     if args.check or args.refresh or args.prune or args.page:
         if args.run or args.results or args.logs or args.keep:
             ap.error("--check, --refresh, --prune and --page read the kept runs: give them alone")

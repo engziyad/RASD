@@ -19,12 +19,13 @@ The entries of the model are documented behaviour, each with its basis; none is 
 <!-- rasd:silence:start -->
 **Sample fleet:** `samples/silence/fleet.jsonl`, 2221 records from 8 hosts over 23 h 59 min (2026-11-02 06:00:05 to 2026-11-03 05:59:15 UTC).
 
-100 detection-host pairs: 80 attested (76 by record sequence, 4 by rhythm), 5 fired, 15 unattested · 86.6% of the watched time attested · 3 breaks in the record (3 high).
+102 detection-host pairs: 80 attested (76 by record sequence, 4 by rhythm), 5 fired, 17 unattested · 86.6% of the watched time attested · 3 breaks in the record (3 high).
 
 | Detection | Reads | Hosts | Attested | Fired | Unattested | Watched time attested |
 |---|---|---|---|---|---|---|
 | `T1003.001_lsass_memory_access` | Sysmon 10 (ProcessAccess) | 8 | 5 | 1 | 2 | 70.8% |
 | `T1021.006_wsmprovhost_suspicious_child` | Sysmon 1 (ProcessCreate) | 8 | 7 | 0 | 1 | 84.2% |
+| `T1039_decoy_document_beacon` | webserver records | 0 | 0 | 0 | 1 |  |
 | `T1046_decoy_service_interaction` | OpenCanary record of the decoy host | 0 | 0 | 0 | 1 |  |
 | `T1053.003_crontab_noninteractive_install` | linux/process_creation records | 0 | 0 | 0 | 1 |  |
 | `T1053.005_powershell_scheduled_task_creation` | Sysmon 1 (ProcessCreate) | 8 | 7 | 0 | 1 | 84.2% |
@@ -39,6 +40,7 @@ The entries of the model are documented behaviour, each with its basis; none is 
 | `T1558.003_honey_spn_ticket_request` | Security 4769 on the domain controller (service ticket requested) | 1 | 1 | 0 | 0 | 100% |
 | `T1558.003_kerberoasting_rc4_tgs` | Security 4769 on the domain controller (service ticket requested) | 1 | 1 | 0 | 0 | 100% |
 | `T1569.002_suspicious_service_installation` | System 7045 (service installed) | 8 | 8 | 0 | 0 | 98.0% |
+| `T1595.003_decoy_web_path_request` | webserver records | 0 | 0 | 0 | 1 |  |
 | `T1685.005_event_log_clearing` | Sysmon 1 (ProcessCreate) | 8 | 7 | 0 | 1 | 84.2% |
 | `T1685.005_security_log_cleared` | Security 1102 (audit log cleared) | 8 | 8 | 0 | 0 | 97.5% |
 | `T1685.005_system_log_cleared` | System 104 (event log cleared) | 8 | 7 | 1 | 0 | 98.0% |
@@ -68,6 +70,7 @@ Not counted for or against any detection: WS01.corp.lab shut down for 11 h 53 mi
 | `T1003.001_lsass_memory_access` | SRV-FS01.corp.lab | no Sysmon 10 (ProcessAccess) from this host is in the export | Add a ProcessAccess rule for lsass.exe to the Sysmon configuration |
 | `T1003.001_lsass_memory_access` | WS06.corp.lab | Microsoft-Windows-Sysmon/Operational is in the export and no Sysmon 10 (ProcessAccess) is in it: nothing shows the sensor was set to write one | Add a ProcessAccess rule for lsass.exe to the Sysmon configuration |
 | `T1021.006_wsmprovhost_suspicious_child` | SRV-FS01.corp.lab | no Sysmon 1 (ProcessCreate) from this host is in the export | Install Sysmon with a configuration that records process creation, and forward its channel |
+| `T1039_decoy_document_beacon` | none | no host in the export writes what this rule reads: webserver records | Export the webserver records |
 | `T1046_decoy_service_interaction` | none | no host in the export writes what this rule reads: OpenCanary record of the decoy host | Ship the decoy host's log, and touch the decoy on a schedule from a known address so its quiet can be told from its absence |
 | `T1053.003_crontab_noninteractive_install` | none | no host in the export writes what this rule reads: linux/process_creation records | Export the linux/process_creation records |
 | `T1053.005_powershell_scheduled_task_creation` | SRV-FS01.corp.lab | no Sysmon 1 (ProcessCreate) from this host is in the export | Install Sysmon with a configuration that records process creation, and forward its channel |
@@ -77,6 +80,7 @@ Not counted for or against any detection: WS01.corp.lab shut down for 11 h 53 mi
 | `T1110.002_crackable_decoy_correct_password` | DC01.corp.lab | the sensor writes the record and the rule cannot read it: required field 'AuthenticationPackageName' missing | Turn on Audit Kerberos Authentication Service and Audit Credential Validation (success and failure) on the domain controllers |
 | `T1218.011_rundll32_suspicious_execution` | SRV-FS01.corp.lab | no Sysmon 1 (ProcessCreate) from this host is in the export | Install Sysmon with a configuration that records process creation, and forward its channel |
 | `T1547.001_registry_run_key_persistence` | SRV-FS01.corp.lab | no Sysmon 13 (registry value set) from this host is in the export | Add a RegistryEvent rule for the Run keys to the Sysmon configuration |
+| `T1595.003_decoy_web_path_request` | none | no host in the export writes what this rule reads: webserver records | Export the webserver records |
 | `T1685.005_event_log_clearing` | SRV-FS01.corp.lab | no Sysmon 1 (ProcessCreate) from this host is in the export | Install Sysmon with a configuration that records process creation, and forward its channel |
 | `T1190_object_id_enumeration` | none | no host in the export writes what this rule reads: webserver records | Export the webserver records |
 | `T1595.003_api_auth_probing` | none | no host in the export writes what this rule reads: webserver records | Export the webserver records |

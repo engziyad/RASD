@@ -130,6 +130,26 @@ def batch_search(where: str, batch: list[tuple[int, dict]]) -> str:
             f"| where {where} | table {INDEX_FIELD}")
 
 
+EXPORT = "/services/search/jobs/export"
+
+
+def final_rows(raw: bytes) -> bytes:
+    """Splunk's export stream without its previews. While a search runs, the stream repeats what it has so far
+    as rows marked "preview": true, and ends with the rows marked false: a reader that takes every row counts
+    the same result again and again. On the lab's Splunk a search with a join answered 24 preview rows before
+    its 3 final ones (2026-12-10)."""
+    kept = []
+    for line in raw.split(b"\n"):
+        if b'"preview"' in line:
+            try:
+                if json.loads(line).get("preview") is True:
+                    continue
+            except ValueError:
+                pass
+        kept.append(line)
+    return b"\n".join(kept)
+
+
 class Splunk:
     def __init__(self, url: str, user: str, password: str):
         host = urllib.parse.urlparse(url).hostname or ""
@@ -145,7 +165,8 @@ class Splunk:
         body = None if data is None else urllib.parse.urlencode(data).encode()
         req = urllib.request.Request(self.url + path, data=body, headers={"Authorization": self.auth})  # noqa: S310
         with urllib.request.urlopen(req, context=self.ctx, timeout=300) as r:  # noqa: S310
-            return r.read()
+            raw = r.read()
+        return final_rows(raw) if path == EXPORT else raw
 
     def about(self) -> dict:
         info = json.loads(self.call("/services/server/info?output_mode=json"))["entry"][0]["content"]

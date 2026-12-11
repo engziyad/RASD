@@ -20,6 +20,10 @@ tool keeps them from drifting apart:
              and `rasd ci` re-proves everything with your names
   --gaps     the decoy classes RASD knows and has not built, ranked the way the detection backlog
              ranks techniques: telemetry already mapped and a red test that can produce it first
+  --mine     decoys of your own, under your own names (KIND:IDENTITY, or a YAML file): the library's rule
+             for each kind with your identities in it, proven on the library's tests, and with --export
+             whether your logs hold the record each rule reads and every touch in them. Nothing in the
+             repository changes (tools/deceive_own.py)
   (default)  render the catalogue block of deceive/README.md
 
 Operational deception metrics - time to first touch, decoys touched per intrusion, dwell time
@@ -37,6 +41,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import urlpath
 from common import BOLD, DETECTIONS, DFIR, DIM, DOCS, GREEN, PURPLE, RED, RESET, ROOT, TECHNIQUE_NAMES, YELLOW, load_jsonl
 from red import covers, load_tests
 
@@ -44,7 +49,7 @@ DECEIVE = ROOT / "deceive"
 INVENTORY = DECEIVE / "decoys.yml"
 README = DECEIVE / "README.md"
 CATALOG_START, CATALOG_END = "<!-- rasd:deceive-catalog:start -->", "<!-- rasd:deceive-catalog:end -->"
-KINDS = ("account", "spn", "crackable", "file", "service")
+KINDS = ("account", "spn", "crackable", "file", "service", "document_beacon", "web_path")
 # The event codes each OpenCanary module writes (opencanary/logger.py, LOG_* constants; the https module
 # reuses the http codes). The decoy host's rule must list exactly the codes of the modules the inventory enables.
 MODULE_CODES = {
@@ -85,6 +90,10 @@ def identity(decoy: dict) -> str:
         return str(decoy.get("path", ""))
     if kind == "service":
         return str(decoy.get("node_id", ""))
+    if kind == "document_beacon":
+        return str(decoy.get("beacon", ""))
+    if kind == "web_path":
+        return str(decoy.get("path", ""))
     return ""
 
 
@@ -193,6 +202,10 @@ def check(doc: dict) -> list[str]:
             if have - want:
                 errs.append(f"{det_id}: rule.yml lists the event codes {sorted(have - want, key=int)} of modules the inventory does not enable")
             errs += settings_errors(d, modules)
+        elif d["kind"] == "document_beacon":
+            errs += beacon_errors(d, rule, det_id)
+        elif d["kind"] == "web_path":
+            errs += web_path_errors(d, rule, det_id)
         if not any(event_mentions(ev, ident) for ev in tp_events(det_id)):
             errs.append(f"{det_id}: no true positive carries the decoy '{ident}' ({did})")
         t = red_test(str(d.get("red_test")))
@@ -205,6 +218,84 @@ def check(doc: dict) -> list[str]:
                 errs.append(f"{where}: {did}: credentials_for names '{ref}', which is not a decoy")
         _ = values
     errs += class_errors(doc)
+    return errs
+
+
+def beacon_errors(decoy: dict, rule: dict, det_id: str) -> list[str]:
+    """A document beacon is caught only when the rule's token prefix covers the document's token path, and it is a
+    decoy only when the inventory says where the document is planted and which server its image calls."""
+    where = INVENTORY.relative_to(ROOT)
+    did = decoy.get("id")
+    errs: list[str] = []
+    beacon = str(decoy.get("beacon", ""))
+    if not beacon.startswith("/"):
+        errs.append(f"{where}: {did}: beacon must be the token's URL path, starting with /")
+    for key in ("path", "beacon_host"):
+        if not decoy.get(key):
+            errs.append(f"{where}: {did}: missing '{key}' (where the document is planted, which server its image calls)")
+    prefixes: set[str] = set()
+    for name, sel in (rule.get("detection") or {}).items():
+        if name == "condition" or not name.startswith("selection"):
+            continue
+        for block in (sel if isinstance(sel, list) else [sel]):
+            for key, value in (block.items() if isinstance(block, dict) else []):
+                if key.split("|")[0] == "cs-uri-stem" and "startswith" in key.split("|")[1:]:
+                    prefixes |= {str(v).lower() for v in (value if isinstance(value, list) else [value])}
+    if not any(beacon.lower().startswith(p) for p in prefixes):
+        errs.append(f"{det_id}: rule.yml has no cs-uri-stem|startswith prefix that covers the beacon '{beacon}'")
+    # the same token asked for under another spelling is caught only when a shadow holds the pattern of the prefix
+    for prefix in sorted(p for p in prefixes if beacon.lower().startswith(p)):
+        try:
+            pattern = urlpath.spelled(prefix)
+        except ValueError as e:
+            errs.append(f"{det_id}: token prefix '{prefix}': {e}")
+            continue
+        if not shadow_holds(det_id, pattern):
+            errs.append(f"{det_id}: no shadow in shadows.yml holds the pattern of the token prefix '{prefix}' under cs-uri-stem|re "
+                        f"(rasd shadow path {prefix} prints it)")
+    return errs
+
+
+def shadow_holds(det_id: str, pattern: str) -> bool:
+    """Whether a shadow written beside the rule reads cs-uri-stem with this pattern."""
+    shadows_file = DETECTIONS / det_id / "shadows.yml"
+    shadows = (yaml.safe_load(shadows_file.read_text(encoding="utf-8")) or {}).get("shadows") or [] if shadows_file.exists() else []
+    return any(pattern in stem_values(sh, "re", selections_only=False) for sh in shadows)
+
+
+def stem_values(rule: dict, modifier: str, selections_only: bool = True) -> set[str]:
+    """The values a rule (or a shadow's detection) gives cs-uri-stem under one modifier, lower-cased for startswith."""
+    out: set[str] = set()
+    for name, sel in (rule.get("detection") or {}).items():
+        if name == "condition" or (selections_only and not name.startswith("selection")):
+            continue
+        for block in (sel if isinstance(sel, list) else [sel]):
+            for key, value in (block.items() if isinstance(block, dict) else []):
+                if key.split("|")[0] == "cs-uri-stem" and modifier in key.split("|")[1:]:
+                    out |= {str(v).lower() if modifier == "startswith" else str(v) for v in (value if isinstance(value, list) else [value])}
+    return out
+
+
+def web_path_errors(decoy: dict, rule: dict, det_id: str) -> list[str]:
+    """A decoy web path is caught only when the rule names it, it is a decoy only when the inventory says which
+    server publishes it and where, and the same path asked for under another spelling is caught only when the
+    shadow rule beside the rule holds that path's pattern (tools/urlpath.py)."""
+    where = INVENTORY.relative_to(ROOT)
+    did = decoy.get("id")
+    errs: list[str] = []
+    path = str(decoy.get("path", ""))
+    try:
+        pattern = urlpath.spelled(path)
+    except ValueError as e:
+        return [f"{where}: {did}: path '{path}': {e}"]
+    for key in ("host", "published_in"):
+        if not decoy.get(key):
+            errs.append(f"{where}: {did}: missing '{key}' (which server answers for the path, and where someone mapping it finds the path)")
+    if path.lower() not in stem_values(rule, "startswith"):
+        errs.append(f"{det_id}: rule.yml does not list the decoy path '{path}' under cs-uri-stem|startswith")
+    if not shadow_holds(det_id, pattern):
+        errs.append(f"{det_id}: no shadow in shadows.yml holds the pattern of '{path}' under cs-uri-stem|re "
+                    f"(rasd shadow path {path} prints it)")
     return errs
 
 
@@ -301,6 +392,10 @@ def render_catalog(doc: dict) -> str:
             shown = f"`{cell(d.get('unc') or ident)}`<br>rule reads `{cell(ident)}`"
         if d.get("kind") == "service":
             shown = f"`{cell(ident)}` · {cell(d.get('address', ''))}<br>" + ", ".join(str(m) for m in d.get("modules") or [])
+        if d.get("kind") == "document_beacon":
+            shown = f"`{cell(d.get('unc') or d.get('path'))}`<br>calls `{cell(d.get('beacon_host', ''))}{cell(ident)}`"
+        if d.get("kind") == "web_path":
+            shown = f"`{cell(d.get('host', ''))}{cell(ident)}`<br>published in `{cell(d.get('published_in', ''))}`"
         t = tests.get(str(d.get("red_test")))
         red_link = f"[{d.get('red_test')}](../red/{t['platform']}/{t['id']}/)" if t else cell(d.get("red_test"))
         out.append(f"| **{cell(d.get('id'))}** ({cell(d.get('kind'))})<br>{shown} | {cell(d.get('looks_like'))} | {cell(d.get('lure'))} | "
@@ -429,6 +524,17 @@ def rename(doc: dict, old: str, new: str) -> list[str]:
         raise DeceiveError("the new identity is the old one")
     if any(ch in new for ch in "*?\""):
         raise DeceiveError("the new identity must not contain Sigma wildcards (* ?) or a double quote")
+    if known[old].get("kind") == "document_beacon" and not new.startswith("/"):
+        raise DeceiveError("a beacon token is a URL path that starts with /, as in /assets/t/0123456789abcdef.png")
+    # a decoy web path is also written as its pattern (the shadow rule) and as one example of each spelling (the
+    # behaviour spec); both are made from the path alone, so they are remade from the new one
+    respelled: list[tuple[str, str]] = []
+    if known[old].get("kind") == "web_path":
+        try:
+            respelled = [(urlpath.spelled(old), urlpath.spelled(new)),
+                         *zip(urlpath.examples(old).values(), urlpath.examples(new).values(), strict=True)]
+        except ValueError as e:
+            raise DeceiveError(f"a decoy web path: {e}") from None
     if known[old].get("kind") == "file" and not new.startswith("\\"):
         raise DeceiveError("a decoy file path starts with a backslash and is relative to the share root, as in \\IT\\Passwords\\file.xlsx")
     targets = rename_targets(doc)
@@ -442,6 +548,8 @@ def rename(doc: dict, old: str, new: str) -> list[str]:
     changed = []
     for p in targets:
         text = before = p.read_text(encoding="utf-8")
+        for old_text, new_text in respelled:
+            text = text.replace(old_text, new_text)
         for old_form, new_form in pairs:
             def swap(m: re.Match, n: str = new_form) -> str:
                 return _replace_case(m, n)
@@ -459,7 +567,23 @@ def main() -> int:
     ap.add_argument("--gaps", action="store_true", help="the decoy classes not built, ranked")
     ap.add_argument("--rename", nargs=2, metavar=("OLD", "NEW"), help="adopt your own identity for a decoy, everywhere")
     ap.add_argument("--json", action="store_true", help="print the inventory with its check result as JSON")
+    ap.add_argument("--mine", nargs="+", metavar="KIND:IDENTITY",
+                    help="decoys of your own (account:NAME, spn:NAME, file:PATH, service:NODE_ID, beacon:/PATH, webpath:/PATH, or a YAML "
+                         "file): the rule that reads each, its proof, and what your logs say (tools/deceive_own.py)")
+    ap.add_argument("--scanner", nargs="+", default=[], metavar="IP", help="with --mine: addresses allowed to touch a decoy host or fetch a token")
+    ap.add_argument("--export", nargs="+", metavar="FILE", help="with --mine: your own logs, read for the record each rule needs and for touches")
+    ap.add_argument("--profile", help="with --export: the telemetry profile the logs are written in")
+    ap.add_argument("--proved", metavar="FILE", help="with --export: the report of `rasd canary verify`")
+    ap.add_argument("--out", metavar="DIR", help="with --mine: write the rules, their queries and the report here")
     args = ap.parse_args()
+    if args.mine:
+        if args.check or args.gaps or args.rename:
+            ap.error("--mine reads decoys of your own: give it without --check, --gaps or --rename")
+        import deceive_own
+        return deceive_own.run(args.mine, scanners=args.scanner, export=args.export, profile=args.profile, proved=args.proved,
+                               out=args.out, as_json=args.json)
+    if args.scanner or args.export or args.profile or args.proved or args.out:
+        ap.error("--scanner, --export, --profile, --proved and --out belong to decoys of your own: give them with --mine")
     doc = load_inventory()
 
     if args.rename:

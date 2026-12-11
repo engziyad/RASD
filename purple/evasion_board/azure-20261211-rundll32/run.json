@@ -1,0 +1,25 @@
+{
+ "run": "azure-20261211-rundll32",
+ "date": "2026-12-11",
+ "host": "FS01, a member server of the lab domain lab.local in the author's own Azure subscription",
+ "siem": "Splunk Enterprise in a container on the lab's Linux host, fed by the Universal Forwarder on FS01 (Sysmon, Security log)",
+ "how": "the statements of red/lab/Invoke-RasdEvasionBoard.ps1 that -Set rundll32 runs (the other sets' steps left out), with red/lab/RasdLabGuard.ps1, written to the host through the Azure VM run command and run there as SYSTEM with -GapSeconds 6, then red/lab/evasion_board.py on the Splunk host over the board's window, eight minutes after the last step",
+ "notes": [
+  "Nothing was loaded that is not Windows' own. The INF ran one echo and wrote one registry value, no class was registered for either identifier, and the libraries named in a public folder, in the four Windows folders, through the short name and in the spool driver folder did not exist: those seven steps waited on a message nobody could see and were stopped after 15 seconds, their process and command line logged all the same.",
+  "Each of the four setup exports ran its INF section: after each step the value that section writes was in the registry, where the step read it back and removed it, and Sysmon recorded cmd.exe /c echo with the marker under rundll32 for advpack and for ieadvpack, the command the section names under RunPreSetupCommands. The twin under Program Files ran its section the same way and no search read it.",
+  "MiniDump by number: #24x, #131096 and #-65512 each wrote a dump of the run's own ping (12,075,721, 12,075,673 and 12,075,673 bytes), which the step read and removed; Sysmon recorded each file's creation by rundll32. The rule's search as the branch held it before (2eccc80, SHA-256 ef7299c69a291fdbe95be05c8275cdf64a81764c49ae90e32869b090913e82d8) was run over the same window at 04:14Z and read none of the three: 16 of 19 steps as expected.",
+  "A copy of comsvcs.dll under the name c.dll wrote the same dump by #24 (12,052,617 bytes) and no search read it. The host's Sysmon wrote an image-load record for it at 04:04:48Z: rundll32.exe loading the copy, OriginalFileName COMSVCS.DLL, signature valid.",
+  "The volume answered C:\\PROGRA~3 for ProgramData, and the step named its library through it.",
+  "The host's antivirus recorded the step in System32\\spool\\drivers\\color as Trojan:Win32/Colorexe.B at 04:04:20Z. The process had started, its record reached the SIEM and the shadow read it; the antivirus recorded no other step of the board.",
+  "Before the board, on the same host and through the same run command, two lines started rundll32 with MiniDump of a ping of their own by other numbers. At 03:45Z #24, #24x, #+24x and #24.5 each wrote the dump and #240 wrote none. At 03:48Z #131096, #-65512, #65560x, #-4294967272, #4294967320, #16777240 and #+65560 each wrote it; the host's antivirus refused to start #024, # 24 and #x24, so whether rundll32 reads those was not seen.",
+  "The host was being read by a pilot when the set ran. Every step starts in a folder named after a canary token (rasd-canary-8e527b6c3f91) and every step a search reads carries it on its command line, so an alert a step raises there is counted as a canary's.",
+  "The searches were the text of this commit, placed beside the Splunk host's checkout of the repository and checked there by SHA-256 before they ran."
+ ],
+ "not_run": {},
+ "queries": {
+  "queries/shadows/spl/T1218.011_rundll32_suspicious_execution.com_class_by_identifier.spl": "417db4cb5d705912cca27415827d39a107743ff4a93515656e3f726eb36f1c52",
+  "queries/shadows/spl/T1218.011_rundll32_suspicious_execution.dll_in_a_writable_windows_folder.spl": "16c74c734cd6ea6f43a06f27132a693658d5a55b6101d9b89b0fef29146bde57",
+  "queries/shadows/spl/T1218.011_rundll32_suspicious_execution.inf_section_through_a_setup_export.spl": "cde9c151af72d59461b209ca4ffff1519428773c48a229eb0181e94365b097ca",
+  "queries/spl/T1218.011_rundll32_suspicious_execution.spl": "cc6d48f82d5e85ae155282ae5d27e7e401f7162c989c5f85da881b17f22b4f0f"
+ }
+}

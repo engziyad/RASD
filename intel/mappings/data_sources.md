@@ -22,6 +22,12 @@ The telemetry each technique leaves, from the offensive tests' expected telemetr
 | Sysmon (target) | 1 · ProcessCreate | cmd.exe started by the session host to run the remote command | yes |
 | Sysmon (source) | 3 · NetworkConnect | Connection to the target on TCP 5985 (HTTP) or 5986 (HTTPS) | no |
 
+## [T1039](https://attack.mitre.org/techniques/T1039/)
+
+| Source | Event | What it shows | Rule uses it |
+|---|---|---|---|
+| Web access log (beacon server) | GET of the document's token path | The request the rendered document makes for its letterhead image, logged by the beacon server with the opener's address | yes |
+
 ## [T1046](https://attack.mitre.org/techniques/T1046/)
 
 | Source | Event | What it shows | Rule uses it |
@@ -157,6 +163,8 @@ The telemetry each technique leaves, from the offensive tests' expected telemetr
 |---|---|---|---|
 | Web server / reverse proxy access log | HTTP request · 401 / 403 | A burst of rejected requests across many API paths from one client | yes |
 | Application log | authentication failure | Token validation errors (missing header, invalid signature), when the application logs them | no |
+| Web access log (the server that publishes the decoy path) | GET of the decoy path | The request for the path robots.txt hides, logged with the client's address; the user agent carries the run marker, which binds the record to this run | yes |
+| Web access log (the server that publishes the decoy path) | GET of robots.txt | The read that came before it; the rule does not fire on it, and it is the first thing to look for around an alert | no |
 
 ## [T1606](https://attack.mitre.org/techniques/T1606/)
 

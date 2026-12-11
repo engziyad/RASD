@@ -1,10 +1,15 @@
 # Behaviour spec: one request of an object-ID enumeration, as the web server logs it (the base rule's
 # events; the correlation counts distinct object paths per client). rasd certify proves the base rule
 # matches every event of each variant, or prints one it misses (docs/CERTIFY.md). {i:text} is text with
-# each ASCII letter in either case.
+# each ASCII letter in either case, {pct:text} the same with each character as itself or as its percent
+# escape, {between} what a server drops where one slash stands between two segments (more slashes,
+# self-references, a detour through one segment and back) and {ending} the same after the last segment
+# (tools/urlpath.py).
 behaviour: >-
   A client reads an object that belongs to one user (a basket, user record, account, profile or wallet)
   by its numeric identifier in the path, the request an IDOR enumeration repeats with the next number.
+  The log keeps the path as it was sent and the server routes it after decoding and normalising it, so
+  the same object can be asked for under more than one spelling.
 
 sources:
   - id: owasp-idor
@@ -16,10 +21,24 @@ sources:
   - id: w3c-fields
     title: Microsoft Learn, W3C Logging (cs-uri-stem is the path; the query string is the separate cs-uri-query)
     url: https://learn.microsoft.com/windows/win32/http/w3c-logging
+  - id: rfc3986-normalization
+    title: RFC 3986, Uniform Resource Identifier, section 6.2.2 (percent-encoding and path segment normalization)
+    url: https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2
+  - id: nginx-location
+    title: nginx documentation, location (matching is done against the URI after decoding %XX, resolving . and .. and merging slashes)
+    url: https://nginx.org/en/docs/http/ngx_http_core_module.html#location
+  - id: apache-core
+    title: Apache HTTP Server documentation, core features (MergeSlashes, AllowEncodedSlashes)
+    url: https://httpd.apache.org/docs/2.4/mod/core.html
+  - id: nikto-evasion
+    title: Nikto documentation, command line options (-evasion 1 random URI encoding, 2 directory self-reference, 4 prepend long random string)
+    url: https://cirt.net/nikto2-docs/options.html
 
 define:
   owned: '(?:{i:basket}|{i:user}|{i:account}|{i:profile}|{i:wallet})'
   stem: '(?:/[^/?]*)*/{owned}[sS]?/[0-9]+/?'
+  owned_spelled: '(?:{pct:basket}|{pct:user}|{pct:account}|{pct:profile}|{pct:wallet})'
+  spelled: '(?:/[^/?]*)*/{owned_spelled}(?:{pct:s})?{between}(?:[0-9]|%3[0-9])+{ending}'
 
 variants:
   - name: GET of an owned object by number
@@ -34,18 +53,53 @@ variants:
       - cs-method: GET
         cs-uri-stem: /api/Users/7
 
-  - name: HEAD instead of GET
+  - name: The same path under another spelling
+    why: >-
+      A server decodes each %XX, merges slashes, drops self-references and resolves parent references before
+      it routes [rfc3986-normalization, nginx-location, apache-core], and a scanner writes paths that way on
+      request [nikto-evasion]. The type and the number with any character as its escape, and between them or
+      after the number more slashes, self-references and detours through one segment and back.
+    sources: [rfc3986-normalization, nginx-location, apache-core, nikto-evasion]
+    event:
+      cs-method: '{i:GET}'
+      cs-uri-stem: '{spelled}'
+    examples:
+      - cs-method: GET
+        cs-uri-stem: /rest/basket/./2
+      - cs-method: GET
+        cs-uri-stem: /api/%55sers/%37
+      - cs-method: GET
+        cs-uri-stem: /api/accounts//x7/../1001/.
+
+  - name: A detour two segments deep
     expect: bypass
-    why: HEAD returns what GET would, without the content [rfc9110], so the status alone tells whether each object exists.
-    reason: The base rule counts GET only.
-    fix: Count HEAD with GET (selection_method on both methods).
+    why: >-
+      Parent references undo as many segments as there are of them [rfc3986-normalization, nginx-location], so
+      /rest/basket/a/b/../../2 is basket 2 as well. The variant is that one spelling between the type and the
+      number, which is enough to show the gap; the paths that climb back two segments or more are without end.
+    reason: The base rule reads a detour through one segment, and a pattern over the raw path cannot hold every depth.
+    fix: A log field that holds the path the server routed (%U in Apache's LogFormat, $uri in nginx's log_format), read by the same rule.
+    sources: [rfc3986-normalization, nginx-location]
+    event:
+      cs-method: '{i:GET}'
+      cs-uri-stem: '(?:/[^/?]*)*/{owned}[sS]?/a/b/\.\./\.\./[0-9]+'
+    examples:
+      - cs-method: GET
+        cs-uri-stem: /rest/basket/a/b/../../2
+
+  - name: HEAD instead of GET
+    why: >-
+      HEAD returns what GET would, without the content [rfc9110], so the status alone tells whether each object
+      exists. The base rule counts it with GET, under the plain path and under its other spellings.
     sources: [rfc9110, owasp-idor]
     event:
       cs-method: '{i:HEAD}'
-      cs-uri-stem: '{stem}'
+      cs-uri-stem: '(?:{stem}|{spelled})'
     examples:
       - cs-method: HEAD
         cs-uri-stem: /api/Users/7
+      - cs-method: head
+        cs-uri-stem: /rest/basket//%32
 
   - name: The number in the query string
     expect: bypass

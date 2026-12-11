@@ -1,0 +1,114 @@
+{
+ "run": "azure-20261210-head-walk",
+ "date": "2026-12-10",
+ "host": "lab-fs01 asking lab-web01 (the beacon server on port 80, whose access log the lab forwards)",
+ "siem": "the lab's Splunk, index web, sourcetype access_combined",
+ "how": "Three walks of three requests each from lab-fs01 with curl 8.21.0 --path-as-is, one walk a minute, every request tagged in its user agent; a HEAD request was sent with curl -I. The server has no such path and answered each with 404, which the correlation counts like any other answer. The correlation's search as this commit writes it and the search as the branch held it before (66b4de9) were then run on the lab's Splunk over the same records, read only, at 15:15:07Z.",
+ "marker": "rasd-canary-fcdf6834f470",
+ "walks": {
+  "head": "three baskets by number, each asked for with HEAD",
+  "mixed": "three baskets by number: one with GET, one with HEAD, one with GET behind a second slash and with the first digit as its escape",
+  "twin": "three HEAD requests for a path that is not one object by its number (/items after it)"
+ },
+ "export": {
+  "file": "export.jsonl",
+  "records": 9,
+  "sha256": "2fb80464b938693648cc6f66a64b44bc2a0f528095996a60247b5bc7f735135d",
+  "search": "index=web \"rasd-canary-fcdf6834f470\"",
+  "indexed_within_seconds": 2
+ },
+ "queries": {
+  "queries/spl/correlations/T1190_object_id_enumeration.spl": "f85348eeeef3a58b0753d20c7b046e2d65b9cf2cb91ebc3eaaec7d0fe8d7bfa0"
+ },
+ "searches": {
+  "now": {
+   "base_rule_read": [
+    "head.1",
+    "head.2",
+    "head.3",
+    "mixed.1",
+    "mixed.2",
+    "mixed.3"
+   ],
+   "alerts": [
+    {
+     "window_start": "2026-12-10T15:10:00Z",
+     "client": "192.168.56.132",
+     "value_count": 3,
+     "event_count": 3,
+     "values": [
+      "/rest/basket/9201",
+      "/rest/basket/9202",
+      "/rest/basket/9203"
+     ]
+    },
+    {
+     "window_start": "2026-12-10T15:11:00Z",
+     "client": "192.168.56.132",
+     "value_count": 3,
+     "event_count": 3,
+     "values": [
+      "/rest/basket//%39213",
+      "/rest/basket/9211",
+      "/rest/basket/9212"
+     ]
+    }
+   ]
+  },
+  "before": {
+   "commit": "66b4de9",
+   "sha256": "4c40077c3b66d131474e47a64ca347d645173ed90e7ab30b03572fd26c078634",
+   "base_rule_read": [
+    "mixed.1",
+    "mixed.3"
+   ],
+   "alerts": []
+  }
+ },
+ "application": {
+  "what": "the lab's application (Juice Shop 17.1.1 on Express, port 3000 of lab-web01, no session), asked from lab-web01 itself with curl 8.5.0 at 15:09:48Z for the same path with GET and with HEAD; its log is not forwarded",
+  "answers": [
+   {
+    "path": "/api/Products/1",
+    "get": {
+     "status": 200,
+     "bytes": 257
+    },
+    "head": {
+     "status": 200,
+     "bytes": 0,
+     "content_length": 257
+    }
+   },
+   {
+    "path": "/api/Products/999999",
+    "get": {
+     "status": 404,
+     "bytes": 35
+    },
+    "head": {
+     "status": 404,
+     "bytes": 0,
+     "content_length": 35
+    }
+   },
+   {
+    "path": "/rest/basket/1",
+    "get": {
+     "status": 401,
+     "bytes": 972
+    },
+    "head": {
+     "status": 401,
+     "bytes": 0
+    }
+   }
+  ],
+  "reading": "HEAD answered with the status of GET and no content, and named the length of the content it did not send: the status alone told the product that is there from the one that is not"
+ },
+ "notes": [
+  "The lab's own schedule, which runs the correlation as the pilot deployed it, counts GET only. Its alert index held no alert for T1190_object_id_enumeration when it was read again at 15:19:29Z, seven minutes after the last walk.",
+  "The beacon server does not have these paths, so this run shows what the log keeps and what the searches read. What an application answers to HEAD is under application.",
+  "The access log holds 0 bytes for each HEAD answer and 10 for each GET answer: the size of an answer does not tell a HEAD walk from requests that failed."
+ ]
+}

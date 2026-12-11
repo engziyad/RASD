@@ -47,6 +47,28 @@ Preserve evidence **before** containment actions that destroy it (deleting tasks
 
 ---
 
+## Deception - Decoy Document Opened (Beacon Requested)
+
+**Technique:** [T1039](https://attack.mitre.org/techniques/T1039/) · **Rule:** [`T1039_decoy_document_beacon`](../../detect/detections/T1039_decoy_document_beacon/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | Build the client host's timeline around the request (share access on the file server, process creation, other decoy alerts) and find who opened the document and how it reached that host |
+| Incident response | Isolate the client host; when the client is outside the network (possible only with a beacon server published outside it), treat the document's share as exfiltrated and scope what else was taken from it |
+
+### Evidence to collect
+- The beacon request with client address, time, user agent and token
+- The file server's share access events (5140, 5145) for the decoy's folder in the hour before
+- The client host's process and logon telemetry around the request
+- The decoy's inventory entry (where it was planted and when)
+
+### Containment
+1. Isolate the client host
+2. Reset the credentials of the account that opened the share, when it is not its owner
+3. Keep the decoy and its token in place; record the touch in the deception log
+
+---
+
 ## Deception - Interaction With a Decoy Network Service
 
 **Technique:** [T1046](https://attack.mitre.org/techniques/T1046/) · **Rule:** [`T1046_decoy_service_interaction`](../../detect/detections/T1046_decoy_service_interaction/)
@@ -350,6 +372,28 @@ Preserve evidence **before** containment actions that destroy it (deleting tasks
 1. Collect the service binary
 2. Delete the service
 3. Treat the source host as compromised and investigate it
+
+---
+
+## Deception - Decoy Web Path Requested
+
+**Technique:** [T1595.003](https://attack.mitre.org/techniques/T1595/003/) · **Rule:** [`T1595.003_decoy_web_path_request`](../../detect/detections/T1595.003_decoy_web_path_request/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | Build the client's timeline on the web server (every path, status and user agent in the hour around the request) and on its own host, and find what it reached that was not a decoy |
+| Incident response | Isolate the client host when it is inside the network; for an outside address, block it at the edge and review what the server exposed to it |
+
+### Evidence to collect
+- The request with client address, time, method, status and user agent
+- Every other request of the same client to the server in the hour around it
+- The client host's process and logon telemetry around the request
+- The decoy's inventory entry (where the path is published and since when)
+
+### Containment
+1. Isolate the client host, or block the outside address
+2. Review the routes of the application the client reached with a 200
+3. Keep the decoy path in place; record the touch in the deception log
 
 ---
 

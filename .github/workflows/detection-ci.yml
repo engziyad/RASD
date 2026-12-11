@@ -93,7 +93,7 @@ jobs:
 
       - name: Fail if generated files are out of date
         run: |
-          stale=$(git status --porcelain --untracked-files=all -- queries detect docs red deceive agent dfir intel purple profiles README.md)
+          stale=$(git status --porcelain --untracked-files=all -- queries detect docs red deceive agent dfir intel purple profiles status README.md)
           if [ -n "$stale" ]; then
             echo "$stale"
             echo "::error::Generated files are stale. Run 'rasd build' and commit the result."

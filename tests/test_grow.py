@@ -920,7 +920,7 @@ class TheLane(unittest.TestCase):
     def test_the_page_states_what_the_lane_is(self):
         page = (grow.LANE / "README.md").read_text(encoding="utf-8")
         st = grow.state(grow.Lane())
-        self.assertIn("that is a person's judgement, recorded in the Review column below, and no lab run has validated any of them", page)
+        self.assertIn("that is a person's judgement, recorded in the Review column below, and no lab run has verified any of them", page)
         self.assertIn(f"**Reviewed by a person: {st['reviews']['approved'] + st['reviews']['revise']} of {st['counts']['candidate']}**", page)
         self.assertIn(f"**ATT&CK v{st['attack_version']}**", page)
         self.assertIn(f"| Candidate of this lane | {st['counts']['candidate']} |", page)

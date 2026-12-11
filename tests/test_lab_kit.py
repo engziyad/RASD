@@ -652,6 +652,77 @@ class SplunkLab(unittest.TestCase):
             self.run_command(splunk_lab.cmd_searches, FakeSplunk(), earliest="-60m", show="", rows=5, out=str(out_file))
 
 
+class TheExportStream(unittest.TestCase):
+    """Splunk's export endpoint repeats a running search's rows as previews before it sends the final ones. Seen on
+    the lab's Splunk on 2026-12-10: a search with a join answered 24 preview rows and then its 3 final rows, and
+    the lab kit's reader returned 27."""
+
+    STREAM = "\n".join(json.dumps(x) for x in (
+        {"preview": True, "offset": 0, "result": {"Image": "where.exe"}},
+        {"preview": True, "offset": 0, "result": {"Image": "where.exe"}},
+        {"preview": True, "offset": 1, "result": {"Image": "cmd.exe"}},
+        {"preview": False, "offset": 0, "result": {"Image": "where.exe"}},
+        {"preview": False, "offset": 1, "lastrow": True, "result": {"Image": "cmd.exe"}},
+    )).encode()
+
+    def test_the_lab_kit_returns_the_final_rows_of_a_search_once(self):
+        splunk = splunk_lab.Splunk("https://127.0.0.1:8089", "admin", "x")
+        with mock.patch.object(splunk_lab.Splunk, "call", return_value=self.STREAM):
+            rows = splunk.search("index=sysmon | stats count BY Image", "-1d")
+        self.assertEqual(rows, [{"Image": "where.exe"}, {"Image": "cmd.exe"}])
+
+    def test_a_stream_with_no_preview_mark_is_read_whole(self):
+        plain = b'{"result": {"n": "1"}}\n{"result": {"n": "2"}}\n'
+        splunk = splunk_lab.Splunk("https://127.0.0.1:8089", "admin", "x")
+        with mock.patch.object(splunk_lab.Splunk, "call", return_value=plain):
+            self.assertEqual(splunk.search("index=web", "-1d"), [{"n": "1"}, {"n": "2"}])
+
+    class Answer:
+        """What urlopen gives back, with the stream as its body."""
+
+        def __init__(self, body):
+            self.body = body
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self):
+            return self.body
+
+    def test_the_tools_client_drops_previews_from_the_export_stream_and_from_nothing_else(self):
+        import livediff
+        kept = livediff.final_rows(self.STREAM + b'\n{"messages": [{"type": "ERROR", "text": "x"}]}\nnot json "preview"\n')
+        lines = [line for line in kept.decode().splitlines() if line.strip()]
+        self.assertEqual(len(lines), 4, "two final rows, the message and the line that is not JSON")
+        self.assertEqual([json.loads(line)["result"]["Image"] for line in lines[:2]], ["where.exe", "cmd.exe"])
+        client = livediff.Splunk("https://127.0.0.1:8089", "admin", "x")
+        with mock.patch.object(livediff.urllib.request, "urlopen", return_value=self.Answer(self.STREAM)):
+            through_export = client.call(livediff.EXPORT, {"search": "search index=web", "output_mode": "json"})
+            elsewhere = client.call("/services/server/info?output_mode=json")
+        self.assertEqual(through_export.count(b'"result"'), 2)
+        self.assertEqual(elsewhere, self.STREAM, "any other answer is returned as Splunk sent it")
+
+    def test_the_pilot_export_writes_each_record_once(self):
+        """The day export of the lab pilot held 168,756 lines for 93,956 records: every preview row was written."""
+        import livediff
+        import pilot
+        record = {"_raw": "<Event/>", "index": "web", "rasd_epoch": "1796932862", "rasd_indexed": "1796932863"}
+        stream = "\n".join(json.dumps(x) for x in (
+            {"preview": True, "offset": 0, "result": record},
+            {"preview": True, "offset": 0, "result": record},
+            {"preview": False, "offset": 0, "lastrow": True, "result": record},
+        )).encode()
+        with tempfile.TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()) as said, \
+                mock.patch.object(livediff.urllib.request, "urlopen", return_value=self.Answer(stream)):
+            out = Path(tmp) / "hour.jsonl"
+            code = pilot.export(argparse.Namespace(url="https://127.0.0.1:8089", earliest="-65m@m", latest="-5m@m", arrived=False, out=str(out)))
+            written = out.read_text(encoding="utf-8").splitlines()
+        self.assertEqual((code, len(written)), (0, 1), said.getvalue())
+
+
 class WhatTheFirstRunsFound(unittest.TestCase):
     """Faults no synthetic test showed until the kit ran on a real host."""
 

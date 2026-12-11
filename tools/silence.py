@@ -34,6 +34,9 @@ quiet while another host kept recording the same machine.
   --from T --to T    the window to answer for (default: from the first record to the last)
   --quiet MINUTES    the longest gap a channel may have (default: three times the gap each channel
                      exceeds once in a hundred, at least 15 minutes)
+  --proved FILE      the report of `rasd canary verify`: where the export holds no record of the kind a rule
+                     reads, a canary seen written on that host shows the sensor writes it. It stands for the
+                     stretches recorded under the settings it was written under, and the verdict says so
   --filter TEXT      only the detections whose id contains TEXT
   --host NAME        only this host
   --days N           with no export: how far back to read this host's logs (default 7)
@@ -68,6 +71,7 @@ import subprocess
 import sys
 import tempfile
 from collections import Counter, defaultdict
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from itertools import pairwise
@@ -84,9 +88,10 @@ from convert import logsource_key
 from correlation_engine import load_correlations
 import doctor
 import profiles
-from replay import HOST_FIELDS, first, load_assets, parse_time, replay as run_replay, route
+from replay import HOST_FIELDS, canary_of, first, load_assets, parse_time, replay as run_replay, route
 from sigma_engine import SigmaError, matches
 import survivability
+import techniques
 
 SILENCE = DFIR / "silence"
 MODEL = SILENCE / "model.yml"
@@ -98,6 +103,9 @@ BLOCK_START, BLOCK_END = "<!-- rasd:silence:start -->", "<!-- rasd:silence:end -
 FORMAT = 1
 PROOFS = ("channel", "event")
 EDGES = ("stop", "start", "change", "clear")
+BOOT_RECORDS = frozenset({"12", "6005", "6009", "6013"})     # Kernel-General "started", and the Event Log's three records of a start
+BOOT_REACH = 4                                       # how many records back a start record still explains old times
+SHUTDOWN_TAIL = 32                                   # the most records a shutdown leaves to be written at the next start
 BASES = ("vendor", "practitioner")
 DENSE = 0.9                                  # share of consecutive record numbers above which an export is taken as complete
 MIN_GAPS = 30                                # gaps a channel needs before its rhythm is known
@@ -250,7 +258,20 @@ class Target:
     enable: str
 
 
-def targets(sm: Model, trace: survivability.Model, filter_: str | None = None) -> list[Target]:
+def record_like(src: str, ids: frozenset[str], known: list[Target]) -> Target | None:
+    """The library's target that reads the same record as a rule from outside: the same log source, and the same
+    event ids or a set that holds them all. None when the library reads no such record."""
+    same = [t for t in known if t.logsource == src and t.artifact is not None]
+    exact = [t for t in same if t.ids == ids]
+    if exact:
+        return exact[0]
+    holds = [t for t in same if ids and ids <= t.ids]
+    return min(holds, key=lambda t: (len(t.ids), t.id)) if holds else None
+
+
+def targets(sm: Model, trace: survivability.Model, filter_: str | None = None, extra: Sequence[Any] = ()) -> list[Target]:
+    """`extra` are rules from outside the library (ownrules.OwnRule): each is judged by the record it reads, as the
+    library's rule on that record is."""
     rules: list[tuple[str, str, str, dict, dict]] = [(d.id, d.title, "rule", d.rule, d.contract) for d in load_detections()]
     rules += [(c.id, c.title, "correlation", c.base, c.contract) for c in load_correlations()]
     out = []
@@ -272,6 +293,20 @@ def targets(sm: Model, trace: survivability.Model, filter_: str | None = None) -
         proof = wit.proof if (wit.proof == "event" or channel) else "event"
         out.append(Target(ident, title, kind, rule, contract, src, ids, art.id, art.name, proof, channel, name,
                           str(store.get("reach", "remote")), wit.why, wit.enable))
+    if extra:
+        known = out if not filter_ else targets(sm, trace)
+        for d in extra:
+            if not selected(d.id, filter_):
+                continue
+            src, ids = logsource_key(d.rule), frozenset(doctor.rule_event_ids(d.rule))
+            like = record_like(src, ids, known)
+            if like is None:
+                out.append(Target(d.id, d.title, "rule", d.rule, d.contract, src, ids, None, f"{src} records", "event", None, None, "remote",
+                                  "the library reads no record of this kind: its quiet is judged on its own records alone",
+                                  f"Export the {src} records"))
+            else:
+                out.append(Target(d.id, d.title, "rule", d.rule, d.contract, src, ids, like.artifact, like.reads, like.proof, like.channel,
+                                  like.channel_name, like.reach, like.why, like.enable))
     return out
 
 
@@ -637,6 +672,7 @@ def order(recs: list[Rec]) -> tuple[list[Rec], str, str, set[int]]:
         out: list[Rec] = []
         setbacks: set[int] = set()
         behind = 0
+        tail_of_shutdown = False
         at: datetime | None = None
         for i, r in enumerate(kept):
             after = [k.time for k in kept[i + 1:i + 4]]
@@ -644,8 +680,14 @@ def order(recs: list[Rec]) -> tuple[list[Rec], str, str, set[int]]:
             stray = bool(after) and all(x < r.time - BACK for x in after) and (at is None or r.time > at + BACK)
             own = (after[0] if at is None else at) if stray else r.time
             behind = behind + 1 if at is not None and own < at - BACK else 0
-            if behind == 3:
-                setbacks.add(i - 2)
+            if behind == 1:
+                # at a start Windows writes the last records of the shutdown before it, numbered after the start's
+                # own and stamped with the time of that shutdown: a short run of old times right behind a start
+                # record is the end of the previous session, not a clock set back
+                tail_of_shutdown = any(k.eid in BOOT_RECORDS and str(k.ev.get("Channel") or "").lower() == "system"
+                                       for k in kept[max(0, i - BOOT_REACH):i])
+            if (behind == 3 and not tail_of_shutdown) or (tail_of_shutdown and behind == SHUTDOWN_TAIL + 1):
+                setbacks.add(i - behind + 1)
             at = own if at is None else max(at, own)
             out.append(Rec(at, r.rid, r.ev, r.src, r.eid))
         return out, "sequence", "", setbacks
@@ -866,13 +908,23 @@ def sense(fleet: Fleet, host: str, key: str, by_source: dict[str, list[Target]],
         said = sorted([(t, 0, "stop") for t in ends] + [(t, 1, "start") for t in begins])
         lo, hi = times[k0], times[k1 + 1]
         start, end = lo, hi
+        # a stop on record does not vouch for the time before it. Where the channel had already fallen quiet beyond
+        # its rhythm while the host's other channels kept writing, the sensor was gone before the stop was written,
+        # whole numbers or not: a driver unloaded half an hour before a restart. The same holds after a start
+        def left_early(a: datetime, b: datetime) -> bool:
+            return mode == "sequence" and bound is not None and b - a > bound and bool(fleet.awake(host, key, a, b, bound))
+
         if said and said[0][2] == "stop" and (whole or (mode == "rhythm" and bound is not None and said[0][0] - lo <= bound)):
-            start = min(hi, max(lo, said[0][0]))
+            first_stop = min(hi, max(lo, said[0][0]))
+            if not left_early(lo, first_stop):
+                start = first_stop
         answered = {ident for _t, c in cuts if c.edge == "start" for ident in c.answers}
         unanswered = any(c.edge == "stop" and c.id not in answered for _t, c in cuts)
         if said and said[-1][2] == "start" and not unanswered and (
                 whole or (mode == "rhythm" and bound is not None and hi - said[-1][0] <= bound)):
-            end = max(start, min(hi, said[-1][0]))
+            last_start = max(start, min(hi, said[-1][0]))
+            if not left_early(last_start, hi):
+                end = last_start
         odd = next((i for i in pairs if gone[i] or (i + 1) in setbacks), k0)
         numbers = f"between #{recs[odd].rid} and #{recs[odd + 1].rid}" if recs[odd].rid is not None and recs[odd + 1].rid is not None else ""
         if k0 == k1 and whole and not cuts and sum(what == "stop" for _t, _o, what in said) > 1:
@@ -1071,9 +1123,32 @@ def _within(indexes: list[int], i0: int, i1: int) -> bool:
     return bisect.bisect_right(indexes, i1) > bisect.bisect_left(indexes, i0)
 
 
+def proved_kinds(t: Target, host: str, proofs: list[dict] | None) -> tuple[set[str], str, datetime | None]:
+    """The event ids of a rule that a canary was seen to write on this host and deliver, the run that showed it and
+    when (the report of `rasd canary verify`, as `rasd adopt --proved` reads it). A proof with no event id speaks
+    for every record of its log source."""
+    kinds = set(t.ids) or {""}
+    got: set[str] = set()
+    run, at = "", None
+    for p in proofs or []:
+        where = short(str(p.get("seen_host") or p.get("host") or ""))
+        if p.get("logsource") != t.logsource or where != short(host):
+            continue
+        got |= kinds if p.get("event_id") is None else ({str(p["event_id"])} & kinds)
+        run = run or str(p.get("run") or "")
+        try:
+            when_ = datetime.fromtimestamp(float(p["at"]), timezone.utc).replace(tzinfo=None)
+        except (KeyError, TypeError, ValueError):
+            continue
+        at = when_ if at is None else max(at, when_)
+    return got, run, at
+
+
 def judge(fleet: Fleet, sensors: dict[tuple[str, str], Sensor], t: Target, host: str, alerts: list[dict],
-          ready: dict | None, start: datetime, end: datetime) -> dict:
-    """The verdict of one detection on one host over the window."""
+          ready: dict | None, start: datetime, end: datetime, proofs: list[dict] | None = None) -> dict:
+    """The verdict of one detection on one host over the window. `proofs` are canary records seen written and
+    delivered: one shows that the sensor of its host is set to write that kind, which an export without the kind
+    cannot show."""
     row: dict[str, Any] = {"detection": t.id, "host": fleet.hosts.get(host, host), "verdict": "unattested", "grade": None,
                            "coverage": 0.0, "attested_seconds": 0.0, "watched_seconds": (end - start).total_seconds(),
                            "down_seconds": 0.0, "sensors": [], "intervals": [], "holes": [], "caveats": [], "reason": None,
@@ -1088,6 +1163,11 @@ def judge(fleet: Fleet, sensors: dict[tuple[str, str], Sensor], t: Target, host:
         mine = [s for s in here if s.key == t.channel and (t.proof == "channel" or s.carriers.get(t.id))]
     else:
         mine = [s for s in here if s.carriers.get(t.id)]
+    shown, shown_by, shown_at = proved_kinds(t, host, proofs)
+    if not mine and shown >= (set(t.ids) or {""}) and t.proof != "channel":
+        # the export holds none of the kind, and a canary showed this host's sensor writes it: the sensor's own
+        # records then say how long it was recording
+        mine = [s for s in here if s.key == t.channel] if t.channel else [s for s in here if any(r.src == t.logsource for r in s.recs)]
     if not mine:
         carrier = next((s for s in here if s.key == t.channel), None) if t.channel else \
             next((s for s in here if any(r.src == t.logsource for r in s.recs)), None)
@@ -1107,6 +1187,7 @@ def judge(fleet: Fleet, sensors: dict[tuple[str, str], Sensor], t: Target, host:
         row.update(reason="blind", why=f"the sensor writes the record and the rule cannot read it: {issue}")
         return row
     kinds = sorted(t.ids) if t.ids else [""]
+    used: set[str] = set()
     intervals: list[Span] = []
     downs: list[list[Span]] = []
     for s in mine:
@@ -1116,7 +1197,13 @@ def judge(fleet: Fleet, sensors: dict[tuple[str, str], Sensor], t: Target, host:
             have = s.carriers.get(t.id) or {}
             for r in s.spans():
                 # each event id the rule reads is audited by its own setting: one record of each shows them all on
-                lacking = [k for k in kinds if not _within(have.get(k, []), r.i0, r.i1)]
+                # a canary shows the settings the sensor had when it was written: it stands for a stretch only when
+                # no change of settings lies between the two (a canary with no time is read as older than the export)
+                changes = [s.recs[x].time for x in s.splits]
+                same = sum(c <= r.start for c in changes) == (0 if shown_at is None else sum(c <= shown_at for c in changes))
+                lent = {k for k in kinds if same and k in shown and not _within(have.get(k, []), r.i0, r.i1)}
+                lacking = [k for k in kinds if not _within(have.get(k, []), r.i0, r.i1) and k not in lent]
+                used |= lent
                 if not lacking:
                     intervals.append((r.start, r.end))
                 elif r.end - r.start > SKEW:
@@ -1143,6 +1230,11 @@ def judge(fleet: Fleet, sensors: dict[tuple[str, str], Sensor], t: Target, host:
         row["caveats"] += ready.get("issues") or []
     if t.proof == "channel" and not any(s.carriers.get(t.id) for s in mine):
         row["caveats"].append(f"no {t.reads} is in the window, so nothing confirms its fields survive this pipeline")
+    if used:
+        what = t.reads if len(used) == len(kinds) else f"event {listed(sorted(used))}"
+        row["proved"] = {"run": shown_by, "kinds": sorted(k for k in used if k)}
+        row["caveats"].append(f"no {what} is in the export: that the sensor writes it was shown by a canary on this host"
+                              + (f" (run {shown_by})" if shown_by else "") + ", not by this export")
     if row["verdict"] == "fired":
         return row
     if attested <= 0:
@@ -1161,13 +1253,17 @@ def hole_json(h: Hole, s: Sensor) -> dict:
 def assess(events: list[dict], sm: Model | None = None, trace: survivability.Model | None = None, *, assets: dict | None = None,
            profile: str = profiles.NATIVE, quiet: timedelta | None = None, start: datetime | None = None,
            end: datetime | None = None, filter_: str | None = None, only_host: str | None = None,
-           notes: list[dict] | None = None) -> dict:
+           notes: list[dict] | None = None, proofs: list[dict] | None = None, extra: Sequence[Any] = ()) -> dict:
     """Every detection on every host of an export: fired, attested or unattested, with the breaks in the record.
-    `notes` is what reading this host's own channels gave, when the records were read that way (collect)."""
+    `notes` is what reading this host's own channels gave, when the records were read that way (collect).
+    `proofs` are the canaries of `rasd canary verify` that arrived (adopt.read_proofs).
+    `extra` are rules from outside the library (ownrules.OwnRule), judged beside the library's."""
     sm = sm or load_model()
     trace = trace or survivability.load_model()
     fleet = Fleet(events, sm, assets)
-    wanted = targets(sm, trace, filter_)
+    wanted = targets(sm, trace, filter_, extra)
+    yours = {d.id for d in extra if getattr(d, "yours", True)}
+    shadows = {d.id for d in extra} - yours           # the library's shadow rules, when they are judged as deployed
     by_source: dict[str, list[Target]] = defaultdict(list)
     for t in wanted:
         by_source[t.logsource].append(t)
@@ -1185,7 +1281,7 @@ def assess(events: list[dict], sm: Model | None = None, trace: survivability.Mod
     settle(fleet, every)
     sensors = {k: s for k, s in every.items() if k[0] in hosts}
 
-    dets, corrs = load_detections(), load_correlations()
+    dets, corrs = [*load_detections(), *extra], load_correlations()
     alerts, _stats = run_replay(events, dets, assets or {}, corrs=corrs)
     # an alert sits where its record was written, not where the record's own clock says: a record stamped a day
     # early is still a record of this window
@@ -1220,14 +1316,15 @@ def assess(events: list[dict], sm: Model | None = None, trace: survivability.Mod
             most = max(carried.values(), default=0)
             scope = [h for h in hosts if (most and carried[h] == most) or fired.get((t.id, h))]
         if not scope:
-            rows.append({"detection": t.id, "host": None, "verdict": "fired" if fired_corr.get(t.id) else "unattested", "grade": None,
+            real, own = apart(fired_corr.get(t.id, []))
+            rows.append({"detection": t.id, "host": None, "verdict": "fired" if real else "unattested", "grade": None,
                          "coverage": 0.0, "attested_seconds": 0.0, "watched_seconds": 0.0, "down_seconds": 0.0, "sensors": [],
                          "intervals": [], "holes": [], "caveats": [], "reason": "no_observer", "fix": None,
-                         "alerts": len(fired_corr.get(t.id, [])), "why": f"no host in the export writes what this rule reads: {t.reads}"})
+                         "alerts": len(real), "why": f"no host in the export writes what this rule reads: {t.reads}", **own})
             continue
         for h in scope:
-            got = fired_corr.get(t.id, []) if t.kind == "correlation" else fired.get((t.id, h), [])
-            rows.append(judge(fleet, sensors, t, h, got, ready.get((h, t.id)), w0, w1))
+            real, own = apart(fired_corr.get(t.id, []) if t.kind == "correlation" else fired.get((t.id, h), []))
+            rows.append({**judge(fleet, sensors, t, h, real, ready.get((h, t.id)), w0, w1, proofs), **own})
     # on a host read directly, a channel that is there and could not be read is not a sensor that is missing: the
     # rows that wait on it say so, and what to do about it
     closed = {str(n.get("channel", "")).lower() for n in notes or [] if n.get("denied")}
@@ -1244,13 +1341,20 @@ def assess(events: list[dict], sm: Model | None = None, trace: survivability.Mod
         watched = sum(r["watched_seconds"] for r in mine if r["host"])
         detections[t.id] = {
             "title": t.title, "kind": t.kind, "reads": t.reads, "proof": t.proof, "reach": t.reach, "why": t.why, "enable": t.enable,
-            "behaviour": behaviour(folders.get(t.id)),
+            "behaviour": {**behaviour(folders.get(t.id)), **({"yours": True} if t.id in yours else {"shadow": True} if t.id in shadows else {})},
             "blind_spots": len(((t.contract.get("detection_logic") or {}).get("blind_spots")) or []),
             "hosts": sum(1 for r in mine if r["host"]), "attested": sum(1 for r in mine if r["verdict"] == "attested"),
             "fired": sum(1 for r in mine if r["verdict"] == "fired"),
             "unattested": sum(1 for r in mine if r["verdict"] == "unattested"),
+            "canary_fired": sum(1 for r in mine if r.get("canary_alerts")),
             "coverage": round(sum(r["attested_seconds"] for r in mine) / watched, 4) if watched else 0.0,
+            **({"yours": True} if t.id in yours else {"shadow": True} if t.id in shadows else {}),
         }
+    for r in rows:
+        if r["detection"] in yours:
+            r["yours"] = True
+        elif r["detection"] in shadows:
+            r["shadow"] = True
     counts = Counter(r["verdict"] for r in rows)
     watched = sum(r["watched_seconds"] for r in rows if r["host"])
     return {
@@ -1259,15 +1363,26 @@ def assess(events: list[dict], sm: Model | None = None, trace: survivability.Mod
         "records": fleet.total, "undated": fleet.undated, "hosts": [fleet.hosts[h] for h in hosts],
         "claim": sm.claim, "limits": sm.limits, "position": trace.position,
         "counts": {"pairs": len(rows), "fired": counts.get("fired", 0), "attested": counts.get("attested", 0),
-                   "unattested": counts.get("unattested", 0),
+                   "unattested": counts.get("unattested", 0), "canary_alerts": sum(r.get("canary_alerts", 0) for r in rows),
                    "coverage": round(sum(r["attested_seconds"] for r in rows) / watched, 4) if watched else 0.0,
                    "sequence": sum(1 for r in rows if r["grade"] == "sequence"),
                    "rhythm": sum(1 for r in rows if r["grade"] == "rhythm")},
         "detections": detections, "pairs": rows, "breaks": breaks_of(fleet, sensors, w0, w1), "down": downs_of(fleet, sensors, w0, w1),
         "sensors": [sensor_json(fleet, s) for _k, s in sorted(sensors.items())],
         "alerts": [{"time": stamp(a["at"]), "stamped": stamp(a.get("time")), "rule": a["rule"], "host": a.get("host"),
-                    "entity": a.get("entity"), "summary": a.get("summary", "")} for a in alerts],
+                    "entity": a.get("entity"), "summary": a.get("summary", ""),
+                    **({"canary": canary_of(a)} if canary_of(a) else {}), **({"yours": True} if a.get("yours") else {})} for a in alerts],
     }
+
+
+def apart(alerts: list[dict]) -> tuple[list[dict], dict]:
+    """The alerts a pair is judged on, and what is said of the others. An alert on a record that carries a canary
+    token is the operator's own test firing: it shows the rule fires here, and it is not a break of the quiet."""
+    own = [a for a in alerts if canary_of(a)]
+    if not own:
+        return alerts, {}
+    times = sorted(a["at"] for a in own if a.get("at"))
+    return [a for a in alerts if not canary_of(a)], {"canary_alerts": len(own), "first_canary_alert": stamp(times[0]) if times else ""}
 
 
 def sensor_json(fleet: Fleet, s: Sensor) -> dict:
@@ -1288,14 +1403,20 @@ def _outside(h: Hole, start: datetime, end: datetime) -> bool:
 
 def breaks_of(fleet: Fleet, sensors: dict[tuple[str, str], Sensor], start: datetime, end: datetime) -> list[dict]:
     """Every stretch a sensor's proof does not cover, one row per stretch: a stop that silences every channel of a
-    host is one break, told by the channel whose records say the most about it."""
+    host is one break, told by the channel whose records say the most about it. Two stretches are the same break
+    only when they cover much the same time: a channel that was empty all day and a sensor cut for an hour inside
+    that day are two rows, or the hour is lost in the day."""
+    def same_stretch(r: dict, h: Hole) -> bool:
+        shared = (min(r["_end"], h.end) - max(r["_start"], h.start)).total_seconds()
+        return shared > 0 and shared >= 0.5 * max((r["_end"] - r["_start"]).total_seconds(), h.seconds)
+
     rows: list[dict] = []
     for (host, _key), s in sorted(sensors.items()):
         for h in s.holes:
             if h.kind == "down" or _outside(h, start, end):
                 continue
             same = next((r for r in rows if r["_host"] == host and h.kind in ("stopped", "quiet") and r["kind"] in ("stopped", "quiet")
-                         and r["_start"] < h.end and r["_end"] > h.start), None)
+                         and same_stretch(r, h)), None)
             if same is None:
                 rows.append({"severity": h.severity, "host": fleet.hosts.get(host, host), "channels": [s.channel], "kind": h.kind,
                              "start": stamp(h.start), "end": stamp(h.end), "seconds": h.seconds, "detail": h.detail,
@@ -1506,6 +1627,10 @@ def pct(x: float) -> str:
 
 
 def scope_text(b: dict) -> str:
+    if b.get("yours"):
+        return "a rule of yours: the quiet covers what it matches as written; rasd certify RULE.yml lists what slips past it"
+    if b.get("shadow"):
+        return "a shadow: proven to fire on the gap it closes and never with its rule"
     if not b["spec"]:
         return "tested on samples; no behaviour spec proves it over every event"
     n = len(b["gaps"])
@@ -1532,7 +1657,8 @@ def summary_line(res: dict) -> str:
     high = sum(1 for b in res["breaks"] if b["severity"] == "high")
     return (f"{c['pairs']} detection-host pairs: {c['attested']} attested ({c['sequence']} by record sequence, {c['rhythm']} by rhythm), "
             f"{c['fired']} fired, {c['unattested']} unattested · {pct(c['coverage'])} of the watched time attested · "
-            f"{plural(len(res['breaks']), 'break')} in the record ({high} high)")
+            f"{plural(len(res['breaks']), 'break')} in the record ({high} high)"
+            + (f" · {plural(c['canary_alerts'], 'alert')} on a canary's own records, counted apart" if c.get("canary_alerts") else ""))
 
 
 def break_rows(res: dict) -> list[str]:
@@ -1617,6 +1743,15 @@ def certificate(res: dict, inputs: list[dict], notes: list[dict] | None = None, 
         lines += ["### The quiet is broken", "", "| Detection | Host | Alerts | First |", "|---|---|---|---|"]
         lines += [f"| `{r['detection']}` | {r['host'] or 'the fleet'} | {r['alerts']} | {r.get('first_alert', '')} |" for r in fired]
         lines += ["", "`rasd replay` turns these alerts into storylines and case folders.", ""]
+    own = [r for r in res["pairs"] if r.get("canary_alerts")]
+    if own:
+        lines += ["### A canary's own alerts", "",
+                  "Alerts on records that carry a canary token: the test firing, which shows the rule fires on that host. "
+                  "They are not a break of the quiet, and each pair below is judged on its other alerts.", "",
+                  "| Detection | Host | Alerts | First | The pair |", "|---|---|---|---|---|"]
+        lines += [f"| `{r['detection']}` | {r['host'] or 'the fleet'} | {r['canary_alerts']} | {r.get('first_canary_alert', '')} | {r['verdict']} |"
+                  for r in own]
+        lines.append("")
     lines += ["### Attested", "",
               "| Detection | Host | Watched time attested | Grade | Sensor | What the quiet covers |", "|---|---|---|---|---|---|"]
     for r in res["pairs"]:
@@ -1633,6 +1768,15 @@ def certificate(res: dict, inputs: list[dict], notes: list[dict] | None = None, 
                          f"{md_text(r['fix'] or res['detections'][r['detection']]['enable'])} |")
     if not c["unattested"]:
         lines.append("| none | | | |")
+    mine = {i: d for i, d in res["detections"].items() if d.get("yours")}
+    if mine or res.get("not_read"):
+        lines += ["", "## Rules of your own", "",
+                  "These rules are not the library's. Each is judged by the record it reads, the way the library's rule on that "
+                  "record is. An attested verdict for one covers what the rule matches as it is written: which spellings slip past "
+                  "it is the answer of `rasd certify RULE.yml`.", ""]
+        lines += [f"- `{i}`: reads {md_text(d['reads'])}; {d['attested']} attested, {d['fired']} fired, {d['unattested']} unattested "
+                  f"of {plural(d['hosts'], 'host')}" for i, d in mine.items()]
+        lines += [f"- `{u['detection']}`: not read. {md_text(u['why'])}" for u in res.get("not_read") or []]
     lines += ["", "## Breaks in the record", ""]
     if res["breaks"]:
         lines += ["| Severity | Host | Channel | From | To | What the records say | The host meanwhile |", "|---|---|---|---|---|---|---|",
@@ -1723,6 +1867,8 @@ def write_html(path: str, res: dict, inputs: list[dict], notes: list[dict] | Non
     blind = [[f"<b>{e(i)}</b>", e(", ".join(names)), e(why), e(fix)] for (i, why, fix), names in groups.items()]
     fired = [[f"<b>{e(r['detection'])}</b>", e(r["host"] or "the fleet"), str(r["alerts"]), e(r.get("first_alert", ""))]
              for r in res["pairs"] if r["verdict"] == "fired"]
+    own = [[f"<b>{e(r['detection'])}</b>", e(r["host"] or "the fleet"), str(r["canary_alerts"]), e(r.get("first_canary_alert", "")), e(r["verdict"])]
+           for r in res["pairs"] if r.get("canary_alerts")]
     read = [[e(i["name"]), str(i["records"]), f"<code>{e(i['sha256'])}</code>"] for i in inputs]
     read += [[e(n["channel"]) + " (this host)", str(n["records"]), e(n["state"])] for n in notes or []]
     off = "".join(f"<li>{e(d['host'])} {e(d['what'])} for {e(human(d['seconds']))} ({e(d['start'])} to {e(d['end'])})</li>" for d in res["down"])
@@ -1760,7 +1906,8 @@ li{{margin:4px 0}}footer{{margin-top:40px;color:var(--muted);font-size:13px}}
 <span><i class="high"></i>break, high</span><span><i class="medium"></i>break, medium</span><span><i class="low"></i>break, low</span>
 <span><i class="hit" style="width:2px"></i>alert</span><span>no colour: no record to answer for</span></div>
 <div class="row axisrow"><span></span><div class="axis">{axis}</div></div>{maps}
-<h2>The quiet is broken</h2>{table(["Detection", "Host", "Alerts", "First"], fired, "No rule raised an alert in the window.")}
+<h2>The quiet is broken</h2>{table(["Detection", "Host", "Alerts", "First"], fired, "No rule raised an alert in the window." if not own else "No rule raised an alert on a record that was not a canary's.")}
+{'<h2>A canary&#39;s own alerts</h2><p class="muted">The test firing: it shows the rule fires on that host, and it is not a break of the quiet. Each pair is judged on its other alerts.</p>' + table(["Detection", "Host", "Alerts", "First", "The pair"], own, "") if own else ""}
 <h2>Every detection</h2>{table(["Detection", "Reads", "Hosts", "Attested", "Fired", "Unattested", "Watched time attested", "What the quiet covers"], detections, "No detection.")}
 <h2>Breaks in the record</h2>{table(["Severity", "Host", "Channel", "From", "To", "What the records say", "The host meanwhile"], breaks, "None: every sensor's records are bracketed and whole over the window.")}
 {f'<p class="muted">Not counted for or against any detection:</p><ul>{off}</ul>' if off else ''}
@@ -1769,6 +1916,11 @@ li{{margin:4px 0}}footer{{margin-top:40px;color:var(--muted);font-size:13px}}
 <h2>What this does not say</h2><ul>{"".join(f"<li>{e(x)}</li>" for x in res['limits'])}</ul>
 <footer>Generated by RASD-Silence {e(res['rasd'])} · Continuous Detection Assurance Framework · position of the intruder: {e(res['position'])}</footer></main></body></html>"""
     write_output(path, doc)
+
+
+def named(res: dict, ident: str) -> str:
+    """A detection's id, marked when it is a rule from outside the library."""
+    return f"{ident} (yours)" if (res["detections"].get(ident) or {}).get("yours") else ident
 
 
 def print_report(res: dict, notes: list[dict] | None = None, top: int = 12) -> None:
@@ -1782,8 +1934,14 @@ def print_report(res: dict, notes: list[dict] | None = None, top: int = 12) -> N
     if fired:
         print(f"\n{BOLD}The quiet is broken{RESET}")
         for r in fired:
-            print(f"  {RED}FIRED     {RESET} {r['detection']:<46} {r['host'] or 'the fleet':<20} {plural(r['alerts'], 'alert')}"
+            print(f"  {RED}FIRED     {RESET} {named(res, r['detection']):<46} {r['host'] or 'the fleet':<20} {plural(r['alerts'], 'alert')}"
                   f"{DIM}, first {r.get('first_alert', '')}{RESET}")
+    own = [r for r in res["pairs"] if r.get("canary_alerts")]
+    if own:
+        print(f"\n{BOLD}A canary's own alerts{RESET}  {DIM}(the test firing: not a break of the quiet; the pair is judged on its other alerts){RESET}")
+        for r in own:
+            print(f"  {GREEN}CANARY    {RESET} {named(res, r['detection']):<46} {r['host'] or 'the fleet':<20} {plural(r['canary_alerts'], 'alert')}"
+                  f"{DIM}, first {r.get('first_canary_alert', '')} · the pair is {r['verdict']}{RESET}")
     if c["attested"]:
         print(f"\n{BOLD}Quiet that is evidence{RESET}  {DIM}(hosts attested · their watched time attested · grade){RESET}")
     for ident, d in res["detections"].items():
@@ -1794,7 +1952,7 @@ def print_report(res: dict, notes: list[dict] | None = None, top: int = 12) -> N
         share = sum(r["attested_seconds"] for r in mine) / max(1.0, sum(r["watched_seconds"] for r in mine))
         grade = "sequence" if all(r["grade"] == "sequence" for r in mine) else "rhythm"
         tail = f" · weakest {weak['host']} {pct(weak['coverage'])}" if weak["coverage"] < 0.99995 else ""
-        print(f"  {GREEN}ATTESTED  {RESET} {ident:<46} {len(mine)}/{d['hosts']} hosts · {pct(share)} · {grade}{DIM}{tail}{RESET}")
+        print(f"  {GREEN}ATTESTED  {RESET} {named(res, ident):<46} {len(mine)}/{d['hosts']} hosts · {pct(share)} · {grade}{DIM}{tail}{RESET}")
         print(f"             {DIM}{scope_text(d['behaviour'])}{RESET}")
     blind = [r for r in res["pairs"] if r["verdict"] == "unattested"]
     if blind:
@@ -1804,7 +1962,7 @@ def print_report(res: dict, notes: list[dict] | None = None, top: int = 12) -> N
             groups[(r["detection"], r["why"] or "", r["fix"] or res["detections"][r["detection"]]["enable"])].append(r["host"] or "")
         for (ident, why, fix), hosts in groups.items():
             names = ", ".join(h for h in hosts[:4] if h) + (f" and {len(hosts) - 4} more" if len(hosts) > 4 else "")
-            print(f"  {YELLOW}UNATTESTED{RESET} {ident:<46} {names}")
+            print(f"  {YELLOW}UNATTESTED{RESET} {named(res, ident):<46} {names}")
             print(f"             {DIM}{why}{RESET}")
             print(f"             {GREEN}+ {fix}{RESET}")
     if res["breaks"]:
@@ -1829,7 +1987,15 @@ def print_report(res: dict, notes: list[dict] | None = None, top: int = 12) -> N
         for d in off:
             print(f"  {DIM}not counted: {host} {d['what']} for {human(d['seconds'])} ({d['start'][5:16]} → {d['end'][5:16]}){RESET}")
     print(f"\n{BOLD}{c['attested']} attested · {c['fired']} fired · {c['unattested']} unattested{RESET} of {c['pairs']} detection-host pairs · "
-          f"{pct(c['coverage'])} of the watched time attested · {plural(len(res['breaks']), 'break')} in the record")
+          f"{pct(c['coverage'])} of the watched time attested · {plural(len(res['breaks']), 'break')} in the record"
+          + (f" · {plural(c['canary_alerts'], 'alert')} on a canary's own records, counted apart" if c.get("canary_alerts") else ""))
+    mine = [r for r in res["pairs"] if r.get("yours")]
+    if mine or res.get("not_read"):
+        tally = Counter(r["verdict"] for r in mine)
+        print(f"of them yours: {tally.get('attested', 0)} attested · {tally.get('fired', 0)} fired · {tally.get('unattested', 0)} unattested "
+              f"of {len(mine)} pairs of {plural(sum(1 for d in res['detections'].values() if d.get('yours')), 'rule')}")
+        for u in res.get("not_read") or []:
+            print(f"  {DIM}not read  {u['detection']} (yours): {u['why']}{RESET}")
     print(f"{DIM}An attested verdict holds for the behaviours each rule is proven to catch and for the anti-forensic actions "
           f"RASD-Trace catalogues; the certificate lists both.{RESET}")
 
@@ -1859,6 +2025,10 @@ def main() -> int:
     ap.add_argument("--from", dest="start", help="start of the window (UTC), default the first record")
     ap.add_argument("--to", dest="end", help="end of the window (UTC), default the last record")
     ap.add_argument("--quiet", type=float, help="minutes without a record after which a channel counts as quiet")
+    ap.add_argument("--proved", metavar="FILE", help="the report of `rasd canary verify`: a kind of record the export holds none of "
+                                                    "counts as written where a canary showed the sensor writes it")
+    ap.add_argument("--rules", nargs="+", default=[], metavar="PATH",
+                    help="Sigma rules of your own, files or folders: the quiet of each is judged beside the library's")
     ap.add_argument("--filter", help="only the detections whose id contains this text")
     ap.add_argument("--host", help="only this host")
     ap.add_argument("--days", type=float, default=7.0, help="with no export: how far back to read this host's logs")
@@ -1925,12 +2095,32 @@ def main() -> int:
         inputs.append({"name": args.assets, "records": len(assets), "sha256": sha256(Path(args.assets))})
     how = ["rasd", "silence", *args.logs]
     for flag, value in (("--profile", args.profile), ("--assets", args.assets), ("--from", args.start), ("--to", args.end),
-                        ("--quiet", args.quiet and f"{args.quiet:g}"), ("--filter", args.filter), ("--host", args.host),
+                        ("--quiet", args.quiet and f"{args.quiet:g}"), ("--proved", args.proved), ("--filter", args.filter), ("--host", args.host),
                         ("--days", None if args.logs else f"{args.days:g}")):
         if value:
             how += [flag, str(value)]
+    proofs = None
+    if args.proved:
+        import adopt
+        if not Path(args.proved).exists():
+            raise SilenceError(f"{args.proved}: no such file")
+        proofs = adopt.read_proofs(Path(args.proved))
+        inputs.append({"name": args.proved, "records": len(proofs), "sha256": sha256(Path(args.proved))})
+    own: list[Any] = []
+    unread: list[dict] = []
+    if args.rules:
+        import ownrules
+        try:
+            own, unread = ownrules.load(args.rules)
+        except ownrules.OwnRulesError as e:
+            raise SilenceError(str(e)) from e
+        how += ["--rules", *args.rules]
+        inputs += [{"name": str(d.file), "records": 1, "sha256": sha256(d.file)} for d in own]
     res = assess(events, sm, trace, assets=assets, profile=used, quiet=timedelta(minutes=args.quiet) if args.quiet else None,
-                 start=when(args.start, "from"), end=when(args.end, "to"), filter_=args.filter, only_host=args.host, notes=notes)
+                 start=when(args.start, "from"), end=when(args.end, "to"), filter_=args.filter, only_host=args.host, notes=notes,
+                 proofs=proofs, extra=own)
+    if args.rules:
+        res["not_read"] = unread
     print_report(res, notes)
     target, page = args.certificate, args.html
     if notes is not None and not (target or page):     # this host, asked with nothing but Enter: its certificate beside the answer
@@ -1946,6 +2136,7 @@ def main() -> int:
     if args.json:
         write_output(args.json, json.dumps({**res, "inputs": inputs, "channels_read": notes or []}, indent=2, ensure_ascii=False) + "\n")
         print(f"[+] JSON: {args.json}")
+    print(techniques.after("silence", res, " ".join([*args.logs, *(["--rules", *args.rules] if args.rules else [])]) or "EXPORT"))
     return 0
 
 

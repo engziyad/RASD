@@ -1,0 +1,896 @@
+{
+ "rasd_chain": 1,
+ "as_of": "2026-12-05",
+ "question": "When a detection is quiet, is that evidence that nothing happened?",
+ "summary": {
+  "detections": 25,
+  "links": 125,
+  "cells": {
+   "broken": 0,
+   "open": 6,
+   "claimed": 3,
+   "modelled": 6,
+   "witnessed": 110,
+   "standing": 0
+  },
+  "witnessed_end_to_end": 22,
+  "delivered_where_it_runs": 0
+ },
+ "detections": [
+  {
+   "id": "T1003.001_lsass_memory_access",
+   "verdict": "Blocked",
+   "links": {
+    "seen": {
+     "grade": "claimed",
+     "why": "its telemetry contract names the record; no lab host has recorded its step yet",
+     "proof": "detect/detections/T1003.001_lsass_memory_access/contract.yml"
+    },
+    "delivered": {
+     "grade": "open",
+     "why": "no pipe has been watched carrying its record",
+     "proof": null
+    },
+    "matched": {
+     "grade": "modelled",
+     "why": "survived tests, mutations, evasion fuzzer, exact automaton; no real attack step has met it",
+     "proof": "detect/detections/T1003.001_lsass_memory_access/tests/"
+    },
+    "carried": {
+     "grade": "modelled",
+     "why": "the generated KQL and SPL return the rule's verdict on 1095 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/T1003.001_lsass_memory_access.spl"
+    },
+    "raised": {
+     "grade": "open",
+     "why": "its step is opt-in (it dumps LSASS memory), so it runs only on a lab VM of your own, from a snapshot; the run hosted-45453509158/lab-windows recorded for lsass_memory_access/comsvcs_minidump: skipped, \"opt-in: add -IncludeCredentialAccess\"",
+     "proof": "purple/lab_runs/hosted-45453509158/lab-windows"
+    }
+   },
+   "weakest": "raised",
+   "weakest_grade": "open",
+   "quiet": "Not evidence yet: Raised is open. Its step is opt-in (it dumps LSASS memory), so it runs only on a lab VM of your own, from a snapshot; the run hosted-45453509158/lab-windows recorded for lsass_memory_access/comsvcs_minidump: skipped, \"opt-in: add -IncludeCredentialAccess\".",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1021.006_wsmprovhost_suspicious_child",
+   "verdict": "Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-05 05:36 UTC, step winrm_access_validation/invoke_command, bound by run token",
+     "proof": "detect/detections/T1021.006_wsmprovhost_suspicious_child/evidence.md"
+    },
+    "delivered": {
+     "grade": "witnessed",
+     "why": "the lab's pipe carried the record to the SIEM in time for the alert; where it runs, unknown until `rasd health` reads that SIEM",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/detections/T1021.006_wsmprovhost_suspicious_child/evidence.md"
+    },
+    "carried": {
+     "grade": "witnessed",
+     "why": "the search deployed in the lab SIEM returned the event its rule matched",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "raised": {
+     "grade": "witnessed",
+     "why": "Splunk Enterprise 10.6.2.5 raised `RASD - T1021.006_wsmprovhost_suspicious_child` 9 min after the step",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    }
+   },
+   "weakest": null,
+   "weakest_grade": "witnessed",
+   "quiet": "In the lab every link was witnessed: quiet from it there is evidence. Where it runs, Seen and Delivered can only be witnessed there (`rasd doctor`, `rasd health`).",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1039_decoy_document_beacon",
+   "verdict": "Unverified",
+   "links": {
+    "seen": {
+     "grade": "claimed",
+     "why": "its telemetry contract names the record; no lab host has recorded its step yet",
+     "proof": "detect/detections/T1039_decoy_document_beacon/contract.yml"
+    },
+    "delivered": {
+     "grade": "open",
+     "why": "no pipe has been watched carrying its record",
+     "proof": null
+    },
+    "matched": {
+     "grade": "modelled",
+     "why": "survived tests, mutations, evasion fuzzer, exact automaton; no real attack step has met it",
+     "proof": "detect/detections/T1039_decoy_document_beacon/tests/"
+    },
+    "carried": {
+     "grade": "modelled",
+     "why": "the generated KQL and SPL return the rule's verdict on 106 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/T1039_decoy_document_beacon.spl"
+    },
+    "raised": {
+     "grade": "open",
+     "why": "no kept lab run has run its step yet",
+     "proof": "docs/EVIDENCE_PLAN.md"
+    }
+   },
+   "weakest": "raised",
+   "weakest_grade": "open",
+   "quiet": "Not evidence yet: Raised is open. No kept lab run has run its step yet.",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1046_decoy_service_interaction",
+   "verdict": "Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on runnervmeozm8 at 2026-11-24 17:56 UTC, step decoy_service_probe/probe_decoy_services, bound by run token; client address",
+     "proof": "detect/detections/T1046_decoy_service_interaction/evidence.md"
+    },
+    "delivered": {
+     "grade": "witnessed",
+     "why": "the lab's pipe carried the record to the SIEM in time for the alert; where it runs, unknown until `rasd health` reads that SIEM",
+     "proof": "purple/lab_runs/hosted-45453509158/lab-linux/siem-alerts.csv"
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/detections/T1046_decoy_service_interaction/evidence.md"
+    },
+    "carried": {
+     "grade": "witnessed",
+     "why": "the search deployed in the lab SIEM returned the event its rule matched",
+     "proof": "purple/lab_runs/hosted-45453509158/lab-linux/siem-alerts.csv"
+    },
+    "raised": {
+     "grade": "witnessed",
+     "why": "Splunk Enterprise 10.4.5 raised `RASD - T1046_decoy_service_interaction` 8 min after the step",
+     "proof": "purple/lab_runs/hosted-45453509158/lab-linux/siem-alerts.csv"
+    }
+   },
+   "weakest": null,
+   "weakest_grade": "witnessed",
+   "quiet": "In the lab every link was witnessed: quiet from it there is evidence. Where it runs, Seen and Delivered can only be witnessed there (`rasd doctor`, `rasd health`).",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1053.003_crontab_noninteractive_install",
+   "verdict": "Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on runnervmeozm8 at 2026-11-24 17:56 UTC, step cron_persistence/crontab_entry, bound by host and time window",
+     "proof": "detect/detections/T1053.003_crontab_noninteractive_install/evidence.md"
+    },
+    "delivered": {
+     "grade": "witnessed",
+     "why": "the lab's pipe carried the record to the SIEM in time for the alert; where it runs, unknown until `rasd health` reads that SIEM",
+     "proof": "purple/lab_runs/hosted-45453509158/lab-linux/siem-alerts.csv"
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/detections/T1053.003_crontab_noninteractive_install/evidence.md"
+    },
+    "carried": {
+     "grade": "witnessed",
+     "why": "the search deployed in the lab SIEM returned the event its rule matched",
+     "proof": "purple/lab_runs/hosted-45453509158/lab-linux/siem-alerts.csv"
+    },
+    "raised": {
+     "grade": "witnessed",
+     "why": "Splunk Enterprise 10.4.5 raised `RASD - T1053.003_crontab_noninteractive_install` 8 min after the step",
+     "proof": "purple/lab_runs/hosted-45453509158/lab-linux/siem-alerts.csv"
+    }
+   },
+   "weakest": null,
+   "weakest_grade": "witnessed",
+   "quiet": "In the lab every link was witnessed: quiet from it there is evidence. Where it runs, Seen and Delivered can only be witnessed there (`rasd doctor`, `rasd health`).",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1053.005_powershell_scheduled_task_creation",
+   "verdict": "Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-05 05:36 UTC, step scheduled_task_creation/register_scheduledtask, bound by run token",
+     "proof": "detect/detections/T1053.005_powershell_scheduled_task_creation/evidence.md"
+    },
+    "delivered": {
+     "grade": "witnessed",
+     "why": "the lab's pipe carried the record to the SIEM in time for the alert; where it runs, unknown until `rasd health` reads that SIEM",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/detections/T1053.005_powershell_scheduled_task_creation/evidence.md"
+    },
+    "carried": {
+     "grade": "witnessed",
+     "why": "the search deployed in the lab SIEM returned the event its rule matched",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "raised": {
+     "grade": "witnessed",
+     "why": "Splunk Enterprise 10.6.2.5 raised `RASD - T1053.005_powershell_scheduled_task_creation` 8 min after the step",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    }
+   },
+   "weakest": null,
+   "weakest_grade": "witnessed",
+   "quiet": "In the lab every link was witnessed: quiet from it there is evidence. Where it runs, Seen and Delivered can only be witnessed there (`rasd doctor`, `rasd health`).",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1053.005_schtasks_suspicious_creation",
+   "verdict": "Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-05 05:36 UTC, step scheduled_task_creation/schtasks, bound by run token",
+     "proof": "detect/detections/T1053.005_schtasks_suspicious_creation/evidence.md"
+    },
+    "delivered": {
+     "grade": "witnessed",
+     "why": "the lab's pipe carried the record to the SIEM in time for the alert; where it runs, unknown until `rasd health` reads that SIEM",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/detections/T1053.005_schtasks_suspicious_creation/evidence.md"
+    },
+    "carried": {
+     "grade": "witnessed",
+     "why": "the search deployed in the lab SIEM returned the event its rule matched",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "raised": {
+     "grade": "witnessed",
+     "why": "Splunk Enterprise 10.6.2.5 raised `RASD - T1053.005_schtasks_suspicious_creation` 8 min after the step",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    }
+   },
+   "weakest": null,
+   "weakest_grade": "witnessed",
+   "quiet": "In the lab every link was witnessed: quiet from it there is evidence. Where it runs, Seen and Delivered can only be witnessed there (`rasd doctor`, `rasd health`).",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1059.001_powershell_encoded_command",
+   "verdict": "Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-05 05:36 UTC, step powershell_encoded_command/encoded_command, bound by run token",
+     "proof": "detect/detections/T1059.001_powershell_encoded_command/evidence.md"
+    },
+    "delivered": {
+     "grade": "witnessed",
+     "why": "the lab's pipe carried the record to the SIEM in time for the alert; where it runs, unknown until `rasd health` reads that SIEM",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/detections/T1059.001_powershell_encoded_command/evidence.md"
+    },
+    "carried": {
+     "grade": "witnessed",
+     "why": "the search deployed in the lab SIEM returned the event its rule matched",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "raised": {
+     "grade": "witnessed",
+     "why": "Splunk Enterprise 10.6.2.5 raised `RASD - T1059.001_powershell_encoded_command` 9 min after the step",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    }
+   },
+   "weakest": null,
+   "weakest_grade": "witnessed",
+   "quiet": "In the lab every link was witnessed: quiet from it there is evidence. Where it runs, Seen and Delivered can only be witnessed there (`rasd doctor`, `rasd health`).",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1059.004_linux_suspicious_shell_execution",
+   "verdict": "Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on runnervmeozm8 at 2026-11-24 17:58 UTC, step suspicious_shell_execution/shell_patterns, bound by run token",
+     "proof": "detect/detections/T1059.004_linux_suspicious_shell_execution/evidence.md"
+    },
+    "delivered": {
+     "grade": "witnessed",
+     "why": "the lab's pipe carried the record to the SIEM in time for the alert; where it runs, unknown until `rasd health` reads that SIEM",
+     "proof": "purple/lab_runs/hosted-45453509158/lab-linux/siem-alerts.csv"
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/detections/T1059.004_linux_suspicious_shell_execution/evidence.md"
+    },
+    "carried": {
+     "grade": "witnessed",
+     "why": "the search deployed in the lab SIEM returned the event its rule matched",
+     "proof": "purple/lab_runs/hosted-45453509158/lab-linux/siem-alerts.csv"
+    },
+    "raised": {
+     "grade": "witnessed",
+     "why": "Splunk Enterprise 10.4.5 raised `RASD - T1059.004_linux_suspicious_shell_execution` 6 min after the step",
+     "proof": "purple/lab_runs/hosted-45453509158/lab-linux/siem-alerts.csv"
+    }
+   },
+   "weakest": null,
+   "weakest_grade": "witnessed",
+   "quiet": "In the lab every link was witnessed: quiet from it there is evidence. Where it runs, Seen and Delivered can only be witnessed there (`rasd doctor`, `rasd health`).",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1078.002_honey_account_authentication",
+   "verdict": "Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-05 05:36 UTC, step honey_account_use/bind_as_honey_account, bound by host and time window",
+     "proof": "detect/detections/T1078.002_honey_account_authentication/evidence.md"
+    },
+    "delivered": {
+     "grade": "witnessed",
+     "why": "the lab's pipe carried the record to the SIEM in time for the alert; where it runs, unknown until `rasd health` reads that SIEM",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/detections/T1078.002_honey_account_authentication/evidence.md"
+    },
+    "carried": {
+     "grade": "witnessed",
+     "why": "the search deployed in the lab SIEM returned the event its rule matched",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "raised": {
+     "grade": "witnessed",
+     "why": "Splunk Enterprise 10.6.2.5 raised `RASD - T1078.002_honey_account_authentication` 9 min after the step",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    }
+   },
+   "weakest": null,
+   "weakest_grade": "witnessed",
+   "quiet": "In the lab every link was witnessed: quiet from it there is evidence. Where it runs, Seen and Delivered can only be witnessed there (`rasd doctor`, `rasd health`).",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1110.002_crackable_decoy_correct_password",
+   "verdict": "Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-01 22:40 UTC, step crackable_decoy_use/present_crackable_decoy_password, bound by host and time window",
+     "proof": "detect/detections/T1110.002_crackable_decoy_correct_password/evidence.md"
+    },
+    "delivered": {
+     "grade": "witnessed",
+     "why": "the lab's pipe carried the record to the SIEM in time for the alert; where it runs, unknown until `rasd health` reads that SIEM",
+     "proof": "detect/detections/T1110.002_crackable_decoy_correct_password/evidence.md"
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/detections/T1110.002_crackable_decoy_correct_password/evidence.md"
+    },
+    "carried": {
+     "grade": "witnessed",
+     "why": "the search deployed in the lab SIEM returned the event its rule matched",
+     "proof": "detect/detections/T1110.002_crackable_decoy_correct_password/evidence.md"
+    },
+    "raised": {
+     "grade": "witnessed",
+     "why": "Splunk Enterprise 10.6.2.5 raised `RASD - T1110.002_crackable_decoy_correct_password` 9 min after the step",
+     "proof": "detect/detections/T1110.002_crackable_decoy_correct_password/evidence.md"
+    }
+   },
+   "weakest": null,
+   "weakest_grade": "witnessed",
+   "quiet": "In the lab every link was witnessed: quiet from it there is evidence. Where it runs, Seen and Delivered can only be witnessed there (`rasd doctor`, `rasd health`).",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1218.011_rundll32_suspicious_execution",
+   "verdict": "Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on runnervmhh3zg at 2026-11-24 18:04 UTC, step rundll32_execution/javascript_proxy, bound by run token",
+     "proof": "detect/detections/T1218.011_rundll32_suspicious_execution/evidence.md"
+    },
+    "delivered": {
+     "grade": "witnessed",
+     "why": "the lab's pipe carried the record to the SIEM in time for the alert; where it runs, unknown until `rasd health` reads that SIEM",
+     "proof": "purple/lab_runs/hosted-45453509158/lab-windows/siem-alerts.csv"
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/detections/T1218.011_rundll32_suspicious_execution/evidence.md"
+    },
+    "carried": {
+     "grade": "witnessed",
+     "why": "the search deployed in the lab SIEM returned the event its rule matched",
+     "proof": "purple/lab_runs/hosted-45453509158/lab-windows/siem-alerts.csv"
+    },
+    "raised": {
+     "grade": "witnessed",
+     "why": "Splunk Enterprise 10.4.5 raised `RASD - T1218.011_rundll32_suspicious_execution` 6 min after the step",
+     "proof": "purple/lab_runs/hosted-45453509158/lab-windows/siem-alerts.csv"
+    }
+   },
+   "weakest": null,
+   "weakest_grade": "witnessed",
+   "quiet": "In the lab every link was witnessed: quiet from it there is evidence. Where it runs, Seen and Delivered can only be witnessed there (`rasd doctor`, `rasd health`).",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1547.001_registry_run_key_persistence",
+   "verdict": "Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-05 05:36 UTC, step run_key_persistence/run_value, bound by run token",
+     "proof": "detect/detections/T1547.001_registry_run_key_persistence/evidence.md"
+    },
+    "delivered": {
+     "grade": "witnessed",
+     "why": "the lab's pipe carried the record to the SIEM in time for the alert; where it runs, unknown until `rasd health` reads that SIEM",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/detections/T1547.001_registry_run_key_persistence/evidence.md"
+    },
+    "carried": {
+     "grade": "witnessed",
+     "why": "the search deployed in the lab SIEM returned the event its rule matched",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "raised": {
+     "grade": "witnessed",
+     "why": "Splunk Enterprise 10.6.2.5 raised `RASD - T1547.001_registry_run_key_persistence` 8 min after the step",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    }
+   },
+   "weakest": null,
+   "weakest_grade": "witnessed",
+   "quiet": "In the lab every link was witnessed: quiet from it there is evidence. Where it runs, Seen and Delivered can only be witnessed there (`rasd doctor`, `rasd health`).",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1552.001_honey_file_access",
+   "verdict": "Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-05 05:50 UTC, step honey_file_access/read_honey_file, bound by host and time window",
+     "proof": "detect/detections/T1552.001_honey_file_access/evidence.md"
+    },
+    "delivered": {
+     "grade": "witnessed",
+     "why": "the lab's pipe carried the record to the SIEM in time for the alert; where it runs, unknown until `rasd health` reads that SIEM",
+     "proof": "purple/lab_runs/azure-20261205/lab-honey-20261205/siem-alerts.csv"
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/detections/T1552.001_honey_file_access/evidence.md"
+    },
+    "carried": {
+     "grade": "witnessed",
+     "why": "the search deployed in the lab SIEM returned the event its rule matched",
+     "proof": "purple/lab_runs/azure-20261205/lab-honey-20261205/siem-alerts.csv"
+    },
+    "raised": {
+     "grade": "witnessed",
+     "why": "Splunk Enterprise 10.6.2.5 raised `RASD - T1552.001_honey_file_access` 10 min after the step",
+     "proof": "purple/lab_runs/azure-20261205/lab-honey-20261205/siem-alerts.csv"
+    }
+   },
+   "weakest": null,
+   "weakest_grade": "witnessed",
+   "quiet": "In the lab every link was witnessed: quiet from it there is evidence. Where it runs, Seen and Delivered can only be witnessed there (`rasd doctor`, `rasd health`).",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1558.003_honey_spn_ticket_request",
+   "verdict": "Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-05 05:35 UTC, step crackable_decoy_use/request_crackable_decoy_ticket, bound by host and time window; client address",
+     "proof": "detect/detections/T1558.003_honey_spn_ticket_request/evidence.md"
+    },
+    "delivered": {
+     "grade": "witnessed",
+     "why": "the lab's pipe carried the record to the SIEM in time for the alert; where it runs, unknown until `rasd health` reads that SIEM",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/detections/T1558.003_honey_spn_ticket_request/evidence.md"
+    },
+    "carried": {
+     "grade": "witnessed",
+     "why": "the search deployed in the lab SIEM returned the event its rule matched",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "raised": {
+     "grade": "witnessed",
+     "why": "Splunk Enterprise 10.6.2.5 raised `RASD - T1558.003_honey_spn_ticket_request` 9 min after the step",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    }
+   },
+   "weakest": null,
+   "weakest_grade": "witnessed",
+   "quiet": "In the lab every link was witnessed: quiet from it there is evidence. Where it runs, Seen and Delivered can only be witnessed there (`rasd doctor`, `rasd health`).",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1558.003_kerberoasting_rc4_tgs",
+   "verdict": "Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-05 05:36 UTC, step kerberoasting/request_tgs, bound by host and time window; client address",
+     "proof": "detect/detections/T1558.003_kerberoasting_rc4_tgs/evidence.md"
+    },
+    "delivered": {
+     "grade": "witnessed",
+     "why": "the lab's pipe carried the record to the SIEM in time for the alert; where it runs, unknown until `rasd health` reads that SIEM",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step; a documented miss on held-out public data",
+     "proof": "detect/detections/T1558.003_kerberoasting_rc4_tgs/evidence.md"
+    },
+    "carried": {
+     "grade": "witnessed",
+     "why": "the search deployed in the lab SIEM returned the event its rule matched",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "raised": {
+     "grade": "witnessed",
+     "why": "Splunk Enterprise 10.6.2.5 raised `RASD - T1558.003_kerberoasting_rc4_tgs` 9 min after the step",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    }
+   },
+   "weakest": null,
+   "weakest_grade": "witnessed",
+   "quiet": "In the lab every link was witnessed: quiet from it there is evidence. Where it runs, Seen and Delivered can only be witnessed there (`rasd doctor`, `rasd health`).",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1569.002_suspicious_service_installation",
+   "verdict": "Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-05 05:36 UTC, step service_creation/create_service, bound by run token",
+     "proof": "detect/detections/T1569.002_suspicious_service_installation/evidence.md"
+    },
+    "delivered": {
+     "grade": "witnessed",
+     "why": "the lab's pipe carried the record to the SIEM in time for the alert; where it runs, unknown until `rasd health` reads that SIEM",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/detections/T1569.002_suspicious_service_installation/evidence.md"
+    },
+    "carried": {
+     "grade": "witnessed",
+     "why": "the search deployed in the lab SIEM returned the event its rule matched",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "raised": {
+     "grade": "witnessed",
+     "why": "Splunk Enterprise 10.6.2.5 raised `RASD - T1569.002_suspicious_service_installation` 8 min after the step",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    }
+   },
+   "weakest": null,
+   "weakest_grade": "witnessed",
+   "quiet": "In the lab every link was witnessed: quiet from it there is evidence. Where it runs, Seen and Delivered can only be witnessed there (`rasd doctor`, `rasd health`).",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1595.003_decoy_web_path_request",
+   "verdict": "Unverified",
+   "links": {
+    "seen": {
+     "grade": "claimed",
+     "why": "its telemetry contract names the record; no lab host has recorded its step yet",
+     "proof": "detect/detections/T1595.003_decoy_web_path_request/contract.yml"
+    },
+    "delivered": {
+     "grade": "open",
+     "why": "no pipe has been watched carrying its record",
+     "proof": null
+    },
+    "matched": {
+     "grade": "modelled",
+     "why": "survived tests, mutations, evasion fuzzer, exact automaton; no real attack step has met it",
+     "proof": "detect/detections/T1595.003_decoy_web_path_request/tests/"
+    },
+    "carried": {
+     "grade": "modelled",
+     "why": "the generated KQL and SPL return the rule's verdict on 128 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/T1595.003_decoy_web_path_request.spl"
+    },
+    "raised": {
+     "grade": "open",
+     "why": "no kept lab run has run its step yet",
+     "proof": "docs/EVIDENCE_PLAN.md"
+    }
+   },
+   "weakest": "raised",
+   "weakest_grade": "open",
+   "quiet": "Not evidence yet: Raised is open. No kept lab run has run its step yet.",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1685.005_event_log_clearing",
+   "verdict": "Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-05 05:36 UTC, step event_log_clearing/clear_test_log, bound by run token",
+     "proof": "detect/detections/T1685.005_event_log_clearing/evidence.md"
+    },
+    "delivered": {
+     "grade": "witnessed",
+     "why": "the lab's pipe carried the record to the SIEM in time for the alert; where it runs, unknown until `rasd health` reads that SIEM",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/detections/T1685.005_event_log_clearing/evidence.md"
+    },
+    "carried": {
+     "grade": "witnessed",
+     "why": "the search deployed in the lab SIEM returned the event its rule matched",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "raised": {
+     "grade": "witnessed",
+     "why": "Splunk Enterprise 10.6.2.5 raised `RASD - T1685.005_event_log_clearing` 9 min after the step",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    }
+   },
+   "weakest": null,
+   "weakest_grade": "witnessed",
+   "quiet": "In the lab every link was witnessed: quiet from it there is evidence. Where it runs, Seen and Delivered can only be witnessed there (`rasd doctor`, `rasd health`).",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1685.005_security_log_cleared",
+   "verdict": "Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-05 05:36 UTC, step event_log_clearing/clear_security_log, bound by host and time window",
+     "proof": "detect/detections/T1685.005_security_log_cleared/evidence.md"
+    },
+    "delivered": {
+     "grade": "witnessed",
+     "why": "the lab's pipe carried the record to the SIEM in time for the alert; where it runs, unknown until `rasd health` reads that SIEM",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/detections/T1685.005_security_log_cleared/evidence.md"
+    },
+    "carried": {
+     "grade": "witnessed",
+     "why": "the search deployed in the lab SIEM returned the event its rule matched",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "raised": {
+     "grade": "witnessed",
+     "why": "Splunk Enterprise 10.6.2.5 raised `RASD - T1685.005_security_log_cleared` 9 min after the step",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    }
+   },
+   "weakest": null,
+   "weakest_grade": "witnessed",
+   "quiet": "In the lab every link was witnessed: quiet from it there is evidence. Where it runs, Seen and Delivered can only be witnessed there (`rasd doctor`, `rasd health`).",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1685.005_system_log_cleared",
+   "verdict": "Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-05 05:36 UTC, step event_log_clearing/clear_test_log, bound by run token",
+     "proof": "detect/detections/T1685.005_system_log_cleared/evidence.md"
+    },
+    "delivered": {
+     "grade": "witnessed",
+     "why": "the lab's pipe carried the record to the SIEM in time for the alert; where it runs, unknown until `rasd health` reads that SIEM",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/detections/T1685.005_system_log_cleared/evidence.md"
+    },
+    "carried": {
+     "grade": "witnessed",
+     "why": "the search deployed in the lab SIEM returned the event its rule matched",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "raised": {
+     "grade": "witnessed",
+     "why": "Splunk Enterprise 10.6.2.5 raised `RASD - T1685.005_system_log_cleared` 9 min after the step",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    }
+   },
+   "weakest": null,
+   "weakest_grade": "witnessed",
+   "quiet": "In the lab every link was witnessed: quiet from it there is evidence. Where it runs, Seen and Delivered can only be witnessed there (`rasd doctor`, `rasd health`).",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1110.003_password_spray_burst",
+   "verdict": "Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-05 05:36 UTC, step password_spray_simulation/spray, bound by host and time window; client address",
+     "proof": "detect/correlations/T1110.003_password_spray_burst/evidence.md"
+    },
+    "delivered": {
+     "grade": "witnessed",
+     "why": "the lab's pipe carried the record to the SIEM in time for the alert; where it runs, unknown until `rasd health` reads that SIEM",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/correlations/T1110.003_password_spray_burst/evidence.md"
+    },
+    "carried": {
+     "grade": "witnessed",
+     "why": "the search deployed in the lab SIEM returned the event its rule matched",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "raised": {
+     "grade": "witnessed",
+     "why": "Splunk Enterprise 10.6.2.5 raised `RASD - T1110.003_password_spray_burst` 14 min after the step",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    }
+   },
+   "weakest": null,
+   "weakest_grade": "witnessed",
+   "quiet": "In the lab every link was witnessed: quiet from it there is evidence. Where it runs, Seen and Delivered can only be witnessed there (`rasd doctor`, `rasd health`).",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1190_object_id_enumeration",
+   "verdict": "Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on ip-10-0-135-98 at 2026-11-24 17:55 UTC, step idor_testing/walk_object_ids, bound by host and time window; client address",
+     "proof": "detect/correlations/T1190_object_id_enumeration/evidence.md"
+    },
+    "delivered": {
+     "grade": "witnessed",
+     "why": "the lab's pipe carried the record to the SIEM in time for the alert; where it runs, unknown until `rasd health` reads that SIEM",
+     "proof": "purple/lab_runs/hosted-45453509158/lab-web/siem-alerts.csv"
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/correlations/T1190_object_id_enumeration/evidence.md"
+    },
+    "carried": {
+     "grade": "witnessed",
+     "why": "the search deployed in the lab SIEM returned the event its rule matched",
+     "proof": "purple/lab_runs/hosted-45453509158/lab-web/siem-alerts.csv"
+    },
+    "raised": {
+     "grade": "witnessed",
+     "why": "Splunk Enterprise 10.4.5 raised `RASD - T1190_object_id_enumeration` 3 min after the step",
+     "proof": "purple/lab_runs/hosted-45453509158/lab-web/siem-alerts.csv"
+    }
+   },
+   "weakest": null,
+   "weakest_grade": "witnessed",
+   "quiet": "In the lab every link was witnessed: quiet from it there is evidence. Where it runs, Seen and Delivered can only be witnessed there (`rasd doctor`, `rasd health`).",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1558.003_kerberoasting_volume",
+   "verdict": "Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-05 05:36 UTC, step kerberoasting/request_tgs_burst, bound by host and time window; client address",
+     "proof": "detect/correlations/T1558.003_kerberoasting_volume/evidence.md"
+    },
+    "delivered": {
+     "grade": "witnessed",
+     "why": "the lab's pipe carried the record to the SIEM in time for the alert; where it runs, unknown until `rasd health` reads that SIEM",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/correlations/T1558.003_kerberoasting_volume/evidence.md"
+    },
+    "carried": {
+     "grade": "witnessed",
+     "why": "the search deployed in the lab SIEM returned the event its rule matched",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    },
+    "raised": {
+     "grade": "witnessed",
+     "why": "Splunk Enterprise 10.6.2.5 raised `RASD - T1558.003_kerberoasting_volume` 14 min after the step",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261205-053556/siem-alerts.csv"
+    }
+   },
+   "weakest": null,
+   "weakest_grade": "witnessed",
+   "quiet": "In the lab every link was witnessed: quiet from it there is evidence. Where it runs, Seen and Delivered can only be witnessed there (`rasd doctor`, `rasd health`).",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1595.003_api_auth_probing",
+   "verdict": "Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on ip-10-0-135-98 at 2026-11-24 17:55 UTC, step api_auth_testing/unauthenticated_calls, bound by host and time window; client address",
+     "proof": "detect/correlations/T1595.003_api_auth_probing/evidence.md"
+    },
+    "delivered": {
+     "grade": "witnessed",
+     "why": "the lab's pipe carried the record to the SIEM in time for the alert; where it runs, unknown until `rasd health` reads that SIEM",
+     "proof": "purple/lab_runs/hosted-45453509158/lab-web/siem-alerts.csv"
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/correlations/T1595.003_api_auth_probing/evidence.md"
+    },
+    "carried": {
+     "grade": "witnessed",
+     "why": "the search deployed in the lab SIEM returned the event its rule matched",
+     "proof": "purple/lab_runs/hosted-45453509158/lab-web/siem-alerts.csv"
+    },
+    "raised": {
+     "grade": "witnessed",
+     "why": "Splunk Enterprise 10.4.5 raised `RASD - T1595.003_api_auth_probing` 9 min after the step",
+     "proof": "purple/lab_runs/hosted-45453509158/lab-web/siem-alerts.csv"
+    }
+   },
+   "weakest": null,
+   "weakest_grade": "witnessed",
+   "quiet": "In the lab every link was witnessed: quiet from it there is evidence. Where it runs, Seen and Delivered can only be witnessed there (`rasd doctor`, `rasd health`).",
+   "unmapped_stages": []
+  }
+ ]
+}

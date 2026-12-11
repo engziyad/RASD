@@ -53,6 +53,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import attest
 import fuzz
 import shadow as sh
+import urlpath
 from common import BOLD, DETECT, DIM, GREEN, RED, RESET, ROOT, YELLOW, load_jsonl, write_output
 from sigma_engine import SigmaError, matches
 
@@ -293,7 +294,18 @@ def decimal_to_hex(ev: dict) -> dict:
     return out
 
 
-TRANSFORMS = {"decimal_access_mask": decimal_to_hex}
+def routed_path(ev: dict) -> dict:
+    """The record as a web server writes it when its log holds the path it routed (%U in Apache httpd's LogFormat,
+    $uri in nginx's log_format) and not the request line as it was sent."""
+    out = dict(ev)
+    raw = out.get("cs-uri-stem")
+    path = urlpath.routed(raw) if isinstance(raw, str) else None
+    if path is not None:
+        out["cs-uri-stem"] = path
+    return out
+
+
+TRANSFORMS = {"decimal_access_mask": decimal_to_hex, "routed_url_path": routed_path}
 
 
 def floor_price(d: dict, n: int, events: list[dict]) -> dict:

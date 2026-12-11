@@ -87,6 +87,33 @@ class WhatTheLibraryReads(unittest.TestCase):
         self.assertEqual(by_id["T1078.002_honey_account_authentication"].ids, ("4624", "4625", "4768", "4771", "4776"))
         self.assertEqual(by_id["T1059.001_powershell_encoded_command"].search, "RASD - T1059.001_powershell_encoded_command")
 
+    def decoy_day(self, t0: datetime, starts: int) -> list[dict]:
+        base = {"node_id": "lab-canary-01", "dst_host": "192.168.56.131", "dst_port": 80}
+        stamp = lambda t: t.strftime("%Y-%m-%d %H:%M:%S.000000")
+        touches = [dict(base, logtype=3001, src_host="192.168.56.132", utc_time=stamp(t0 + timedelta(hours=4 * i))) for i in range(6)]
+        return touches + [dict(base, logtype=1001, src_host="", dst_port=-1, utc_time=stamp(t0 + timedelta(minutes=i))) for i in range(starts)]
+
+    def test_a_decoy_s_feed_is_the_touches_its_rule_reads_not_its_own_start_records(self):
+        # seen on the lab pilot: nine start records with no client address read as "src_host is filled in 40% of events"
+        wanted = health.needs()
+        decoy = next(n for n in wanted if n.detection == "T1046_decoy_service_interaction")
+        self.assertEqual(decoy.feeds, ("opencanary/honeypot",))
+        self.assertEqual((decoy.kinds[0], decoy.kinds[1], len(decoy.kinds[2])), ("opencanary/honeypot", "logtype", 21))
+        self.assertEqual(health.read_kinds(wanted), {"opencanary/honeypot": ("logtype", decoy.kinds[2])})
+        base = health.measure(self.decoy_day(TUESDAY, 0), wanted)
+        cur = health.measure(self.decoy_day(FRIDAY, 9), wanted)
+        self.assertEqual((base.feeds["opencanary/honeypot"].events, cur.feeds["opencanary/honeypot"].events), (6, 6))
+        v = health.judge(decoy, base, cur)
+        self.assertEqual(checks(v), [], [f.text for f in v.findings])
+        lost = [dict(e, src_host="") if e["logtype"] == 3001 and i % 2 else e for i, e in enumerate(self.decoy_day(FRIDAY, 0))]
+        after = health.judge(decoy, base, health.measure(lost, wanted))
+        self.assertEqual([check for check, _level in checks(after)], ["fields"], "a touch that lost its client address is a loss")
+
+    def test_the_decoy_s_watchdogs_ask_for_those_kinds_only(self):
+        spl, kql = health.spl_watchdogs(health.needs()), health.kql_watchdogs(health.needs())
+        self.assertIn("sourcetype=opencanary logtype IN (2000, 2001, 3000,", spl["volume"])
+        self.assertIn("OpenCanary | where logtype in (2000, 2001, 3000,", kql["fields"])
+
     def test_the_wait_is_the_one_the_splunk_app_schedules(self):
         by_id = {n.detection: n for n in health.needs()}
         self.assertEqual(splunk_app.WINDOW_END, "-5m@m")
@@ -195,6 +222,92 @@ class Verdicts(unittest.TestCase):
         v = verdict(self.base, today)
         self.assertEqual((v.verdict, checks(v)), ("blind", [("silent", "blind")]))
         self.assertIn("every host that sent it is silent", v.findings[0].text)
+
+    def test_one_burst_in_a_one_day_baseline_is_not_that_hours_rhythm(self):
+        # Found on the lab pilot: the baseline day held two restarts in one hour, and a minute without a logon
+        # at that hour the next day was read as "about 45 events missing".
+        day0 = datetime(2026, 12, 8, 2, 0, 0)
+        day1 = day0 + timedelta(days=1)
+        def calm(t):
+            return security(t, "fs01", 4624)
+        base = stretch(day0, day1, 2, calm) + stretch(day0 + timedelta(hours=2), day0 + timedelta(hours=3), 1, calm) * 40
+        hour = stretch(day1 + timedelta(hours=2), day1 + timedelta(hours=2, minutes=58), 2, calm)
+        hour.append(process(day1 + timedelta(hours=3), "fs01"))                  # the export ends two minutes after the last logon
+        need = health.Need("D_any_logon", "a logon rule", "windows/security", ("4624",), ("TargetUserName",), {},
+                           frozenset({"TargetUserName"}), 300, "RASD - D_any_logon")
+        b = health.measure(base, [need, PROCESS], until=day1)
+        self.assertEqual(health.judge(need, b, health.measure(hour, [need, PROCESS])).verdict, "healthy")
+        gone = hour[:5] + [process(day1 + timedelta(hours=3), "fs01")]           # the logons stop after ten minutes
+        v = health.judge(need, b, health.measure(gone, [need, PROCESS]))
+        self.assertEqual(checks(v), [("silent", "blind")])
+
+    def test_one_burst_of_a_kind_with_no_usual_hour_is_not_a_day_of_it(self):
+        # Found on the lab pilot's third day: a file server wrote 581 object-access records in four hours of one
+        # night of a two-day baseline and six in two other hours. A kind absent from most hours was read at its
+        # mean, which that one night set, and the next day without it read as a silent host.
+        day0 = datetime(2026, 12, 6, 19, 0, 0)
+        day2, night = day0 + timedelta(days=2), day0 + timedelta(hours=31)
+        need = health.Need("D_object", "an object-access rule", "windows/security", ("4663",), ("ObjectName",), {},
+                           frozenset({"ObjectName"}), 300, "RASD - D_object")
+
+        def alive(t):
+            return security(t, "fs01", 4624)
+
+        def touch(t):
+            return security(t, "fs01", 4663, ObjectName="C:\\Temp\\x")
+
+        strays = [touch(day0 + timedelta(hours=h, minutes=m)) for h in (40, 45) for m in (1, 2, 3)]
+        base = stretch(day0, day2, 10, alive) + stretch(night, night + timedelta(hours=4), 1, touch) * 2 + strays
+        b = health.measure(base, [need], until=day2)
+        flow = b.feeds["windows/security#4663"].hosts["fs01"]
+        self.assertEqual(sorted(health.stretches(flow)), [3, 3, 480])
+        after = day2 + timedelta(days=1)
+        today = stretch(after, after + timedelta(hours=23), 10, alive)
+        self.assertGreater(health.expected(flow, b, after, after + timedelta(hours=23)), 200, "the night as it was")
+        self.assertLess(health.expected(flow, b, after, after + timedelta(hours=23), steady=True), 2)
+        v = health.judge(need, b, health.measure(today, [need]))
+        self.assertEqual((v.verdict, checks(v)), ("healthy", []))
+        self.assertTrue(any("too rare to judge by its own volume (486 in the baseline, in 3 stretches of hours); judged by its "
+                            "channel, security" in f.text for f in v.findings), [f.text for f in v.findings])
+        # the host is still found when the log that carries the kind stops
+        stopped = [process(t, "fs01") for t in (after + timedelta(minutes=10 * n) for n in range(138))]
+        v = health.judge(need, b, health.measure(stopped, [need]))
+        self.assertEqual(checks(v), [("silent", "blind")])
+
+    def test_a_kind_that_comes_back_at_the_same_hours_is_judged_by_its_own_volume(self):
+        day0 = datetime(2026, 12, 7, 0, 0, 0)
+        day2 = day0 + timedelta(days=2)
+        need = health.Need("D_object", "an object-access rule", "windows/security", ("4663",), ("ObjectName",), {},
+                           frozenset({"ObjectName"}), 300, "RASD - D_object")
+        base = (stretch(day0, day2, 10, lambda t: security(t, "fs01", 4624))
+                + stretch(day0, day2, 10, lambda t: security(t, "fs01", 4663, ObjectName="C:\\Temp\\x"), (8, 18)))
+        b = health.measure(base, [need], until=day2)
+        flow = b.feeds["windows/security#4663"].hosts["fs01"]
+        self.assertEqual(health.stretches(flow), [60, 60], "two working days, one stretch each")
+        self.assertEqual(round(health.usual_mean(flow, b), 2), 2.5, "the mean of two days alike is their mean")
+        today = stretch(day2, day2 + timedelta(hours=23), 10, lambda t: security(t, "fs01", 4624))
+        v = health.judge(need, b, health.measure(today, [need]))
+        self.assertEqual(checks(v), [("silent", "blind")])
+        self.assertIn("none of this kind", v.findings[0].text)
+
+    def test_a_kind_that_came_in_one_stretch_only_counts_once(self):
+        day0 = datetime(2026, 12, 8, 0, 0, 0)
+        day1 = day0 + timedelta(days=1)
+        need = health.Need("D_object", "an object-access rule", "windows/security", ("4663",), ("ObjectName",), {},
+                           frozenset({"ObjectName"}), 300, "RASD - D_object")
+        base = (stretch(day0, day1, 10, lambda t: security(t, "fs01", 4624))
+                + stretch(day0 + timedelta(hours=2), day0 + timedelta(hours=6), 1, lambda t: security(t, "fs01", 4663, ObjectName="C:\\x")))
+        b = health.measure(base, [need], until=day1)
+        flow = b.feeds["windows/security#4663"].hosts["fs01"]
+        self.assertEqual((health.stretches(flow), round(health.usual_mean(flow, b) * 24, 6)), ([240], 1.0))
+        today = stretch(day1, day1 + timedelta(hours=23), 10, lambda t: security(t, "fs01", 4624))
+        v = health.judge(need, b, health.measure(today, [need]))
+        self.assertEqual((v.verdict, checks(v)), ("healthy", []))
+
+    def test_a_stretch_runs_on_from_sunday_night_into_monday(self):
+        flow = health.Flow(14, None, None, {167: 2, 0: 3, 1: 1, 50: 4, 51: 4})
+        self.assertEqual(sorted(health.stretches(flow)), [6, 8])
+        self.assertEqual(health.stretches(health.Flow()), [])
 
     def test_an_export_too_short_to_tell_says_nothing(self):
         early = office(FRIDAY, FRIDAY + timedelta(hours=4), hosts=("ws01",))      # 06:00 to 10:00: ws02 would have sent 12
@@ -371,7 +484,7 @@ class Sample(unittest.TestCase):
         tally = {}
         for v in self.verdicts.values():
             tally[v.verdict] = tally.get(v.verdict, 0) + 1
-        self.assertEqual(tally, {"blind": 4, "degraded": 14, "healthy": 4, "unknown": 1})
+        self.assertEqual(tally, {"blind": 4, "degraded": 14, "healthy": 6, "unknown": 1})
         self.assertEqual(self.verdicts["T1003.001_lsass_memory_access"].verdict, "blind")
         self.assertIn("process_access: every host that sent it is silent", self.verdicts["T1003.001_lsass_memory_access"].findings[0].text)
         for linux in ("T1053.003_crontab_noninteractive_install", "T1059.004_linux_suspicious_shell_execution"):
@@ -392,7 +505,7 @@ class Sample(unittest.TestCase):
 
     def test_the_numbers_the_pages_quote(self):
         counts = health.sample_counts()
-        self.assertEqual((counts["blind"], counts["degraded"], counts["healthy"], counts["unknown"]), (4, 14, 4, 1))
+        self.assertEqual((counts["blind"], counts["degraded"], counts["healthy"], counts["unknown"]), (4, 14, 6, 1))
         self.assertEqual(counts["checks"], ["silent", "fields", "truncation", "delay", "schedule"])
         self.assertEqual((counts["watchdogs"], counts["detections"]), (5, len(health.needs())))
 
@@ -464,7 +577,7 @@ class Watchdogs(unittest.TestCase):
         self.assertIn(f"SecurityEvent | where (TimeGenerated > ago(24h) or TimeGenerated between (ago(8d) .. ago(7d))) and EventID in "
                       f"({', '.join(ids)})", self.kql["volume"])
         self.assertIn('feed=="windows/security#4769", "EventCode,ServiceName,TicketEncryptionType,Status,IpAddress"', self.spl["fields"])
-        self.assertIn('feed=="webserver", "clientip,method,uri_path,status"', self.spl["fields"])
+        self.assertIn('feed=="webserver", "uri_path,clientip,method,status"', self.spl["fields"])
         self.assertIn("count(TicketEncryptionType) as TicketEncryptionType", self.spl["fields"])
         self.assertIn('field = pack_array("c-ip", "cs-method", "cs-uri-stem", "sc-status"), filled = pack_array(cIP_, csMethod_, '
                       "csUriStem_, scStatus_)", self.kql["fields"])
@@ -588,6 +701,109 @@ class Watchdogs(unittest.TestCase):
             self.assertIn("It does not show a watchdog catching its fault.", health.caught_note())
 
 
+SCRIPT_HOST = {"title": "Command Interpreter Started By A Script Host",
+               "logsource": {"product": "windows", "category": "process_creation"},
+               "detection": {"s": {"ParentCommandLine|contains": "wscript", "Image|endswith": "\\cmd.exe"}, "condition": "s"}}
+
+
+class RulesOfYourOwn(unittest.TestCase):
+    """--rules: a rule from outside the library is judged beside the library's, from the log source, the event ids
+    and the fields it reads. No saved search of the library's app runs it, so its schedule is not read."""
+
+    PARENT = "wscript.exe //B C:\\Jobs\\nightly.js"
+
+    def setUp(self):
+        import ownrules
+        self.own = ownrules.OwnRule(Path("mine.yml"), SCRIPT_HOST, "mine", ownrules.contract_of(SCRIPT_HOST))
+        self.need = health.needs("mine", [self.own])[0]
+        self.wanted = [PROCESS, self.need]
+        self.week = office(TUESDAY, FRIDAY, ParentCommandLine=self.PARENT)
+        self.day = FRIDAY + timedelta(days=1)
+
+    def test_it_is_read_as_a_rule_of_the_library_is(self):
+        n = self.need
+        self.assertEqual((n.detection, n.yours, n.source, n.search), ("mine", True, "process_creation", "RASD - mine"))
+        self.assertEqual(set(n.fields), {"ParentCommandLine", "Image"})
+        self.assertEqual(n.critical, frozenset({"ParentCommandLine", "Image"}), "a field every match needs")
+        self.assertEqual(health.needs("mine", [self.own]), [n], "the filter reads its id like any other")
+        self.assertEqual(health.needs("no such id", [self.own]), [])
+        library = health.needs()
+        self.assertFalse(any(x.yours for x in library))
+        self.assertEqual([x.detection for x in health.needs(None, [self.own])], [x.detection for x in library] + ["mine"])
+
+    def test_a_field_it_alone_reads_is_measured_and_its_loss_blinds_it_alone(self):
+        base = health.measure(self.week, self.wanted, until=FRIDAY)
+        same = health.judge(self.need, base, health.measure(office(FRIDAY, self.day, ParentCommandLine=self.PARENT), self.wanted))
+        self.assertEqual((same.verdict, same.yours, same.findings), ("healthy", True, []))
+        cur = health.measure(office(FRIDAY, self.day), self.wanted)
+        lost = health.judge(self.need, base, cur)
+        self.assertEqual((lost.verdict, checks(lost)), ("blind", [("fields", "blind")]))
+        self.assertIn("field ParentCommandLine is in none of", lost.findings[0].text)
+        self.assertEqual(health.judge(PROCESS, base, cur).verdict, "healthy", "the library's rule does not read that field")
+
+    def test_a_baseline_saved_without_it_says_what_it_did_not_count(self):
+        """A saved baseline keeps counts for the fields of the rules it was saved with. A field of yours that it saw
+        and did not count is not compared, and the verdict says so; it is never read as a field that was lost."""
+        saved = health.from_baseline(json.loads(json.dumps(health.to_baseline(health.measure(self.week, [PROCESS], until=FRIDAY)))))
+        cur = health.measure(office(FRIDAY, self.day), self.wanted)
+        v = health.judge(self.need, saved, cur)
+        self.assertEqual((v.verdict, checks(v)), ("healthy", []))
+        notes = [f.text for f in v.findings if f.level == "note"]
+        self.assertEqual(len(notes), 1)
+        self.assertIn("field ParentCommandLine: the saved baseline did not count it", notes[0])
+        again = health.from_baseline(json.loads(json.dumps(health.to_baseline(health.measure(self.week, self.wanted, until=FRIDAY)))))
+        self.assertEqual(checks(health.judge(self.need, again, cur)), [("fields", "blind")], "saved with the rule, it is compared")
+        self.assertEqual(health.judge(PROCESS, saved, cur).findings, [], "a rule of the library gets no such note")
+
+    def test_the_scheduler_record_is_not_read_for_it(self):
+        base = health.measure(self.week, self.wanted, until=FRIDAY)
+        cur = health.measure(office(FRIDAY, self.day, ParentCommandLine=self.PARENT), self.wanted)
+        v = health.judge(self.need, base, cur, scheduler={})
+        self.assertEqual((v.verdict, checks(v)), ("healthy", []))
+        self.assertIn("its schedule is not read", v.findings[0].text)
+        self.assertEqual(checks(health.judge(PROCESS, base, cur, scheduler={})), [("schedule", "blind")])
+
+    def test_a_delay_is_measured_against_the_library_s_wait_and_says_so(self):
+        """How long your own search waits before it reads a slice is not known here. The delay of the records is a
+        fact of the export; what it costs is said for a search that waits as the library's do."""
+        base = health.measure(office(TUESDAY, FRIDAY, lag=8, ParentCommandLine=self.PARENT), self.wanted, until=FRIDAY)
+        cur = health.measure(office(FRIDAY, self.day, lag=1500, ParentCommandLine=self.PARENT), self.wanted)
+        mine, theirs = health.judge(self.need, base, cur), health.judge(PROCESS, base, cur)
+        self.assertEqual([c for c, _l in checks(mine)], ["delay", "delay"])
+        self.assertIn("as the library's do, never sees them; the wait of your own search is not read", mine.findings[0].text)
+        self.assertIn("the scheduled search reads each slice 5 min after it closes and never sees them", theirs.findings[0].text)
+        self.assertNotIn("your own", theirs.findings[0].text)
+
+    def test_the_command_judges_it_beside_the_library_and_names_what_it_could_not_read(self):
+        import yaml
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        (tmp / "week.jsonl").write_text("".join(json.dumps(e) + "\n" for e in self.week), encoding="utf-8")
+        (tmp / "today.jsonl").write_text("".join(json.dumps(e) + "\n" for e in office(FRIDAY, self.day)), encoding="utf-8")
+        rules = tmp / "rules"
+        rules.mkdir()
+        (rules / "script_host.yml").write_text(yaml.safe_dump(SCRIPT_HOST), encoding="utf-8")
+        (rules / "firewall.yml").write_text(yaml.safe_dump({"title": "Denied By The Firewall", "logsource": {"category": "firewall"},
+                                                            "detection": {"s": {"action": "deny"}, "condition": "s"}}), encoding="utf-8")
+        run = [sys.executable, str(ROOT / "tools" / "health.py"), str(tmp / "today.jsonl"), "--baseline", str(tmp / "week.jsonl"),
+               "--until", "2026-11-07T06:00:00Z", "--rules", str(rules), "--json", str(tmp / "health.json")]
+        r = subprocess.run(run, capture_output=True, text=True, encoding="utf-8", env={"PYTHONUTF8": "1", "NO_COLOR": "1", "PATH": ""})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertRegex(r.stdout, r"BLIND\s+script_host \(yours\)\s+fields")
+        self.assertIn("BLIND script_host (yours)", r.stdout)
+        self.assertRegex(r.stdout, r"NOT READ\s+firewall \(yours\)")
+        self.assertIn("1 of them yours · 1 of yours not read", r.stdout)
+        doc = json.loads((tmp / "health.json").read_text(encoding="utf-8"))
+        mine = [d for d in doc["detections"] if d.get("yours")]
+        self.assertEqual([(d["detection"], d["verdict"]) for d in mine], [("script_host", "blind")])
+        self.assertEqual([u["detection"] for u in doc["not_read"]], ["firewall"])
+        self.assertEqual(len(doc["detections"]), len(health.needs()) + 1)
+        refused = subprocess.run([sys.executable, str(ROOT / "tools" / "health.py"), "--check", "--rules", str(rules)],
+                                 capture_output=True, text=True, encoding="utf-8", env={"PYTHONUTF8": "1", "NO_COLOR": "1", "PATH": ""})
+        self.assertEqual(refused.returncode, 2)
+        self.assertIn("take no rules of your own", refused.stderr)
+
+
 class CommandLine(unittest.TestCase):
     def run_rasd(self, *args):
         return subprocess.run([sys.executable, str(ROOT / "tools" / "health.py"), *args], capture_output=True, text=True,
@@ -597,7 +813,7 @@ class CommandLine(unittest.TestCase):
         r = self.run_rasd("--sample")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("What broke, and what it takes with it", r.stdout)
-        self.assertIn("4 blind · 14 degraded · 4 healthy · 1 unknown", r.stdout)
+        self.assertIn("4 blind · 14 degraded · 6 healthy · 1 unknown", r.stdout)
         self.assertIn("BLIND T1003.001_lsass_memory_access", r.stdout)
         self.assertEqual(self.run_rasd("--sample", "--strict").returncode, 1)
         self.assertIn("too rare to judge by its own volume", self.run_rasd("--sample", "--detail").stdout)

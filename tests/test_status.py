@@ -269,7 +269,7 @@ class OneRecordEverywhere(unittest.TestCase):
             self.assertIn(answer, printed)
             self.assertIn(status._cell(answer), page)
         for _question, answer, _where in status.answers(self.doc, up="", page_link="status/README.md"):
-            self.assertIn(status._cell(answer), front)
+            self.assertIn(status._cell(status._without_ids(answer)), front)
         for verdict, n in self.doc["counts"].items():
             if n:
                 self.assertRegex(printed, rf"{verdict}\s+{n}\b")
@@ -313,10 +313,10 @@ class OneRecordEverywhere(unittest.TestCase):
         (tmp / "docs").mkdir()
         folder = tmp / "detect" / "detections" / "T0000_example"
         folder.mkdir(parents=True)
-        (folder / "public_evidence.md").write_text("| Validated (lab evidence) | pending ([evidence plan](x)) |\n",
+        (folder / "public_evidence.md").write_text("| Verified (lab evidence) | pending ([evidence plan](x)) |\n",
                                                   encoding="utf-8")
         (tmp / "docs" / "PUBLIC_DATA_VALIDATION.md").write_text(
-            "**Validated (lab evidence): 0 of 1** ([status](../status/README.md))", encoding="utf-8")
+            "**Verified (lab evidence): 0 of 1** ([status](../status/README.md))", encoding="utf-8")
         doc = {"detections": [{"id": "T0000_example", "folder": "detect/detections/T0000_example",
                                "evidence": {"run_utc": "2026-11-21"},
                                "checks": [{"stage": "Lab run", "state": "passed"}]}]}

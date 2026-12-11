@@ -7,75 +7,78 @@ Every technique RASD covers, across the whole chain. Ready means the repository 
 | Technique | Red | Telemetry | Detect | DFIR | Intel | Evidence | Status |
 |---|---|---|---|---|---|---|---|
 | [T1003.001](https://attack.mitre.org/techniques/T1003/001/) | Ready | Ready | Ready | Ready | Ready | Pending | SIEM-Ready |
-| [T1021.006](https://attack.mitre.org/techniques/T1021/006/) | Ready | Ready | Ready | Ready | Ready | Ready | Validated |
-| [T1046](https://attack.mitre.org/techniques/T1046/) | Ready | Ready | Ready | Ready | Ready | Ready | Validated |
+| [T1021.006](https://attack.mitre.org/techniques/T1021/006/) | Ready | Ready | Ready | Ready | Ready | Ready | Verified |
+| [T1039](https://attack.mitre.org/techniques/T1039/) | Ready | Ready | Ready | Ready | Ready | Pending | SIEM-Ready |
+| [T1046](https://attack.mitre.org/techniques/T1046/) | Ready | Ready | Ready | Ready | Ready | Ready | Verified |
 | [T1053.003](https://attack.mitre.org/techniques/T1053/003/) | Ready | Ready | Ready | Ready | Ready | Ready | Reference |
 | [T1053.005](https://attack.mitre.org/techniques/T1053/005/) | Ready | Ready | Ready | Ready | Ready | Ready | Reference |
 | [T1059.001](https://attack.mitre.org/techniques/T1059/001/) | Ready | Ready | Ready | Ready | Ready | Ready | Reference |
-| [T1059.004](https://attack.mitre.org/techniques/T1059/004/) | Ready | Ready | Ready | Ready | Ready | Ready | Validated |
+| [T1059.004](https://attack.mitre.org/techniques/T1059/004/) | Ready | Ready | Ready | Ready | Ready | Ready | Verified |
 | [T1078.002](https://attack.mitre.org/techniques/T1078/002/) | Ready | Ready | Ready | Ready | Ready | Ready | Reference |
 | [T1110.002](https://attack.mitre.org/techniques/T1110/002/) | Ready | Ready | Ready | Ready | Ready | Ready | Reference |
-| [T1110.003](https://attack.mitre.org/techniques/T1110/003/) | Ready | Ready | Ready | Ready | Ready | Ready | Validated |
+| [T1110.003](https://attack.mitre.org/techniques/T1110/003/) | Ready | Ready | Ready | Ready | Ready | Ready | Verified |
 | [T1190](https://attack.mitre.org/techniques/T1190/) | Ready | Ready | Ready | Ready | Ready | Ready | Reference |
-| [T1218.011](https://attack.mitre.org/techniques/T1218/011/) | Ready | Ready | Ready | Ready | Ready | Ready | Validated |
+| [T1218.011](https://attack.mitre.org/techniques/T1218/011/) | Ready | Ready | Ready | Ready | Ready | Ready | Verified |
 | [T1547.001](https://attack.mitre.org/techniques/T1547/001/) | Ready | Ready | Ready | Ready | Ready | Ready | Reference |
 | [T1552.001](https://attack.mitre.org/techniques/T1552/001/) | Ready | Ready | Ready | Ready | Ready | Ready | Reference |
 | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | Ready | Ready | Ready | Ready | Ready | Ready | Reference |
 | [T1569.002](https://attack.mitre.org/techniques/T1569/002/) | Ready | Ready | Ready | Ready | Ready | Ready | Reference |
-| [T1595.003](https://attack.mitre.org/techniques/T1595/003/) | Ready | Ready | Ready | Ready | Ready | Ready | Reference |
+| [T1595.003](https://attack.mitre.org/techniques/T1595/003/) | Ready | Ready | Ready | Ready | Ready | Pending | SIEM-Ready |
 | [T1685.005](https://attack.mitre.org/techniques/T1685/005/) | Ready | Ready | Ready | Ready | Ready | Ready | Reference |
 
 ## 20-point completeness map
 
-| Item | T1003.001 | T1021.006 | T1046 | T1053.003 | T1053.005 | T1059.001 | T1059.004 | T1078.002 | T1110.002 | T1110.003 | T1190 | T1218.011 | T1547.001 | T1552.001 | T1558.003 | T1569.002 | T1595.003 | T1685.005 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Red emulation | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Expected telemetry | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Detection rule | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| SPL query | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| KQL query | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| TP tests | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| TN tests | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Mutation tests | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Triage guide | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Response guide | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| DFIR playbook | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| CTI mapping | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Purple scenario | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Cleanup steps | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Evidence file | ⏳ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Engineering Score | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Operational Score | ⏳ | ⏳ | ⏳ | ✅ | ✅ | ✅ | ⏳ | ✅ | ✅ | ⏳ | ✅ | ⏳ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Coverage depth | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Known blind spots | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Data source requirements | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Item | T1003.001 | T1021.006 | T1039 | T1046 | T1053.003 | T1053.005 | T1059.001 | T1059.004 | T1078.002 | T1110.002 | T1110.003 | T1190 | T1218.011 | T1547.001 | T1552.001 | T1558.003 | T1569.002 | T1595.003 | T1685.005 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Red emulation | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Expected telemetry | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Detection rule | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| SPL query | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| KQL query | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| TP tests | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| TN tests | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Mutation tests | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Triage guide | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Response guide | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| DFIR playbook | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| CTI mapping | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Purple scenario | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Cleanup steps | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Evidence file | ⏳ | ✅ | ⏳ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⏳ | ✅ |
+| Engineering Score | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Operational Score | ⏳ | ⏳ | ⏳ | ⏳ | ✅ | ✅ | ✅ | ⏳ | ✅ | ✅ | ⏳ | ✅ | ⏳ | ✅ | ✅ | ✅ | ✅ | ⏳ | ✅ |
+| Coverage depth | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Known blind spots | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Data source requirements | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
-353/360 items done · ✅ done · ⏳ pending a real lab run · ❌ missing
+369/380 items done · ✅ done · ⏳ pending a real lab run · ❌ missing
 
 ## Maturity per detection
 
 | Detection | Technique | Maturity | Engineering Score | Operational Score |
 |---|---|---|---|---|
 | [T1003.001_lsass_memory_access](../detect/detections/T1003.001_lsass_memory_access/) | T1003.001 | **SIEM-Ready** | 100/100 | pending |
-| [T1021.006_wsmprovhost_suspicious_child](../detect/detections/T1021.006_wsmprovhost_suspicious_child/) | T1021.006 | **Validated** | 100/100 | 75/100 |
-| [T1046_decoy_service_interaction](../detect/detections/T1046_decoy_service_interaction/) | T1046 | **Validated** | 100/100 | 75/100 |
+| [T1021.006_wsmprovhost_suspicious_child](../detect/detections/T1021.006_wsmprovhost_suspicious_child/) | T1021.006 | **Verified** | 100/100 | 75/100 |
+| [T1039_decoy_document_beacon](../detect/detections/T1039_decoy_document_beacon/) | T1039 | **SIEM-Ready** | 100/100 | pending |
+| [T1046_decoy_service_interaction](../detect/detections/T1046_decoy_service_interaction/) | T1046 | **Verified** | 100/100 | 75/100 |
 | [T1053.003_crontab_noninteractive_install](../detect/detections/T1053.003_crontab_noninteractive_install/) | T1053.003 | **Reference** | 100/100 | 90/100 |
 | [T1053.005_powershell_scheduled_task_creation](../detect/detections/T1053.005_powershell_scheduled_task_creation/) | T1053.005 | **Reference** | 100/100 | 90/100 |
 | [T1053.005_schtasks_suspicious_creation](../detect/detections/T1053.005_schtasks_suspicious_creation/) | T1053.005 | **Reference** | 100/100 | 90/100 |
 | [T1059.001_powershell_encoded_command](../detect/detections/T1059.001_powershell_encoded_command/) | T1059.001 | **Reference** | 100/100 | 90/100 |
-| [T1059.004_linux_suspicious_shell_execution](../detect/detections/T1059.004_linux_suspicious_shell_execution/) | T1059.004 | **Validated** | 100/100 | 75/100 |
+| [T1059.004_linux_suspicious_shell_execution](../detect/detections/T1059.004_linux_suspicious_shell_execution/) | T1059.004 | **Verified** | 100/100 | 75/100 |
 | [T1078.002_honey_account_authentication](../detect/detections/T1078.002_honey_account_authentication/) | T1078.002 | **Reference** | 100/100 | 90/100 |
 | [T1110.002_crackable_decoy_correct_password](../detect/detections/T1110.002_crackable_decoy_correct_password/) | T1110.002 | **Reference** | 100/100 | 90/100 |
-| [T1218.011_rundll32_suspicious_execution](../detect/detections/T1218.011_rundll32_suspicious_execution/) | T1218.011 | **Validated** | 100/100 | 75/100 |
+| [T1218.011_rundll32_suspicious_execution](../detect/detections/T1218.011_rundll32_suspicious_execution/) | T1218.011 | **Verified** | 100/100 | 75/100 |
 | [T1547.001_registry_run_key_persistence](../detect/detections/T1547.001_registry_run_key_persistence/) | T1547.001 | **Reference** | 100/100 | 90/100 |
 | [T1552.001_honey_file_access](../detect/detections/T1552.001_honey_file_access/) | T1552.001 | **Reference** | 100/100 | 90/100 |
 | [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/) | T1558.003 | **Reference** | 100/100 | 90/100 |
 | [T1558.003_kerberoasting_rc4_tgs](../detect/detections/T1558.003_kerberoasting_rc4_tgs/) | T1558.003 | **Reference** | 100/100 | 90/100 |
 | [T1569.002_suspicious_service_installation](../detect/detections/T1569.002_suspicious_service_installation/) | T1569.002 | **Reference** | 100/100 | 90/100 |
+| [T1595.003_decoy_web_path_request](../detect/detections/T1595.003_decoy_web_path_request/) | T1595.003 | **SIEM-Ready** | 100/100 | pending |
 | [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | T1685.005 | **Reference** | 100/100 | 90/100 |
 | [T1685.005_security_log_cleared](../detect/detections/T1685.005_security_log_cleared/) | T1685.005 | **Reference** | 100/100 | 90/100 |
 | [T1685.005_system_log_cleared](../detect/detections/T1685.005_system_log_cleared/) | T1685.005 | **Reference** | 100/100 | 90/100 |
-| [T1110.003_password_spray_burst](../detect/correlations/T1110.003_password_spray_burst/) · correlation | T1110.003 | **Validated** | 100/100 | 75/100 |
+| [T1110.003_password_spray_burst](../detect/correlations/T1110.003_password_spray_burst/) · correlation | T1110.003 | **Verified** | 100/100 | 75/100 |
 | [T1190_object_id_enumeration](../detect/correlations/T1190_object_id_enumeration/) · correlation | T1190 | **Reference** | 100/100 | 95/100 |
 | [T1558.003_kerberoasting_volume](../detect/correlations/T1558.003_kerberoasting_volume/) · correlation | T1558.003 | **Reference** | 100/100 | 90/100 |
 | [T1595.003_api_auth_probing](../detect/correlations/T1595.003_api_auth_probing/) · correlation | T1595.003 | **Reference** | 100/100 | 90/100 |
@@ -87,7 +90,7 @@ Aggregate detections (Sigma correlation rules) proven by `rasd correlate`: event
 | Correlation | Condition | Scenarios | Parameter mutants | Aggregation parity | Guaranteed burst |
 |---|---|---|---|---|---|
 | [T1110.003_password_spray_burst](../detect/correlations/T1110.003_password_spray_burst/) | >= 5 distinct TargetUserName per IpAddress in 10m windows | 12 (6 fire) | 7/7 killed | 1296 runs, identical | 9+ always alert |
-| [T1190_object_id_enumeration](../detect/correlations/T1190_object_id_enumeration/) | >= 3 distinct cs-uri-stem per c-ip in 1m windows | 10 (4 fire) | 5/5 killed | 960 runs, identical | 5+ always alert |
+| [T1190_object_id_enumeration](../detect/correlations/T1190_object_id_enumeration/) | >= 3 distinct cs-uri-stem per c-ip in 1m windows | 16 (8 fire) | 5/5 killed | 996 runs, identical | 5+ always alert |
 | [T1558.003_kerberoasting_volume](../detect/correlations/T1558.003_kerberoasting_volume/) | >= 5 distinct ServiceName per IpAddress in 10m windows | 11 (6 fire) | 7/7 killed | 1288 runs, identical | 9+ always alert |
 | [T1595.003_api_auth_probing](../detect/correlations/T1595.003_api_auth_probing/) | >= 5 distinct cs-uri-stem per c-ip in 5m windows | 11 (3 fire) | 5/5 killed | 966 runs, identical | 9+ always alert |
 

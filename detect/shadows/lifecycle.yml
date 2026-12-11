@@ -7,9 +7,17 @@ max_alerts_per_day: 1.0
 shadows:
   T1003.001_lsass_memory_access.engine_in_platform_root:
     state: observe
-    rule_sha256: f1839a4ce83ff3a080336d1d5460e16fb7340367e234e8a8c3285ba2db5d9ba7
+    rule_sha256: 6e524e31379eeaae8af14993f4f47e1d60f97faab298fad11f07ab14768493e4
+    second_order_missed: 0
+  T1039_decoy_document_beacon.token_path_spelled_another_way:
+    state: observe
+    rule_sha256: 4426e59b1a72f3f40effe34fbd2d58af105d228896a3200affcd50718956895e
     second_order_missed: 0
   T1053.005_powershell_scheduled_task_creation.env_variable_in_braces:
+    state: observe
+    rule_sha256: 68f0581f2f08b4e705823993a327c830d40ec010cd2cace05172c2a31b34bfd1
+    second_order_missed: 0
+  T1053.005_powershell_scheduled_task_creation.name_inside_encoded_command:
     state: observe
     rule_sha256: 68f0581f2f08b4e705823993a327c830d40ec010cd2cace05172c2a31b34bfd1
     second_order_missed: 0
@@ -27,7 +35,15 @@ shadows:
     second_order_missed: 0
   T1053.005_schtasks_suspicious_creation.cmd_any_spacing_or_switch:
     state: observe
-    rule_sha256: bfa5f4cc7f9389a926eff461771a1b1b6d1472df27b2d5df610de609ed123a77
+    rule_sha256: d79fcb79e49b9a16eb78397c59aac22caaf3278614a7deace893a713ce046b57
+    second_order_missed: 0
+  T1053.005_schtasks_suspicious_creation.quote_inside_switch_or_action:
+    state: observe
+    rule_sha256: d79fcb79e49b9a16eb78397c59aac22caaf3278614a7deace893a713ce046b57
+    second_order_missed: 0
+  T1053.005_schtasks_suspicious_creation.short_name_in_the_path:
+    state: observe
+    rule_sha256: d79fcb79e49b9a16eb78397c59aac22caaf3278614a7deace893a713ce046b57
     second_order_missed: 0
   T1059.001_powershell_encoded_command.quote_inside_switch_or_payload:
     state: observe
@@ -41,11 +57,47 @@ shadows:
     state: observe
     rule_sha256: 01acc2751b1ad4c602442e9a405ed8d0450b150ea9a2e4572e7c384e29892afd
     second_order_missed: 0
+  T1218.011_rundll32_suspicious_execution.com_class_by_identifier:
+    state: observe
+    rule_sha256: 6bfbec07a30125cb820cd025cdcc0d97e955941b25c10d32e27037d932d2f0e0
+    second_order_missed: 0
+  T1218.011_rundll32_suspicious_execution.dll_in_a_writable_windows_folder:
+    state: observe
+    rule_sha256: 6bfbec07a30125cb820cd025cdcc0d97e955941b25c10d32e27037d932d2f0e0
+    second_order_missed: 0
+  T1218.011_rundll32_suspicious_execution.inf_section_through_a_setup_export:
+    state: observe
+    rule_sha256: 6bfbec07a30125cb820cd025cdcc0d97e955941b25c10d32e27037d932d2f0e0
+    second_order_missed: 0
+  T1218.011_rundll32_suspicious_execution.short_name_in_the_path:
+    state: observe
+    rule_sha256: 6bfbec07a30125cb820cd025cdcc0d97e955941b25c10d32e27037d932d2f0e0
+    second_order_missed: 0
+  T1547.001_registry_run_key_persistence.short_name_in_the_path:
+    state: observe
+    rule_sha256: 3b442c3e0b0e67bbdf172fe4d5a93979232b524b827f9f1e7a4fe9a666ec2e7a
+    second_order_missed: 0
+  T1569.002_suspicious_service_installation.program_in_the_windows_folder:
+    state: observe
+    rule_sha256: ba395358389518c1a046b99026ec6f47e5f738021d5c603c84b3f712c05ae5d5
+    second_order_missed: 0
+  T1569.002_suspicious_service_installation.short_name_in_the_path:
+    state: observe
+    rule_sha256: ba395358389518c1a046b99026ec6f47e5f738021d5c603c84b3f712c05ae5d5
+    second_order_missed: 0
+  T1595.003_decoy_web_path_request.path_spelled_another_way:
+    state: observe
+    rule_sha256: 06781362dd01f326f929e42ca1a4b9394b63b81f50744c751b00e13b2c19414f
+    second_order_missed: 0
   T1685.005_event_log_clearing.cmdlet_name_concatenated:
     state: observe
     rule_sha256: 2ee05fdd4ed625c68466ec4f17d38dfe342bb3bbaf5394a18d04e6b9080c73bb
     second_order_missed: 0
   T1685.005_event_log_clearing.eventlog_objects_cleared:
+    state: observe
+    rule_sha256: 2ee05fdd4ed625c68466ec4f17d38dfe342bb3bbaf5394a18d04e6b9080c73bb
+    second_order_missed: 0
+  T1685.005_event_log_clearing.name_inside_encoded_command:
     state: observe
     rule_sha256: 2ee05fdd4ed625c68466ec4f17d38dfe342bb3bbaf5394a18d04e6b9080c73bb
     second_order_missed: 0

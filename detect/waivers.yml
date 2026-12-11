@@ -23,3 +23,110 @@ waivers:
       /k or /r switch slips past the text 'cmd /c'. The shadow cmd_any_spacing_or_switch closes it.
     expires: 2027-05-31
     signature: aeo4CbawrwFkKl30qUxWT3M7M4DAtuJajzYh0DSZLxc/jJ+ilTlOFivLp7Jhl1Ocuv1Ihw4vnIn79AiTM+eSCA==
+  - rule: T1053.005_schtasks_suspicious_creation
+    metric: gaps
+    digest: d79fcb79e49b9a16eb78397c59aac22caaf3278614a7deace893a713ce046b57
+    approver: Ziyad
+    reason: >-
+      The rule did not get weaker: it now also reads /s and /ru wrapped whole in quotes. Its behaviour spec gained
+      a second documented gap, a quoted part inside the switch or inside a name the rule reads, written down once
+      schtasks was seen to accept such spellings on the lab host (detect/evasion/programs.yml). The shadow
+      quote_inside_switch_or_action closes it, and its board ran on the lab. A third gap was written down on
+      2026-12-11, ProgramData by its 8.3 short name: the shadow short_name_in_the_path closes it and the board
+      azure-20261211-short-paths ran it on the lab. Not signed yet: the signature is the key holder's to add.
+    expires: 2027-05-31
+  - rule: T1685.005_event_log_clearing
+    metric: gaps
+    digest: 2ee05fdd4ed625c68466ec4f17d38dfe342bb3bbaf5394a18d04e6b9080c73bb
+    approver: Ziyad
+    reason: >-
+      The rule did not change. Its behaviour spec gained two documented gaps once Windows PowerShell was seen, on
+      the lab host, to accept a backtick inside a command name (detect/evasion/programs.yml): the event log
+      cmdlets written that way, and Get-EventLog written that way before -List and .Clear(). The shadows
+      quote_inside_cmdlet_name and eventlog_objects_cleared now read both, and the board azure-20261209-backtick
+      ran them on the lab. The count rose from 4 to 6. On 10 December it rose to 7: a name the rule reads, given
+      inside an encoded command, documented once the lab host had run such text every way the decoding takes;
+      the shadow name_inside_encoded_command reads it, and the board azure-20261210-encoded ran it on the lab.
+      Not signed yet: the signature is the key holder's to add.
+    expires: 2027-05-31
+  - rule: T1053.005_powershell_scheduled_task_creation
+    metric: gaps
+    digest: 68f0581f2f08b4e705823993a327c830d40ec010cd2cace05172c2a31b34bfd1
+    approver: Ziyad
+    reason: >-
+      The rule did not change, so its digest is the one of the signed entry above, which the audit matches for
+      this rise as well; this entry records the new reason and waits for a signature of its own. The behaviour
+      spec gained four documented gaps once Windows PowerShell was seen, on the lab host, to accept a backtick
+      inside a command name, a path, a URL scheme and a braced variable (detect/evasion/programs.yml): the task
+      cmdlets, the payload words, the ProgID of the COM object and Register-ScheduledJob, each written that way.
+      The shadows quote_inside_cmdlet_name, scheduler_com_object and scheduled_job_with_payload now read them,
+      and the board azure-20261209-backtick ran them on the lab. The count rose from 5 to 9. On 10 December it
+      rose to 10: a task registration given inside an encoded command, documented once the lab host had run such
+      text every way the decoding takes; the shadow name_inside_encoded_command reads it, and the board
+      azure-20261210-encoded ran it on the lab. Not signed yet: the signature is the key holder's to add.
+    expires: 2027-05-31
+  - rule: T1039_decoy_document_beacon
+    metric: gaps
+    digest: 4426e59b1a72f3f40effe34fbd2d58af105d228896a3200affcd50718956895e
+    approver: Ziyad
+    reason: >-
+      The rule did not change. Its behaviour spec gained five documented gaps once the lab's own beacon server
+      was seen to answer the token path under another spelling: a second slash at the start was served the image
+      and the rule did not read it (detect/evasion/programs.yml, board azure-20261210-token-path). A server routes
+      a path it has normalised and the log keeps the path as sent, so the spec now documents the token prefix
+      with characters as percent escapes, with empty segments and self-references, with a detour through one
+      segment, with those mixed, and with a detour two segments deep. The shadow token_path_spelled_another_way
+      reads the first four and the board ran them on the lab; the fifth stays open with its closer in
+      detect/shadows/closers.yml. The count rose from 0 to 5. Not signed yet: the signature is the key holder's
+      to add.
+    expires: 2027-05-31
+  - rule: T1021.006_wsmprovhost_suspicious_child
+    metric: gaps
+    digest: ca56b79b1da561cc322ef196fcf0de285c32749dc5e6bea3a38df36af0eb6d3f
+    approver: Ziyad
+    reason: >-
+      The rule did not change. It had no behaviour spec, so its gaps were counted as none. The spec written for
+      it documents two ways the intruder chooses and no second rule closes: another program under the session
+      host, and PowerShell with its command in the clear. Both stood in the rule's own page as coverage gaps;
+      each is now proven by an event and placed in the route model, where the move into a host is no longer held
+      on this rule's tests alone. The count rose from 0 to 2. Not signed yet: the signature is the key holder's
+      to add.
+    expires: 2027-05-31
+  - rule: T1569.002_suspicious_service_installation
+    metric: gaps
+    digest: ba395358389518c1a046b99026ec6f47e5f738021d5c603c84b3f712c05ae5d5
+    approver: Ziyad
+    reason: >-
+      The rule had no behaviour spec, so its gaps were counted as none. The spec written for it documents two: a
+      remote-execution tool told which names to use, which the shadow program_in_the_windows_folder closes and
+      the board azure-20261210-service ran on the lab, and a program copied into System32 and installed under a
+      name of the caller's, which stays open with its closer in detect/shadows/closers.yml. In the same change
+      the rule itself was widened, not narrowed: it reads PowerShell 7 as a service's command, and its filter
+      for Defender's drivers reads two plain names. The count rose from 0 to 2, and to 3 on 2026-12-11 with
+      ProgramData by its 8.3 short name, which the shadow short_name_in_the_path closes and the board
+      azure-20261211-short-paths ran on the lab. Not signed yet: the signature is the key holder's to add.
+    expires: 2027-05-31
+  - rule: T1218.011_rundll32_suspicious_execution
+    metric: gaps
+    digest: 6bfbec07a30125cb820cd025cdcc0d97e955941b25c10d32e27037d932d2f0e0
+    approver: Ziyad
+    reason: >-
+      The rule had no behaviour spec, so its gaps were counted as none. The spec written for it documents five:
+      an INF section run through a setup export, a DLL in a Windows folder users can write, a COM class
+      started by its identifier and ProgramData by its 8.3 short name, each closed by a shadow and run on the
+      lab (boards azure-20261211-rundll32 and azure-20261211-short-name); and a copy of comsvcs.dll under
+      another name, which stays open with its closer in detect/shadows/closers.yml. In the same change the rule
+      itself was widened, not narrowed: beside comsvcs it reads any number after #, since rundll32 keeps the
+      low 16 bits of that number and ignores what follows its digits. The count rose from 0 to 5. Not signed
+      yet: the signature is the key holder's to add.
+    expires: 2027-05-31
+  - rule: T1547.001_registry_run_key_persistence
+    metric: gaps
+    digest: 3b442c3e0b0e67bbdf172fe4d5a93979232b524b827f9f1e7a4fe9a666ec2e7a
+    approver: Ziyad
+    reason: >-
+      The rule did not change. Its behaviour spec documented no gap; it now records one, ProgramData by its 8.3
+      short name: the data of a Run value names a program through the alias of a folder the rule reads by its
+      long name. The shadow short_name_in_the_path closes it and the board azure-20261211-short-paths ran it on
+      the lab. The count rose from 0 to 1. Not signed yet: the signature is the key holder's to add.
+    expires: 2027-05-31

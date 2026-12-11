@@ -8,6 +8,10 @@ Backends
   mde : Microsoft Defender XDR advanced hunting - optional, for the log sources a Defender
         table carries (process creation, registry); the KQL filter over an extend that
         rebuilds the rule's field names from the Defender columns
+  esql: Elasticsearch ES|QL - optional; the rule's own field names, case-insensitive text through
+        TO_LOWER, wildcards through LIKE and |re through RLIKE (Lucene regular expressions, which
+        match the whole value and have no \b, no lookaround and no anchors: a pattern that needs
+        one of these is refused rather than approximated)
 
 Field names and base tables come from tools/mappings.yml, so the same
 rule can be retargeted to any environment by editing one file.
@@ -30,6 +34,7 @@ from typing import Any
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import wordboundary
 from sigma_engine import SigmaError, _parse_key, check_values, conditions, resolve_pattern, tokenize
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -152,8 +157,237 @@ class SPL:
         return f"{base}\n| where {where}"
 
 
+class ESQL:
+    """Elasticsearch ES|QL. A missing field is null in ES|QL and a comparison with null is null, so every
+    predicate is wrapped in COALESCE(..., false): missing reads as no match, also under NOT."""
+    name = "esql"
+    AND, OR = "AND", "OR"
+
+    def __init__(self, keyword: bool = False, as_text: frozenset[str] = frozenset()):
+        self.keyword, self.as_text = keyword, as_text
+
+    @staticmethod
+    def negate(x: str) -> str:
+        return f"NOT {x if x.startswith('(') else '(' + x + ')'}"
+
+    @staticmethod
+    def s(v: Any) -> str:
+        text = str(v)
+        if '"""' not in text and not text.endswith('"') and "\n" not in text and "\r" not in text:
+            return '"""' + text + '"""'
+        return '"' + text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t") + '"'
+
+    def ref(self, f: str) -> str:
+        quoted = "`" + f.replace("`", "``") + "`"
+        return f"TO_STRING({quoted})" if f in self.as_text else quoted
+
+    @staticmethod
+    def like(v: str, wild: bool) -> str:
+        out = []
+        for ch in v:
+            if ch == "\\" or (not wild and ch in "*?"):
+                out.append("\\" + ch)
+            else:
+                out.append(ch)
+        return "".join(out)
+
+    def predicate(self, f: str, mods: list[str], v: Any, null_safe: bool = False) -> str:
+        ref = self.ref(f)
+        if "exists" in mods:
+            present = f'COALESCE({ref} != "", false)'
+            return present if v else f"NOT {present}"
+        if v is None:
+            return f'NOT COALESCE({ref} != "", false)'
+        if "re" in mods:
+            ci, body = lucene_regex(sigma_regex(v, mods))
+            return f"COALESCE({'TO_LOWER(' + ref + ')' if ci else ref} RLIKE {self.s(body)}, false)"
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            return f"COALESCE({ref} == {self.s(v) if self.keyword else v}, false)"
+        cs = "cased" in mods
+        target = ref if cs else f"TO_LOWER({ref})"
+        text = str(v) if cs else str(v).lower()
+        if "contains" in mods:
+            return f"COALESCE({target} LIKE {self.s('*' + self.like(text, False) + '*')}, false)"
+        if "startswith" in mods:
+            return f"COALESCE({target} LIKE {self.s(self.like(text, False) + '*')}, false)"
+        if "endswith" in mods:
+            return f"COALESCE({target} LIKE {self.s('*' + self.like(text, False))}, false)"
+        if "*" in text or "?" in text:
+            return f"COALESCE({target} LIKE {self.s(self.like(text, True))}, false)"
+        return f"COALESCE({target} == {self.s(text)}, false)"
+
+    @staticmethod
+    def wrap(base: str, where: str) -> str:
+        return f"{base}\n| where {where}"
+
+
+WHITESPACE = "".join(c for c in map(chr, range(0x3000 + 1)) if re.match(r"\s", c))
+LUCENE_LITERAL = set('"#@&<>~')
+LUCENE_CLASS = {"d": "0-9", "w": "A-Za-z0-9_", "s": WHITESPACE}
+CONTROL = {"t": "\t", "n": "\n", "r": "\r", "f": "\f", "v": "\v", "a": "\a"}
+
+
+def _group_end(p: str, start: int) -> int:
+    depth, i = 0, start
+    while i < len(p):
+        c = p[i]
+        if c == "\\":
+            i += 2
+            continue
+        if c == "[":
+            i = _class_end(p, i)
+            continue
+        if c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+            if depth == 0:
+                return i
+        i += 1
+    raise SigmaError(f"unbalanced group in {p!r}")
+
+
+def _class_end(p: str, start: int) -> int:
+    i = start + 1
+    if i < len(p) and p[i] == "^":
+        i += 1
+    if i < len(p) and p[i] == "]":
+        i += 1
+    while i < len(p) and p[i] != "]":
+        i += 2 if p[i] == "\\" else 1
+    if i >= len(p):
+        raise SigmaError(f"unterminated character class in {p!r}")
+    return i + 1
+
+
+def _lucene_body(p: str, lower: bool, dotall: bool) -> str:
+    """One PCRE fragment in Lucene syntax. Raises SigmaError for what Lucene cannot express."""
+    out, i = [], 0
+    while i < len(p):
+        c = p[i]
+        if c == "\\":
+            n = p[i + 1] if i + 1 < len(p) else ""
+            if n in "bBAzZG" or n.isdigit():
+                raise SigmaError(f"\\{n} has no Lucene equivalent")
+            if n in LUCENE_CLASS:
+                out.append("[" + LUCENE_CLASS[n] + "]")
+            elif n.lower() in LUCENE_CLASS:
+                out.append("[^" + LUCENE_CLASS[n.lower()] + "]")
+            elif n in CONTROL:
+                out.append(CONTROL[n])
+            elif n == "x":
+                out.append("\\" + chr(int(p[i + 2:i + 4], 16)))
+                i += 2
+            else:
+                out.append("\\" + (n.lower() if lower else n))
+            i += 2
+            continue
+        if c == "[":
+            end = _class_end(p, i)
+            out.append(_lucene_class(p[i:end], lower))
+            i = end
+            continue
+        if c == "(":
+            if p.startswith("(?:", i):
+                out.append("(")
+                i += 3
+                continue
+            if p.startswith("(?", i):
+                raise SigmaError("lookaround, named groups and inline flags have no Lucene equivalent")
+        if c in "^$":
+            raise SigmaError(f"an anchor ({c}) inside the pattern has no Lucene equivalent")
+        if c == "." and not dotall:
+            out.append("[^\n]")
+        elif c in "*+?" and i + 1 < len(p) and p[i + 1] in "+":
+            raise SigmaError("possessive quantifiers have no Lucene equivalent")
+        elif c in LUCENE_LITERAL:
+            out.append("\\" + c)
+        else:
+            out.append(c.lower() if lower else c)
+        i += 1
+    return "".join(out)
+
+
+def _lucene_class(cls: str, lower: bool) -> str:
+    body = cls[1:-1]
+    neg = body.startswith("^")
+    if neg:
+        body = body[1:]
+    out, i = [], 0
+    while i < len(body):
+        c = body[i]
+        if c == "\\":
+            n = body[i + 1]
+            if n in LUCENE_CLASS:
+                out.append(LUCENE_CLASS[n])
+            elif n.lower() in LUCENE_CLASS:
+                raise SigmaError(f"\\{n} inside a character class has no Lucene equivalent")
+            elif n in CONTROL:
+                out.append(CONTROL[n])
+            elif n == "x":                         # \x60: the character itself, escaped, as outside a class
+                ch = chr(int(body[i + 2:i + 4], 16))
+                out.append("\\" + (ch.lower() if lower else ch))
+                i += 2
+            else:
+                out.append("\\" + (n.lower() if lower else n))
+            i += 2
+            continue
+        if c == "-" and (i == 0 or i == len(body) - 1):
+            out.append("\\-")
+        else:
+            out.append(c.lower() if lower else c)
+        i += 1
+    return "[" + ("^" if neg else "") + "".join(out) + "]"
+
+
+def lucene_regex(pattern: str) -> tuple[bool, str]:
+    """A Sigma |re pattern (a search, Python semantics) as a Lucene regular expression over the whole value, and
+    whether the value must be lower-cased first: Lucene has no case-insensitive flag in ES|QL, so a (?i)
+    pattern is matched lower-case against TO_LOWER of the field."""
+    lead = re.match(r"\(\?([ims]+)\)", pattern)
+    flags = set(lead.group(1)) if lead else set()
+    p = pattern[lead.end():] if lead else pattern
+    if "m" in flags and ("^" in p or "$" in p):
+        raise SigmaError("multi-line anchors have no Lucene equivalent")
+    ci, dotall = "i" in flags, "s" in flags
+    if wordboundary.has_boundary(p):
+        try:
+            pieces = wordboundary.rewrite(p, dotall)
+        except wordboundary.Refused as e:
+            raise SigmaError(f"\\b has no Lucene equivalent here: {e}") from e
+        return ci, wordboundary.render(pieces, "lucene", lambda fragment: _lucene_body(fragment, ci, dotall))
+    head, tail = ".*", ".*"
+    if p.startswith("^"):
+        p, head = p[1:], ""
+    elif p.startswith("(^|"):
+        end = _group_end(p, 0)
+        alt = p[3:end]
+        p, head = p[end + 1:], "(.*" + _lucene_body(alt, ci, dotall) + ")?"
+    if p.endswith("$") and not p.endswith("\\$"):
+        p, tail = p[:-1], "(\n)?"
+    elif p.endswith("|$)"):
+        start = _open_of(p)
+        alt = p[start + 1:-3]
+        p, tail = p[:start], "(" + _lucene_body(alt, ci, dotall) + ".*|\n)?"
+    return ci, head + _lucene_body(p, ci, dotall) + tail
+
+
+def _open_of(p: str) -> int:
+    for start in range(len(p) - 1, -1, -1):
+        if p[start] == "(" and (start == 0 or p[start - 1] != "\\"):
+            try:
+                if _group_end(p, start) == len(p) - 1:
+                    return start
+            except SigmaError:
+                continue
+    raise SigmaError(f"no group closes the pattern {p!r}")
+
+
 BACKENDS: dict[str, KQL | SPL] = {"kql": KQL(), "spl": SPL()}
 DEFENDER = "mde"                                   # optional backend: not every log source has a table
+ESQL_BACKEND = "esql"                              # optional backend: Elasticsearch ES|QL
+ESQL_ECS = "esql-ecs"                              # the same, on Elastic Common Schema field names
+ECS_EVENT = {"EventID": "event.code", "Channel": "winlog.channel"}
 
 
 def legacy_note(rule: dict) -> str:
@@ -330,9 +564,77 @@ def kql_eventdata(rule: dict, key: str, fieldmap: dict) -> str:
     return ("\n" + "\n".join(lines)) if lines else ""
 
 
+def convert_esql(rule: dict) -> str:
+    m, key = MAPPINGS[ESQL_BACKEND], logsource_key(rule)
+    if key not in m["logsources"]:
+        raise SigmaError(f"No esql mapping for logsource '{key}'")
+    where = translate_condition(rule["detection"], ESQL(), m.get("fields") or {})
+    return f"// {rule['title']} | {rule['id']}{legacy_note(rule)}\n{m['logsources'][key].strip()}\n| where {where}"
+
+
+def ecs_columns(rule: dict) -> dict[str, tuple[str, str]]:
+    """For each field the rule reads, the ECS column that holds it and the column's type. An override in
+    tools/mappings.yml wins; then the event identity fields; then the first candidate the ECS telemetry
+    profile gives the field for this log source; then the profile's EventData prefix."""
+    m, key = MAPPINGS["esql_ecs"], logsource_key(rule)
+    profile = yaml.safe_load((Path(__file__).resolve().parent.parent / "profiles" / f"{m['profile']}.yml")
+                             .read_text(encoding="utf-8"))
+    known = {**(profile["fields"].get("common") or {}), **(profile["fields"].get(key) or {})}
+    overrides = (m.get("fields") or {}).get(key) or {}
+    out: dict[str, tuple[str, str]] = {}
+    for f in referenced_fields(rule["detection"]):
+        if f in overrides:
+            o = overrides[f]
+            out[f] = (o["field"], o.get("type", "keyword")) if isinstance(o, dict) else (o, "keyword")
+        elif f in ECS_EVENT:
+            out[f] = (ECS_EVENT[f], "keyword")
+        elif f in known and isinstance(known[f][0], str):
+            out[f] = (known[f][0], "keyword")
+        else:
+            out[f] = (profile["fallback_prefix"] + f, "keyword")
+    return out
+
+
+def convert_esql_ecs(rule: dict) -> str:
+    m, key = MAPPINGS["esql_ecs"], logsource_key(rule)
+    if key not in m["logsources"]:
+        raise SigmaError(f"No ECS mapping for logsource '{key}': it has no Elastic integration, use --backend esql")
+    columns = ecs_columns(rule)
+    backend = ESQL(keyword=True, as_text=frozenset(c for c, kind in columns.values() if kind != "keyword"))
+    where = translate_condition(rule["detection"], backend, {f: c for f, (c, _) in columns.items()})
+    return f"// {rule['title']} | {rule['id']}{legacy_note(rule)}\n{m['logsources'][key].strip()}\n| where {where}"
+
+
+def numeric_fields(rule: dict) -> set[str]:
+    """The fields a rule compares with a number, which an Elasticsearch mapping holds as numbers."""
+    out: set[str] = set()
+
+    def walk(sel: Any) -> None:
+        if isinstance(sel, list):
+            for item in sel:
+                walk(item)
+        elif isinstance(sel, dict):
+            for key, value in sel.items():
+                name, *mods = key.split("|")
+                if mods:
+                    continue
+                for v in value if isinstance(value, list) else [value]:
+                    if isinstance(v, (int, float)) and not isinstance(v, bool):
+                        out.add(name)
+
+    for name, sel in (rule.get("detection") or {}).items():
+        if name != "condition":
+            walk(sel)
+    return out
+
+
 def convert(rule: dict, backend_name: str) -> str:
     if backend_name == DEFENDER:
         return convert_defender(rule)
+    if backend_name == ESQL_BACKEND:
+        return convert_esql(rule)
+    if backend_name == ESQL_ECS:
+        return convert_esql_ecs(rule)
     backend = BACKENDS[backend_name]
     m = MAPPINGS[backend_name]
     key = logsource_key(rule)
@@ -352,7 +654,7 @@ def convert(rule: dict, backend_name: str) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--backend", choices=[*BACKENDS, DEFENDER], default="kql")
+    ap.add_argument("--backend", choices=[*BACKENDS, DEFENDER, ESQL_BACKEND, ESQL_ECS], default="kql")
     ap.add_argument("--rule", help="glob of rule files (default: all)")
     ap.add_argument("--all", action="store_true", help="generate every backend")
     ap.add_argument("--out", help="write queries to this directory instead of stdout")

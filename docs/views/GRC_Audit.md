@@ -8,27 +8,29 @@ Every row below is backed by artifacts in this repository and re-verified by CI 
 
 | Detection | Technique | Maturity | Owner | TP / TN tests | Mutations | Coverage depth | SIEM queries |
 |---|---|---|---|---|---|---|---|
-| [Suspicious Process Access to LSASS Memory](../../detect/detections/T1003.001_lsass_memory_access/) | [T1003.001](https://attack.mitre.org/techniques/T1003/001/) | SIEM-Ready | detection-engineering | 39 / 17 | 9 | **medium** | [KQL](../../queries/kql/T1003.001_lsass_memory_access.kql) · [SPL](../../queries/spl/T1003.001_lsass_memory_access.spl) |
+| [Suspicious Process Access to LSASS Memory](../../detect/detections/T1003.001_lsass_memory_access/) | [T1003.001](https://attack.mitre.org/techniques/T1003/001/) | SIEM-Ready | detection-engineering | 47 / 21 | 9 | **medium** | [KQL](../../queries/kql/T1003.001_lsass_memory_access.kql) · [SPL](../../queries/spl/T1003.001_lsass_memory_access.spl) |
 | [Suspicious Child Process of a WinRM Session Host](../../detect/detections/T1021.006_wsmprovhost_suspicious_child/) | [T1021.006](https://attack.mitre.org/techniques/T1021/006/) | SIEM-Ready | detection-engineering | 18 / 7 | 7 | **medium** | [KQL](../../queries/kql/T1021.006_wsmprovhost_suspicious_child.kql) · [SPL](../../queries/spl/T1021.006_wsmprovhost_suspicious_child.spl) |
+| [Deception - Decoy Document Opened (Beacon Requested)](../../detect/detections/T1039_decoy_document_beacon/) | [T1039](https://attack.mitre.org/techniques/T1039/) | SIEM-Ready | detection-engineering | 5 / 4 | 9 | **medium** | [KQL](../../queries/kql/T1039_decoy_document_beacon.kql) · [SPL](../../queries/spl/T1039_decoy_document_beacon.spl) |
 | [Deception - Interaction With a Decoy Network Service](../../detect/detections/T1046_decoy_service_interaction/) | [T1046](https://attack.mitre.org/techniques/T1046/) | SIEM-Ready | detection-engineering | 23 / 12 | 11 | **medium** | [KQL](../../queries/kql/T1046_decoy_service_interaction.kql) · [SPL](../../queries/spl/T1046_decoy_service_interaction.spl) |
 | [Crontab Installed From Standard Input or a File](../../detect/detections/T1053.003_crontab_noninteractive_install/) | [T1053.003](https://attack.mitre.org/techniques/T1053/003/) | SIEM-Ready | detection-engineering | 5 / 7 | 5 | **partial** | [KQL](../../queries/kql/T1053.003_crontab_noninteractive_install.kql) · [SPL](../../queries/spl/T1053.003_crontab_noninteractive_install.spl) |
 | [Scheduled Task Registered via PowerShell ScheduledTasks Cmdlets](../../detect/detections/T1053.005_powershell_scheduled_task_creation/) | [T1053.005](https://attack.mitre.org/techniques/T1053/005/) | SIEM-Ready | detection-engineering | 14 / 6 | 3 | **partial** | [KQL](../../queries/kql/T1053.005_powershell_scheduled_task_creation.kql) · [SPL](../../queries/spl/T1053.005_powershell_scheduled_task_creation.spl) |
-| [Scheduled Task Created With Suspicious Action](../../detect/detections/T1053.005_schtasks_suspicious_creation/) | [T1053.005](https://attack.mitre.org/techniques/T1053/005/) | SIEM-Ready | detection-engineering | 24 / 6 | 7 | **partial** | [KQL](../../queries/kql/T1053.005_schtasks_suspicious_creation.kql) · [SPL](../../queries/spl/T1053.005_schtasks_suspicious_creation.spl) |
+| [Scheduled Task Created With Suspicious Action](../../detect/detections/T1053.005_schtasks_suspicious_creation/) | [T1053.005](https://attack.mitre.org/techniques/T1053/005/) | SIEM-Ready | detection-engineering | 25 / 6 | 7 | **partial** | [KQL](../../queries/kql/T1053.005_schtasks_suspicious_creation.kql) · [SPL](../../queries/spl/T1053.005_schtasks_suspicious_creation.spl) |
 | [PowerShell Execution With Encoded Command](../../detect/detections/T1059.001_powershell_encoded_command/) | [T1059.001](https://attack.mitre.org/techniques/T1059/001/) | SIEM-Ready | detection-engineering | 13 / 6 | 8 | **medium** | [KQL](../../queries/kql/T1059.001_powershell_encoded_command.kql) · [SPL](../../queries/spl/T1059.001_powershell_encoded_command.spl) |
 | [Linux Shell Executing Decoded Base64 or Code From a Temporary Directory](../../detect/detections/T1059.004_linux_suspicious_shell_execution/) | [T1059.004](https://attack.mitre.org/techniques/T1059/004/) | SIEM-Ready | detection-engineering | 11 / 7 | 6 | **medium** | [KQL](../../queries/kql/T1059.004_linux_suspicious_shell_execution.kql) · [SPL](../../queries/spl/T1059.004_linux_suspicious_shell_execution.spl) |
 | [Deception - Authentication Attempt With a Honey Account](../../detect/detections/T1078.002_honey_account_authentication/) | [T1078.002](https://attack.mitre.org/techniques/T1078/002/) | SIEM-Ready | detection-engineering | 14 / 11 | 13 | **high** | [KQL](../../queries/kql/T1078.002_honey_account_authentication.kql) · [SPL](../../queries/spl/T1078.002_honey_account_authentication.spl) |
 | [Deception - Correct Password Presented for the Crackable Decoy Account](../../detect/detections/T1110.002_crackable_decoy_correct_password/) | [T1110.002](https://attack.mitre.org/techniques/T1110/002/) | SIEM-Ready | detection-engineering | 9 / 14 | 16 | **partial** | [KQL](../../queries/kql/T1110.002_crackable_decoy_correct_password.kql) · [SPL](../../queries/spl/T1110.002_crackable_decoy_correct_password.spl) |
-| [Rundll32 Proxy Execution From Suspicious Context](../../detect/detections/T1218.011_rundll32_suspicious_execution/) | [T1218.011](https://attack.mitre.org/techniques/T1218/011/) | SIEM-Ready | detection-engineering | 21 / 8 | 4 | **medium** | [KQL](../../queries/kql/T1218.011_rundll32_suspicious_execution.kql) · [SPL](../../queries/spl/T1218.011_rundll32_suspicious_execution.spl) |
+| [Rundll32 Proxy Execution From Suspicious Context](../../detect/detections/T1218.011_rundll32_suspicious_execution/) | [T1218.011](https://attack.mitre.org/techniques/T1218/011/) | SIEM-Ready | detection-engineering | 24 / 9 | 7 | **medium** | [KQL](../../queries/kql/T1218.011_rundll32_suspicious_execution.kql) · [SPL](../../queries/spl/T1218.011_rundll32_suspicious_execution.spl) |
 | [Run Key Persistence Pointing to Suspicious Location](../../detect/detections/T1547.001_registry_run_key_persistence/) | [T1547.001](https://attack.mitre.org/techniques/T1547/001/) | SIEM-Ready | detection-engineering | 20 / 6 | 4 | **partial** | [KQL](../../queries/kql/T1547.001_registry_run_key_persistence.kql) · [SPL](../../queries/spl/T1547.001_registry_run_key_persistence.spl) |
 | [Deception - Honey Credentials File Opened](../../detect/detections/T1552.001_honey_file_access/) | [T1552.001](https://attack.mitre.org/techniques/T1552/001/) | SIEM-Ready | detection-engineering | 9 / 9 | 13 | **medium** | [KQL](../../queries/kql/T1552.001_honey_file_access.kql) · [SPL](../../queries/spl/T1552.001_honey_file_access.spl) |
 | [Deception - Service Ticket Requested for a Honey SPN Account](../../detect/detections/T1558.003_honey_spn_ticket_request/) | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | SIEM-Ready | detection-engineering | 10 / 7 | 12 | **high** | [KQL](../../queries/kql/T1558.003_honey_spn_ticket_request.kql) · [SPL](../../queries/spl/T1558.003_honey_spn_ticket_request.spl) |
 | [Kerberoasting - RC4 Service Ticket Requested for User Account](../../detect/detections/T1558.003_kerberoasting_rc4_tgs/) | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | SIEM-Ready | detection-engineering | 11 / 9 | 6 | **medium** | [KQL](../../queries/kql/T1558.003_kerberoasting_rc4_tgs.kql) · [SPL](../../queries/spl/T1558.003_kerberoasting_rc4_tgs.spl) |
-| [Suspicious Service Installation (PsExec-style / Command Services)](../../detect/detections/T1569.002_suspicious_service_installation/) | [T1569.002](https://attack.mitre.org/techniques/T1569/002/) | SIEM-Ready | detection-engineering | 24 / 8 | 4 | **medium** | [KQL](../../queries/kql/T1569.002_suspicious_service_installation.kql) · [SPL](../../queries/spl/T1569.002_suspicious_service_installation.spl) |
+| [Suspicious Service Installation (PsExec-style / Command Services)](../../detect/detections/T1569.002_suspicious_service_installation/) | [T1569.002](https://attack.mitre.org/techniques/T1569/002/) | SIEM-Ready | detection-engineering | 26 / 8 | 7 | **medium** | [KQL](../../queries/kql/T1569.002_suspicious_service_installation.kql) · [SPL](../../queries/spl/T1569.002_suspicious_service_installation.spl) |
+| [Deception - Decoy Web Path Requested](../../detect/detections/T1595.003_decoy_web_path_request/) | [T1595.003](https://attack.mitre.org/techniques/T1595/003/) | SIEM-Ready | detection-engineering | 6 / 6 | 11 | **medium** | [KQL](../../queries/kql/T1595.003_decoy_web_path_request.kql) · [SPL](../../queries/spl/T1595.003_decoy_web_path_request.spl) |
 | [Windows Event Log Clearing via Command Line](../../detect/detections/T1685.005_event_log_clearing/) | [T1685.005](https://attack.mitre.org/techniques/T1685/005/) | SIEM-Ready | detection-engineering | 15 / 8 | 4 | **medium** | [KQL](../../queries/kql/T1685.005_event_log_clearing.kql) · [SPL](../../queries/spl/T1685.005_event_log_clearing.spl) |
 | [Security Audit Log Cleared (Event 1102)](../../detect/detections/T1685.005_security_log_cleared/) | [T1685.005](https://attack.mitre.org/techniques/T1685/005/) | SIEM-Ready | detection-engineering | 5 / 4 | 2 | **high** | [KQL](../../queries/kql/T1685.005_security_log_cleared.kql) · [SPL](../../queries/spl/T1685.005_security_log_cleared.spl) |
 | [Windows Event Log Cleared (System Event 104)](../../detect/detections/T1685.005_system_log_cleared/) | [T1685.005](https://attack.mitre.org/techniques/T1685/005/) | SIEM-Ready | detection-engineering | 5 / 5 | 3 | **high** | [KQL](../../queries/kql/T1685.005_system_log_cleared.kql) · [SPL](../../queries/spl/T1685.005_system_log_cleared.spl) |
 | [Password Spray - One Source Failing Authentication for Many Accounts](../../detect/correlations/T1110.003_password_spray_burst/) | [T1110.003](https://attack.mitre.org/techniques/T1110/003/) | SIEM-Ready | detection-engineering | 11 / 8 | 8 | **medium** | [KQL](../../queries/kql/correlations/T1110.003_password_spray_burst.kql) · [SPL](../../queries/spl/correlations/T1110.003_password_spray_burst.spl) |
-| [Object ID Enumeration - One Client Walking Single-Owner Objects](../../detect/correlations/T1190_object_id_enumeration/) | [T1190](https://attack.mitre.org/techniques/T1190/) | SIEM-Ready | detection-engineering | 5 / 6 | 5 | **partial** | [KQL](../../queries/kql/correlations/T1190_object_id_enumeration.kql) · [SPL](../../queries/spl/correlations/T1190_object_id_enumeration.spl) |
+| [Object ID Enumeration - One Client Walking Single-Owner Objects](../../detect/correlations/T1190_object_id_enumeration/) | [T1190](https://attack.mitre.org/techniques/T1190/) | SIEM-Ready | detection-engineering | 10 / 11 | 16 | **partial** | [KQL](../../queries/kql/correlations/T1190_object_id_enumeration.kql) · [SPL](../../queries/spl/correlations/T1190_object_id_enumeration.spl) |
 | [Kerberoasting - One Client Requesting Tickets for Many Service Accounts](../../detect/correlations/T1558.003_kerberoasting_volume/) | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | SIEM-Ready | detection-engineering | 4 / 7 | 6 | **high** | [KQL](../../queries/kql/correlations/T1558.003_kerberoasting_volume.kql) · [SPL](../../queries/spl/correlations/T1558.003_kerberoasting_volume.spl) |
 | [API Probing - One Client Rejected on Many Distinct Paths](../../detect/correlations/T1595.003_api_auth_probing/) | [T1595.003](https://attack.mitre.org/techniques/T1595/003/) | SIEM-Ready | detection-engineering | 5 / 5 | 5 | **partial** | [KQL](../../queries/kql/correlations/T1595.003_api_auth_probing.kql) · [SPL](../../queries/spl/correlations/T1595.003_api_auth_probing.spl) |
 
@@ -63,6 +65,19 @@ Coverage claims are only as strong as the telemetry they depend on. These limita
 - Commands that run as cmdlets inside wsmprovhost.exe start no child process
 - Binaries outside the listed shells and proxies (custom tools copied to the target)
 - WMI and DCOM remote execution, which run under WmiPrvSE.exe and other hosts
+
+### Deception - Decoy Document Opened (Beacon Requested)
+
+**Depth:** medium. Every rendering of a decoy document by a reader that fetches remote images is seen; copying, and opening in a reader that blocks remote content, are not
+
+**Depends on:**
+- The access log of the web server that hosts the beacon tokens (Apache combined or IIS W3C), forwarded to the SIEM; one record per request
+
+**Known blind spots:**
+- A reader that does not fetch remote content - Office in Protected View, a viewer with external images blocked, a text editor or a hex dump of the file - opens the document and nothing is requested
+- An opener with no route to the beacon server (an isolated host, a laptop off the network with the server internal only) fetches nothing until it reconnects
+- The access log records the address that reached the server, which behind a proxy or NAT is the proxy's; the token still names the document, the host must come from the proxy's log
+- Copying the file is not opening it; a copy taken from the share alerts only when it is rendered somewhere with a route to the server
 
 ### Deception - Interaction With a Decoy Network Service
 
@@ -246,9 +261,23 @@ Coverage claims are only as strong as the telemetry they depend on. These limita
 - Security 4697 (investigation only, not read by the rule)
 
 **Known blind spots:**
-- Randomised service name with the binary placed in System32
+- A remote-execution tool told which service and file names to use (psexec -r, Impacket -service-name and -remote-binary-name); the shadow program_in_the_windows_folder reads the drop into the Windows folder under any name
+- A program copied into System32 and installed under a name of the caller's; one 7045 record of it reads like a service of Windows itself
 - Modifying an existing service ImagePath (sc config) produces no 7045
 - WMI, WinRM and DCOM lateral movement
+
+### Deception - Decoy Web Path Requested
+
+**Depth:** medium. Every request for the decoy path as published is seen at any pace and from any address; a client that does not look where the path is published is not
+
+**Depends on:**
+- The access log of the web server that publishes the decoy path (Apache combined or IIS W3C), forwarded to the SIEM; one record per request, whatever the status
+
+**Known blind spots:**
+- A prober that never reads robots.txt and never guesses the decoy's name requests nothing the rule reads
+- The log records the address that reached the server, which behind a proxy or NAT is the proxy's; the client must come from the proxy's log
+- A path spelled another way for the same route is read by the shadow rule, not by this one; a detour more than one segment deep is read by neither unless the log holds the routed path
+- A reverse proxy or a web application firewall that answers the request itself and logs elsewhere leaves this server's log empty
 
 ### Windows Event Log Clearing via Command Line
 
@@ -316,6 +345,7 @@ Coverage claims are only as strong as the telemetry they depend on. These limita
 - Non-numeric identifiers (UUIDs, slugs)
 - Object types outside the base rule's list - edit it to your application's single-owner objects
 - A walk of 3 or 4 objects can be split by a window boundary; 5 or more within a minute always alert
+- A number reached through a detour two segments deep (/basket/a/b/../../7) on a server that resolves it before routing; a log field with the routed path closes it
 
 ### Kerberoasting - One Client Requesting Tickets for Many Service Accounts
 

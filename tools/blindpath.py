@@ -42,6 +42,9 @@ Options:
   --baseline F       an earlier --json answer for the same fleet: print what changed since, and exit 1 when a
                      route that was seen is now unseen or seen later, or a leg that was held is now open
   --witnesses F      write the events of every witness a verdict rests on as JSONL (rasd replay reads it)
+  --shadows          also walk with the library's shadow rules deployed beside its rules, and say what changes:
+                     the routes and steps then unseen, and each way a shadow catches
+  --rules PATH       Sigma rules of your own, files or folders: replayed on every way beside the library's
   --check            the model against the rules, the behaviour specs, RASD-Trace, the decoys and the
                      engine; the results page current
   --write            render the results block of purple/blindpath/README.md from the sample fleet
@@ -53,11 +56,15 @@ from __future__ import annotations
 
 import argparse
 import functools
+import hashlib
 import html
 import json
+import os
 import sys
+import tempfile
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from itertools import combinations
 from pathlib import Path
@@ -77,6 +84,7 @@ from replay import load_assets, parse_time, replay as run_replay, route
 from sigma_engine import compile_rule
 import silence
 import survivability
+import techniques
 
 BLINDPATH = PURPLE / "blindpath"
 MODEL = BLINDPATH / "model.yml"
@@ -135,6 +143,7 @@ class Choice:
     by: str
     needs: str
     why: str
+    at: str = ""        # the step this variant is a way of, when it is not the act its rule watches
 
 
 @dataclass(frozen=True)
@@ -198,7 +207,7 @@ def load_model(path: Path = MODEL) -> Model:
             key = (str(rule), str((w or {}).get("variant", "")))
             if key in ways:
                 doubled.append(f"variant `{key[1]}` of `{key[0]}`")
-            ways[key] = Choice(str(w.get("by", "")), str(w.get("needs", "") or ""), str(w.get("why", "") or ""))
+            ways[key] = Choice(str(w.get("by", "")), str(w.get("needs", "") or ""), str(w.get("why", "") or ""), str(w.get("at", "") or ""))
     apart = doc.get("apart") or {}
     if not isinstance(apart, dict):
         raise BlindpathError(f"{rel(path)}: `apart` must map a detection to its reason")
@@ -240,6 +249,72 @@ class Book:
         return next((c for c in self.corrs if c.id == rule), None)
 
 
+def kept_folder() -> Path | None:
+    """Where the certificate is kept between runs: RASD_CACHE, else the user's own cache folder. RASD_CACHE=off keeps
+    nothing."""
+    named = os.environ.get("RASD_CACHE", "")
+    if named.lower() == "off":
+        return None
+    if named:
+        return Path(named)
+    if os.name == "nt":
+        base = os.environ.get("LOCALAPPDATA")
+        return Path(base) / "rasd" / "cache" if base else None
+    return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "rasd"
+
+
+def certificate_inputs(root: Path = ROOT) -> str:
+    """One SHA-256 over everything `rasd certify` reads: every file of every detection and correlation, the tools
+    and their models, and the Python that runs them. One changed byte is another digest."""
+    h = hashlib.sha256(f"{sys.version_info[0]}.{sys.version_info[1]}|{VERSION}".encode())
+    files = [(p.relative_to(root).as_posix(), p) for folder in (root / "detect" / "detections", root / "detect" / "correlations")
+             if folder.is_dir() for p in folder.rglob("*") if p.is_file()]
+    files += [(f"tools/{p.name}", p) for p in Path(__file__).resolve().parent.iterdir() if p.suffix in (".py", ".yml")]
+    for name, p in sorted(files):
+        h.update(name.encode() + b"\0" + hashlib.sha256(p.read_bytes()).digest())
+    return h.hexdigest()
+
+
+def kept_digest(also: Sequence[Path] = ()) -> str:
+    """The digest an answer is kept under: everything `rasd certify` reads, and any other file the answer reads."""
+    digest = certificate_inputs()
+    if not also:
+        return digest
+    h = hashlib.sha256(digest.encode())
+    for p in also:
+        h.update(str(p.name).encode() + b"\0" + (hashlib.sha256(p.read_bytes()).digest() if p.is_file() else b"absent"))
+    return h.hexdigest()
+
+
+def kept(name: str, make: Callable[[], Any], also: Sequence[Path] = ()) -> Any:
+    """An answer that reads the library and nothing of an export, kept between runs under the digest of everything it
+    reads (`also`: what it reads beyond the rules, their specs and the tools). It comes back in the shape JSON gives it
+    whether it was kept or made now."""
+    folder = kept_folder()
+    path = folder / f"{name}-{kept_digest(also)}.json" if folder else None
+    if path is not None:
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
+    rows = json.loads(json.dumps(make()))
+    if path is not None:
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, suffix=".part", delete=False) as tmp:
+                json.dump(rows, tmp)
+            os.replace(tmp.name, path)
+        except OSError:
+            pass                                    # a folder that cannot be written costs the time, not the answer
+    return rows
+
+
+def library_certificate() -> list[dict]:
+    """`rasd certify` on the whole library. It reads the rules and their specs and nothing of an export, and it is
+    most of this tool's time, so its answer is kept between runs."""
+    return kept("certificate", certify.run)
+
+
 @functools.lru_cache(maxsize=1)
 def book() -> Book:
     dets, corrs = list(load_detections()), list(load_correlations())
@@ -248,8 +323,53 @@ def book() -> Book:
     for ident, folder in [(d.id, d.folder) for d in dets] + [(c.id, c.folder) for c in corrs]:
         if (folder / certify.SPEC).exists():
             specs[ident] = certify.load_spec(folder / certify.SPEC)
-    return Book(dets, corrs, {t.id: t for t in silence.targets(sm, trace)}, {r["id"]: r for r in certify.run()}, specs,
+    return Book(dets, corrs, {t.id: t for t in silence.targets(sm, trace)}, {r["id"]: r for r in library_certificate()}, specs,
                 {c.id: compile_rule(c.base) for c in corrs})
+
+
+def book_with(extra: Sequence[Any]) -> Book:
+    """The library's book with rules from outside beside it (ownrules.OwnRule): each is replayed with the rest, and
+    seen through the sensor of the record it reads."""
+    b = book()
+    mine = {d.id for d in extra}
+    more = {t.id: t for t in silence.targets(silence.load_model(), survivability.load_model(), extra=extra) if t.id in mine}
+    return Book([*b.dets, *extra], b.corrs, {**b.targets, **more}, b.cert, b.specs, b.bases)
+
+
+def shadows_beside() -> list[Any]:
+    """The library's proven shadow rules as rules to walk with. A shadow is a rule a team may deploy beside its
+    parent; walked beside the library's rules it is replayed on every way like any of them."""
+    import infer
+    import ownrules
+    out = []
+    for row in kept("shadows", infer.proven_shadows, infer.SHADOWS_ALSO):
+        ident = f"{row['detection']}.{row['name']}"
+        try:
+            contract = ownrules.contract_of(row["rule"])
+        except ownrules.OwnRulesError:
+            contract = {}
+        out.append(ownrules.OwnRule(Path(ident), row["rule"], ident, contract, yours=False))
+    return out
+
+
+def watching(m: Model, b: Book, extra: Sequence[Any]) -> tuple[Model, dict[str, list[str]]]:
+    """The model with each rule from outside added to the steps it is seen to watch: it fires on the act itself, a
+    true positive of a rule of the library that watches the step. A technique tag alone makes no rule an observer."""
+    beside = {d.id for d in extra}
+    own = {d.id: (compile_rule(d.rule), logsource_key(d.rule)) for d in extra if getattr(d, "yours", True)}
+    library: dict[str, Any] = {d.id: d for d in b.dets if d.id not in beside} | {c.id: c for c in b.corrs}
+    joined: dict[str, list[str]] = {}
+    steps = []
+    for step in m.steps:
+        acts = []
+        for o in step.observers:
+            if o in library and o in b.targets:
+                acts += [ev for ev in (dress(tp, b.targets[o]) for tp in library[o].tests("true_positive")) if ev is not None]
+        mine = [ident for ident, (fires, source) in own.items() if any(route(ev) == source and fires(ev) for ev in acts)]
+        if mine:
+            joined[step.id] = mine
+        steps.append(replace(step, observers=(*step.observers, *mine)) if mine else step)
+    return replace(m, steps=steps), joined
 
 
 # --------------------------------------------------------------------------- #
@@ -362,7 +482,7 @@ def ways_of(step: Step, m: Model, b: Book) -> list[Way]:
         for row in b.variants(o, "bypass"):
             choice, v = m.ways.get((o, row["variant"])), named.get(row["variant"])
             template = dress(row["event"], t) if row.get("result") == "bypass" else None
-            if template is None or v is None or choice is None or choice.by != "intruder":
+            if template is None or v is None or choice is None or choice.by != "intruder" or (choice.at and choice.at != step.id):
                 continue
             events, kind = sequence(template, v, corr, b)
             urls = tuple(str((spec.sources.get(s) or {}).get("url", "")) for s in row.get("sources") or []) if spec else ()
@@ -528,31 +648,48 @@ def pick(names: list[str], fleet: Fleet, flag: str) -> list[str]:
     return out
 
 
+def decoy_hosts(fleet: Fleet, m: Model) -> list[str]:
+    """The hosts that send nothing but what a decoy's rule reads. A decoy host is where a walk is caught: it is
+    not a place an intruder starts from, and reaching it is not the end of a route."""
+    wires = {t.detection for t in m.tripwires}
+    reads: dict[str, set[str]] = defaultdict(set)
+    for rule, rows in fleet.rows.items():
+        for h in rows:
+            if h is not None:
+                reads[str(h)].add(rule)
+    return [h for h in fleet.hosts if reads.get(h) and reads[h] <= wires]
+
+
 def ends(fleet: Fleet, m: Model, assets: dict | None, origins: list[str], targets: list[str]) -> tuple[list[str], list[str], str]:
     """The hosts routes start from and end on, and how they were chosen."""
     roles = roles_of(fleet, assets)
     o, t = pick(origins, fleet, "origin"), pick(targets, fleet, "target")
     if len(fleet.hosts) == 1:
         return list(fleet.hosts), list(fleet.hosts), "one host: the walk on this host alone"
+    decoys = decoy_hosts(fleet, m)
+    estate = [h for h in fleet.hosts if h not in decoys] or list(fleet.hosts)
+    left = [h for h in decoys if h not in estate]                   # unless a decoy host is named or given a role, no route ends on it
     told_o, told_t = "named" if o else "", "named" if t else ""
     if not t:
         t = [h for h in fleet.hosts if roles.get(h) in m.targets] if roles else \
             sorted({str(h) for rule, rows in fleet.rows.items() if rule in fleet.b.targets and not fleet.b.local(rule)
-                    for h in rows if h is not None})
+                    for h in rows if h is not None and str(h) in estate})
         told_t = ("roles" if roles else "observers") if t else "all"
-        t = t or list(fleet.hosts)
+        t = t or estate
     if not o:
         o = [h for h in fleet.hosts if roles.get(h) in m.origins] if roles else []
         told_o = "roles" if o else "rest"
-        o = o or [h for h in fleet.hosts if h not in t] or list(fleet.hosts)
+        o = o or [h for h in estate if h not in t] or estate
+    left = [h for h in left if h not in o and h not in t]
+    aside = f"; {', '.join(left)} sends only a decoy's records and is neither" if left else ""
     if told_o == told_t and told_t in ("named", "roles"):
-        return o, t, "named on the command line" if told_t == "named" else "the roles of the assets file"
+        return o, t, ("named on the command line" if told_t == "named" else "the roles of the assets file") + aside
     said_t = {"named": "targets named on the command line", "roles": "targets by the roles of the assets file",
               "observers": "no assets file: the hosts that record for others are the targets",
               "all": "no target could be told apart: every host is one"}[told_t]
     said_o = {"named": "origins named on the command line", "roles": "origins by the roles of the assets file",
-              "rest": "every host an origin" if set(o) == set(fleet.hosts) else "every other host an origin"}[told_o]
-    return o, t, f"{said_t}; {said_o}"
+              "rest": "every host an origin" if set(o) == set(estate) else "every other host an origin"}[told_o]
+    return o, t, f"{said_t}; {said_o}{aside}"
 
 
 def signature(c: dict) -> tuple:
@@ -828,9 +965,15 @@ def witness_events(res: dict) -> list[dict]:
 # The answer
 # --------------------------------------------------------------------------- #
 def assess(res: dict, m: Model | None = None, *, assets: dict | None = None, origins: list[str] | None = None,
-           targets: list[str] | None = None) -> dict:
-    """`res` is the answer of rasd silence for an export (silence.assess): the sensors are judged once, there."""
+           targets: list[str] | None = None, extra: Sequence[Any] = ()) -> dict:
+    """`res` is the answer of rasd silence for an export (silence.assess): the sensors are judged once, there.
+    `extra` are rules from outside the library, when `res` was made with them: they are replayed on every way, and
+    one that fires on the act of a step watches that step beside the library's rules."""
     m, b = m or load_model(), book()
+    joined: dict[str, list[str]] = {}
+    if extra:
+        b = book_with(extra)
+        m, joined = watching(m, b, extra)
     fleet = Fleet(res, b)
     ways = all_ways(m, b)
     o, t, how = ends(fleet, m, assets, list(origins or []), list(targets or []))
@@ -851,9 +994,11 @@ def assess(res: dict, m: Model | None = None, *, assets: dict | None = None, ori
         armed, dark = sorted(h for h, s in rows.items() if s.state == "live"), sorted(h for h, s in rows.items() if s.state == "dark")
         tripwires.append({"detection": tw.detection, "stage": tw.stage, "catches": tw.catches, "misses": tw.misses, "armed": armed,
                           "state": "armed" if armed else "dark" if dark else "not in this export"})
-    not_walked = [{"rule": rule, "variant": name, "why": c.why} for (rule, name), c in m.ways.items() if c.by == "environment"]
+    watched = {s.id: set(s.observers) for s in m.steps}
+    not_walked = [{"rule": rule, "variant": name, "why": c.why} for (rule, name), c in m.ways.items()
+                  if c.by == "environment" or (c.at and rule not in watched.get(c.at, ()))]
     caveats = sorted({(r["rule"], c["host"], r["caveat"]) for c in cells.values() for s in c["steps"] for r in s["rests"] if r["caveat"]})
-    return {
+    out: dict[str, Any] = {
         "format": FORMAT, "rasd": VERSION, "profile": res.get("profile"), "claim": m.claim, "position": m.position,
         "limits": m.limits, "window": res["window"], "records": res["records"], "hosts": fleet.hosts,
         "roles": roles_of(fleet, assets), "origins": o, "targets": t, "ends": how, "single": single,
@@ -881,6 +1026,26 @@ def assess(res: dict, m: Model | None = None, *, assets: dict | None = None, ori
         },
         "silence": res["counts"],
     }
+    def caught(by: set[str]) -> list[dict[str, Any]]:
+        return [{"way": w.id, "step": w.step, "rule": w.detection, "variant": w.variant, "by": [r for r in w.fired if r in by]}
+                for w in flat if any(r in by for r in w.fired)]
+
+    mine = {d.id for d in extra if getattr(d, "yours", True)}
+    shadows = {d.id for d in extra} - mine
+    if mine:
+        on_route = {r for rules in joined.values() for r in rules} | {r for w in flat for r in w.fired if r in mine}
+        out["yours"] = {"rules": sorted(mine), "watch": joined, "catch": caught(mine), "apart": sorted(mine - on_route)}
+    if shadows:
+        out["shadow_rules"] = {"rules": sorted(shadows), "catch": caught(shadows)}
+    return out
+
+
+def deployed(res: dict, walked: dict) -> dict:
+    """What the walk becomes with the shadow rules deployed: `walked` is the same walk made with them beside the rules."""
+    c = walked["counts"]
+    return {"rules": len(walked["shadow_rules"]["rules"]), "catch": walked["shadow_rules"]["catch"],
+            "counts": {k: c[k] for k in ("routes", "routes_unseen", "routes_seen", "walked", "unseen", "by_witness", "by_dark", "ways_quiet")},
+            "change": since(walked, res)}
 
 
 def sample_result() -> dict:
@@ -955,11 +1120,18 @@ def check(m: Model, b: Book) -> list[str]:
             errs.append(f"`ways`: '{name}' of `{rule}`: `by` must be one of {', '.join(DECIDERS)}")
         if c.by == "environment" and not c.why:
             errs.append(f"`ways`: '{name}' of `{rule}`: a variant the intruder does not choose needs its `why`")
+        if c.at and c.at not in {s.id for s in m.steps}:
+            errs.append(f"`ways`: '{name}' of `{rule}`: `at` names no step of the model (`{c.at}`)")
+        if c.at and not c.why:
+            errs.append(f"`ways`: '{name}' of `{rule}`: a variant that is a way of another act needs its `why`")
     if errs:
         return errs
     ways = all_ways(m, b)
     built = {(w.detection, w.variant) for group in ways.values() for w in group if w.kind != "pace"}
+    watched = {s.id: set(s.observers) for s in m.steps}
     for (rule, name), c in sorted(m.ways.items()):
+        if c.at and rule not in watched.get(c.at, ()):
+            continue                    # a way of an act this rule does not watch: listed, and walked nowhere
         if c.by == "intruder" and (rule, name) not in built:
             errs.append(f"`{rule}`: the engine cannot route the witness of '{name}' to the log source of its rule")
     for group in ways.values():
@@ -1091,6 +1263,39 @@ def since_lines(d: dict, steps: dict, stages: dict[str, str], most: int = 12) ->
     return lines or ["nothing changed: every route, leg and behaviour reads as it did"]
 
 
+def yours_lines(res: dict) -> list[str]:
+    """What rules from outside the library add to the walk, one line each."""
+    y = res.get("yours")
+    if not y:
+        return []
+    steps, titles = res["steps"], {s["id"]: s["title"] for s in res["stages"]}
+    lines = [f"watches: {steps[step]['title']} - {', '.join(rules)} (fires on the act itself)" for step, rules in y["watch"].items()]
+    lines += [f"catches W{c['way']}, a way past {c['rule']} ({c['variant']}): {', '.join(c['by'])}" for c in y["catch"]]
+    if y.get("change"):
+        said = since_lines(y["change"], steps, titles)
+        lines += ["against the library alone, nothing on the route changes"] if said[0].startswith("nothing changed") else \
+                 [f"against the library alone, {x}" for x in said]
+    if y["apart"]:
+        lines.append(f"not on the route (fires on no act and no way the route walks): {', '.join(y['apart'])}")
+    lines += [f"not read: {u['detection']} - {u['why']}" for u in y.get("not_read") or []]
+    return lines
+
+
+def shadows_lines(res: dict, most: int = 4) -> list[str]:
+    """What deploying the shadow rules changes on the walk, one line each."""
+    d = res.get("shadows")
+    if not d:
+        return []
+    c, steps, titles = d["counts"], res["steps"], {s["id"]: s["title"] for s in res["stages"]}
+    lines = [f"{c['routes_unseen']} of {c['routes']} routes can then be walked unseen (now {res['counts']['routes_unseen']}); "
+             f"{c['unseen']} of {c['walked']} steps unseen (now {res['counts']['unseen']})"]
+    caught = [f"catches W{x['way']}, a way past {x['rule']} ({x['variant']}): {', '.join(r.split('.')[-1] for r in x['by'])}" for x in d["catch"]]
+    lines += caught[:most] + ([f"and {len(caught) - most} more ways caught"] if len(caught) > most else [])
+    said = since_lines(d["change"], steps, titles, most)
+    lines += [] if said[0].startswith("nothing changed") else said
+    return lines
+
+
 def route_title(g: dict, res: dict) -> str:
     if res["single"]:
         return g["origins"][0]
@@ -1142,7 +1347,8 @@ def tables(res: dict, most: int = 3) -> list[str]:
     for t in res["tripwires"]:
         state = t["state"] + (f" on {listed(t['armed'])}" if t["armed"] else "")
         lines.append(f"| `{t['detection']}` | {titles.get(t['stage'], '')} | {state} | {t['catches']} | {t['misses']} |")
-    lines += ["", "### Variants the intruder does not choose", "", "Documented, and not walked: the pipeline or the target decides them.",
+    lines += ["", "### Variants not walked", "",
+              "Documented, and not walked: the pipeline or the target decides them, or they are a way of an act their rule does not watch.",
               "", "| Rule | Variant | Why |", "|---|---|---|"]
     lines += [f"| `{v['rule']}` | {v['variant']} | {md_text(v['why'])} |" for v in res["not_walked"]]
     return lines
@@ -1188,6 +1394,16 @@ def certificate(res: dict, inputs: list[dict], notes: list[dict] | None = None, 
     if res.get("since"):
         titles = {s["id"]: s["title"] for s in res["stages"]}
         lines += ["## Since the baseline", ""] + [f"- {md_text(x)}" for x in since_lines(res["since"], res["steps"], titles, most=200)] + [""]
+    if res.get("shadows"):
+        lines += ["## With the shadows deployed", "",
+                  f"The tables below are the walk through the rules alone. The same walk with the {res['shadows']['rules']} shadow rules "
+                  "deployed beside them (`rasd shadow --write` writes them as rules and queries):", ""]
+        lines += [f"- {md_text(x)}" for x in shadows_lines(res, most=200)] + [""]
+    if res.get("yours"):
+        lines += ["## Rules of your own", "",
+                  "Rules from outside the library were replayed on every way with the library's. One watches a behaviour when it "
+                  "fires on the act itself, a true positive of the library's rule for it; a technique tag alone places no rule.", ""]
+        lines += [f"- {md_text(x)}" for x in yours_lines(res)] + [""]
     lines += tables(res, most=24)
     used = [x for x in res["ways"] if x["used"]]
     lines += ["", "## The witnesses", "",
@@ -1353,6 +1569,16 @@ def print_report(res: dict, notes: list[dict] | None = None) -> None:
         print(f"\n{BOLD}Since the baseline{RESET}")
         for line in since_lines(d, steps, {s["id"]: s["title"] for s in stages}):
             print(f"  {RED if line.startswith(('worse', 'now unseen')) else GREEN if line.startswith(('better', 'now seen')) else DIM}{line}{RESET}")
+    if res.get("shadows"):
+        print(f"\n{BOLD}With the shadows deployed{RESET}  {DIM}({res['shadows']['rules']} shadow rules walked beside the rules){RESET}")
+        for line in shadows_lines(res):
+            print(f"  {GREEN if line.startswith(('catches', 'better', 'now seen')) else RED if line.startswith(('worse', 'now unseen')) else DIM}{line}{RESET}")
+    if res.get("yours"):
+        print(f"\n{BOLD}Your own rules on the route{RESET}  {DIM}({len(res['yours']['rules'])} replayed on every way with the library's){RESET}")
+        for line in yours_lines(res):
+            good = line.startswith(("watches", "catches", "against the library alone, better", "against the library alone, now seen"))
+            bad = line.startswith(("against the library alone, worse", "against the library alone, now unseen"))
+            print(f"  {GREEN if good else RED if bad else DIM}{line}{RESET}")
     armed = [t for t in res["tripwires"] if t["armed"]]
     if armed:
         print(f"\n{BOLD}Tripwires{RESET}  {DIM}(not counted: they see the intruder who touches them){RESET}")
@@ -1381,6 +1607,10 @@ def main() -> int:
     ap.add_argument("--strict", action="store_true", help="exit 1 when a route is unseen end to end")
     ap.add_argument("--baseline", help="an earlier --json answer: print what changed since, exit 1 when it got worse")
     ap.add_argument("--witnesses", help="write the events of every witness as JSONL to this file")
+    ap.add_argument("--rules", nargs="+", default=[], metavar="PATH",
+                    help="Sigma rules of your own, files or folders: replayed on every way beside the library's")
+    ap.add_argument("--shadows", action="store_true",
+                    help="also walk with the library's shadow rules deployed beside its rules, and say what that changes")
     ap.add_argument("--check", action="store_true", help="the model against the rules, the specs and the engine; the results page current")
     ap.add_argument("--write", action="store_true", help="render the results block of purple/blindpath/README.md from the sample fleet")
     args = ap.parse_args()
@@ -1447,12 +1677,35 @@ def main() -> int:
         for value in values:
             if value:
                 how += [flag, str(value)]
+    own: list[Any] = []
+    unread: list[dict] = []
+    if args.rules:
+        import ownrules
+        try:
+            own, unread = ownrules.load(args.rules)
+        except ownrules.OwnRulesError as err:
+            raise BlindpathError(str(err)) from err
+        how += ["--rules", *args.rules]
+        inputs += [{"name": str(d.file), "records": 1, "sha256": silence.sha256(d.file)} for d in own]
     try:
         quiet = silence.assess(events, assets=assets, profile=used, start=silence.when(args.start, "from"),
-                               end=silence.when(args.end, "to"), notes=notes)
+                               end=silence.when(args.end, "to"), notes=notes, extra=own)
     except silence.SilenceError as err:
         raise BlindpathError(str(err)) from err
-    res = assess(quiet, m, assets=assets, origins=args.origin, targets=args.target)
+    res = assess(quiet, m, assets=assets, origins=args.origin, targets=args.target, extra=own)
+    if args.rules:
+        res.setdefault("yours", {"rules": [], "watch": {}, "catch": [], "apart": []})["not_read"] = unread
+        if own:
+            res["yours"]["change"] = since(res, assess(quiet, load_model(), assets=assets, origins=args.origin, targets=args.target))
+    if args.shadows:
+        beside = [*own, *shadows_beside()]
+        how.append("--shadows")
+        try:
+            judged = silence.assess(events, assets=assets, profile=used, start=silence.when(args.start, "from"),
+                                    end=silence.when(args.end, "to"), notes=notes, extra=beside)
+        except silence.SilenceError as err:
+            raise BlindpathError(str(err)) from err
+        res["shadows"] = deployed(res, assess(judged, load_model(), assets=assets, origins=args.origin, targets=args.target, extra=beside))
     if args.baseline:
         if not Path(args.baseline).exists():
             raise BlindpathError(f"{args.baseline}: no such file")
@@ -1482,6 +1735,7 @@ def main() -> int:
         events = witness_events(res)
         write_output(args.witnesses, "".join(json.dumps(ev, ensure_ascii=False) + "\n" for ev in events))
         print(f"[+] witnesses: {args.witnesses} ({silence.plural(len(events), 'event')})")
+    print(techniques.after("blindpath", res, " ".join([*args.logs, *(["--rules", *args.rules] if args.rules else [])]) or "EXPORT"))
     worse = bool(res.get("since") and res["since"]["worse"])
     return 1 if worse or (args.strict and res["counts"]["routes_unseen"]) else 0
 

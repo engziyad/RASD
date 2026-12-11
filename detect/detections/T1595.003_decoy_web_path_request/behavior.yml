@@ -1,0 +1,163 @@
+# Behaviour spec: a request for a decoy web path, as the web server logs it. rasd certify proves the rule fires
+# on every event of each variant, or prints one that slips past (docs/CERTIFY.md). Patterns are Python regular
+# expressions matched in full; {l:text} is every spelling the rule's case-insensitive comparison treats as
+# text, {i:text} is text with each ASCII letter in either case, {pct:text} is text with each character as
+# itself or as its percent escape, and {path:/a/b} is every spelling of that path a web server routes to it
+# that tools/urlpath.py names.
+behaviour: >-
+  A client asks the web server for a decoy path, a route published only where someone mapping the server
+  looks and that nothing of the application uses. The server logs one record per request with the path as
+  the client sent it (cs-uri-stem) and the client's address (c-ip). Any request for the path or for a name
+  under it, from a client other than the authorised scanner, is the signal, whatever its method, its
+  status or its user agent. A server routes a request by the path it has normalised, so the same route
+  can be asked for under other spellings, and the log keeps each as it was sent.
+
+sources:
+  - id: attack-wordlist-scanning
+    title: MITRE ATT&CK, T1595.003 Active Scanning, Wordlist Scanning
+    url: https://attack.mitre.org/techniques/T1595/003/
+  - id: attack-victim-websites
+    title: MITRE ATT&CK, T1594 Search Victim-Owned Websites (hidden directories found through robots.txt and sitemap.xml)
+    url: https://attack.mitre.org/techniques/T1594/
+  - id: rfc9309
+    title: RFC 9309, Robots Exclusion Protocol
+    url: https://www.rfc-editor.org/rfc/rfc9309
+  - id: d3fend-decoy-network-resource
+    title: MITRE D3FEND, Decoy Network Resource (D3-DNR)
+    url: https://d3fend.mitre.org/technique/d3f:DecoyNetworkResource/
+  - id: apache-combined
+    title: Apache HTTP Server documentation, log files (the combined log format writes the request line as it was received)
+    url: https://httpd.apache.org/docs/2.4/logs.html#combined
+  - id: rfc3986-normalization
+    title: RFC 3986, Uniform Resource Identifier, section 6.2.2 (percent-encoding and path segment normalization)
+    url: https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2
+  - id: nginx-location
+    title: nginx documentation, location (matching is done against the URI after decoding %XX, resolving . and .. and merging slashes)
+    url: https://nginx.org/en/docs/http/ngx_http_core_module.html#location
+  - id: apache-core
+    title: Apache HTTP Server documentation, core features (MergeSlashes, AllowEncodedSlashes)
+    url: https://httpd.apache.org/docs/2.4/mod/core.html
+  - id: nikto-evasion
+    title: Nikto documentation, command line options (-evasion 1 random URI encoding, 2 directory self-reference, 4 prepend long random string)
+    url: https://cirt.net/nikto2-docs/options.html
+
+define:
+  plain: '{l:/api/v1/backup}.*'
+  spelled: '{path:/api/v1/backup}.*'
+  excluded_client: '10\.0\.0\.9'
+
+variants:
+  - name: The decoy path requested as it is published
+    why: >-
+      robots.txt names the path so that crawlers stay out [rfc9309], which makes it a list of places to look
+      for someone mapping the server [attack-victim-websites]; content-discovery tools also guess such names
+      from wordlists [attack-wordlist-scanning]. The server writes the request line's path into the log
+      [apache-combined]. Nothing else asks for the path [d3fend-decoy-network-resource].
+    sources: [rfc9309, attack-victim-websites, attack-wordlist-scanning, apache-combined, d3fend-decoy-network-resource]
+    event:
+      cs-uri-stem: '{plain}'
+      c-ip: {not: '{excluded_client}', missing: true}
+    examples:
+      - cs-uri-stem: /api/v1/backup
+        c-ip: 192.168.56.132
+        cs-method: GET
+      - cs-uri-stem: /API/V1/Backup/export.zip
+        c-ip: 10.0.0.33
+        cs-method: HEAD
+
+  - name: The authorised scanner crawling the decoy path
+    expect: quiet
+    why: The lab's vulnerability scanner requests every path it can reach on its schedule [apache-combined].
+    reason: The scanner's single address is filtered, a documented tuning.
+    sources: [apache-combined]
+    event:
+      cs-uri-stem: '{plain}'
+      c-ip: '{excluded_client}'
+
+  - name: Characters of the path percent-encoded
+    expect: bypass
+    why: >-
+      A letter, digit, hyphen, dot, underscore or tilde written as its percent escape names the same path
+      [rfc3986-normalization]; the server decodes it before it routes the request [nginx-location] and the log
+      keeps the escape [apache-combined]. A scanner writes paths this way on request [nikto-evasion].
+    reason: The rule compares the path with the text of the decoy path, and an escape is other text.
+    fix: A second rule that reads each character as itself or as its escape (the shadow path_spelled_another_way), or a log field that holds the path the server routed.
+    sources: [rfc3986-normalization, nginx-location, apache-combined, nikto-evasion]
+    event:
+      cs-uri-stem: {match: '{pct:/api/v1/backup}.*', not: '{plain}'}
+      c-ip: {not: '{excluded_client}', missing: true}
+    examples:
+      - cs-uri-stem: /api/v1/%62ackup
+        c-ip: 10.0.0.33
+      - cs-uri-stem: /%61%70%69/%76%31/%62%61%63%6b%75%70
+        c-ip: 10.0.0.33
+
+  - name: Empty segments and self-references in the path
+    expect: bypass
+    why: >-
+      A server merges a run of slashes into one [apache-core, nginx-location] and drops a segment that is a
+      single dot [rfc3986-normalization, nginx-location], so //api/v1/backup and /api/v1/./backup are routed as
+      the decoy path while the log keeps what was sent [apache-combined]. A scanner inserts self-references on
+      request [nikto-evasion]. The variant is every such spelling with no escape and no parent reference in it.
+    reason: The rule looks for the path at the start of the text, and the text starts otherwise.
+    fix: The same shadow, which reads any run of slashes and any self-reference where one slash stands.
+    sources: [apache-core, nginx-location, rfc3986-normalization, apache-combined, nikto-evasion]
+    event:
+      cs-uri-stem: {match: '{spelled}', not: '(?:{plain}|.*%.*|.*\.\..*)'}
+      c-ip: {not: '{excluded_client}', missing: true}
+    examples:
+      - cs-uri-stem: //api/v1/backup
+        c-ip: 10.0.0.33
+      - cs-uri-stem: /api/v1/./backup
+        c-ip: 10.0.0.33
+
+  - name: A detour through one segment and back
+    expect: bypass
+    why: >-
+      A segment followed by a parent reference is removed before the request is routed [rfc3986-normalization,
+      nginx-location], so /x7/../api/v1/backup is the decoy path. A scanner prepends a random segment this way
+      on request [nikto-evasion]. The variant is every such spelling with no escape, no run of slashes and no
+      self-reference in it.
+    reason: The rule looks for the path at the start of the text, and the text starts with the detour.
+    fix: The same shadow, which reads a detour through one segment of letters, digits, hyphens and underscores.
+    sources: [rfc3986-normalization, nginx-location, nikto-evasion]
+    event:
+      cs-uri-stem: {match: '{spelled}', not: '(?:{plain}|.*%.*|.*//.*|.*/\./.*)'}
+      c-ip: {not: '{excluded_client}', missing: true}
+    examples:
+      - cs-uri-stem: /x7/../api/v1/backup
+        c-ip: 10.0.0.33
+      - cs-uri-stem: /api/v1/qZ3k9/../backup
+        c-ip: 10.0.0.33
+
+  - name: Those spellings together
+    expect: bypass
+    why: >-
+      Escapes, runs of slashes, self-references and one-segment detours can be mixed in one path, with the dots
+      of a reference and the letters of a detour's segment written as escapes too [rfc3986-normalization,
+      nginx-location, nikto-evasion].
+    reason: As for each of them alone.
+    fix: The same shadow reads the mix; tools/urlpath.py holds the pattern and what it leaves out.
+    sources: [rfc3986-normalization, nginx-location, nikto-evasion]
+    event:
+      cs-uri-stem: {match: '{spelled}', not: '{plain}'}
+      c-ip: {not: '{excluded_client}', missing: true}
+    examples:
+      - cs-uri-stem: //api/v1/./x7/%2e%2E/%62ackup
+        c-ip: 10.0.0.33
+
+  - name: A detour two segments deep
+    expect: bypass
+    why: >-
+      Parent references undo as many segments as there are of them [rfc3986-normalization, nginx-location], so
+      /api/v1/a/b/../../backup is the decoy path as well. The variant is that one spelling, which is enough to
+      show the gap; the paths that climb back two segments or more are without end.
+    reason: The rule looks for the path at the start of the text.
+    fix: A log field that holds the path the server routed (%U in Apache's LogFormat, $uri in nginx's log_format), read by the same rule. No pattern over the raw path holds every depth.
+    sources: [rfc3986-normalization, nginx-location]
+    event:
+      cs-uri-stem: '{l:/api/v1/a/b/../../backup}.*'
+      c-ip: {not: '{excluded_client}', missing: true}
+    examples:
+      - cs-uri-stem: /api/v1/a/b/../../backup
+        c-ip: 10.0.0.33

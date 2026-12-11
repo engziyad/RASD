@@ -7,7 +7,7 @@
   "tests": 12
  },
  "automaton_sha256": "66c8af70fbf594cf95cdf10c01eb5fa6b5bb16176f7608f7aa61163da8362eb8",
- "digest": "1a9290c2843046ba87078d1337c3ee6504478a681235b12c9f3c2e60f1c6398d",
+ "digest": "ff9f3561d0055832b5258c2b4e2c506e4376e7fe07199fb487810f787271a515",
  "format": 1,
  "kind": "rule",
  "rule": "T1685.005_event_log_clearing",
@@ -71,6 +71,22 @@
   },
   {
    "event": {
+    "CommandLine": "powershell.exe -c Clear-`EventLog -LogName Security",
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+   },
+   "fires": false,
+   "name": "behaviour Backtick inside the cmdlet name #1"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -c Clear-E`VentLog -LogName Security",
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+   },
+   "fires": false,
+   "name": "behaviour Backtick inside the cmdlet name #2"
+  },
+  {
+   "event": {
     "CommandLine": "powershell.exe -c \"[System.Diagnostics.Eventing.Reader.EventLogSession]::GlobalSession.ClearLog('Security')\"",
     "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
    },
@@ -95,11 +111,43 @@
   },
   {
    "event": {
+    "CommandLine": "powershell.exe -c \"(Get-Event`Log -List | Where-Object Log -eq 'Security').Clear()\"",
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+   },
+   "fires": false,
+   "name": "behaviour EventLog.Clear on the objects of Get-EventLog -List, backtick inside the cmdlet name #1"
+  },
+  {
+   "event": {
     "CommandLine": "powershell.exe -c \"& ('Clear-Event'+'Log') -LogName Security\"",
     "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
    },
    "fires": false,
    "name": "behaviour Cmdlet name built at run time #1"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -NoProfile -EncodedCommand QwBsAGUAYQByAC0ARQB2AGUAbgB0AEwAbwBnACAALQBMAG8AZwBOAGEAbQBlACAAUwBlAGMAdQByAGkAdAB5AA==",
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+   },
+   "fires": false,
+   "name": "behaviour Cmdlet or method named inside an encoded command #1"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -nop -w hidden -e \"YwBsAGUAYQByA C0AZQB2AGUAbgB0AGwAbwBnACAA cwBlAGMAdQByAGkAdAB5ACwAIABzAHkAcwB0AGUAbQA=\"",
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+   },
+   "fires": false,
+   "name": "behaviour Cmdlet or method named inside an encoded command #2"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -enc IABbAFMAeQBzAHQAZQBtAC4ARABpAG\"\"EAZwBuAG8AcwB0AGkAYwBzAC4ARQB2AGUAbgB0AGkAbgBnAC4AUgBlAGEAZABlAHIALgBFA\"HYAZQBuAHQATABvAGcAUwBlAHMAcwBpAG8AbgBdADoAOgBHAGwAbwBiAGEAbABTAGUAcwBzAGkAbwBuAC4AQwBsAGUAYQByAEwAbwBnACgAJwBTAGUAYwB1AHIAaQB0AHkAJwApAA==\"",
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+   },
+   "fires": false,
+   "name": "behaviour Cmdlet or method named inside an encoded command #3"
   },
   {
    "event": {

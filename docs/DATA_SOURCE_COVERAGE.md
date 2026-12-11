@@ -9,10 +9,10 @@ Which telemetry each detection depends on, and what goes blind without it. Gener
 | Data Source | Used By | Criticality | Risk if Missing |
 |---|---|---|---|
 | Sysmon EID 1 | [T1021.006_wsmprovhost_suspicious_child](../detect/detections/T1021.006_wsmprovhost_suspicious_child/), [T1053.005_powershell_scheduled_task_creation](../detect/detections/T1053.005_powershell_scheduled_task_creation/), [T1053.005_schtasks_suspicious_creation](../detect/detections/T1053.005_schtasks_suspicious_creation/), [T1059.001_powershell_encoded_command](../detect/detections/T1059.001_powershell_encoded_command/), [T1218.011_rundll32_suspicious_execution](../detect/detections/T1218.011_rundll32_suspicious_execution/), [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | Critical | 6 detection(s) go blind |
+| Web access log | [T1039_decoy_document_beacon](../detect/detections/T1039_decoy_document_beacon/), [T1595.003_decoy_web_path_request](../detect/detections/T1595.003_decoy_web_path_request/), [T1190_object_id_enumeration](../detect/correlations/T1190_object_id_enumeration/), [T1595.003_api_auth_probing](../detect/correlations/T1595.003_api_auth_probing/) | Critical | 4 detection(s) go blind |
 | Security EID 4769 | [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/), [T1558.003_kerberoasting_rc4_tgs](../detect/detections/T1558.003_kerberoasting_rc4_tgs/), [T1558.003_kerberoasting_volume](../detect/correlations/T1558.003_kerberoasting_volume/) | Critical | 3 detection(s) go blind |
 | Security EID 4625 | [T1110.002_crackable_decoy_correct_password](../detect/detections/T1110.002_crackable_decoy_correct_password/), [T1110.003_password_spray_burst](../detect/correlations/T1110.003_password_spray_burst/) | High | 2 detection(s) go blind |
 | Sysmon for Linux EID 1 | [T1053.003_crontab_noninteractive_install](../detect/detections/T1053.003_crontab_noninteractive_install/), [T1059.004_linux_suspicious_shell_execution](../detect/detections/T1059.004_linux_suspicious_shell_execution/) | High | 2 detection(s) go blind |
-| Web access log | [T1190_object_id_enumeration](../detect/correlations/T1190_object_id_enumeration/), [T1595.003_api_auth_probing](../detect/correlations/T1595.003_api_auth_probing/) | High | 2 detection(s) go blind |
 | OpenCanary decoy service record | [T1046_decoy_service_interaction](../detect/detections/T1046_decoy_service_interaction/) | High | 1 detection(s) go blind |
 | Security EID 1102 | [T1685.005_security_log_cleared](../detect/detections/T1685.005_security_log_cleared/) | High | 1 detection(s) go blind |
 | Security EID 4624 | [T1110.002_crackable_decoy_correct_password](../detect/detections/T1110.002_crackable_decoy_correct_password/) | High | 1 detection(s) go blind |
@@ -55,6 +55,7 @@ Not used by a rule today, but the DFIR playbooks and the offensive tests rely on
 | Sysmon · 4 · Sysmon service state changed | event_log_clearing | Investigation and hunting lose this view |
 | Sysmon · 7 · ImageLoad | rundll32_execution | Investigation and hunting lose this view |
 | WAF · file-type or size block | file_upload_testing | Investigation and hunting lose this view |
+| Web access log (the server that publishes the decoy path) · GET of robots.txt | decoy_web_path_probe | Investigation and hunting lose this view |
 | Web server / reverse proxy access log · HTTP POST · multipart upload | file_upload_testing | Investigation and hunting lose this view |
 | Web server / reverse proxy access log · HTTP request · 401 after 200 for the same path | jwt_testing | Investigation and hunting lose this view |
 | Web server access log · HTTP GET / | security_headers_testing | Investigation and hunting lose this view |

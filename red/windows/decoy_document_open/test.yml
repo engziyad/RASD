@@ -1,0 +1,77 @@
+id: decoy_document_open
+name: Decoy document open - render the beacon document from the file share
+platform: windows
+mitre:
+  technique: T1039
+  technique_name: "Data from Network Shared Drive"
+  related: [T1005]
+  tactics: [collection]
+objective: >
+  Do what an intruder browsing a file share ends with: open the decoy document RASD-Deceive plants in
+  the Passwords folder, in a reader that renders it, and prove that the request its letterhead image makes
+  to the beacon server reaches the SIEM and fires the document beacon rule. The document is opened from
+  the share path, rendered once by Microsoft Edge without a window, and never changed.
+prerequisites:
+  - Windows lab host with Microsoft Edge, on a network that reaches the beacon server
+  - "deceive\\Deploy-RasdDecoys.ps1 -LabConfirmed -Documents -BeaconHost <beacon server>: creates IT\\Passwords\\firewall_admin_access.htm under the decoy root"
+  - "The beacon server (tools/lab/setup-beacon-web.sh) answering on -BeaconHost and its access log forwarded to the SIEM, index web, sourcetype access_combined"
+  - RASD_DECOY_ROOT when the decoys live under another root than C:\Shares, or RASD_DECOY_UNC to open the document over the share
+safety:
+  - Runs only with -LabConfirmed on a machine its owner marked as a lab (red/lab/README.md, Lab guard)
+  - The document is read and rendered once and never changed; Edge runs with a throwaway profile folder that the cleanup removes
+  - The only network request is the one the document makes, to the beacon server it names
+execution:
+  - "Invoke-RasdEmulation.ps1 -Test decoy_document_open -LabConfirmed"
+  - The step finds the document, prints the beacon URL inside it, and renders it with msedge --headless --dump-dom from its share path
+  - collect_artifacts.ps1 saves the document's hash and the beacon URL it carries
+  - "Export the beacon server's access log for the run window (red/web/export_access_log.py), then rasd evidence"
+steps:
+  - id: open_decoy_document
+    name: Render the decoy document from the share
+    script: emulate_decoy_document_open.ps1
+    detections: [T1039_decoy_document_beacon]
+scripts:
+  cleanup: cleanup.ps1
+  collect: collect_artifacts.ps1
+telemetry:
+  - source: Web access log (beacon server)
+    event: "GET of the document's token path"
+    description: The request the rendered document makes for its letterhead image, logged by the beacon server with the opener's address
+    fields:
+      c-ip: '<address of the host that opened the document>'
+      cs-method: 'GET'
+      cs-uri-stem: '/assets/t/d32544814766adc7.png'
+      sc-status: '200'
+      cs-user-agent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) ... HeadlessChrome/... Edg/...'
+    used_by: [T1039_decoy_document_beacon]
+logging:
+  - "Beacon server: access log in the Apache combined format, forwarded to the SIEM (index web, sourcetype access_combined)"
+  - "File server: Audit File Share = Success, so 5140 and 5145 show the share session that preceded the opening"
+dfir_artifacts:
+  - artifact: The decoy document and its beacon URL
+    location: The decoy root on the file server (IT\Passwords\firewall_admin_access.htm)
+    collect: collect_artifacts.ps1 saves decoy-document.txt (path, SHA-256, the image URL)
+    purpose: Ties the token in the alert to this copy of the document
+  - artifact: Beacon requests
+    location: The beacon server's access log
+    collect: "red/web/export_access_log.py over the run window"
+    purpose: Every opening of the document, with the address and user agent of the reader
+  - artifact: Share session of the opener
+    location: File server Security log (5140, 5145)
+    collect: "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=5140,5145} around the request"
+    purpose: The account that reached the document over the share, which the web log does not carry
+cleanup:
+  actions:
+    - Removes the throwaway Edge profile folder; the document stays deployed for the next intruder
+  verify: The profile folder is gone and the document still exists (cleanup.ps1 exits 0)
+sample_output:
+  console: |
+    [T1039] Render the decoy document from the share
+    decoy document D:\Shares\IT\Passwords\firewall_admin_access.htm calls http://192.168.56.130/assets/t/d32544814766adc7.png
+    rendered by msedge.exe (exit 0) as LAB\rasd_probe
+    [cleanup] verified: the Edge profile folder is removed, the document is in place
+  events:
+    - detection: T1039_decoy_document_beacon
+      case: "the decoy document opened in a browser on the file server: its image is fetched"
+dfir_playbook: dfir/playbooks/decoy_document_beacon.md
+purple_scenario: purple/scenarios/T1039_decoy_document.md

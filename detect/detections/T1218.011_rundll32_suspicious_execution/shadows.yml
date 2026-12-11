@@ -1,0 +1,86 @@
+# Shadow rules of T1218.011_rundll32_suspicious_execution: one for each known gap of behavior.yml that a second
+# rule can close. Each entry holds the widened selections only; rasd shadow composes the deployed rule as
+# (the widened condition) and not (the rule's own condition), and proves it closes the gap, never repeats the
+# rule's alert and stays quiet on the rule's exclusions (docs/SHADOWS.md).
+shadows:
+  - name: inf_section_through_a_setup_export
+    id: 5d0f6c1e-7b2a-4c39-9e84-2a6d1f0b3c57
+    closes: An INF section run through a setup export
+    kind: evasion
+    title: Evasion - Rundll32 Running an INF Section Through a Setup Export
+    description: >-
+      rundll32.exe calls LaunchINFSection of advpack.dll or ieadvpack.dll, InstallHinfSection of setupapi.dll
+      or SetupInfObjectInstallAction of syssetup.dll. Each runs a section of an INF file, and a section can
+      name a script component to fetch or a command to start. The rule reads the exports that start a
+      program directly and none of these. A path handed to LaunchINFSection that starts under Program Files
+      or in the Windows INF store and holds no dot before its .inf is left out: a product's own setup and
+      Windows install theirs from there, only an administrator writes there, and with no dot the path cannot
+      step up to another folder.
+    date: 2026-12-11
+    level: medium
+    detection:
+      inf_export:
+        CommandLine|re: '(?i)\b((ie)?advpack(\.dll)?"?[\s,]+"?LaunchINFSection|setupapi(\.dll)?"?[\s,]+"?InstallHinfSection|syssetup(\.dll)?"?[\s,]+"?SetupInfObjectInstallAction)'
+      filter_installed_inf:
+        CommandLine|re: '(?i)LaunchINFSection(Ex)?\s+"?[a-z]:\\(Program Files( \(x86\))?|Windows\\INF)\\[^.,"]*\.inf"?\s*(,|$)'
+      condition: selection_img and inf_export and not filter_installed_inf
+    falsepositives:
+      - A driver or a product installed from an INF file its setup unpacked outside Program Files
+  - name: dll_in_a_writable_windows_folder
+    id: 9a3e4b72-0c5d-4f18-b6a1-7e2c8d5f4a90
+    closes: A DLL in a Windows folder users can write
+    kind: evasion
+    title: Evasion - Rundll32 Loading From a Windows Folder Users Can Write
+    description: >-
+      rundll32.exe is handed a path under Windows\Tasks, Windows\tracing, Windows\Registration\CRMLog or
+      System32\spool\drivers\color. An ordinary user can create files in each of them, and the rule's list of
+      writable folders does not hold them.
+    date: 2026-12-11
+    level: high
+    detection:
+      writable_windows:
+        CommandLine|re: '(?i)[\\/]Windows[\\/](Tasks|tracing|Registration[\\/]CRMLog|System32[\\/]spool[\\/]drivers[\\/]color)[\\/]'
+      condition: selection_img and writable_windows
+    falsepositives:
+      - A colour-management or printer setup that keeps a helper library under spool\drivers\color
+  - name: com_class_by_identifier
+    id: c41b7d06-3e9f-4a25-8d70-5b1e6f2a9c38
+    closes: A COM class started by its identifier
+    kind: evasion
+    title: Evasion - Rundll32 Starting a COM Class With the -sta Switch
+    description: >-
+      rundll32.exe is given -sta or /sta and a class identifier or a programmatic identifier, and loads the
+      binary registered for that class. The command line names no library, export or folder, which is all
+      the rule reads.
+    date: 2026-12-11
+    level: high
+    detection:
+      sta_switch:
+        CommandLine|re: '(?i)\s[-/]sta\s+\S'
+      condition: selection_img and sta_switch
+    falsepositives:
+      - None known. Windows starts its own classes through SHCreateLocalServerRunDll of shell32.dll
+  - name: short_name_in_the_path
+    id: 2e7c9a14-5d3b-4f86-a0c1-6b8d4e2f7a59
+    closes: ProgramData by its 8.3 short name
+    kind: evasion
+    title: Evasion - Rundll32 Handed a Path Through an 8.3 Short Name
+    description: >-
+      rundll32.exe is handed a path with an 8.3 alias in it: six characters or fewer, a tilde and a number,
+      as in C:\PROGRA~3 for ProgramData. The rule reads the folders any user can write by their long names,
+      and an alias opens the same folder. A person and a current installer write long names.
+    date: 2026-12-11
+    level: medium
+    detection:
+      short_name:
+        CommandLine|re: '(?i)[\\/][^\\/\s"~]{1,6}~[0-9]+[\\/]'
+      condition: selection_img and short_name
+    falsepositives:
+      - An old installer or uninstaller that writes Program Files through its short name
+open:
+  - gap: A copy of comsvcs.dll under another name
+    reason: >-
+      The command line of a copy holds nothing of comsvcs: the library's name is the caller's, and an export
+      called by number looks like any other. What tells it is not in this record: the copy's original name in
+      the image-load record (Sysmon event 7), and the dump's read of LSASS, which
+      T1003.001_lsass_memory_access reads.

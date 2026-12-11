@@ -1,0 +1,170 @@
+question: When a detection is quiet, is that evidence that nothing happened?
+
+laws:
+  - id: quiet
+    title: Quiet is a claim
+    text: >-
+      An alert is evidence of an attack. The absence of an alert is evidence of nothing until every link
+      between the behaviour and the alert is known to hold. RASD exists to say, for each detection, how far
+      its quiet can be trusted and which link stops it.
+  - id: witness
+    title: A model can refute, only a witness can verify
+    text: >-
+      A check that runs against RASD's own model of a rule, a query language or a pipeline can show a link
+      is broken. It cannot show the link holds. A link holds only when a live system was watched doing it:
+      a real host, a real SIEM, a real attack step.
+  - id: control
+    title: No instrument counts until it has been seen to fail
+    text: >-
+      A check that has never failed proves nothing about the thing it checks. Every link carries a control:
+      the link is broken on purpose and the instrument that guards it must notice.
+
+verbs:
+  foundation: states the claim
+  assurance: tries to break it
+  decision: acts on what survived
+
+grades:
+  - id: broken
+    meaning: a check that guards this link failed
+  - id: open
+    meaning: nothing has tested this link yet
+  - id: claimed
+    meaning: stated in a file, tested by nothing
+  - id: modelled
+    meaning: survived every attempt to break it in code, against RASD's own model
+  - id: witnessed
+    meaning: watched holding on a live system in a lab
+  - id: standing
+    meaning: watched holding where the detection runs, and still within its window
+
+links:
+  - id: seen
+    name: Seen
+    claim: The behaviour leaves a record on the host.
+    breaks_when: the sensor is not installed, not configured for this event, or an intruder removes the record
+    scope: estate
+    stated_in: [detect/detections, red, deceive, profiles]
+  - id: delivered
+    name: Delivered
+    claim: The record reaches the SIEM whole and in time.
+    breaks_when: a forwarder stops, a field is cut short, a channel arrives late or a log is cleared on the way
+    scope: estate
+    stated_in: [queries/splunk_app, purple/health]
+  - id: matched
+    name: Matched
+    claim: The rule matches the record, however the intruder writes the command.
+    breaks_when: one spelling, one renamed program or one field edit steps outside the rule
+    scope: library
+    stated_in: [detect/detections, detect/correlations, detect/shadows]
+  - id: carried
+    name: Carried
+    claim: The query the SIEM runs is the rule that was tested.
+    breaks_when: the translation, the regex dialect or the field mapping changes the verdict
+    scope: library
+    stated_in: [queries, tools/mappings.yml]
+  - id: raised
+    name: Raised
+    claim: The live SIEM raises the alert on the real attack step.
+    breaks_when: the search is disabled, rewritten, scheduled past its window or never ran against the attack
+    scope: library
+    stated_in: [purple/lab_runs, purple/attestations]
+
+route:
+  id: route
+  name: The route
+  claim: An intruder does not meet one detection. He walks between them, and every step is either alerted or its quiet is explained.
+  stated_in: [purple/blindpath, purple/inference, intel]
+
+stages:
+  Tests: matched
+  Mutations: matched
+  Evasion fuzzer: matched
+  Exact automaton: matched
+  Scenarios: matched
+  Public attack data: matched
+  False positives: matched
+  Query parity: carried
+  Lab run: seen
+  Live SIEM: raised
+  Cleanup: raised
+  Telemetry health: delivered
+
+commands:
+  red:          {place: seen, verb: foundation, role: "the attack step that produces the behaviour, from its test.yml"}
+  deceive:      {place: seen, verb: foundation, role: "decoys: a record where honest use leaves none"}
+  profiles:     {place: seen, verb: foundation, role: "the field names each telemetry schema uses for the same record"}
+  doctor:       {place: seen, verb: assurance, role: "your export: is the source there, and every field the rule reads"}
+  assets:       {place: seen, verb: assurance, role: "hosts that send nothing, hosts nobody manages, stale duplicates"}
+  trace:        {place: seen, verb: assurance, role: "can the record be taken away, at what cost, and does a rule see the attempt"}
+  decoylab:     {place: seen, verb: assurance, role: "the decoy measured as an intruder would measure it"}
+  silencelive:  {place: seen, verb: assurance, control: true, role: "a sensor cut on purpose on a lab host, and whether the cut was seen"}
+
+  canary:       {place: delivered, verb: assurance, role: "one synthetic event per source and host, followed into the SIEM"}
+  health:       {place: delivered, verb: assurance, role: "is every detection still being fed, against a baseline"}
+  health audit: {place: delivered, verb: assurance, control: true, role: "a healthy day broken on purpose: the watch must notice"}
+  pipeline:     {place: delivered, verb: assurance, control: true, role: "event-to-alert delay measured, and the same step with the forwarder stopped"}
+  silence:      {place: delivered, verb: assurance, role: "every break in a host's record, and whether its quiet is attested"}
+  pilot:        {place: delivered, verb: assurance, role: "a lab kept running under ordinary activity, read by health every hour: still a lab, never production"}
+
+  new:          {place: matched, verb: foundation, role: "a detection scaffold that fails until it is complete"}
+  lint:         {place: matched, verb: foundation, role: "rule, contract, guides and evidence are present and well formed"}
+  sigma:        {place: matched, verb: foundation, role: "the Sigma subset the engine reads; the rest refused"}
+  test:         {place: matched, verb: assurance, role: "true-positive and true-negative samples"}
+  mutate:       {place: matched, verb: assurance, role: "written and generic evasions of each sample"}
+  fuzz:         {place: matched, verb: assurance, role: "generated evasions against a regression baseline"}
+  prove:        {place: matched, verb: assurance, control: true, role: "the rule itself is mutated: a test must fail for every value, field and branch"}
+  certify:      {place: matched, verb: assurance, role: "the rule as exact automata over every character"}
+  certify audit: {place: matched, verb: assurance, control: true, role: "the proofs checked by a second evaluator that shares no code with the first"}
+  verify:       {place: matched, verb: assurance, control: true, role: "a rule's certificate checked by a small verifier that trusts nothing else in RASD"}
+  shadow:       {place: matched, verb: assurance, role: "a second rule that fires only where the first is blind"}
+  shadow ops:   {place: matched, verb: assurance, role: "what each shadow costs in noise and how long each gap stayed open"}
+  shadow encoded: {place: matched, verb: assurance, role: "the patterns that read a name inside a PowerShell encoded command"}
+  shadow path:  {place: matched, verb: assurance, role: "the pattern that reads a URL path under the spellings a web server routes to it"}
+  board:        {place: matched, verb: assurance, role: "each way round a rule run on a lab host, beside a harmless twin"}
+  correlate:    {place: matched, verb: assurance, role: "correlations: scenarios, parameter mutants, the burst guarantee"}
+  nearmiss:     {place: matched, verb: assurance, role: "traffic one field edit away from an alert"}
+  tune:         {place: matched, verb: assurance, role: "what each tuning hides against the noise it removes"}
+  diff:         {place: matched, verb: assurance, role: "events whose verdict changes against a git ref"}
+  overlap:      {place: matched, verb: assurance, role: "detections that fire on the same events"}
+  explain:      {place: matched, verb: assurance, role: "why a rule matched an event, field by field"}
+  datasets:     {place: matched, verb: assurance, role: "attacks RASD did not write: public recordings, with a held-out set"}
+  sigmahq:      {place: matched, verb: assurance, role: "a public Sigma library through the same proofs"}
+  reproduce:    {place: matched, verb: assurance, control: true, role: "the public results rebuilt from their sources on someone else's machine, against the published fingerprint"}
+
+  convert:      {place: carried, verb: foundation, role: "the rule written as SPL and KQL"}
+  splunk:       {place: carried, verb: foundation, role: "the detections as a Splunk app: searches, indexes, inputs"}
+  parity:       {place: carried, verb: assurance, role: "the generated query against the rule, in RASD's model of each language"}
+  livediff:     {place: carried, verb: assurance, control: true, role: "every witness event judged by the engine and by a live Splunk, with always-true and always-false controls"}
+  kqllive:      {place: carried, verb: assurance, role: "the same differential on a live Log Analytics workspace"}
+  elasticlive:  {place: carried, verb: assurance, role: "the same differential on a live Elasticsearch, through ES|QL"}
+
+  evidence:     {place: raised, verb: assurance, role: "a lab run read back as fired or missed, for each detection"}
+  attest:       {place: raised, verb: assurance, role: "what each proof rests on, signed and hash-chained, with its age"}
+  liveness:     {place: raised, verb: assurance, control: true, role: "every deployed search alive, and a search broken on purpose that must be caught"}
+  draftlive:    {place: raised, verb: assurance, role: "a planned decoy rule over a touch window and a quiet window"}
+
+  coverage:     {place: route, verb: foundation, role: "the ATT&CK map of what the library claims"}
+  replay:       {place: route, verb: assurance, role: "your logs through every rule: alerts, noise forecast, storylines"}
+  blindpath:    {place: route, verb: assurance, role: "can every leg from an origin to a target be walked with no alert"}
+  pathplan:     {place: route, verb: assurance, role: "the blind routes priced, for a skilled, a privileged and a patient intruder"}
+  infer:        {place: route, verb: assurance, role: "the steps an alert implies, and what is proven about each quiet one"}
+  infer audit:  {place: route, verb: assurance, role: "each implied step with a proof tree and a confidence"}
+  modelscore:   {place: route, verb: assurance, control: true, role: "the route model's predictions held against what the live SIEM did"}
+
+  status:       {place: whole, verb: decision, role: "one verdict per detection, what proves it, the gap and the next action"}
+  model:        {place: whole, verb: decision, role: "each detection's chain, its weakest link, and what its quiet is worth"}
+  adopt:        {place: whole, verb: decision, role: "your export against the library: deploy, deploy silent, prove first, fix first or hold, per detection"}
+  advise:       {place: whole, verb: decision, role: "the next move, computed from what the record proves"}
+  score:        {place: whole, verb: decision, role: "engineering and operational scores"}
+  views:        {place: whole, verb: decision, role: "the same record for the analyst, the responder and the auditor"}
+  chain:        {place: whole, verb: decision, role: "the completeness map, maturity and metrics"}
+  grow:         {place: whole, verb: foundation, role: "a lane where new detections are drafted and kept only if every gate accepts them"}
+  review:       {place: whole, verb: decision, role: "a person's verdict on each candidate, recorded against the exact rule text"}
+  benchmark:    {place: whole, verb: assurance, role: "events per second, memory, the slowest rule"}
+  terms:        {place: whole, verb: foundation, role: "one word for one thing: every state defined once, retired words kept out"}
+  techniques:   {place: whole, verb: foundation, role: "the eight techniques by the question each answers, and the step each answer leads to"}
+  scan:         {place: whole, verb: decision, role: "the techniques you choose, once, on one export, and one decision per detection"}
+  links:        {place: whole, verb: assurance, role: "every relative link in every page resolves"}
+  build:        {place: whole, verb: foundation, role: "every generated file"}
+  ci:           {place: whole, verb: assurance, role: "the full pipeline, in order"}

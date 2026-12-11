@@ -37,3 +37,55 @@ closers:
       job:
         CommandLine|contains: Register-ScheduledJob
       condition: job
+  - detection: T1595.003_decoy_web_path_request
+    gap: A detour two segments deep
+    kind: normalize
+    transform: routed_url_path
+    where: >-
+      the web server's own log format. A field that holds the path the server routed (%U in Apache httpd's
+      LogFormat, $uri in nginx's log_format), mapped as cs-uri-stem, is read by the rule whatever the request
+      line looked like. The library's apps read the log as it arrives and cannot apply it.
+  - detection: T1039_decoy_document_beacon
+    gap: A detour two segments deep
+    kind: normalize
+    transform: routed_url_path
+    where: >-
+      the beacon server's own log format, as for the decoy web path: a field that holds the path the server
+      routed, mapped as cs-uri-stem. The library's apps read the log as it arrives and cannot apply it.
+  - detection: T1569.002_suspicious_service_installation
+    gap: A program copied into System32 and installed under a name of the caller's
+    kind: no_signal
+    reason: >-
+      One 7045 record of it reads like a service of Windows itself: the folder is where the system's own services
+      live and the names are the caller's. A service name or program a host has not had before tells it, and so
+      does the file's creation in System32 over the network (Sysmon event 11 by the System process); neither is
+      in the record this rule reads.
+  - detection: T1021.006_wsmprovhost_suspicious_child
+    gap: Another program under the session host
+    kind: hunt
+    query: winrm_session_programs
+    filter:
+      session_host:
+        ParentImage|endswith:
+          - '\wsmprovhost.exe'
+          - '\winrshost.exe'
+      condition: session_host
+  - detection: T1021.006_wsmprovhost_suspicious_child
+    gap: PowerShell with its command in the clear
+    kind: hunt
+    query: winrm_session_programs
+    filter:
+      session_host:
+        ParentImage|endswith:
+          - '\wsmprovhost.exe'
+          - '\winrshost.exe'
+      condition: session_host
+  - detection: T1218.011_rundll32_suspicious_execution
+    gap: A copy of comsvcs.dll under another name
+    kind: no_signal
+    reason: >-
+      The process record of a copy holds nothing of comsvcs: the library's name is the caller's and an export
+      called by number looks like any other. The copy's original name is in the image-load record (Sysmon
+      event 7; a lab host wrote it for the copy, purple/evasion_board/azure-20261211-rundll32), which no rule
+      of the library reads, and the dump's read of LSASS is in the access record that
+      T1003.001_lsass_memory_access reads.

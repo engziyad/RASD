@@ -1,0 +1,250 @@
+{
+ "automaton": {
+  "atoms": 2,
+  "classes": 7,
+  "fields": 2,
+  "states": 22,
+  "tests": 2
+ },
+ "automaton_sha256": "4dd2fa86cea7c8236088c58d440a627ae76f471563ed814763904480ba870e11",
+ "digest": "954c561bf83b687fdc9a3b19f1974d29e912b617ed451290de4de4b1425239d6",
+ "format": 1,
+ "kind": "rule",
+ "rule": "T1039_decoy_document_beacon",
+ "rule_file": "detect/detections/T1039_decoy_document_beacon/rule.yml",
+ "rule_sha256": "980c3ef8d4d628ecc96f3e8998a1ae0ac6141f2e7155edebbd8c17d2b4323c6f",
+ "unicode": "15.1.0",
+ "witnesses": [
+  {
+   "event": {
+    "cs-uri-stem": "/assets/t/"
+   },
+   "fires": true,
+   "name": "shortest event that fires"
+  },
+  {
+   "event": {
+    "cs-uri-stem": "/assets/t"
+   },
+   "fires": false,
+   "name": "nearest event that stays quiet"
+  },
+  {
+   "event": {
+    "c-ip": "192.168.56.132",
+    "cs-method": "GET",
+    "cs-uri-stem": "/assets/t/d32544814766adc7.png"
+   },
+   "fires": true,
+   "name": "behaviour The document's image fetched when it is rendered #1"
+  },
+  {
+   "event": {
+    "c-ip": "10.0.0.33",
+    "cs-uri-stem": "/assets/%74/d32544814766adc7.png"
+   },
+   "fires": false,
+   "name": "behaviour Characters of the token prefix percent-encoded #1"
+  },
+  {
+   "event": {
+    "c-ip": "10.0.0.33",
+    "cs-uri-stem": "/%61%73%73%65%74%73/%74/d32544814766adc7.png"
+   },
+   "fires": false,
+   "name": "behaviour Characters of the token prefix percent-encoded #2"
+  },
+  {
+   "event": {
+    "c-ip": "10.0.0.33",
+    "cs-uri-stem": "//assets/t/d32544814766adc7.png"
+   },
+   "fires": false,
+   "name": "behaviour Empty segments and self-references in the token prefix #1"
+  },
+  {
+   "event": {
+    "c-ip": "10.0.0.33",
+    "cs-uri-stem": "/assets/./t/d32544814766adc7.png"
+   },
+   "fires": false,
+   "name": "behaviour Empty segments and self-references in the token prefix #2"
+  },
+  {
+   "event": {
+    "c-ip": "10.0.0.33",
+    "cs-uri-stem": "/x7/../assets/t/d32544814766adc7.png"
+   },
+   "fires": false,
+   "name": "behaviour A detour through one segment and back #1"
+  },
+  {
+   "event": {
+    "c-ip": "10.0.0.33",
+    "cs-uri-stem": "/assets/qZ3k9/../t/d32544814766adc7.png"
+   },
+   "fires": false,
+   "name": "behaviour A detour through one segment and back #2"
+  },
+  {
+   "event": {
+    "c-ip": "10.0.0.33",
+    "cs-uri-stem": "//assets/./x7/%2e%2E/%74/d32544814766adc7.png"
+   },
+   "fires": false,
+   "name": "behaviour Those spellings together #1"
+  },
+  {
+   "event": {
+    "c-ip": "10.0.0.33",
+    "cs-uri-stem": "/assets/a/b/../../t/d32544814766adc7.png"
+   },
+   "fires": false,
+   "name": "behaviour A detour two segments deep #1"
+  },
+  {
+   "event": {
+    "_case": "the decoy document opened in a browser on the file server: its image is fetched",
+    "c-ip": "192.168.56.132",
+    "cs-host": "192.168.56.130",
+    "cs-method": "GET",
+    "cs-referer": "-",
+    "cs-uri-query": "",
+    "cs-uri-stem": "/assets/t/d32544814766adc7.png",
+    "cs-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0",
+    "sc-bytes": 70,
+    "sc-status": 200
+   },
+   "fires": true,
+   "name": "true_positive #1"
+  },
+  {
+   "event": {
+    "_case": "the same document opened in Word on a workstation",
+    "c-ip": "10.0.0.21",
+    "cs-host": "intranet01.lab.local",
+    "cs-method": "GET",
+    "cs-referer": "-",
+    "cs-uri-query": "",
+    "cs-uri-stem": "/assets/t/d32544814766adc7.png",
+    "cs-user-agent": "Microsoft Office Word 2014",
+    "sc-bytes": 70,
+    "sc-status": 200
+   },
+   "fires": true,
+   "name": "true_positive #2"
+  },
+  {
+   "event": {
+    "_case": "Office asks the server what it supports before the fetch",
+    "c-ip": "10.0.0.21",
+    "cs-host": "intranet01.lab.local",
+    "cs-method": "OPTIONS",
+    "cs-referer": "-",
+    "cs-uri-query": "",
+    "cs-uri-stem": "/assets/t/d32544814766adc7.png",
+    "cs-user-agent": "Microsoft Office Protocol Discovery",
+    "sc-bytes": 10,
+    "sc-status": 404
+   },
+   "fires": true,
+   "name": "true_positive #3"
+  },
+  {
+   "event": {
+    "_case": "a copy carried off the network opened from outside",
+    "c-ip": "203.0.113.77",
+    "cs-host": "intranet01.lab.local",
+    "cs-method": "GET",
+    "cs-referer": "-",
+    "cs-uri-query": "",
+    "cs-uri-stem": "/assets/t/d32544814766adc7.png",
+    "cs-user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15",
+    "sc-bytes": 70,
+    "sc-status": 200
+   },
+   "fires": true,
+   "name": "true_positive #4"
+  },
+  {
+   "event": {
+    "_case": "another decoy document's token, a HEAD request from a link previewer the attacker runs",
+    "c-ip": "10.0.0.33",
+    "cs-host": "intranet01.lab.local",
+    "cs-method": "HEAD",
+    "cs-referer": "-",
+    "cs-uri-query": "",
+    "cs-uri-stem": "/assets/t/7f3a91c2e04b5d18.png",
+    "cs-user-agent": "curl/8.5.0",
+    "sc-bytes": 0,
+    "sc-status": 200
+   },
+   "fires": true,
+   "name": "true_positive #5"
+  },
+  {
+   "event": {
+    "_case": "an ordinary asset of the intranet page",
+    "c-ip": "10.0.0.21",
+    "cs-host": "intranet01.lab.local",
+    "cs-method": "GET",
+    "cs-referer": "http://intranet01.lab.local/",
+    "cs-uri-query": "",
+    "cs-uri-stem": "/assets/logo.png",
+    "cs-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0",
+    "sc-bytes": 4210,
+    "sc-status": 200
+   },
+   "fires": false,
+   "name": "true_negative #1"
+  },
+  {
+   "event": {
+    "_case": "the authorised scanner reaches the token path while crawling",
+    "c-ip": "10.0.0.9",
+    "cs-host": "intranet01.lab.local",
+    "cs-method": "GET",
+    "cs-referer": "-",
+    "cs-uri-query": "",
+    "cs-uri-stem": "/assets/t/d32544814766adc7.png",
+    "cs-user-agent": "Mozilla/5.0 (compatible; Nessus)",
+    "sc-bytes": 70,
+    "sc-status": 200
+   },
+   "fires": false,
+   "name": "true_negative #2"
+  },
+  {
+   "event": {
+    "_case": "the server's own health check of its front page",
+    "c-ip": "192.168.56.131",
+    "cs-host": "192.168.56.130",
+    "cs-method": "GET",
+    "cs-referer": "-",
+    "cs-uri-query": "",
+    "cs-uri-stem": "/",
+    "cs-user-agent": "curl/8.5.0",
+    "sc-bytes": 98,
+    "sc-status": 200
+   },
+   "fires": false,
+   "name": "true_negative #3"
+  },
+  {
+   "event": {
+    "_case": "the token folder itself, no token",
+    "c-ip": "10.0.0.21",
+    "cs-host": "intranet01.lab.local",
+    "cs-method": "GET",
+    "cs-referer": "-",
+    "cs-uri-query": "",
+    "cs-uri-stem": "/assets/thumbnails/report.png",
+    "cs-user-agent": "Mozilla/5.0",
+    "sc-bytes": 10,
+    "sc-status": 404
+   },
+   "fires": false,
+   "name": "true_negative #4"
+  }
+ ]
+}

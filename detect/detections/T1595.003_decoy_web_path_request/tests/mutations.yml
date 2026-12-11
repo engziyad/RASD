@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=../../../../schemas/mutation.schema.json
+# Variants of true_positive.jsonl line 1 (the decoy path requested by hand).
+mutations:
+  - name: path_in_upper_case
+    description: IIS and some proxies log the path as the client wrote it
+    base: 1
+    set: {cs-uri-stem: "/API/V1/BACKUP"}
+    should_match: true
+  - name: a_name_under_the_path
+    base: 1
+    set: {cs-uri-stem: "/api/v1/backup/2026-12.tar.gz"}
+    should_match: true
+  - name: a_trailing_slash
+    base: 1
+    set: {cs-uri-stem: "/api/v1/backup/"}
+    should_match: true
+  - name: a_query_string
+    description: The path stays the decoy's; the query is another field
+    base: 1
+    set: {cs-uri-query: "download=1"}
+    should_match: true
+  - name: answered_not_found
+    description: A server that does not serve the decoy route still logs the request
+    base: 1
+    set: {sc-status: 404, sc-bytes: 10}
+    should_match: true
+  - name: client_on_another_subnet
+    base: 1
+    set: {c-ip: "10.0.5.77"}
+    should_match: true
+  - name: ipv6_client
+    base: 1
+    set: {c-ip: "fd00:10::77"}
+    should_match: true
+  - name: authorised_scanner_still_filtered
+    base: 1
+    set: {c-ip: "10.0.0.9"}
+    should_match: false
+  - name: robots_file_not_matched
+    base: 1
+    set: {cs-uri-stem: "/robots.txt"}
+    should_match: false
+  - name: sibling_route_not_matched
+    base: 1
+    set: {cs-uri-stem: "/api/v1/status"}
+    should_match: false
+  - name: path_cut_short_not_matched
+    base: 1
+    set: {cs-uri-stem: "/api/v1/backu"}
+    should_match: false

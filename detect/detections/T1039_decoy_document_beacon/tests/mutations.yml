@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=../../../../schemas/mutation.schema.json
+# Variants of true_positive.jsonl line 1 (the decoy document opened on the file server).
+mutations:
+  - name: token_path_in_upper_case
+    description: IIS and some proxies log the path as the client wrote it
+    base: 1
+    set: {cs-uri-stem: "/ASSETS/T/D32544814766ADC7.PNG"}
+    should_match: true
+  - name: cache_buster_query
+    description: A renderer appends a query string; the path stays the token
+    base: 1
+    set: {cs-uri-query: "v=1733500000"}
+    should_match: true
+  - name: not_modified_reply
+    base: 1
+    set: {sc-status: 304, sc-bytes: 0}
+    should_match: true
+  - name: client_on_another_subnet
+    base: 1
+    set: {c-ip: "10.0.5.77"}
+    should_match: true
+  - name: ipv6_client
+    base: 1
+    set: {c-ip: "fd00:10::77"}
+    should_match: true
+  - name: another_document_token
+    base: 1
+    set: {cs-uri-stem: "/assets/t/0b1c2d3e4f506172.png"}
+    should_match: true
+  - name: authorised_scanner_still_filtered
+    base: 1
+    set: {c-ip: "10.0.0.9"}
+    should_match: false
+  - name: ordinary_asset_not_matched
+    base: 1
+    set: {cs-uri-stem: "/assets/logo.png"}
+    should_match: false
+  - name: token_lookalike_folder_not_matched
+    base: 1
+    set: {cs-uri-stem: "/assets/tokens/d32544814766adc7.png"}
+    should_match: false

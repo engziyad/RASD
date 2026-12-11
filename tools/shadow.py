@@ -34,10 +34,15 @@ nowhere a detection is counted. What it has is the proof above, and the evasion 
 where a lab host ran each way round and the lab's Splunk said which search fired. Whether its alert
 is worth an analyst's time in a given environment is a question for `rasd tune`.
 
+A rule of your own gets the same technique (tools/shadow_own.py): `rasd shadow RULE.yml` finds the spellings that
+slip past it, writes a shadow for each tolerance that closes one, proves it apart from your rule, and with --export
+replays both on your own logs.
+
 Usage
   rasd shadow
   rasd shadow --filter T1059.001 -v
   rasd shadow --check
+  rasd shadow my-rule.yml --export my-logs.jsonl --out my-shadows/
 """
 from __future__ import annotations
 
@@ -133,6 +138,7 @@ def compose(parent: dict, shadow: dict, parent_id: str) -> dict:
         "references": list(parent.get("references") or []),
         "author": parent.get("author"),
         "date": str(shadow["date"]),
+        **({"modified": str(shadow["modified"])} if shadow.get("modified") else {}),
         "tags": tags,
         "logsource": copy.deepcopy(parent["logsource"]),
         "detection": _merged(parent, shadow, f"({widened(shadow)}) and not ({own_condition(parent['detection'])})"),
@@ -483,7 +489,22 @@ def main() -> int:
     ap.add_argument("--write", action="store_true", help="write the composed rules, the queries and docs/SHADOWS.md")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("-v", "--verbose", action="store_true", help="also print the event each shadow fires on")
+    ap.add_argument("rules", nargs="*", metavar="RULE.yml",
+                    help="Sigma rules of your own, files or folders: the spellings that slip past each, and shadows for them")
+    ap.add_argument("--shadows", metavar="FILE", help="with a rule of your own: shadow rules you wrote, in the form of shadows.yml")
+    ap.add_argument("--export", nargs="+", metavar="FILE", help="with a rule of your own: replay the rule and its shadows on these logs")
+    ap.add_argument("--profile", help="with --export: the telemetry profile the logs are written in")
+    ap.add_argument("--out", metavar="DIR", help="with a rule of your own: write the shadow rules, their queries and the report here")
+    ap.add_argument("--may", action="store_true", help="with a rule of your own: also write shadows for spellings that only may run")
     args = ap.parse_args()
+    if args.rules:
+        if args.check or args.write or args.filter:
+            ap.error("a rule of your own is read by itself: give it without --check, --write or --filter")
+        import shadow_own
+        return shadow_own.run(args.rules, shadows=args.shadows, export=args.export, profile=args.profile, out=args.out, as_json=args.json,
+                              may=args.may)
+    if args.shadows or args.export or args.out or args.profile or args.may:
+        ap.error("--shadows, --export, --profile, --out and --may belong to a rule of your own: give the rule file")
     if args.filter and (args.check or args.write):
         ap.error("--check and --write cover every shadow; --filter is for reading the proofs")
     try:

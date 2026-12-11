@@ -115,7 +115,11 @@ A **behaviour spec** (`behavior.yml` beside the rule) writes down, from document
 behaviour: what the technique looks like in this rule's events
 sources:                        # every variant cites at least one
   - {id: crt-args, title: "Microsoft Learn, Parsing C command-line arguments", url: "https://..."}
-define:                         # named pieces, used as {name}; {i:text} is text with ASCII letters in either case
+define:                         # named pieces, used as {name}; {i:text} is text with ASCII letters in either case,
+                                # {tick:text} the same with the backticks PowerShell accepts inside it, {pct:text}
+                                # text with each character as itself or as its percent escape, {path:/a/b} every
+                                # spelling of that URL path a web server routes to it, {between} and {ending}
+                                # what such a server drops between two segments and after the last one
   switch: '(?:-|/){i:enc}'
 variants:
   - name: Documented spellings, plain arguments
@@ -135,13 +139,14 @@ variants:
 | `pattern` | the value matches the pattern in full |
 | `{match: [...], not: [...]}` | every `match` pattern matches in full, no `not` pattern does |
 | `{argv: pattern}` | the arguments the program receives, after the C runtime splits the command line, joined by NUL (`\x00`), match the pattern in full |
+| `{encoded: pattern}` | the same arguments, each replaced by the text PowerShell decodes from it as the value of `-EncodedCommand`, joined by NUL, match the pattern in full; `{decoded}` is the text of an argument that decoded whole |
 | `{..., missing: true}` | the event may also lack the field |
 | `null` | the event lacks the field |
 | not written | any value, or missing: the attacker controls it |
 
 Patterns are Python regular expressions in the subset certify models exactly. For a variant V and the rule's set of firing events R, certify decides:
 
-* `expect: fires`: is V contained in R? It searches V minus R term by term (the disjunctive normal form of the negated condition, each field restricted to V's language). Nothing found is a proof. Otherwise the event closest to one of the variant's examples, in character edits, is reported, and the build fails until the rule changes or the spec lists the gap.
+* `expect: fires`: is V contained in R? It searches V minus R term by term (the disjunctive normal form of the negated condition, each field restricted to V's language). Nothing found is a proof. Otherwise the event closest to one of the variant's examples, in character edits, is reported, and the build fails until the rule changes or the spec lists the gap. The search goes out in rings: every term from every example within one edit, then two, four and so on, and it stops at the first ring that holds an event. A term whose nearest event is far from every example (an exclusion the example nowhere resembles) is then never followed all the way, and the event reported is the one a search without rings reports.
 * `expect: bypass`: the same search must find an event. If none exists, the gap has closed and the spec is out of date, so the build fails.
 * `expect: quiet`: is V disjoint from R? An event of V that fires fails the build.
 
@@ -153,6 +158,36 @@ A Windows program does not see its command line. It sees argv, the arguments the
 
 Three readings are left out because they need escapes or differ between runtime versions: a NUL, a backslash right before a quote, and two quotes in a row inside a quoted part. A command line holding one is outside every argv variant rather than guessed at. Unit tests compare T with a direct parser on every string of up to six characters over the characters that matter, and with Microsoft's documented examples.
 
+### Encoded commands as PowerShell reads them
+
+`powershell.exe -EncodedCommand <value>` runs the text the value decodes to: Base64 of UTF-16LE text. The command line then holds none of the names in that text, so a rule that looks for `Clear-EventLog` finds nothing while the cmdlet runs. To make "every command line whose encoded command names X" a set certify can prove things about, the decoding is a second transducer D (`tools/encoded.py`, 102 states): four Base64 characters give three bytes and two bytes give one character, so a state holds at most six bits, how far the group has come and which half of a character is in progress. An `encoded:` pattern E describes the command lines T⁻¹(D⁻¹(E)): split by the C runtime, then every argument decoded.
+
+D writes the characters U+0001 to U+00FF as they are. A character above U+00FF is written as its low byte followed by a mark, so text in any script can stand around a name, and `{decoded}` is written so that a name next to it is that name and never the low byte of a wider character. Where an argument stops being Base64 of UTF-16 text, D writes another mark, which `{decoded}` leaves out. White space is skipped wherever it stands, the bits that padding discards may hold anything, and nothing follows the padding: the reading of `Convert.FromBase64String`, each point run on a lab host (`red/lab/Test-RasdEncoded.ps1`, results in `detect/evasion/programs.yml`).
+
+That run also showed three things Windows PowerShell 5.1 takes and D does not model: text that ends on half a character, U+0000 inside a comment, and a last byte written as three characters and `==` (the .NET Framework returns one byte made of the second and third characters). D marks all three as not decoding whole, so a statement proven about an `encoded:` pattern leaves them out, and says so.
+
+`rasd shadow encoded TEXT` prints the other half: three patterns that find a text inside such Base64 on the raw command line, one for each place its first byte can take in a group of three bytes. A Base64 character that holds bits of the text and of its neighbours, or the bit that separates a capital from a small letter, can take several values, so each position of a pattern is the set of characters it can be; quotes and white space are allowed between positions, and one more character before the last two positions where the three-characters-and-`==` ending can reach. A rule's shadow written with them is proven against the `encoded:` variant like any other shadow: no command line with an argument that decodes to the name is left.
+
+### URL paths as a web server routes them
+
+A combined-format access log keeps the request line as the client sent it. The server routes the request by another text: the path after it has decoded each `%XX`, merged runs of slashes, dropped self-references and resolved parent references. So `/api/v1/backup` can be asked for as `/api/v1/%62ackup`, `//api/v1/backup`, `/api/v1/./backup` or `/x7/../api/v1/backup`: the answer is the same resource, and the log holds a path that a rule reading it as text does not know. Scanners write paths this way on request (nikto's `-evasion` 1, 2 and 4).
+
+`tools/urlpath.py` holds the model. `{pct:text}` is a text with each letter, digit, hyphen, dot, underscore and tilde as itself or as its escape. `{path:/a/b}` is every spelling of a path the model names: those escapes, any run of slashes where one stands, self-references between segments, and a detour through one segment of letters, digits, hyphens and underscores and back. `rasd shadow path /a/b` prints the same set as one pattern for a rule's `cs-uri-stem|re`, which reads the path without decoding anything, and `--examples` prints one spelling of each kind. A rule that reads how a path ends has its own pattern: `rasd shadow path --numbered basket user` prints the one for an object of a named kind by its number (`/api/Users/7`, the name singular or plural), and `{between}` and `{ending}` are its two pieces for a spec, what a server drops where one slash stands between two segments and after the last one. The base rule of the object-ID correlation is that pattern for its five kinds.
+
+What the set leaves out is stated in the module and held by its tests. A parent reference that undoes more than one segment: the paths that climb back any number of segments are not a regular set, so no pattern holds them all. An escape of an escape, which a server decodes once. An escaped slash, which servers treat differently. The tests check the pattern against a direct reading of the model on every text of up to thirteen characters over a slash, a dot and one letter, and check that reading against real servers where they are installed: Python's own `http.server` on every machine, Apache httpd and nginx where the test finds them (it serves one file from a folder of its own on a loopback port and asks for it under each spelling). A log field that holds the routed path (`%U` in Apache's `LogFormat`, `$uri` in nginx's `log_format`) makes all of this unnecessary: the rule then reads what the server routed. The same tests read that field on each server they start and require it to hold the one path for every spelling the server answered.
+
+`rasd fuzz` writes a logged path again in six of these ways (one more slash at its start and one before its last segment, a self-reference, a detour through one segment, a letter as its escape and the last digit as its escape) against every rule that reads one, in the gate. The forms at the start try a rule that reads how a path begins, the ones at the end a rule that reads an object's number. They are an evasion and nothing else, so a shadow that reads the spelling answers for it. What each web server of the lab answered for each form is kept in `detect/evasion/programs.yml` beside the Windows programs, and a form is in the gate once one of them served it: the server with the decoy route served every form it was sent like the path itself, the beacon server only the second slash, and the lab's application (Juice Shop on Express) the second slash anywhere and the number as its escape.
+
+### What a sensor writes
+
+A rule is written for the command line a process received, and it reads the record a sensor wrote. On the lab's member server (Sysmon 15.22) the same process was read in three places (`red/lab/Test-RasdSensorPercent.ps1`): the `CommandLine` of its Sysmon process creation event held each percent sign twice, and Security 4688 and the `ParentCommandLine` in the Sysmon event of its child held it once. So `%TEMP%\upd.exe` reaches the SIEM from Sysmon as `%%TEMP%%\upd.exe`. A pattern that looks for `%TEMP%` anywhere still finds it; one that needs what follows the sign does not, on that sensor alone, and nothing in the rule's own tests says so.
+
+No intruder chooses this form, so it is no evasion and no shadow answers for it. `rasd fuzz` writes each true positive with a percent sign on its command line as Sysmon would (`sensor_percent_doubled`), and the rule has to fire. The three such events of the library do: its rules look for the variable anywhere. `rasd certify RULE.yml` tells a rule from outside the same, apart from the spellings that slip past it, and `rasd evidence --steps` ties a step's command line to Sysmon's record of it and says so when a rule stayed quiet on that record alone. A behaviour proof speaks for the command line as the process received it.
+
+A SIEM can change the text once more. A field that is read out of the event XML by a pattern holds the XML text as written, `&amp;` for `&` and `&gt;` for `>`: the lab's export holds the command line of Security 4688 and Sysmon's `ParentCommandLine` that way, while Sysmon's `CommandLine` is decoded by the lab's own field extraction (`queries/splunk_app`, which decodes the fields the library's rules read). `rasd evidence --steps` compares a step's command line with the entities put back and names the field when a rule stayed quiet because of them. No rule of the library looks for one of those characters.
+
+`rasd doctor EXPORT` asks the same of a whole export. It reads each such record back as the host logged it, runs every rule, the library's and with `--rules` your own, on both readings, and names the records a rule matches only as the host logged them, with what stands between: the percent signs, or the fields left with entities. Its closing line says what the export holds whether or not a rule is touched. On the process records kept from the lab, six of nine are held otherwise than they were logged and no rule of the library misses one for it; a rule that looks for `>NUL & hostname` in `ParentCommandLine` does, and is told why.
+
 ### What a behaviour proof does and does not say
 
 A proof is as good as its spec. Each variant writes down documented behaviour and cites it; behaviour nobody wrote down is not proven. A variant wider than real behaviour can only make a proof harder, never fake one, while a variant that is too narrow can hide a gap, which is why specs cite their sources and are reviewed like code. A known gap is a fact about the rule as it stands, shown by a replayed event; the planned fix sits with it in the certificate.
@@ -161,7 +196,7 @@ A proof is as good as its spec. Each variant writes down documented behaviour an
 
 1. **Replay.** Every event certify builds goes through `sigma_engine.matches` and through the automata. If the verdicts differ, the build fails: an automaton bug cannot produce a report.
 2. **Conformance testing.** For every value test of every rule, the unit tests compare the automaton with the engine on its complete **W-method suite** (Chow, 1978): a shortest word to each state, every class read from there, then words that tell every pair of states apart. Any automaton with at most as many states that agrees on the whole suite accepts the same language, so for that class of implementations the suite is a proof, not a sample. Random strings drawn uniformly from each automaton and from its complement, with random members of each class, come on top.
-3. **The argument transducer.** The transducer agrees with a direct parser of the same rules on every string of up to six characters over the significant characters, and with the examples Microsoft documents; every argv automaton is checked against the parser on random command lines.
+3. **The argument transducer.** The transducer agrees with a direct parser of the same rules on every string of up to six characters over the significant characters, and with the examples Microsoft documents; every argv automaton is checked against the parser on random command lines. The decoder of encoded commands agrees with a direct reading of the same bytes on every string of up to five characters over its significant characters, and with Python's own Base64 and UTF-16 decoding on random text in any script.
 4. **Differential corpus.** Every rule's verdict computed from its automata alone equals the engine's on every true positive, true negative, technique and case mutation, fuzzer variant, correlation scenario event, replay event and thousands of synthetic events.
 5. **Python's own facts, on every code point.** The characters `\b` treats as word characters are exactly those `\w` matches, and `str.lower()` depends on neighbouring characters only for capital sigma.
 6. **Refusals.** Keyword selections (which search every field joined together), list-valued fields and every construct listed above are refused with the reason. Nothing is approximated.
@@ -189,31 +224,33 @@ A proof is as good as its spec. Each variant writes down documented behaviour an
 
 <!-- certify:start (generated by tools/certify.py) -->
 
-**23/23 Sigma rules compiled exactly** (19 single-event rules and 4 correlation base rules): 127 atoms, 276 value tests, 3433 automaton states in total. 46 witness events, one that fires and one that stays quiet per rule, each replayed through the engine with the verdict the automata predicted.
+**25/25 Sigma rules compiled exactly** (21 single-event rules and 4 correlation base rules): 136 atoms, 289 value tests, 4318 automaton states in total. 50 witness events, one that fires and one that stays quiet per rule, each replayed through the engine with the verdict the automata predicted.
 
 | Rule | Fields | Atoms | Tests | States | Classes (largest field) |
 |---|---:|---:|---:|---:|---:|
-| `T1003.001_lsass_memory_access` | 5 | 15 | 28 | 666 | 42 |
+| `T1003.001_lsass_memory_access` | 5 | 20 | 35 | 1275 | 42 |
 | `T1021.006_wsmprovhost_suspicious_child` | 4 | 8 | 19 | 204 | 26 |
+| `T1039_decoy_document_beacon` | 2 | 2 | 2 | 22 | 7 |
 | `T1046_decoy_service_interaction` | 3 | 4 | 25 | 59 | 12 |
 | `T1053.003_crontab_noninteractive_install` | 2 | 3 | 3 | 67 | 13 |
 | `T1053.005_powershell_scheduled_task_creation` | 3 | 6 | 12 | 159 | 29 |
-| `T1053.005_schtasks_suspicious_creation` | 3 | 6 | 21 | 226 | 37 |
+| `T1053.005_schtasks_suspicious_creation` | 3 | 6 | 21 | 233 | 37 |
 | `T1059.001_powershell_encoded_command` | 4 | 4 | 6 | 120 | 15 |
 | `T1059.004_linux_suspicious_shell_execution` | 2 | 4 | 10 | 91 | 26 |
 | `T1078.002_honey_account_authentication` | 2 | 2 | 11 | 54 | 22 |
 | `T1110.002_crackable_decoy_correct_password` | 5 | 7 | 13 | 121 | 23 |
-| `T1218.011_rundll32_suspicious_execution` | 3 | 11 | 13 | 379 | 49 |
+| `T1218.011_rundll32_suspicious_execution` | 3 | 11 | 13 | 363 | 43 |
 | `T1547.001_registry_run_key_persistence` | 2 | 7 | 18 | 447 | 42 |
 | `T1552.001_honey_file_access` | 6 | 6 | 12 | 156 | 25 |
 | `T1558.003_honey_spn_ticket_request` | 2 | 2 | 5 | 33 | 17 |
 | `T1558.003_kerberoasting_rc4_tgs` | 5 | 6 | 16 | 46 | 10 |
-| `T1569.002_suspicious_service_installation` | 4 | 9 | 18 | 275 | 42 |
+| `T1569.002_suspicious_service_installation` | 4 | 9 | 19 | 277 | 42 |
+| `T1595.003_decoy_web_path_request` | 2 | 2 | 2 | 26 | 12 |
 | `T1685.005_event_log_clearing` | 3 | 7 | 12 | 130 | 20 |
 | `T1685.005_security_log_cleared` | 1 | 1 | 1 | 6 | 5 |
 | `T1685.005_system_log_cleared` | 2 | 2 | 2 | 33 | 18 |
 | `T1110.003_password_spray_burst` (base rule) | 5 | 8 | 18 | 73 | 14 |
-| `T1190_object_id_enumeration` (base rule) | 2 | 2 | 2 | 35 | 20 |
+| `T1190_object_id_enumeration` (base rule) | 2 | 2 | 3 | 270 | 33 |
 | `T1558.003_kerberoasting_volume` (base rule) | 4 | 5 | 8 | 39 | 9 |
 | `T1595.003_api_auth_probing` (base rule) | 2 | 2 | 3 | 14 | 8 |
 
@@ -221,6 +258,7 @@ A proof is as good as its spec. Each variant writes down documented behaviour an
 
 - `T1003.001_lsass_memory_access` fires on `{"GrantedAccess": "0xba", "TargetImage": "\\lsass.exe"}`, stays quiet on `{"GrantedAccess": "0xba", "TargetImage": "\\lsass.ex"}`
 - `T1021.006_wsmprovhost_suspicious_child` fires on `{"Image": "\\cmd.exe", "ParentImage": "\\winrshost.exe"}`, stays quiet on `{"Image": "\\cmd.exe", "ParentImage": "\\winrshost.ex"}`
+- `T1039_decoy_document_beacon` fires on `{"cs-uri-stem": "/assets/t/"}`, stays quiet on `{"cs-uri-stem": "/assets/t"}`
 - `T1046_decoy_service_interaction` fires on `{"logtype": "2000", "node_id": "lab-canary-01"}`, stays quiet on `{"logtype": "2000", "node_id": "lab-canary-0"}`
 - `T1053.003_crontab_noninteractive_install` fires on `{"CommandLine": "crontab -", "Image": "/crontab"}`, stays quiet on `{"CommandLine": "crontab -", "Image": "/cronta"}`
 - `T1053.005_powershell_scheduled_task_creation` fires on `{"CommandLine": "new-scheduledtaskactionset-scheduledtask", "Image": "\\pwsh.exe"}`, stays quiet on `{"CommandLine": "new-scheduledtaskactionset-scheduledtas", "Image": "\\pwsh.exe"}`
@@ -234,7 +272,8 @@ A proof is as good as its spec. Each variant writes down documented behaviour an
 - `T1552.001_honey_file_access` fires on `{"AccessList": "%%1537", "EventID": "4663", "ObjectName": "\\it\\tools\\credentials_backup.kdbx", "ObjectType": "file"}`, stays quiet on `{"AccessList": "%%1537", "EventID": "466", "ObjectName": "\\it\\tools\\credentials_backup.kdbx", "ObjectType": "file"}`
 - `T1558.003_honey_spn_ticket_request` fires on `{"EventID": "4769", "ServiceName": "svc_sqlreport"}`, stays quiet on `{"EventID": "476", "ServiceName": "svc_sqlreport"}`
 - `T1558.003_kerberoasting_rc4_tgs` fires on `{"EventID": "4769", "Status": "0", "TicketEncryptionType": "1"}`, stays quiet on `{"EventID": "476", "Status": "0", "TicketEncryptionType": "1"}`
-- `T1569.002_suspicious_service_installation` fires on `{"EventID": "7045", "ImagePath": "mshta", "Provider_Name": "service control manager"}`, stays quiet on `{"EventID": "7045", "ImagePath": "mshta", "Provider_Name": "service control manage"}`
+- `T1569.002_suspicious_service_installation` fires on `{"EventID": "7045", "ImagePath": "pwsh", "Provider_Name": "service control manager"}`, stays quiet on `{"EventID": "7045", "ImagePath": "pwsh", "Provider_Name": "service control manage"}`
+- `T1595.003_decoy_web_path_request` fires on `{"cs-uri-stem": "/api/v1/backup"}`, stays quiet on `{"cs-uri-stem": "/api/v1/backu"}`
 - `T1685.005_event_log_clearing` fires on `{"CommandLine": "cleareventlog"}`, stays quiet on `{"CommandLine": "cleareventlo"}`
 - `T1685.005_security_log_cleared` fires on `{"EventID": "1102"}`, stays quiet on `{"EventID": "110"}`
 - `T1685.005_system_log_cleared` fires on `{"EventID": "104", "Provider_Name": "microsoft-windows-eventlog"}`, stays quiet on `{"EventID": "10", "Provider_Name": "microsoft-windows-eventlog"}`

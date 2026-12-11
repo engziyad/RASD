@@ -1,0 +1,48 @@
+# Shadow rules of T1569.002_suspicious_service_installation: one for each known gap of behavior.yml that a second
+# rule can close. Each entry holds the widened selections only; rasd shadow composes the deployed rule as
+# (the widened condition) and not (the rule's own condition), and proves it closes the gap, never repeats the
+# rule's alert and stays quiet on the rule's exclusions (docs/SHADOWS.md).
+shadows:
+  - name: program_in_the_windows_folder
+    id: 32be6e21-dffd-43e6-8681-c242d7dd9856
+    closes: A remote-execution tool told which names to use
+    kind: evasion
+    title: Evasion - Service Whose Program Is an Executable Directly in the Windows Folder
+    description: >-
+      A new service starts an executable that sits directly in the Windows folder, under any name. PsExec,
+      PAExec, RemCom and Impacket's psexec drop their service component there through ADMIN$, and each can
+      be told which names to use, which is all the rule knows them by. The system's own services live in
+      System32 and products install theirs under Program Files.
+    date: 2026-12-10
+    level: medium
+    detection:
+      windows_folder_program:
+        ImagePath|re: '(?i)^"?(%SystemRoot%|[a-z]:\\Windows)\\[^\\/"]+\.exe"?(\s|$)'
+      condition: selection_event and windows_folder_program
+    falsepositives:
+      - Sysmon, which installs its own service program in the Windows folder
+      - A vendor agent whose installer puts its service program there
+  - name: short_name_in_the_path
+    id: d77c1904-6e29-4c93-afd2-4fd1288736ae
+    closes: ProgramData by its 8.3 short name
+    kind: evasion
+    title: Evasion - Service Installed With an 8.3 Short Name in Its Command
+    description: >-
+      A new service's command holds an 8.3 alias in its path: six characters or fewer, a tilde and a number,
+      as in C:\PROGRA~3 for ProgramData. The rule reads the folders any user can write by their long names,
+      and an alias opens the same folder. A person and a current installer write long names.
+    date: 2026-12-11
+    level: medium
+    detection:
+      short_name:
+        ImagePath|re: '(?i)[\\/][^\\/\s"~]{1,6}~[0-9]+[\\/]'
+      condition: selection_event and short_name and not filter_defender_driver
+    falsepositives:
+      - An old installer that registers a service under Program Files through its short name
+open:
+  - gap: A program copied into System32 and installed under a name of the caller's
+    reason: >-
+      One 7045 record of it reads like a service of Windows itself: the folder is where the system's own
+      services live and the names are the caller's. What closes it is not in that record: a service name or
+      program a host has not had before, or the file's creation in System32 over the network (Sysmon event
+      11 by the System process).

@@ -5,6 +5,7 @@ from typing import ClassVar
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+import sigma_engine as engine
 from sigma_engine import SigmaError, matches
 from convert import convert
 
@@ -133,3 +134,26 @@ class Converter(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EmptyListField(unittest.TestCase):
+    """A field that holds an empty list is a missing field, in the reference path and the compiled one."""
+
+    def verdicts(self, selection, event):
+        rule = {"detection": {"s": selection, "condition": "s"}}
+        return engine.matches(rule, event), engine.compile_rule(rule)(event)
+
+    def test_an_empty_list_does_not_exist(self):
+        self.assertEqual(self.verdicts({"F|exists": True}, {"F": []}), (False, False))
+        self.assertEqual(self.verdicts({"F|exists": False}, {"F": []}), (True, True))
+
+    def test_an_empty_list_is_null(self):
+        self.assertEqual(self.verdicts({"F": None}, {"F": []}), (True, True))
+
+    def test_an_empty_list_matches_no_value(self):
+        self.assertEqual(self.verdicts({"F": "x"}, {"F": []}), (False, False))
+        self.assertEqual(self.verdicts({"F|contains|all": ["x", "y"]}, {"F": []}), (False, False))
+
+    def test_a_list_with_values_is_unchanged(self):
+        self.assertEqual(self.verdicts({"F|exists": True}, {"F": ["x"]}), (True, True))
+        self.assertEqual(self.verdicts({"F": "x"}, {"F": ["y", "x"]}), (True, True))

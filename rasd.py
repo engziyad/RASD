@@ -7,9 +7,26 @@ that reaches it, its triage and response. The Assurance layer is everything that
 The Decision layer keeps one record per detection: its verdict, what proves it, the reason for every gap and the
 next action. Code checks can fail a detection; only a lab run with a live SIEM can verify one.
 
+One question runs through all of it: when a detection is quiet, is that evidence that nothing happened? Only while
+five links hold (Seen, Delivered, Matched, Carried, Raised). `rasd model` shows each link, the commands that state
+it, try to break it and control it, and every detection's weakest link.
+
   decision    status     where every detection stands, what proves it, and what to do next: one record
                          (status/status.json) for its page, the front page and this command; --gaps, --critical,
                          --next, --detection ID, --health FILE (production health), --as-of today, --json
+              model      the one model behind every command: five links between a behaviour and an alert, each
+                         detection's grade on every link, its weakest link and what its quiet is worth; --chains,
+                         --detection ID, --where COMMAND
+              terms      the glossary: every verdict, grade, level and decision defined once; --check fails
+                         when a retired word comes back or the code uses a state with no definition
+              adopt      your own export against the library, one decision per detection: deploy, deploy silent,
+                         prove first, fix first or hold; --out writes the adoption report
+              scan       the techniques you choose, once, on one export, each taking what the one before it
+                         found: certify, shadow, health, evidence, silence, blindpath, deceive, infer; ends with
+                         one decision per detection; --only and --skip choose, --out writes the report, --rules
+                         and --mine give it rules and decoys of your own
+              techniques the eight techniques by the question each answers: what it takes, what it gives,
+                         whether it stands alone, and the technique its answer leads to
               advise     RASD-Agent: what to do next, computed from what the repository proves, for the analyst, the
                          engineer, the purple team and the executive; --logs reads your own telemetry, --explain reads an
                          alert, --propose drafts a verified change, --decide records what you decided (the agent learns),
@@ -24,10 +41,18 @@ next action. Code checks can fail a detection; only a lab run with a live SIEM c
                          replayed; each behaviour spec proven for every event, or its gaps shown
                 audit    the proofs checked apart from their prover: a second evaluator, each regular expression
                          under PCRE, RE2 and Lucene, the shortest evading event, an alarm for a rule weakened unannounced
+              reproduce  the public results rebuilt from their sources on your own machine and held against the
+                         published fingerprint: REPRODUCED or DIFFERENT, with a report to send back
+              verify     a rule's certificate checked by a small verifier that shares no code with the engine
+              sigmahq    a public Sigma library through the same proofs: what RASD reads, and where a rule slips
               shadow     RASD-Shadow: a second rule for each known gap a rule can close, composed to fire only where
                          the rule is blind; proven to close the gap, stay apart from the rule and quiet on its exclusions
                 ops      the shadows run as a service: the lab plan, what each closer costs against the true negatives,
                          second-order spellings, and how long each gap stayed open
+                encoded  the patterns that read a name inside a PowerShell encoded command: Base64 of UTF-16LE text,
+                         at the three places the name's first byte can take, for a rule's CommandLine|re
+                path     the pattern that reads a URL path under the spellings a web server routes to it: percent
+                         escapes, runs of slashes, self-references and one-segment detours, for a rule's cs-uri-stem|re
               board      the evasion board: each way round a rule run on a lab host beside the rule's spelling and a
                          harmless twin, and which search fired on the lab's Splunk; every shadow fired or excused
               pipeline   one detection's event-to-alert delay measured many times on a lab Splunk (median, 95th), held
@@ -51,11 +76,18 @@ next action. Code checks can fail a detection; only a lab run with a live SIEM c
               health     RASD-Health: is every detection still being fed? today's export against a baseline, a verdict
                          per detection (healthy / degraded / blind / nothing to compare) and each break named once with
                          the detections it takes with it; --sample runs the bundled day, --json FILE is what
-                         `rasd status --health` reads, --write generates the SPL and KQL watchdogs
+                         `rasd status --health` reads, --rules PATH judges Sigma rules of your own beside the
+                         library's, --write generates the SPL and KQL watchdogs
                 audit    the watch tested: a healthy day broken on purpose, field shapes that drift, hosts far below
                          their peers, the blind-window ledger and each detection's availability
               livediff   every witness event judged by the engine and by a live Splunk, and the PCRE differential
-              kqllive    the same differential on a live Log Analytics workspace (Elastic is not covered)
+              kqllive    the same differential on a live Log Analytics workspace
+              elasticlive  the same differential on a live Elasticsearch through ES|QL, with ECS field names; a
+                         control that must diverge shows the comparison can fail
+              pilot      a lab kept running under ordinary activity and read every hour: export the last hour
+                         from the lab SIEM, read it with health, report who has reached standing in the pilot
+              canary     one synthetic event per source and host, written by the source itself and followed into the
+                         SIEM: no token is a break in that host's pipe, whatever the baseline says
               liveness   every deployed detection alive on the live SIEM, with a control that breaks a search and must
                          be caught
               silencelive
@@ -63,7 +95,7 @@ next action. Code checks can fail a detection; only a lab run with a live SIEM c
                          RASD-Silence saw the cut
               modelscore how far to trust the blind-path model: its predictions against what the live SIEM did
               draftlive  a planned decoy class's rule on the live SIEM, over a touch window and a quiet control window
-   in your    doctor     check YOUR log export: READY / DEGRADED / BLIND per rule (--profile for ECS, CIM ...)
+   in your    doctor     check YOUR log export: READY / DEGRADED / QUIET / BLIND per rule (--profile for ECS, CIM ...)
               assets     the asset inventory from the directory and the SIEM: dark, unmanaged and stale duplicate hosts
    logs       replay     run every rule over logs: risk-ranked alerts, noise forecast, storylines,
                          --case-dir: one case folder per storyline
@@ -122,6 +154,13 @@ Examples
   rasd status --gaps
   rasd status --next
   rasd status --detection T1558.003_kerberoasting_rc4_tgs
+  rasd model --detection T1003.001
+  rasd model --where blindpath
+  rasd adopt my-export.jsonl --profile auto --out adoption.md
+  rasd scan my-export.jsonl --profile auto --assets assets.csv --out scan.md
+  rasd scan my-export.jsonl --only silence,blindpath,infer
+  rasd techniques silence
+  rasd certify my-rule.yml
   rasd health my-export.jsonl --baseline last-week.jsonl --json health.json && rasd status --health health.json
   rasd ci
   rasd chain
@@ -172,16 +211,22 @@ from pathlib import Path
 
 FRONT = """\
 RASD - Continuous Detection Assurance Framework
-Foundation → Assurance → Decision. Code checks can fail a detection; only a run on a live SIEM can verify one.
+Foundation → Assurance → Decision. Start from the question you have: each command answers it by itself.
 
-  rasd ci              fail it in code: samples, evasions, exact automata, the SPL and KQL held to the tested rule
-  rasd evidence        verify it: a lab run on a live SIEM, read back as fired or missed for each detection
-  rasd datasets        attacks RASD did not write: public recordings pinned by commit and hash, with a held-out set
-  rasd status          decide: one record per detection, with its verdict, what proves it, the gap and the next action
-  rasd advise          the next move, computed from what the repository proves
+  rasd certify RULE.yml                       Can this rule be walked around?
+  rasd shadow --filter ID -v                  What closes a gap a rule is proven to have?
+  rasd blindpath EXPORT --assets assets.csv   Where can an intruder walk with no alert?
+  rasd deceive                                What catches whoever walks where the rules are blind?
+  rasd evidence --run RUN.zip                 Did the alert fire when the attack really ran?
+  rasd health TODAY --baseline EARLIER        Is every detection still fed today?
+  rasd silence EXPORT                         Is this quiet evidence, or a sensor that was not recording?
+  rasd infer EXPORT                           An alert fired. What came before it, and what passed unseen?
 
-  rasd doctor EXPORT   your own logs: READY, DEGRADED or BLIND for each rule
-  rasd help all        every command, by layer
+  rasd scan EXPORT                            all of them or the ones you choose, once: one decision per detection
+
+  rasd techniques NAME                        what one of them takes, what it gives, and the step after it
+  rasd status                                 where the library's own detections stand (rasd ci proves them again)
+  rasd help all                               every command, by layer
 """
 
 for _stream in (sys.stdout, sys.stderr):    # UTF-8 on every platform: a Windows pipe takes the ANSI code page
@@ -205,22 +250,26 @@ COMMANDS = {
     "blindpath": ["blindpath.py"], "grow": ["grow.py"], "health": ["health.py"],
     "review": ["review.py"], "status": ["status.py"], "shadow": ["shadow.py"], "infer": ["infer.py"], "attest": ["attest.py"], "decoylab": ["decoylab.py"], "pathplan": ["pathplan.py"],
     "board": ["evasionboard.py"], "pipeline": ["pipeline.py"],
-    "livediff": ["livediff.py"], "kqllive": ["kqllive.py"], "liveness": ["liveness.py"], "silencelive": ["silencelive.py"], "assets": ["assets.py"],
+    "livediff": ["livediff.py"], "kqllive": ["kqllive.py"], "elasticlive": ["elasticlive.py"], "liveness": ["liveness.py"], "silencelive": ["silencelive.py"], "assets": ["assets.py"],
     "modelscore": ["modelscore.py"], "draftlive": ["draftlive.py"],
+    "model": ["model.py"], "adopt": ["adopt.py"], "verify": ["rasd_verify.py"], "sigmahq": ["sigmahq.py"],
+    "canary": ["canary.py"], "terms": ["terms.py"], "reproduce": ["reproduce.py"], "pilot": ["pilot.py"],
+    "scan": ["scan.py"], "techniques": ["techniques.py"],
 }
 SECOND = {("certify", "audit"): "certify_audit.py", ("health", "audit"): "health_audit.py",
-          ("infer", "audit"): "infer_audit.py", ("shadow", "ops"): "shadow_ops.py"}
+          ("infer", "audit"): "infer_audit.py", ("shadow", "ops"): "shadow_ops.py", ("shadow", "encoded"): "encoded.py",
+          ("shadow", "path"): "urlpath.py"}
 OLD_NAMES = {"certifyplus": ("certify", "audit"), "healthplus": ("health", "audit"), "inferplus": ("infer", "audit"),
              "shadowops": ("shadow", "ops")}
 BUILD = [["convert.py", "--all", "--out", "queries"], ["correlate.py", "--write"], ["generate_views.py"], ["coverage.py"], ["score.py"],
          ["sigma_support.py"],
          ["banner.py", "--svg", "docs/assets/banner.svg"], ["red.py"], ["deceive.py"], ["splunk_app.py"], ["profiles.py", "--readme"],
          ["datasets.py", "render"], ["certify.py", "--write"], ["shadow.py", "--write"], ["evasionboard.py", "--write"], ["pipeline.py", "--write"], ["survivability.py", "--write"], ["silence.py", "--write"], ["blindpath.py", "--write"], ["infer.py", "--write"], ["grow.py", "--write"], ["evidence.py", "--page"], ["health.py", "--write"], ["attest.py", "--refresh"], ["shadow_ops.py", "--write"], ["chain.py"],
-         ["status.py", "--write"], ["advise.py", "--write"]]
+         ["status.py", "--write"], ["model.py", "--write"], ["terms.py", "--write"], ["techniques.py", "--write"], ["reproduce.py", "--write"], ["advise.py", "--write"]]
 CI = [["validate.py"], ["sigma_support.py", "--check"], ["-m", "unittest", "discover", "-s", "tests"], ["run_tests.py"], ["mutation_test.py"],
       ["fuzz.py", "--check"], ["prove.py"], ["parity.py"], ["certify.py", "--check"], ["shadow.py", "--check"], ["evasionboard.py", "--check"], ["pipeline.py", "--check"], ["correlate.py", "--check"], ["nearmiss.py", "--check"], ["tune.py", "--check"], ["red.py", "--check"], ["deceive.py", "--check"], ["survivability.py", "--check"], ["silence.py", "--check"], ["blindpath.py", "--check"], ["infer.py", "--check"], ["grow.py", "--check"], ["splunk_app.py", "--check"], ["profiles.py", "--check"],
       ["datasets.py", "check"], ["evidence.py", "--check"], ["health.py", "--check"], ["review.py", "--check"],
-      *BUILD, ["chain.py", "--check"], ["status.py", "--check"], ["advise.py", "--check"], ["attest.py", "--check"], ["decoylab.py", "--check"], ["pathplan.py", "--check"], ["shadow_ops.py", "--check"], ["infer_audit.py", "--check"], ["health_audit.py", "--check"],
+      *BUILD, ["chain.py", "--check"], ["status.py", "--check"], ["model.py", "--check"], ["terms.py", "--check"], ["techniques.py", "--check"], ["reproduce.py", "--check"], ["advise.py", "--check"], ["attest.py", "--check"], ["decoylab.py", "--check"], ["pathplan.py", "--check"], ["shadow_ops.py", "--check"], ["infer_audit.py", "--check"], ["health_audit.py", "--check"],
     ["certify_audit.py", "--check"], ["links.py"]]
 
 

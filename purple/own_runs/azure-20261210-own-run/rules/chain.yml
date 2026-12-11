@@ -1,0 +1,9 @@
+title: Cmd Chains A Second Program
+id: 1c9a3f6e-6c2b-4f58-9d0e-6a2a4c1d7b11
+status: experimental
+logsource: {product: windows, category: process_creation}
+detection:
+  selection:
+    ParentCommandLine|contains: '>NUL & hostname'
+  condition: selection
+level: low

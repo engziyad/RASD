@@ -46,6 +46,8 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import automata as fa
+import encoded
+import urlpath
 from common import BOLD, DIM, GREEN, RED, RESET, ROOT, YELLOW, load_detections
 from correlation_engine import load_correlations
 from sigma_engine import (
@@ -525,20 +527,55 @@ def argv_dfa(pattern: str) -> fa.DFA:
 
 
 # --------------------------------------------------------------------------- #
+# PowerShell's -EncodedCommand: an argv as the texts its arguments decode to (tools/encoded.py)
+# --------------------------------------------------------------------------- #
+@functools.cache
+def encoded_dfa(pattern: str) -> fa.DFA:
+    """The command lines whose argv, every argument replaced by the text PowerShell would decode from it and
+    the arguments joined by NUL, the pattern matches in full."""
+    try:
+        inner = fa.preimage(encoded.transducer(), fa.compile_regex(pattern, 0, False, False).dfa())
+        return fa.preimage(crt_transducer(), inner)
+    except fa.AutomataError as e:
+        raise CertifyError(f"encoded pattern {pattern!r}: {e}") from e
+
+
+# --------------------------------------------------------------------------- #
 # Behaviour specs: every way a technique can appear in the events a rule reads
 # --------------------------------------------------------------------------- #
 SPEC = "behavior.yml"
 EXPECTATIONS = ("fires", "bypass", "quiet")
-BUILTINS = {"token": "[^\\x00]*"}            # one argument inside an argv pattern
+# one argument inside an argv pattern, and inside an encoded pattern the text of an argument that decoded whole
+BUILTINS = {"token": "[^\\x00]*", "decoded": encoded.DECODED, "between": urlpath.between(), "ending": urlpath.ending()}
 _REF = re.compile(r"(?<!\\)((?:\\\\)*)\{([A-Za-z_][A-Za-z0-9_]*)\}")     # {name}, unless its brace is escaped
 _ASCII_CI = re.compile(r"\{i:([^{}]*)\}")
 _LOWER_EQ = re.compile(r"\{l:([^{}]*)\}")
+_TICKED = re.compile(r"\{tick:([^{}]*)\}")
+_ESCAPED = re.compile(r"\{pct:([^{}]*)\}")
+_SPELLED = re.compile(r"\{path:([^{}]*)\}")
+TICK_ESCAPES = "abfnrtv"                     # after a backtick these lower-case letters begin an escape sequence in Windows PowerShell 5.1
 
 
 def _ascii_ci(text: str) -> str:
     """A literal, with each ASCII letter in either case and nothing else widened: what a program that
     compares ASCII letters without case accepts."""
     return "".join(f"[{c.lower()}{c.upper()}]" if c.isascii() and c.isalpha() else re.escape(c) for c in text)
+
+
+def _ticked(text: str) -> str:
+    """A literal as Windows PowerShell 5.1 reads it in a command name, in a word written bare or in double quotes
+    and in a braced variable name: each ASCII letter in either case and any number of backticks before each
+    character, because a backtick before a character that begins no escape sequence stands for that character
+    alone. A backtick is never followed by the lower-case letters that do begin one (`n is a line feed, while `N
+    is an N), nor by the digit 0."""
+    out = []
+    for c in text:
+        if c.isascii() and c.isalpha():
+            low, up = c.lower(), c.upper()
+            out.append(f"(?:`+{up}|[{low}{up}])" if low in TICK_ESCAPES else f"`*[{low}{up}]")
+        else:
+            out.append(re.escape(c) if c == "0" else "`*" + re.escape(c))
+    return "".join(out)
 
 
 @functools.cache
@@ -565,9 +602,20 @@ def _lower_eq(text: str) -> str:
 
 
 def expand(pattern: str, define: dict[str, str], where: str, depth: int = 0) -> str:
-    """Replace {name} by its definition (in a group) and {i:text} by an ASCII case-insensitive literal."""
+    """Replace {name} by its definition (in a group), {i:text} by an ASCII case-insensitive literal, {tick:text}
+    by the same literal with the backticks PowerShell accepts inside it, {pct:text} by the literal with each
+    character as itself or as its percent escape, and {path:/a/b} by every spelling of that URL path a web server
+    routes to it (tools/urlpath.py). {between} is what can stand where one slash stands between two segments of
+    such a path (a run of slashes, with self-references and one-segment detours in it) and {ending} what can
+    follow its last segment."""
     if depth > 25:
         raise CertifyError(f"{where}: the definitions refer to each other in a loop")
+    pattern = _TICKED.sub(lambda m: "(?:" + _ticked(m.group(1)) + ")", pattern)
+    try:
+        pattern = _ESCAPED.sub(lambda m: "(?:" + urlpath.literal(m.group(1)) + ")", pattern)
+        pattern = _SPELLED.sub(lambda m: "(?:" + urlpath.spelled(m.group(1), anchored=False) + ")", pattern)
+    except ValueError as e:
+        raise CertifyError(f"{where}: {e}") from None
     pattern = _ASCII_CI.sub(lambda m: _ascii_ci(m.group(1)), pattern)
     pattern = _LOWER_EQ.sub(lambda m: _lower_eq(m.group(1)), pattern)
 
@@ -728,8 +776,9 @@ def number_spec(raw: Any, where: str) -> NumberSpec:
 @dataclass
 class FieldSpec:
     """The values one field takes in a variant: every `match` pattern and none of the `not`
-    patterns match in full, and the command line's argv matches `argv`; `missing` lets the event
-    lack the field, and a field written as null must be missing."""
+    patterns match in full, the command line's argv matches `argv`, and the same argv with each
+    argument decoded as PowerShell decodes -EncodedCommand matches `encoded`; `missing` lets the
+    event lack the field, and a field written as null must be missing."""
     name: str
     match: list[str]
     exclude: list[str]
@@ -737,6 +786,7 @@ class FieldSpec:
     missing: bool
     must_be_missing: bool = False
     number: NumberSpec | None = None
+    encoded: str | None = None
 
     def automata(self) -> list[tuple[fa.DFA, bool]]:
         try:
@@ -746,6 +796,8 @@ class FieldSpec:
             raise CertifyError(f"{self.name}: {e}") from e
         if self.argv is not None:
             out.append((argv_dfa(self.argv), True))
+        if self.encoded is not None:
+            out.append((encoded_dfa(self.encoded), True))
         if self.number is not None:
             out.append((self.number.dfa(), True))
         return out
@@ -767,9 +819,12 @@ class FieldSpec:
             return False
         if self.number is not None and self.number.value(v) is None:
             return False
-        if self.argv is not None:
+        if self.argv is not None or self.encoded is not None:
             args = crt_argv(v)
-            return args is not None and re.fullmatch(self.argv, ARGV_SEP.join(args)) is not None
+            if args is None or (self.argv is not None and re.fullmatch(self.argv, ARGV_SEP.join(args)) is None):
+                return False
+            decoded = None if self.encoded is None else encoded.argv_view(args)
+            return self.encoded is None or (decoded is not None and re.fullmatch(self.encoded, decoded) is not None)
         return True
 
 
@@ -841,18 +896,19 @@ def load_spec(path: Path) -> Spec:
             elif isinstance(fval, str):
                 fs = FieldSpec(str(fname), [expand(fval, define, fwhere)], [], None, missing=False)
             elif isinstance(fval, dict):
-                extra = set(fval) - {"match", "not", "argv", "missing", "number"}
+                extra = set(fval) - {"match", "not", "argv", "encoded", "missing", "number"}
                 if extra:
                     raise CertifyError(f"{fwhere}: unknown keys {sorted(extra)}")
-                argv = fval.get("argv")
+                argv, coded = fval.get("argv"), fval.get("encoded")
                 fs = FieldSpec(str(fname), [expand(p, define, fwhere) for p in _listed(fval.get("match"))],
                                [expand(p, define, fwhere) for p in _listed(fval.get("not"))],
                                None if argv is None else expand(str(argv), define, fwhere),
                                missing=bool(fval.get("missing", False)),
-                               number=None if fval.get("number") is None else number_spec(fval["number"], fwhere))
+                               number=None if fval.get("number") is None else number_spec(fval["number"], fwhere),
+                               encoded=None if coded is None else expand(str(coded), define, fwhere))
             else:
-                raise CertifyError(f"{fwhere}: write a pattern, a map (match / not / argv / number / missing) or null")
-            for p in [*fs.match, *fs.exclude, *([fs.argv] if fs.argv else [])]:
+                raise CertifyError(f"{fwhere}: write a pattern, a map (match / not / argv / encoded / number / missing) or null")
+            for p in [*fs.match, *fs.exclude, *([fs.argv] if fs.argv else []), *([fs.encoded] if fs.encoded else [])]:
                 try:
                     re.compile(p)
                 except re.error as e:
@@ -898,6 +954,10 @@ def _value(event: dict | None, field: str) -> Any:
     return next((v for k, v in event.items() if k.lower() == field), None)
 
 
+class _Farther(Exception):
+    """A term has an event of the variant, and none within the edits asked for."""
+
+
 class VariantCheck:
     """One variant against one rule: is there an event of the variant with the opposite verdict?"""
 
@@ -907,6 +967,7 @@ class VariantCheck:
         self.ab = {f: model.alphabet(f, variant.fields[f].alphabets() if f in variant.fields else [])
                    for f in self.fields}
         self.domain = {f: fs.constraints(self.ab[f]) for f, fs in variant.fields.items() if not fs.must_be_missing}
+        self._fits: dict[tuple, list[int] | None] = {}
         for f, fs in variant.fields.items():
             if not fs.must_be_missing and not fs.missing and fa.solve(self.domain[f]) is None:
                 raise CertifyError(f"variant '{variant.name}': no value of {fs.name} fits its patterns, "
@@ -915,8 +976,10 @@ class VariantCheck:
     def name(self, f: str) -> str:
         return self.v.fields[f].name if f in self.v.fields else self.model.names[f]
 
-    def realize(self, term: Term, base: dict | None) -> tuple[int, dict] | None:
-        """The event of the variant closest to `base` (fewest edits) that satisfies the term."""
+    def realize(self, term: Term, base: dict | None, within: int | None = None) -> tuple[int, dict] | None:
+        """The event of the variant closest to `base` (fewest edits) that satisfies the term. With `within`,
+        only an event of fewer than that many edits is looked for, and _Farther is raised when the term has
+        an event but none that near."""
         by_field: dict[str, list[tuple[int, bool]]] = {}
         for i, want in term:
             by_field.setdefault(self.model.atoms[i].field, []).append((i, want))
@@ -938,14 +1001,25 @@ class VariantCheck:
             options: list[tuple[int, str | None]] = []
             if missing_ok:
                 options.append((0 if current is None else len(str(current)) + 1, None))
-            word = fa.solve(cons)               # cheap: decides whether any value fits at all
+            word = self.any_value(f, lits, cons)        # cheap: decides whether any value fits at all
             if word is not None:
-                found = fa.nearest(cons, str(current)) if current is not None else None
-                options.append(found if found is not None else (len(word) + 1, self.ab[f].text(word)))
+                if current is None:
+                    options.append((len(word) + 1, self.ab[f].text(word)))
+                else:
+                    left = None if within is None else within - cost
+                    found = fa.nearest(cons, str(current), left)
+                    if found is not None:
+                        options.append(found)
+                    elif left is None:
+                        options.append((len(word) + 1, self.ab[f].text(word)))
+                    elif not options or options[0][0] >= left:      # a value fits, and none this near
+                        raise _Farther
             if not options:
                 return None
             c, value = min(options, key=lambda o: (o[0], o[1] is None))
             cost += c
+            if within is not None and cost >= within:
+                raise _Farther
             if value is not None:
                 event[self.name(f)] = value
             else:
@@ -955,17 +1029,38 @@ class VariantCheck:
                 event[k] = v
         return cost, event
 
+    def any_value(self, f: str, lits: list[tuple[int, bool]], cons: list) -> list[int] | None:
+        """One value of a field that fits the variant and the term's atoms, or None; asked once for each."""
+        key = (f, tuple(lits))
+        if key not in self._fits:
+            self._fits[key] = fa.solve(cons)
+        return self._fits[key]
+
     def counterexample(self) -> tuple[int, dict] | None:
         """None proves that every event of the variant gets the expected verdict; otherwise the
-        counterexample closest to one of the variant's examples (or the shortest)."""
+        counterexample closest to one of the variant's examples (or the shortest).
+
+        The search goes out in rings: every term from every example within one edit, then two, four and
+        so on, and it stops at the first ring that holds a counterexample. A term whose nearest event is
+        far from an example (a sibling's exclusion that the example nowhere resembles) is then never
+        followed all the way, and the answer is the one a search without rings gives: every pair nearer
+        than the ring is answered in it, in the same order."""
         want = self.v.expect == "quiet"         # a quiet variant is broken by an event that fires
         best: tuple[int, dict] | None = None
         bases: list[dict | None] = list(self.v.examples) or [None]
-        for term in dnf(self.model.formula, want):
-            for base in bases:
-                found = self.realize(term, base)
+        open_pairs = [(term, base) for term in dnf(self.model.formula, want) for base in bases]
+        within = 1
+        while open_pairs and best is None:
+            farther = []
+            for term, base in open_pairs:
+                try:
+                    found = self.realize(term, base, within)
+                except _Farther:
+                    farther.append((term, base))
+                    continue
                 if found is not None and (best is None or found[0] < best[0]):
                     best = found
+            open_pairs, within = farther, within * 2
         if best is None:
             return None
         event = best[1]
@@ -1048,6 +1143,23 @@ def certify_rule(ident: str, kind: str, rule: dict, folder: Path | None = None) 
         except CertifyError as e:
             row["spec_error"] = str(e)
     return row
+
+
+def rule_files(paths: Sequence[str]) -> list[str]:
+    """Rule files as given, and under a folder every YAML file that holds a detection, in name order."""
+    found: list[str] = []
+    for p in paths:
+        if not Path(p).is_dir():
+            found.append(p)
+            continue
+        for f in sorted(q for q in Path(p).rglob("*") if q.suffix in (".yml", ".yaml") and q.is_file()):
+            try:
+                doc = yaml.safe_load(f.read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError, yaml.YAMLError):
+                continue
+            if isinstance(doc, dict) and isinstance(doc.get("detection"), dict):
+                found.append(str(f))
+    return found
 
 
 def run(filter_: str | None = None, paths: Sequence[str] = ()) -> list[dict]:
@@ -1420,9 +1532,64 @@ def equiv_main(ref: str, filter_: str | None, as_json: bool, verbose: bool) -> i
     return 0
 
 
+def outside(path: str) -> dict:
+    """What a rule file from outside the library is told beyond its automata: the spellings of a realistic
+    firing event that slip past it, and what in the file RASD does not read."""
+    import certify_audit
+    import sigmahq
+    rule = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    judged = sigmahq.judge(Path(path).name, rule, wider=True)
+    tried = len(list(fuzz_variants(judged["fires"]))) if judged.get("fires") else 0
+    return {**judged, "tried": tried, "unread": certify_audit.import_gaps(rule)}
+
+
+def fuzz_variants(event: dict):
+    import fuzz
+    return fuzz.variants(event, wider=True)
+
+
+def outside_lines(path: str, row: dict) -> list[str]:
+    import techniques
+    if row.get("refused"):
+        return [f"        {techniques.after('certify', {'state': 'refused'})}"]
+    told = outside(path)
+    out = [f"        fires on  {json.dumps(row['fires'], ensure_ascii=False)}",
+           f"        quiet on  {json.dumps(row['quiet'], ensure_ascii=False)} ({row['quiet_edits']} edit(s) away)"]
+    state = told["state"]
+    if state in ("held", "evaded"):
+        out.append(f"        realistic {json.dumps(told['fires'], ensure_ascii=False)}")
+        slips, may, sensed = told["evasions"], told["plausible"], told.get("sensor") or []
+        out.append(f"        spellings {told['tried']} tried on that event: "
+                   + (f"{RED}{len(slips)} slip past{RESET}" if slips else f"{GREEN}none slips past{RESET}")
+                   + (f", {YELLOW}{len(may)} may{RESET}" if may else "")
+                   + (f", {RED}missed as Sysmon writes it{RESET}" if sensed else ""))
+        for e in slips:
+            out.append(f"          {RED}slips{RESET}  {e['variant']}: {json.dumps(e['changed'], ensure_ascii=False)}")
+        for e in told["plausible"]:
+            out.append(f"          {YELLOW}may slip{RESET}  {e['variant']} (depends on the program): "
+                       f"{json.dumps(e['changed'], ensure_ascii=False)}")
+        for e in sensed:
+            out.append(f"          {RED}on Sysmon{RESET}  the record holds each percent sign of the command line twice and the rule "
+                       f"does not match it: {json.dumps(e['changed'], ensure_ascii=False)}")
+        if not slips and not may and not sensed:
+            out.append(f"        {DIM}held against the spellings RASD knows, which is not every spelling there is{RESET}")
+    elif state == "not judged":
+        out.append(f"        spellings not tried: {told['why']}")
+    else:
+        out.append(f"        spellings not tried: {state}" + (f" ({told['why']})" if told.get("why") else ""))
+    unread = told["unread"]
+    for key, label in (("engine", "not read by the engine"), ("fields", "field outside tools/fields.yml"),
+                       ("dialects", "regular expression a SIEM reads differently")):
+        for item in unread.get(key) or []:
+            out.append(f"        {YELLOW}{label}{RESET}: {item if isinstance(item, str) else json.dumps(item, ensure_ascii=False)}")
+    out.append(f"        {techniques.after('certify', told)}")
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Exact automata and proofs for every Sigma rule.")
-    ap.add_argument("paths", nargs="*", help="Sigma rule files to certify instead of the repository's rules")
+    ap.add_argument("paths", nargs="*", help="Sigma rule files, or folders of them, to certify instead of the repository's "
+                    "rules; each is also shown the spellings of a realistic firing event that slip past it")
     ap.add_argument("--filter", help="only rules whose id contains this text")
     ap.add_argument("--equiv", metavar="REF", help="compare every rule with its version at a git ref: "
                     "which edits preserve meaning and which change what the rule catches (with the event)")
@@ -1433,17 +1600,27 @@ def main() -> int:
     args = ap.parse_args()
     if args.equiv:
         return equiv_main(args.equiv, args.filter, args.json, args.verbose)
+    given = bool(args.paths)
+    args.paths = rule_files(args.paths)
+    if given and not args.paths:
+        raise SystemExit("no Sigma rule under the path given")
     report = run(args.filter, args.paths)
     if args.json:
+        if args.paths:
+            report = [r if r.get("refused") else {**r, "outside": outside(p)} for p, r in zip(args.paths, report, strict=True)]
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:
-        for r in report:
+        for n, r in enumerate(report):
             if r.get("refused"):
                 print(f"  {RED}REFUSED{RESET} {r['id']}: {r['refused']}")
+                if args.paths:
+                    print("\n".join(outside_lines(args.paths[n], r)))
                 continue
             print(f"  {GREEN}OK{RESET}  {r['id']:<48} {r['atoms']:>3} atoms {r['states']:>5} states "
                   f"{DIM}{r['fields']} fields, {r['classes']} classes{RESET}")
-            if args.verbose:
+            if args.paths:
+                print("\n".join(outside_lines(args.paths[n], r)))
+            elif args.verbose:
                 print(f"        fires on {json.dumps(r['fires'], ensure_ascii=False)}")
                 print(f"        quiet on {json.dumps(r['quiet'], ensure_ascii=False)} ({r['quiet_edits']} edit(s) away)")
             for v in (r.get("behaviour") or {}).get("variants") or []:

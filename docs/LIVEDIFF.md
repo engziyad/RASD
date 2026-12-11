@@ -34,9 +34,74 @@ verdicts compared, 0 divergent, 0 errors** (and 0 divergent against parity.py's 
 the harness before a workspace is involved). `--control always|never` replaces every where clause with one
 that keeps every event or none, the same negative controls as on Splunk.
 
+## The same test on a live Elasticsearch (2026-12-06)
+
+RASD had no Elastic query until this run. `rasd convert --backend esql` now writes each rule as an ES|QL filter over
+the rule's own field names: case-insensitive text through `TO_LOWER`, `contains`, `startswith`, `endswith` and
+wildcards through `LIKE`, numbers as numbers, every predicate wrapped in `COALESCE(..., false)` so a missing field
+reads as no match also under `NOT`, and `|re` translated to a Lucene regular expression for `RLIKE`. Lucene matches
+the whole value and has no word boundary, no lookaround and no anchor inside a pattern: a rule that needs one is
+refused with the reason, never approximated.
+
+`rasd elasticlive run` indexes each detection's corpus into a throwaway index (one mapping per rule: a field
+compared with a number as a double, every other field as a keyword holding the value's text), runs the generated
+filter through `POST /_query`, compares each verdict with the engine's and deletes the index. Elasticsearch 8.17.0,
+single node in Docker on the lab Splunk host, bound to 127.0.0.1 only.
+
+| Run | Result |
+|---|---|
+| corpus, 15 of 19 detections | 14,717 of 14,717 event verdicts compared, 0 divergent, 0 errors |
+| not translatable | 4 detections whose patterns use `\b` (T1059.004, T1218.011, T1547.001, T1569.002): 2,802 events not compared |
+| `--control always` / `--control never` | 10,917 and 3,800 divergent: exactly the events the engine rejects and accepts (10,917 + 3,800 = 14,717), so the harness sees a wrong filter |
+
+### Repeated with every rule, and on Elastic Common Schema (2026-12-08)
+
+The four refused rules now translate, and the run was repeated on the same node (Elasticsearch 8.17.0, build
+`2b6a7fed44fa`) with [`red/lab/elasticlive_all.sh`](../red/lab/elasticlive_all.sh), which runs both schemas and
+their controls. [`red/lab/start_elasticsearch.sh`](../red/lab/start_elasticsearch.sh) starts the node, so the
+run can be repeated by anyone.
+
+| Run | Result |
+|---|---|
+| native field names, 20 of 20 detections | 17,586 of 17,586 event verdicts compared, 0 divergent, 0 errors |
+| its controls | 12,921 and 4,665 divergent (12,921 + 4,665 = 17,586) |
+| Elastic Common Schema, 19 of 20 detections | 17,307 of 17,307 event verdicts compared, 0 divergent, 0 errors |
+| its controls | 12,751 and 4,556 divergent (12,751 + 4,556 = 17,307) |
+| no ECS query | `T1046_decoy_service_interaction`: OpenCanary has no Elastic integration |
+
+- **Word boundaries.** A `\b` whose neighbours are decidable is rewritten into a character class
+  (`tools/wordboundary.py`): after a word character the next one is not a word character or the value ends; before
+  a word character the previous one is not one or the value starts. Anything it cannot decide is still refused
+  with the reason. The unit tests hold the rewrite against the original pattern on generated strings, and Lucene
+  agreed with the engine on every event of the four rules (T1059.004, T1218.011, T1547.001, T1569.002). One limit
+  remains: the rewrite is under ASCII word characters, the set the Lucene form gives `\w`, while the engine's `\b`
+  is Unicode, so a non-ASCII letter beside a boundary can read differently. The corpus holds no such event.
+- **ES|QL on Elastic Common Schema.** `rasd convert --backend esql-ecs` writes the same filters over the data streams
+  of the Elastic Agent integrations, with field names from [`profiles/elastic-ecs.yml`](../profiles/elastic-ecs.yml)
+  (`process.command_line`, `winlog.event_data.*`, `event.code` compared as text, `source.ip` through `TO_STRING`).
+  `rasd elasticlive run --schema ecs` indexes each event under those columns and compares the same way. What it
+  proves is the query against documents shaped as the profile says. It does not prove an Elastic Agent writes
+  those columns on a given estate: no agent ran here. ES|QL also fails a query that names a column no index maps,
+  so on a cluster where an integration never wrote a `winlog.event_data` field a rule reads, that rule's query
+  errors until the field exists.
+
+What the live run found in the new backend, each fixed before the result above:
+
+1. ES|QL's triple-quoted strings refuse a line break, and `\s` expands to a class that contains one. Six detections
+   failed to parse on the first run. A literal with a line break now travels as an escaped double-quoted string.
+2. Lucene reads a `-` at the end of a class as the start of a range (`[/-]` is an error). A literal dash at either
+   end of a class is now escaped.
+3. A field mapped as `ip` refuses a value that is no address. On the first ECS run nine decoy-beacon events with an
+   empty client address were rejected at indexing and never compared. An integration writes no `source.ip` in that
+   case, and the harness now does the same; the repeated run compared all 67.
+
+The four refused rules are a portability finding, not a test gap: as written, their word boundaries have no
+Lucene form, so an Elastic deployment needs those patterns rewritten (or a runtime field with a Painless regex),
+and RASD says so instead of shipping a query that would match differently.
+
 ## Limits
 
-Splunk and Kusto (Log Analytics) were tested. The regex-dialect differential was run on Splunk's PCRE only;
-Kusto's RE2 was exercised through the rules' own `matches regex` clauses, not through the generated pattern
-strings. Elastic needs a cluster and is not covered. Run `red/lab/live_diff.sh regex` after every Splunk
-upgrade.
+Splunk, Kusto (Log Analytics) and Elasticsearch (ES|QL) were tested. The regex-dialect differential was run on
+Splunk's PCRE only; Kusto's RE2 and Lucene were exercised through the rules' own `matches regex` and `RLIKE` clauses,
+not through the 109 generated pattern strings. Four rules had no Elastic form in that run and have one since (above), not yet run live. Run `red/lab/live_diff.sh
+regex` after every Splunk upgrade.

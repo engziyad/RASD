@@ -1,0 +1,79 @@
+id: decoy_web_path_probe
+name: Decoy web path probe - read robots.txt and request what it hides
+platform: web
+mitre:
+  technique: T1595.003
+  technique_name: "Active Scanning: Wordlist Scanning"
+  related: [T1594]       # robots.txt read as a list of places to look
+  tactics: [reconnaissance]
+objective: >
+  Do what someone mapping a web server does first: read its robots.txt and request every path the
+  file tells crawlers to stay out of, and prove that the request for the decoy path RASD-Deceive
+  publishes there reaches the SIEM and fires the decoy web path rule. One request for each path, at
+  no particular pace: the rule counts nothing.
+prerequisites:
+  - "The lab web server publishing the decoy path: tools/lab/beacon_web.py --decoy /api/v1/backup (tools/lab/setup-beacon-web.sh), which lists it in /robots.txt and answers it with 401"
+  - Python 3.9+ on the machine running the test (standard library only)
+  - "The server's access log forwarded to the SIEM, index web, sourcetype access_combined, or copied out for evidence"
+safety:
+  - Runs only with --lab-confirmed on a machine marked as a lab (red/lab/README.md, Lab guard); refuses any target that resolves to a public address
+  - Read-only GET requests, one for robots.txt and one for each path it names, twenty paths at most
+  - Nothing is sent to a path the server's own robots.txt does not name
+execution:
+  - "python3 red/run_red.py --test decoy_web_path_probe --lab-confirmed --target http://192.168.56.130"
+  - The step prints the status of robots.txt and of each path it disallows, and saves them as JSON for the runner
+  - "Export the server's access log for the run window (red/web/export_access_log.py), then rasd evidence"
+steps:
+  - id: follow_robots_txt
+    name: Read robots.txt and request each path it tells crawlers to stay out of
+    script: probe_decoy_path.py
+    parameters: [Target]
+    detections: [T1595.003_decoy_web_path_request]
+    bind:
+      T1595.003_decoy_web_path_request: '{marker}'
+scripts:
+  cleanup: cleanup.sh
+telemetry:
+  - source: Web access log (the server that publishes the decoy path)
+    event: "GET of the decoy path"
+    description: The request for the path robots.txt hides, logged with the client's address; the user agent carries the run marker, which binds the record to this run
+    fields:
+      c-ip: '<address of the machine running the test>'
+      cs-method: 'GET'
+      cs-uri-stem: '/api/v1/backup'
+      sc-status: '401'
+      cs-user-agent: 'RASD-Red/<marker>'
+    used_by: [T1595.003_decoy_web_path_request]
+  - source: Web access log (the server that publishes the decoy path)
+    event: "GET of robots.txt"
+    description: The read that came before it; the rule does not fire on it, and it is the first thing to look for around an alert
+    fields:
+      cs-uri-stem: '/robots.txt'
+      sc-status: '200'
+      cs-user-agent: 'RASD-Red/<marker>'
+logging:
+  - "Web server: access log in the Apache combined format, forwarded to the SIEM (index web, sourcetype access_combined)"
+dfir_artifacts:
+  - artifact: The client's requests to the server
+    location: The web server's access log
+    collect: "grep 'RASD-Red/<marker>' access.log (or the SIEM equivalent on the client address)"
+    purpose: Everything the client asked for around the decoy request, starting with robots.txt
+  - artifact: Findings file
+    location: "$RASD_OUT_DIR/decoy_web_path_probe-findings.json"
+    collect: Written by the test
+    purpose: Which paths robots.txt named and what the server answered for each
+cleanup:
+  actions:
+    - Nothing is created on the target
+  verify: No state changes on the target; nothing to remove locally except the findings file
+sample_output:
+  console: |
+    [T1595.003] Read robots.txt and request each path it tells crawlers to stay out of
+      PASS     GET /robots.txt: HTTP 200: 1 path(s) crawlers are asked to stay out of
+      PASS     GET /api/v1/backup: HTTP 401: refused, and the request is in the server's log
+    2 check(s), 0 finding(s)
+  events:
+    - detection: T1595.003_decoy_web_path_request
+      case: "red: decoy web path probe emulation"
+dfir_playbook: dfir/playbooks/decoy_web_path_request.md
+purple_scenario: purple/scenarios/T1595.003_decoy_web_path.md

@@ -137,6 +137,82 @@ mde:
       User: {account: [InitiatingProcessAccountDomain, InitiatingProcessAccountName]}
 
 # --------------------------------------------------------------------------- #
+# Elasticsearch ES|QL (rasd convert --backend esql). Optional. The filter reads the rule's own
+# field names, so the index must hold the events under them: `rasd replay --profile elastic-ecs`
+# shows the renames an ECS export needs. tools/elasticlive.py proves the filter on a live
+# cluster against the engine.
+# --------------------------------------------------------------------------- #
+esql:
+  fields: {}
+  logsources:
+    process_creation: |
+      FROM rasd-sysmon
+      | WHERE EventID == 1
+    process_access: |
+      FROM rasd-sysmon
+      | WHERE EventID == 10
+    registry_set: |
+      FROM rasd-sysmon
+      | WHERE EventID == 13
+    windows/security: |
+      FROM rasd-windows-security
+    windows/system: |
+      FROM rasd-windows-system
+    linux/process_creation: |
+      FROM rasd-linux
+      | WHERE EventID == 1
+    webserver: |
+      FROM rasd-web
+    opencanary/honeypot: |
+      FROM rasd-deception
+
+# --------------------------------------------------------------------------- #
+# ES|QL on Elastic Common Schema: the same rules against the data streams the Elastic Agent
+# integrations write. Windows field names come from profiles/elastic-ecs.yml (the first candidate
+# of each field; an EventData field ECS does not rename is read from winlog.event_data). Every ECS
+# field a rule reads here is a keyword, so a number in a rule is compared as text, and an `ip`
+# field is read through TO_STRING. The index patterns are the integrations' defaults: change them
+# here if your data streams are named differently. OpenCanary has no Elastic integration, so its
+# rule stays on the native schema.
+# --------------------------------------------------------------------------- #
+esql_ecs:
+  profile: elastic-ecs
+  fields:
+    linux/process_creation:
+      Image: process.executable
+      CommandLine: process.command_line
+    webserver:
+      c-ip: {field: source.ip, type: ip}
+      cs-uri-stem: url.path
+      cs-uri-query: url.query
+      cs-method: http.request.method
+      sc-status: http.response.status_code
+      cs-user-agent: user_agent.original
+      cs-referer: http.request.referrer
+      cs-username: user.name
+  logsources:
+    process_creation: |
+      FROM logs-windows.sysmon_operational-*, winlogbeat-*
+      | WHERE event.code == "1"
+    process_access: |
+      FROM logs-windows.sysmon_operational-*, winlogbeat-*
+      | WHERE event.code == "10"
+    registry_set: |
+      FROM logs-windows.sysmon_operational-*, winlogbeat-*
+      | WHERE event.code == "13"
+    windows/security: |
+      FROM logs-system.security-*, winlogbeat-*
+      | WHERE winlog.channel == "Security"
+    windows/system: |
+      FROM logs-system.system-*, winlogbeat-*
+      | WHERE winlog.channel == "System"
+    linux/process_creation: |
+      FROM logs-endpoint.events.process-*, logs-sysmon_linux.log-*
+      | WHERE host.os.type == "linux" AND event.category == "process" AND event.type == "start"
+    webserver: |
+      FROM logs-nginx.access-*, logs-apache.access-*, logs-iis.access-*
+
+# --------------------------------------------------------------------------- #
 # Correlation rules (detect/correlations): values are normalised before they are grouped or
 # counted - identically by the engine, the SPL (eval replace) and the KQL (extend
 # replace_regex), and `rasd correlate` proves the three agree. Kerberos events log an IPv4

@@ -16,7 +16,7 @@ evidence files - and answers, per technique, the 20-point completeness map:
    7 TN tests              14 Cleanup steps
 
 It computes each detection's maturity level (Draft, Tested, Hardened, SIEM-Ready,
-Validated, Reference) from those facts - correlation detections included, from what
+Verified, Reference) from those facts - correlation detections included, from what
 `rasd correlate` proves - and fails when a contract declares more than the repository can
 prove. It generates:
 
@@ -65,7 +65,7 @@ from certify import behaviour_counts, certificate_slug, run as run_certify, summ
 from convert import logsource_key
 from correlate import check as run_correlate, failures as correlation_failures
 from correlation_engine import Correlation, load_correlations
-from deceive import check as deceive_check, load_inventory as load_decoys
+from deceive import KINDS as DECOY_KINDS, check as deceive_check, load_inventory as load_decoys
 from survivability import closure_summary
 from silence import sample_summary
 from blindpath import sample_summary as blindpath_summary
@@ -236,6 +236,7 @@ class Repo:
             "proof": self.proof.get(d.id, {}).get("score", 0.0),
             "fuzz": self.fuzz.get(d.id, {}).get("resistance", 0.0),
             "fuzz_variants": self.fuzz.get(d.id, {}).get("tried", 0),
+            "fuzz_shadowed": len(self.fuzz.get(d.id, {}).get("shadowed", [])),
             "parity_ok": bool(par) and not par.get("kql") and not par.get("spl") and not par.get("errors")
                          and not par.get("mde"),
             "parity_events": par.get("events", 0),
@@ -300,7 +301,7 @@ class Repo:
             ("tested", f["tp"] >= 4 and f["tn"] >= 4 and f["tests_pass"]),
             ("hardened", f["mutations_pass"] and f["proof"] == 100 and f["fuzz"] == 100 and f["tuning"]),
             ("siem-ready", f["triage"] and f["response"] and f["kql"] and f["spl"] and f["parity_ok"]),
-            ("validated", f["evidence"] is not None),
+            ("verified", f["evidence"] is not None and int((f["evidence"].get("siem") or {}).get("alerts") or 0) >= 1),
             ("reference", bool(self.red_for_detection(d.id)) and bool(self.playbooks_for(tech, [d.id]))
              and bool(self.actors_for(tech)) and bool(self.scenarios_for(tech)) and f["engineering"] == 100
              and (f["operational"] or 0) >= OPERATIONAL_TARGET),
@@ -672,6 +673,7 @@ def render_metrics(repo: Repo) -> str:
     muts = len(repo.muts)
     fuzz = sum(v["tried"] for v in repo.fuzz.values())
     byp = sum(len(v["bypasses"]) for v in repo.fuzz.values())
+    shadowed = sum(len(v.get("shadowed", [])) for v in repo.fuzz.values())
     mutants = sum(v["mutants"] for v in repo.proof.values())
     survivors = sum(len(v["survivors"]) for v in repo.proof.values())
     accepted = sum(len(v["accepted"]) for v in repo.proof.values())
@@ -696,7 +698,8 @@ def render_metrics(repo: Repo) -> str:
                        + (f" + {sum(f['tp'] + f['tn'] for f in cf)} for correlation base rules" if cf else "")),
         ("Mutation cases", f"{muts}" + (f" + {sum(f['mutations'] for f in cf)} technique mutations for correlation base rules"
                                          if cf else "")),
-        ("Evasion fuzzer variants", f"{fuzz} ({byp} bypasses)" + (f" + {sum(f['fuzz_variants'] for f in cf)} for correlation "
+        ("Evasion fuzzer variants", f"{fuzz} ({byp} bypasses" + (f", {shadowed} read by a shadow rule" if shadowed else "") + ")"
+                                    + (f" + {sum(f['fuzz_variants'] for f in cf)} for correlation "
                                                                  "base rules" if cf else "")),
         ("Rule mutants (proof)", f"{mutants} ({mutants - survivors - accepted} killed, {accepted} accepted as equivalent, {survivors} surviving)"),
         ("Query parity verdicts", f"{parity} per backend ({divergences} divergences)" + defender_summary(repo)),
@@ -727,7 +730,7 @@ def render_metrics(repo: Repo) -> str:
         ("DFIR playbooks", len(repo.playbooks)),
         ("Purple scenarios", len(repo.scenarios)),
         ("Public dataset replay", public_summary_line(repo, "")),
-        ("Validated detections (lab evidence)", len(validated)),
+        ("Verified detections (lab evidence)", len(validated)),
         ("Lab evidence recomputed", lab_runs_line("../")),
         ("Average Engineering Score", f"{eng:.0f}/100"),
         ("Operational Score", f"{sum(s['operational_total'] for s in validated) / len(validated):.0f}/100" if validated else "Pending"),
@@ -774,7 +777,7 @@ def deceive_line(root: str) -> str:
     """RASD-Deceive, counted from the inventory and its check; `root` is the path to the repository root from the page."""
     doc = load_decoys()
     decoys = doc.get("decoys") or []
-    kinds = {k: sum(1 for d in decoys if d.get("kind") == k) for k in ("account", "spn", "file", "service")}
+    kinds = {k.replace("_", " "): sum(1 for d in decoys if d.get("kind") == k) for k in DECOY_KINDS}
     dets = {str(d.get("detection")) for d in decoys}
     reds = {str(d.get("red_test")) for d in decoys}
     planned = [c for c in doc.get("classes") or [] if c.get("status") == "planned"]
@@ -1034,7 +1037,8 @@ def render_facts(repo: Repo, d) -> str:
         f"| **Maturity** | **{maturity_label(repo.maturity(d))}** ([model](../../../docs/RASD_MATURITY_MODEL.md)) |",
         f"| **Engineering Score** | {f['engineering']}/100 · operational {ops} |",
         f"| **Tests** | {f['tp']} true positive · {f['tn']} true negative · {f['mutations']} technique mutations |",
-        f"| **Proof** | {f['proof']:.0f}% of rule mutants killed · fuzzer resistance {f['fuzz']:.0f}% over {f['fuzz_variants']} variants |",
+        f"| **Proof** | {f['proof']:.0f}% of rule mutants killed · fuzzer resistance {f['fuzz']:.0f}% over {f['fuzz_variants']} variants"
+        + (f" ({f['fuzz_shadowed']} of them read by a shadow rule, not by the rule)" if f.get("fuzz_shadowed") else "") + " |",
         *([f"| **Behaviour proof** | {cell} |"] if (cell := behaviour_cell(repo, d)) else []),
         f"| **Parity** | KQL and SPL {'identical to the rule' if f['parity_ok'] else 'NOT proven'} on {f['parity_events']} events"
         + (" · Defender advanced hunting identical on the same events" if f.get("defender_events") else "")
@@ -1229,7 +1233,7 @@ def render_executive_block(repo: Repo, docs: str = "") -> str:
         ("The unseen route", blindpath_line("../")),
         ("Detection health", health_line("../")),
         ("RASD-Agent's lane", lane_line("../")),
-        ("Validated (lab evidence)", f"{len(validated)} of {n}" + (f" · Operational Score {ops:.0f}/100" if ops is not None
+        ("Verified (lab evidence)", f"{len(validated)} of {n}" + (f" · Operational Score {ops:.0f}/100" if ops is not None
                                                            else " · Operational Score pending") + " · " + lab_runs_line("../")),
         ("Analyst guidance", f"{len(guided)} of {n} with triage, response, closure and escalation notes · "
                              f"{len(repo.playbooks)} DFIR playbooks"),
@@ -1350,11 +1354,11 @@ def render_evidence_plan(repo: Repo) -> str:
     n = len(repo.items)
     validated = [d for d in repo.items if repo.evidence[d.id]]
     out = HEADER + "# Evidence Plan\n\n"
-    out += ("How every detection moves from SIEM-Ready to Validated: the lab machine, the offensive step that produces "
+    out += ("How every detection moves from SIEM-Ready to Verified: the lab machine, the offensive step that produces "
             "the attack, the logs to export and how `rasd evidence` binds them to the run. A status changes only when the "
             "detection's `evidence.md` is committed; nothing here is estimated.\n\n")
     ops = ops_average(repo, validated)
-    out += (f"**Progress:** {len(validated)}/{n} detections Validated (lab evidence) · Operational Score "
+    out += (f"**Progress:** {len(validated)}/{n} detections Verified (lab evidence) · Operational Score "
             + (f"{ops:.0f}/100" if ops is not None else "pending") + ".\n\n")
     kept = lab_runs_line("../")
     out += ("**A lab you do not have to build.** The Windows default run with the WinRM step, the Linux host with its decoy and the "

@@ -1,0 +1,25 @@
+{
+ "run": "azure-20261210-token-path",
+ "date": "2026-12-10",
+ "host": "lab-web01, the Linux web host of the lab in the author's own Azure subscription, asked by FS01, a member server of the lab domain lab.local",
+ "siem": "Splunk Enterprise in a container on the lab's Linux host, fed by the Universal Forwarder on lab-web01 (the beacon server's access log, index web, sourcetype access_combined)",
+ "how": "one curl request for each step typed into the Azure VM run command of FS01 (as SYSTEM) with --path-as-is, which sends a path as it was typed, against the lab's standing beacon server on port 80, each request carrying the step's name in its user agent; then, two minutes after the last request, the rule's search and the shadow's search run on the Splunk host over the hour before, each narrowed to the run's user agent, and every row a search returned set against the step its user agent names",
+ "notes": [
+  "The standing server is the beacon server as the lab has run it since 6 December. It answered the token path with its image (200, 70 bytes) and answered the same for the spelling with a second slash (beacon.empty_segment): that request was served the image and the rule did not read it. The other six spellings were answered 404, as was the twin: this server compares the rest of a path as it was sent. All of them reached the access log, which is what the shadow reads.",
+  "The lab's own scheduled search raised the rule's alert for beacon.core: RASD - T1039_decoy_document_beacon in rasd_alerts, alert host lab-web01, one result, first event 09:28:59 UTC, triggered 09:35:04 UTC, 6 minutes 5 seconds after the request. It raised none for the seven spellings: the app on the lab holds the rule and not the shadow, which was run by hand.",
+  "A tenth request, a detour two segments deep (/assets/a/b/../../t/d32544814766adc7.png), was answered 404 and returned by neither search. It is the gap the rule's shadows.yml lists as open, and its record is in export.jsonl.",
+  "curl wrote the hexadecimal digits of one escape in capitals before it sent them: %2e reached the server as %2E (beacon.mixed). The access log holds each path as it arrived.",
+  "export.jsonl holds the ten records of index web that carry the run's token, as the same Splunk returned them (tools/pilot.py row_of), each indexed 0 to 3 seconds after its request. `rasd evidence --steps board.json --logs export.jsonl` reads the board again from them.",
+  "Each command line is the one the host's Security log holds for the step (event 4688). Every request carried the canary token in its user agent and every curl process in its command line, so the pilot that was reading the lab counts their records as a canary's."
+ ],
+ "export": {
+  "file": "export.jsonl",
+  "records": 10,
+  "sha256": "4d1fc40a4ec6b27516ce066f341eb0d1ae842608ec9237a3643ac2c30ed309ae"
+ },
+ "not_run": {},
+ "queries": {
+  "queries/shadows/spl/T1039_decoy_document_beacon.token_path_spelled_another_way.spl": "822d8cdfa36b129779b65ea3b8c48e1a45e39fa9b7e5bd93080509f612a477f8",
+  "queries/spl/T1039_decoy_document_beacon.spl": "a8e5c761942aa2540826d7cdd9ef5e91611fbb2b77a8a1f946395d4930069b65"
+ }
+}

@@ -107,6 +107,50 @@ Base score **50**.
 
 ---
 
+## Deception - Decoy Document Opened (Beacon Requested)
+
+| | |
+|---|---|
+| **Technique** | [T1039](https://attack.mitre.org/techniques/T1039/) |
+| **Severity** | `high` · confidence `high` · expected noise `low` |
+| **Rule** | [`T1039_decoy_document_beacon`](../../detect/detections/T1039_decoy_document_beacon/) |
+
+### What triggered
+Detects the request a decoy document makes when it is opened: RASD-Deceive plants documents (deceive/decoys.yml) whose embedded image lives on the lab web server under a per-document token path, so rendering the document fetches that one URL and nothing else ever does.
+
+### L1 action
+Match the token to its decoy document and confirm no declared scan explains the source; open an incident otherwise
+
+### First checks
+1. Match the token in the path to its document in deceive/decoys.yml (where the copy was planted) and confirm no declared scan or migration explains the time
+2. Resolve the client address to a host and its logged-on user (DHCP lease, 4624, EDR); behind a proxy, take the client from the proxy's log
+3. Look for the share access that preceded the opening on the file server (5140, 5145 from the same host or account)
+
+### Escalate if
+- No declared preview, indexing or scan service explains the client address
+- The client address is outside the organisation, which means a copy left the network (seen only when the beacon server is published outside it)
+- Several decoy documents, or other decoys, were touched from the same source
+
+### Risk
+Base score **75**.
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- +5 if host is critical *(auto: The host's role in the assets file is domain-controller, server or critical)*
+- -40 if approved admin activity *(ask: The action is documented, expected administration by a known administrator)*
+
+### Known benign sources
+- A vulnerability scanner or crawler that requests every path it can guess on the web server
+- A document preview, indexing or data-classification service that renders files on the share
+
+### Never tune
+- Never filter by user agent: the opener chooses it, and Word, a browser and a script all differ.
+- Never filter the file server's own address: an attacker on the server who opens the decoy there is the case the decoy exists for.
+- Never drop a token from the rule without removing its document from deceive/decoys.yml; rasd deceive --check fails on the difference.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1039_decoy_document_beacon/closure.md) for this detection.
+
+---
+
 ## Deception - Interaction With a Decoy Network Service
 
 | | |
@@ -723,6 +767,50 @@ Base score **60**.
 
 ### Close or escalate
 [Closure and escalation notes](../../detect/detections/T1569.002_suspicious_service_installation/closure.md) for this detection.
+
+---
+
+## Deception - Decoy Web Path Requested
+
+| | |
+|---|---|
+| **Technique** | [T1595.003](https://attack.mitre.org/techniques/T1595/003/) |
+| **Severity** | `high` · confidence `high` · expected noise `low` |
+| **Rule** | [`T1595.003_decoy_web_path_request`](../../detect/detections/T1595.003_decoy_web_path_request/) |
+
+### What triggered
+Detects a request for a web path that exists only to be found: RASD-Deceive publishes decoy paths (deceive/decoys.yml) where someone mapping a web server looks first, in its robots.txt, and nowhere a user or a program of the application would follow.
+
+### L1 action
+Match the path to its decoy and confirm no declared scan explains the source; open an incident otherwise
+
+### First checks
+1. Match the path to its entry in deceive/decoys.yml and confirm no declared scan or crawl explains the client and the time
+2. Resolve the client address to a host and its logged-on user (DHCP lease, 4624, EDR); behind a proxy, take the client from the proxy's log
+3. Read everything else the same client asked this server for in the hour around the request, starting with robots.txt
+
+### Escalate if
+- No declared scanner or crawler explains the client address
+- The same client was rejected on other paths, tried a credential on the decoy route, or touched another decoy
+- The request was written to avoid being read (the shadow rule fired)
+
+### Risk
+Base score **70**.
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- +5 if host is critical *(auto: The host's role in the assets file is domain-controller, server or critical)*
+- -40 if approved admin activity *(ask: The action is documented, expected administration by a known administrator)*
+
+### Known benign sources
+- A vulnerability scanner or crawler that requests every path it can find or guess on the web server
+- A search engine's crawler that does not honour robots.txt, where the server is published to the internet
+
+### Never tune
+- Never filter by user agent: the client chooses it, and a prober can send a browser's.
+- Never filter by status: a 404 from a server that lost the decoy route is still a request for the path.
+- Never drop a decoy path from the rule without removing it from deceive/decoys.yml and from the server's robots.txt; rasd deceive --check fails on the difference.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1595.003_decoy_web_path_request/closure.md) for this detection.
 
 ---
 

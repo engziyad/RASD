@@ -1,0 +1,18 @@
+index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1 earliest=-30d (ParentImage="*\\wsmprovhost.exe" OR ParentImage="*\\winrshost.exe")
+| eval logon_id=lower(LogonId)
+| join type=left host logon_id
+    [ search index=wineventlog source="XmlWinEventLog:Security" EventCode=4624 LogonType=3 earliest=-30d
+        [ search index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1 earliest=-30d (ParentImage="*\\wsmprovhost.exe" OR ParentImage="*\\winrshost.exe")
+          | dedup host LogonId
+          | rename LogonId AS TargetLogonId
+          | fields host TargetLogonId ]
+      | eval logon_id=lower(TargetLogonId), session_source=replace(IpAddress, "^::ffff:", ""), session_account=lower(TargetUserName)
+      | fields host logon_id session_source session_account ]
+| fillnull value="(no logon record)" session_source session_account
+| eventstats dc(host) AS hosts_reached min(_time) AS first_seen BY session_account session_source
+| where _time >= relative_time(now(), "-1d")
+| eval rarity=case(session_source="(no logon record)", "logon not collected", first_seen >= relative_time(now(), "-1d"), "first day of this account from this source", hosts_reached=1, "one host only", true(), "seen before")
+| eval severity=case(rarity="first day of this account from this source", "high", rarity="seen before", "low", true(), "medium")
+| eval rank=case(severity="high", 1, severity="medium", 2, true(), 3)
+| sort rank, -_time
+| table _time, host, session_account, session_source, Image, CommandLine, ParentImage, hosts_reached, rarity, severity

@@ -144,7 +144,9 @@ steps:
 # Every variant a behaviour spec marks `expect: bypass` for an observer, and who decides it. An intruder
 # in the position above writes `intruder` variants at will, and they are walked. `environment` variants
 # are decided by the pipeline or by the target, never by the intruder's wording: they are listed and not
-# walked. `needs` is what a variant asks for beyond the position; it is printed beside every proof.
+# walked. `needs` is what a variant asks for beyond the position; it is printed beside every proof. `at` names
+# the step a variant is a way of when that is not the act its rule watches: it is walked there if the rule
+# watches that step, listed with its `why` if it does not, and never walked for the rule's own step.
 ways:
   T1003.001_lsass_memory_access:
     - variant: Memory read access written in decimal
@@ -165,9 +167,24 @@ ways:
       by: intruder
     - variant: Quoted part inside the cmdlet name
       by: intruder
+    - variant: Backtick inside the cmdlet name
+      by: intruder
+    - variant: Backtick inside the payload path or URL
+      by: intruder
+    - variant: Task Scheduler COM object, backtick inside the ProgID
+      by: intruder
+    - variant: Register-ScheduledJob, backtick inside the name
+      by: intruder
+    - variant: Task registration inside an encoded command
+      by: intruder
   T1053.005_schtasks_suspicious_creation:
     - variant: cmd with another spacing or switch
       by: intruder
+    - variant: Quoted part inside an argument
+      by: intruder
+    - variant: ProgramData by its 8.3 short name
+      by: intruder
+      needs: a volume that keeps 8.3 short names
   T1059.001_powershell_encoded_command:
     - variant: Quoted parts inside an argument
       by: intruder
@@ -179,22 +196,62 @@ ways:
     - variant: Blanks around the switch inside its quotes (pwsh)
       by: intruder
       needs: PowerShell 7 (pwsh.exe) on the host
+  T1218.011_rundll32_suspicious_execution:
+    - variant: An INF section run through a setup export
+      by: intruder
+    - variant: A DLL in a Windows folder users can write
+      by: intruder
+    - variant: A COM class started by its identifier
+      by: intruder
+      needs: a class registered or hijacked under the identifier
+    - variant: A copy of comsvcs.dll under another name
+      by: intruder
+      at: lsass_read
+      why: It writes out a process's memory and runs no code of the intruder's, so it is a way of reading LSASS and not of running code through rundll32. The rule that watches that act reads the access to LSASS itself, whatever library asks for it.
+      needs: the right to read the memory of the process it writes out
+    - variant: ProgramData by its 8.3 short name
+      by: intruder
+      needs: a volume that keeps 8.3 short names
+  T1547.001_registry_run_key_persistence:
+    - variant: ProgramData by its 8.3 short name
+      by: intruder
+      needs: a volume that keeps 8.3 short names
+  T1021.006_wsmprovhost_suspicious_child:
+    - variant: Another program under the session host
+      by: intruder
+    - variant: PowerShell with its command in the clear
+      by: intruder
+  T1569.002_suspicious_service_installation:
+    - variant: A remote-execution tool told which names to use
+      by: intruder
+    - variant: A program copied into System32 and installed under a name of the caller's
+      by: intruder
+    - variant: ProgramData by its 8.3 short name
+      by: intruder
+      needs: a volume that keeps 8.3 short names
   T1685.005_event_log_clearing:
     - variant: wevtutil cl, quoted part inside the command word
       by: intruder
     - variant: Quoted part inside the cmdlet name
       by: intruder
+    - variant: Backtick inside the cmdlet name
+      by: intruder
     - variant: EventLog.Clear on the objects of Get-EventLog -List
       by: intruder
+    - variant: EventLog.Clear on the objects of Get-EventLog -List, backtick inside the cmdlet name
+      by: intruder
     - variant: Cmdlet name built at run time
+      by: intruder
+    - variant: Cmdlet or method named inside an encoded command
       by: intruder
   T1110.003_password_spray_burst:
     - variant: NTLM credential validation on the domain controller
       by: environment
       why: The sprayed host writes its own 4625 for every failure and the base rule counts it wherever that host's Security log is collected, so what stays out of the count is decided by the fleet's collection.
   T1190_object_id_enumeration:
-    - variant: HEAD instead of GET
-      by: intruder
+    - variant: A detour two segments deep
+      by: environment
+      why: The web server decides whether a parent reference is resolved before a path is routed. nginx and Apache httpd resolve it; the lab's own application answered such a path with an error.
     - variant: The number in the query string
       by: environment
       why: The application decides where an object's number travels.
@@ -224,6 +281,13 @@ tripwires:
   - detection: T1046_decoy_service_interaction
     catches: A scan or a connection that touches the decoy host
     misses: An intruder who goes straight to the hosts it already knows
+  - detection: T1039_decoy_document_beacon
+    catches: Opening the decoy document from the share in a reader that fetches its image, on any host with a route to the beacon server
+    misses: An intruder who copies the document without opening it, or opens it where remote content is blocked
+  - detection: T1595.003_decoy_web_path_request
+    stage: entry
+    catches: A prober that requests the path the server's robots.txt hides, at any pace, from any number of addresses and whatever the answer; with its shadow rule, the same path under escapes, doubled slashes, self-references or a one-segment detour
+    misses: A prober that neither reads robots.txt nor guesses the path's name, and a walk of object ids, which never asks for the path
 
 # Detections that are neither an observer nor a tripwire, each with the reason. None today.
 apart: {}

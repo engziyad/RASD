@@ -6,6 +6,23 @@ mutations:
   set:
     CommandLine: 'rundll32.exe C:\Windows\System32\comsvcs.dll #24 712 C:\dumps\o.dmp full'
   should_match: true
+- name: comsvcs_ordinal_then_a_letter
+  description: rundll32 ignores what follows the digits of an ordinal
+  base: 3
+  set:
+    CommandLine: 'rundll32.exe C:\Windows\System32\comsvcs.dll,#24x 712 C:\dumps\o.dmp full'
+  should_match: true
+- name: comsvcs_ordinal_low_word
+  description: rundll32 keeps the low 16 bits of an ordinal
+  base: 3
+  set:
+    CommandLine: 'rundll32.exe C:\Windows\System32\comsvcs.dll,#131096 712 C:\dumps\o.dmp full'
+  should_match: true
+- name: ordinal_of_another_library_is_benign
+  base: 3
+  set:
+    CommandLine: 'rundll32.exe shell32.dll,#61'
+  should_match: false
 - name: forward_slash_temp
   base: 2
   set:

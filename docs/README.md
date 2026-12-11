@@ -2,6 +2,12 @@
 
 Every page, module and command of RASD, by the layer it belongs to. New here: read the [Overview](RASD_OVERVIEW.md), then the [status](../status/README.md) of every detection. Nothing was removed to make the front page short: every page is linked from here.
 
+## The model
+
+One question sits behind every page: when a detection is quiet, is that evidence that nothing happened? Only while five links hold: **Seen**, **Delivered**, **Matched**, **Carried**, **Raised**. [The model](MODEL.md) gives the three laws, the commands that state, break and control each link, and every detection's weakest link (`rasd model`).
+
+Every state named anywhere in these pages is defined once in the [glossary](GLOSSARY.md). What already exists in this field, and what RASD does and does not add to it, is in [Where RASD stands](POSITIONING.md). Anyone can rebuild the public results with one command: [Reproduce](REPRODUCE.md). What has been read line by line and what only machines have checked is in the [review ledger](REVIEW_LEDGER.md).
+
 ## How a detection moves through the layers
 
 ```text
@@ -56,7 +62,7 @@ Rules of the house: [maturity model](RASD_MATURITY_MODEL.md) · [quality model](
 
 ## Taking it into your SIEM
 
-[Enterprise adoption](ENTERPRISE_ADOPTION.md) · [SIEM deployment notes](SIEM_DEPLOYMENT_NOTES.md) · [every command](COMMANDS.md)
+[Enterprise adoption](ENTERPRISE_ADOPTION.md) · [your own rules](OWN_RULES.md) · [SIEM deployment notes](SIEM_DEPLOYMENT_NOTES.md) · [every command](COMMANDS.md)
 
 ## The project
 

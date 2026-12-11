@@ -1,0 +1,29 @@
+{
+ "run": "azure-20261210-decoy-web-path",
+ "date": "2026-12-10",
+ "host": "lab-web01, the Linux web host of the lab in the author's own Azure subscription, asked by FS01, a member server of the lab domain lab.local",
+ "siem": "Splunk Enterprise in a container on the lab's Linux host, fed by the Universal Forwarder on lab-web01 (the web server's access log, index web, sourcetype access_combined)",
+ "how": "tools/lab/beacon_web.py --decoy /api/v1/backup started on lab-web01 as a second instance, on port 8081, writing to the access log the forwarder already reads; one curl request for each step typed into the Azure VM run command of FS01 (as SYSTEM) with --path-as-is, which sends a path as it was typed, each request carrying the step's name in its user agent; then, twenty-eight minutes after the last request, the rule's search and the shadow's search run on the Splunk host over the hour before, each narrowed to the run's user agent, and every row a search returned set against the step its user agent names",
+ "notes": [
+  "The decoy was served by a second instance of the web server, started for the run from a folder named after the canary token and stopped after it (06:15:34 to 06:48:13 UTC). The lab's standing server on port 80 was left as it was, because a pilot was reading the lab. webpath.unserved asked that standing server, which has no decoy route and answered 404: the rule reads the request, whatever the answer. The other requests for the path were answered 401, webpath.robots 200 and webpath.twin 404.",
+  "A twelfth request, a detour two segments deep (/api/v1/a/b/../../backup), was answered 401 by the decoy and returned by neither search. It is the gap the rule's shadows.yml lists as open. A step of a board is the spelling the rule names, an evasion a shadow reads or a twin, so this request is not a step; its record is in export.jsonl.",
+  "curl wrote the hexadecimal digits of two escapes in capitals before it sent them: %6b reached the server as %6B (webpath.escape_all) and %2e as %2E (webpath.mixed). The access log holds each path as it arrived.",
+  "export.jsonl holds the thirteen records of index web that carry the run's token, as the same Splunk returned them (tools/pilot.py row_of): the twelve requests and the check made when the second instance was started. Each was indexed 0 to 3 seconds after its request. `rasd evidence --steps board.json --logs export.jsonl` reads the board again from them.",
+  "No scheduled search raised an alert in this run: the Splunk app on the lab was not redeployed while the pilot ran, so the two searches were run by hand. The server behind the decoy is Python's http.server; no Apache httpd or nginx stood in the lab.",
+  "Each command line is the one the host's Security log holds for the step (event 4688). Every request carried the canary token in its user agent and every curl process in its command line, so the pilot counts their records as a canary's."
+ ],
+ "export": {
+  "file": "export.jsonl",
+  "records": 13,
+  "sha256": "25ebe9aa1140d001c360d604aa4032f849d9684d99145a012c40fd26b9e44dfe"
+ },
+ "server": {
+  "file": "tools/lab/beacon_web.py",
+  "sha256": "5a41ab11733688d3677d0dc7bba79a3279136401810b710377da510118b19589"
+ },
+ "not_run": {},
+ "queries": {
+  "queries/shadows/spl/T1595.003_decoy_web_path_request.path_spelled_another_way.spl": "4450f13ef07369977a155049f7018b32090835bd4815c33b839f0d8745bb96cb",
+  "queries/spl/T1595.003_decoy_web_path_request.spl": "211ed55966cda7979b1761d6dbc779bac351bfca0b67dcd3050e9805875614da"
+ }
+}

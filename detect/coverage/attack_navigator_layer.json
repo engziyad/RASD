@@ -28,6 +28,19 @@
       ]
     },
     {
+      "techniqueID": "T1005",
+      "score": 32,
+      "comment": "Deception - Decoy Document Opened (Beacon Requested) (T1039_decoy_document_beacon) - depth medium (related) - tests pass",
+      "enabled": true,
+      "showSubtechniques": true,
+      "metadata": [
+        {
+          "name": "rules",
+          "value": "1"
+        }
+      ]
+    },
+    {
       "techniqueID": "T1021.002",
       "score": 32,
       "comment": "Suspicious Service Installation (PsExec-style / Command Services) (T1569.002_suspicious_service_installation) - depth medium (related) - tests pass",
@@ -63,6 +76,19 @@
         {
           "name": "rules",
           "value": "2"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1039",
+      "score": 64,
+      "comment": "Deception - Decoy Document Opened (Beacon Requested) (T1039_decoy_document_beacon) - depth medium - tests pass",
+      "enabled": true,
+      "showSubtechniques": true,
+      "metadata": [
+        {
+          "name": "rules",
+          "value": "1"
         }
       ]
     },
@@ -288,15 +314,28 @@
       ]
     },
     {
-      "techniqueID": "T1595.003",
-      "score": 36,
-      "comment": "API Probing - One Client Rejected on Many Distinct Paths (T1595.003_api_auth_probing, correlation) - depth partial - tests pass",
+      "techniqueID": "T1594",
+      "score": 32,
+      "comment": "Deception - Decoy Web Path Requested (T1595.003_decoy_web_path_request) - depth medium (related) - tests pass",
       "enabled": true,
       "showSubtechniques": true,
       "metadata": [
         {
           "name": "rules",
           "value": "1"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1595.003",
+      "score": 64,
+      "comment": "Deception - Decoy Web Path Requested (T1595.003_decoy_web_path_request) - depth medium - tests pass\nAPI Probing - One Client Rejected on Many Distinct Paths (T1595.003_api_auth_probing, correlation) - depth partial - tests pass",
+      "enabled": true,
+      "showSubtechniques": true,
+      "metadata": [
+        {
+          "name": "rules",
+          "value": "2"
         }
       ]
     },

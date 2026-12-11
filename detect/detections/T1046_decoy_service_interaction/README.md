@@ -5,7 +5,7 @@
 |---|---|
 | **ATT&CK** | [T1046](https://attack.mitre.org/techniques/T1046/) Network Service Discovery (discovery) · related: [T1110.001](https://attack.mitre.org/techniques/T1110/001/) Brute Force: Password Guessing (credential-access) |
 | **Severity** | `high` |
-| **Maturity** | **Validated** ([model](../../../docs/RASD_MATURITY_MODEL.md)) |
+| **Maturity** | **Verified** ([model](../../../docs/RASD_MATURITY_MODEL.md)) |
 | **Engineering Score** | 100/100 · operational 75/100 |
 | **Tests** | 23 true positive · 12 true negative · 11 technique mutations |
 | **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 0 variants |
