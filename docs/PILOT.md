@@ -222,7 +222,7 @@ On 8 December the file server's Sysmon was cut on purpose for [the Silence test]
 
 ### Cost
 
-Spent on the lab since 1 November, as Cost Management held it on 10 December 07:13 UTC: 121.76 USD (38.38 in November, 83.38 in December so far; the figure trails use by hours). It was 84.78 USD on 8 December 04:48 UTC, 84.64 of it before the pilot started, and 110.08 USD on 9 December 15:24 UTC. Between the last two readings the lab cost about 17.7 USD a day, which puts the whole at about 225 USD on the end date, under the 400 USD ceiling. `pilot.sh status` prints the figure Cost Management holds on the day it is run; the estimate is replaced by that reading when the pilot ends.
+Spent on the lab since 1 November, as Cost Management held it on 11 December 08:15 UTC: 142.70 USD (38.38 in November, 104.32 in December so far; the figure trails use by hours). It was 84.78 USD on 8 December 04:48 UTC, 84.64 of it before the pilot started, 110.08 USD on 9 December 15:24 UTC and 121.76 USD on 10 December 07:13 UTC. Since the first of those readings the lab has cost about 18.4 USD a day, which puts the whole at about 230 USD on the end date, under the 400 USD ceiling. `pilot.sh status` prints the figure Cost Management holds on the day it is run; the estimate is replaced by that reading when the pilot ends.
 
 ## The same commands on the pinned public data
 
