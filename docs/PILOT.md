@@ -213,6 +213,10 @@ Read again at 06:38 UTC with the first two corrections on the same library: Heal
 
 At 09:48 UTC on 11 December one more board ran on the file server while it was being read ([azure-20261211-short-paths](../purple/evasion_board/README.md)): nine steps that each made and removed a task, a Run value or a service named with the token rasd-canary-6a9275d8c43f. The fourth day's export holds their records, and an alert on one of them is a canary's.
 
+Read once more at 12:42 UTC with the library as it was pushed that day, the third day gives 19 rules with a behaviour spec, 49 ways past them, 39 closed by a shadow and 10 left open; the 26 shadows have no hit and 28 on canary records. Health, the decisions and Silence read as they did at 06:38, with 97 alerts counted apart as a canary's where the morning's library counted 94. The two routes from the web server are unseen through the rules alone, 26 of 30 steps where the morning's library read 24, and neither with the shadows, 18 steps.
+
+The hour that holds the board of 09:48 was read from the pilot's own hour file at 12:48 UTC: 4,143 records, 45 of them with the board's token. It gives 6 alerts, each on a canary's record and none ordinary: three touches of the decoy service by the pulse, and one each from the schtasks, Run key and service rules. The shadows have no hit there and 3 on canary records. The pilot's health reading of that hour was 22 healthy and 2 unknown.
+
 ### The first day read with the watch stated
 
 The first day's export, taken by arrival, begins with records stamped 6 December 19:02 UTC, 31 hours before the pilot: the last records of logs written before the collection began. Read from the first record, Silence gives the day 70.1% of the watched time attested and 14 breaks; with the watch stated (`--from 2026-12-08T02:00:00Z`) it gives 89.3% and 11, and the pairs read the same either way: 31 attested · 3 fired · 4 unattested of 38, with 18 alerts counted apart as a canary's. `rasd scan` and `rasd infer` did not take the start of the watch and now do.
