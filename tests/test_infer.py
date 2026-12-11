@@ -105,6 +105,30 @@ class Inference(unittest.TestCase):
         res = answer([shaped, run_key], host="WS04", window_hours=0.01)
         way = next(w for w in res["alerts"][0]["before"][0]["on"][0]["ways"] if w["variant"] == "Quoted parts inside an argument")
         self.assertEqual(way["shadow"]["hits"], [])
+        # the shadow did fire on this export, an hour of look back earlier: what it is, is quiet in the window
+        text = "\n".join(infer.place_lines(res["alerts"][0]["before"][0]["on"][0]))
+        self.assertIn("shadow `quote_inside_switch_or_payload` is quiet there in the window", text)
+        self.assertNotIn("quiet on this export", text)
+
+    def test_the_watch_can_be_stated(self):
+        """An export taken by arrival can begin with records stamped before the collection did: --from says where the watch starts."""
+        _events, bare, _res = infer.load([str(silence.SAMPLE_EXPORT)], None, None, [], [])
+        _events, stated, _res = infer.load([str(silence.SAMPLE_EXPORT)], None, None, [], [], (), "2026-11-02T09:00:00Z", None)
+        self.assertEqual(stated["window"]["start"], "2026-11-02 09:00:00")
+        self.assertLess(bare["window"]["start"], stated["window"]["start"])
+        with self.assertRaises(infer.InferError) as caught:
+            infer.load([str(silence.SAMPLE_EXPORT)], None, None, [], [], (), "yesterday", None)
+        self.assertIn("--from yesterday: not a time", str(caught.exception))
+
+    def test_a_shadow_s_hit_on_a_record_with_no_command_line_shows_what_the_rule_read(self):
+        """The lab pilot's first day: the service shadow's one hit, Sysmon's own service, would have read "7045"."""
+        rule = {"logsource": {"product": "windows", "service": "system"},
+                "detection": {"selection": {"EventID": 7045, "ImagePath|startswith": "C:\\Windows\\"}, "condition": "selection"}}
+        sh = {"source": infer.logsource_key(rule), "match": infer.compile_rule(rule), "rule": rule}
+        service = {"TimeCreated": "2026-12-08T04:37:43.000Z", "EventID": 7045, "Channel": "System", "Provider_Name": "Service Control Manager",
+                   "Computer": "FS01.lab.local", "ServiceName": "Sysmon64", "ImagePath": "C:\\Windows\\Sysmon64.exe"}
+        hits = infer.shadow_hits(sh, [service], "FS01.lab.local", datetime(2026, 12, 8, 4, 0), datetime(2026, 12, 8, 5, 0))
+        self.assertEqual(hits, [{"time": "2026-12-08 04:37:43", "record": "ImagePath C:\\Windows\\Sysmon64.exe"}])
 
     def test_what_a_stage_implies_follows_the_route_and_the_role_of_the_host(self):
         m = infer.load_model()

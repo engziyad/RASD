@@ -50,7 +50,7 @@ import shadow
 import silence
 from common import BOLD, DIM, GREEN, PURPLE, RED, RESET, ROOT, VERSION, YELLOW, load_jsonl, md_text
 from convert import logsource_key
-from replay import HOST_FIELDS, first, load_assets, parse_time, route
+from replay import HOST_FIELDS, first, hit_text, load_assets, parse_time, route
 from sigma_engine import compile_rule
 import techniques
 
@@ -175,8 +175,7 @@ class Records:
 
 def shadow_hits(sh: dict, events: list[dict] | Records, host: str, lo: datetime, hi: datetime) -> list[dict]:
     rows = (events if isinstance(events, Records) else Records(events)).at(sh["source"], host)
-    return [{"time": t.strftime(STAMP), "record": str(ev.get("CommandLine") or ev.get("Image") or ev.get("EventID") or "")[:200]}
-            for t, ev in rows if lo <= t <= hi and sh["match"](ev)]
+    return [{"time": t.strftime(STAMP), "record": hit_text(sh.get("rule") or {}, ev)} for t, ev in rows if lo <= t <= hi and sh["match"](ev)]
 
 
 def explain(leg: dict, host: str, lo: datetime, hi: datetime, res: dict, quiet: dict, events: list[dict] | Records) -> dict:
@@ -305,7 +304,7 @@ def place_lines(p: dict) -> list[str]:
         if w["shadow"]:
             hits = w["shadow"]["hits"]
             text += (f" · shadow `{w['shadow']['name']}` FIRES on {len(hits)} record(s) in the window, first {hits[0]['time'][5:]}: {hits[0]['record']}"
-                     if hits else f" · shadow `{w['shadow']['name']}` is quiet on this export")
+                     if hits else f" · shadow `{w['shadow']['name']}` is quiet there in the window")
         else:
             text += " · no shadow closes it"
         lines.append(text)
@@ -390,7 +389,7 @@ def print_report(res: dict) -> None:
 # The sample fleet, and the CLI
 # --------------------------------------------------------------------------- #
 def load(paths: list[str], profile: str | None, assets_path: str | None, origins: list[str], targets: list[str],
-         extra: Sequence[Any] = ()) -> tuple[list[dict], dict, dict]:
+         extra: Sequence[Any] = (), start: str | None = None, end: str | None = None) -> tuple[list[dict], dict, dict]:
     raw = []
     for p in paths:
         if not Path(p).exists():
@@ -401,7 +400,8 @@ def load(paths: list[str], profile: str | None, assets_path: str | None, origins
         raise InferError(f"{assets_path}: no such file")
     assets = load_assets(assets_path)
     try:
-        quiet = silence.assess(events, assets=assets, profile=used, extra=extra)
+        quiet = silence.assess(events, assets=assets, profile=used, extra=extra, start=silence.when(start, "from"),
+                               end=silence.when(end, "to"))
     except silence.SilenceError as err:
         raise InferError(str(err)) from err
     return events, quiet, blindpath.assess(quiet, assets=assets, origins=origins, targets=targets, extra=extra)
@@ -422,6 +422,8 @@ def main() -> int:
     ap.add_argument("--rule", help="only alerts of rules whose id contains this text")
     ap.add_argument("--host", help="only alerts on hosts whose name contains this text")
     ap.add_argument("--hours", type=float, help="how far back an earlier alert counts as sight (default: the model's window_hours)")
+    ap.add_argument("--from", dest="start", help="start of the window (UTC), default the first record")
+    ap.add_argument("--to", dest="end", help="end of the window (UTC), default the last record")
     ap.add_argument("--rules", nargs="+", default=[], metavar="PATH",
                     help="Sigma rules of your own, files or folders: their alerts are read with the library's")
     ap.add_argument("--json", help="write the answer as JSON to this file")
@@ -461,7 +463,7 @@ def main() -> int:
             own, unread = ownrules.load(args.rules)
         except ownrules.OwnRulesError as err:
             raise InferError(str(err)) from err
-    events, quiet, res = load(args.logs, args.profile, args.assets, args.origin, args.target, own)
+    events, quiet, res = load(args.logs, args.profile, args.assets, args.origin, args.target, own, args.start, args.end)
     answer = assess(events, quiet, res, m, route_model, rule=args.rule, host=args.host, window_hours=args.hours, extra=own)
     if args.rules:
         answer["yours"] = {"rules": [d.id for d in own], "alerts": sum(1 for r in answer["alerts"] if r.get("yours")),

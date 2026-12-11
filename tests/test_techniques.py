@@ -763,6 +763,36 @@ class TheScan(unittest.TestCase):
                       "nothing legitimate touches a decoy", part["findings"])
         self.assertEqual(sum(x["touched"] for x in got.values()), 5, "a record two rules read is one touch")
 
+    def test_the_watch_can_be_stated_when_the_first_record_is_not_where_it_starts(self):
+        """The lab pilot's first day, exported by arrival, holds records stamped 31 hours before the collection began:
+        every other channel then read as silent for 31 hours at the start of the window."""
+        from datetime import datetime, timedelta
+        t0 = datetime(2026, 12, 8, 2, 0)
+
+        def process(when, n, host="FS01.lab.local"):
+            return {"TimeCreated": when.strftime("%Y-%m-%dT%H:%M:%S.000Z"), "EventID": 1, "EventRecordID": n,
+                    "Channel": "Microsoft-Windows-Sysmon/Operational", "Computer": host, "User": "NT AUTHORITY\\SYSTEM",
+                    "Image": "C:\\Windows\\System32\\svchost.exe", "CommandLine": "C:\\Windows\\System32\\svchost.exe -k netsvcs -p",
+                    "ParentImage": "C:\\Windows\\System32\\services.exe", "OriginalFileName": "svchost.exe"}
+
+        early = {"TimeCreated": (t0 - timedelta(hours=31)).strftime("%Y-%m-%dT%H:%M:%S.000Z"), "EventID": 1000, "EventRecordID": 7,
+                 "Channel": "Application", "Computer": "FS01.lab.local", "Provider_Name": "Application Error"}
+        rows = [early] + [process(t0 + timedelta(seconds=30 * i), 5000 + i) for i in range(240)]
+        with tempfile.TemporaryDirectory() as tmp:
+            export = Path(tmp) / "day.jsonl"
+            export.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+            _out, bare = self.scanned(str(export), "--only", "silence")
+            _out, stated = self.scanned(str(export), "--only", "silence", "--from", "2026-12-08T02:00:00Z")
+            refused = tool("scan", str(export), "--only", "silence", "--from", "yesterday", "--quiet")
+
+        def breaks(doc):
+            return [b for b in doc["techniques"][0]["result"]["breaks"] if "Sysmon" in "".join(b["channels"])]
+        self.assertTrue(breaks(bare), "by the first record, Sysmon is silent for 31 hours")
+        self.assertEqual(breaks(stated), [])
+        self.assertEqual(stated["techniques"][0]["result"]["window"]["start"], "2026-12-08 02:00:00")
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn("--from yesterday: not a time", refused.stdout + refused.stderr)
+
     def test_each_technique_says_what_it_says_by_itself(self):
         log = str(SAMPLE / "lab-day.jsonl")
         alone = tool("doctor", log).stdout

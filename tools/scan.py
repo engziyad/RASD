@@ -32,6 +32,10 @@ were seen to fire. With --mine it holds for decoys of your own: deceive says
 where each kind stands armed and what touched it, and the rule of each kind (the library's, with your
 identities) is read as a rule of yours by the techniques that read the export.
 
+The watch runs from the first record of the export to the last. An export taken by arrival can hold records
+stamped days before the collection began; --from and --to state the watch then, for silence and for the
+techniques that read its answer (blindpath, deceive, infer).
+
 What moves a decision
   the export   its source is absent (hold), a field it reads is missing (fix first), or its log arrives and
                nothing of the kind happened (prove first). Always read: no decision stands without it
@@ -209,13 +213,23 @@ class Scan:
         return tool_json("doctor.py", [*self.common(), *self.with_rules()], self.folder / "doctor.json")
 
     @functools.cached_property
+    def window(self) -> dict:
+        """The watch as it was given (--from, --to): an export taken by arrival holds records stamped days before
+        the collection began, and the first record is then not where the watch starts."""
+        import silence
+        try:
+            return {"start": silence.when(self.args.start, "from"), "end": silence.when(self.args.end, "to")}
+        except silence.SilenceError as err:
+            raise ScanError(str(err)) from err
+
+    @functools.cached_property
     def quiet(self) -> dict:
         """`rasd silence`, judged once: blindpath, deceive and infer read the same answer."""
         import adopt
         import silence
         events = self.events
         proofs = adopt.read_proofs(Path(self.args.proved)) if self.args.proved else None
-        return silence.assess(events, assets=self.assets, profile=self.profile, proofs=proofs, extra=self.own[0])
+        return silence.assess(events, assets=self.assets, profile=self.profile, proofs=proofs, extra=self.own[0], **self.window)
 
     @functools.cached_property
     def walked(self) -> dict:
@@ -235,7 +249,7 @@ class Scan:
         import silence
         beside = [*self.own[0], *blindpath.shadows_beside()]
         proofs = adopt.read_proofs(Path(self.args.proved)) if self.args.proved else None
-        judged = silence.assess(self.events, assets=self.assets, profile=self.profile, proofs=proofs, extra=beside)
+        judged = silence.assess(self.events, assets=self.assets, profile=self.profile, proofs=proofs, extra=beside, **self.window)
         return blindpath.assess(judged, assets=self.assets, origins=[], targets=[], extra=beside)
 
     @functools.cached_property
@@ -1006,6 +1020,8 @@ def main() -> int:
     ap.add_argument("--scanner", nargs="+", default=[], metavar="IP")
     ap.add_argument("--proved")
     ap.add_argument("--witnessed")
+    ap.add_argument("--from", dest="start", metavar="TIME")
+    ap.add_argument("--to", dest="end", metavar="TIME")
     ap.add_argument("--only")
     ap.add_argument("--skip")
     ap.add_argument("--out")

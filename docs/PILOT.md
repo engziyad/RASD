@@ -196,6 +196,12 @@ Two answers of that scan were wrong, and both are corrected:
 
 The walk took 260 of that scan's 336 seconds, on a library version the host had not seen: the certificate of the library is worked out once for a version and kept. How much of the 260 seconds it was is not measured on the lab; on a workstation it is all but half a second of a walk over 15,720 records.
 
+### The first day read with the watch stated
+
+The first day's export, taken by arrival, begins with records stamped 6 December 19:02 UTC, 31 hours before the pilot: the last records of logs written before the collection began. Read from the first record, Silence gives the day 70.1% of the watched time attested and 14 breaks; with the watch stated (`--from 2026-12-08T02:00:00Z`) it gives 89.3% and 11, and the pairs read the same either way: 31 attested · 3 fired · 4 unattested of 38, with 18 alerts counted apart as a canary's. `rasd scan` and `rasd infer` did not take the start of the watch and now do.
+
+`rasd infer` on that day reads three alerts that are not a canary's. The LSASS rule fired on each Windows host at 02:00, when Sysmon's installer opened LSASS as the pilot started; it implies nothing earlier, the taking of credentials being the first leg of the route there. The Security log cleared on the file server at 04:03, in the deliberate cut, implies four earlier steps and none was seen: each has a break in the record, three also a proven way past the rules, and one stage has no rule that watches it there. The shadow for a service program in the Windows folder was quoted under that alert as quiet on the export, though it fired on the same host 34 minutes later; it is quiet in the window before the alert, and the answer now says so.
+
 ### A deliberate gap on the first day
 
 On 8 December the file server's Sysmon was cut on purpose for [the Silence test](SILENCELIVE.md) and the restore failed: Sysmon was blind there from 03:41:45 to 04:37:57 UTC, the Security log was cleared once, File System auditing was off for 150 seconds, and the server restarted twice. Those hours belong to the baseline day. The cut also made two of the quiet sources speak once (event 1102, and the 4663 of a decoy document read at 03:38:58).
