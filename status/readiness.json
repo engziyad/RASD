@@ -14,6 +14,17 @@
       "public 59 < 60",
       "1 false positive(s) in public data"
     ],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 1095
+    },
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -48,6 +59,18 @@
       "strength 64 < 70",
       "public 55 < 60"
     ],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "Defender",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 1905
+    },
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -83,6 +106,17 @@
       "strength 43 < 70",
       "dfir 70 < 80"
     ],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 106
+    },
     "telemetry": {
       "log_source": {
         "category": "webserver"
@@ -111,6 +145,18 @@
     "lab": "fired",
     "recommendation": "Production Candidate",
     "short_of": [],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "EQL"
+      ],
+      "diverging": [],
+      "none": {
+        "EQL-ECS": "No ECS mapping for logsource 'opencanary/honeypot': it has no Elastic integration, use --backend eql"
+      },
+      "events": 274
+    },
     "telemetry": {
       "log_source": {
         "product": "opencanary",
@@ -144,6 +190,17 @@
       "no strength score",
       "public 33 < 60"
     ],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 120
+    },
     "telemetry": {
       "log_source": {
         "product": "linux",
@@ -174,6 +231,18 @@
     "short_of": [
       "strength 28 < 70"
     ],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "Defender",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 1777
+    },
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -208,6 +277,18 @@
     "short_of": [
       "strength 41 < 70"
     ],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "Defender",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 1885
+    },
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -242,6 +323,18 @@
     "short_of": [
       "strength 54 < 70"
     ],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "Defender",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 1891
+    },
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -277,6 +370,17 @@
       "no strength score",
       "public 31 < 60"
     ],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 185
+    },
     "telemetry": {
       "log_source": {
         "product": "linux",
@@ -305,6 +409,17 @@
     "lab": "fired",
     "recommendation": "Production Candidate",
     "short_of": [],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 671
+    },
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -336,6 +451,17 @@
     "lab": "fired",
     "recommendation": "Production Candidate",
     "short_of": [],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 695
+    },
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -370,6 +496,18 @@
     "lab": "fired",
     "recommendation": "Production Candidate",
     "short_of": [],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "Defender",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 1921
+    },
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -401,6 +539,18 @@
     "short_of": [
       "strength 68 < 70"
     ],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "Defender",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 289
+    },
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -429,6 +579,17 @@
     "lab": "fired",
     "recommendation": "Production Candidate",
     "short_of": [],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 745
+    },
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -462,6 +623,17 @@
     "lab": "fired",
     "recommendation": "Production Candidate",
     "short_of": [],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 634
+    },
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -491,6 +663,17 @@
     "lab": "fired",
     "recommendation": "Production Candidate",
     "short_of": [],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 768
+    },
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -522,6 +705,17 @@
     "lab": "fired",
     "recommendation": "Production Candidate",
     "short_of": [],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 491
+    },
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -557,6 +751,17 @@
       "strength 49 < 70",
       "dfir 70 < 80"
     ],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 128
+    },
     "telemetry": {
       "log_source": {
         "category": "webserver"
@@ -587,6 +792,18 @@
     "short_of": [
       "strength 49 < 70"
     ],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "Defender",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 1746
+    },
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -616,6 +833,17 @@
     "lab": "fired",
     "recommendation": "Production Candidate",
     "short_of": [],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 522
+    },
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -642,6 +870,17 @@
     "lab": "fired",
     "recommendation": "Production Candidate",
     "short_of": [],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 124
+    },
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -671,6 +910,7 @@
     "short_of": [
       "public 37 < 60"
     ],
+    "query_forms": null,
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -707,6 +947,7 @@
     "short_of": [
       "public 20 < 60"
     ],
+    "query_forms": null,
     "telemetry": {
       "log_source": {
         "category": "webserver"
@@ -736,6 +977,7 @@
     "lab": "fired",
     "recommendation": "Production Candidate",
     "short_of": [],
+    "query_forms": null,
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -768,6 +1010,7 @@
     "short_of": [
       "public 20 < 60"
     ],
+    "query_forms": null,
     "telemetry": {
       "log_source": {
         "category": "webserver"

@@ -45,7 +45,10 @@ it, try to break it and control it, and every detection's weakest link.
                 resistance the Evasion Resistance Score of every detection: fuzz variants, encodings and LOLBin
                          substitutions, what slips past, the rule change that closes it, and a gate on the record
               prove      rule mutation testing: is every value, field and branch proven by a test?
-              parity     the generated KQL / SPL return exactly what the tested rule returns (modelled semantics, not a live SIEM)
+              parity     the generated KQL / SPL / Defender / Elastic EQL return exactly what the tested rule returns (modelled
+                         semantics, not a live SIEM); --write keeps the counts in detect/parity.json, --check holds them
+                siems    what each SIEM does differently with each detection: case, a missing field, regular expressions,
+                         numbers, field names, the backends with no form and why, and which verdicts a live SIEM confirmed
               certify    every rule as exact automata over every character: a firing event and its nearest quiet event, built and
                          replayed; each behaviour spec proven for every event, or its gaps shown
                 audit    the proofs checked apart from their prover: a second evaluator, each regular expression
@@ -96,8 +99,8 @@ it, try to break it and control it, and every detection's weakest link.
                          their peers, the blind-window ledger and each detection's availability
               livediff   every witness event judged by the engine and by a live Splunk, and the PCRE differential
               kqllive    the same differential on a live Log Analytics workspace
-              elasticlive  the same differential on a live Elasticsearch through ES|QL, with ECS field names; a
-                         control that must diverge shows the comparison can fail
+              elasticlive  the same differential on a live Elasticsearch through ES|QL or EQL (--lang eql), with ECS field
+                         names; a control that must diverge shows the comparison can fail
               pilot      a lab kept running under ordinary activity and read every hour: export the last hour
                          from the lab SIEM, read it with health, report who has reached standing in the pilot
               canary     one synthetic event per source and host, written by the source itself and followed into the
@@ -192,6 +195,8 @@ Examples
   rasd grow --run --drafts my-drafts/
   rasd prove --filter T1218 --suggest
   rasd parity --filter T1558 -v
+  rasd parity siems --detection T1039
+  rasd convert --backend eql --rule "detect/detections/T1059.001_*/rule.yml"
   rasd certify -v
   rasd certify audit strength
   rasd health audit chaos
@@ -279,16 +284,17 @@ COMMANDS = {
 SECOND = {("certify", "audit"): "certify_audit.py", ("health", "audit"): "health_audit.py",
           ("infer", "audit"): "infer_audit.py", ("shadow", "ops"): "shadow_ops.py", ("shadow", "encoded"): "encoded.py",
           ("shadow", "path"): "urlpath.py", ("coverage", "matrix"): "coverage_matrix.py",
-          ("fuzz", "resistance"): "resistance.py", ("datasets", "score"): "public_score.py"}
+          ("fuzz", "resistance"): "resistance.py", ("datasets", "score"): "public_score.py",
+          ("parity", "siems"): "siems.py"}
 OLD_NAMES = {"certifyplus": ("certify", "audit"), "healthplus": ("health", "audit"), "inferplus": ("infer", "audit"),
              "shadowops": ("shadow", "ops")}
-BUILD = [["convert.py", "--all", "--out", "queries"], ["correlate.py", "--write"], ["generate_views.py"], ["coverage.py"], ["score.py"],
+BUILD = [["convert.py", "--all", "--out", "queries"], ["parity.py", "--write"], ["siems.py", "--write"], ["correlate.py", "--write"], ["generate_views.py"], ["coverage.py"], ["score.py"],
          ["sigma_support.py"],
          ["banner.py", "--svg", "docs/assets/banner.svg"], ["red.py"], ["campaign.py", "--write"], ["playbook.py", "--write"], ["coverage_matrix.py", "--write"], ["deceive.py"], ["splunk_app.py"], ["profiles.py", "--readme"],
          ["datasets.py", "render"], ["public_score.py", "--write"], ["certify.py", "--write"], ["shadow.py", "--write"], ["evasionboard.py", "--write"], ["pipeline.py", "--write"], ["survivability.py", "--write"], ["silence.py", "--write"], ["blindpath.py", "--write"], ["infer.py", "--write"], ["grow.py", "--write"], ["evidence.py", "--page"], ["health.py", "--write"], ["attest.py", "--refresh"], ["shadow_ops.py", "--write"], ["chain.py"],
          ["operate.py", "readiness", "--write"], ["status.py", "--write"], ["model.py", "--write"], ["terms.py", "--write"], ["techniques.py", "--write"], ["reproduce.py", "--write"], ["advise.py", "--write"]]
 CI = [["validate.py"], ["sigma_support.py", "--check"], ["-m", "unittest", "discover", "-s", "tests"], ["run_tests.py"], ["mutation_test.py"],
-      ["fuzz.py", "--check"], ["resistance.py", "--check"], ["prove.py"], ["parity.py"], ["certify.py", "--check"], ["shadow.py", "--check"], ["evasionboard.py", "--check"], ["pipeline.py", "--check"], ["correlate.py", "--check"], ["nearmiss.py", "--check"], ["tune.py", "--check"], ["red.py", "--check"], ["campaign.py", "--check"], ["playbook.py", "--check"], ["coverage_matrix.py", "--check"], ["deceive.py", "--check"], ["survivability.py", "--check"], ["silence.py", "--check"], ["blindpath.py", "--check"], ["infer.py", "--check"], ["grow.py", "--check"], ["splunk_app.py", "--check"], ["profiles.py", "--check"],
+      ["fuzz.py", "--check"], ["resistance.py", "--check"], ["prove.py"], ["parity.py", "--check"], ["siems.py", "--check"], ["certify.py", "--check"], ["shadow.py", "--check"], ["evasionboard.py", "--check"], ["pipeline.py", "--check"], ["correlate.py", "--check"], ["nearmiss.py", "--check"], ["tune.py", "--check"], ["red.py", "--check"], ["campaign.py", "--check"], ["playbook.py", "--check"], ["coverage_matrix.py", "--check"], ["deceive.py", "--check"], ["survivability.py", "--check"], ["silence.py", "--check"], ["blindpath.py", "--check"], ["infer.py", "--check"], ["grow.py", "--check"], ["splunk_app.py", "--check"], ["profiles.py", "--check"],
       ["datasets.py", "check"], ["public_score.py", "--check"], ["evidence.py", "--check"], ["health.py", "--check"], ["review.py", "--check"],
       *BUILD, ["chain.py", "--check"], ["operate.py", "readiness", "--check"], ["status.py", "--check"], ["model.py", "--check"], ["terms.py", "--check"], ["techniques.py", "--check"], ["reproduce.py", "--check"], ["advise.py", "--check"], ["attest.py", "--check"], ["decoylab.py", "--check"], ["pathplan.py", "--check"], ["shadow_ops.py", "--check"], ["infer_audit.py", "--check"], ["health_audit.py", "--check"],
     ["certify_audit.py", "--check"], ["links.py"]]

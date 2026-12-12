@@ -99,6 +99,27 @@ The four refused rules are a portability finding, not a test gap: as written, th
 Lucene form, so an Elastic deployment needs those patterns rewritten (or a runtime field with a Painless regex),
 and RASD says so instead of shipping a query that would match differently.
 
+## Elastic EQL (2026-12-12)
+
+`rasd convert --backend eql` writes each rule as EQL (`any where ...`). EQL has no lower-case function and its
+case-insensitive operators (`:`, `like~`, `regex~`, `in~`) fold ASCII only, so a case-insensitive comparison cannot be
+handed to them without changing what matches: the Kelvin sign is a `k` to the engine and not to an ASCII fold. Every
+text comparison is therefore a case-sensitive `regex` whose classes list each character the engine's own folding
+accepts, computed over every Unicode character (for k: k, K and the Kelvin sign U+212A), and the one character whose lower case is two
+characters (U+0130) is placed where it can stand. `\w` and `\d` are read as ASCII, as the word-boundary rewrite and the
+ES|QL form read them, so the queries do not change with the Unicode version of the Python that writes them. Each
+predicate is guarded with `field != null`: whether Elasticsearch runs a condition as a query (where a missing field
+matches nothing) or as a script (where it is null), a missing field is then no match, and NOT reads it as Sigma does.
+
+`rasd parity` holds every rule's EQL against the engine on the rule's whole corpus, on the native field names and on
+ECS: 17,972 verdicts per form, 0 divergent; `T1046_decoy_service_interaction` has no ECS form (OpenCanary has no
+Elastic integration). The model is held to fail: the same queries with their guards removed diverge.
+
+Not run live yet. `rasd elasticlive run --lang eql` sends the same corpus through `POST /<index>/_eql/search`, and the
+`Elasticsearch 8.17.0` job of the CI workflow runs ES|QL and EQL, native and ECS, with both controls, on every push;
+`rasd elasticlive summary` holds each run to 0 divergent with every event compared and each control to exactly the
+events the engine rejects or accepts. The first result is recorded here once it has been read.
+
 ## Limits
 
 Splunk, Kusto (Log Analytics) and Elasticsearch (ES|QL) were tested. The regex-dialect differential was run on

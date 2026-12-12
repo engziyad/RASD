@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-elasticlive.py - the differential test on a live Elasticsearch: the engine's verdict against ES|QL's own.
+elasticlive.py - the differential test on a live Elasticsearch: the engine's verdict against ES|QL's and EQL's own.
 
 livediff.py does this for Splunk and kqllive.py for Kusto. This sends the same corpus (every sample, mutation,
 fuzzer variant, probe, the replay day, the public extracts and each rule's certificate witnesses) through the
@@ -14,11 +14,17 @@ keyword holding the value's text. A rule whose regular expression Lucene cannot 
 lookaround, an anchor inside the pattern) has no ES|QL query; it is reported as not translatable, not compared.
 
   run      index the corpus, query, compare; --control always|never replaces every where clause with one that
-           keeps every event or none: the divergences must then equal the events the engine rejects or accepts
+           keeps every event or none: the divergences must then equal the events the engine rejects or accepts;
+           --lang eql sends the generated EQL (`rasd convert --backend eql`) through POST /<index>/_eql/search
+           instead of ES|QL through POST /_query (each document then carries a @timestamp, which EQL requires)
   show     print a saved report
+  summary  read a folder of reports (<lang>-<schema>.json and its -always and -never controls), hold each run to
+           0 divergent and 0 errors with every event compared, and each control to exactly the events the engine
+           rejects or accepts; prints one line per run (and a GitHub notice when run in Actions), fails otherwise
 
 Usage
   python3 tools/elasticlive.py run --url http://127.0.0.1:9200 --out elasticlive.json
+  python3 tools/elasticlive.py run --lang eql --schema ecs --out eql-ecs.json
 
 ES_USER and ES_PASSWORD are used when set (basic authentication). Standard library plus the repository's modules.
 """
@@ -37,12 +43,13 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from convert import convert, ecs_columns, numeric_fields, referenced_fields
+from convert import convert, ecs_columns, eql_where, numeric_fields, referenced_fields
 from livediff import build_plan
 from parity import make_lookup, where_clause
 from sigma_engine import SigmaError
 
 INDEX_FIELD = "rasd_idx"
+TIMESTAMP = "2026-12-01T00:00:00Z"                   # one instant for every document: EQL needs the field, not an order
 LIMIT = 10000
 BULK = 2000
 LOOKUP = make_lookup("esql")
@@ -122,10 +129,14 @@ def error_text(doc: Any) -> str:
 
 
 def run_detection(es: Cluster, name: str, where: str, fields: list[str], numeric: set[str],
-                  events: list[dict], columns: dict[str, tuple[str, str]] | None = None) -> tuple[dict[int, bool], list[str]]:
+                  events: list[dict], columns: dict[str, tuple[str, str]] | None = None,
+                  lang: str = "esql") -> tuple[dict[int, bool], list[str]]:
     index = "rasd-diff-" + hashlib.sha256(name.encode()).hexdigest()[:12]
     es.call("DELETE", f"/{index}")
     props: dict[str, Any] = {INDEX_FIELD: {"type": "long"}}
+    if lang == "eql":
+        props["@timestamp"] = {"type": "date"}
+        props.setdefault("event.category", {"type": "keyword"})
     for f in fields:
         if columns:
             props[columns[f][0]] = {"type": columns[f][1]}
@@ -141,7 +152,10 @@ def run_detection(es: Cluster, name: str, where: str, fields: list[str], numeric
         lines = []
         for i in range(start, min(start + BULK, len(events))):
             lines.append(json.dumps({"index": {"_id": str(i)}}))
-            lines.append(json.dumps(doc_of(events[i], fields, numeric, i, columns), ensure_ascii=False))
+            doc = doc_of(events[i], fields, numeric, i, columns)
+            if lang == "eql":
+                doc["@timestamp"] = TIMESTAMP
+            lines.append(json.dumps(doc, ensure_ascii=False))
         status, doc = es.call("POST", f"/{index}/_bulk?refresh=wait_for", "\n".join(lines) + "\n", ndjson=True)
         if status >= 300:
             errors.append(f"bulk: {error_text(doc)}")
@@ -154,13 +168,21 @@ def run_detection(es: Cluster, name: str, where: str, fields: list[str], numeric
                 indexed.add(int(op["_id"]))
     hits: set[int] = set()
     for lo in range(0, len(events), LIMIT):
-        query = (f"FROM {index} | WHERE {INDEX_FIELD} >= {lo} AND {INDEX_FIELD} < {lo + LIMIT} AND ({where}) "
-                 f"| KEEP {INDEX_FIELD} | LIMIT {LIMIT}")
-        status, doc = es.call("POST", "/_query", {"query": query})
+        if lang == "eql":
+            query = f"any where {INDEX_FIELD} >= {lo} and {INDEX_FIELD} < {lo + LIMIT} and ({where})"
+            status, doc = es.call("POST", f"/{index}/_eql/search", {"query": query, "size": LIMIT,
+                                                                   "timestamp_field": "@timestamp"})
+        else:
+            query = (f"FROM {index} | WHERE {INDEX_FIELD} >= {lo} AND {INDEX_FIELD} < {lo + LIMIT} AND ({where}) "
+                     f"| KEEP {INDEX_FIELD} | LIMIT {LIMIT}")
+            status, doc = es.call("POST", "/_query", {"query": query})
         if status >= 300:
             errors.append(f"query: {error_text(doc)}")
             es.call("DELETE", f"/{index}")
             return {}, errors
+        if lang == "eql":
+            hits |= {int(e["_id"]) for e in (doc.get("hits") or {}).get("events", [])}
+            continue
         at = [c["name"] for c in doc["columns"]].index(INDEX_FIELD)
         hits |= {int(row[at]) for row in doc["values"]}
     es.call("DELETE", f"/{index}")
@@ -172,12 +194,13 @@ def run(args: argparse.Namespace) -> int:
     es = Cluster(args.url)
     started = time.time()
     h = hashlib.sha256()
-    backend = "esql-ecs" if args.schema == "ecs" else "esql"
-    report: dict[str, Any] = {"backend": "elasticsearch-esql", "schema": args.schema, "siem": es.about(), "control": args.control,
+    backend = args.lang + ("-ecs" if args.schema == "ecs" else "")
+    report: dict[str, Any] = {"backend": f"elasticsearch-{args.lang}", "schema": args.schema, "siem": es.about(), "control": args.control,
                               "detections": {}, "not_translatable": {}}
     for p in plan:
         try:
-            where = where_clause(convert(p["rule"], backend))
+            query = convert(p["rule"], backend)
+            where = eql_where(query) if args.lang == "eql" else where_clause(query)
         except SigmaError as e:
             report["not_translatable"][p["id"]] = str(e)
             print(f"{p['id']:<58} not translatable: {e}", flush=True)
@@ -188,7 +211,7 @@ def run(args: argparse.Namespace) -> int:
         fields = referenced_fields(p["rule"]["detection"])
         numeric = numeric_fields(p["rule"])
         columns = ecs_columns(p["rule"]) if args.schema == "ecs" else None
-        got, errors = run_detection(es, p["id"], where, fields, numeric, [it["event"] for it in p["items"]], columns)
+        got, errors = run_detection(es, p["id"], where, fields, numeric, [it["event"] for it in p["items"]], columns, args.lang)
         for it in p["items"]:
             h.update(json.dumps([it["label"], it["event"], it["engine"]], sort_keys=True, default=str).encode())
         divergent = [{"event": p["items"][i]["label"], "engine": p["items"][i]["engine"], "siem": v,
@@ -233,6 +256,42 @@ def show(args: argparse.Namespace) -> int:
     return 0
 
 
+def summary(args: argparse.Namespace) -> int:
+    folder = Path(args.folder)
+    failed, lines = 0, []
+    for path in sorted(folder.glob("*.json")):
+        if path.stem.endswith(("-always", "-never")) or path.name == "about.json":
+            continue
+        rep = json.loads(path.read_text(encoding="utf-8"))
+        t, d = rep["totals"], rep["detections"]
+        problems = []
+        if t["divergent"] or t["errors"] or t["compared"] != t["events"]:
+            problems.append(f"{t['divergent']} divergent, {t['errors']} errors, {t['events'] - t['compared']} not compared")
+        for control, want in (("always", sum(v["events"] - v["engine_matches"] for v in d.values())),
+                              ("never", sum(v["engine_matches"] for v in d.values()))):
+            cpath = folder / f"{path.stem}-{control}.json"
+            if not cpath.exists():
+                problems.append(f"no {control} control")
+                continue
+            got = json.loads(cpath.read_text(encoding="utf-8"))["totals"]["divergent"]
+            if got != want:
+                problems.append(f"control {control}: {got} divergent, {want} expected")
+        siem = rep.get("siem") or {}
+        line = (f"{rep['backend']} {rep['schema']} on Elasticsearch {siem.get('version')} (build {str(siem.get('build'))[:12]}): "
+                f"{t['compared']} of {t['events']} verdicts over {len(d)} detections, {t['divergent']} divergent, {t['errors']} errors, "
+                f"{t.get('not_translatable', 0)} not translatable; corpus {rep['corpus_sha256'][:16]}; "
+                + ("controls exact" if not problems else "; ".join(problems)))
+        failed += bool(problems)
+        lines.append(line)
+        print(line)
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            print(f"::{'error' if problems else 'notice'} title=Elasticsearch live {rep['backend']} {rep['schema']}::{line}")
+    if not lines:
+        print(f"no reports in {folder}")
+        return 1
+    return 1 if failed else 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -241,8 +300,12 @@ def main() -> int:
     r.add_argument("--filter")
     r.add_argument("--control", choices=("always", "never"))
     r.add_argument("--schema", choices=("native", "ecs"), default="native")
+    r.add_argument("--lang", choices=("esql", "eql"), default="esql")
     r.add_argument("--out", default="elasticlive.json")
     r.set_defaults(fn=run)
+    m = sub.add_parser("summary")
+    m.add_argument("folder")
+    m.set_defaults(fn=summary)
     s = sub.add_parser("show")
     s.add_argument("report")
     s.add_argument("--limit", type=int, default=5)

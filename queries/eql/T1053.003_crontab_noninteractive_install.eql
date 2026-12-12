@@ -1,0 +1,3 @@
+// Crontab Installed From Standard Input or a File | e7a0a098-5465-40e5-8600-8ac2d50b19a8 | Elastic EQL on rasd-linux
+any where EventID == 1 and
+(((Image != null and Image regex """.*\/[Cc][Rr][Oo][Nn][Tt][Aa][Bb]""") and ((CommandLine != null and CommandLine regex ".*[Cc][Rr][Oo][Nn][Tt][Aa][Bb]\\\"?[\t-\r-    -     　]+(\\-[Uu][\t-\r-    -     　]+[^\t-\r-    -     　]+[\t-\r-    -     　]+)?\\-[\t-\r-    -     　]*(\n)?") or (CommandLine != null and CommandLine regex ".*[Cc][Rr][Oo][Nn][Tt][Aa][Bb]\\\"?[\t-\r-    -     　]+(\\-[Uu][\t-\r-    -     　]+[^\t-\r-    -     　]+[\t-\r-    -     　]+)?[^\t-\r- \\-   -     　][^\t-\r-    -     　]*[\t-\r-    -     　]*(\n)?"))))

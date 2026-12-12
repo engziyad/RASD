@@ -1,0 +1,3 @@
+// Deception - Decoy Web Path Requested | 5a59bf05-293a-4a8e-b911-4c1ffd6a701a | Elastic EQL on rasd-web
+any where
+(((`cs-uri-stem` != null and `cs-uri-stem` regex """\/[Aa][Pp][Ii]\/[Vv]1\/[Bb][Aa][Cc][KkK][Uu][Pp].*""") and not (`c-ip` != null and `c-ip` == """10.0.0.9""")))

@@ -162,12 +162,13 @@ One place each. A command that states a link belongs to the Foundation, one that
 
 | Command | Layer | What it is for |
 |---|---|---|
-| `rasd convert` | Foundation | the rule written as SPL and KQL |
+| `rasd convert` | Foundation | the rule written as SPL and KQL (and Defender, ES|QL and EQL on demand) |
 | `rasd splunk` | Foundation | the detections as a Splunk app: searches, indexes, inputs |
-| `rasd parity` | Assurance | the generated query against the rule, in RASD's model of each language |
+| `rasd parity` | Assurance | the generated query against the rule, in RASD's model of each language (SPL, KQL, Defender, EQL), kept as a record |
+| `rasd parity siems` | Decision | what each SIEM reads differently in each detection, the backends with no form, and the verdicts a live SIEM confirmed |
 | `rasd livediff` | Assurance · control | every witness event judged by the engine and by a live Splunk, with always-true and always-false controls |
 | `rasd kqllive` | Assurance | the same differential on a live Log Analytics workspace |
-| `rasd elasticlive` | Assurance | the same differential on a live Elasticsearch, through ES|QL |
+| `rasd elasticlive` | Assurance | the same differential on a live Elasticsearch, through ES|QL or EQL |
 
 ### Raised
 

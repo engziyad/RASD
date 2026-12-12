@@ -213,6 +213,36 @@ esql_ecs:
       FROM logs-nginx.access-*, logs-apache.access-*, logs-iis.access-*
 
 # --------------------------------------------------------------------------- #
+# Elasticsearch EQL (rasd convert --backend eql / eql-ecs). Optional. EQL has no FROM: the
+# index pattern travels with the request (POST /<index>/_eql/search), so each log source names
+# it here, with the filter written in front of the rule's own condition. The search needs a
+# @timestamp field (or timestamp_field in the request). eql reads the rule's own field names
+# (the indices `rasd replay --profile elastic-ecs` or the lab's own pipeline write); eql_ecs
+# reads the ECS columns of profiles/elastic-ecs.yml, as esql_ecs does.
+# --------------------------------------------------------------------------- #
+eql:
+  fields: {}
+  logsources:
+    process_creation: {index: rasd-sysmon, filter: "EventID == 1"}
+    process_access: {index: rasd-sysmon, filter: "EventID == 10"}
+    registry_set: {index: rasd-sysmon, filter: "EventID == 13"}
+    windows/security: {index: rasd-windows-security}
+    windows/system: {index: rasd-windows-system}
+    linux/process_creation: {index: rasd-linux, filter: "EventID == 1"}
+    webserver: {index: rasd-web}
+    opencanary/honeypot: {index: rasd-deception}
+
+eql_ecs:
+  logsources:
+    process_creation: {index: "logs-windows.sysmon_operational-*,winlogbeat-*", filter: 'event.code == "1"'}
+    process_access: {index: "logs-windows.sysmon_operational-*,winlogbeat-*", filter: 'event.code == "10"'}
+    registry_set: {index: "logs-windows.sysmon_operational-*,winlogbeat-*", filter: 'event.code == "13"'}
+    windows/security: {index: "logs-system.security-*,winlogbeat-*", filter: 'winlog.channel == "Security"'}
+    windows/system: {index: "logs-system.system-*,winlogbeat-*", filter: 'winlog.channel == "System"'}
+    linux/process_creation: {index: "logs-endpoint.events.process-*,logs-sysmon_linux.log-*", filter: 'host.os.type == "linux" and event.category == "process" and event.type == "start"'}
+    webserver: {index: "logs-nginx.access-*,logs-apache.access-*,logs-iis.access-*"}
+
+# --------------------------------------------------------------------------- #
 # Correlation rules (detect/correlations): values are normalised before they are grouped or
 # counted - identically by the engine, the SPL (eval replace) and the KQL (extend
 # replace_regex), and `rasd correlate` proves the three agree. Kerberos events log an IPv4
