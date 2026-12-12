@@ -81,6 +81,9 @@ it, try to break it and control it, and every detection's weakest link.
    in a lab   datasets   public attack datasets: fetch them pinned and hashed, replay every rule, record the result
                 score    the Public Evidence Score per detection, each quiet public recording with its cause computed
                          from the replay beside the catalog's note, and the lab run beside the public result
+                sigmahq  SigmaHQ's regression samples (events its contributors recorded for their own rules) for every
+                         technique a detection carries, replayed through every detection: what fired, and why the rest
+                         stayed quiet; --refresh and run read a checkout of SigmaHQ/sigma, --check holds the results
               campaign   multi-step attack chains (ransomware, APT, living off the land, deception) built from the
                          offensive tests: one run marker, cleanup by that marker alone, and the detection chain the
                          rules return on each stage, gaps proven quiet
@@ -290,7 +293,8 @@ SECOND = {("certify", "audit"): "certify_audit.py", ("health", "audit"): "health
           ("infer", "audit"): "infer_audit.py", ("shadow", "ops"): "shadow_ops.py", ("shadow", "encoded"): "encoded.py",
           ("shadow", "path"): "urlpath.py", ("coverage", "matrix"): "coverage_matrix.py",
           ("fuzz", "resistance"): "resistance.py", ("datasets", "score"): "public_score.py",
-          ("parity", "siems"): "siems.py", ("deceive", "lifecycle"): "decoy_lifecycle.py"}
+          ("parity", "siems"): "siems.py", ("deceive", "lifecycle"): "decoy_lifecycle.py",
+          ("datasets", "sigmahq"): "regression_data.py"}
 OLD_NAMES = {"certifyplus": ("certify", "audit"), "healthplus": ("health", "audit"), "inferplus": ("infer", "audit"),
              "shadowops": ("shadow", "ops")}
 BUILD = [["convert.py", "--all", "--out", "queries"], ["parity.py", "--write"], ["siems.py", "--write"], ["correlate.py", "--write"], ["generate_views.py"], ["coverage.py"], ["score.py"],
@@ -300,7 +304,7 @@ BUILD = [["convert.py", "--all", "--out", "queries"], ["parity.py", "--write"], 
          ["operate.py", "readiness", "--write"], ["status.py", "--write"], ["model.py", "--write"], ["terms.py", "--write"], ["techniques.py", "--write"], ["reproduce.py", "--write"], ["advise.py", "--write"]]
 CI = [["validate.py"], ["sigma_support.py", "--check"], ["-m", "unittest", "discover", "-s", "tests"], ["run_tests.py"], ["mutation_test.py"],
       ["fuzz.py", "--check"], ["resistance.py", "--check"], ["prove.py"], ["parity.py", "--check"], ["siems.py", "--check"], ["certify.py", "--check"], ["shadow.py", "--check"], ["evasionboard.py", "--check"], ["pipeline.py", "--check"], ["correlate.py", "--check"], ["nearmiss.py", "--check"], ["tune.py", "--check"], ["red.py", "--check"], ["campaign.py", "--check"], ["playbook.py", "--check"], ["coverage_matrix.py", "--check"], ["deceive.py", "--check"], ["decoy_lifecycle.py", "--check"], ["survivability.py", "--check"], ["silence.py", "--check"], ["blindpath.py", "--check"], ["infer.py", "--check"], ["grow.py", "--check"], ["splunk_app.py", "--check"], ["profiles.py", "--check"],
-      ["datasets.py", "check"], ["public_score.py", "--check"], ["evidence.py", "--check"], ["health.py", "--check"], ["review.py", "--check"],
+      ["datasets.py", "check"], ["public_score.py", "--check"], ["regression_data.py", "--check"], ["evidence.py", "--check"], ["health.py", "--check"], ["review.py", "--check"],
       *BUILD, ["chain.py", "--check"], ["operate.py", "readiness", "--check"], ["status.py", "--check"], ["model.py", "--check"], ["terms.py", "--check"], ["techniques.py", "--check"], ["reproduce.py", "--check"], ["advise.py", "--check"], ["attest.py", "--check"], ["decoylab.py", "--check"], ["pathplan.py", "--check"], ["shadow_ops.py", "--check"], ["infer_audit.py", "--check"], ["health_audit.py", "--check"],
     ["certify_audit.py", "--check"], ["links.py"]]
 

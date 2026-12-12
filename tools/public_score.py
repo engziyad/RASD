@@ -87,6 +87,8 @@ def build() -> dict:
             fns.append({"detection": det, "dataset": e["id"], "source": e["source"], "log_source": key, "routed": routed,
                         "cause": cause, "catalog": written, "reason": " ".join(str(q.get("reason", "")).split()),
                         "review": review, "read": bool(r)})
+    sigmahq_file = DATASETS / "sigmahq" / "results.json"
+    sigmahq = json.loads(sigmahq_file.read_text(encoding="utf-8")).get("detections", {}) if sigmahq_file.exists() else {}
     rows = []
     for det, (folder, _rule) in dets.items():
         pe = _front(folder / "public_evidence.md") if (folder / "public_evidence.md").exists() else {}
@@ -100,7 +102,9 @@ def build() -> dict:
             part = 40 * recall * (0.5 if pe.get("in_sample") else 1)
             score = round(part + (30 * hf / hx if hx else 0) + (20 if int(pe.get("false_positives", 0)) == 0 else 0)
                           + 10 * min(len(fired_sources.get(det, set())), 3) / 3)
+        sh = sigmahq.get(det)
         rows.append({"detection": det, "score": score, "recordings": rec, "fired_on": fired, "in_sample": bool(pe.get("in_sample")),
+                     "sigmahq": None if not sh or not sh["samples"] else {"fired": sh["fired"], "samples": sh["samples"]},
                      "holdout": f"{hf}/{hx}" if hx else "-", "false_positives": int(pe.get("false_positives", 0)),
                      "sources": sorted(fired_sources.get(det, set())), "recall": None if recall is None else round(recall, 3),
                      "lab": (lab or {}).get("result", "none"),
@@ -118,12 +122,16 @@ def markdown(doc: dict) -> str:
            f"{len(scored)} detections scored, {len(rows) - len(scored)} environment-specific (decoys: no public "
            f"recording can hold them). {len(fns)} quiet recordings, {sum(1 for f in fns if f['review'])} whose computed "
            "cause differs from the catalog's note.", "",
-           "| Detection | Score | Recall (recordings) | Held-out | False positives | Sources fired | Lab run | Quiet on |",
-           "|---|---:|---|---|---:|---|---|---:|"]
+           "*SigmaHQ samples*: the regression samples of SigmaHQ's rules for the detection's technique that it fired on "
+           "(`datasets/sigmahq`, `rasd datasets sigmahq`), outside the score.", "",
+           "| Detection | Score | Recall (recordings) | Held-out | False positives | Sources fired | SigmaHQ samples | Lab run | Quiet on |",
+           "|---|---:|---|---|---:|---|---|---|---:|"]
     for r in sorted(rows, key=lambda r: (r["score"] is None, -(r["score"] or 0), r["detection"])):
         recall = "-" if r["recall"] is None else f"{r['fired_on']}/{r['recordings']}" + (" (in-sample)" if r["in_sample"] else "")
         out.append(f"| {r['detection']} | {'environment-specific' if r['score'] is None else r['score']} | {recall} | "
-                   f"{r['holdout']} | {r['false_positives']} | {', '.join(r['sources']) or '-'} | {r['lab']} | {r['false_negatives']} |")
+                   f"{r['holdout']} | {r['false_positives']} | {', '.join(r['sources']) or '-'} | "
+                   + (f"{r['sigmahq']['fired']}/{r['sigmahq']['samples']}" if r.get("sigmahq") else "-")
+                   + f" | {r['lab']} | {r['false_negatives']} |")
     out += ["", "## False negatives and their cause", "",
             "*Computed*: whether any event of the rule's log source reached it in that file. *Catalog*: the cause written "
             "down when the file was added. **review** marks a disagreement.", "",

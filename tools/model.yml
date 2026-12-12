@@ -132,6 +132,7 @@ commands:
   explain:      {place: matched, verb: assurance, role: "why a rule matched an event, field by field"}
   datasets:     {place: matched, verb: assurance, role: "attacks RASD did not write: public recordings, with a held-out set"}
   datasets score: {place: matched, verb: assurance, role: "the Public Evidence Score, and the computed cause of each quiet public recording"}
+  datasets sigmahq: {place: matched, verb: assurance, role: "SigmaHQ's regression samples for each technique a detection carries: what fired on data RASD did not write"}
   sigmahq:      {place: matched, verb: assurance, role: "a public Sigma library through the same proofs"}
   reproduce:    {place: matched, verb: assurance, control: true, role: "the public results rebuilt from their sources on someone else's machine, against the published fingerprint"}
 
