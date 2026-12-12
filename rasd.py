@@ -67,6 +67,9 @@ it, try to break it and control it, and every detection's weakest link.
               decoylab   the crackable decoy measured: password strength against a cracking rate, name realism, the
                          attacker's view of the decoy, and drafts of the next decoy classes
    in a lab   datasets   public attack datasets: fetch them pinned and hashed, replay every rule, record the result
+              campaign   multi-step attack chains (ransomware, APT, living off the land, deception) built from the
+                         offensive tests: one run marker, cleanup by that marker alone, and the detection chain the
+                         rules return on each stage, gaps proven quiet
               evidence   turn a real lab run into verifiable evidence.md (fired / missed);
                          --run reads the lab run's zip or folder (--strict: hashes and manifest required);
                          --keep stores a run that may be public in purple/lab_runs, and --check recomputes the
@@ -254,7 +257,7 @@ COMMANDS = {
     "modelscore": ["modelscore.py"], "draftlive": ["draftlive.py"],
     "model": ["model.py"], "adopt": ["adopt.py"], "verify": ["rasd_verify.py"], "sigmahq": ["sigmahq.py"],
     "canary": ["canary.py"], "terms": ["terms.py"], "reproduce": ["reproduce.py"], "pilot": ["pilot.py"],
-    "scan": ["scan.py"], "techniques": ["techniques.py"],
+    "scan": ["scan.py"], "techniques": ["techniques.py"], "campaign": ["campaign.py"],
 }
 SECOND = {("certify", "audit"): "certify_audit.py", ("health", "audit"): "health_audit.py",
           ("infer", "audit"): "infer_audit.py", ("shadow", "ops"): "shadow_ops.py", ("shadow", "encoded"): "encoded.py",
@@ -263,11 +266,11 @@ OLD_NAMES = {"certifyplus": ("certify", "audit"), "healthplus": ("health", "audi
              "shadowops": ("shadow", "ops")}
 BUILD = [["convert.py", "--all", "--out", "queries"], ["correlate.py", "--write"], ["generate_views.py"], ["coverage.py"], ["score.py"],
          ["sigma_support.py"],
-         ["banner.py", "--svg", "docs/assets/banner.svg"], ["red.py"], ["deceive.py"], ["splunk_app.py"], ["profiles.py", "--readme"],
+         ["banner.py", "--svg", "docs/assets/banner.svg"], ["red.py"], ["campaign.py", "--write"], ["deceive.py"], ["splunk_app.py"], ["profiles.py", "--readme"],
          ["datasets.py", "render"], ["certify.py", "--write"], ["shadow.py", "--write"], ["evasionboard.py", "--write"], ["pipeline.py", "--write"], ["survivability.py", "--write"], ["silence.py", "--write"], ["blindpath.py", "--write"], ["infer.py", "--write"], ["grow.py", "--write"], ["evidence.py", "--page"], ["health.py", "--write"], ["attest.py", "--refresh"], ["shadow_ops.py", "--write"], ["chain.py"],
          ["status.py", "--write"], ["model.py", "--write"], ["terms.py", "--write"], ["techniques.py", "--write"], ["reproduce.py", "--write"], ["advise.py", "--write"]]
 CI = [["validate.py"], ["sigma_support.py", "--check"], ["-m", "unittest", "discover", "-s", "tests"], ["run_tests.py"], ["mutation_test.py"],
-      ["fuzz.py", "--check"], ["prove.py"], ["parity.py"], ["certify.py", "--check"], ["shadow.py", "--check"], ["evasionboard.py", "--check"], ["pipeline.py", "--check"], ["correlate.py", "--check"], ["nearmiss.py", "--check"], ["tune.py", "--check"], ["red.py", "--check"], ["deceive.py", "--check"], ["survivability.py", "--check"], ["silence.py", "--check"], ["blindpath.py", "--check"], ["infer.py", "--check"], ["grow.py", "--check"], ["splunk_app.py", "--check"], ["profiles.py", "--check"],
+      ["fuzz.py", "--check"], ["prove.py"], ["parity.py"], ["certify.py", "--check"], ["shadow.py", "--check"], ["evasionboard.py", "--check"], ["pipeline.py", "--check"], ["correlate.py", "--check"], ["nearmiss.py", "--check"], ["tune.py", "--check"], ["red.py", "--check"], ["campaign.py", "--check"], ["deceive.py", "--check"], ["survivability.py", "--check"], ["silence.py", "--check"], ["blindpath.py", "--check"], ["infer.py", "--check"], ["grow.py", "--check"], ["splunk_app.py", "--check"], ["profiles.py", "--check"],
       ["datasets.py", "check"], ["evidence.py", "--check"], ["health.py", "--check"], ["review.py", "--check"],
       *BUILD, ["chain.py", "--check"], ["status.py", "--check"], ["model.py", "--check"], ["terms.py", "--check"], ["techniques.py", "--check"], ["reproduce.py", "--check"], ["advise.py", "--check"], ["attest.py", "--check"], ["decoylab.py", "--check"], ["pathplan.py", "--check"], ["shadow_ops.py", "--check"], ["infer_audit.py", "--check"], ["health_audit.py", "--check"],
     ["certify_audit.py", "--check"], ["links.py"]]

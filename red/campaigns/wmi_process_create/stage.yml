@@ -1,0 +1,32 @@
+id: wmi_process_create
+name: A process started through WMI (Win32_Process.Create)
+technique: T1047
+technique_name: Windows Management Instrumentation
+tactics: [execution]
+script: emulate.ps1
+cleanup: cleanup.ps1
+needs_admin: false
+detections: []
+gap: >-
+  No rule in the library reads a command interpreter or PowerShell whose parent is WmiPrvSE.exe. That parent is
+  what remote WMI execution (wmic /node, Invoke-CimMethod, Impacket wmiexec) leaves on the target.
+telemetry:
+  - source: Sysmon
+    event: "1 · ProcessCreate"
+    description: cmd.exe whose parent is WmiPrvSE.exe
+    fields:
+      Image: 'C:\Windows\System32\cmd.exe'
+      ParentImage: 'C:\Windows\System32\wbem\WmiPrvSE.exe'
+      CommandLine: 'cmd.exe /c echo <marker> > "C:\ProgramData\<marker>\wmi_process_create\out.txt"'
+  - source: Microsoft-Windows-WMI-Activity/Operational
+    event: "5857 / 5861 · provider and consumer activity"
+    description: WMI's own record of the method call (when the channel is collected)
+events:
+  - EventID: 1
+    Image: 'C:\Windows\System32\cmd.exe'
+    OriginalFileName: Cmd.Exe
+    CommandLine: 'cmd.exe /c echo rasd_1a2b3c4d > "C:\ProgramData\rasd_1a2b3c4d\wmi_process_create\out.txt"'
+    ParentImage: 'C:\Windows\System32\wbem\WmiPrvSE.exe'
+    ParentCommandLine: 'C:\Windows\system32\wbem\wmiprvse.exe -secured -Embedding'
+    User: 'LAB\labuser'
+    Computer: LAB-WS01.lab.local

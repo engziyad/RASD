@@ -1,0 +1,22 @@
+id: ransomware
+name: Ransomware-style chain
+summary: >-
+  Execution, then the recovery path removed, then encryption, then the traces cleared: the order ransomware
+  operators follow on a host once they hold an administrator session. Every object is the run's own: one shadow
+  copy the run made, twenty files the run wrote, a test log the run created.
+host: One Windows lab server, elevated session
+noisy: true
+stages:
+  - id: execute
+    phase: Execution
+    run: {test: powershell_encoded_command, step: encoded_command}
+  - id: inhibit_recovery
+    phase: Impact
+    run: {stage: shadow_copy_removal}
+  - id: encrypt
+    phase: Impact
+    run: {stage: file_encryption}
+  - id: clear_traces
+    phase: Defense impairment
+    run: {test: event_log_clearing, step: clear_test_log}
+    cases: ["red: event_log_clearing emulation (test log)", "red: event_log_clearing emulation (System 104)"]

@@ -1,0 +1,671 @@
+[
+  {
+    "id": "apt",
+    "name": "APT-style chain",
+    "noisy": true,
+    "stages": [
+      {
+        "n": 1,
+        "id": "initial_access",
+        "phase": "Initial access",
+        "kind": "test",
+        "ref": "powershell_encoded_command/encoded_command",
+        "test": "powershell_encoded_command",
+        "step": "encoded_command",
+        "name": "powershell.exe -enc with a benign Write-Output payload",
+        "technique": "T1059.001",
+        "expected": [
+          "T1059.001_powershell_encoded_command"
+        ],
+        "correlations": [],
+        "fired": [
+          "T1059.001_powershell_encoded_command"
+        ],
+        "gap": null,
+        "folder": "red/windows/powershell_encoded_command",
+        "script": "emulate_encoded_command.ps1",
+        "cleanup": "cleanup.ps1",
+        "collect": "collect_artifacts.ps1",
+        "needs_admin": false,
+        "opt_in": null,
+        "parameters": [],
+        "bind": {
+          "T1059.001_powershell_encoded_command": "base64-utf16le:Write-Output '{marker}'"
+        }
+      },
+      {
+        "n": 2,
+        "id": "persist_run_key",
+        "phase": "Persistence",
+        "kind": "test",
+        "ref": "run_key_persistence/run_value",
+        "test": "run_key_persistence",
+        "step": "run_value",
+        "name": "HKCU Run value pointing to %LOCALAPPDATA%\\Temp (file does not exist)",
+        "technique": "T1547.001",
+        "expected": [
+          "T1547.001_registry_run_key_persistence"
+        ],
+        "correlations": [],
+        "fired": [
+          "T1547.001_registry_run_key_persistence"
+        ],
+        "gap": null,
+        "folder": "red/windows/run_key_persistence",
+        "script": "emulate_run_key.ps1",
+        "cleanup": "cleanup.ps1",
+        "collect": "collect_artifacts.ps1",
+        "needs_admin": false,
+        "opt_in": null,
+        "parameters": [],
+        "bind": {
+          "T1547.001_registry_run_key_persistence": "{marker}"
+        }
+      },
+      {
+        "n": 3,
+        "id": "persist_task",
+        "phase": "Persistence",
+        "kind": "test",
+        "ref": "scheduled_task_creation/schtasks",
+        "test": "scheduled_task_creation",
+        "step": "schtasks",
+        "name": "schtasks /create with a cmd /c action in %TEMP%",
+        "technique": "T1053.005",
+        "expected": [
+          "T1053.005_schtasks_suspicious_creation"
+        ],
+        "correlations": [],
+        "fired": [
+          "T1053.005_schtasks_suspicious_creation"
+        ],
+        "gap": null,
+        "folder": "red/windows/scheduled_task_creation",
+        "script": "emulate_schtasks.ps1",
+        "cleanup": "cleanup.ps1",
+        "collect": "collect_artifacts.ps1",
+        "needs_admin": false,
+        "opt_in": null,
+        "parameters": [],
+        "bind": {
+          "T1053.005_schtasks_suspicious_creation": "{marker}"
+        }
+      },
+      {
+        "n": 4,
+        "id": "kerberoast",
+        "phase": "Credential access",
+        "kind": "test",
+        "ref": "kerberoasting/request_tgs",
+        "test": "kerberoasting",
+        "step": "request_tgs",
+        "name": "Request a service ticket for the lab SPN (no export, no cracking)",
+        "technique": "T1558.003",
+        "expected": [
+          "T1558.003_kerberoasting_rc4_tgs"
+        ],
+        "correlations": [],
+        "fired": [
+          "T1558.003_kerberoasting_rc4_tgs"
+        ],
+        "gap": null,
+        "folder": "red/active_directory/kerberoasting",
+        "script": "emulate_kerberoast.ps1",
+        "cleanup": "cleanup.ps1",
+        "collect": "collect_artifacts.ps1",
+        "needs_admin": false,
+        "opt_in": null,
+        "parameters": [
+          "Spn"
+        ],
+        "bind": null
+      },
+      {
+        "n": 5,
+        "id": "lsass",
+        "phase": "Credential access",
+        "kind": "test",
+        "ref": "lsass_memory_access/comsvcs_minidump",
+        "test": "lsass_memory_access",
+        "step": "comsvcs_minidump",
+        "name": "rundll32 comsvcs.dll MiniDump of lsass.exe (dump deleted by cleanup)",
+        "technique": "T1003.001",
+        "expected": [
+          "T1003.001_lsass_memory_access",
+          "T1218.011_rundll32_suspicious_execution"
+        ],
+        "correlations": [],
+        "fired": [
+          "T1003.001_lsass_memory_access",
+          "T1218.011_rundll32_suspicious_execution"
+        ],
+        "gap": null,
+        "folder": "red/windows/lsass_memory_access",
+        "script": "emulate_lsass_minidump.ps1",
+        "cleanup": "cleanup.ps1",
+        "collect": "collect_artifacts.ps1",
+        "needs_admin": true,
+        "opt_in": "IncludeCredentialAccess",
+        "parameters": [],
+        "bind": {
+          "T1218.011_rundll32_suspicious_execution": "{marker}"
+        }
+      },
+      {
+        "n": 6,
+        "id": "lateral",
+        "phase": "Lateral movement",
+        "kind": "test",
+        "ref": "winrm_access_validation/invoke_command",
+        "test": "winrm_access_validation",
+        "step": "invoke_command",
+        "name": "Invoke-Command on the target over WinRM (cmd.exe echoes hostname and marker)",
+        "technique": "T1021.006",
+        "expected": [
+          "T1021.006_wsmprovhost_suspicious_child"
+        ],
+        "correlations": [],
+        "fired": [
+          "T1021.006_wsmprovhost_suspicious_child"
+        ],
+        "gap": null,
+        "folder": "red/active_directory/winrm_access_validation",
+        "script": "emulate_winrm.ps1",
+        "cleanup": "cleanup.ps1",
+        "collect": null,
+        "needs_admin": false,
+        "opt_in": null,
+        "parameters": [
+          "Target"
+        ],
+        "bind": {
+          "T1021.006_wsmprovhost_suspicious_child": "{marker}"
+        }
+      },
+      {
+        "n": 7,
+        "id": "collect",
+        "phase": "Collection",
+        "kind": "stage",
+        "ref": "campaigns/archive_staging",
+        "test": "archive_staging",
+        "step": "archive_staging",
+        "name": "Files staged and packed with the built-in tar.exe",
+        "technique": "T1560.001",
+        "expected": [],
+        "correlations": [],
+        "fired": [],
+        "gap": "No rule in the library reads an archive built from a staging folder. tar.exe, 7z, rar or makecab writing an archive under ProgramData, Temp or a user's public folder is the next step.",
+        "folder": "red/campaigns/archive_staging",
+        "script": "emulate.ps1",
+        "cleanup": "cleanup.ps1",
+        "collect": null,
+        "needs_admin": false,
+        "opt_in": null,
+        "parameters": [],
+        "bind": null
+      }
+    ]
+  },
+  {
+    "id": "deception",
+    "name": "Deception-focused chain",
+    "noisy": false,
+    "stages": [
+      {
+        "n": 1,
+        "id": "honey_account",
+        "phase": "Credential access",
+        "kind": "test",
+        "ref": "honey_account_use/bind_as_honey_account",
+        "test": "honey_account_use",
+        "step": "bind_as_honey_account",
+        "name": "One LDAP bind as the honey account with a wrong password",
+        "technique": "T1078.002",
+        "expected": [
+          "T1078.002_honey_account_authentication"
+        ],
+        "correlations": [],
+        "fired": [
+          "T1078.002_honey_account_authentication"
+        ],
+        "gap": null,
+        "folder": "red/active_directory/honey_account_use",
+        "script": "emulate_honey_account_bind.ps1",
+        "cleanup": "cleanup.ps1",
+        "collect": "collect_artifacts.ps1",
+        "needs_admin": false,
+        "opt_in": null,
+        "parameters": [],
+        "bind": null
+      },
+      {
+        "n": 2,
+        "id": "honey_spn",
+        "phase": "Credential access",
+        "kind": "test",
+        "ref": "honey_account_use/request_honey_spn_ticket",
+        "test": "honey_account_use",
+        "step": "request_honey_spn_ticket",
+        "name": "Request a service ticket for the honey SPN account (no export, no cracking)",
+        "technique": "T1078.002",
+        "expected": [
+          "T1558.003_honey_spn_ticket_request"
+        ],
+        "correlations": [],
+        "fired": [
+          "T1558.003_honey_spn_ticket_request"
+        ],
+        "gap": null,
+        "folder": "red/active_directory/honey_account_use",
+        "script": "emulate_honey_spn_request.ps1",
+        "cleanup": "cleanup.ps1",
+        "collect": "collect_artifacts.ps1",
+        "needs_admin": false,
+        "opt_in": null,
+        "parameters": [],
+        "bind": null
+      },
+      {
+        "n": 3,
+        "id": "crackable_decoy",
+        "phase": "Credential access",
+        "kind": "test",
+        "ref": "crackable_decoy_use/request_crackable_decoy_ticket",
+        "test": "crackable_decoy_use",
+        "step": "request_crackable_decoy_ticket",
+        "name": "Request a service ticket for the crackable decoy (no export, no cracking)",
+        "technique": "T1110.002",
+        "expected": [
+          "T1558.003_honey_spn_ticket_request"
+        ],
+        "correlations": [],
+        "fired": [
+          "T1558.003_honey_spn_ticket_request",
+          "T1558.003_kerberoasting_rc4_tgs"
+        ],
+        "gap": null,
+        "folder": "red/active_directory/crackable_decoy_use",
+        "script": "emulate_crackable_ticket_request.ps1",
+        "cleanup": "cleanup.ps1",
+        "collect": "collect_artifacts.ps1",
+        "needs_admin": false,
+        "opt_in": null,
+        "parameters": [],
+        "bind": null
+      },
+      {
+        "n": 4,
+        "id": "honey_file",
+        "phase": "Credential access",
+        "kind": "test",
+        "ref": "honey_file_access/read_honey_file",
+        "test": "honey_file_access",
+        "step": "read_honey_file",
+        "name": "Read the decoy service-accounts spreadsheet",
+        "technique": "T1552.001",
+        "expected": [
+          "T1552.001_honey_file_access"
+        ],
+        "correlations": [],
+        "fired": [
+          "T1552.001_honey_file_access"
+        ],
+        "gap": null,
+        "folder": "red/windows/honey_file_access",
+        "script": "emulate_honey_file_read.ps1",
+        "cleanup": "cleanup.ps1",
+        "collect": "collect_artifacts.ps1",
+        "needs_admin": false,
+        "opt_in": null,
+        "parameters": [],
+        "bind": null
+      },
+      {
+        "n": 5,
+        "id": "decoy_document",
+        "phase": "Collection",
+        "kind": "test",
+        "ref": "decoy_document_open/open_decoy_document",
+        "test": "decoy_document_open",
+        "step": "open_decoy_document",
+        "name": "Render the decoy document from the share",
+        "technique": "T1039",
+        "expected": [
+          "T1039_decoy_document_beacon"
+        ],
+        "correlations": [],
+        "fired": [
+          "T1039_decoy_document_beacon"
+        ],
+        "gap": null,
+        "folder": "red/windows/decoy_document_open",
+        "script": "emulate_decoy_document_open.ps1",
+        "cleanup": "cleanup.ps1",
+        "collect": "collect_artifacts.ps1",
+        "needs_admin": false,
+        "opt_in": null,
+        "parameters": [],
+        "bind": null
+      },
+      {
+        "n": 6,
+        "id": "after_touch_execute",
+        "phase": "Execution",
+        "kind": "test",
+        "ref": "powershell_encoded_command/encoded_command",
+        "test": "powershell_encoded_command",
+        "step": "encoded_command",
+        "name": "powershell.exe -enc with a benign Write-Output payload",
+        "technique": "T1059.001",
+        "expected": [
+          "T1059.001_powershell_encoded_command"
+        ],
+        "correlations": [],
+        "fired": [
+          "T1059.001_powershell_encoded_command"
+        ],
+        "gap": null,
+        "folder": "red/windows/powershell_encoded_command",
+        "script": "emulate_encoded_command.ps1",
+        "cleanup": "cleanup.ps1",
+        "collect": "collect_artifacts.ps1",
+        "needs_admin": false,
+        "opt_in": null,
+        "parameters": [],
+        "bind": {
+          "T1059.001_powershell_encoded_command": "base64-utf16le:Write-Output '{marker}'"
+        }
+      },
+      {
+        "n": 7,
+        "id": "after_touch_persist",
+        "phase": "Persistence",
+        "kind": "test",
+        "ref": "run_key_persistence/run_value",
+        "test": "run_key_persistence",
+        "step": "run_value",
+        "name": "HKCU Run value pointing to %LOCALAPPDATA%\\Temp (file does not exist)",
+        "technique": "T1547.001",
+        "expected": [
+          "T1547.001_registry_run_key_persistence"
+        ],
+        "correlations": [],
+        "fired": [
+          "T1547.001_registry_run_key_persistence"
+        ],
+        "gap": null,
+        "folder": "red/windows/run_key_persistence",
+        "script": "emulate_run_key.ps1",
+        "cleanup": "cleanup.ps1",
+        "collect": "collect_artifacts.ps1",
+        "needs_admin": false,
+        "opt_in": null,
+        "parameters": [],
+        "bind": {
+          "T1547.001_registry_run_key_persistence": "{marker}"
+        }
+      }
+    ]
+  },
+  {
+    "id": "lotl",
+    "name": "Living-off-the-land chain",
+    "noisy": false,
+    "stages": [
+      {
+        "n": 1,
+        "id": "powershell",
+        "phase": "Execution",
+        "kind": "test",
+        "ref": "powershell_encoded_command/encoded_command",
+        "test": "powershell_encoded_command",
+        "step": "encoded_command",
+        "name": "powershell.exe -enc with a benign Write-Output payload",
+        "technique": "T1059.001",
+        "expected": [
+          "T1059.001_powershell_encoded_command"
+        ],
+        "correlations": [],
+        "fired": [
+          "T1059.001_powershell_encoded_command"
+        ],
+        "gap": null,
+        "folder": "red/windows/powershell_encoded_command",
+        "script": "emulate_encoded_command.ps1",
+        "cleanup": "cleanup.ps1",
+        "collect": "collect_artifacts.ps1",
+        "needs_admin": false,
+        "opt_in": null,
+        "parameters": [],
+        "bind": {
+          "T1059.001_powershell_encoded_command": "base64-utf16le:Write-Output '{marker}'"
+        }
+      },
+      {
+        "n": 2,
+        "id": "wmi",
+        "phase": "Execution",
+        "kind": "stage",
+        "ref": "campaigns/wmi_process_create",
+        "test": "wmi_process_create",
+        "step": "wmi_process_create",
+        "name": "A process started through WMI (Win32_Process.Create)",
+        "technique": "T1047",
+        "expected": [],
+        "correlations": [],
+        "fired": [],
+        "gap": "No rule in the library reads a command interpreter or PowerShell whose parent is WmiPrvSE.exe. That parent is what remote WMI execution (wmic /node, Invoke-CimMethod, Impacket wmiexec) leaves on the target.",
+        "folder": "red/campaigns/wmi_process_create",
+        "script": "emulate.ps1",
+        "cleanup": "cleanup.ps1",
+        "collect": null,
+        "needs_admin": false,
+        "opt_in": null,
+        "parameters": [],
+        "bind": null
+      },
+      {
+        "n": 3,
+        "id": "task",
+        "phase": "Persistence",
+        "kind": "test",
+        "ref": "scheduled_task_creation/register_scheduledtask",
+        "test": "scheduled_task_creation",
+        "step": "register_scheduledtask",
+        "name": "Register-ScheduledTask with an inline action in $env:TEMP",
+        "technique": "T1053.005",
+        "expected": [
+          "T1053.005_powershell_scheduled_task_creation"
+        ],
+        "correlations": [],
+        "fired": [
+          "T1053.005_powershell_scheduled_task_creation"
+        ],
+        "gap": null,
+        "folder": "red/windows/scheduled_task_creation",
+        "script": "emulate_register_task.ps1",
+        "cleanup": "cleanup.ps1",
+        "collect": "collect_artifacts.ps1",
+        "needs_admin": false,
+        "opt_in": null,
+        "parameters": [],
+        "bind": {
+          "T1053.005_powershell_scheduled_task_creation": "{marker}"
+        }
+      },
+      {
+        "n": 4,
+        "id": "registry",
+        "phase": "Persistence",
+        "kind": "test",
+        "ref": "run_key_persistence/run_value",
+        "test": "run_key_persistence",
+        "step": "run_value",
+        "name": "HKCU Run value pointing to %LOCALAPPDATA%\\Temp (file does not exist)",
+        "technique": "T1547.001",
+        "expected": [
+          "T1547.001_registry_run_key_persistence"
+        ],
+        "correlations": [],
+        "fired": [
+          "T1547.001_registry_run_key_persistence"
+        ],
+        "gap": null,
+        "folder": "red/windows/run_key_persistence",
+        "script": "emulate_run_key.ps1",
+        "cleanup": "cleanup.ps1",
+        "collect": "collect_artifacts.ps1",
+        "needs_admin": false,
+        "opt_in": null,
+        "parameters": [],
+        "bind": {
+          "T1547.001_registry_run_key_persistence": "{marker}"
+        }
+      },
+      {
+        "n": 5,
+        "id": "service",
+        "phase": "Execution",
+        "kind": "test",
+        "ref": "service_creation/create_service",
+        "test": "service_creation",
+        "step": "create_service",
+        "name": "sc.exe create with a cmd.exe /c binary path (never started)",
+        "technique": "T1569.002",
+        "expected": [
+          "T1569.002_suspicious_service_installation"
+        ],
+        "correlations": [],
+        "fired": [
+          "T1569.002_suspicious_service_installation"
+        ],
+        "gap": null,
+        "folder": "red/windows/service_creation",
+        "script": "emulate_service.ps1",
+        "cleanup": "cleanup.ps1",
+        "collect": "collect_artifacts.ps1",
+        "needs_admin": true,
+        "opt_in": null,
+        "parameters": [],
+        "bind": {
+          "T1569.002_suspicious_service_installation": "{marker}"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ransomware",
+    "name": "Ransomware-style chain",
+    "noisy": true,
+    "stages": [
+      {
+        "n": 1,
+        "id": "execute",
+        "phase": "Execution",
+        "kind": "test",
+        "ref": "powershell_encoded_command/encoded_command",
+        "test": "powershell_encoded_command",
+        "step": "encoded_command",
+        "name": "powershell.exe -enc with a benign Write-Output payload",
+        "technique": "T1059.001",
+        "expected": [
+          "T1059.001_powershell_encoded_command"
+        ],
+        "correlations": [],
+        "fired": [
+          "T1059.001_powershell_encoded_command"
+        ],
+        "gap": null,
+        "folder": "red/windows/powershell_encoded_command",
+        "script": "emulate_encoded_command.ps1",
+        "cleanup": "cleanup.ps1",
+        "collect": "collect_artifacts.ps1",
+        "needs_admin": false,
+        "opt_in": null,
+        "parameters": [],
+        "bind": {
+          "T1059.001_powershell_encoded_command": "base64-utf16le:Write-Output '{marker}'"
+        }
+      },
+      {
+        "n": 2,
+        "id": "inhibit_recovery",
+        "phase": "Impact",
+        "kind": "stage",
+        "ref": "campaigns/shadow_copy_removal",
+        "test": "shadow_copy_removal",
+        "step": "shadow_copy_removal",
+        "name": "Shadow copy created by the run, then deleted with vssadmin",
+        "technique": "T1490",
+        "expected": [],
+        "correlations": [],
+        "fired": [],
+        "gap": "No rule in the library reads a shadow copy deletion. Ransomware runs \"vssadmin delete shadows /all /quiet\", \"wmic shadowcopy delete\" or Win32_ShadowCopy removal before it encrypts; a rule on vssadmin or wmic with delete and shadow in the command line is the next step.",
+        "folder": "red/campaigns/shadow_copy_removal",
+        "script": "emulate.ps1",
+        "cleanup": "cleanup.ps1",
+        "collect": null,
+        "needs_admin": true,
+        "opt_in": null,
+        "parameters": [],
+        "bind": null
+      },
+      {
+        "n": 3,
+        "id": "encrypt",
+        "phase": "Impact",
+        "kind": "stage",
+        "ref": "campaigns/file_encryption",
+        "test": "file_encryption",
+        "step": "file_encryption",
+        "name": "Files the run created encrypted with AES-256, key kept for recovery",
+        "technique": "T1486",
+        "expected": [],
+        "correlations": [],
+        "fired": [],
+        "gap": "No rule in the library reads a burst of new files with one unknown extension, or a note dropped beside them. Sysmon 11 (FileCreate) carries both; a count of new files with one extension per process in a short window is the next step.",
+        "folder": "red/campaigns/file_encryption",
+        "script": "emulate.ps1",
+        "cleanup": "cleanup.ps1",
+        "collect": null,
+        "needs_admin": false,
+        "opt_in": null,
+        "parameters": [],
+        "bind": null
+      },
+      {
+        "n": 4,
+        "id": "clear_traces",
+        "phase": "Defense impairment",
+        "kind": "test",
+        "ref": "event_log_clearing/clear_test_log",
+        "test": "event_log_clearing",
+        "step": "clear_test_log",
+        "name": "wevtutil cl on a dedicated test log (writes System 104)",
+        "technique": "T1685.005",
+        "expected": [
+          "T1685.005_event_log_clearing",
+          "T1685.005_system_log_cleared"
+        ],
+        "correlations": [],
+        "fired": [
+          "T1685.005_event_log_clearing",
+          "T1685.005_system_log_cleared"
+        ],
+        "gap": null,
+        "folder": "red/windows/event_log_clearing",
+        "script": "emulate_clear_test_log.ps1",
+        "cleanup": "cleanup.ps1",
+        "collect": "collect_artifacts.ps1",
+        "needs_admin": true,
+        "opt_in": null,
+        "parameters": [],
+        "bind": {
+          "T1685.005_event_log_clearing": "R{hex}",
+          "T1685.005_system_log_cleared": "R{hex}"
+        }
+      }
+    ]
+  }
+]

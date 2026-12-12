@@ -1,0 +1,31 @@
+id: deception
+name: Deception-focused chain
+summary: >-
+  The attacker walks into the decoys on purpose: a honey account's credential, a honey SPN's ticket, the
+  crackable decoy's ticket, the honey file and the decoy document. Then what an intruder does next on the same
+  host: a hidden PowerShell command and a Run key. The decoy touch and the behaviour after it are read as one
+  chain.
+host: A domain-joined Windows lab host with the lab's decoys planted
+noisy: false
+stages:
+  - id: honey_account
+    phase: Credential access
+    run: {test: honey_account_use, step: bind_as_honey_account}
+  - id: honey_spn
+    phase: Credential access
+    run: {test: honey_account_use, step: request_honey_spn_ticket}
+  - id: crackable_decoy
+    phase: Credential access
+    run: {test: crackable_decoy_use, step: request_crackable_decoy_ticket}
+  - id: honey_file
+    phase: Credential access
+    run: {test: honey_file_access, step: read_honey_file}
+  - id: decoy_document
+    phase: Collection
+    run: {test: decoy_document_open, step: open_decoy_document}
+  - id: after_touch_execute
+    phase: Execution
+    run: {test: powershell_encoded_command, step: encoded_command}
+  - id: after_touch_persist
+    phase: Persistence
+    run: {test: run_key_persistence, step: run_value}

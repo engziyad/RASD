@@ -26,7 +26,7 @@ Quiet is evidence only while all five hold. Each link has a claim, a way it brea
 | 2 | **Delivered** | The record reaches the SIEM whole and in time. | a forwarder stops, a field is cut short, a channel arrives late or a log is cleared on the way | [queries/splunk_app](../queries/splunk_app) · [purple/health](../purple/health) | `canary` · `health` · `silence` · `pilot` | `health audit` · `pipeline` |
 | 3 | **Matched** | The rule matches the record, however the intruder writes the command. | one spelling, one renamed program or one field edit steps outside the rule | [detect/detections](../detect/detections) · [detect/correlations](../detect/correlations) · [detect/shadows](../detect/shadows) | `test` · `mutate` · `fuzz` · `certify` · `shadow` · `shadow ops` · `shadow encoded` · `shadow path` · `board` · `correlate` · `nearmiss` · `tune` · `diff` · `overlap` · `explain` · `datasets` · `sigmahq` | `prove` · `certify audit` · `verify` · `reproduce` |
 | 4 | **Carried** | The query the SIEM runs is the rule that was tested. | the translation, the regex dialect or the field mapping changes the verdict | [queries](../queries) · [tools/mappings.yml](../tools/mappings.yml) | `parity` · `kqllive` · `elasticlive` | `livediff` |
-| 5 | **Raised** | The live SIEM raises the alert on the real attack step. | the search is disabled, rewritten, scheduled past its window or never ran against the attack | [purple/lab_runs](../purple/lab_runs) · [purple/attestations](../purple/attestations) | `evidence` · `attest` · `draftlive` | `liveness` |
+| 5 | **Raised** | The live SIEM raises the alert on the real attack step. | the search is disabled, rewritten, scheduled past its window or never ran against the attack | [purple/lab_runs](../purple/lab_runs) · [purple/attestations](../purple/attestations) | `campaign` · `evidence` · `attest` · `draftlive` | `liveness` |
 
 ## The route
 
@@ -171,6 +171,7 @@ One place each. A command that states a link belongs to the Foundation, one that
 
 | Command | Layer | What it is for |
 |---|---|---|
+| `rasd campaign` | Assurance | multi-step attack chains run in the lab with one run marker, and the detection chain each must raise |
 | `rasd evidence` | Assurance | a lab run read back as fired or missed, for each detection |
 | `rasd attest` | Assurance | what each proof rests on, signed and hash-chained, with its age |
 | `rasd liveness` | Assurance · control | every deployed search alive, and a search broken on purpose that must be caught |

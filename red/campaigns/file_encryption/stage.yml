@@ -1,0 +1,34 @@
+id: file_encryption
+name: Files the run created encrypted with AES-256, key kept for recovery
+technique: T1486
+technique_name: Data Encrypted for Impact
+tactics: [impact]
+script: emulate.ps1
+cleanup: cleanup.ps1
+needs_admin: false
+detections: []
+gap: >-
+  No rule in the library reads a burst of new files with one unknown extension, or a note dropped beside them.
+  Sysmon 11 (FileCreate) carries both; a count of new files with one extension per process in a short window is
+  the next step.
+telemetry:
+  - source: Sysmon
+    event: "11 · FileCreate"
+    description: One .rasdlock file per document, written by powershell.exe, and the note
+    fields:
+      Image: '...\powershell.exe'
+      TargetFilename: 'C:\ProgramData\<marker>\file_encryption\data\doc01.txt.rasdlock'
+  - source: Sysmon
+    event: "23 · FileDelete"
+    description: The plain copy removed after encryption (when the archive is configured)
+events:
+  - EventID: 11
+    Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+    TargetFilename: 'C:\ProgramData\rasd_1a2b3c4d\file_encryption\data\doc01.txt.rasdlock'
+    User: 'LAB\labadmin'
+    Computer: LAB-WS01.lab.local
+  - EventID: 11
+    Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+    TargetFilename: 'C:\ProgramData\rasd_1a2b3c4d\file_encryption\data\README-rasd_1a2b3c4d.txt'
+    User: 'LAB\labadmin'
+    Computer: LAB-WS01.lab.local
