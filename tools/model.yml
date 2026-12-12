@@ -139,6 +139,7 @@ commands:
   kqllive:      {place: carried, verb: assurance, role: "the same differential on a live Log Analytics workspace"}
   elasticlive:  {place: carried, verb: assurance, role: "the same differential on a live Elasticsearch, through ES|QL"}
 
+  playbook:     {place: raised, verb: foundation, role: "what a responder does with each alert: evidence, timeline, commands, escalation and a readiness score"}
   campaign:     {place: raised, verb: assurance, role: "multi-step attack chains run in the lab with one run marker, and the detection chain each must raise"}
   evidence:     {place: raised, verb: assurance, role: "a lab run read back as fired or missed, for each detection"}
   attest:       {place: raised, verb: assurance, role: "what each proof rests on, signed and hash-chained, with its age"}

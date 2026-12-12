@@ -171,6 +171,7 @@ One place each. A command that states a link belongs to the Foundation, one that
 
 | Command | Layer | What it is for |
 |---|---|---|
+| `rasd playbook` | Foundation | what a responder does with each alert: evidence, timeline, commands, escalation and a readiness score |
 | `rasd campaign` | Assurance | multi-step attack chains run in the lab with one run marker, and the detection chain each must raise |
 | `rasd evidence` | Assurance | a lab run read back as fired or missed, for each detection |
 | `rasd attest` | Assurance | what each proof rests on, signed and hash-chained, with its age |

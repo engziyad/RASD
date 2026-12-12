@@ -6,14 +6,12 @@ Each campaign is one run of `red/Invoke-RasdCampaign.ps1`: it needs `-LabConfirm
 
 | Campaign | Stages | Raised | Gaps | Noisy |
 |---|---|---|---|---|
-| [APT-style chain](#apt) | 7 | 6 | 1 | yes |
-| [Deception-focused chain](#deception) | 7 | 7 | 0 | no |
-| [Living-off-the-land chain](#lotl) | 5 | 4 | 1 | no |
-| [Ransomware-style chain](#ransomware) | 4 | 2 | 2 | yes |
+| [APT-style chain](#apt-style-chain) | 7 | 6 | 1 | yes |
+| [Deception-focused chain](#deception-focused-chain) | 7 | 7 | 0 | no |
+| [Living-off-the-land chain](#living-off-the-land-chain) | 5 | 4 | 1 | no |
+| [Ransomware-style chain](#ransomware-style-chain) | 4 | 2 | 2 | yes |
 
 ## APT-style chain
-
-<a id="apt"></a>
 
 Initial access, persistence, credential access, lateral movement and collection on one domain: the shape of an intrusion that stays for weeks. The first stage stands in for a delivered loader's first command; the credential stages need their opt-in and the lab's service account names; lateral movement needs a second lab host.
 
@@ -35,8 +33,6 @@ Gaps, proven quiet:
 
 ## Deception-focused chain
 
-<a id="deception"></a>
-
 The attacker walks into the decoys on purpose: a honey account's credential, a honey SPN's ticket, the crackable decoy's ticket, the honey file and the decoy document. Then what an intruder does next on the same host: a hidden PowerShell command and a Run key. The decoy touch and the behaviour after it are read as one chain.
 
 Host: A domain-joined Windows lab host with the lab's decoys planted. Run: `.\red\Invoke-RasdCampaign.ps1 -Campaign deception -LabConfirmed` (plan only: add `-DryRun`).
@@ -52,8 +48,6 @@ Host: A domain-joined Windows lab host with the lab's decoys planted. Run: `.\re
 | 7 | Persistence | HKCU Run value pointing to %LOCALAPPDATA%\Temp (file does not exist) (`run_key_persistence/run_value`) | T1547.001 Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder | Sysmon 13 · RegistryEvent (value set) | `T1547.001_registry_run_key_persistence` | - |
 
 ## Living-off-the-land chain
-
-<a id="lotl"></a>
 
 Every step with a program Windows ships: PowerShell, WMI, scheduled tasks, the registry and the service control manager. Nothing is dropped; each step leaves only what the operating system itself records.
 
@@ -72,8 +66,6 @@ Gaps, proven quiet:
 - **T1047 A process started through WMI (Win32_Process.Create)**: No rule in the library reads a command interpreter or PowerShell whose parent is WmiPrvSE.exe. That parent is what remote WMI execution (wmic /node, Invoke-CimMethod, Impacket wmiexec) leaves on the target.
 
 ## Ransomware-style chain
-
-<a id="ransomware"></a>
 
 Execution, then the recovery path removed, then encryption, then the traces cleared: the order ransomware operators follow on a host once they hold an administrator session. Every object is the run's own: one shadow copy the run made, twenty files the run wrote, a test log the run created.
 

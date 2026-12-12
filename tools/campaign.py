@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -198,9 +199,10 @@ def render(camps: list[dict]) -> str:
     for c in camps:
         raised = sum(1 for s in c["stages"] if s["fired"])
         gaps = sum(1 for s in c["stages"] if not s["fired"] and not s["correlations"])
-        lines.append(f"| [{c['name']}](#{c['id']}) | {len(c['stages'])} | {raised} | {gaps} | {'yes' if c.get('noisy') else 'no'} |")
+        slug = re.sub(r"[^a-z0-9 -]", "", c["name"].lower()).replace(" ", "-")
+        lines.append(f"| [{c['name']}](#{slug}) | {len(c['stages'])} | {raised} | {gaps} | {'yes' if c.get('noisy') else 'no'} |")
     for c in camps:
-        lines += ["", f"## {c['name']}", "", f'<a id="{c["id"]}"></a>', "", " ".join(c["summary"].split()), "",
+        lines += ["", f"## {c['name']}", "", " ".join(c["summary"].split()), "",
                   f"Host: {c['host']}. Run: `.\\red\\Invoke-RasdCampaign.ps1 -Campaign {c['id']} -LabConfirmed`"
                   f" (plan only: add `-DryRun`).", "",
                   "| # | Phase | Stage | ATT&CK | Expected telemetry | Detection chain | Needs |", "|---|---|---|---|---|---|---|"]
