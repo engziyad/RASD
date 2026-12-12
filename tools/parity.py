@@ -832,7 +832,7 @@ def check(filter_: str | None = None) -> dict:
     for det in dets:
         if not selected(det.id, filter_):
             continue
-        r: dict[str, Any] = {"events": 0, "kql": [], "spl": [], "errors": [], "mde": None, "mde_rows": 0,
+        r: dict[str, Any] = {"events": 0, "kql": [], "spl": [], "errors": [], "mde": None, "mde_rows": 0, "witness_events": 0,
                              "eql": None, "eql_ecs": None, "not_translatable": {}}
         try:
             queries = {b: compile_query(det.rule, b) for b in ("kql", "spl")}
@@ -862,6 +862,7 @@ def check(filter_: str | None = None) -> dict:
                 r["errors"].append(f"{label}: {e}")
                 continue
             r["events"] += 1
+            r["witness_events"] += label.startswith("certificate: ")
             for b, q in queries.items():
                 got = q(ev) is True
                 if got != expected:

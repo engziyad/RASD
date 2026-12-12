@@ -21,6 +21,9 @@
         "fired": [
           "T1059.001_powershell_encoded_command"
         ],
+        "verified": [
+          "T1059.001_powershell_encoded_command"
+        ],
         "gap": null,
         "folder": "red/windows/powershell_encoded_command",
         "script": "emulate_encoded_command.ps1",
@@ -48,6 +51,9 @@
         ],
         "correlations": [],
         "fired": [
+          "T1547.001_registry_run_key_persistence"
+        ],
+        "verified": [
           "T1547.001_registry_run_key_persistence"
         ],
         "gap": null,
@@ -79,6 +85,9 @@
         "fired": [
           "T1053.005_schtasks_suspicious_creation"
         ],
+        "verified": [
+          "T1053.005_schtasks_suspicious_creation"
+        ],
         "gap": null,
         "folder": "red/windows/scheduled_task_creation",
         "script": "emulate_schtasks.ps1",
@@ -106,6 +115,9 @@
         ],
         "correlations": [],
         "fired": [
+          "T1558.003_kerberoasting_rc4_tgs"
+        ],
+        "verified": [
           "T1558.003_kerberoasting_rc4_tgs"
         ],
         "gap": null,
@@ -139,6 +151,9 @@
           "T1003.001_lsass_memory_access",
           "T1218.011_rundll32_suspicious_execution"
         ],
+        "verified": [
+          "T1218.011_rundll32_suspicious_execution"
+        ],
         "gap": null,
         "folder": "red/windows/lsass_memory_access",
         "script": "emulate_lsass_minidump.ps1",
@@ -168,6 +183,9 @@
         "fired": [
           "T1021.006_wsmprovhost_suspicious_child"
         ],
+        "verified": [
+          "T1021.006_wsmprovhost_suspicious_child"
+        ],
         "gap": null,
         "folder": "red/active_directory/winrm_access_validation",
         "script": "emulate_winrm.ps1",
@@ -195,6 +213,7 @@
         "expected": [],
         "correlations": [],
         "fired": [],
+        "verified": [],
         "gap": "No rule in the library reads an archive built from a staging folder. tar.exe, 7z, rar or makecab writing an archive under ProgramData, Temp or a user's public folder is the next step.",
         "folder": "red/campaigns/archive_staging",
         "script": "emulate.ps1",
@@ -229,6 +248,9 @@
         "fired": [
           "T1078.002_honey_account_authentication"
         ],
+        "verified": [
+          "T1078.002_honey_account_authentication"
+        ],
         "gap": null,
         "folder": "red/active_directory/honey_account_use",
         "script": "emulate_honey_account_bind.ps1",
@@ -254,6 +276,9 @@
         ],
         "correlations": [],
         "fired": [
+          "T1558.003_honey_spn_ticket_request"
+        ],
+        "verified": [
           "T1558.003_honey_spn_ticket_request"
         ],
         "gap": null,
@@ -284,6 +309,10 @@
           "T1558.003_honey_spn_ticket_request",
           "T1558.003_kerberoasting_rc4_tgs"
         ],
+        "verified": [
+          "T1558.003_honey_spn_ticket_request",
+          "T1558.003_kerberoasting_rc4_tgs"
+        ],
         "gap": null,
         "folder": "red/active_directory/crackable_decoy_use",
         "script": "emulate_crackable_ticket_request.ps1",
@@ -309,6 +338,9 @@
         ],
         "correlations": [],
         "fired": [
+          "T1552.001_honey_file_access"
+        ],
+        "verified": [
           "T1552.001_honey_file_access"
         ],
         "gap": null,
@@ -338,6 +370,7 @@
         "fired": [
           "T1039_decoy_document_beacon"
         ],
+        "verified": [],
         "gap": null,
         "folder": "red/windows/decoy_document_open",
         "script": "emulate_decoy_document_open.ps1",
@@ -363,6 +396,9 @@
         ],
         "correlations": [],
         "fired": [
+          "T1059.001_powershell_encoded_command"
+        ],
+        "verified": [
           "T1059.001_powershell_encoded_command"
         ],
         "gap": null,
@@ -392,6 +428,9 @@
         ],
         "correlations": [],
         "fired": [
+          "T1547.001_registry_run_key_persistence"
+        ],
+        "verified": [
           "T1547.001_registry_run_key_persistence"
         ],
         "gap": null,
@@ -430,6 +469,9 @@
         "fired": [
           "T1059.001_powershell_encoded_command"
         ],
+        "verified": [
+          "T1059.001_powershell_encoded_command"
+        ],
         "gap": null,
         "folder": "red/windows/powershell_encoded_command",
         "script": "emulate_encoded_command.ps1",
@@ -455,6 +497,7 @@
         "expected": [],
         "correlations": [],
         "fired": [],
+        "verified": [],
         "gap": "No rule in the library reads a command interpreter or PowerShell whose parent is WmiPrvSE.exe. That parent is what remote WMI execution (wmic /node, Invoke-CimMethod, Impacket wmiexec) leaves on the target.",
         "folder": "red/campaigns/wmi_process_create",
         "script": "emulate.ps1",
@@ -480,6 +523,9 @@
         ],
         "correlations": [],
         "fired": [
+          "T1053.005_powershell_scheduled_task_creation"
+        ],
+        "verified": [
           "T1053.005_powershell_scheduled_task_creation"
         ],
         "gap": null,
@@ -511,6 +557,9 @@
         "fired": [
           "T1547.001_registry_run_key_persistence"
         ],
+        "verified": [
+          "T1547.001_registry_run_key_persistence"
+        ],
         "gap": null,
         "folder": "red/windows/run_key_persistence",
         "script": "emulate_run_key.ps1",
@@ -538,6 +587,9 @@
         ],
         "correlations": [],
         "fired": [
+          "T1569.002_suspicious_service_installation"
+        ],
+        "verified": [
           "T1569.002_suspicious_service_installation"
         ],
         "gap": null,
@@ -576,6 +628,9 @@
         "fired": [
           "T1059.001_powershell_encoded_command"
         ],
+        "verified": [
+          "T1059.001_powershell_encoded_command"
+        ],
         "gap": null,
         "folder": "red/windows/powershell_encoded_command",
         "script": "emulate_encoded_command.ps1",
@@ -601,6 +656,7 @@
         "expected": [],
         "correlations": [],
         "fired": [],
+        "verified": [],
         "gap": "No rule in the library reads a shadow copy deletion. Ransomware runs \"vssadmin delete shadows /all /quiet\", \"wmic shadowcopy delete\" or Win32_ShadowCopy removal before it encrypts; a rule on vssadmin or wmic with delete and shadow in the command line is the next step.",
         "folder": "red/campaigns/shadow_copy_removal",
         "script": "emulate.ps1",
@@ -624,6 +680,7 @@
         "expected": [],
         "correlations": [],
         "fired": [],
+        "verified": [],
         "gap": "No rule in the library reads a burst of new files with one unknown extension, or a note dropped beside them. Sysmon 11 (FileCreate) carries both; a count of new files with one extension per process in a short window is the next step.",
         "folder": "red/campaigns/file_encryption",
         "script": "emulate.ps1",
@@ -650,6 +707,10 @@
         ],
         "correlations": [],
         "fired": [
+          "T1685.005_event_log_clearing",
+          "T1685.005_system_log_cleared"
+        ],
+        "verified": [
           "T1685.005_event_log_clearing",
           "T1685.005_system_log_cleared"
         ],

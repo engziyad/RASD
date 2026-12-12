@@ -348,7 +348,7 @@ class Doctor(unittest.TestCase):
         starts = [dict(self.DECOY, logtype=1001, src_host="", dst_port=-1) for _ in range(9)]
         r = self._decoy(starts)
         self.assertEqual(r["verdict"], "QUIET")
-        self.assertIn("none of the 21 kinds of record it reads (logtype) is among 9 records of its log", r["issues"][0])
+        self.assertIn("none of the 25 kinds of record it reads (logtype) is among 9 records of its log", r["issues"][0])
         proof = {"run": "p2", "host": "lab-web01", "state": "alive", "logsource": "opencanary/honeypot", "event_id": None}
         self.assertEqual(adopt.proof_of(r, [proof]), [proof])
 
@@ -2315,7 +2315,7 @@ class DefenderAdvancedHunting(unittest.TestCase):
         self.assertGreaterEqual(len(covered), 7)
         for k, r in covered.items():
             self.assertEqual(r["mde"], [], k)
-            self.assertEqual(r["mde_rows"], 2 * r["events"], k)
+            self.assertEqual(r["mde_rows"], 2 * (r["events"] - r["witness_events"]), k)    # no Defender row for a witness
 
     def test_injected_generator_bugs_are_caught(self):
         original = convert.defender_expression
@@ -2817,9 +2817,9 @@ class Deceive(unittest.TestCase):
         self.assertTrue(any("does not list the decoy account 'svc_not_planted'" in e for e in errs), errs)
         self.assertTrue(any("no true positive carries the decoy 'svc_not_planted'" in e for e in errs), errs)
         service = next(d for d in doc["decoys"] if d["kind"] == "service")
-        service["modules"].append("redis")
+        service["modules"].append("tftp")
         errs = deceive.check(doc)
-        self.assertTrue(any("lacks the event codes ['17001']" in e for e in errs), errs)
+        self.assertTrue(any("lacks the event codes ['10001']" in e for e in errs), errs)
         self.assertTrue(any("settings.json: enables" in e for e in errs), errs)
 
     def test_a_decoy_web_path_must_be_the_rule_s_published_somewhere_and_read_by_the_shadow(self):

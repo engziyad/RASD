@@ -98,7 +98,7 @@ class WhatTheLibraryReads(unittest.TestCase):
         wanted = health.needs()
         decoy = next(n for n in wanted if n.detection == "T1046_decoy_service_interaction")
         self.assertEqual(decoy.feeds, ("opencanary/honeypot",))
-        self.assertEqual((decoy.kinds[0], decoy.kinds[1], len(decoy.kinds[2])), ("opencanary/honeypot", "logtype", 21))
+        self.assertEqual((decoy.kinds[0], decoy.kinds[1], len(decoy.kinds[2])), ("opencanary/honeypot", "logtype", 25))
         self.assertEqual(health.read_kinds(wanted), {"opencanary/honeypot": ("logtype", decoy.kinds[2])})
         base = health.measure(self.decoy_day(TUESDAY, 0), wanted)
         cur = health.measure(self.decoy_day(FRIDAY, 9), wanted)

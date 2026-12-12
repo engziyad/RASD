@@ -29,6 +29,14 @@ class Campaigns(unittest.TestCase):
         self.assertEqual(self.errs, [])
         self.assertEqual(sorted(self.by_id), ["apt", "deception", "lotl", "ransomware"])
 
+    def test_a_stage_is_verified_only_by_a_kept_lab_run(self):
+        for c in self.camps:
+            for s in c["stages"]:
+                self.assertLessEqual(set(s["verified"]), set(s["fired"]))
+                for d in s["verified"]:
+                    self.assertEqual((campaign.evidence_front_of(d) or {}).get("result"), "fired", d)
+        self.assertIn("Verified in the lab", campaign.render(self.camps))
+
     def test_each_campaign_follows_its_kill_chain_order(self):
         phases = {c: [s["phase"] for s in self.by_id[c]["stages"]] for c in self.by_id}
         self.assertEqual(phases["ransomware"], ["Execution", "Impact", "Impact", "Defense impairment"])

@@ -36,7 +36,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import BOLD, DIM, GREEN, PURPLE, RED, RESET, ROOT, TECHNIQUE_NAMES, load_detections
+from common import BOLD, DETECTIONS, DIM, GREEN, PURPLE, RED, RESET, ROOT, TECHNIQUE_NAMES, load_detections
 from sigma_engine import matches
 
 CAMPAIGNS = PURPLE / "campaigns"
@@ -148,12 +148,24 @@ def resolve(camp: dict, tests: dict, stages: dict, dets: dict) -> tuple[list[dic
     return out, errs
 
 
+def evidence_front_of(det_id: str) -> dict | None:
+    from score import evidence_front
+    return evidence_front(DETECTIONS / det_id)
+
+
+def verified(det_id: str) -> bool:
+    """A kept lab run fired the detection (rasd evidence): the Verified rule, read the same way readiness reads it."""
+    lab = evidence_front_of(det_id)
+    return bool(lab and lab.get("result") == "fired")
+
+
 def chain(stages: list[dict], dets: dict) -> list[str]:
-    """Run every rule on every stage's events; fill each stage's `fired` and return what does not hold."""
+    """Run every rule on every stage's events; fill each stage's `fired` and `verified` and return what does not hold."""
     errs = []
     for st in stages:
         fired = sorted({d.id for ev in st["events"] for d in dets.values() if matches(d.rule, ev)})
         st["fired"] = fired
+        st["verified"] = [d for d in fired if verified(d)]
         missing = [d for d in st["expected"] if d not in fired]
         if missing:
             errs.append(f"stage {st['id']}: expected {', '.join(missing)}, the rules returned {', '.join(fired) or 'nothing'}")
@@ -177,7 +189,7 @@ def build() -> tuple[list[dict], list[str]]:
 
 
 def machine(camps: list[dict]) -> str:
-    keep = ("n", "id", "phase", "kind", "ref", "test", "step", "name", "technique", "expected", "correlations", "fired", "gap",
+    keep = ("n", "id", "phase", "kind", "ref", "test", "step", "name", "technique", "expected", "correlations", "fired", "verified", "gap",
             "folder", "script", "cleanup", "collect", "needs_admin", "opt_in", "parameters", "bind")
     doc = [{"id": c["id"], "name": c["name"], "noisy": bool(c.get("noisy")),
             "stages": [{k: s.get(k) for k in keep} for s in c["stages"]]} for c in camps]
@@ -195,12 +207,15 @@ def render(camps: list[dict]) -> str:
              "gives every stage the same run marker and cleans up by that marker alone, last stage first. "
              "The detection chain below is what the library's rules return on each stage's events (run by "
              "`rasd campaign --check` in CI); a stage with no detection is a gap, and CI proves it stays quiet.", "",
-             "| Campaign | Stages | Raised | Gaps | Noisy |", "|---|---|---|---|---|"]
+             "A stage is Verified only when a detection that fires on it also fired in a kept lab run (`rasd evidence`); "
+             "a chain the rules return on recorded events is a code proof, not a lab one.", "",
+             "| Campaign | Stages | Raised | Verified in the lab | Gaps | Noisy |", "|---|---|---|---|---|---|"]
     for c in camps:
         raised = sum(1 for s in c["stages"] if s["fired"])
+        proven = sum(1 for s in c["stages"] if s["verified"])
         gaps = sum(1 for s in c["stages"] if not s["fired"] and not s["correlations"])
         slug = re.sub(r"[^a-z0-9 -]", "", c["name"].lower()).replace(" ", "-")
-        lines.append(f"| [{c['name']}](#{slug}) | {len(c['stages'])} | {raised} | {gaps} | {'yes' if c.get('noisy') else 'no'} |")
+        lines.append(f"| [{c['name']}](#{slug}) | {len(c['stages'])} | {raised} | {proven} | {gaps} | {'yes' if c.get('noisy') else 'no'} |")
     for c in camps:
         lines += ["", f"## {c['name']}", "", " ".join(c["summary"].split()), "",
                   f"Host: {c['host']}. Run: `.\\red\\Invoke-RasdCampaign.ps1 -Campaign {c['id']} -LabConfirmed`"
@@ -209,8 +224,8 @@ def render(camps: list[dict]) -> str:
         for s in c["stages"]:
             needs = ((["admin"] if s["needs_admin"] else []) + ([f"-{s['opt_in']}"] if s["opt_in"] else [])
                      + [f"-{p}" for p in s["parameters"]])
-            got = ", ".join(f"`{d}`" for d in s["fired"]) or ("correlation " + ", ".join(f"`{x}`" for x in s["correlations"])
-                                                                if s["correlations"] else "**gap**: nothing fires")
+            got = ", ".join(f"`{d}`" + (" (Verified)" if d in s["verified"] else "") for d in s["fired"]) or (
+                "correlation " + ", ".join(f"`{x}`" for x in s["correlations"]) if s["correlations"] else "**gap**: nothing fires")
             lines.append(f"| {s['n']} | {_cell(s['phase'])} | {_cell(s['name'])} (`{s['ref']}`) | {s['technique']} "
                          f"{_cell(s['technique_name'])} | {_cell('; '.join(s['telemetry']))} | {got} | {', '.join(needs) or '-'} |")
         quiet = [s for s in c["stages"] if s["gap"]]
