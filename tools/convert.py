@@ -16,7 +16,8 @@ Backends
         has no lower-case function and its case-insensitive operators fold ASCII only, so every text comparison is
         a case-sensitive Lucene `regex` whose classes hold each character the engine's own case folding accepts
         (k: k, K and the Kelvin sign); every predicate is guarded with `field != null`, so a missing field reads
-        as no match whether Elasticsearch runs the filter as a query or as a script
+        as no match whether Elasticsearch runs the filter as a query or as a script. A pattern that grows past
+        Elasticsearch's index.max_regex_length (1,000) once folded is sent as itself with `regex~` (ASCII folding)
 
 Field names and base tables come from tools/mappings.yml, so the same
 rule can be retargeted to any environment by editing one file.
@@ -234,6 +235,7 @@ class ESQL:
 # folding (the engine's semantics), never through EQL's `~` operators, whose folding is ASCII only.
 # --------------------------------------------------------------------------- #
 ANY, ONE = object(), object()                        # the * and ? of a Sigma wildcard value
+MAX_REGEX_LENGTH = 1000                              # Elasticsearch's index.max_regex_length, by default
 DOTTED_I, COMBINING_DOT = "\u0130", "\u0307"         # the one character whose lower case is two characters
 EQL_WORDS = {"and", "or", "not", "where", "null", "true", "false", "in", "like", "regex", "sequence", "sample", "by",
              "with", "maxspan", "until", "any", "of", "join", "runs"}
@@ -485,7 +487,16 @@ class EQL:
         if v is None:
             return absent
         if "re" in mods:
-            return f"({ref} != null and {ref} regex {self.s(eql_regex(sigma_regex(v, mods)))})"
+            pattern = sigma_regex(v, mods)
+            exact = eql_regex(pattern)
+            if len(exact) <= MAX_REGEX_LENGTH:
+                return f"({ref} != null and {ref} regex {self.s(exact)})"
+            # longer than Elasticsearch's index.max_regex_length once case is written into the classes: the pattern
+            # itself, with EQL's own case-insensitive operator, which folds ASCII letters only
+            ci, body = lucene_regex(pattern)
+            if len(body) > MAX_REGEX_LENGTH:
+                raise SigmaError(f"the pattern is {len(body)} characters as Lucene, over Elasticsearch's index.max_regex_length")
+            return f"({ref} != null and {ref} {'regex~' if ci else 'regex'} {self.s(body)})"
         number = isinstance(v, (int, float)) and not isinstance(v, bool)
         if f in self.numeric and not self.keyword:
             if not number:
@@ -496,7 +507,10 @@ class EQL:
         text = str(v)
         if kind == "equal" and "*" not in text and "?" not in text and (cased or text.lower() == text.upper()):
             return f"({ref} != null and {ref} == {self.s(text)})"
-        return f"({ref} != null and {ref} regex {self.s(eql_text(text, kind, cased))})"
+        exact = eql_text(text, kind, cased)
+        if len(exact) > MAX_REGEX_LENGTH:
+            raise SigmaError(f"the comparison is {len(exact)} characters as Lucene, over Elasticsearch's index.max_regex_length")
+        return f"({ref} != null and {ref} regex {self.s(exact)})"
 
 
 def _eql_query(rule: dict, cfg: dict, backend: EQL, fieldmap: dict, label: str) -> str:
@@ -672,13 +686,13 @@ def lucene_regex(pattern: str, body=None) -> tuple[bool, str]:
     elif p.startswith("(^|"):
         end = _group_end(p, 0)
         alt = p[3:end]
-        p, head = p[end + 1:], "(.*" + fragment(alt, ci, dotall) + ")?"
+        p, head = p[end + 1:], "(.*(" + fragment(alt, ci, dotall) + "))?"     # grouped: the alternative may hold a |
     if p.endswith("$") and not p.endswith("\\$"):
         p, tail = p[:-1], "(\n)?"
     elif p.endswith("|$)"):
         start = _open_of(p)
         alt = p[start + 1:-3]
-        p, tail = p[:start], "(" + fragment(alt, ci, dotall) + ".*|\n)?"
+        p, tail = p[:start], "((" + fragment(alt, ci, dotall) + ").*|\n)?"     # grouped: ("|\s|$) is " or a blank, then anything
     return ci, head + fragment(p, ci, dotall) + tail
 
 

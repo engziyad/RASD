@@ -10,7 +10,7 @@
 | **Tests** | 5 true positive · 4 true negative · 9 technique mutations |
 | **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 30 variants (15 of them read by a shadow rule, not by the rule) |
 | **Behaviour proof** | 1 of 7 variants proven for every event · 5 known gaps, each with an engine-confirmed event · 1 exclusion proven quiet ([certificate](../../../docs/CERTIFICATES.md#t1039-deception---decoy-document-opened-beacon-requested)) |
-| **Parity** | KQL and SPL identical to the rule on 106 events (RASD's offline KQL / SPL model, not yet a live SIEM) |
+| **Parity** | KQL and SPL identical to the rule on 117 events (RASD's offline KQL / SPL model, not yet a live SIEM) |
 | **Public data** | no public dataset records it yet · [why](public_evidence.md) |
 | **Rule** | [`rule.yml`](rule.yml) · [KQL](../../../queries/kql/T1039_decoy_document_beacon.kql) · [SPL](../../../queries/spl/T1039_decoy_document_beacon.spl) |
 | **Operations** | [triage](triage.md) · [response](response.md) · [closure](closure.md) · [tuning](tuning.yml) · [contract](contract.yml) |

@@ -10,7 +10,7 @@
 | **Tests** | 24 true positive · 9 true negative · 7 technique mutations |
 | **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 205 variants |
 | **Behaviour proof** | 10 of 15 variants proven for every event · 5 known gaps, each with an engine-confirmed event ([certificate](../../../docs/CERTIFICATES.md#t1218011-rundll32-proxy-execution-from-suspicious-context)) |
-| **Parity** | KQL and SPL identical to the rule on 1921 events · Defender advanced hunting identical on the same events (RASD's offline KQL / SPL model) · the Splunk alert was raised by a live Splunk's own scheduler in the lab ([evidence](evidence.md)) |
+| **Parity** | KQL and SPL identical to the rule on 1957 events · Defender advanced hunting identical on the same events (RASD's offline KQL / SPL model) · the Splunk alert was raised by a live Splunk's own scheduler in the lab ([evidence](evidence.md)) |
 | **Public data** | fires on 17 of 19 public recordings of its behaviour · held-out: 2 of 2 · 32 alerts · 0 labelled false positives · in-sample (changed after replaying them) · [evidence](public_evidence.md) |
 | **Rule** | [`rule.yml`](rule.yml) · [KQL](../../../queries/kql/T1218.011_rundll32_suspicious_execution.kql) · [SPL](../../../queries/spl/T1218.011_rundll32_suspicious_execution.spl) · [Defender](../../../queries/mde/T1218.011_rundll32_suspicious_execution.kql) |
 | **Operations** | [triage](triage.md) · [response](response.md) · [closure](closure.md) · [tuning](tuning.yml) · [contract](contract.yml) |

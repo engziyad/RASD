@@ -112,13 +112,35 @@ predicate is guarded with `field != null`: whether Elasticsearch runs a conditio
 matches nothing) or as a script (where it is null), a missing field is then no match, and NOT reads it as Sigma does.
 
 `rasd parity` holds every rule's EQL against the engine on the rule's whole corpus, on the native field names and on
-ECS: 17,972 verdicts per form, 0 divergent; `T1046_decoy_service_interaction` has no ECS form (OpenCanary has no
+ECS: 18,216 verdicts per form with the certificate witnesses, 0 divergent; `T1046_decoy_service_interaction` has no ECS form (OpenCanary has no
 Elastic integration). The model is held to fail: the same queries with their guards removed diverge.
 
-Not run live yet. `rasd elasticlive run --lang eql` sends the same corpus through `POST /<index>/_eql/search`, and the
-`Elasticsearch 8.17.0` job of the CI workflow runs ES|QL and EQL, native and ECS, with both controls, on every push;
-`rasd elasticlive summary` holds each run to 0 divergent with every event compared and each control to exactly the
-events the engine rejects or accepts. The first result is recorded here once it has been read.
+`rasd elasticlive run --lang eql` sends the same corpus through `POST /<index>/_eql/search`, and the `Elasticsearch
+8.17.0` job of the CI workflow runs ES|QL and EQL, native and ECS, with both controls, on every push; `rasd elasticlive
+summary` holds each run to 0 divergent with every event compared and each control to exactly the events the engine
+rejects or accepts.
+
+### First live run (CI, 2026-12-12, commit 5796146, Elasticsearch 8.17.0 build 2b6a7fed44fa)
+
+| Run | Result |
+|---|---|
+| ES\|QL, native field names, 21 detections | 18,184 of 18,184 verdicts compared, 1 divergent, 0 errors |
+| ES\|QL, ECS, 20 detections | 17,905 of 17,905 compared, 1 divergent, 0 errors |
+| EQL, native field names | 17,070 of 18,184 compared, 1 divergent, 1 error |
+| EQL, ECS | 16,791 of 17,905 compared, 1 divergent, 1 error |
+| the controls of all four | exact: each diverged on precisely the events the engine rejects or accepts |
+
+Two findings, each fixed after the run:
+
+1. The same verdict diverged in all four: a certificate witness of `T1569.002_suspicious_service_installation`, a
+   quoted `cmd.exe` with arguments. The Lucene form of a pattern that ends in an alternation, `("|\s|$)`, was written
+   without its group, so the quote had to end the value. The alternation at either end of a pattern is now grouped.
+   `rasd parity` had not seen it because its corpus held no certificate witness; it now holds them (18,216 verdicts
+   per form), and its EQL model gives the same miss on the old form.
+2. Elasticsearch refused the EQL query of `T1003.001_lsass_memory_access` (1,114 events not compared). Its folded
+   `CallTrace` pattern is the only one longer than `index.max_regex_length` (1,000 characters by default): 1,077. A
+   pattern that long once folded is now sent as itself with `regex~`, which folds ASCII letters only; the parity
+   model reads `regex~` that way. Whether the length was the cause is for the next run to show.
 
 ## Limits
 

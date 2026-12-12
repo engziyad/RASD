@@ -1,6 +1,6 @@
 {
   "what": "the deployed queries' verdicts against the tested rule on each rule's corpus, modelled per SIEM (rasd parity); live runs on a SIEM are in docs/LIVEDIFF.md and the CI job that runs Elasticsearch",
-  "corpus_sha256": "0ef797b78c92b8098747e6813d991ac108946815d8e638351ca8e526eb598a73",
+  "corpus_sha256": "c4ef44cfe6208132fb9c919d259e62d176ba473a835b7728e19a0fc3028aad4e",
   "backends": {
     "kql": "Microsoft Sentinel (KQL)",
     "spl": "Splunk (SPL)",
@@ -10,34 +10,34 @@
   },
   "detections": {
     "T1003.001_lsass_memory_access": {
-      "events": 1095,
+      "events": 1114,
       "kql": {
-        "identical": 1095,
+        "identical": 1114,
         "divergent": 0
       },
       "spl": {
-        "identical": 1095,
+        "identical": 1114,
         "divergent": 0
       },
       "mde": null,
       "eql": {
-        "identical": 1095,
+        "identical": 1114,
         "divergent": 0
       },
       "eql_ecs": {
-        "identical": 1095,
+        "identical": 1114,
         "divergent": 0
       },
       "errors": []
     },
     "T1021.006_wsmprovhost_suspicious_child": {
-      "events": 1905,
+      "events": 1914,
       "kql": {
-        "identical": 1905,
+        "identical": 1914,
         "divergent": 0
       },
       "spl": {
-        "identical": 1905,
+        "identical": 1914,
         "divergent": 0
       },
       "mde": {
@@ -46,49 +46,49 @@
         "rows": 3810
       },
       "eql": {
-        "identical": 1905,
+        "identical": 1914,
         "divergent": 0
       },
       "eql_ecs": {
-        "identical": 1905,
+        "identical": 1914,
         "divergent": 0
       },
       "errors": []
     },
     "T1039_decoy_document_beacon": {
-      "events": 106,
+      "events": 117,
       "kql": {
-        "identical": 106,
+        "identical": 117,
         "divergent": 0
       },
       "spl": {
-        "identical": 106,
+        "identical": 117,
         "divergent": 0
       },
       "mde": null,
       "eql": {
-        "identical": 106,
+        "identical": 117,
         "divergent": 0
       },
       "eql_ecs": {
-        "identical": 106,
+        "identical": 117,
         "divergent": 0
       },
       "errors": []
     },
     "T1046_decoy_service_interaction": {
-      "events": 306,
+      "events": 311,
       "kql": {
-        "identical": 306,
+        "identical": 311,
         "divergent": 0
       },
       "spl": {
-        "identical": 306,
+        "identical": 311,
         "divergent": 0
       },
       "mde": null,
       "eql": {
-        "identical": 306,
+        "identical": 311,
         "divergent": 0
       },
       "eql_ecs": {
@@ -97,34 +97,34 @@
       "errors": []
     },
     "T1053.003_crontab_noninteractive_install": {
-      "events": 120,
+      "events": 122,
       "kql": {
-        "identical": 120,
+        "identical": 122,
         "divergent": 0
       },
       "spl": {
-        "identical": 120,
+        "identical": 122,
         "divergent": 0
       },
       "mde": null,
       "eql": {
-        "identical": 120,
+        "identical": 122,
         "divergent": 0
       },
       "eql_ecs": {
-        "identical": 120,
+        "identical": 122,
         "divergent": 0
       },
       "errors": []
     },
     "T1053.005_powershell_scheduled_task_creation": {
-      "events": 1777,
+      "events": 1795,
       "kql": {
-        "identical": 1777,
+        "identical": 1795,
         "divergent": 0
       },
       "spl": {
-        "identical": 1777,
+        "identical": 1795,
         "divergent": 0
       },
       "mde": {
@@ -133,23 +133,23 @@
         "rows": 3554
       },
       "eql": {
-        "identical": 1777,
+        "identical": 1795,
         "divergent": 0
       },
       "eql_ecs": {
-        "identical": 1777,
+        "identical": 1795,
         "divergent": 0
       },
       "errors": []
     },
     "T1053.005_schtasks_suspicious_creation": {
-      "events": 1885,
+      "events": 1894,
       "kql": {
-        "identical": 1885,
+        "identical": 1894,
         "divergent": 0
       },
       "spl": {
-        "identical": 1885,
+        "identical": 1894,
         "divergent": 0
       },
       "mde": {
@@ -158,23 +158,23 @@
         "rows": 3770
       },
       "eql": {
-        "identical": 1885,
+        "identical": 1894,
         "divergent": 0
       },
       "eql_ecs": {
-        "identical": 1885,
+        "identical": 1894,
         "divergent": 0
       },
       "errors": []
     },
     "T1059.001_powershell_encoded_command": {
-      "events": 1891,
+      "events": 1899,
       "kql": {
-        "identical": 1891,
+        "identical": 1899,
         "divergent": 0
       },
       "spl": {
-        "identical": 1891,
+        "identical": 1899,
         "divergent": 0
       },
       "mde": {
@@ -183,86 +183,86 @@
         "rows": 3782
       },
       "eql": {
-        "identical": 1891,
+        "identical": 1899,
         "divergent": 0
       },
       "eql_ecs": {
-        "identical": 1891,
+        "identical": 1899,
         "divergent": 0
       },
       "errors": []
     },
     "T1059.004_linux_suspicious_shell_execution": {
-      "events": 185,
+      "events": 187,
       "kql": {
-        "identical": 185,
+        "identical": 187,
         "divergent": 0
       },
       "spl": {
-        "identical": 185,
+        "identical": 187,
         "divergent": 0
       },
       "mde": null,
       "eql": {
-        "identical": 185,
+        "identical": 187,
         "divergent": 0
       },
       "eql_ecs": {
-        "identical": 185,
+        "identical": 187,
         "divergent": 0
       },
       "errors": []
     },
     "T1078.002_honey_account_authentication": {
-      "events": 671,
+      "events": 679,
       "kql": {
-        "identical": 671,
+        "identical": 679,
         "divergent": 0
       },
       "spl": {
-        "identical": 671,
+        "identical": 679,
         "divergent": 0
       },
       "mde": null,
       "eql": {
-        "identical": 671,
+        "identical": 679,
         "divergent": 0
       },
       "eql_ecs": {
-        "identical": 671,
+        "identical": 679,
         "divergent": 0
       },
       "errors": []
     },
     "T1110.002_crackable_decoy_correct_password": {
-      "events": 695,
+      "events": 710,
       "kql": {
-        "identical": 695,
+        "identical": 710,
         "divergent": 0
       },
       "spl": {
-        "identical": 695,
+        "identical": 710,
         "divergent": 0
       },
       "mde": null,
       "eql": {
-        "identical": 695,
+        "identical": 710,
         "divergent": 0
       },
       "eql_ecs": {
-        "identical": 695,
+        "identical": 710,
         "divergent": 0
       },
       "errors": []
     },
     "T1218.011_rundll32_suspicious_execution": {
-      "events": 1921,
+      "events": 1957,
       "kql": {
-        "identical": 1921,
+        "identical": 1957,
         "divergent": 0
       },
       "spl": {
-        "identical": 1921,
+        "identical": 1957,
         "divergent": 0
       },
       "mde": {
@@ -271,23 +271,23 @@
         "rows": 3842
       },
       "eql": {
-        "identical": 1921,
+        "identical": 1957,
         "divergent": 0
       },
       "eql_ecs": {
-        "identical": 1921,
+        "identical": 1957,
         "divergent": 0
       },
       "errors": []
     },
     "T1547.001_registry_run_key_persistence": {
-      "events": 289,
+      "events": 294,
       "kql": {
-        "identical": 289,
+        "identical": 294,
         "divergent": 0
       },
       "spl": {
-        "identical": 289,
+        "identical": 294,
         "divergent": 0
       },
       "mde": {
@@ -296,100 +296,167 @@
         "rows": 578
       },
       "eql": {
-        "identical": 289,
+        "identical": 294,
         "divergent": 0
       },
       "eql_ecs": {
-        "identical": 289,
+        "identical": 294,
         "divergent": 0
       },
       "errors": []
     },
     "T1552.001_honey_file_access": {
-      "events": 745,
+      "events": 749,
       "kql": {
-        "identical": 745,
+        "identical": 749,
         "divergent": 0
       },
       "spl": {
-        "identical": 745,
+        "identical": 749,
         "divergent": 0
       },
       "mde": null,
       "eql": {
-        "identical": 745,
+        "identical": 749,
         "divergent": 0
       },
       "eql_ecs": {
-        "identical": 745,
+        "identical": 749,
         "divergent": 0
       },
       "errors": []
     },
     "T1558.003_honey_spn_ticket_request": {
-      "events": 634,
+      "events": 639,
       "kql": {
-        "identical": 634,
+        "identical": 639,
         "divergent": 0
       },
       "spl": {
-        "identical": 634,
+        "identical": 639,
         "divergent": 0
       },
       "mde": null,
       "eql": {
-        "identical": 634,
+        "identical": 639,
         "divergent": 0
       },
       "eql_ecs": {
-        "identical": 634,
+        "identical": 639,
         "divergent": 0
       },
       "errors": []
     },
     "T1558.003_kerberoasting_rc4_tgs": {
-      "events": 768,
+      "events": 772,
       "kql": {
-        "identical": 768,
+        "identical": 772,
         "divergent": 0
       },
       "spl": {
-        "identical": 768,
+        "identical": 772,
         "divergent": 0
       },
       "mde": null,
       "eql": {
-        "identical": 768,
+        "identical": 772,
         "divergent": 0
       },
       "eql_ecs": {
-        "identical": 768,
+        "identical": 772,
         "divergent": 0
       },
       "errors": []
     },
     "T1569.002_suspicious_service_installation": {
-      "events": 491,
+      "events": 507,
       "kql": {
-        "identical": 491,
+        "identical": 507,
         "divergent": 0
       },
       "spl": {
-        "identical": 491,
+        "identical": 507,
         "divergent": 0
       },
       "mde": null,
       "eql": {
-        "identical": 491,
+        "identical": 507,
         "divergent": 0
       },
       "eql_ecs": {
-        "identical": 491,
+        "identical": 507,
         "divergent": 0
       },
       "errors": []
     },
     "T1595.003_decoy_web_path_request": {
+      "events": 140,
+      "kql": {
+        "identical": 140,
+        "divergent": 0
+      },
+      "spl": {
+        "identical": 140,
+        "divergent": 0
+      },
+      "mde": null,
+      "eql": {
+        "identical": 140,
+        "divergent": 0
+      },
+      "eql_ecs": {
+        "identical": 140,
+        "divergent": 0
+      },
+      "errors": []
+    },
+    "T1685.005_event_log_clearing": {
+      "events": 1763,
+      "kql": {
+        "identical": 1763,
+        "divergent": 0
+      },
+      "spl": {
+        "identical": 1763,
+        "divergent": 0
+      },
+      "mde": {
+        "identical": 3492,
+        "divergent": 0,
+        "rows": 3492
+      },
+      "eql": {
+        "identical": 1763,
+        "divergent": 0
+      },
+      "eql_ecs": {
+        "identical": 1763,
+        "divergent": 0
+      },
+      "errors": []
+    },
+    "T1685.005_security_log_cleared": {
+      "events": 525,
+      "kql": {
+        "identical": 525,
+        "divergent": 0
+      },
+      "spl": {
+        "identical": 525,
+        "divergent": 0
+      },
+      "mde": null,
+      "eql": {
+        "identical": 525,
+        "divergent": 0
+      },
+      "eql_ecs": {
+        "identical": 525,
+        "divergent": 0
+      },
+      "errors": []
+    },
+    "T1685.005_system_log_cleared": {
       "events": 128,
       "kql": {
         "identical": 128,
@@ -406,73 +473,6 @@
       },
       "eql_ecs": {
         "identical": 128,
-        "divergent": 0
-      },
-      "errors": []
-    },
-    "T1685.005_event_log_clearing": {
-      "events": 1746,
-      "kql": {
-        "identical": 1746,
-        "divergent": 0
-      },
-      "spl": {
-        "identical": 1746,
-        "divergent": 0
-      },
-      "mde": {
-        "identical": 3492,
-        "divergent": 0,
-        "rows": 3492
-      },
-      "eql": {
-        "identical": 1746,
-        "divergent": 0
-      },
-      "eql_ecs": {
-        "identical": 1746,
-        "divergent": 0
-      },
-      "errors": []
-    },
-    "T1685.005_security_log_cleared": {
-      "events": 522,
-      "kql": {
-        "identical": 522,
-        "divergent": 0
-      },
-      "spl": {
-        "identical": 522,
-        "divergent": 0
-      },
-      "mde": null,
-      "eql": {
-        "identical": 522,
-        "divergent": 0
-      },
-      "eql_ecs": {
-        "identical": 522,
-        "divergent": 0
-      },
-      "errors": []
-    },
-    "T1685.005_system_log_cleared": {
-      "events": 124,
-      "kql": {
-        "identical": 124,
-        "divergent": 0
-      },
-      "spl": {
-        "identical": 124,
-        "divergent": 0
-      },
-      "mde": null,
-      "eql": {
-        "identical": 124,
-        "divergent": 0
-      },
-      "eql_ecs": {
-        "identical": 124,
         "divergent": 0
       },
       "errors": []

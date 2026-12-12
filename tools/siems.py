@@ -21,6 +21,7 @@ Usage
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import re
@@ -32,7 +33,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import BOLD, DIM, RED, RESET, ROOT, load_detections, write_output
-from convert import DEFENDER, MAPPINGS, convert, ecs_columns, logsource_key, numeric_fields, referenced_fields
+from convert import DEFENDER, MAPPINGS, MAX_REGEX_LENGTH, convert, ecs_columns, eql_regex, logsource_key, numeric_fields, referenced_fields
 from sigma_engine import SigmaError
 
 RECORD = ROOT / "detect" / "parity.json"
@@ -148,6 +149,13 @@ def notes(rule: dict, c: dict) -> dict[str, list[str]]:
     if c["shorthand"]:
         for k in ("esql", "esql_ecs", "eql", "eql_ecs"):
             out[k].append("\\" + ", \\".join(c["shorthand"]) + " read as ASCII (the engine's are Unicode)")
+    folded_long = 0
+    for _field, pattern in _patterns(rule["detection"]):
+        with contextlib.suppress(SigmaError):
+            folded_long += len(eql_regex(pattern)) > MAX_REGEX_LENGTH
+    if folded_long:
+        for k in ("eql", "eql_ecs"):
+            out[k].append(f"{folded_long} pattern(s) past index.max_regex_length once folded, sent with regex~ (ASCII folding)")
     if c["negation"]:
         out["spl"].append("negated fields read through coalesce(F, \"\")")
         for k in ("esql", "esql_ecs"):
@@ -201,6 +209,7 @@ def build() -> list[dict]:
                         p.get("not_translatable", ""))
             now = hashlib.sha256((det.folder / "rule.yml").read_bytes()).hexdigest()[:16]
             live = [f"{r['siem']} {r['date']}" + ("" if r["rules"][det.id] == now else " (on an earlier text of the rule)")
+                    + "".join(f" ({x['text']})" for x in r.get("exceptions") or [] if x["detection"] == det.id and key in x["backends"])
                     for r in runs if key in r.get("backends", []) and det.id in (r.get("rules") or {})]
             siems.append({"siem": label, "backend": key, "form": form, "modelled": modelled, "live": live,
                           "differs": n[key]})

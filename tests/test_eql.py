@@ -105,6 +105,15 @@ class PatternForms(unittest.TestCase):
                                 self.assertEqual(bool(rx.fullmatch(s)), py.search(s) is not None, (path.parent.name, pattern, s))
         self.assertGreater(seen, 20)
 
+    def test_an_alternative_at_either_end_of_a_pattern_is_grouped(self):
+        # found live (CI, Elasticsearch 8.17.0): ("|\s|$) became ("|\s.*|\n) and a quoted cmd.exe with arguments was missed
+        pattern = r'(?i)(^|[\\/"\s])cmd(\.exe)?("|\s|$)'
+        for text in ('"C:\\Windows\\System32\\cmd.exe" /Q /c net user support /add', "cmd /c x", "x\\cmd.exe", "cmdkey /list"):
+            want = re.search(pattern, text) is not None
+            self.assertEqual(bool(lucene(convert.eql_regex(pattern)).fullmatch(text)), want, text)
+            body = convert.lucene_regex(pattern)[1]
+            self.assertEqual(bool(lucene(body).fullmatch(text.lower())), want, text)
+
     def test_the_output_does_not_depend_on_the_unicode_version(self):
         # \\w and \\d are read as ASCII (the boundary rewrite's set): no class lists letters a newer Unicode adds
         self.assertEqual(convert.eql_regex(r"\w+"), ".*[0-9A-Z\\_a-z]+.*")
@@ -157,6 +166,13 @@ class Model(unittest.TestCase):
         rec = json.loads((ROOT / "detect" / "parity.json").read_text(encoding="utf-8"))
         self.assertEqual(rec["detections"]["T1059.001_powershell_encoded_command"]["eql"]["divergent"], 0)
         self.assertEqual(rec["detections"]["T1046_decoy_service_interaction"]["eql_ecs"].keys(), {"not_translatable"})
+
+    def test_parity_sends_the_certificate_witnesses_too(self):
+        report = parity.check("T1569.002")
+        r = report["T1569.002_suspicious_service_installation"]
+        self.assertEqual((r["eql"], r["eql_ecs"]), ([], []))
+        det = next(d for d in parity.load_detections() if d.id.startswith("T1569.002"))
+        self.assertTrue(any(label.startswith("certificate: ") for label, _ in parity.with_witnesses(det, [])))
 
     def test_lucene_operators_left_unescaped_are_refused(self):
         for bad in ('a"b', "a#", "a@", "a&b", "a<1-2>", "~a"):

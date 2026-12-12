@@ -21,6 +21,8 @@ engine on a large corpus:
   replay      the replay corpus events routed to the rule's log source
   public      every committed public dataset extract event routed to the rule's log source
               (real attack telemetry from datasets/extracts, normalised with its profile)
+  witnesses   the rule's certificate witnesses: for every branch, the firing event and its nearest quiet event
+              (detect/certificates), the events a live differential run sends as well
 
 For the rules on a log source a Microsoft Defender XDR table carries (process creation,
 registry), the generated advanced hunting query is checked the same way: its extend and its
@@ -409,7 +411,7 @@ class SPLParser(Parser):
 # --------------------------------------------------------------------------- #
 # Elastic EQL (optional backend)
 # --------------------------------------------------------------------------- #
-EQL_TOKEN = re.compile(r'\s*("""[\s\S]*?"""(?!")|"(?:[^"\\]|\\.)*"|`(?:[^`]|``)+`|-?\d+(?:\.\d+)?(?![\w.])|==|!=|\(|\)|,|[A-Za-z_@][\w.@]*)')
+EQL_TOKEN = re.compile(r'\s*("""[\s\S]*?"""(?!")|"(?:[^"\\]|\\.)*"|`(?:[^`]|``)+`|-?\d+(?:\.\d+)?(?![\w.])|==|!=|\(|\)|,|regex~|[A-Za-z_@][\w.@]*)')
 EQL_ESCAPES = {"n": "\n", "r": "\r", "t": "\t", "\\": "\\", '"': '"'}
 
 
@@ -536,8 +538,10 @@ class EQLParser(Parser):
             self.take(")")
             return lambda ev: None if (vs := self.values(ev, field)) is None else any(a in net for a in vs)
         field, op = self.field(tok), self.take()
-        if op == "regex":
-            rx = re.compile(lucene_to_python(self.literal(self.take())), re.DOTALL)
+        if op in ("regex", "regex~"):
+            # regex~ folds ASCII letters only (Lucene's case-insensitive flag), as re.ASCII | re.IGNORECASE does
+            flags = re.DOTALL | (re.IGNORECASE | re.ASCII if op == "regex~" else 0)
+            rx = re.compile(lucene_to_python(self.literal(self.take())), flags)
             return lambda ev: None if (vs := self.values(ev, field)) is None else any(rx.fullmatch(str(x)) for x in vs)
         rhs = self.take()
         if rhs == "null":
@@ -807,6 +811,18 @@ def corpus_for(det, dets, replay_events, public_events=()) -> list[tuple[str, di
     return unique
 
 
+def with_witnesses(det, corpus: list[tuple[str, dict]]) -> list[tuple[str, dict]]:
+    """The corpus and the rule's certificate witnesses (detect/certificates): the firing event and the nearest quiet
+    event built for every branch of the rule, the events a live run sends too (livediff, kqllive, elasticlive)."""
+    cert = ROOT / "detect" / "certificates" / f"{det.id}.json"
+    if not cert.exists():
+        return corpus
+    seen = {json.dumps(ev, sort_keys=True, default=str) for _, ev in corpus}
+    extra = [(f"certificate: {w['name']}", w["event"]) for w in json.loads(cert.read_text(encoding="utf-8")).get("witnesses", [])
+             if json.dumps(w["event"], sort_keys=True, default=str) not in seen]
+    return corpus + extra
+
+
 def check(filter_: str | None = None) -> dict:
     dets = load_detections()
     replay_events = load_jsonl(REPLAY_CORPUS) if REPLAY_CORPUS.exists() else []
@@ -839,7 +855,7 @@ def check(filter_: str | None = None) -> dict:
             r["mde"] = []
         action = defender_action(det.rule)
         r["errors"] += base_errors(det.rule)
-        for label, ev in corpus_for(det, dets, replay_events, public_events):
+        for label, ev in with_witnesses(det, corpus_for(det, dets, replay_events, public_events)):
             try:
                 expected = matches(det.rule, ev)
             except SigmaError as e:
@@ -854,7 +870,9 @@ def check(filter_: str | None = None) -> dict:
                 got = node(ev) is True
                 if got != expected:
                     r[key].append({"event": label, "engine": expected, key: got, "raw": ev})
-            if defender is not None and spec is not None:
+            if defender is not None and spec is not None and not label.startswith("certificate: "):
+                # a certificate's witness is the shortest event that fires (a bare \name for a path): Defender writes a
+                # folder for every process, so such an event has no Defender row to compare
                 for full_path in (False, True):
                     row = defender_row(ev, spec, full_path, action)
                     r["mde_rows"] += 1
@@ -887,7 +905,7 @@ def corpus_sha256(filter_: str | None = None) -> str:
         if not selected(det.id, filter_):
             continue
         h.update(det.id.encode())
-        for label, ev in corpus_for(det, dets, replay_events, pub):
+        for label, ev in with_witnesses(det, corpus_for(det, dets, replay_events, pub)):
             try:
                 verdict = matches(det.rule, ev)
             except SigmaError:

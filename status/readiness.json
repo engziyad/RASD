@@ -23,7 +23,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 1095
+      "events": 1114
     },
     "red_tests": [
       "lsass_memory_access"
@@ -72,7 +72,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 1905
+      "events": 1914
     },
     "red_tests": [
       "winrm_access_validation"
@@ -121,7 +121,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 106
+      "events": 117
     },
     "red_tests": [
       "decoy_document_open"
@@ -164,7 +164,7 @@
       "none": {
         "EQL-ECS": "No ECS mapping for logsource 'opencanary/honeypot': it has no Elastic integration, use --backend eql"
       },
-      "events": 306
+      "events": 311
     },
     "red_tests": [
       "decoy_service_probe"
@@ -211,7 +211,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 120
+      "events": 122
     },
     "red_tests": [
       "cron_persistence"
@@ -256,7 +256,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 1777
+      "events": 1795
     },
     "red_tests": [
       "scheduled_task_creation"
@@ -305,7 +305,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 1885
+      "events": 1894
     },
     "red_tests": [
       "scheduled_task_creation"
@@ -354,7 +354,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 1891
+      "events": 1899
     },
     "red_tests": [
       "powershell_encoded_command"
@@ -403,7 +403,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 185
+      "events": 187
     },
     "red_tests": [
       "suspicious_shell_execution"
@@ -445,7 +445,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 671
+      "events": 679
     },
     "red_tests": [
       "honey_account_use"
@@ -490,7 +490,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 695
+      "events": 710
     },
     "red_tests": [
       "crackable_decoy_use"
@@ -539,7 +539,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 1921
+      "events": 1957
     },
     "red_tests": [
       "lsass_memory_access",
@@ -586,7 +586,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 289
+      "events": 294
     },
     "red_tests": [
       "run_key_persistence"
@@ -628,7 +628,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 745
+      "events": 749
     },
     "red_tests": [
       "honey_file_access"
@@ -675,7 +675,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 634
+      "events": 639
     },
     "red_tests": [
       "crackable_decoy_use",
@@ -719,7 +719,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 768
+      "events": 772
     },
     "red_tests": [
       "kerberoasting"
@@ -764,7 +764,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 491
+      "events": 507
     },
     "red_tests": [
       "service_creation"
@@ -813,7 +813,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 128
+      "events": 140
     },
     "red_tests": [
       "decoy_web_path_probe"
@@ -858,7 +858,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 1746
+      "events": 1763
     },
     "red_tests": [
       "event_log_clearing"
@@ -901,7 +901,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 522
+      "events": 525
     },
     "red_tests": [
       "event_log_clearing"
@@ -941,7 +941,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 124
+      "events": 128
     },
     "red_tests": [
       "event_log_clearing"

@@ -284,8 +284,15 @@ def summary(args: argparse.Namespace) -> int:
         failed += bool(problems)
         lines.append(line)
         print(line)
+        details = [f"{det}: error: {e}" for det, v in d.items() for e in v.get("errors", [])[:1]]
+        details += [f"{det}: {x['event']} engine={x['engine']} siem={x['siem']} {json.dumps(x['raw'], default=str, ensure_ascii=True)}"
+                    for det, v in d.items() for x in v.get("divergent", [])[:2]]
+        for text in details:
+            print("   " + text[:600])
         if os.environ.get("GITHUB_ACTIONS") == "true":
             print(f"::{'error' if problems else 'notice'} title=Elasticsearch live {rep['backend']} {rep['schema']}::{line}")
+            for text in details[:2]:                  # Actions keeps ten annotations of a kind per step: two per run
+                print(f"::warning title={rep['backend']} {rep['schema']}::{text[:900]}")
     if not lines:
         print(f"no reports in {folder}")
         return 1
