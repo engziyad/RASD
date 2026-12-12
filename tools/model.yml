@@ -147,6 +147,7 @@ commands:
   draftlive:    {place: raised, verb: assurance, role: "a planned decoy rule over a touch window and a quiet window"}
 
   coverage:     {place: route, verb: foundation, role: "the ATT&CK map of what the library claims"}
+  coverage matrix: {place: route, verb: decision, role: "every technique as Verified, Partial, Blocked or Gap, with a priority and the next step"}
   replay:       {place: route, verb: assurance, role: "your logs through every rule: alerts, noise forecast, storylines"}
   blindpath:    {place: route, verb: assurance, role: "can every leg from an origin to a target be walked with no alert"}
   pathplan:     {place: route, verb: assurance, role: "the blind routes priced, for a skilled, a privileged and a patient intruder"}

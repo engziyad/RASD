@@ -183,6 +183,7 @@ One place each. A command that states a link belongs to the Foundation, one that
 | Command | Layer | What it is for |
 |---|---|---|
 | `rasd coverage` | Foundation | the ATT&CK map of what the library claims |
+| `rasd coverage matrix` | Decision | every technique as Verified, Partial, Blocked or Gap, with a priority and the next step |
 | `rasd replay` | Assurance | your logs through every rule: alerts, noise forecast, storylines |
 | `rasd blindpath` | Assurance | can every leg from an origin to a target be walked with no alert |
 | `rasd pathplan` | Assurance | the blind routes priced, for a skilled, a privileged and a patient intruder |
