@@ -113,6 +113,7 @@ commands:
   test:         {place: matched, verb: assurance, role: "true-positive and true-negative samples"}
   mutate:       {place: matched, verb: assurance, role: "written and generic evasions of each sample"}
   fuzz:         {place: matched, verb: assurance, role: "generated evasions against a regression baseline"}
+  fuzz resistance: {place: matched, verb: assurance, role: "the Evasion Resistance Score: fuzz variants, encodings and LOLBin substitutions, and the change that closes each miss"}
   prove:        {place: matched, verb: assurance, control: true, role: "the rule itself is mutated: a test must fail for every value, field and branch"}
   certify:      {place: matched, verb: assurance, role: "the rule as exact automata over every character"}
   certify audit: {place: matched, verb: assurance, control: true, role: "the proofs checked by a second evaluator that shares no code with the first"}
