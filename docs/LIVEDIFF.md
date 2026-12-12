@@ -140,11 +140,25 @@ Two findings, each fixed after the run:
 2. Elasticsearch refused the EQL query of `T1003.001_lsass_memory_access` (1,114 events not compared). Its folded
    `CallTrace` pattern is the only one longer than `index.max_regex_length` (1,000 characters by default): 1,077. A
    pattern that long once folded is now sent as itself with `regex~`, which folds ASCII letters only; the parity
-   model reads `regex~` that way. Whether the length was the cause is for the next run to show.
+   model reads `regex~` that way.
+
+### Second live run (CI, 2026-12-12, commit 06ed4c6, the same node)
+
+| Run | Result |
+|---|---|
+| ES\|QL, native field names, 21 detections | 18,216 of 18,216 verdicts compared, 0 divergent, 0 errors |
+| ES\|QL, ECS, 20 detections | 17,905 of 17,905, 0 divergent, 0 errors |
+| EQL, native field names, 21 detections | 18,216 of 18,216, 0 divergent, 0 errors |
+| EQL, ECS, 20 detections | 17,905 of 17,905, 0 divergent, 0 errors |
+| the controls of all four | exact |
+
+Both fixes held: the grouped alternation gives the engine's verdict on the T1569.002 witness, and the EQL query of
+T1003.001, its long pattern sent with `regex~`, ran and agreed with the engine on all 1,114 events; the length was the
+cause. The job runs on every push, so a converter change that moves a verdict fails it.
 
 ## Limits
 
-Splunk, Kusto (Log Analytics) and Elasticsearch (ES|QL) were tested. The regex-dialect differential was run on
+Splunk, Kusto (Log Analytics) and Elasticsearch (ES|QL and EQL) were tested. The regex-dialect differential was run on
 Splunk's PCRE only; Kusto's RE2 and Lucene were exercised through the rules' own `matches regex` and `RLIKE` clauses,
 not through the 109 generated pattern strings. Four rules had no Elastic form in that run and have one since (above), not yet run live. Run `red/lab/live_diff.sh
 regex` after every Splunk upgrade.
