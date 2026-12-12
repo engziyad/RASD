@@ -2392,7 +2392,7 @@ class FrontDoor(unittest.TestCase):
 
     def test_help_all_names_every_command_and_every_companion(self):
         doc = self.rasd.__doc__
-        listed = {m.group(1) for line in doc.splitlines() if (m := re.match(r"^.{13} ([a-z]+)(?: |$)", line))}
+        listed = {m.group(1) for line in doc.splitlines() if (m := re.match(r"^.{13} ([a-z][a-z-]*)(?: |$)", line))}
         self.assertEqual(sorted(set(self.rasd.COMMANDS) - listed), [])
         for parent, sub in self.rasd.SECOND:
             self.assertRegex(doc, rf"(?m)^ {{16}}{sub} ", f"{parent} {sub}")

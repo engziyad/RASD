@@ -197,6 +197,10 @@ One place each. A command that states a link belongs to the Foundation, one that
 
 | Command | Layer | What it is for |
 |---|---|---|
+| `rasd readiness` | Decision | four scores, the telemetry needed and a deployment recommendation per detection |
+| `rasd gap-analysis` | Decision | every open gap in one list, worst first, with its next step |
+| `rasd report` | Decision | readiness, coverage, campaigns and gaps in one document |
+| `rasd export` | Decision | readiness, gaps or the report as clean Markdown or JSON |
 | `rasd status` | Decision | one verdict per detection, what proves it, the gap and the next action |
 | `rasd model` | Decision | each detection's chain, its weakest link, and what its quiet is worth |
 | `rasd adopt` | Decision | your export against the library: deploy, deploy silent, prove first, fix first or hold, per detection |

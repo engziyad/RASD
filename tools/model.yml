@@ -157,6 +157,10 @@ commands:
   infer audit:  {place: route, verb: assurance, role: "each implied step with a proof tree and a confidence"}
   modelscore:   {place: route, verb: assurance, control: true, role: "the route model's predictions held against what the live SIEM did"}
 
+  readiness:    {place: whole, verb: decision, role: "four scores, the telemetry needed and a deployment recommendation per detection"}
+  gap-analysis: {place: whole, verb: decision, role: "every open gap in one list, worst first, with its next step"}
+  report:       {place: whole, verb: decision, role: "readiness, coverage, campaigns and gaps in one document"}
+  export:       {place: whole, verb: decision, role: "readiness, gaps or the report as clean Markdown or JSON"}
   status:       {place: whole, verb: decision, role: "one verdict per detection, what proves it, the gap and the next action"}
   model:        {place: whole, verb: decision, role: "each detection's chain, its weakest link, and what its quiet is worth"}
   adopt:        {place: whole, verb: decision, role: "your export against the library: deploy, deploy silent, prove first, fix first or hold, per detection"}

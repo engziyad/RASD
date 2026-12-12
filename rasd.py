@@ -17,6 +17,13 @@ it, try to break it and control it, and every detection's weakest link.
               model      the one model behind every command: five links between a behaviour and an alert, each
                          detection's grade on every link, its weakest link and what its quiet is worth; --chains,
                          --detection ID, --where COMMAND
+              readiness  per detection: Strength, Evasion Resistance, DFIR Readiness and Public Evidence scores, the
+                         telemetry it needs and a recommendation (Lab Only / Staging / Production Candidate)
+              gap-analysis
+                         every open gap worst first: techniques, quiet campaign stages, rewritings that slip past,
+                         public recordings to review, readiness blockers
+              report     readiness, coverage, campaigns and gaps in one document; --json
+              export     readiness, gaps or the report to a file as clean Markdown or JSON (--format, --out)
               terms      the glossary: every verdict, grade, level and decision defined once; --check fails
                          when a retired word comes back or the code uses a state with no definition
               adopt      your own export against the library, one decision per detection: deploy, deploy silent,
@@ -266,7 +273,8 @@ COMMANDS = {
     "modelscore": ["modelscore.py"], "draftlive": ["draftlive.py"],
     "model": ["model.py"], "adopt": ["adopt.py"], "verify": ["rasd_verify.py"], "sigmahq": ["sigmahq.py"],
     "canary": ["canary.py"], "terms": ["terms.py"], "reproduce": ["reproduce.py"], "pilot": ["pilot.py"],
-    "scan": ["scan.py"], "techniques": ["techniques.py"], "campaign": ["campaign.py"], "playbook": ["playbook.py"],
+    "scan": ["scan.py"], "techniques": ["techniques.py"], "campaign": ["campaign.py"], "playbook": ["playbook.py"], "readiness": ["operate.py", "readiness"],
+    "gap-analysis": ["operate.py", "gap-analysis"], "report": ["operate.py", "report"], "export": ["operate.py", "export"],
 }
 SECOND = {("certify", "audit"): "certify_audit.py", ("health", "audit"): "health_audit.py",
           ("infer", "audit"): "infer_audit.py", ("shadow", "ops"): "shadow_ops.py", ("shadow", "encoded"): "encoded.py",
@@ -278,11 +286,11 @@ BUILD = [["convert.py", "--all", "--out", "queries"], ["correlate.py", "--write"
          ["sigma_support.py"],
          ["banner.py", "--svg", "docs/assets/banner.svg"], ["red.py"], ["campaign.py", "--write"], ["playbook.py", "--write"], ["coverage_matrix.py", "--write"], ["deceive.py"], ["splunk_app.py"], ["profiles.py", "--readme"],
          ["datasets.py", "render"], ["public_score.py", "--write"], ["certify.py", "--write"], ["shadow.py", "--write"], ["evasionboard.py", "--write"], ["pipeline.py", "--write"], ["survivability.py", "--write"], ["silence.py", "--write"], ["blindpath.py", "--write"], ["infer.py", "--write"], ["grow.py", "--write"], ["evidence.py", "--page"], ["health.py", "--write"], ["attest.py", "--refresh"], ["shadow_ops.py", "--write"], ["chain.py"],
-         ["status.py", "--write"], ["model.py", "--write"], ["terms.py", "--write"], ["techniques.py", "--write"], ["reproduce.py", "--write"], ["advise.py", "--write"]]
+         ["operate.py", "readiness", "--write"], ["status.py", "--write"], ["model.py", "--write"], ["terms.py", "--write"], ["techniques.py", "--write"], ["reproduce.py", "--write"], ["advise.py", "--write"]]
 CI = [["validate.py"], ["sigma_support.py", "--check"], ["-m", "unittest", "discover", "-s", "tests"], ["run_tests.py"], ["mutation_test.py"],
       ["fuzz.py", "--check"], ["resistance.py", "--check"], ["prove.py"], ["parity.py"], ["certify.py", "--check"], ["shadow.py", "--check"], ["evasionboard.py", "--check"], ["pipeline.py", "--check"], ["correlate.py", "--check"], ["nearmiss.py", "--check"], ["tune.py", "--check"], ["red.py", "--check"], ["campaign.py", "--check"], ["playbook.py", "--check"], ["coverage_matrix.py", "--check"], ["deceive.py", "--check"], ["survivability.py", "--check"], ["silence.py", "--check"], ["blindpath.py", "--check"], ["infer.py", "--check"], ["grow.py", "--check"], ["splunk_app.py", "--check"], ["profiles.py", "--check"],
       ["datasets.py", "check"], ["public_score.py", "--check"], ["evidence.py", "--check"], ["health.py", "--check"], ["review.py", "--check"],
-      *BUILD, ["chain.py", "--check"], ["status.py", "--check"], ["model.py", "--check"], ["terms.py", "--check"], ["techniques.py", "--check"], ["reproduce.py", "--check"], ["advise.py", "--check"], ["attest.py", "--check"], ["decoylab.py", "--check"], ["pathplan.py", "--check"], ["shadow_ops.py", "--check"], ["infer_audit.py", "--check"], ["health_audit.py", "--check"],
+      *BUILD, ["chain.py", "--check"], ["operate.py", "readiness", "--check"], ["status.py", "--check"], ["model.py", "--check"], ["terms.py", "--check"], ["techniques.py", "--check"], ["reproduce.py", "--check"], ["advise.py", "--check"], ["attest.py", "--check"], ["decoylab.py", "--check"], ["pathplan.py", "--check"], ["shadow_ops.py", "--check"], ["infer_audit.py", "--check"], ["health_audit.py", "--check"],
     ["certify_audit.py", "--check"], ["links.py"]]
 
 
