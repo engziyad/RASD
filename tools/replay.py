@@ -55,6 +55,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import functools
 import hashlib
 import html
 import json
@@ -465,6 +466,24 @@ def _minutes(m: int):
     return timedelta(minutes=m)
 
 
+DECOY_ESCALATION = 95          # a decoy touched, then other behaviour on the same entity: an intruder until proven otherwise
+
+
+@functools.lru_cache(maxsize=1)
+def decoy_rules() -> frozenset[str]:
+    """The detections that fire only on a decoy (deceive/decoys.yml): nobody with a job to do touches one."""
+    path = Path(__file__).resolve().parent.parent / "deceive" / "decoys.yml"
+    doc = yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else {}
+    return frozenset(d["detection"] for d in (doc or {}).get("decoys") or [] if d.get("detection"))
+
+
+def decoy_then_behaviour(group: list[dict]) -> list[dict]:
+    """The alerts of other detections that came at or after the first decoy alert of a storyline."""
+    decoys = decoy_rules()
+    first = next((a["time"] for a in group if a["rule"] in decoys), None)
+    return [] if first is None else [a for a in group if a["rule"] not in decoys and a["time"] >= first]
+
+
 def _story(ent: str, group: list[dict]) -> dict:
     tactic_seq = []
     for a in group:
@@ -485,9 +504,15 @@ def _story(ent: str, group: list[dict]) -> dict:
     span = "a minute" if minutes < 1 else (f"{minutes:.0f} minutes" if round(minutes) != 1 else "1 minute")
     narrative = (f"On {ent}, within {span}: "
                  + " → ".join(f"{s['title']} ({s['technique']})" if s["technique"] else s["title"] for s in steps) + ".")
+    after = decoy_then_behaviour(group)
+    if after:
+        score = max(score, DECOY_ESCALATION)
+        narrative += (f" A decoy was touched first and {len({a['rule'] for a in after})} other detection(s) followed on the "
+                      f"same entity: read as an intruder's, scored at least {DECOY_ESCALATION}.")
     return {"entity": ent, "start": group[0]["time"], "end": group[-1]["time"], "minutes": round(minutes, 1),
             "alerts": len(group), "techniques": len(techniques), "tactics": tactics, "score": score,
-            "kill_chain_progression": progression, "narrative": narrative, "steps": group}
+            "kill_chain_progression": progression, "narrative": narrative, "steps": group,
+            "decoy_escalated": bool(after)}
 
 
 # --------------------------------------------------------------------------- #
