@@ -7,10 +7,10 @@
 | **Severity** | `high` |
 | **Maturity** | **Verified** ([model](../../../docs/RASD_MATURITY_MODEL.md)) |
 | **Engineering Score** | 100/100 · operational 75/100 |
-| **Tests** | 23 true positive · 12 true negative · 11 technique mutations |
+| **Tests** | 27 true positive · 12 true negative · 11 technique mutations |
 | **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 0 variants |
 | **Behaviour proof** | 3 of 7 variants proven for every event · no known gap · 4 exclusions proven quiet ([certificate](../../../docs/CERTIFICATES.md#t1046-deception---interaction-with-a-decoy-network-service)) |
-| **Parity** | KQL and SPL identical to the rule on 274 events (RASD's offline KQL / SPL model) · the Splunk alert was raised by a live Splunk's own scheduler in the lab ([evidence](evidence.md)) |
+| **Parity** | KQL and SPL identical to the rule on 306 events (RASD's offline KQL / SPL model) · the Splunk alert was raised by a live Splunk's own scheduler in the lab ([evidence](evidence.md)) |
 | **Public data** | no public dataset records it yet · [why](public_evidence.md) |
 | **Rule** | [`rule.yml`](rule.yml) · [KQL](../../../queries/kql/T1046_decoy_service_interaction.kql) · [SPL](../../../queries/spl/T1046_decoy_service_interaction.spl) |
 | **Operations** | [triage](triage.md) · [response](response.md) · [closure](closure.md) · [tuning](tuning.yml) · [contract](contract.yml) |

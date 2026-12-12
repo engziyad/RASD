@@ -19,6 +19,11 @@ Scores (each computed elsewhere, read here)
   Query forms          detect/parity.json (rasd parity --write): the SIEM forms whose verdicts equal the rule's on its
                        corpus; a deployed query that diverges keeps a detection from Production Candidate
 
+Safety and evidence links
+  Every detection's offensive tests are read with the scripts their steps run: a test whose script lacks the typed
+  acknowledgement, the lab guard or the run marker is a blocker, and so is a detection no offensive test reaches.
+  Only a kept lab run (rasd evidence) can make a detection more than Lab Only: the Verified rule, unchanged.
+
 Deployment recommendation
   Production Candidate  fired in a kept lab run, Strength >= 70, Resistance >= 90, DFIR >= 80, no false positive in
                         public data, and a Public Evidence Score >= 60 unless the detection is environment-specific
@@ -74,6 +79,7 @@ def readiness() -> list[dict]:
     resist = _json(ROOT / "detect" / "evasion" / "resistance.json")
     public = {r["detection"]: r for r in _json(ROOT / "datasets" / "scores.json").get("detections", [])}
     parity = _json(ROOT / "detect" / "parity.json").get("detections", {})
+    offensive = red_tests()
     dfir: dict[str, int] = {}
     for r in playbook.build()[0]:
         dfir[r["detection"]] = max(dfir.get(r["detection"], 0), r["readiness"])
@@ -99,6 +105,12 @@ def readiness() -> list[dict]:
                     short.append(f"{k} {v} < {bar}")
             if pub.get("false_positives"):
                 short.append(f"{pub['false_positives']} false positive(s) in public data")
+            tests = offensive.get(det, [])
+            if not tests:
+                short.append("no offensive test reaches it")
+            for t in tests:
+                if t["unfenced"]:
+                    short.append(f"red test {t['test']} is not fenced (-LabConfirmed, lab guard, run marker): {', '.join(t['unfenced'])}")
             siems = query_forms(parity.get(det)) if kind == "detection" else None
             if kind == "detection" and siems is None:
                 short.append("no parity record (rasd parity --write)")
@@ -107,11 +119,33 @@ def readiness() -> list[dict]:
             rec = "Lab Only" if not fired else "Production Candidate" if not short else "Staging"
             rows.append({"detection": det, "kind": kind, **scores, "lab": (lab or {}).get("result", "none"),
                          "recommendation": rec, "short_of": short if fired else ["no kept lab run has fired it", *short],
-                         "query_forms": siems, "telemetry": telemetry(folder)})
+                         "query_forms": siems, "red_tests": [t["test"] for t in tests], "telemetry": telemetry(folder)})
     return rows
 
 
 FORMS = {"spl": "SPL", "kql": "KQL", "mde": "Defender", "eql": "EQL", "eql_ecs": "EQL-ECS"}
+FENCE = {".ps1": ("Refusing to run without -LabConfirmed.", "Assert-RasdLab", "^rasd_[0-9a-f]{8}$"),
+         ".sh": ("Refusing to run without --lab-confirmed.", "rasd_assert_lab", "^rasd_[0-9a-f]{8}$"),
+         ".py": ("rasd_web.base_parser", "rasd_web.check_args(args)")}
+
+
+def red_tests() -> dict[str, list[dict]]:
+    """For each detection, the offensive tests that must trigger it, with the scripts each step runs and whether every
+    one of them carries the three fences: the typed acknowledgement, the lab guard and the run marker."""
+    import red
+    out: dict[str, list[dict]] = {}
+    for t in red.load_tests():
+        if "_yaml_error" in t:
+            continue
+        open_ = []
+        for step in t.get("steps") or []:
+            path = t["_folder"] / step["script"]
+            text = path.read_text(encoding="utf-8") if path.exists() else ""
+            if not text or not all(x in text for x in FENCE.get(path.suffix, ("never",))):
+                open_.append(step["script"])
+        for det in red.covers(t):
+            out.setdefault(det, []).append({"test": t["id"], "unfenced": open_})
+    return out
 
 
 def query_forms(rec: dict | None) -> dict | None:

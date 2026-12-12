@@ -70,12 +70,12 @@ Log source `opencanary/honeypot` · fields `node_id`, `logtype`, `src_host` · 0
 
 | SIEM | Form | Modelled verdicts | Live | What differs here |
 |---|---|---|---|---|
-| Splunk SPL | written | 274 of 274 identical | Splunk 10.6.2.5 2026-12-05 | negated fields read through coalesce(F, "") |
-| Microsoft Sentinel KQL | written | 274 of 274 identical | Log Analytics (Kusto) 2026-12-06 | nothing beyond the table above |
+| Splunk SPL | written | 306 of 306 identical | Splunk 10.6.2.5 2026-12-05 (on an earlier text of the rule) | negated fields read through coalesce(F, "") |
+| Microsoft Sentinel KQL | written | 306 of 306 identical | Log Analytics (Kusto) 2026-12-06 (on an earlier text of the rule) | nothing beyond the table above |
 | Microsoft Defender XDR | none: Defender advanced hunting has no table for log source 'opencanary/honeypot' | no record | not run live | nothing beyond the table above |
-| Elastic ES\|QL | written | not held by `rasd parity` (proven live only) | Elasticsearch 8.17.0 2026-12-08 | negated predicates hold through COALESCE(..., false) |
-| Elastic ES\|QL on ECS | none: No ECS mapping for logsource 'opencanary/honeypot': it has no Elastic integration, use --backend esql | not held by `rasd parity` (proven live only) | Elasticsearch 8.17.0 2026-12-08 | negated predicates hold through COALESCE(..., false); compared as text on ECS: logtype |
-| Elastic EQL | written | 274 of 274 identical | not run live | negated predicates hold through their F != null guard |
+| Elastic ES\|QL | written | not held by `rasd parity` (proven live only) | Elasticsearch 8.17.0 2026-12-08 (on an earlier text of the rule) | negated predicates hold through COALESCE(..., false) |
+| Elastic ES\|QL on ECS | none: No ECS mapping for logsource 'opencanary/honeypot': it has no Elastic integration, use --backend esql | not held by `rasd parity` (proven live only) | Elasticsearch 8.17.0 2026-12-08 (on an earlier text of the rule) | negated predicates hold through COALESCE(..., false); compared as text on ECS: logtype |
+| Elastic EQL | written | 306 of 306 identical | not run live | negated predicates hold through their F != null guard |
 | Elastic EQL on ECS | none: No ECS mapping for logsource 'opencanary/honeypot': it has no Elastic integration, use --backend eql | No ECS mapping for logsource 'opencanary/honeypot': it has no Elastic integration, use --backend eql | not run live | negated predicates hold through their F != null guard; compared as text on ECS: logtype |
 
 ## T1053.003_crontab_noninteractive_install

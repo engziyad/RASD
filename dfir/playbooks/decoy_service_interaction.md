@@ -86,13 +86,13 @@ rasd replay export.jsonl --filter T1046_decoy_service_interaction
 
 ```spl
 index=deception sourcetype=opencanary
-| where ((lower('node_id')="lab-canary-01" AND ('logtype'=2000 OR 'logtype'=2001 OR 'logtype'=3000 OR 'logtype'=3001 OR 'logtype'=3002 OR 'logtype'=3003 OR 'logtype'=4000 OR 'logtype'=4001 OR 'logtype'=4002 OR 'logtype'=5000 OR 'logtype'=5001 OR 'logtype'=5002 OR 'logtype'=5003 OR 'logtype'=5004 OR 'logtype'=5005 OR 'logtype'=6001 OR 'logtype'=6002 OR 'logtype'=9001 OR 'logtype'=9002 OR 'logtype'=12001 OR 'logtype'=14001)) AND NOT (lower(coalesce('src_host', ""))="10.0.0.9" OR (lower(coalesce('src_host', ""))="127.0.0.1" OR lower(coalesce('src_host', ""))="::1")))
+| where ((lower('node_id')="lab-canary-01" AND ('logtype'=2000 OR 'logtype'=2001 OR 'logtype'=3000 OR 'logtype'=3001 OR 'logtype'=3002 OR 'logtype'=3003 OR 'logtype'=4000 OR 'logtype'=4001 OR 'logtype'=4002 OR 'logtype'=5000 OR 'logtype'=5001 OR 'logtype'=5002 OR 'logtype'=5003 OR 'logtype'=5004 OR 'logtype'=5005 OR 'logtype'=6001 OR 'logtype'=6002 OR 'logtype'=8001 OR 'logtype'=9001 OR 'logtype'=9002 OR 'logtype'=9003 OR 'logtype'=12001 OR 'logtype'=14001 OR 'logtype'=16001 OR 'logtype'=17001)) AND NOT (lower(coalesce('src_host', ""))="10.0.0.9" OR (lower(coalesce('src_host', ""))="127.0.0.1" OR lower(coalesce('src_host', ""))="::1")))
 ```
 
 ```kql
 // Deception - Interaction With a Decoy Network Service | bc5d7997-cc24-4d89-b28a-2b9811598f1c
 OpenCanary
-| where ((node_id =~ @"lab-canary-01" and (logtype == 2000 or logtype == 2001 or logtype == 3000 or logtype == 3001 or logtype == 3002 or logtype == 3003 or logtype == 4000 or logtype == 4001 or logtype == 4002 or logtype == 5000 or logtype == 5001 or logtype == 5002 or logtype == 5003 or logtype == 5004 or logtype == 5005 or logtype == 6001 or logtype == 6002 or logtype == 9001 or logtype == 9002 or logtype == 12001 or logtype == 14001)) and not((src_host =~ @"10.0.0.9" or (src_host =~ @"127.0.0.1" or src_host =~ @"::1"))))
+| where ((node_id =~ @"lab-canary-01" and (logtype == 2000 or logtype == 2001 or logtype == 3000 or logtype == 3001 or logtype == 3002 or logtype == 3003 or logtype == 4000 or logtype == 4001 or logtype == 4002 or logtype == 5000 or logtype == 5001 or logtype == 5002 or logtype == 5003 or logtype == 5004 or logtype == 5005 or logtype == 6001 or logtype == 6002 or logtype == 8001 or logtype == 9001 or logtype == 9002 or logtype == 9003 or logtype == 12001 or logtype == 14001 or logtype == 16001 or logtype == 17001)) and not((src_host =~ @"10.0.0.9" or (src_host =~ @"127.0.0.1" or src_host =~ @"::1"))))
 ```
 
 **Escalation**
@@ -100,4 +100,5 @@ OpenCanary
 - **L1**: Confirm `node_id` is the inventory's decoy and that the deception log names no scan or asset discovery run for the time; Resolve `src_host` to a host and a user. A server with a network management role is a candidate for a declared poller; a workstation is not; Read the sequence of records: a SYN sweep over many ports (5001-5005) is a scanner; connections to SSH, RDP and SMB in a row are a hands-on operator; a login attempt (2000, 3001, 4002, 6001, 9001) carries the credential tried - check whether it belongs to a real account; Check whether the same client touched other decoys: the honey files and the honey SPN point at this host, so a reader of the lures arrives here next. Close only as its Closure Guidance says.
 - **L2** when: The client is a workstation, or a server with no network management role; A login attempt used a real account name or password of the organisation; The client scanned real hosts in the same window; Other decoys were touched from the same client or by the same user.
 - **L3** when: Always: a decoy has no legitimate use, so a confirmed touch is an intruder until proven otherwise; Always on a confirmed alert: the technique is credential-access; A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
+- **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
 <!-- rasd:operational:end -->

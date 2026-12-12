@@ -100,6 +100,7 @@ SysmonForLinux
 - **L1**: Identify the user and session (sshd login, web server process, cron job) behind the activity; Read the crontab or the decoded command - what does it run and where does it reach out to?; List files executed from world-writable directories in the window; Check sudo usage and privilege changes by the same session. Close only as its Closure Guidance says.
 - **L2** when: A crontab or systemd unit that downloads or runs code from a writable path; A shell started by a web server or database process; Enumeration followed by a successful privilege change; An unknown SSH key in authorized_keys.
 - **L3** when: A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
+- **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
 
 ### T1059.004_linux_suspicious_shell_execution
 
@@ -148,4 +149,5 @@ SysmonForLinux
 - **L1**: Identify the user and session (sshd login, web server process, cron job) behind the activity; Read the crontab or the decoded command - what does it run and where does it reach out to?; List files executed from world-writable directories in the window; Check sudo usage and privilege changes by the same session. Close only as its Closure Guidance says.
 - **L2** when: A crontab or systemd unit that downloads or runs code from a writable path; A shell started by a web server or database process; Enumeration followed by a successful privilege change; An unknown SSH key in authorized_keys.
 - **L3** when: A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
+- **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
 <!-- rasd:operational:end -->

@@ -1,6 +1,6 @@
 {
   "what": "the deployed queries' verdicts against the tested rule on each rule's corpus, modelled per SIEM (rasd parity); live runs on a SIEM are in docs/LIVEDIFF.md and the CI job that runs Elasticsearch",
-  "corpus_sha256": "896adaeec9ce37c8eb765c46bbf6de91841818a16511cbc32ceb4719aaf88fe9",
+  "corpus_sha256": "0ef797b78c92b8098747e6813d991ac108946815d8e638351ca8e526eb598a73",
   "backends": {
     "kql": "Microsoft Sentinel (KQL)",
     "spl": "Splunk (SPL)",
@@ -77,18 +77,18 @@
       "errors": []
     },
     "T1046_decoy_service_interaction": {
-      "events": 274,
+      "events": 306,
       "kql": {
-        "identical": 274,
+        "identical": 306,
         "divergent": 0
       },
       "spl": {
-        "identical": 274,
+        "identical": 306,
         "divergent": 0
       },
       "mde": null,
       "eql": {
-        "identical": 274,
+        "identical": 306,
         "divergent": 0
       },
       "eql_ecs": {

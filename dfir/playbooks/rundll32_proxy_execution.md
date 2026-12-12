@@ -100,4 +100,5 @@ Sysmon
 - **L1**: Retrieve the referenced DLL, hash it and check its signer; Review the parent process; For a no-argument rundll32: look for network connections from that PID - that is an injected beacon; For comsvcs MiniDump: switch to the [LSASS playbook](lsass_access.md); Search the same user and host ±30 minutes. Close only as its Closure Guidance says.
 - **L2** when: The DLL is unsigned or new to the environment; `javascript:`, `vbscript:` or comsvcs MiniDump on the command line; rundll32 with no arguments that makes network connections; The parent is Office, a browser or a script host.
 - **L3** when: A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
+- **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
 <!-- rasd:operational:end -->

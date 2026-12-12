@@ -218,6 +218,10 @@ def _rel(target: str, start: Path) -> str:
     return os.path.relpath(ROOT / target, start).replace(os.sep, "/")
 
 
+PER_RUN_WATCHED = {"T1039_decoy_document_beacon", "T1595.003_decoy_web_path_request", "T1078.002_honey_account_authentication",
+                   "T1558.003_honey_spn_ticket_request"}
+
+
 def render_one(r: dict, start: Path) -> list[str]:
     lines = [f"### {r['detection']}", "",
              f"DFIR readiness **{r['readiness']}/100**" + (f" (missing: {', '.join(r['missing'])})" if r["missing"] else "")
@@ -238,7 +242,12 @@ def render_one(r: dict, start: Path) -> list[str]:
     lines += ["", "**Escalation**", "",
               "- **L1**: " + ("; ".join(r["l1"]) if r["l1"] else "the playbook's first steps") + ". Close only as its Closure Guidance says.",
               "- **L2** when: " + ("; ".join(r["l2"]) if r["l2"] else "(no condition written down)") + ".",
-              "- **L3** when: " + "; ".join(r["l3"]) + ".", ""]
+              "- **L3** when: " + "; ".join(r["l3"]) + ".",
+              "- **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, "
+              "account or object name marks a sanctioned RASD run: close it only against the kept run that carries the "
+              "same marker (`purple/lab_runs`)" + (", or the manifest of the per-run decoys it touched "
+              "(`rasd deceive lifecycle --manifest`)" if r["detection"] in PER_RUN_WATCHED else "")
+              + "; a marker that matches no kept run is escalated like any other alert, since anyone can type one.", ""]
     return lines
 
 

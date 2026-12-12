@@ -34,14 +34,14 @@
    "variants": 7
   },
   "T1046_decoy_service_interaction": {
-   "digest": "7106c42441b3b7ff712bc336af5552a43727b7fdbc50e2698efb5817a8def2f4",
+   "digest": "220e6323e033cff21326ccbe1f8c95c18c41f59ba7a133d8abb698195c12c057",
    "failed": 0,
    "gaps": 0,
    "level": 3,
    "mutations": 11,
    "proven": 3,
    "true_negatives": 12,
-   "true_positives": 23,
+   "true_positives": 27,
    "variants": 7
   },
   "T1053.003_crontab_noninteractive_install": {

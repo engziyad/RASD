@@ -144,6 +144,10 @@ it, try to break it and control it, and every detection's weakest link.
                          DFIR readiness score and the contract it is bound to
               deceive    RASD-Deceive: the decoy inventory against the rules, tests, red tests and the decoy host's
                          configuration; --rename adopts your own decoy identities, --gaps ranks the classes not built
+                lifecycle  every decoy from planting to removal: how each is planted, watched and removed, and the
+                         per-run decoys (canary documents with their own beacon token, web tokens, decoy credentials)
+                         planted under one run marker and removed by it alone; --manifest reads what a run planted
+                         and, with --export, every touch of it
               convert    print queries for one backend
               splunk     the detections as a Splunk app: scheduled alerts, indexes, forwarder inputs
               profiles   telemetry profiles: which one fits an export (--detect), what each covers
@@ -203,6 +207,7 @@ Examples
   rasd shadow --filter T1059.001 -v
   rasd deceive --check
   rasd deceive --rename svc_backup_adm <your account name>
+  rasd deceive lifecycle --manifest rasd_1a2b3c4d.json --export splunk-export.jsonl
   rasd trace
   rasd trace T1059.001 --lost sysmon_log,siem
   rasd silence
@@ -285,7 +290,7 @@ SECOND = {("certify", "audit"): "certify_audit.py", ("health", "audit"): "health
           ("infer", "audit"): "infer_audit.py", ("shadow", "ops"): "shadow_ops.py", ("shadow", "encoded"): "encoded.py",
           ("shadow", "path"): "urlpath.py", ("coverage", "matrix"): "coverage_matrix.py",
           ("fuzz", "resistance"): "resistance.py", ("datasets", "score"): "public_score.py",
-          ("parity", "siems"): "siems.py"}
+          ("parity", "siems"): "siems.py", ("deceive", "lifecycle"): "decoy_lifecycle.py"}
 OLD_NAMES = {"certifyplus": ("certify", "audit"), "healthplus": ("health", "audit"), "inferplus": ("infer", "audit"),
              "shadowops": ("shadow", "ops")}
 BUILD = [["convert.py", "--all", "--out", "queries"], ["parity.py", "--write"], ["siems.py", "--write"], ["correlate.py", "--write"], ["generate_views.py"], ["coverage.py"], ["score.py"],
@@ -294,7 +299,7 @@ BUILD = [["convert.py", "--all", "--out", "queries"], ["parity.py", "--write"], 
          ["datasets.py", "render"], ["public_score.py", "--write"], ["certify.py", "--write"], ["shadow.py", "--write"], ["evasionboard.py", "--write"], ["pipeline.py", "--write"], ["survivability.py", "--write"], ["silence.py", "--write"], ["blindpath.py", "--write"], ["infer.py", "--write"], ["grow.py", "--write"], ["evidence.py", "--page"], ["health.py", "--write"], ["attest.py", "--refresh"], ["shadow_ops.py", "--write"], ["chain.py"],
          ["operate.py", "readiness", "--write"], ["status.py", "--write"], ["model.py", "--write"], ["terms.py", "--write"], ["techniques.py", "--write"], ["reproduce.py", "--write"], ["advise.py", "--write"]]
 CI = [["validate.py"], ["sigma_support.py", "--check"], ["-m", "unittest", "discover", "-s", "tests"], ["run_tests.py"], ["mutation_test.py"],
-      ["fuzz.py", "--check"], ["resistance.py", "--check"], ["prove.py"], ["parity.py", "--check"], ["siems.py", "--check"], ["certify.py", "--check"], ["shadow.py", "--check"], ["evasionboard.py", "--check"], ["pipeline.py", "--check"], ["correlate.py", "--check"], ["nearmiss.py", "--check"], ["tune.py", "--check"], ["red.py", "--check"], ["campaign.py", "--check"], ["playbook.py", "--check"], ["coverage_matrix.py", "--check"], ["deceive.py", "--check"], ["survivability.py", "--check"], ["silence.py", "--check"], ["blindpath.py", "--check"], ["infer.py", "--check"], ["grow.py", "--check"], ["splunk_app.py", "--check"], ["profiles.py", "--check"],
+      ["fuzz.py", "--check"], ["resistance.py", "--check"], ["prove.py"], ["parity.py", "--check"], ["siems.py", "--check"], ["certify.py", "--check"], ["shadow.py", "--check"], ["evasionboard.py", "--check"], ["pipeline.py", "--check"], ["correlate.py", "--check"], ["nearmiss.py", "--check"], ["tune.py", "--check"], ["red.py", "--check"], ["campaign.py", "--check"], ["playbook.py", "--check"], ["coverage_matrix.py", "--check"], ["deceive.py", "--check"], ["decoy_lifecycle.py", "--check"], ["survivability.py", "--check"], ["silence.py", "--check"], ["blindpath.py", "--check"], ["infer.py", "--check"], ["grow.py", "--check"], ["splunk_app.py", "--check"], ["profiles.py", "--check"],
       ["datasets.py", "check"], ["public_score.py", "--check"], ["evidence.py", "--check"], ["health.py", "--check"], ["review.py", "--check"],
       *BUILD, ["chain.py", "--check"], ["operate.py", "readiness", "--check"], ["status.py", "--check"], ["model.py", "--check"], ["terms.py", "--check"], ["techniques.py", "--check"], ["reproduce.py", "--check"], ["advise.py", "--check"], ["attest.py", "--check"], ["decoylab.py", "--check"], ["pathplan.py", "--check"], ["shadow_ops.py", "--check"], ["infer_audit.py", "--check"], ["health_audit.py", "--check"],
     ["certify_audit.py", "--check"], ["links.py"]]

@@ -101,6 +101,7 @@ Sysmon
 - **L1**: Identify user, host and which log was cleared (in 104 the cleared log's name is in `UserData/LogFileCleared/Channel`; `Export-LabTelemetry.ps1` exports it as `Channel_Cleared`); Check for a documented maintenance window or image build; Pull the forwarded copy of the cleared log for the hour before the clear - that hour is what someone wanted gone; Look for the process-level alert and the clear record together: both present means a hands-on-keyboard clear; Scope the account: where else did it log on today?. Close only as its Closure Guidance says.
 - **L2** when: Any clear outside a documented maintenance window; The Security, Sysmon or PowerShell log was targeted; The account is not a known build or admin account; Other anti-forensics found on the host.
 - **L3** when: Always on a confirmed alert: the technique is defense-impairment; A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
+- **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
 
 ### T1685.005_security_log_cleared
 
@@ -149,6 +150,7 @@ SecurityEvent
 - **L1**: Identify user, host and which log was cleared (in 104 the cleared log's name is in `UserData/LogFileCleared/Channel`; `Export-LabTelemetry.ps1` exports it as `Channel_Cleared`); Check for a documented maintenance window or image build; Pull the forwarded copy of the cleared log for the hour before the clear - that hour is what someone wanted gone; Look for the process-level alert and the clear record together: both present means a hands-on-keyboard clear; Scope the account: where else did it log on today?. Close only as its Closure Guidance says.
 - **L2** when: Any clear outside a documented maintenance window; The Security, Sysmon or PowerShell log was targeted; The account is not a known build or admin account; Other anti-forensics found on the host.
 - **L3** when: Always on a confirmed alert: the technique is defense-impairment; A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
+- **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
 
 ### T1685.005_system_log_cleared
 
@@ -198,4 +200,5 @@ Event
 - **L1**: Identify user, host and which log was cleared (in 104 the cleared log's name is in `UserData/LogFileCleared/Channel`; `Export-LabTelemetry.ps1` exports it as `Channel_Cleared`); Check for a documented maintenance window or image build; Pull the forwarded copy of the cleared log for the hour before the clear - that hour is what someone wanted gone; Look for the process-level alert and the clear record together: both present means a hands-on-keyboard clear; Scope the account: where else did it log on today?. Close only as its Closure Guidance says.
 - **L2** when: Any clear outside a documented maintenance window; The Security, Sysmon or PowerShell log was targeted; The account is not a known build or admin account; Other anti-forensics found on the host.
 - **L3** when: Always on a confirmed alert: the technique is defense-impairment; A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
+- **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
 <!-- rasd:operational:end -->

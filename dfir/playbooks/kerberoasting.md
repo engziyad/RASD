@@ -102,6 +102,7 @@ SecurityEvent
 - **L1**: Identify the requesting account and the source IP (resolve the IP to a host); Count distinct SPNs requested by that client in the last hour ([`kerberos_client_activity`](../queries/kql/kerberos_client_activity.kql)); Check whether the source is a workstation (suspicious) or an application server (often legitimate); Identify which targeted accounts are privileged. Close only as its Closure Guidance says.
 - **L2** when: Three or more distinct SPNs requested in ten minutes; The source is a workstation; Targeted accounts are privileged service accounts; A targeted account logs on from a new host afterwards.
 - **L3** when: Always on a confirmed alert: the technique is credential-access; A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
+- **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
 
 ### T1558.003_kerberoasting_volume
 
@@ -163,4 +164,5 @@ SecurityEvent
 - **L1**: Identify the requesting account and the source IP (resolve the IP to a host); Count distinct SPNs requested by that client in the last hour ([`kerberos_client_activity`](../queries/kql/kerberos_client_activity.kql)); Check whether the source is a workstation (suspicious) or an application server (often legitimate); Identify which targeted accounts are privileged. Close only as its Closure Guidance says.
 - **L2** when: Three or more distinct SPNs requested in ten minutes; The source is a workstation; Targeted accounts are privileged service accounts; A targeted account logs on from a new host afterwards.
 - **L3** when: Always on a confirmed alert: the technique is credential-access; A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
+- **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
 <!-- rasd:operational:end -->

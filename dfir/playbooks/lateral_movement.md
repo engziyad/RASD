@@ -103,6 +103,7 @@ Event
 - **L1**: Identify the source host and the account used (4624 `IpAddress`, `TargetUserName`); Identify the mechanism: service, task, WinRM, WMI (`WmiPrvSE.exe` children); List what ran on the target through that mechanism; Check whether the same source reached other hosts in the same hour; Decide containment for the source host - it is the one with the attacker on it. Close only as its Closure Guidance says.
 - **L2** when: Any remote execution from a workstation to a server; Execution with an account that does not normally administer the target; The same source reaching several hosts; Remote execution followed by credential access on the target.
 - **L3** when: Always on a confirmed alert: the technique is lateral-movement; A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
+- **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
 
 ### T1053.005_schtasks_suspicious_creation
 
@@ -153,6 +154,7 @@ Sysmon
 - **L1**: Identify the source host and the account used (4624 `IpAddress`, `TargetUserName`); Identify the mechanism: service, task, WinRM, WMI (`WmiPrvSE.exe` children); List what ran on the target through that mechanism; Check whether the same source reached other hosts in the same hour; Decide containment for the source host - it is the one with the attacker on it. Close only as its Closure Guidance says.
 - **L2** when: Any remote execution from a workstation to a server; Execution with an account that does not normally administer the target; The same source reaching several hosts; Remote execution followed by credential access on the target.
 - **L3** when: A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
+- **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
 
 ### T1021.006_wsmprovhost_suspicious_child
 
@@ -202,4 +204,5 @@ Sysmon
 - **L1**: Identify the source host and the account used (4624 `IpAddress`, `TargetUserName`); Identify the mechanism: service, task, WinRM, WMI (`WmiPrvSE.exe` children); List what ran on the target through that mechanism; Check whether the same source reached other hosts in the same hour; Decide containment for the source host - it is the one with the attacker on it. Close only as its Closure Guidance says.
 - **L2** when: Any remote execution from a workstation to a server; Execution with an account that does not normally administer the target; The same source reaching several hosts; Remote execution followed by credential access on the target.
 - **L3** when: Always on a confirmed alert: the technique is lateral-movement; A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
+- **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
 <!-- rasd:operational:end -->

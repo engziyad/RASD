@@ -106,6 +106,7 @@ W3CIISLog
 - **L1**: Identify the client IP(s), user agent and time window; Classify the activity: probing (many 401/403/404), data access (sequential IDs with 200), uploads, or exploitation attempts (payloads in parameters); Check for successes inside the burst: 200 responses to paths that should require authorization, accepted uploads; Block the client at the WAF if it is external and clearly malicious. Close only as its Closure Guidance says.
 - **L2** when: Any confirmed data exposure (foreign objects served); An accepted executable or script upload in a web-reachable folder; The web server process spawning shells; A forged token accepted (JWT alg none or signature not verified).
 - **L3** when: A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
+- **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
 
 ### T1190_object_id_enumeration
 
@@ -161,4 +162,5 @@ W3CIISLog
 - **L1**: Identify the client IP(s), user agent and time window; Classify the activity: probing (many 401/403/404), data access (sequential IDs with 200), uploads, or exploitation attempts (payloads in parameters); Check for successes inside the burst: 200 responses to paths that should require authorization, accepted uploads; Block the client at the WAF if it is external and clearly malicious. Close only as its Closure Guidance says.
 - **L2** when: Any confirmed data exposure (foreign objects served); An accepted executable or script upload in a web-reachable folder; The web server process spawning shells; A forged token accepted (JWT alg none or signature not verified).
 - **L3** when: A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
+- **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
 <!-- rasd:operational:end -->

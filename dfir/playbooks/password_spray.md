@@ -112,4 +112,5 @@ SecurityEvent
 - **L1**: Identify the source (IP or workstation) and resolve it to a host or a VPN user; Count distinct target accounts and the time span; Check for any success from the same source after the failures: that account is compromised; Check lockouts (4740) caused by the spray. Close only as its Closure Guidance says.
 - **L2** when: Any successful authentication from the source after the failures; The source is internal (a compromised host is spraying); Privileged accounts were in the target list.
 - **L3** when: Always on a confirmed alert: the technique is credential-access; A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
+- **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
 <!-- rasd:operational:end -->

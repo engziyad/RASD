@@ -9,15 +9,15 @@ Every number below is counted by `tools/chain.py` from the repository on each bu
 | Detections | 25 (21 single-event rules, 4 correlations) |
 | ATT&CK techniques detected | 19 |
 | Offensive tests (red) | 25 (20 mapped to current detections, 5 gap or posture tests reserved for future coverage) |
-| Test cases | 487 (315 true positive, 172 true negative) + 61 for correlation base rules |
-| Mutation cases | 793 + 35 technique mutations for correlation base rules |
+| Test cases | 491 (319 true positive, 172 true negative) + 61 for correlation base rules |
+| Mutation cases | 801 + 35 technique mutations for correlation base rules |
 | Evasion fuzzer variants | 2018 (0 bypasses, 175 read by a shadow rule) + 139 for correlation base rules |
-| Rule mutants (proof) | 348 (345 killed, 3 accepted as equivalent, 0 surviving) |
-| Query parity verdicts | 17972 per backend (0 divergences) · Defender advanced hunting: 7 rules on 11414 events, each in both FolderPath forms (0 divergences) |
+| Rule mutants (proof) | 352 (349 killed, 3 accepted as equivalent, 0 surviving) |
+| Query parity verdicts | 18004 per backend (0 divergences) · Defender advanced hunting: 7 rules on 11414 events, each in both FolderPath forms (0 divergences) |
 | Correlation scenarios | 50 event sequences (23 must fire, 6 pinned known limits) |
 | Correlation mutants | 24 parameter mutants (24 killed) · 47 base-rule mutants |
 | Aggregation parity | 4546 SPL and KQL sequence runs identical to the engine |
-| Exact automata (certify) | 25/25 Sigma rules compiled to exact automata over every Unicode code point (4318 states) · 50 constructed events, a firing event and its nearest quiet event per rule, each replayed through the engine ([certify](CERTIFY.md)) |
+| Exact automata (certify) | 25/25 Sigma rules compiled to exact automata over every Unicode code point (4321 states) · 50 constructed events, a firing event and its nearest quiet event per rule, each replayed through the engine ([certify](CERTIFY.md)) |
 | Behaviour proofs (certify) | 168 variants of documented attacker behaviour over 23 detections: 77 proven for every event, 53 known gaps (each shown by an engine-confirmed event), 38 exclusions proven quiet ([certificates](CERTIFICATES.md)) |
 | Edit equivalence (certify) | `rasd certify --equiv REF` compares every rule with its version at a git ref and proves the edit preserves every event's verdict, or shows the event it changes ([CERTIFY](CERTIFY.md#comparing-two-versions-of-a-rule)) |
 | Deception (deceive) | 11 decoys (2 account, 2 spn, 1 crackable, 3 file, 1 service, 1 document beacon, 1 web path) read by 7 deception detections and touched by 6 red tests · inventory, rules, tests, red tests and the decoy host's configuration agree · 4 decoy classes planned ([DECEPTION](../docs/DECEPTION.md), [inventory](../deceive/)) |

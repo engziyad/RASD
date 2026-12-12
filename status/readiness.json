@@ -25,6 +25,9 @@
       "none": {},
       "events": 1095
     },
+    "red_tests": [
+      "lsass_memory_access"
+    ],
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -71,6 +74,9 @@
       "none": {},
       "events": 1905
     },
+    "red_tests": [
+      "winrm_access_validation"
+    ],
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -117,6 +123,9 @@
       "none": {},
       "events": 106
     },
+    "red_tests": [
+      "decoy_document_open"
+    ],
     "telemetry": {
       "log_source": {
         "category": "webserver"
@@ -155,8 +164,11 @@
       "none": {
         "EQL-ECS": "No ECS mapping for logsource 'opencanary/honeypot': it has no Elastic integration, use --backend eql"
       },
-      "events": 274
+      "events": 306
     },
+    "red_tests": [
+      "decoy_service_probe"
+    ],
     "telemetry": {
       "log_source": {
         "product": "opencanary",
@@ -201,6 +213,9 @@
       "none": {},
       "events": 120
     },
+    "red_tests": [
+      "cron_persistence"
+    ],
     "telemetry": {
       "log_source": {
         "product": "linux",
@@ -243,6 +258,9 @@
       "none": {},
       "events": 1777
     },
+    "red_tests": [
+      "scheduled_task_creation"
+    ],
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -289,6 +307,9 @@
       "none": {},
       "events": 1885
     },
+    "red_tests": [
+      "scheduled_task_creation"
+    ],
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -335,6 +356,9 @@
       "none": {},
       "events": 1891
     },
+    "red_tests": [
+      "powershell_encoded_command"
+    ],
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -381,6 +405,9 @@
       "none": {},
       "events": 185
     },
+    "red_tests": [
+      "suspicious_shell_execution"
+    ],
     "telemetry": {
       "log_source": {
         "product": "linux",
@@ -420,6 +447,9 @@
       "none": {},
       "events": 671
     },
+    "red_tests": [
+      "honey_account_use"
+    ],
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -462,6 +492,9 @@
       "none": {},
       "events": 695
     },
+    "red_tests": [
+      "crackable_decoy_use"
+    ],
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -508,6 +541,10 @@
       "none": {},
       "events": 1921
     },
+    "red_tests": [
+      "lsass_memory_access",
+      "rundll32_execution"
+    ],
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -551,6 +588,9 @@
       "none": {},
       "events": 289
     },
+    "red_tests": [
+      "run_key_persistence"
+    ],
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -590,6 +630,9 @@
       "none": {},
       "events": 745
     },
+    "red_tests": [
+      "honey_file_access"
+    ],
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -634,6 +677,10 @@
       "none": {},
       "events": 634
     },
+    "red_tests": [
+      "crackable_decoy_use",
+      "honey_account_use"
+    ],
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -674,6 +721,9 @@
       "none": {},
       "events": 768
     },
+    "red_tests": [
+      "kerberoasting"
+    ],
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -716,6 +766,9 @@
       "none": {},
       "events": 491
     },
+    "red_tests": [
+      "service_creation"
+    ],
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -762,6 +815,9 @@
       "none": {},
       "events": 128
     },
+    "red_tests": [
+      "decoy_web_path_probe"
+    ],
     "telemetry": {
       "log_source": {
         "category": "webserver"
@@ -804,6 +860,9 @@
       "none": {},
       "events": 1746
     },
+    "red_tests": [
+      "event_log_clearing"
+    ],
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -844,6 +903,9 @@
       "none": {},
       "events": 522
     },
+    "red_tests": [
+      "event_log_clearing"
+    ],
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -881,6 +943,9 @@
       "none": {},
       "events": 124
     },
+    "red_tests": [
+      "event_log_clearing"
+    ],
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -911,6 +976,9 @@
       "public 37 < 60"
     ],
     "query_forms": null,
+    "red_tests": [
+      "password_spray_simulation"
+    ],
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -948,6 +1016,9 @@
       "public 20 < 60"
     ],
     "query_forms": null,
+    "red_tests": [
+      "idor_testing"
+    ],
     "telemetry": {
       "log_source": {
         "category": "webserver"
@@ -978,6 +1049,9 @@
     "recommendation": "Production Candidate",
     "short_of": [],
     "query_forms": null,
+    "red_tests": [
+      "kerberoasting"
+    ],
     "telemetry": {
       "log_source": {
         "product": "windows",
@@ -1011,6 +1085,9 @@
       "public 20 < 60"
     ],
     "query_forms": null,
+    "red_tests": [
+      "api_auth_testing"
+    ],
     "telemetry": {
       "log_source": {
         "category": "webserver"

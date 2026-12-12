@@ -109,6 +109,7 @@ One place each. A command that states a link belongs to the Foundation, one that
 |---|---|---|
 | `rasd red` | Foundation | the attack step that produces the behaviour, from its test.yml |
 | `rasd deceive` | Foundation | decoys: a record where honest use leaves none |
+| `rasd deceive lifecycle` | Foundation | each decoy planted, watched and removed; per-run decoys under one run marker, removed by it alone |
 | `rasd profiles` | Foundation | the field names each telemetry schema uses for the same record |
 | `rasd doctor` | Assurance | your export: is the source there, and every field the rule reads |
 | `rasd assets` | Assurance | hosts that send nothing, hosts nobody manages, stale duplicates |

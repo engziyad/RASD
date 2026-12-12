@@ -71,6 +71,17 @@ class Guards(unittest.TestCase):
             self.assertIn("Assert-RasdLab", text, name)
             self.assertEqual(len(re.findall(r"\$Marker = ", text)), 1, name)
 
+    def test_every_script_that_plants_a_decoy_is_fenced_the_same_way(self):
+        for name in ("Deploy-RasdDecoys.ps1", "Invoke-RasdDecoyLifecycle.ps1"):
+            text = (ROOT / "deceive" / name).read_text(encoding="utf-8")
+            self.assertRegex(text, r"\[Parameter\(Mandatory\)\]\s*\[switch\]\s*\$LabConfirmed", name)
+            self.assertIn("Refusing to run without -LabConfirmed.", text, name)
+            self.assertIn("Assert-RasdLab", text, name)
+            self.assertLess(text.index("Refusing to run without -LabConfirmed."), text.index("Assert-RasdLab"), name)
+        life = (ROOT / "deceive" / "Invoke-RasdDecoyLifecycle.ps1").read_text(encoding="utf-8")
+        self.assertIn(MARKER, life)
+        self.assertNotRegex(life, r"Remove-Item[^\n]*-Recurse")          # cleanup removes named objects, never a tree
+
     def test_cleanups_take_only_the_marker(self):
         for path, role in scripts():
             if role != "cleanup" or path.suffix != ".ps1":

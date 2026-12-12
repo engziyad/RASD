@@ -395,7 +395,7 @@
     "contract": [
      "OpenCanary JSON records of the decoy host (opencanary.log, one JSON object per line) forwarded to the SIEM, for the modules the inventory enables (ftp, ssh, telnet, http, smb, mssql, rdp, vnc, portscan)"
     ],
-    "tests": 35,
+    "tests": 39,
     "response": [
      "triage.md",
      "response.md",
@@ -410,7 +410,7 @@
      "stage": "Tests",
      "layer": "code",
      "state": "passed",
-     "detail": "23 true positives and 12 true negatives, all pass",
+     "detail": "27 true positives and 12 true negatives, all pass",
      "proof": "detect/detections/T1046_decoy_service_interaction/tests/"
     },
     {
@@ -431,14 +431,14 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 274 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 306 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1046_decoy_service_interaction.spl"
     },
     {
      "stage": "Exact automaton",
      "layer": "code",
      "state": "passed",
-     "detail": "compiled to 59 states over 3 fields; a firing event and its nearest quiet event built and replayed",
+     "detail": "compiled to 62 states over 3 fields; a firing event and its nearest quiet event built and replayed",
      "proof": "docs/CERTIFICATES.md"
     },
     {

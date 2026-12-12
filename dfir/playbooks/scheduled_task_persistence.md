@@ -105,6 +105,7 @@ Sysmon
 - **L1**: Validate host, user, task name and the command path of the action; Pull the task definition: `schtasks /query /tn "<name>" /xml` or the 4698 `TaskContent`; Check whether the action target exists and whether it already ran (TaskScheduler 200/201); For `/s <host>`: the creating host is the one to investigate - pivot to it; Search the same user and host ±30 minutes. Close only as its Closure Guidance says.
 - **L2** when: Remote creation with `/S` and `/RU SYSTEM`; The action runs PowerShell, cmd, mshta, wscript, cscript, rundll32 or regsvr32; The payload lives under AppData, ProgramData, Users\Public, Windows\Temp or Downloads; The task name imitates a vendor (GoogleUpdate, OneDrive, Edge) but the path does not match the vendor; The task already ran and the payload made network connections.
 - **L3** when: A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
+- **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
 
 ### T1053.005_powershell_scheduled_task_creation
 
@@ -156,4 +157,5 @@ Sysmon
 - **L1**: Validate host, user, task name and the command path of the action; Pull the task definition: `schtasks /query /tn "<name>" /xml` or the 4698 `TaskContent`; Check whether the action target exists and whether it already ran (TaskScheduler 200/201); For `/s <host>`: the creating host is the one to investigate - pivot to it; Search the same user and host ±30 minutes. Close only as its Closure Guidance says.
 - **L2** when: Remote creation with `/S` and `/RU SYSTEM`; The action runs PowerShell, cmd, mshta, wscript, cscript, rundll32 or regsvr32; The payload lives under AppData, ProgramData, Users\Public, Windows\Temp or Downloads; The task name imitates a vendor (GoogleUpdate, OneDrive, Edge) but the path does not match the vendor; The task already ran and the payload made network connections.
 - **L3** when: A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
+- **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
 <!-- rasd:operational:end -->

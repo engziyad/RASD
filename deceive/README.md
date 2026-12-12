@@ -28,7 +28,7 @@ What is new is the thing the rules read. [`decoys.yml`](decoys.yml) is the singl
 | **honey_file_vpn_codes** (file)<br>`\\LAB-FS01\Public\Onboarding\vpn_and_wifi_codes.txt`<br>rule reads `\Public\Onboarding\vpn_and_wifi_codes.txt` | An onboarding note with VPN and Wi-Fi codes, where new joiners find it and attackers look first | The note names the decoy host's portal and the helpdesk account, so following it trips the next decoy | A user account reads, writes or deletes the file | [`T1552.001_honey_file_access`](../detect/detections/T1552.001_honey_file_access/) | [honey_file_access](../red/windows/honey_file_access/) |
 | **decoy_document_firewall_access** (document_beacon)<br>`\\LAB-FS01\IT\Passwords\firewall_admin_access.htm`<br>calls `http://intranet01.lab.local/assets/t/d32544814766adc7.png` | A saved web page of the firewall team's admin access notes, next to the service-accounts spreadsheet in the Passwords folder | It names the backup service account and a management address, so reading it leads to the honey account; its letterhead image is a per-document token on the intranet server, so rendering it anywhere with a route to the server calls home and names this copy | The document is rendered by a reader that fetches remote images (a browser, Word, a preview pane), on any host that reaches the server | [`T1039_decoy_document_beacon`](../detect/detections/T1039_decoy_document_beacon/) | [decoy_document_open](../red/windows/decoy_document_open/) |
 | **decoy_web_path_backup_api** (web_path)<br>`http://intranet01.lab.local/api/v1/backup`<br>published in `/robots.txt` | An API route for configuration backups on the intranet portal, the kind left reachable after a migration | The portal's robots.txt asks crawlers to stay out of it, and robots.txt is where someone mapping a web server reads first; no page links to the path and no script calls it. The server answers 401, the answer a prober of protected paths is looking for | Any client except the authorised scanner requests the path or a name under it, with any method and whatever the answer | [`T1595.003_decoy_web_path_request`](../detect/detections/T1595.003_decoy_web_path_request/) | [decoy_web_path_probe](../red/web/decoy_web_path_probe/) |
-| **decoy_service_canary** (service)<br>`lab-canary-01` · 10.0.0.40<br>ftp, ssh, telnet, http, smb, mssql, rdp, vnc, portscan | A NAS and reporting SQL Server host - a NAS login page, SSH, FTP, Telnet, a Backups share, SQL Server, RDP and VNC - on an address nothing else uses | The honey files and the honey SPN point at it; a port scan finds it; its login pages take any credential and refuse it | Any client except the authorised scanner probes, connects to or logs on to one of its services | [`T1046_decoy_service_interaction`](../detect/detections/T1046_decoy_service_interaction/) | [decoy_service_probe](../red/linux/decoy_service_probe/) |
+| **decoy_service_canary** (service)<br>`lab-canary-01` · 10.0.0.40<br>ftp, ssh, telnet, http, smb, mssql, mysql, redis, git, rdp, vnc, portscan | A NAS and reporting database host - a NAS login page, SSH, FTP, Telnet, a Backups share, SQL Server, MySQL, Redis, a Git daemon, RDP and VNC - on an address nothing else uses | The honey files and the honey SPN point at it; a port scan finds it; its login pages take any credential and refuse it | Any client except the authorised scanner probes, connects to or logs on to one of its services | [`T1046_decoy_service_interaction`](../detect/detections/T1046_decoy_service_interaction/) | [decoy_service_probe](../red/linux/decoy_service_probe/) |
 
 **Decoy chains** - what a lure leads to, so one touch becomes a second alert:
 
@@ -71,6 +71,31 @@ Attacker follows the lures ──────── a scan or a login on the dec
 Each lure leads to the next decoy: the honey file names the honey accounts and the decoy host's portal, the honey SPN's host name resolves to the decoy host. One careless read becomes two or three alerts within minutes, and the DFIR playbooks follow that chain.
 
 The lures hold **wrong** passwords. Every decoy account's real password is 40 random characters written nowhere, and no decoy belongs to any group, so a decoy credential never grants anything: every attempt to use one fails, and every attempt is the alert.
+
+## Per-run decoys and the lifecycle
+
+The decoys above are planted once. `Invoke-RasdDecoyLifecycle.ps1` plants decoys that live for one run, each
+different from the last, and `rasd deceive lifecycle` holds every decoy, carrier and per-run kind to three steps:
+how it is planted, which detection watches it, and how it is removed.
+
+| Per-run kind | What is planted | What watches it |
+|---|---|---|
+| canary document | a decoy page with a beacon token of its own under `/assets/t/` | `T1039_decoy_document_beacon` (every token under the prefix); the token names the copy opened |
+| web token | a URL under the decoy web path, in an operations note | `T1595.003_decoy_web_path_request` (the path and every name under it) |
+| decoy credential | a saved Windows credential naming `svc_backup_adm`, an answer file naming `adm_helpdesk_tier2`, a remote desktop file naming `svc_sqlreport` | the honey account's own detection: harvesting is quiet, using it is the alert |
+
+```powershell
+.\Invoke-RasdDecoyLifecycle.ps1 -LabConfirmed -Action Create -DecoyRoot D:\Shares      # writes ProgramData\RASD\lifecycle\<marker>.json
+.\Invoke-RasdDecoyLifecycle.ps1 -LabConfirmed -Action Monitor -RunMarker rasd_1a2b3c4d  # 4663 and 5379 on this host since the run began
+.\Invoke-RasdDecoyLifecycle.ps1 -LabConfirmed -Action Cleanup -RunMarker rasd_1a2b3c4d  # removes what the manifest names, by marker and hash
+```
+
+Every file carries the run marker in an alternate data stream (`rasd.marker`), so the planted names can look like
+anything and cleanup still finds them by the marker alone: a file is removed only when its stream holds the marker
+and its hash is the one Create wrote, and a credential only while it still names the account Create saved. The
+script refuses to run without `-LabConfirmed` and the lab guard, never overwrites a file, and plants once per
+marker. `rasd deceive lifecycle --manifest <marker>.json --export <export.jsonl>` lists every touch of what a run
+planted: the detection that fired, when, from where and which object. Not run on a lab host yet.
 
 ## Keeping decoys and rules in step
 

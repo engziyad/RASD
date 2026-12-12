@@ -162,11 +162,11 @@ decoys:
     node_id: lab-canary-01
     address: 10.0.0.40
     dns: [nas01.lab.local, sqlrpt01.lab.local, intranet01.lab.local]
-    modules: [ftp, ssh, telnet, http, smb, mssql, rdp, vnc, portscan]
+    modules: [ftp, ssh, telnet, http, smb, mssql, mysql, redis, git, rdp, vnc, portscan]
     config: deceive/opencanary/settings.json
     detection: T1046_decoy_service_interaction
     red_test: decoy_service_probe
-    looks_like: A NAS and reporting SQL Server host - a NAS login page, SSH, FTP, Telnet, a Backups share, SQL Server, RDP and VNC - on an address nothing else uses
+    looks_like: A NAS and reporting database host - a NAS login page, SSH, FTP, Telnet, a Backups share, SQL Server, MySQL, Redis, a Git daemon, RDP and VNC - on an address nothing else uses
     lure: The honey files and the honey SPN point at it; a port scan finds it; its login pages take any credential and refuse it
     telemetry: OpenCanary JSON records (logtype, node_id, src_host) forwarded from the decoy host
     fires_when: Any client except the authorised scanner probes, connects to or logs on to one of its services
@@ -191,6 +191,29 @@ carriers:
     lure: A connection string naming the reporting service account and a plausible wrong password
     credentials_for: [honey_spn_sqlreport]
     why_read: Configuration files and backups are searched for connection strings and passwords (T1552.001)
+  # per-run carriers: planted for one run under one run marker by Invoke-RasdDecoyLifecycle.ps1 and removed by it
+  # (rasd deceive lifecycle), each naming a honey account with a plausible wrong password
+  - id: carrier_credential_manager
+    kind: credential_manager
+    target: 'nas01.lab.local'
+    looks_like: A saved Windows credential for the NAS, the kind "remember my credentials" leaves in Credential Manager
+    lure: A dump of the credential vault (cmdkey /list, vault and DPAPI tools) names the backup service account and a password
+    credentials_for: [honey_account_backup_admin]
+    why_read: Credential stores are read after a foothold (T1555.004)
+  - id: carrier_unattend_file
+    kind: unattend_file
+    path: '\IT\Tools\Deploy\autounattend.xml'
+    looks_like: An unattended-install answer file left in a deployment folder, with an auto-logon account
+    lure: The AutoLogon block names the helpdesk administrator and a plain-text password
+    credentials_for: [honey_account_helpdesk_asrep]
+    why_read: Answer files are searched for the passwords they hold (T1552.001)
+  - id: carrier_rdp_file
+    kind: rdp_file
+    path: '\IT\Tools\Remote\sqlrpt01.rdp'
+    looks_like: A saved remote desktop connection to the reporting server, with an administrative session
+    lure: It names the reporting service account and the reporting server, which resolves to the decoy host
+    credentials_for: [honey_spn_sqlreport, decoy_service_canary]
+    why_read: Saved connections show where an administrator goes and as whom (T1021.001)
 
 # The decoy classes RASD knows, each with its MITRE D3FEND technique (Decoy Object, D3-DO, in D3FEND 1.6:
 # Decoy User Credential D3-DUC, Decoy File D3-DF, Decoy Network Resource D3-DNR). `rasd deceive --gaps`

@@ -98,4 +98,5 @@ Sysmon
 - **L1**: Check which process wrote the value (Sysmon 13 `Image`); Read the full key and data; hash the referenced file and check its signer; Check whether it already ran at a logon after the write; Search the same user and host ±30 minutes for the delivery. Close only as its Closure Guidance says.
 - **L2** when: The writer is reg.exe, PowerShell or an unsigned binary; The referenced file is unsigned or new to the environment; The value data runs a script interpreter; The value name imitates a known application but the path does not match it.
 - **L3** when: A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
+- **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
 <!-- rasd:operational:end -->

@@ -3,16 +3,16 @@
   "atoms": 4,
   "classes": 12,
   "fields": 3,
-  "states": 59,
-  "tests": 25
+  "states": 62,
+  "tests": 29
  },
- "automaton_sha256": "82df761f7399eff84cce54f04e279539a9fde2cdbe642b5bb6c0f781c334afa0",
- "digest": "ac7d9b6d3c689202e45a777bc63a243f49270cc2827f92d8bc63cd65fe9c3b33",
+ "automaton_sha256": "258b51f0a693687e51251c2db38ae2c3bec336d09222e4f09e619e04f2071bb4",
+ "digest": "805f3dbb659022fc865687b2ab3a9f52a17ef2c9550a181aa194ac620983af80",
  "format": 1,
  "kind": "rule",
  "rule": "T1046_decoy_service_interaction",
  "rule_file": "detect/detections/T1046_decoy_service_interaction/rule.yml",
- "rule_sha256": "7094addb055b907092d141a2173b8011cdd9d51cec858e9461d9ba841c24e6f1",
+ "rule_sha256": "7689a0495da064dac6f26513ec11b6a0eb8bda45e78d112076389302b7f20431",
  "unicode": "15.1.0",
  "witnesses": [
   {
@@ -550,6 +550,83 @@
    },
    "fires": true,
    "name": "true_positive #23"
+  },
+  {
+   "event": {
+    "_case": "MySQL login attempt on the decoy",
+    "dst_host": "10.0.0.40",
+    "dst_port": 3306,
+    "local_time": "2026-12-12 21:10:04.118230",
+    "local_time_adjusted": "2026-12-12 21:10:04.118230",
+    "logdata": {
+     "PASSWORD": "b2a4d1",
+     "USERNAME": "root"
+    },
+    "logtype": 8001,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": 51310,
+    "utc_time": "2026-12-12 21:10:04.118230"
+   },
+   "fires": true,
+   "name": "true_positive #24"
+  },
+  {
+   "event": {
+    "_case": "MySQL connection to the decoy",
+    "dst_host": "10.0.0.40",
+    "dst_port": 3306,
+    "local_time": "2026-12-12 21:10:04.118230",
+    "local_time_adjusted": "2026-12-12 21:10:04.118230",
+    "logdata": {},
+    "logtype": 9003,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": 51311,
+    "utc_time": "2026-12-12 21:10:04.118230"
+   },
+   "fires": true,
+   "name": "true_positive #25"
+  },
+  {
+   "event": {
+    "_case": "Git clone request to the decoy's daemon",
+    "dst_host": "10.0.0.40",
+    "dst_port": 9418,
+    "local_time": "2026-12-12 21:10:04.118230",
+    "local_time_adjusted": "2026-12-12 21:10:04.118230",
+    "logdata": {
+     "HOST": "nas01.lab.local",
+     "REPO": "backups.git"
+    },
+    "logtype": 16001,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": 51312,
+    "utc_time": "2026-12-12 21:10:04.118230"
+   },
+   "fires": true,
+   "name": "true_positive #26"
+  },
+  {
+   "event": {
+    "_case": "Redis command on the decoy",
+    "dst_host": "10.0.0.40",
+    "dst_port": 6379,
+    "local_time": "2026-12-12 21:10:04.118230",
+    "local_time_adjusted": "2026-12-12 21:10:04.118230",
+    "logdata": {
+     "ARGS": "GET dir",
+     "CMD": "CONFIG"
+    },
+    "logtype": 17001,
+    "node_id": "lab-canary-01",
+    "src_host": "10.0.0.21",
+    "src_port": 51313,
+    "utc_time": "2026-12-12 21:10:04.118230"
+   },
+   "fires": true,
+   "name": "true_positive #27"
   },
   {
    "event": {

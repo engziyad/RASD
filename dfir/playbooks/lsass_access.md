@@ -98,6 +98,7 @@ Sysmon
 - **L1**: Identify the SourceImage, its signer, parent and user; Check whether the source is a known EDR, AV or backup agent in this environment; Search for a `.dmp` file written by the same process within 2 minutes (Sysmon 11); Read the CallTrace: `dbghelp`/`dbgcore` or `comsvcs` frames mean a dump, not a handle check; Treat it as credential theft until proven otherwise - start containment planning now. Close only as its Closure Guidance says.
 - **L2** when: The source is unsigned, renamed, or in a user-writable path; rundll32 with comsvcs.dll on the command line; Any dump file created near the access; Authentication anomalies from the host afterwards (NTLM from new places, logon type 9).
 - **L3** when: Always on a confirmed alert: the technique is credential-access; A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
+- **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
 
 ### T1218.011_rundll32_suspicious_execution
 
@@ -147,4 +148,5 @@ Sysmon
 - **L1**: Identify the SourceImage, its signer, parent and user; Check whether the source is a known EDR, AV or backup agent in this environment; Search for a `.dmp` file written by the same process within 2 minutes (Sysmon 11); Read the CallTrace: `dbghelp`/`dbgcore` or `comsvcs` frames mean a dump, not a handle check; Treat it as credential theft until proven otherwise - start containment planning now. Close only as its Closure Guidance says.
 - **L2** when: The source is unsigned, renamed, or in a user-writable path; rundll32 with comsvcs.dll on the command line; Any dump file created near the access; Authentication anomalies from the host afterwards (NTLM from new places, logon type 9).
 - **L3** when: A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
+- **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
 <!-- rasd:operational:end -->
