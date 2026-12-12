@@ -24,7 +24,7 @@ Quiet is evidence only while all five hold. Each link has a claim, a way it brea
 |:-:|---|---|---|---|---|---|
 | 1 | **Seen** | The behaviour leaves a record on the host. | the sensor is not installed, not configured for this event, or an intruder removes the record | [detect/detections](../detect/detections) · [red](../red) · [deceive](../deceive) · [profiles](../profiles) | `doctor` · `assets` · `trace` · `decoylab` | `silencelive` |
 | 2 | **Delivered** | The record reaches the SIEM whole and in time. | a forwarder stops, a field is cut short, a channel arrives late or a log is cleared on the way | [queries/splunk_app](../queries/splunk_app) · [purple/health](../purple/health) | `canary` · `health` · `silence` · `pilot` | `health audit` · `pipeline` |
-| 3 | **Matched** | The rule matches the record, however the intruder writes the command. | one spelling, one renamed program or one field edit steps outside the rule | [detect/detections](../detect/detections) · [detect/correlations](../detect/correlations) · [detect/shadows](../detect/shadows) | `test` · `mutate` · `fuzz` · `fuzz resistance` · `certify` · `shadow` · `shadow ops` · `shadow encoded` · `shadow path` · `board` · `correlate` · `nearmiss` · `tune` · `diff` · `overlap` · `explain` · `datasets` · `sigmahq` | `prove` · `certify audit` · `verify` · `reproduce` |
+| 3 | **Matched** | The rule matches the record, however the intruder writes the command. | one spelling, one renamed program or one field edit steps outside the rule | [detect/detections](../detect/detections) · [detect/correlations](../detect/correlations) · [detect/shadows](../detect/shadows) | `test` · `mutate` · `fuzz` · `fuzz resistance` · `certify` · `shadow` · `shadow ops` · `shadow encoded` · `shadow path` · `board` · `correlate` · `nearmiss` · `tune` · `diff` · `overlap` · `explain` · `datasets` · `datasets score` · `sigmahq` | `prove` · `certify audit` · `verify` · `reproduce` |
 | 4 | **Carried** | The query the SIEM runs is the rule that was tested. | the translation, the regex dialect or the field mapping changes the verdict | [queries](../queries) · [tools/mappings.yml](../tools/mappings.yml) | `parity` · `kqllive` · `elasticlive` | `livediff` |
 | 5 | **Raised** | The live SIEM raises the alert on the real attack step. | the search is disabled, rewritten, scheduled past its window or never ran against the attack | [purple/lab_runs](../purple/lab_runs) · [purple/attestations](../purple/attestations) | `campaign` · `evidence` · `attest` · `draftlive` | `liveness` |
 
@@ -154,6 +154,7 @@ One place each. A command that states a link belongs to the Foundation, one that
 | `rasd overlap` | Assurance | detections that fire on the same events |
 | `rasd explain` | Assurance | why a rule matched an event, field by field |
 | `rasd datasets` | Assurance | attacks RASD did not write: public recordings, with a held-out set |
+| `rasd datasets score` | Assurance | the Public Evidence Score, and the computed cause of each quiet public recording |
 | `rasd sigmahq` | Assurance | a public Sigma library through the same proofs |
 | `rasd reproduce` | Assurance · control | the public results rebuilt from their sources on someone else's machine, against the published fingerprint |
 
