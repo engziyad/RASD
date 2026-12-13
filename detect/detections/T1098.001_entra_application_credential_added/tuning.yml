@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../../schemas/tuning.schema.json
+detection_id: T1098.001_entra_application_credential_added
+expected_noise: medium
+noise_sources:
+- Owners and administrators adding or rotating the secrets and certificates of their own applications
+- Credentials removed from applications, which Entra ID records under the same activity
+- Pipelines and secrets managers that rotate application credentials on a schedule
+never_tune:
+- Do not exclude an application or an actor in the rule. A rotation is told apart in triage by its schedule or change record, and a removal by the KeyDescription values; suppress only by those in the SIEM.
+review:
+  owner: detection-engineering
+  cadence_days: 90

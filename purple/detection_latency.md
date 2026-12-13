@@ -17,6 +17,7 @@ Measured from the start of the emulation step. *Telemetry* is the time until the
 | T1059.004_linux_suspicious_shell_execution | 0.015 s | 366.834 s | 366.819 s | 5/15 |
 | T1078.002_honey_account_authentication | 0.228 s | 543.245 s | 543.017 s | 5/15 |
 | T1098.001_aws_login_profile_created | pending | pending | - | - |
+| T1098.001_entra_application_credential_added | pending | pending | - | - |
 | T1110.002_crackable_decoy_correct_password | 0.4 s | 553.142 s | 552.743 s | 5/15 |
 | T1218.011_rundll32_suspicious_execution | 0.027 s | 348.89 s | 348.863 s | 5/15 |
 | T1547.001_registry_run_key_persistence | 0.054 s | 508.901 s | 508.847 s | 5/15 |

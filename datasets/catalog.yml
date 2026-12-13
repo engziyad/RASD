@@ -4206,6 +4206,69 @@ datasets:
       kind: scope
       reason: 'the rule reads the decoy host''s own records (OpenCanary); this file is the API server''s audit log of internet scanners
         probing a cluster endpoint as system:anonymous, which no decoy logged'
+- id: splunk/T1098.001/azure_ad_service_principal_credentials
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1098.001/azure_ad_service_principal_credentials/azure-audit.log
+  sha256: 0a6de8d20356feb056af2d90a17d82012348236f70b67b60a57f680016b7326e
+  size: 1850
+  format: azure-json
+  profile: sysmon-native
+  technique: T1098.001
+  title: 'Entra ID audit record, as a diagnostic setting exports it: a client secret added to the application test-app by a user'
+  expect:
+  - T1098.001_entra_application_credential_added
+- id: splunk/T1098.001/azure_ad_federated_identity_credential
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1098.001/azure_ad_federated_identity_credential/azure-audit.log
+  sha256: 68a71da7b6ee2370fd29439c2590620061973f11f2938261b98e489017653425
+  size: 2998
+  format: azure-json
+  profile: sysmon-native
+  technique: T1098.001
+  title: 'Entra ID audit records: Update service principal on prod-deployment-sp, once renaming it and once adding a federated identity
+    credential that trusts GitHub Actions tokens of another repository'
+  quiet:
+    T1098.001_entra_application_credential_added:
+      kind: blind-spot
+      reason: 'the credential is a federated identity credential, written as Update service principal with a FederatedIdentityCredentials
+        entry among the changed properties, a blind spot the contract names; the hunt entra_federated_credential_added reads it'
+- id: splunk/T1136.003/azure_ad_add_service_principal
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1136.003/azure_ad_add_service_principal/azure-audit.log
+  sha256: e5af4497a72403f91f612bd507bfd808f68dfe608052cce69cddd84746fbfd6b
+  size: 19549
+  format: azure-json
+  profile: sysmon-native
+  technique: T1136.003
+  title: 'Entra ID audit records: service principals added by an administrator and by the directory itself (Add service principal),
+    one of them failed'
+- id: splunk/T1098/azure_ad_add_serviceprincipal_owner
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1098/azure_ad_add_serviceprincipal_owner/azure-audit.log
+  sha256: 6946347f2fa7a052851e95deedf57346b469291450feae594c6eeed126000af8
+  size: 42449
+  format: azure-json
+  profile: sysmon-native
+  technique: T1098
+  title: 'Entra ID audit records: owners added to applications by an administrator (Add owner to application)'
+- id: splunk/T1098.003/azure_ad_assign_privileged_role
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1098.003/azure_ad_assign_privileged_role/azure-audit.log
+  sha256: ab75d612bf81678393f1f26d53ae8fe884098ebace05306af8ee2a8d575bfcda
+  size: 5555
+  format: azure-json
+  profile: sysmon-native
+  technique: T1098.003
+  title: 'Entra ID audit records: a directory role assigned to a user (Add member to role)'
+- id: splunk/T1556.006/azure_ad_temporary_access_pass
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1556.006/azure_ad_temporary_access_pass/azure-audit.log
+  sha256: 95c51d3d30174a423c2e9522af278d565cbf882f1dc0b0cbf7e5e7a5aec4593d
+  size: 1394
+  format: azure-json
+  profile: sysmon-native
+  technique: T1556.006
+  title: 'Entra ID audit record: a Temporary Access Pass created for a user (Create Temporary Access Pass method for user)'
 gaps:
   T1595.003_api_auth_probing: 'No public dataset holds web or API access logs of credential probing against an API: the public web datasets
     checked (Splunk Attack Data nginx and Apache files) are single exploit requests, not a probing sequence, and the T1190 files in

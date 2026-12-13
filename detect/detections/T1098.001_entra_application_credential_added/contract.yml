@@ -1,0 +1,82 @@
+# yaml-language-server: $schema=../../../schemas/contract.schema.json
+detection_id: T1098.001_entra_application_credential_added
+name: Microsoft Entra ID Credential Added to an Application or Service Principal
+maturity: tested
+owner: detection-engineering
+primary_technique: attack.t1098.001
+related_techniques:
+- attack.t1078.004
+data_contract:
+  required_logsource:
+    product: azure
+    service: auditlogs
+  required_events:
+  - Microsoft Entra ID audit log (category AuditLogs), ApplicationManagement by Core Directory, Update application - Certificates and secrets management and Add service principal credentials
+  required_fields:
+  - properties.activityDisplayName
+  - properties.result
+  optional_fields:
+  - properties.initiatedBy
+  - properties.targetResources
+  - properties.additionalDetails
+  - callerIpAddress
+  - correlationId
+  - tenantId
+  telemetry_risk:
+    audit_log_not_exported: critical
+    tenant_not_covered: high
+detection_logic:
+  type: single-event
+  confidence: high
+  severity: medium
+  expected_noise: medium
+  blind_spots:
+  - A federated identity credential added to an application or a service principal (Update application or Update service principal with FederatedIdentityCredentials among the changed properties)
+  - A credential removed from an application, which Entra ID records under the same activity as one added and the rule reports as well
+  - A new application or service principal created with its credential in the same request, or consent granted to an application the intruder controls (Add application, Consent to application)
+  - Credentials of a managed identity, which Azure holds and rotates itself and never shows in the audit log
+coverage_depth:
+  level: partial
+  reason: 'Outcome-based for the credentials an intruder adds to an existing workload identity: a secret or a certificate on an application, or credentials on a service principal, by any client. Federated credentials, new applications and consent are not read'
+risk_model:
+  base_score: 50
+  increase_if:
+  - condition: outside_business_hours
+    add: 10
+  decrease_if:
+  - condition: approved_change_window
+    subtract: 20
+validation:
+  mutation_tests_required: true
+  lab_emulation_available: true
+  siem_backends:
+  - splunk
+  - kql
+triage:
+  first_checks:
+  - Read properties.targetResources for the application or service principal and the new key (KeyDescription old and new values tell an added key from a removed one), properties.initiatedBy for who changed it, callerIpAddress and the User-Agent in properties.additionalDetails for from where and with what
+  - Check whether the actor owns the application and whether a change record or a rotation schedule covers it
+  - Look for sign-ins of the application's service principal from new addresses after the change, and for role assignments or API permission grants to it in the same hours
+  escalate_if:
+  - The KeyDescription shows a key added and no change record or rotation covers it
+  - The actor is not an owner of the application and not an administrator who manages it
+  - The application holds privileged API permissions (Mail.Read, Directory.ReadWrite.All, RoleManagement.ReadWrite.Directory) or a privileged directory role
+  - The service principal signs in from an unfamiliar address after the change
+response:
+  l1_action: Name the application, the actor and the client from properties.targetResources, properties.initiatedBy and the User-Agent; read whether the key was added or removed
+  l2_action: List every change the actor made that day and every sign-in of the service principal since; check the application's owners, permissions and directory roles
+  ir_action: Remove the added credential, review what the service principal did since the change, revoke its tokens where the permissions allow it, and treat the actor's account as compromised when no change explains it
+  evidence:
+  - The audit record of the change, with its KeyDescription old and new values
+  - The service principal's sign-in records since the change
+  - The actor's other audit records that day, and the application's permissions and owners
+  containment:
+  - Remove the added secret or certificate from the application (az ad app credential delete) or the service principal
+  - Disable the service principal until the review ends when it holds privileged permissions
+governance:
+  evidence_type:
+  - detection rule
+  - test results
+  - generated SIEM query
+  - ATT&CK mapping
+  - response playbook

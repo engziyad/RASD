@@ -186,13 +186,13 @@
     {
       "techniqueID": "T1098.001",
       "score": 36,
-      "comment": "AWS IAM Console Password Created for a User (T1098.001_aws_login_profile_created) - depth partial - tests pass",
+      "comment": "AWS IAM Console Password Created for a User (T1098.001_aws_login_profile_created) - depth partial - tests pass\nMicrosoft Entra ID Credential Added to an Application or Service Principal (T1098.001_entra_application_credential_added) - depth partial - tests pass",
       "enabled": true,
       "showSubtechniques": true,
       "metadata": [
         {
           "name": "rules",
-          "value": "1"
+          "value": "2"
         }
       ]
     },

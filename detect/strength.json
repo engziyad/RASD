@@ -121,6 +121,17 @@
    "true_positives": 5,
    "variants": 4
   },
+  "T1098.001_entra_application_credential_added": {
+   "digest": "feb46dfb95f0a8e8816558e67d147e556857016ee47863c7fbff9790479ccfdd",
+   "failed": 0,
+   "gaps": 1,
+   "level": 2,
+   "mutations": 9,
+   "proven": 4,
+   "true_negatives": 7,
+   "true_positives": 6,
+   "variants": 7
+  },
   "T1110.002_crackable_decoy_correct_password": {
    "digest": "9a2130bffdb937731cd08724f86597b73f783ba91c49605beb25a8d2f66e28b4",
    "failed": 0,

@@ -1,0 +1,85 @@
+id: entra_app_credential
+name: Microsoft Entra ID client secret added to an application
+platform: linux
+mitre:
+  technique: T1098.001
+  technique_name: "Account Manipulation: Additional Cloud Credentials"
+  tactics: [persistence, privilege-escalation]
+objective: >
+  Do what an intruder holding an account that may manage applications does to keep a way in that survives password
+  resets and revoked sessions: add a credential of their own to a workload identity. The run registers its own
+  application in the lab tenant, named after the run marker, adds a client secret to it, then deletes and purges the
+  application, so nothing that existed before the run is changed; Entra ID's audit log records each step, and the
+  secret's addition must fire the rule.
+prerequisites:
+  - Linux lab host with the Azure CLI, logged in to the lab tenant with an account that may register applications (Application Developer or above)
+  - "RASD_ENTRA_LAB_TENANT: the lab tenant's id; the run refuses any other tenant"
+  - The tenant's audit log exported by a diagnostic setting of Microsoft Entra ID (AuditLogs) to the lab workspace or to an event hub read by Splunk (azure:monitor:aad)
+safety:
+  - Runs only with --lab-confirmed on a disposable lab host you own, marked by /etc/rasd-lab-host (red/lab/README.md, Lab guard)
+  - Runs only when az is logged in to the tenant in RASD_ENTRA_LAB_TENANT
+  - Only an application the run registers is changed, and it is named after the run marker; an application of that name that already exists stops the run
+  - The secret's value is never printed or written, and the application holding it is deleted and purged in the same run
+  - cleanup.sh deletes the application by its marker name if the run left it, purges it from the deleted items and confirms it is gone from both
+execution:
+  - "python3 red/run_red.py --test entra_app_credential --lab-confirmed"
+  - "Export the AuditLogs records of the run window from the lab workspace (or the azure:monitor:aad events), then rasd evidence"
+  - collect_artifacts.sh saves the audit records whose target is the run's own application
+  - cleanup.sh deletes and purges the application by its marker name if it is still there
+steps:
+  - id: app_credential
+    name: Register an application named after the marker, add a client secret to it, then delete and purge the application
+    script: emulate_app_credential.sh
+    detections: [T1098.001_entra_application_credential_added]
+    bind:
+      T1098.001_entra_application_credential_added: '{marker}'
+scripts:
+  cleanup: cleanup.sh
+  collect: collect_artifacts.sh
+telemetry:
+  - source: Microsoft Entra ID audit log
+    event: "Add application · ApplicationManagement, Core Directory"
+    description: The run's own application registered
+    fields:
+      properties.activityDisplayName: 'Add application'
+      properties.targetResources: '<application named after the marker>'
+  - source: Microsoft Entra ID audit log
+    event: "Update application – Certificates and secrets management · result success"
+    description: The client secret added to the application, its key in KeyDescription
+    fields:
+      properties.activityDisplayName: 'Update application – Certificates and secrets management '
+      properties.result: 'success'
+      properties.targetResources: '<application named after the marker>, KeyDescription with the new password key'
+    used_by: [T1098.001_entra_application_credential_added]
+  - source: Microsoft Entra ID audit log
+    event: "Delete application, Hard delete application"
+    description: The application deleted, then purged from the deleted items
+    fields:
+      properties.activityDisplayName: 'Delete application'
+logging:
+  - "The tenant's audit log exported by a diagnostic setting of Microsoft Entra ID to the lab workspace (AuditLogs) or an event hub read by Splunk (azure:monitor:aad)"
+dfir_artifacts:
+  - artifact: Audit log of the tenant
+    location: Microsoft Entra ID audit log (kept by Entra ID for its retention period), and the exported copy in the SIEM
+    collect: az rest --method get --url "https://graph.microsoft.com/v1.0/auditLogs/directoryAudits?$filter=activityDisplayName eq 'Add service principal credentials'"
+    purpose: Who added which credential to which application, when and from where
+  - artifact: The application's current credentials
+    location: Microsoft Entra ID, the application registration and its service principal
+    collect: az ad app credential list --id <appId>; az ad sp credential list --id <appId>
+    purpose: Which secrets and certificates are still valid, and until when
+cleanup:
+  actions:
+    - Deletes the application named after the marker if the run left it, and purges it from the deleted items
+  verify: az ad app list --display-name <marker> and the deleted items of the directory find nothing
+sample_output:
+  console: |
+    [T1098.001] Register an application named after the marker, add a client secret to it, then delete and purge the application
+    registered application rasd_1a2b3c4d (5c3e1a7f-2b9d-4e6c-8a0f-1d7b3e9c5a24)
+    added a client secret named rasd_1a2b3c4d to the application (value not shown)
+    deleted and purged application rasd_1a2b3c4d
+    [cleanup] verified: no application named rasd_1a2b3c4d, active or deleted
+  events:
+    - detection: T1098.001_entra_application_credential_added
+      case: "red: entra_app_credential emulation"
+dfir_playbook: dfir/playbooks/cloud_account_manipulation.md
+purple_scenario: purple/scenarios/T1098.001_entra_application_credential.md

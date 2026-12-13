@@ -16,6 +16,7 @@ Which telemetry each detection depends on, and what goes blind without it. Gener
 | Sysmon for Linux EID 1 | [T1053.003_crontab_noninteractive_install](../detect/detections/T1053.003_crontab_noninteractive_install/), [T1059.004_linux_suspicious_shell_execution](../detect/detections/T1059.004_linux_suspicious_shell_execution/) | High | 2 detection(s) go blind |
 | Azure activity log | [T1685.002_azure_diagnostic_setting_deleted](../detect/detections/T1685.002_azure_diagnostic_setting_deleted/) | Medium | 1 detection(s) go blind |
 | Kubernetes API server audit record | [T1552.007_kubernetes_secret_read](../detect/detections/T1552.007_kubernetes_secret_read/) | Medium | 1 detection(s) go blind |
+| Microsoft Entra ID audit record | [T1098.001_entra_application_credential_added](../detect/detections/T1098.001_entra_application_credential_added/) | Medium | 1 detection(s) go blind |
 | OpenCanary decoy service record | [T1046_decoy_service_interaction](../detect/detections/T1046_decoy_service_interaction/) | High | 1 detection(s) go blind |
 | Security EID 1102 | [T1685.005_security_log_cleared](../detect/detections/T1685.005_security_log_cleared/) | High | 1 detection(s) go blind |
 | Security EID 4624 | [T1110.002_crackable_decoy_correct_password](../detect/detections/T1110.002_crackable_decoy_correct_password/) | High | 1 detection(s) go blind |
@@ -44,6 +45,8 @@ Not used by a rule today, but the DFIR playbooks and the offensive tests rely on
 | Directory Service (domain controller) · 1644 · LDAP search statistics | ldap_enumeration | Investigation and hunting lose this view |
 | Kubernetes audit · create namespaces, secrets, serviceaccounts, roles, rolebindings | k8s_secret_read | Investigation and hunting lose this view |
 | Kubernetes audit · delete namespaces, and the namespace controller's list of the namespace's Secrets | k8s_secret_read | Investigation and hunting lose this view |
+| Microsoft Entra ID audit log · Add application · ApplicationManagement, Core Directory | entra_app_credential | Investigation and hunting lose this view |
+| Microsoft Entra ID audit log · Delete application, Hard delete application | entra_app_credential | Investigation and hunting lose this view |
 | Microsoft-Windows-PowerShell/Operational · 4104 · Script block logged | powershell_encoded_command | Investigation and hunting lose this view |
 | Microsoft-Windows-TaskScheduler/Operational · 106 · Task registered | scheduled_task_creation | Investigation and hunting lose this view |
 | Microsoft-Windows-WinRM/Operational (target) · 91 · Creating WSMan shell on server | winrm_access_validation | Investigation and hunting lose this view |

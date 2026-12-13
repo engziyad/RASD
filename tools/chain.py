@@ -102,8 +102,8 @@ LOGSOURCE_LABEL = {"process_creation": "Sysmon EID 1", "process_access": "Sysmon
                    "registry_set": "Sysmon EID 13", "linux/process_creation": "Sysmon for Linux EID 1",
                    "webserver": "Web access log", "opencanary/honeypot": "OpenCanary decoy service record",
                    "azure/activitylogs": "Azure activity log", "aws/cloudtrail": "AWS CloudTrail record",
-                   "kubernetes/audit": "Kubernetes API server audit record"}
-HOSTLESS_SOURCES = {"azure/activitylogs", "aws/cloudtrail", "kubernetes/audit"}   # control-plane records name no host
+                   "kubernetes/audit": "Kubernetes API server audit record", "azure/auditlogs": "Microsoft Entra ID audit record"}
+HOSTLESS_SOURCES = {"azure/activitylogs", "aws/cloudtrail", "kubernetes/audit", "azure/auditlogs"}   # control-plane records name no host
 
 
 # --------------------------------------------------------------------------- #

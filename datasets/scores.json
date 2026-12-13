@@ -196,6 +196,22 @@
    "false_negatives": 1
   },
   {
+   "detection": "T1098.001_entra_application_credential_added",
+   "score": 43,
+   "recordings": 2,
+   "fired_on": 1,
+   "in_sample": false,
+   "sigmahq": null,
+   "holdout": "-",
+   "false_positives": 0,
+   "sources": [
+    "splunk-attack-data"
+   ],
+   "recall": 0.5,
+   "lab": "none",
+   "false_negatives": 1
+  },
+  {
    "detection": "T1110.002_crackable_decoy_correct_password",
    "score": null,
    "recordings": 0,
@@ -2467,6 +2483,18 @@
    "catalog": "scope",
    "reason": "the rule reads the decoy host's own records (OpenCanary); this file is the API server's audit log of internet scanners probing a cluster endpoint as system:anonymous, which no decoy logged",
    "review": true,
+   "read": true
+  },
+  {
+   "detection": "T1098.001_entra_application_credential_added",
+   "dataset": "splunk/T1098.001/azure_ad_federated_identity_credential",
+   "source": "splunk-attack-data",
+   "log_source": "azure/auditlogs",
+   "routed": 2,
+   "cause": "rule logic",
+   "catalog": "blind-spot",
+   "reason": "the credential is a federated identity credential, written as Update service principal with a FederatedIdentityCredentials entry among the changed properties, a blind spot the contract names; the hunt entra_federated_credential_added reads it",
+   "review": false,
    "read": true
   }
  ]

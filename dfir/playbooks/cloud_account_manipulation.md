@@ -1,21 +1,23 @@
 ---
 playbook: cloud_account_manipulation
 techniques: [T1098.001]
-detections: [T1098.001_aws_login_profile_created]
-red_tests: [aws_iam_login_profile]
+detections: [T1098.001_aws_login_profile_created, T1098.001_entra_application_credential_added]
+red_tests: [aws_iam_login_profile, entra_app_credential]
 ---
 
 # DFIR Playbook: Cloud Account Manipulation
 
 ## Trigger
 A cloud identity gained a credential it did not have: a console password was created for an AWS IAM user
-(CreateLoginProfile).
+(CreateLoginProfile), or a secret or a certificate was added to a Microsoft Entra ID application or service principal
+(Update application - Certificates and secrets management, Add service principal credentials).
 
 ## Required Data
 - The CloudTrail record of the call (the SIEM's copy, and the 90-day CloudTrail event history in us-east-1, where IAM is recorded)
 - The user's state: its policies and groups, its access keys, whether the password still exists
 - Every ConsoleLogin by the user since the call (signin.amazonaws.com), with addresses and MFA
 - The caller's other CloudTrail records that day
+- Entra ID: the audit record of the change (the SIEM's copy, and the tenant's audit log read through Microsoft Graph), the application's current credentials, owners, API permissions and directory roles, and the service principal's sign-ins since the change
 
 ## First 15 Minutes
 1. Name the user from `requestParameters.userName` and the caller from `userIdentity.arn` and `userIdentity.type`, with `sourceIPAddress` and `userAgent`.
@@ -23,12 +25,14 @@ A cloud identity gained a credential it did not have: a console password was cre
 3. Look around the call for the rest of the pattern: the user created (CreateUser), rights given (AttachUserPolicy, AddUserToGroup), access keys created (CreateAccessKey), by the same caller.
 4. Check whether the user has signed in to the console since, from where, and with or without MFA.
 5. Scope the caller: which other identities did it change today?
+6. Entra ID: name the application and the key from `properties.targetResources` (KeyDescription before and after tells an added key from a removed one), the actor from `properties.initiatedBy`, and check whether the actor owns the application; then read the service principal's sign-ins since the change, and the permissions it holds.
 
 ## Deep Investigation
 - Every IAM call the caller made that day: users, keys, policies, trust policies (UpdateAssumeRolePolicy), IAM Roles Anywhere trust anchors (CreateTrustAnchor)
 - What the user did after signing in: its CloudTrail records by userIdentity, across regions
 - Whether the caller's own credentials were stolen: its first use from a new address or client, GetCallerIdentity probes before the change
 - Persistence prepared elsewhere in the account (Lambda functions, roles, keys) by the same caller
+- Entra ID: every change the actor made that day (other applications' credentials, federated identity credentials, owners added, consent and permission grants), and what the service principal read or changed with its permissions since the credential was added
 
 ## Evidence to Collect
 | Evidence | Source | Purpose |
@@ -37,17 +41,23 @@ A cloud identity gained a credential it did not have: a console password was cre
 | The user's credentials and rights | IAM (get-login-profile, list-access-keys, list-attached-user-policies) | What the new way in can do |
 | The user's sign-ins | CloudTrail, signin.amazonaws.com ConsoleLogin | Whether the password was used |
 | The caller's records that day | CloudTrail | What else was changed |
+| The credential change | Entra ID audit log (SIEM copy and Microsoft Graph directoryAudits) | Who added which key to which application, when, from where |
+| The application's credentials and rights | Microsoft Graph (az ad app credential list, az ad sp show, its app role assignments) | What the new key can do and until when |
+| The service principal's sign-ins | Entra ID service principal sign-in log | Whether the key was used, and from where |
 
 ## Escalate If
 - No change record covers the call
 - The account signs people in through single sign-on and IAM users do not normally have console passwords
 - The user was created in the same session, or holds administrator rights
 - The user signed in from an unfamiliar address, or without MFA
+- Entra ID: a key was added by an actor who does not own the application, to an application that holds privileged permissions, or the service principal signs in from an unfamiliar address afterwards
 
 ## Closure Guidance
 Close as benign only for a documented onboarding by a known administrator or pipeline, on a user the ticket names.
 Every other console password is escalated: a password created by someone holding only API keys is the pattern of
-persistence this playbook exists for.
+persistence this playbook exists for. For an Entra ID application, close as benign only a rotation the schedule or
+change record names, by an owner of the application, or a removal the KeyDescription values show; every other added
+key is escalated.
 
 <!-- rasd:operational:start -->
 
@@ -97,8 +107,55 @@ AWSCloudTrail
 
 **Escalation**
 
-- **L1**: Name the user from `requestParameters.userName` and the caller from `userIdentity.arn` and `userIdentity.type`, with `sourceIPAddress` and `userAgent`; Check for a change record or an onboarding ticket for that user; Look around the call for the rest of the pattern: the user created (CreateUser), rights given (AttachUserPolicy, AddUserToGroup), access keys created (CreateAccessKey), by the same caller; Check whether the user has signed in to the console since, from where, and with or without MFA; Scope the caller: which other identities did it change today?. Close only as its Closure Guidance says.
-- **L2** when: No change record covers the call; The account signs people in through single sign-on and IAM users do not normally have console passwords; The user was created in the same session, or holds administrator rights; The user signed in from an unfamiliar address, or without MFA.
+- **L1**: Name the user from `requestParameters.userName` and the caller from `userIdentity.arn` and `userIdentity.type`, with `sourceIPAddress` and `userAgent`; Check for a change record or an onboarding ticket for that user; Look around the call for the rest of the pattern: the user created (CreateUser), rights given (AttachUserPolicy, AddUserToGroup), access keys created (CreateAccessKey), by the same caller; Check whether the user has signed in to the console since, from where, and with or without MFA; Scope the caller: which other identities did it change today?; Entra ID: name the application and the key from `properties.targetResources` (KeyDescription before and after tells an added key from a removed one), the actor from `properties.initiatedBy`, and check whether the actor owns the application; then read the service principal's sign-ins since the change, and the permissions it holds. Close only as its Closure Guidance says.
+- **L2** when: No change record covers the call; The account signs people in through single sign-on and IAM users do not normally have console passwords; The user was created in the same session, or holds administrator rights; The user signed in from an unfamiliar address, or without MFA; Entra ID: a key was added by an actor who does not own the application, to an application that holds privileged permissions, or the service principal signs in from an unfamiliar address afterwards.
+- **L3** when: A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
+- **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
+
+### T1098.001_entra_application_credential_added
+
+DFIR readiness **70/100** (missing: timeline, siem timeline) · severity medium · contract [`T1098.001_entra_application_credential_added/contract.yml`](../../detect/detections/T1098.001_entra_application_credential_added/contract.yml), fields the rule needs: `properties.activityDisplayName`, `properties.result`
+
+**Evidence checklist**
+
+- [ ] Microsoft Entra ID audit log (category AuditLogs), ApplicationManagement by Core Directory, Update application - Certificates and secrets management and Add service principal credentials · SIEM / host log · collect: the queries below
+- [ ] Audit log of the tenant · Microsoft Entra ID audit log (kept by Entra ID for its retention period), and the exported copy in the SIEM · collect: `az rest --method get --url "https://graph.microsoft.com/v1.0/auditLogs/directoryAudits?$filter=activityDisplayName eq 'Add service principal credentials'"`
+- [ ] The application's current credentials · Microsoft Entra ID, the application registration and its service principal · collect: `az ad app credential list --id <appId>; az ad sp credential list --id <appId>`
+
+**Expected timeline** (the kept lab run)
+
+- No lab run kept for this detection yet.
+
+**Commands**
+
+```bash
+url="https://graph.microsoft.com/v1.0/auditLogs/directoryAudits?\$filter=activityDateTime%20ge%20$(date -u -d '-24 hours' +%FT%TZ)"
+while [ -n "$url" ]; do page=$(az rest --method get --url "$url" -o json)
+  echo "$page" | jq -c '.value[]'; url=$(echo "$page" | jq -r '."@odata.nextLink" // empty'); done \
+  | jq -s '[.[] | select((.activityDisplayName // "" | ascii_downcase) as $a | any(["update application – certificates and secrets management", "update application - certificates and secrets management", "add service principal credentials"][]; . as $p | $a | startswith($p)))]' > rasd-evidence-entra-audit.json
+sha256sum rasd-evidence-entra-audit.json
+```
+
+```bash
+jq -c '.' export.jsonl | head  # the alert's records in an export
+rasd replay export.jsonl --filter T1098.001_entra_application_credential_added
+```
+
+```spl
+index=azure sourcetype="azure:monitor:aad" category="AuditLogs"
+| where ((match('properties.activityDisplayName', "(?i)^Update\\ application\\ –\\ Certificates\\ and\\ secrets\\ management") OR match('properties.activityDisplayName', "(?i)^Update\\ application\\ \\-\\ Certificates\\ and\\ secrets\\ management") OR match('properties.activityDisplayName', "(?i)^Add\\ service\\ principal\\ credentials")) AND lower('properties.result')="success")
+```
+
+```kql
+// Microsoft Entra ID Credential Added to an Application or Service Principal | 064dcd39-3c04-44c5-9c9b-75fe89a1b293
+AuditLogs
+| where ((ActivityDisplayName startswith @"Update application – Certificates and secrets management" or ActivityDisplayName startswith @"Update application - Certificates and secrets management" or ActivityDisplayName startswith @"Add service principal credentials") and Result =~ @"success")
+```
+
+**Escalation**
+
+- **L1**: Name the user from `requestParameters.userName` and the caller from `userIdentity.arn` and `userIdentity.type`, with `sourceIPAddress` and `userAgent`; Check for a change record or an onboarding ticket for that user; Look around the call for the rest of the pattern: the user created (CreateUser), rights given (AttachUserPolicy, AddUserToGroup), access keys created (CreateAccessKey), by the same caller; Check whether the user has signed in to the console since, from where, and with or without MFA; Scope the caller: which other identities did it change today?; Entra ID: name the application and the key from `properties.targetResources` (KeyDescription before and after tells an added key from a removed one), the actor from `properties.initiatedBy`, and check whether the actor owns the application; then read the service principal's sign-ins since the change, and the permissions it holds. Close only as its Closure Guidance says.
+- **L2** when: No change record covers the call; The account signs people in through single sign-on and IAM users do not normally have console passwords; The user was created in the same session, or holds administrator rights; The user signed in from an unfamiliar address, or without MFA; Entra ID: a key was added by an actor who does not own the application, to an application that holds privileged permissions, or the service principal signs in from an unfamiliar address afterwards.
 - **L3** when: A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
 - **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
 <!-- rasd:operational:end -->

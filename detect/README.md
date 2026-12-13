@@ -47,6 +47,7 @@ Acceptance criteria: [docs/DETECTION_ACCEPTANCE_CRITERIA.md](../docs/DETECTION_A
 | [Linux Shell Executing Decoded Base64 or Code From a Temporary Directory](detections/T1059.004_linux_suspicious_shell_execution/) | [T1059.004](https://attack.mitre.org/techniques/T1059/004/) | Linux |
 | [Suspicious Service Installation (PsExec-style / Command Services)](detections/T1569.002_suspicious_service_installation/) | [T1569.002](https://attack.mitre.org/techniques/T1569/002/) | Windows |
 | [AWS IAM Console Password Created for a User](detections/T1098.001_aws_login_profile_created/) | [T1098.001](https://attack.mitre.org/techniques/T1098/001/) | AWS |
+| [Microsoft Entra ID Credential Added to an Application or Service Principal](detections/T1098.001_entra_application_credential_added/) | [T1098.001](https://attack.mitre.org/techniques/T1098/001/) | Azure |
 | [Run Key Persistence Pointing to Suspicious Location](detections/T1547.001_registry_run_key_persistence/) | [T1547.001](https://attack.mitre.org/techniques/T1547/001/) | Windows |
 | [Rundll32 Proxy Execution From Suspicious Context](detections/T1218.011_rundll32_suspicious_execution/) | [T1218.011](https://attack.mitre.org/techniques/T1218/011/) | Windows |
 | [AWS CloudTrail Logging Stopped or Trail Deleted](detections/T1685.002_aws_cloudtrail_logging_stopped/) | [T1685.002](https://attack.mitre.org/techniques/T1685/002/) | AWS |

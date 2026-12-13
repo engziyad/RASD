@@ -45,3 +45,10 @@ aws/cloudtrail: [eventVersion, eventTime, eventSource, eventName, awsRegion, sou
 kubernetes/audit: [kind, apiVersion, level, auditID, stage, requestURI, verb, user.username, user.groups, sourceIPs, userAgent,
   objectRef.resource, objectRef.subresource, objectRef.namespace, objectRef.name, objectRef.apiGroup, objectRef.apiVersion,
   responseStatus.code, responseStatus.status, requestReceivedTimestamp, stageTimestamp, annotations]
+# Microsoft Entra ID audit records as a diagnostic setting exports them (category AuditLogs, one JSON object per line
+# in a storage account, an event hub or Splunk's azure:monitor:aad): the activity in properties.activityDisplayName,
+# its outcome in properties.result, who acted in properties.initiatedBy, on what in properties.targetResources.
+azure/auditlogs: [time, resourceId, operationName, category, tenantId, correlationId, callerIpAddress,
+  properties.activityDisplayName, properties.result, properties.resultReason, properties.category,
+  properties.loggedByService, properties.operationType, properties.initiatedBy, properties.targetResources,
+  properties.additionalDetails, properties.activityDateTime]

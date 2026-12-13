@@ -9,7 +9,7 @@ Each detection with a behaviour spec (`behavior.yml` beside its rule) lists the 
 
 CI fails when a gap appears that the spec does not list, when a listed gap closes (the spec must then say `fires`), and when an exclusion fires.
 
-**186 variants over 27 detections: 88 proven for every event, 54 known gaps, 44 exclusions proven quiet.**
+**193 variants over 28 detections: 92 proven for every event, 55 known gaps, 46 exclusions proven quiet.**
 
 | Detection | Variants | Proven | Known gaps | Exclusions proven quiet |
 |---|---:|---:|---:|---:|
@@ -22,6 +22,7 @@ CI fails when a gap appears that the spec does not list, when a listed gap close
 | [T1059.001_powershell_encoded_command](#t1059001-powershell-execution-with-encoded-command) | 7 | 2 | 4 | 1 |
 | [T1078.002_honey_account_authentication](#t1078002-deception---authentication-attempt-with-a-honey-account) | 8 | 6 | 0 | 2 |
 | [T1098.001_aws_login_profile_created](#t1098001-aws-iam-console-password-created-for-a-user) | 4 | 3 | 0 | 1 |
+| [T1098.001_entra_application_credential_added](#t1098001-microsoft-entra-id-credential-added-to-an-application-or-service-principal) | 7 | 4 | 1 | 2 |
 | [T1110.002_crackable_decoy_correct_password](#t1110002-deception---correct-password-presented-for-the-crackable-decoy-account) | 12 | 5 | 2 | 5 |
 | [T1218.011_rundll32_suspicious_execution](#t1218011-rundll32-proxy-execution-from-suspicious-context) | 15 | 10 | 5 | 0 |
 | [T1547.001_registry_run_key_persistence](#t1547001-run-key-persistence-pointing-to-suspicious-location) | 5 | 2 | 1 | 2 |
@@ -602,6 +603,50 @@ Sources:
 - [create-login-profile](https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateLoginProfile.html): AWS IAM API Reference, CreateLoginProfile (creates a password for the specified IAM user, giving it access to the console)
 - [splunk-escu](https://github.com/splunk/security_content/blob/develop/detections/cloud/aws_defense_evasion_stop_logging_cloudtrail.yml): Splunk Security Content, AWS Defense Evasion Stop Logging Cloudtrail (the cloudtrail sourcetype searched with errorCode = success for a call that succeeded)
 - [invictus-dataset](https://github.com/invictus-ir/aws_dataset): Invictus Incident Response, aws_dataset (CloudTrail of a Stratus Red Team run, 2023-07-10; CreateLoginProfile by Stratus and by Terraform, both succeeded)
+
+## T1098.001 Microsoft Entra ID Credential Added to an Application or Service Principal
+
+**Behaviour.** Entra ID writes an audit record for each change to a directory object; exported by a diagnostic setting (category AuditLogs) it carries the activity in operationName and properties.activityDisplayName, the outcome in properties.result (success, failure, timeout), who acted in properties.initiatedBy and the object with its changed properties in properties.targetResources. A secret or a certificate added to an application registration is the activity Update application - Certificates and secrets management, credentials added to a service principal are Add service principal credentials, and the new key's identifier and type are in the KeyDescription property.
+
+[`T1098.001_entra_application_credential_added`](../detect/detections/T1098.001_entra_application_credential_added/) · [spec](../detect/detections/T1098.001_entra_application_credential_added/behavior.yml) · [rule](../detect/detections/T1098.001_entra_application_credential_added/rule.yml)
+
+| Variant | Expected | Result |
+|---|---|---|
+| A secret or a certificate added to an application, as Entra exports it | fires | **proven** for every event |
+| The activity written with a hyphen, as the activity reference names it | fires | **proven** for every event |
+| Credentials added to a service principal | fires | **proven** for every event |
+| Activity and outcome in another letter case | fires | **proven** for every event |
+| A change that failed or timed out | stays quiet | **proven** for every event |
+| Credentials removed from a service principal | stays quiet | **proven** for every event |
+| A federated identity credential added to an application or a service principal | known gap | slips past (event below) |
+
+Events found, each replayed through the engine and checked against its variant:
+
+*A federated identity credential added to an application or a service principal*
+
+```text
+properties.activityDisplayName: Update application
+properties.result:              success
+```
+
+<details><summary>Why each variant, the gaps and the planned fixes</summary>
+
+- **A secret or a certificate added to an application, as Entra exports it.** The change is the activity Update application - Certificates and secrets management [[activity-reference](https://learn.microsoft.com/entra/identity/monitoring-health/reference-audit-activities), [secops-applications](https://learn.microsoft.com/entra/architecture/security-operations-applications)]; the exported record writes it with an en dash and a trailing space and the outcome success [[splunk-sp-credentials](https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.001/azure_ad_service_principal_credentials)].
+- **The activity written with a hyphen, as the activity reference names it.** Microsoft's activity reference and security operations guide write the activity with a hyphen [[activity-reference](https://learn.microsoft.com/entra/identity/monitoring-health/reference-audit-activities), [secops-applications](https://learn.microsoft.com/entra/architecture/security-operations-applications)]; an export or a parser that folds punctuation keeps that form.
+- **Credentials added to a service principal.** Credentials added to the service principal itself, not to its application registration, are the activity Add service principal credentials [[activity-reference](https://learn.microsoft.com/entra/identity/monitoring-health/reference-audit-activities)].
+- **Activity and outcome in another letter case.** Entra ID writes the names as above [[activity-reference](https://learn.microsoft.com/entra/identity/monitoring-health/reference-audit-activities), [splunk-sp-credentials](https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.001/azure_ad_service_principal_credentials)]; exports and SIEM pipelines that fold case do not keep it.
+- **A change that failed or timed out.** A change Entra ID did not make carries the outcome failure or timeout [[activity-reference](https://learn.microsoft.com/entra/identity/monitoring-health/reference-audit-activities)] and added no credential. *Why quiet:* Only a change that succeeded is selected; a refused attempt is the caller's intent, read in triage.
+- **Credentials removed from a service principal.** Removing credentials from a service principal is its own activity, Remove service principal credentials [[activity-reference](https://learn.microsoft.com/entra/identity/monitoring-health/reference-audit-activities)], and adds no way in. *Why quiet:* A removal takes a way in away; the rule reads additions only.
+- **A federated identity credential added to an application or a service principal.** A federated identity credential lets a token from another issuer sign in as the application with no secret at all; it is written as Update application or Update service principal with a FederatedIdentityCredentials entry among the changed properties [[secops-applications](https://learn.microsoft.com/entra/architecture/security-operations-applications), [splunk-federated-credential](https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.001/azure_ad_federated_identity_credential)], activities that every other change to the object shares. *Gap:* The rule selects the credential activities alone; the federated credential is a changed property inside properties.targetResources, which the rule's flat fields do not read. Its closer is a hunt that expands the changed properties (queries/hunts/entra_federated_credential_added).
+
+</details>
+
+Sources:
+
+- [activity-reference](https://learn.microsoft.com/entra/identity/monitoring-health/reference-audit-activities): Microsoft Entra audit log categories and activities, ApplicationManagement by Core Directory (Add service principal credentials, Remove service principal credentials, Update application - Certificates and secrets management, Update external secrets)
+- [secops-applications](https://learn.microsoft.com/entra/architecture/security-operations-applications): Microsoft Entra security operations guide for applications, Application credentials (added credentials to existing applications in the audit log, Update Application-Certificates and secrets management, and Update Service principal/Update Application)
+- [splunk-sp-credentials](https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.001/azure_ad_service_principal_credentials): Splunk attack_data, T1098.001 azure_ad_service_principal_credentials (one exported record; the activity written with an en dash and a trailing space, result success, a KeyDescription of a new password key)
+- [splunk-federated-credential](https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.001/azure_ad_federated_identity_credential): Splunk attack_data, T1098.001 azure_ad_federated_identity_credential (two Update service principal records; one adds a FederatedIdentityCredentials entry)
 
 ## T1110.002 Deception - Correct Password Presented for the Crackable Decoy Account
 

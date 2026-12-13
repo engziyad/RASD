@@ -126,7 +126,7 @@ actors:
       - id: T1685.002
         note: Purview Audit disabled on targeted accounts before stealing email from Microsoft 365 tenants (a Microsoft 365 audit change, which the Azure diagnostic setting rule does not read)
       - id: T1098.001
-        note: In the SolarWinds compromise (C0024), credentials added to OAuth applications and service principals (an Entra ID change, which the AWS console password rule does not read)
+        note: In the SolarWinds compromise (C0024), credentials added to OAuth applications and service principals (the Entra ID change the application credential rule reads; the AWS console password rule does not)
   - group: APT41
     id: G0096
     source: https://attack.mitre.org/groups/G0096/

@@ -536,6 +536,56 @@
     }
   },
   {
+    "detection": "T1098.001_entra_application_credential_added",
+    "kind": "detection",
+    "strength": null,
+    "resistance": null,
+    "dfir": 70,
+    "public": 43,
+    "not_applicable": [
+      "resistance"
+    ],
+    "lab": "none",
+    "recommendation": "Lab Only",
+    "short_of": [
+      "no kept lab run has fired it",
+      "no strength score",
+      "dfir 70 < 80",
+      "public 43 < 60"
+    ],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 35
+    },
+    "red_tests": [
+      "entra_app_credential"
+    ],
+    "telemetry": {
+      "log_source": {
+        "product": "azure",
+        "service": "auditlogs"
+      },
+      "events": [
+        "Microsoft Entra ID audit log (category AuditLogs), ApplicationManagement by Core Directory, Update application - Certificates and secrets management and Add service principal credentials"
+      ],
+      "fields": [
+        "properties.activityDisplayName",
+        "properties.result"
+      ],
+      "risks": [
+        "audit_log_not_exported",
+        "tenant_not_covered"
+      ]
+    }
+  },
+  {
     "detection": "T1110.002_crackable_decoy_correct_password",
     "kind": "detection",
     "strength": 88,

@@ -432,10 +432,12 @@
     "groups": 1,
     "actor": "APT29",
     "detections": [
-      "T1098.001_aws_login_profile_created"
+      "T1098.001_aws_login_profile_created",
+      "T1098.001_entra_application_credential_added"
     ],
     "tests": [
-      "aws_iam_login_profile"
+      "aws_iam_login_profile",
+      "entra_app_credential"
     ],
     "sigmahq": 3,
     "sigmahq_with_subs": 3,

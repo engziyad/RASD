@@ -159,11 +159,20 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 | AWS CloudTrail | iam.amazonaws.com CreateLoginProfile, no errorCode | The console password created for that user | `T1098.001_aws_login_profile_created` |
 | AWS CloudTrail | iam.amazonaws.com DeleteLoginProfile and DeleteUser | The password and the user removed | investigation |
 
+**Red:** [Microsoft Entra ID client secret added to an application](../red/linux/entra_app_credential/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Microsoft Entra ID audit log | Add application · ApplicationManagement, Core Directory | The run's own application registered | investigation |
+| Microsoft Entra ID audit log | Update application – Certificates and secrets management · result success | The client secret added to the application, its key in KeyDescription | `T1098.001_entra_application_credential_added` |
+| Microsoft Entra ID audit log | Delete application, Hard delete application | The application deleted, then purged from the deleted items | investigation |
+
 | Detection | Maturity | KQL | SPL | Triage | Response |
 |---|---|---|---|---|---|
 | [T1098.001_aws_login_profile_created](../detect/detections/T1098.001_aws_login_profile_created/) | SIEM-Ready | [kql](../queries/kql/T1098.001_aws_login_profile_created.kql) | [spl](../queries/spl/T1098.001_aws_login_profile_created.spl) | [triage](../detect/detections/T1098.001_aws_login_profile_created/triage.md) | [response](../detect/detections/T1098.001_aws_login_profile_created/response.md) |
+| [T1098.001_entra_application_credential_added](../detect/detections/T1098.001_entra_application_credential_added/) | SIEM-Ready | [kql](../queries/kql/T1098.001_entra_application_credential_added.kql) | [spl](../queries/spl/T1098.001_entra_application_credential_added.spl) | [triage](../detect/detections/T1098.001_entra_application_credential_added/triage.md) | [response](../detect/detections/T1098.001_entra_application_credential_added/response.md) |
 
-**DFIR:** [cloud_account_manipulation](../dfir/playbooks/cloud_account_manipulation.md) · **Purple:** [T1098.001_aws_login_profile](scenarios/T1098.001_aws_login_profile.md) · **Intel:** APT29
+**DFIR:** [cloud_account_manipulation](../dfir/playbooks/cloud_account_manipulation.md) · **Purple:** [T1098.001_aws_login_profile](scenarios/T1098.001_aws_login_profile.md) · **Purple:** [T1098.001_entra_application_credential](scenarios/T1098.001_entra_application_credential.md) · **Intel:** APT29
 
 ## [T1110.002](https://attack.mitre.org/techniques/T1110/002/) Brute Force: Password Cracking
 

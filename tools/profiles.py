@@ -54,7 +54,7 @@ PROFILES_DIR = ROOT / "profiles"
 NATIVE = "sysmon-native"
 LOGSOURCES = ("process_creation", "process_access", "registry_set", "windows/security", "windows/system",
               "linux/process_creation", "webserver", "opencanary/honeypot", "azure/activitylogs", "aws/cloudtrail",
-              "kubernetes/audit")
+              "kubernetes/audit", "azure/auditlogs")
 README_START, README_END = "<!-- rasd:profiles:start -->", "<!-- rasd:profiles:end -->"
 
 

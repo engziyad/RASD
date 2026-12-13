@@ -1,0 +1,39 @@
+title: Microsoft Entra ID Credential Added to an Application or Service Principal
+id: 064dcd39-3c04-44c5-9c9b-75fe89a1b293
+status: experimental
+description: |
+  A secret or a certificate was added to an application registration, or credentials were added to a service
+  principal, in Microsoft Entra ID. A workload identity holding a credential of the intruder's own signs in as the
+  application with every permission it was granted, from anywhere, and keeps working when the users who were phished
+  change their passwords or lose their sessions. Entra ID's audit log records the change as the activity
+  "Update application - Certificates and secrets management" (written with an en dash and a trailing space in the
+  records Entra exports) or "Add service principal credentials", with its outcome in properties.result. Only changes
+  that succeeded are reported.
+references:
+  - https://attack.mitre.org/techniques/T1098/001/
+  - https://learn.microsoft.com/entra/identity/monitoring-health/reference-audit-activities
+  - https://learn.microsoft.com/entra/architecture/security-operations-applications
+  - https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.001/azure_ad_service_principal_credentials
+author: Ziyad (github.com/engziyad)
+date: 2026-12-13
+tags:
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1098.001
+logsource:
+  product: azure
+  service: auditlogs
+detection:
+  selection:
+    properties.activityDisplayName|startswith:
+      - 'Update application – Certificates and secrets management'    # as Entra exports it (en dash)
+      - 'Update application - Certificates and secrets management'    # as the activity reference writes it
+      - 'Add service principal credentials'
+  succeeded:
+    properties.result: 'success'
+  condition: selection and succeeded
+falsepositives:
+  - A developer or an administrator adding or rotating the secret of an application they own
+  - A credential removed from an application, which Entra ID records under the same activity
+  - A pipeline or a secrets manager that rotates application credentials on a schedule
+level: medium

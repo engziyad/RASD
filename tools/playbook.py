@@ -149,6 +149,14 @@ def _host_commands(item: dict) -> tuple[str, list[str]]:
         return "bash", ["sudo journalctl --since '-24h' -o short-iso | grep -a 'Microsoft-Windows-Sysmon' \\",
                         f"  | grep -a '<EventID>{eid}</EventID>' > \"/tmp/rasd-evidence-$(hostname).log\"",
                         "sudo sha256sum \"/tmp/rasd-evidence-$(hostname).log\""]
+    if product == "azure" and service == "auditlogs":     # Microsoft Entra ID's audit log, read through Microsoft Graph
+        acts = _values(item["rule"].get("detection") or {}, "properties.activityDisplayName") or ["<activity>"]
+        names = ", ".join(json.dumps(a.lower().strip(), ensure_ascii=False) for a in acts)
+        return "bash", ["url=\"https://graph.microsoft.com/v1.0/auditLogs/directoryAudits?\\$filter=activityDateTime%20ge%20$(date -u -d '-24 hours' +%FT%TZ)\"",
+                        "while [ -n \"$url\" ]; do page=$(az rest --method get --url \"$url\" -o json)",
+                        "  echo \"$page\" | jq -c '.value[]'; url=$(echo \"$page\" | jq -r '.\"@odata.nextLink\" // empty'); done \\",
+                        f"  | jq -s '[.[] | select((.activityDisplayName // \"\" | ascii_downcase) as $a | any([{names}][]; . as $p | $a | startswith($p)))]' > rasd-evidence-entra-audit.json",
+                        "sha256sum rasd-evidence-entra-audit.json"]
     if product == "azure":          # a control-plane record: the cloud keeps it, collect it from there
         ops = _values(item["rule"].get("detection") or {}, "operationName") or ["<operation>"]
         names = ", ".join(f'"{o.lower()}"' for o in ops)       # the CLI writes the operation in camel case

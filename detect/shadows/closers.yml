@@ -97,3 +97,14 @@ closers:
       verb and resource, and a user agent the client chooses. Only the source address tells them apart, and which
       addresses are the control plane's is the cluster's own fact, so the closer is a list kept in the SIEM: the
       controllers' service accounts or the control plane's addresses, and any other kube-system read of Secrets reported.
+  - detection: T1098.001_entra_application_credential_added
+    gap: A federated identity credential added to an application or a service principal
+    kind: hunt
+    query: entra_federated_credential_added
+    filter:
+      change:
+        properties.activityDisplayName:
+          - 'Update application'
+          - 'Update service principal'
+        properties.result: 'success'
+      condition: change

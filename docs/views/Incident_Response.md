@@ -243,6 +243,26 @@ Preserve evidence **before** containment actions that destroy it (deleting tasks
 
 ---
 
+## Microsoft Entra ID Credential Added to an Application or Service Principal
+
+**Technique:** [T1098.001](https://attack.mitre.org/techniques/T1098/001/) · **Rule:** [`T1098.001_entra_application_credential_added`](../../detect/detections/T1098.001_entra_application_credential_added/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | List every change the actor made that day and every sign-in of the service principal since; check the application's owners, permissions and directory roles |
+| Incident response | Remove the added credential, review what the service principal did since the change, revoke its tokens where the permissions allow it, and treat the actor's account as compromised when no change explains it |
+
+### Evidence to collect
+- The audit record of the change, with its KeyDescription old and new values
+- The service principal's sign-in records since the change
+- The actor's other audit records that day, and the application's permissions and owners
+
+### Containment
+1. Remove the added secret or certificate from the application (az ad app credential delete) or the service principal
+2. Disable the service principal until the review ends when it holds privileged permissions
+
+---
+
 ## Deception - Correct Password Presented for the Crackable Decoy Account
 
 **Technique:** [T1110.002](https://attack.mitre.org/techniques/T1110/002/) · **Rule:** [`T1110.002_crackable_decoy_correct_password`](../../detect/detections/T1110.002_crackable_decoy_correct_password/)

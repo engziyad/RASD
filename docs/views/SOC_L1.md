@@ -510,6 +510,49 @@ Base score **50**.
 
 ---
 
+## Microsoft Entra ID Credential Added to an Application or Service Principal
+
+| | |
+|---|---|
+| **Technique** | [T1098.001](https://attack.mitre.org/techniques/T1098/001/) |
+| **Severity** | `medium` · confidence `high` · expected noise `medium` |
+| **Rule** | [`T1098.001_entra_application_credential_added`](../../detect/detections/T1098.001_entra_application_credential_added/) |
+
+### What triggered
+A secret or a certificate was added to an application registration, or credentials were added to a service principal, in Microsoft Entra ID.
+
+### L1 action
+Name the application, the actor and the client from properties.targetResources, properties.initiatedBy and the User-Agent; read whether the key was added or removed
+
+### First checks
+1. Read properties.targetResources for the application or service principal and the new key (KeyDescription old and new values tell an added key from a removed one), properties.initiatedBy for who changed it, callerIpAddress and the User-Agent in properties.additionalDetails for from where and with what
+2. Check whether the actor owns the application and whether a change record or a rotation schedule covers it
+3. Look for sign-ins of the application's service principal from new addresses after the change, and for role assignments or API permission grants to it in the same hours
+
+### Escalate if
+- The KeyDescription shows a key added and no change record or rotation covers it
+- The actor is not an owner of the application and not an administrator who manages it
+- The application holds privileged API permissions (Mail.Read, Directory.ReadWrite.All, RoleManagement.ReadWrite.Directory) or a privileged directory role
+- The service principal signs in from an unfamiliar address after the change
+
+### Risk
+Base score **50**.
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- -20 if approved change window *(ask: A change ticket covers this host and time)*
+
+### Known benign sources
+- Owners and administrators adding or rotating the secrets and certificates of their own applications
+- Credentials removed from applications, which Entra ID records under the same activity
+- Pipelines and secrets managers that rotate application credentials on a schedule
+
+### Never tune
+- Do not exclude an application or an actor in the rule. A rotation is told apart in triage by its schedule or change record, and a removal by the KeyDescription values; suppress only by those in the SIEM.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1098.001_entra_application_credential_added/closure.md) for this detection.
+
+---
+
 ## Deception - Correct Password Presented for the Crackable Decoy Account
 
 | | |

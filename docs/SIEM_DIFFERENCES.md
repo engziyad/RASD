@@ -178,6 +178,20 @@ Log source `aws/cloudtrail` · fields `eventSource`, `eventName`, `errorCode` ·
 | Elastic EQL | written | 97 of 97 identical | not run live | negated predicates hold through their F != null guard |
 | Elastic EQL on ECS | written | 97 of 97 identical | not run live | negated predicates hold through their F != null guard |
 
+## T1098.001_entra_application_credential_added
+
+Log source `azure/auditlogs` · fields `properties.activityDisplayName`, `properties.result` · 0 regular expression(s), 0 with a word boundary · no negation
+
+| SIEM | Form | Modelled verdicts | Live | What differs here |
+|---|---|---|---|---|
+| Splunk SPL | written | 35 of 35 identical | not run live | nothing beyond the table above |
+| Microsoft Sentinel KQL | written | 35 of 35 identical | not run live | nothing beyond the table above |
+| Microsoft Defender XDR | none: Defender advanced hunting has no table for log source 'azure/auditlogs' | no record | not run live | nothing beyond the table above |
+| Elastic ES\|QL | written | not held by `rasd parity` (proven live only) | not run live | nothing beyond the table above |
+| Elastic ES\|QL on ECS | written | not held by `rasd parity` (proven live only) | not run live | nothing beyond the table above |
+| Elastic EQL | written | 35 of 35 identical | not run live | nothing beyond the table above |
+| Elastic EQL on ECS | written | 35 of 35 identical | not run live | nothing beyond the table above |
+
 ## T1110.002_crackable_decoy_correct_password
 
 Log source `windows/security` · fields `TargetUserName`, `EventID`, `Status`, `SubStatus`, `AuthenticationPackageName` · 0 regular expression(s), 0 with a word boundary · no negation

@@ -63,6 +63,12 @@ kql:
     user.username: User.username
     responseStatus.code: ResponseStatus.code
     responseStatus.status: ResponseStatus.status
+    properties.activityDisplayName: ActivityDisplayName   # azure/auditlogs: AuditLogs columns (Microsoft Entra ID)
+    properties.result: Result
+    properties.category: Category
+    properties.loggedByService: LoggedByService
+    properties.operationType: AADOperationType
+    properties.resultReason: ResultReason
   eventdata:
     # For these log sources every field a rule reads, except the native columns below,
     # is extended from the EventData XML before the filter:
@@ -99,6 +105,8 @@ kql:
       AWSCloudTrail
     kubernetes/audit: |
       AKSAudit
+    azure/auditlogs: |
+      AuditLogs
 
 spl:
   fields:
@@ -134,6 +142,8 @@ spl:
       index=aws sourcetype="aws:cloudtrail"
     kubernetes/audit: |
       index=kubernetes sourcetype="kube:apiserver:audit"
+    azure/auditlogs: |
+      index=azure sourcetype="azure:monitor:aad" category="AuditLogs"
   # The log sources whose records Splunk holds as event XML. The Splunk add-ons for Windows, Sysmon
   # and Sysmon for Linux read the fields out of it; where they are not installed, the generated
   # rasd_fields app does, under the same names.
@@ -210,6 +220,8 @@ esql:
       FROM rasd-aws
     kubernetes/audit: |
       FROM rasd-kubernetes
+    azure/auditlogs: |
+      FROM rasd-entra
 
 # --------------------------------------------------------------------------- #
 # ES|QL on Elastic Common Schema: the same rules against the data streams the Elastic Agent
@@ -265,6 +277,15 @@ esql_ecs:
       responseStatus.code: kubernetes.audit.responseStatus.code
       responseStatus.status: kubernetes.audit.responseStatus.status
       userAgent: kubernetes.audit.userAgent
+    azure/auditlogs:             # the Elastic Azure integration's Microsoft Entra ID audit log data stream
+      operationName: azure.auditlogs.operation_name
+      category: azure.auditlogs.category
+      properties.activityDisplayName: azure.auditlogs.properties.activity_display_name
+      properties.result: event.outcome                 # renamed to event.outcome when it is success or failure
+      properties.category: azure.auditlogs.properties.category
+      properties.loggedByService: azure.auditlogs.properties.logged_by_service
+      properties.operationType: azure.auditlogs.properties.operation_type
+      properties.resultReason: azure.auditlogs.properties.result_reason
   logsources:
     process_creation: |
       FROM logs-windows.sysmon_operational-*, winlogbeat-*
@@ -292,6 +313,8 @@ esql_ecs:
       FROM logs-aws.cloudtrail-*
     kubernetes/audit: |
       FROM logs-kubernetes.audit_logs-*
+    azure/auditlogs: |
+      FROM logs-azure.auditlogs-*
 
 # --------------------------------------------------------------------------- #
 # Elasticsearch EQL (rasd convert --backend eql / eql-ecs). Optional. EQL has no FROM: the
@@ -315,6 +338,7 @@ eql:
     azure/activitylogs: {index: rasd-azure}
     aws/cloudtrail: {index: rasd-aws}
     kubernetes/audit: {index: rasd-kubernetes}
+    azure/auditlogs: {index: rasd-entra}
 
 eql_ecs:
   logsources:
@@ -328,6 +352,7 @@ eql_ecs:
     azure/activitylogs: {index: "logs-azure.activitylogs-*"}
     aws/cloudtrail: {index: "logs-aws.cloudtrail-*"}
     kubernetes/audit: {index: "logs-kubernetes.audit_logs-*"}
+    azure/auditlogs: {index: "logs-azure.auditlogs-*"}
 
 # --------------------------------------------------------------------------- #
 # Correlation rules (detect/correlations): values are normalised before they are grouped or
@@ -364,6 +389,7 @@ health:
     azure/activitylogs: Azure activity log
     aws/cloudtrail: AWS CloudTrail
     kubernetes/audit: Kubernetes audit
+    azure/auditlogs: Entra ID audit log
   kql_carriers:
     Sysmon:
       table: Event | where Source == "Microsoft-Windows-Sysmon"
@@ -397,8 +423,13 @@ health:
       table: AKSAudit
       host: _ResourceId
       logsources: [kubernetes/audit]
+    Entra ID audit log:
+      table: AuditLogs
+      host: AADTenantId
+      logsources: [azure/auditlogs]
   kql_hosts:
     opencanary/honeypot: node_id
     azure/activitylogs: SubscriptionId
     aws/cloudtrail: RecipientAccountId
     kubernetes/audit: _ResourceId
+    azure/auditlogs: AADTenantId

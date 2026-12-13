@@ -14,7 +14,7 @@
 | **Public data** | fires on 1 of 2 public recordings of its behaviour · 1 alert · 0 labelled false positives · [evidence](public_evidence.md) |
 | **Rule** | [`rule.yml`](rule.yml) · [KQL](../../../queries/kql/T1098.001_aws_login_profile_created.kql) · [SPL](../../../queries/spl/T1098.001_aws_login_profile_created.spl) |
 | **Operations** | [triage](triage.md) · [response](response.md) · [closure](closure.md) · [tuning](tuning.yml) · [contract](contract.yml) |
-| **Chain** | red: [aws_iam_login_profile](../../../red/linux/aws_iam_login_profile/) · DFIR: [cloud_account_manipulation](../../../dfir/playbooks/cloud_account_manipulation.md) · purple: [T1098.001_aws_login_profile](../../../purple/scenarios/T1098.001_aws_login_profile.md) |
+| **Chain** | red: [aws_iam_login_profile](../../../red/linux/aws_iam_login_profile/) · DFIR: [cloud_account_manipulation](../../../dfir/playbooks/cloud_account_manipulation.md) · purple: [T1098.001_aws_login_profile](../../../purple/scenarios/T1098.001_aws_login_profile.md) · purple: [T1098.001_entra_application_credential](../../../purple/scenarios/T1098.001_entra_application_credential.md) |
 <!-- rasd:facts:end -->
 
 ## Why this rule exists

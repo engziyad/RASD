@@ -80,7 +80,7 @@ LEVEL_WEIGHT = {"informational": 1, "low": 2, "medium": 4, "high": 7, "critical"
 # UtcTime too, and public captures show it hours away from TimeCreated when a pipeline re-renders one
 # of them, which would put a Sysmon event and the Security event beside it hours apart
 TIME_FIELDS = ("TimeCreated", "UtcTime", "@timestamp", "_time", "timestamp", "TimeGenerated", "utc_time", "eventTime",
-               "requestReceivedTimestamp")
+               "requestReceivedTimestamp", "time")      # time: an Azure record exported by a diagnostic setting
 HOST_FIELDS = ("Computer", "host", "Hostname", "DeviceName", "node_id")   # node_id: the OpenCanary decoy that logged the record
 USER_FIELDS = ("User", "SubjectUserName", "TargetUserName", "AccountName", "SourceUser")
 NETWORK_EVENTS = {4768, 4769, 4771, 4776, 4624, 4625}   # logged by a DC / target about a client: entity = client
@@ -135,6 +135,8 @@ def route(ev: dict) -> str | None:
         category = str(ev.get("category") or "").lower()
         if category in AZURE_ACTIVITY or (not category and "/" in str(ev.get("operationName"))):
             return "azure/activitylogs"
+        if category == "auditlogs" and isinstance(ev.get("properties"), dict):     # Microsoft Entra ID's audit log
+            return "azure/auditlogs"
     if "eventName" in ev and str(ev.get("eventSource") or "").lower().endswith(".amazonaws.com"):    # an AWS CloudTrail record
         return "aws/cloudtrail"
     if ev.get("kind") == "Event" and str(ev.get("apiVersion") or "").startswith("audit.k8s.io/"):   # a Kubernetes audit record

@@ -33,7 +33,8 @@ from convert import logsource_key
 from sigma_engine import SigmaError, compile_rule
 
 ROUTED = ("process_creation", "process_access", "registry_set", "windows/security", "windows/system", "linux/process_creation",
-          "webserver", "opencanary/honeypot", "azure/activitylogs", "aws/cloudtrail", "kubernetes/audit")
+          "webserver", "opencanary/honeypot", "azure/activitylogs", "aws/cloudtrail", "kubernetes/audit",
+          "azure/auditlogs")
 KINDS = ("needed", "branch", "exclusion")
 _TECHNIQUE = re.compile(r"^attack\.(t\d{4}(?:\.\d{3})?)$", re.I)
 

@@ -50,7 +50,7 @@ SigmaHQ: rules in the pinned release r2026-07-01 tagged with the technique (with
 | T1082 System Information Discovery | discovery | Gap | 45 | 0 | 0 | 18 |
 | T1083 File and Directory Discovery | discovery | Gap | 74 | 0 | 1 | 17 |
 | T1087.002 Account Discovery: Domain Account | discovery | Blocked | 68 | 0 | 1 | 19 |
-| T1098.001 Account Manipulation: Additional Cloud Credentials | persistence, privilege-escalation | Partial | 19 | 1 | 1 | 3 |
+| T1098.001 Account Manipulation: Additional Cloud Credentials | persistence, privilege-escalation | Partial | 19 | 2 | 2 | 3 |
 | T1105 Ingress Tool Transfer | command-and-control | Gap | 50 | 0 | 0 | 75 |
 | T1110.001 Brute Force: Password Guessing | credential-access | Gap | 18 | 0 | 0 | 2 |
 | T1110.002 Brute Force: Password Cracking | credential-access | Verified | 10 | 1 | 1 | 1 |

@@ -99,6 +99,9 @@ The telemetry each technique leaves, from the offensive tests' expected telemetr
 | AWS CloudTrail | iam.amazonaws.com CreateUser | The run's own IAM user created | no |
 | AWS CloudTrail | iam.amazonaws.com CreateLoginProfile, no errorCode | The console password created for that user | yes |
 | AWS CloudTrail | iam.amazonaws.com DeleteLoginProfile and DeleteUser | The password and the user removed | no |
+| Microsoft Entra ID audit log | Add application · ApplicationManagement, Core Directory | The run's own application registered | no |
+| Microsoft Entra ID audit log | Update application – Certificates and secrets management · result success | The client secret added to the application, its key in KeyDescription | yes |
+| Microsoft Entra ID audit log | Delete application, Hard delete application | The application deleted, then purged from the deleted items | no |
 
 ## [T1110.002](https://attack.mitre.org/techniques/T1110/002/)
 

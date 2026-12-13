@@ -59,6 +59,10 @@
     "score": null,
     "misses": []
   },
+  "T1098.001_entra_application_credential_added": {
+    "score": null,
+    "misses": []
+  },
   "T1110.002_crackable_decoy_correct_password": {
     "score": 100,
     "misses": []

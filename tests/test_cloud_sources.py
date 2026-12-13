@@ -18,6 +18,7 @@ from sigma_engine import matches  # noqa: E402
 
 AWS = "T1685.002_aws_cloudtrail_logging_stopped"
 K8S = "T1552.007_kubernetes_secret_read"
+ENTRA = "T1098.001_entra_application_credential_added"
 
 
 class CloudTrail(unittest.TestCase):
@@ -80,6 +81,41 @@ class KubernetesAudit(unittest.TestCase):
         self.assertFalse(matches(self.det.rule, ev), "a kubelet")
         ev["user"] = {**ev["user"], "username": "System:Node:rasd-lab-worker"}
         self.assertTrue(matches(self.det.rule, ev), "System:Node:x is another identity than a kubelet")
+
+
+class EntraAudit(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.det = find_detection(ENTRA)
+        cls.tps = cls.det.tests("true_positive")
+
+    def test_a_record_is_routed_to_its_rule_and_carries_its_time(self):
+        for ev in self.tps + self.det.tests("true_negative"):
+            self.assertEqual(replay.route(ev), logsource_key(self.det.rule), ev["_case"])
+        self.assertEqual(replay.parse_time(self.tps[0]).isoformat(), "2026-12-13T19:40:12.345678")
+
+    def test_a_sign_in_record_of_the_same_export_is_not_an_audit_record(self):
+        sign_in = {**self.tps[0], "category": "NonInteractiveUserSignInLogs", "operationName": "Sign-in activity"}
+        self.assertIsNone(replay.route(sign_in))
+        self.assertIsNone(replay.route({**self.tps[0], "properties": "not an object"}))
+
+    def test_an_azure_activity_record_carries_its_time(self):
+        ev = find_detection("T1685.002_azure_diagnostic_setting_deleted").tests("true_positive")[0]
+        self.assertEqual(replay.parse_time(ev).isoformat(), "2026-12-13T01:31:40.118223")
+
+    def test_an_export_is_read_line_by_line(self):
+        text = "".join(json.dumps(ev, ensure_ascii=False) + "\n" for ev in self.tps[:2])
+        records = list(datasets.text_records("azure-json", text))
+        self.assertEqual([n for n, _sha, _ev in records], [1, 2])
+        self.assertEqual(records[1][2]["properties"]["result"], "success")
+
+    def test_the_activity_is_read_with_its_en_dash_and_trailing_space(self):
+        ev = self.tps[1]
+        self.assertTrue(ev["properties"]["activityDisplayName"].endswith(" management "))
+        self.assertIn("\u2013", ev["properties"]["activityDisplayName"])
+        self.assertTrue(matches(self.det.rule, ev))
+        removed = {**ev, "properties": {**ev["properties"], "activityDisplayName": "Remove service principal credentials"}}
+        self.assertFalse(matches(self.det.rule, removed))
 
 
 class KindJudge(unittest.TestCase):
@@ -147,6 +183,12 @@ class Playbook(unittest.TestCase):
         _shell, k8s = playbook._host_commands(items[K8S])
         self.assertTrue(any('.objectRef.resource == "secrets"' in line for line in k8s), k8s)
         self.assertTrue(any("kube-apiserver-audit.log" in line for line in k8s), k8s)
+        _shell, entra = playbook._host_commands(items[ENTRA])
+        text = "\n".join(entra)
+        self.assertIn("auditLogs/directoryAudits", text)
+        self.assertIn('"add service principal credentials"', text)
+        self.assertIn('"update application \u2013 certificates and secrets management"', text)
+        self.assertNotIn("activity-log", text, "the Entra audit log is not the subscription's activity log")
 
 
 if __name__ == "__main__":
