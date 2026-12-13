@@ -255,6 +255,23 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 **DFIR:** [honey_file_access](../dfir/playbooks/honey_file_access.md) · **Purple:** [T1552.001_honey_file](scenarios/T1552.001_honey_file.md) · **Intel:** OilRig, MuddyWater, APT33, Fox Kitten
 
+## [T1552.007](https://attack.mitre.org/techniques/T1552/007/) Unsecured Credentials: Container API
+
+**Red:** [Kubernetes Secrets read through the API by the admin and by a pod token](../red/linux/k8s_secret_read/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Kubernetes audit | create namespaces, secrets, serviceaccounts, roles, rolebindings | The run's own namespace and the objects in it created | investigation |
+| Kubernetes audit | get secrets, stage ResponseComplete, no Failure status | The run's Secret read by the cluster admin | `T1552.007_kubernetes_secret_read` |
+| Kubernetes audit | list secrets by system:serviceaccount:&lt;ns&gt;:&lt;ns&gt;, stage ResponseComplete | The namespace's Secrets listed with the service account's token | `T1552.007_kubernetes_secret_read` |
+| Kubernetes audit | delete namespaces, and the namespace controller's list of the namespace's Secrets | The namespace removed; the controller's reads are its work and stay quiet | investigation |
+
+| Detection | Maturity | KQL | SPL | Triage | Response |
+|---|---|---|---|---|---|
+| [T1552.007_kubernetes_secret_read](../detect/detections/T1552.007_kubernetes_secret_read/) | SIEM-Ready | [kql](../queries/kql/T1552.007_kubernetes_secret_read.kql) | [spl](../queries/spl/T1552.007_kubernetes_secret_read.spl) | [triage](../detect/detections/T1552.007_kubernetes_secret_read/triage.md) | [response](../detect/detections/T1552.007_kubernetes_secret_read/response.md) |
+
+**DFIR:** [container_credential_access](../dfir/playbooks/container_credential_access.md) · **Purple:** [T1552.007_kubernetes_secret_read](scenarios/T1552.007_kubernetes_secret_read.md) · **Intel:** Peirates
+
 ## [T1558.003](https://attack.mitre.org/techniques/T1558/003/) Steal or Forge Kerberos Tickets: Kerberoasting
 
 **Red:** [Kerberoasting - request service tickets for lab SPNs](../red/active_directory/kerberoasting/)

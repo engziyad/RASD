@@ -19,7 +19,7 @@ The entries of the model are documented behaviour, each with its basis; none is 
 <!-- rasd:silence:start -->
 **Sample fleet:** `samples/silence/fleet.jsonl`, 2221 records from 8 hosts over 23 h 59 min (2026-11-02 06:00:05 to 2026-11-03 05:59:15 UTC).
 
-105 detection-host pairs: 80 attested (76 by record sequence, 4 by rhythm), 5 fired, 20 unattested · 86.6% of the watched time attested · 3 breaks in the record (3 high).
+106 detection-host pairs: 80 attested (76 by record sequence, 4 by rhythm), 5 fired, 21 unattested · 86.6% of the watched time attested · 3 breaks in the record (3 high).
 
 | Detection | Reads | Hosts | Attested | Fired | Unattested | Watched time attested |
 |---|---|---|---|---|---|---|
@@ -38,6 +38,7 @@ The entries of the model are documented behaviour, each with its basis; none is 
 | `T1218.011_rundll32_suspicious_execution` | Sysmon 1 (ProcessCreate) | 8 | 6 | 1 | 1 | 84.2% |
 | `T1547.001_registry_run_key_persistence` | Sysmon 13 (registry value set) | 8 | 6 | 1 | 1 | 84.2% |
 | `T1552.001_honey_file_access` | Security 4663 on the file server (object access) | 1 | 1 | 0 | 0 | 100% |
+| `T1552.007_kubernetes_secret_read` | kubernetes/audit records | 0 | 0 | 0 | 1 |  |
 | `T1558.003_honey_spn_ticket_request` | Security 4769 on the domain controller (service ticket requested) | 1 | 1 | 0 | 0 | 100% |
 | `T1558.003_kerberoasting_rc4_tgs` | Security 4769 on the domain controller (service ticket requested) | 1 | 1 | 0 | 0 | 100% |
 | `T1569.002_suspicious_service_installation` | System 7045 (service installed) | 8 | 8 | 0 | 0 | 98.0% |
@@ -84,6 +85,7 @@ Not counted for or against any detection: WS01.corp.lab shut down for 11 h 53 mi
 | `T1110.002_crackable_decoy_correct_password` | DC01.corp.lab | the sensor writes the record and the rule cannot read it: required field 'AuthenticationPackageName' missing | Turn on Audit Kerberos Authentication Service and Audit Credential Validation (success and failure) on the domain controllers |
 | `T1218.011_rundll32_suspicious_execution` | SRV-FS01.corp.lab | no Sysmon 1 (ProcessCreate) from this host is in the export | Install Sysmon with a configuration that records process creation, and forward its channel |
 | `T1547.001_registry_run_key_persistence` | SRV-FS01.corp.lab | no Sysmon 13 (registry value set) from this host is in the export | Add a RegistryEvent rule for the Run keys to the Sysmon configuration |
+| `T1552.007_kubernetes_secret_read` | none | no host in the export writes what this rule reads: kubernetes/audit records | Export the kubernetes/audit records |
 | `T1595.003_decoy_web_path_request` | none | no host in the export writes what this rule reads: webserver records | Export the webserver records |
 | `T1685.002_aws_cloudtrail_logging_stopped` | none | no host in the export writes what this rule reads: aws/cloudtrail records | Export the aws/cloudtrail records |
 | `T1685.002_azure_diagnostic_setting_deleted` | none | no host in the export writes what this rule reads: azure/activitylogs records | Export the azure/activitylogs records |

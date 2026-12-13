@@ -52,6 +52,17 @@ kql:
     recipientAccountId: RecipientAccountId
     userIdentity.arn: UserIdentityArn
     userIdentity.type: UserIdentityType
+    verb: Verb                         # kubernetes/audit: AKSAudit columns (the record's objects stay dynamic)
+    stage: Stage
+    requestURI: RequestUri
+    auditID: AuditId
+    objectRef.resource: ObjectRef.resource
+    objectRef.subresource: ObjectRef.subresource
+    objectRef.namespace: ObjectRef.namespace
+    objectRef.name: ObjectRef.name
+    user.username: User.username
+    responseStatus.code: ResponseStatus.code
+    responseStatus.status: ResponseStatus.status
   eventdata:
     # For these log sources every field a rule reads, except the native columns below,
     # is extended from the EventData XML before the filter:
@@ -86,6 +97,8 @@ kql:
       AzureActivity
     aws/cloudtrail: |
       AWSCloudTrail
+    kubernetes/audit: |
+      AKSAudit
 
 spl:
   fields:
@@ -119,6 +132,8 @@ spl:
       index=azure sourcetype="azure:monitor:activity"
     aws/cloudtrail: |
       index=aws sourcetype="aws:cloudtrail"
+    kubernetes/audit: |
+      index=kubernetes sourcetype="kube:apiserver:audit"
   # The log sources whose records Splunk holds as event XML. The Splunk add-ons for Windows, Sysmon
   # and Sysmon for Linux read the fields out of it; where they are not installed, the generated
   # rasd_fields app does, under the same names.
@@ -193,6 +208,8 @@ esql:
       FROM rasd-azure
     aws/cloudtrail: |
       FROM rasd-aws
+    kubernetes/audit: |
+      FROM rasd-kubernetes
 
 # --------------------------------------------------------------------------- #
 # ES|QL on Elastic Common Schema: the same rules against the data streams the Elastic Agent
@@ -235,6 +252,19 @@ esql_ecs:
       userAgent: user_agent.original
       userIdentity.arn: aws.cloudtrail.user_identity.arn
       userIdentity.type: aws.cloudtrail.user_identity.type
+    kubernetes/audit:            # the Elastic Kubernetes integration's audit_logs data stream
+      verb: kubernetes.audit.verb
+      stage: kubernetes.audit.stage
+      requestURI: kubernetes.audit.requestURI
+      auditID: kubernetes.audit.auditID
+      objectRef.resource: kubernetes.audit.objectRef.resource
+      objectRef.subresource: kubernetes.audit.objectRef.subresource
+      objectRef.namespace: kubernetes.audit.objectRef.namespace
+      objectRef.name: kubernetes.audit.objectRef.name
+      user.username: kubernetes.audit.user.username
+      responseStatus.code: kubernetes.audit.responseStatus.code
+      responseStatus.status: kubernetes.audit.responseStatus.status
+      userAgent: kubernetes.audit.userAgent
   logsources:
     process_creation: |
       FROM logs-windows.sysmon_operational-*, winlogbeat-*
@@ -260,6 +290,8 @@ esql_ecs:
       FROM logs-azure.activitylogs-*
     aws/cloudtrail: |
       FROM logs-aws.cloudtrail-*
+    kubernetes/audit: |
+      FROM logs-kubernetes.audit_logs-*
 
 # --------------------------------------------------------------------------- #
 # Elasticsearch EQL (rasd convert --backend eql / eql-ecs). Optional. EQL has no FROM: the
@@ -282,6 +314,7 @@ eql:
     opencanary/honeypot: {index: rasd-deception}
     azure/activitylogs: {index: rasd-azure}
     aws/cloudtrail: {index: rasd-aws}
+    kubernetes/audit: {index: rasd-kubernetes}
 
 eql_ecs:
   logsources:
@@ -294,6 +327,7 @@ eql_ecs:
     webserver: {index: "logs-nginx.access-*,logs-apache.access-*,logs-iis.access-*"}
     azure/activitylogs: {index: "logs-azure.activitylogs-*"}
     aws/cloudtrail: {index: "logs-aws.cloudtrail-*"}
+    kubernetes/audit: {index: "logs-kubernetes.audit_logs-*"}
 
 # --------------------------------------------------------------------------- #
 # Correlation rules (detect/correlations): values are normalised before they are grouped or
@@ -329,6 +363,7 @@ health:
     opencanary/honeypot: Decoy records
     azure/activitylogs: Azure activity log
     aws/cloudtrail: AWS CloudTrail
+    kubernetes/audit: Kubernetes audit
   kql_carriers:
     Sysmon:
       table: Event | where Source == "Microsoft-Windows-Sysmon"
@@ -358,7 +393,12 @@ health:
       table: AWSCloudTrail
       host: RecipientAccountId
       logsources: [aws/cloudtrail]
+    Kubernetes audit:
+      table: AKSAudit
+      host: _ResourceId
+      logsources: [kubernetes/audit]
   kql_hosts:
     opencanary/honeypot: node_id
     azure/activitylogs: SubscriptionId
     aws/cloudtrail: RecipientAccountId
+    kubernetes/audit: _ResourceId

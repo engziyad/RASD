@@ -101,7 +101,8 @@ PENDING_ITEMS = {"Evidence file", "Operational Score"}           # can only come
 LOGSOURCE_LABEL = {"process_creation": "Sysmon EID 1", "process_access": "Sysmon EID 10",
                    "registry_set": "Sysmon EID 13", "linux/process_creation": "Sysmon for Linux EID 1",
                    "webserver": "Web access log", "opencanary/honeypot": "OpenCanary decoy service record",
-                   "azure/activitylogs": "Azure activity log", "aws/cloudtrail": "AWS CloudTrail record"}
+                   "azure/activitylogs": "Azure activity log", "aws/cloudtrail": "AWS CloudTrail record",
+                   "kubernetes/audit": "Kubernetes API server audit record"}
 
 
 # --------------------------------------------------------------------------- #
@@ -397,8 +398,11 @@ def gate_errors(repo: Repo) -> list[str]:
     errs += attack_alias_errors(repo)
     known = set(repo.techniques()) | {(t.get("mitre") or {}).get("technique") for t in repo.red}
     for a in repo.actors:
-        if not re.fullmatch(r"G\d{4}", str(a.get("id", ""))) or not str(a.get("source", "")).startswith("https://attack.mitre.org/groups/"):
-            errs.append(f"intel/mappings/actors.yml: {a.get('group')}: needs a Gxxxx id and its attack.mitre.org source")
+        gid, src = str(a.get("id", "")), str(a.get("source", ""))
+        group_ok = re.fullmatch(r"G\d{4}", gid) and src.startswith("https://attack.mitre.org/groups/")
+        software_ok = re.fullmatch(r"S\d{4}", gid) and src.startswith("https://attack.mitre.org/software/")   # a technique whose page names software only
+        if not (group_ok or software_ok):
+            errs.append(f"intel/mappings/actors.yml: {a.get('group')}: needs a Gxxxx (or Sxxxx) id and its attack.mitre.org source")
         for t in a.get("techniques") or []:
             if t.get("id") not in known:
                 errs.append(f"intel/mappings/actors.yml: {a.get('group')}: technique {t.get('id')} is not detected or emulated by RASD")
@@ -970,7 +974,8 @@ def render_intel_maps(repo: Repo) -> dict[Path, str]:
     am += ("Threat groups whose published ATT&CK procedure examples include techniques RASD detects, or exercises with an "
            "offensive test and does not detect yet (coverage: gap; ranked in the "
            "[detection backlog](../outputs/detection_backlog.md)). Each row links the group's ATT&CK page, where the "
-           "procedure is cited to its original reporting.\n\n")
+           "procedure is cited to its original reporting. Where a technique's page names software and no group, the "
+           "software stands in the group's place (an Sxxxx id).\n\n")
     am += (f"**Last checked against the live ATT&CK site:** {checked}\n\n" if checked else
            "**Last checked against the live ATT&CK site:** not yet - open each source link and set `last_checked` in "
            "[actors.yml](actors.yml) after confirming the rows.\n\n")

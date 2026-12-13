@@ -681,6 +681,26 @@
     "next": ""
   },
   {
+    "technique": "T1552.007",
+    "name": "Unsecured Credentials: Container API",
+    "tactics": [
+      "credential-access"
+    ],
+    "status": "Partial",
+    "priority": 15,
+    "groups": 0,
+    "actor": "Peirates",
+    "detections": [
+      "T1552.007_kubernetes_secret_read"
+    ],
+    "tests": [
+      "k8s_secret_read"
+    ],
+    "sigmahq": 3,
+    "sigmahq_with_subs": 3,
+    "next": "Run its offensive test in the lab and keep the run (`rasd evidence --keep`), so the rule is proven on a real host"
+  },
+  {
     "technique": "T1558.003",
     "name": "Steal or Forge Kerberos Tickets: Kerberoasting",
     "tactics": [

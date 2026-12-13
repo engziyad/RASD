@@ -39,3 +39,9 @@ aws/cloudtrail: [eventVersion, eventTime, eventSource, eventName, awsRegion, sou
   errorMessage, requestParameters, responseElements, requestID, eventID, readOnly, eventType, managementEvent,
   recipientAccountId, eventCategory, userIdentity.type, userIdentity.arn, userIdentity.accountId, userIdentity.principalId,
   userIdentity.userName, requestParameters.name, requestParameters.trailName]
+# Kubernetes API server audit records (audit.k8s.io/v1 Event, one JSON object per line of the audit log,
+# kubernetes.io/docs/tasks/debug/debug-cluster/audit/): the request in verb and objectRef, the caller in user, the
+# answer in responseStatus.code, the stage the record was written at in stage.
+kubernetes/audit: [kind, apiVersion, level, auditID, stage, requestURI, verb, user.username, user.groups, sourceIPs, userAgent,
+  objectRef.resource, objectRef.subresource, objectRef.namespace, objectRef.name, objectRef.apiGroup, objectRef.apiVersion,
+  responseStatus.code, responseStatus.status, requestReceivedTimestamp, stageTimestamp, annotations]

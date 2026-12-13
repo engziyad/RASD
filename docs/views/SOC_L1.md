@@ -683,6 +683,48 @@ Base score **80**.
 
 ---
 
+## Kubernetes Secret Read Through the API Outside the Control Plane
+
+| | |
+|---|---|
+| **Technique** | [T1552.007](https://attack.mitre.org/techniques/T1552/007/) |
+| **Severity** | `medium` · confidence `medium` · expected noise `medium` |
+| **Rule** | [`T1552.007_kubernetes_secret_read`](../../detect/detections/T1552.007_kubernetes_secret_read/) |
+
+### What triggered
+A Secret was read, listed or watched through the Kubernetes API by an identity that is not part of the control plane.
+
+### L1 action
+Name the identity, its source address and client, and which Secrets were read; check for a deployment or change record
+
+### First checks
+1. Read user.username, user.groups, sourceIPs and userAgent for who read and from where; a service account name says which workload's token was used
+2. {'Read verb and objectRef (namespace, name)': 'one named Secret, or a list across a namespace or the whole cluster'}
+3. Look for the same identity's other requests in the minutes around (selfsubjectaccessreviews, pods/exec, a new role binding)
+
+### Escalate if
+- A workload service account that does not manage Secrets listed or watched them
+- Secrets of every namespace were listed
+- The source address is outside the cluster's nodes and the administrators' networks
+- The same identity was refused on other resources first, probing its rights
+
+### Risk
+Base score **45**.
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- -15 if approved change window *(ask: A change ticket covers this host and time)*
+
+### Known benign sources
+- Administrators reading Secrets with kubectl during deployments and incidents
+- Operators and pipelines outside kube-system that manage Secrets (cert-manager, external-secrets, Argo CD, Flux)
+
+### Never tune
+- Do not exclude a workload service account by name in the rule. A token mounted in a compromised pod is the technique's main road; allow a known operator in the SIEM by service account and namespace together, with its change record.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1552.007_kubernetes_secret_read/closure.md) for this detection.
+
+---
+
 ## Deception - Service Ticket Requested for a Honey SPN Account
 
 | | |

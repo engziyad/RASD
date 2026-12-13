@@ -162,6 +162,55 @@ jobs:
           name: elasticsearch-live
           path: reports/elastic/
 
+  kubernetes:
+    # the Kubernetes rule against a real API server: a throwaway kind cluster with its audit log on, the offensive test
+    # run on it under the lab guard, and the audit log replayed through every rule; the cluster goes with the runner
+    name: Kubernetes · the offensive test on a kind cluster, its audit log through the rules, live
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NO_BANNER: "1"
+      KIND_CLUSTER: rasd-lab
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5   # v4.3.1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install the rasd command
+        run: pip install -e .
+      - name: A kind cluster whose API server writes an audit log
+        run: |
+          if ! command -v kind >/dev/null; then
+            go install sigs.k8s.io/kind@v0.25.0
+            echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+            export PATH="$PATH:$(go env GOPATH)/bin"
+          fi
+          mkdir -p "$RUNNER_TEMP/audit" reports/k8s
+          cp red/linux/k8s_secret_read/kind/audit-policy.yaml "$RUNNER_TEMP/audit/policy.yaml"
+          sed "s|@AUDIT_DIR@|$RUNNER_TEMP/audit|" red/linux/k8s_secret_read/kind/cluster.yaml > "$RUNNER_TEMP/kind.yaml"
+          kind version | tee reports/k8s/kind-version.txt
+          kind create cluster --name "$KIND_CLUSTER" --config "$RUNNER_TEMP/kind.yaml" --wait 180s
+          kubectl version | tee reports/k8s/kubectl-version.txt
+      - name: The offensive test, under the lab guard of this throwaway runner
+        run: |
+          hostname -s | sudo tee /etc/rasd-lab-host >/dev/null
+          RASD_K8S_LAB_CONTEXT="kind-$KIND_CLUSTER" RASD_KIND_NODE="$KIND_CLUSTER-control-plane" \
+            python3 red/run_red.py --test k8s_secret_read --lab-confirmed --out-dir reports/k8s/run
+      - name: The audit log through every rule, held against what the run did
+        run: |
+          sleep 5
+          docker exec "$KIND_CLUSTER-control-plane" cat /var/log/kubernetes/kube-apiserver-audit.log > reports/k8s/audit.jsonl
+          wc -l reports/k8s/audit.jsonl
+          python3 red/linux/k8s_secret_read/kind/judge.py --results reports/k8s/run --audit reports/k8s/audit.jsonl \
+            --out reports/k8s/judge.json
+      - name: Upload the run
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+        with:
+          name: kubernetes-live
+          path: reports/k8s/
+
   compat:
     # pyproject.toml promises Python 3.10+: the engine, every tool and the detection tests must hold
     # on the oldest supported version and on a newer one, not only on the 3.12 the full pipeline uses

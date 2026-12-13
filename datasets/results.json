@@ -33,6 +33,8 @@
   "tuning:T1547.001_registry_run_key_persistence": "8a1fb5e854f1dbe257b0209c073054a34eb2cfc7bc8e289065651a50c2281502",
   "rule:T1552.001_honey_file_access": "21743b201e7b608a6b687680aab90ed30dce8ed5a3ae3db56b5e711d96aa7578",
   "tuning:T1552.001_honey_file_access": "75dd5bafc6cf4b32071f26efe9644886f44a628b3a9af361b4be2c90159973e2",
+  "rule:T1552.007_kubernetes_secret_read": "f11b25ba8021d44538a26f37eb84594c68db9a6f547c71345bdb5eb0496c3daf",
+  "tuning:T1552.007_kubernetes_secret_read": "7817f620c8798509b7a40b46cabf90fecd3c8af46bac9495965fff67514276b9",
   "rule:T1558.003_honey_spn_ticket_request": "7d5b7337ce4538f8e05769422ec3c47bf7b5e3ddf10b1b43e2abc8593e8dac8c",
   "tuning:T1558.003_honey_spn_ticket_request": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1558.003_kerberoasting_rc4_tgs": "e84198e2ed8241e2d7559b9e07636369810b6f4bf81bcdecec449c8da16cbe53",
@@ -60,7 +62,7 @@
   "rule:T1595.003_api_auth_probing": "7dd76f5d0cdd93b4adb0f4405bb07c4341ba9a34889a141cee8c664985536bc1",
   "tuning:T1595.003_api_auth_probing": "71fab040580b24608814ca7dc7b2dc444c29f3b751f3d99a481c615b34fca3f7",
   "profile:nxlog-windows": "0590c8ef3f290641480ee3bbf9da67de45b9650831af00f81c3f4d2ef054b0ff",
-  "profile:sysmon-native": "af53229165cd008a31f9366f2e88858ef6a898626c75419fc39185b532850abd",
+  "profile:sysmon-native": "8216fa6ea6cfb1e473c42966f88f84190b838af4bb4b6c4c60673574a0942fa4",
   "profile:windows-security-4688": "91c9975551aee1cb8d7b4730dfbcd6aebd9369faacd97fb0377dcca2470feb67",
   "holdout_labels": "c5bf092c37302ddd22b0ce3fa3f3a6758875c626b3fd4f63059339f2a7134bd2",
   "source:evtx-attack-samples": "0bec901bf560672da730d0607fbdf54439dbf03c1d6d04a9724f085a6ae1996f",
@@ -292,7 +294,15 @@
   "dataset:invictus/cloudtrail/20230710T1210Z_6CICdbJQM3beT7n3": "3c493729c2a3197e2b0dec59ce21c977b8b20b450ba39029bc2490dc359f6855",
   "dataset:invictus/cloudtrail/20230710T1215Z_nBsuPO1qSTEVerMD": "b504c7a395e86e5d6818d0f2b4679c7d16a158cccb5dedb26fde5b4190a10d00",
   "dataset:invictus/cloudtrail/20230710T1230Z_04rtp9DpvIpSZzMr": "279f69ee97e0476aed8b21a7173963eeaebb04b4ac701abf7462afddf6394dca",
-  "dataset:invictus/cloudtrail/20230710T1230Z_ZtUNbBkwAu98FPZb": "8409e1b52236bbfc5773fe1d7bd3d0b50d1c89760abf5c7377a01201ed73a059"
+  "dataset:invictus/cloudtrail/20230710T1230Z_ZtUNbBkwAu98FPZb": "8409e1b52236bbfc5773fe1d7bd3d0b50d1c89760abf5c7377a01201ed73a059",
+  "dataset:splunk/T1552.007/kube_audit_get_secret": "951fb70c7ef8fabaecb60429c2291cd82de1bd8c6ea1c2826631d0723c1bf5bf",
+  "dataset:splunk/T1204/kubernetes_privileged_pod": "07e93f87c369b8b3a2c115a337ec944a6e72ee7c69d8b834b35707faf03d7f54",
+  "dataset:splunk/T1053.007/kubernetes_audit_cron_job_creation": "d5b96438421484943d02e2372d4763b977e522d0951438ff65a01deb4282ccd4",
+  "dataset:splunk/T1204/kubernetes_audit_daemonset_created": "43edbe0240268082451962a530d7d890805a56d5837b1fb80f878dbb11e06bc9",
+  "dataset:splunk/T1204/kube_audit_create_node_port_service": "5cf0ccedcf5eafb08d105fab89abc054971355535b34176e44e831a02cf7342c",
+  "dataset:splunk/T1204/kubernetes_unauthorized_access": "aec37dd4059aa12d750c27f18164ea7e028db60ae9f84f421deae3671af5f211",
+  "dataset:splunk/T1526/kubernetes_audit_pull_image": "a82a701fc81510b0528f6673aa939f4b162f27d19d7fe12a4c19a5106f2bdcc5",
+  "dataset:splunk/T1046/kubernetes_scanning": "449843e833727880cac423aa70f1d9b6be76d68955e616f209476029dd0bf934"
  },
  "datasets": {
   "splunk/T1003.001/atomic_red_team/createdump_windows-sysmon": {
@@ -11111,6 +11121,259 @@
    "extract": {
     "file": "datasets/extracts/invictus/cloudtrail/20230710T1230Z_ZtUNbBkwAu98FPZb.jsonl",
     "events": 1
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1552.007/kube_audit_get_secret": {
+   "sha256": "a4ce2301ef2e3baf72b7f70c439b3f8de4770721f09b9d1e81370146b6cb030b",
+   "events": 1,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "kubernetes/audit": 1
+   },
+   "start": "2023-12-05T15:10:15.127Z",
+   "end": "2023-12-05T15:10:15.127Z",
+   "alerts": {
+    "T1552.007_kubernetes_secret_read": {
+     "count": 1,
+     "unique": 1,
+     "first": "2023-12-05T15:10:15.127Z",
+     "last": "2023-12-05T15:10:15.127Z",
+     "hosts": [
+      "-"
+     ],
+     "records": [
+      1
+     ]
+    }
+   },
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1552.007/kube_audit_get_secret.jsonl",
+    "events": 1
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1204/kubernetes_privileged_pod": {
+   "sha256": "7d82ba47ac8df48a7c2256406e4afe32f43dc0836c8aaeca876079831bb51e6e",
+   "events": 1,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "kubernetes/audit": 1
+   },
+   "start": "2023-12-13T15:48:34.794Z",
+   "end": "2023-12-13T15:48:34.794Z",
+   "alerts": {},
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1204/kubernetes_privileged_pod.jsonl",
+    "events": 0
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1053.007/kubernetes_audit_cron_job_creation": {
+   "sha256": "9826b39d9c2d2998f7313414980429af6600ee8db118cec80dabb81461ee5974",
+   "events": 1,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "kubernetes/audit": 1
+   },
+   "start": "2023-12-13T16:41:44.073Z",
+   "end": "2023-12-13T16:41:44.073Z",
+   "alerts": {},
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1053.007/kubernetes_audit_cron_job_creation.jsonl",
+    "events": 0
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1204/kubernetes_audit_daemonset_created": {
+   "sha256": "ed7b4fc9ab8c5b26db18bd241e413893f2e21e52e34a9259c0123407dcc49895",
+   "events": 1,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "kubernetes/audit": 1
+   },
+   "start": "2023-12-14T12:00:14.969Z",
+   "end": "2023-12-14T12:00:14.969Z",
+   "alerts": {},
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1204/kubernetes_audit_daemonset_created.jsonl",
+    "events": 0
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1204/kube_audit_create_node_port_service": {
+   "sha256": "f9ec01557254081193a491bc0f67c5e21474272f699f83572357ac32020cb863",
+   "events": 1,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "kubernetes/audit": 1
+   },
+   "start": "2023-12-13T16:12:47.977Z",
+   "end": "2023-12-13T16:12:47.977Z",
+   "alerts": {},
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1204/kube_audit_create_node_port_service.jsonl",
+    "events": 0
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1204/kubernetes_unauthorized_access": {
+   "sha256": "dff87213032a06345d98bac6b26f7486080e17b9e744f38b2bf6553bc0bae65f",
+   "events": 1,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "kubernetes/audit": 1
+   },
+   "start": "2023-12-07T14:44:53.358Z",
+   "end": "2023-12-07T14:44:53.358Z",
+   "alerts": {},
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1204/kubernetes_unauthorized_access.jsonl",
+    "events": 0
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1526/kubernetes_audit_pull_image": {
+   "sha256": "475f2dd4d793bb9d32dbfab2ce49968010b13edc9c35ae09e9f989134ae3a8ba",
+   "events": 1,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "kubernetes/audit": 1
+   },
+   "start": "2023-12-05T12:22:46.254Z",
+   "end": "2023-12-05T12:22:46.254Z",
+   "alerts": {},
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1526/kubernetes_audit_pull_image.jsonl",
+    "events": 0
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1046/kubernetes_scanning": {
+   "sha256": "c79a28e5b8ce12898af556e09417e01aa929fd11c7a840754ce7ba65eceb13db",
+   "events": 7,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "kubernetes/audit": 7
+   },
+   "start": "2023-12-06T15:50:41.755Z",
+   "end": "2023-12-07T07:39:05.558Z",
+   "alerts": {},
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1046/kubernetes_scanning.jsonl",
+    "events": 0
    },
    "assessment": {
     "missed": [],

@@ -9,7 +9,7 @@ Each detection with a behaviour spec (`behavior.yml` beside its rule) lists the 
 
 CI fails when a gap appears that the spec does not list, when a listed gap closes (the spec must then say `fires`), and when an exclusion fires.
 
-**180 variants over 26 detections: 86 proven for every event, 53 known gaps, 41 exclusions proven quiet.**
+**186 variants over 27 detections: 88 proven for every event, 54 known gaps, 44 exclusions proven quiet.**
 
 | Detection | Variants | Proven | Known gaps | Exclusions proven quiet |
 |---|---:|---:|---:|---:|
@@ -26,6 +26,7 @@ CI fails when a gap appears that the spec does not list, when a listed gap close
 | [T1218.011_rundll32_suspicious_execution](#t1218011-rundll32-proxy-execution-from-suspicious-context) | 15 | 10 | 5 | 0 |
 | [T1547.001_registry_run_key_persistence](#t1547001-run-key-persistence-pointing-to-suspicious-location) | 5 | 2 | 1 | 2 |
 | [T1552.001_honey_file_access](#t1552001-deception---honey-credentials-file-opened) | 5 | 1 | 0 | 4 |
+| [T1552.007_kubernetes_secret_read](#t1552007-kubernetes-secret-read-through-the-api-outside-the-control-plane) | 6 | 2 | 1 | 3 |
 | [T1558.003_honey_spn_ticket_request](#t1558003-deception---service-ticket-requested-for-a-honey-spn-account) | 4 | 2 | 0 | 2 |
 | [T1558.003_kerberoasting_rc4_tgs](#t1558003-kerberoasting---rc4-service-ticket-requested-for-user-account) | 5 | 2 | 0 | 3 |
 | [T1569.002_suspicious_service_installation](#t1569002-suspicious-service-installation-psexec-style--command-services) | 9 | 5 | 3 | 1 |
@@ -834,6 +835,51 @@ Sources:
 - [event-4663](https://learn.microsoft.com/windows/security/threat-protection/auditing/event-4663): Microsoft Learn, 4663(S) An attempt was made to access an object (Object Name, Object Type File, Accesses as %%-codes, Process Name)
 - [audit-file-system](https://learn.microsoft.com/windows/security/threat-protection/auditing/audit-file-system): Microsoft Learn, Audit File System (4663 is written when a SACL on the object matches the access)
 - [attack-credentials-in-files](https://attack.mitre.org/techniques/T1552/001/): MITRE ATT&CK, T1552.001 Unsecured Credentials, Credentials In Files
+
+## T1552.007 Kubernetes Secret Read Through the API Outside the Control Plane
+
+**Behaviour.** The API server writes an audit record (audit.k8s.io/v1 Event) for each request it serves at the stages its audit policy keeps; a read of the secrets resource carries verb get, list or watch, objectRef.resource secrets, the caller's identity in user.username (a user from a client certificate or a token, or system:serviceaccount:<namespace>:<name> for a pod's token) and, from the ResponseStarted stage on, the answer in responseStatus: the code alone for a read served (200), a Status with status Failure, a reason and the code for one refused (403 Forbidden) or for a Secret that does not exist (404 NotFound).
+
+[`T1552.007_kubernetes_secret_read`](../detect/detections/T1552.007_kubernetes_secret_read/) · [spec](../detect/detections/T1552.007_kubernetes_secret_read/behavior.yml) · [rule](../detect/detections/T1552.007_kubernetes_secret_read/rule.yml)
+
+| Variant | Expected | Result |
+|---|---|---|
+| A Secret read, listed or watched by an identity outside the control plane, served | fires | **proven** for every event |
+| Resource, verb and stage in another letter case | fires | **proven** for every event |
+| A read refused or not found | stays quiet | **proven** for every event |
+| The request written before its answer | stays quiet | **proven** for every event |
+| The kubelets and the controller manager | stays quiet | **proven** for every event |
+| The token of a controller's service account in kube-system | known gap | slips past (event below) |
+
+Events found, each replayed through the engine and checked against its variant:
+
+*The token of a controller's service account in kube-system*
+
+```text
+objectRef.resource: secrets
+stage:              ResponseStarted
+user.username:      system:serviceaccount:kube-system:a
+verb:               get
+```
+
+<details><summary>Why each variant, the gaps and the planned fixes</summary>
+
+- **A Secret read, listed or watched by an identity outside the control plane, served.** A read of the secrets resource is written with its verb, the resource and the caller; a read the server answered carries no Failure status [[audit-event-api](https://kubernetes.io/docs/reference/config-api/apiserver-audit.v1/), [k8s-auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/)]; a pod's token reads as system:serviceaccount:<namespace>:<name> [[service-account-names](https://kubernetes.io/docs/concepts/security/service-accounts/)]; the public EKS record is one such read [[splunk-attack-data](https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1552.007/kube_audit_get_secret)].
+- **Resource, verb and stage in another letter case.** The API server writes them as above; pipelines that fold case do not keep it [[audit-event-api](https://kubernetes.io/docs/reference/config-api/apiserver-audit.v1/)].
+- **A read refused or not found.** A read the authorizer refused is answered with a Status of status Failure, reason Forbidden, code 403, and one for a Secret that does not exist with NotFound, 404; neither returned a Secret [[audit-event-api](https://kubernetes.io/docs/reference/config-api/apiserver-audit.v1/), [k8s-auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/), [splunk-attack-data](https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1552.007/kube_audit_get_secret)]. *Why quiet:* Only a read that returned Secrets is selected; refused reads are the caller probing its rights, read in triage.
+- **The request written before its answer.** A policy that keeps the RequestReceived stage writes each request once more before the server answers, with no responseStatus [[k8s-auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/)]. *Why quiet:* The same read is written again at ResponseStarted or ResponseComplete, which the rule reads; the first record would double every alert.
+- **The kubelets and the controller manager.** A kubelet reads the Secrets of the pods on its node as system:node:<node>, and the controller manager reads token Secrets under its own identity [[rbac-core-roles](https://kubernetes.io/docs/reference/access-authn-authz/rbac/#core-component-roles)]. *Why quiet:* Their reads are their work and their credentials are node and control plane certificates, not a token an intruder takes from a pod.
+- **The token of a controller's service account in kube-system.** Under --use-service-account-credentials each controller reads Secrets with its own service account in kube-system [[rbac-core-roles](https://kubernetes.io/docs/reference/access-authn-authz/rbac/#core-component-roles), [service-account-names](https://kubernetes.io/docs/concepts/security/service-accounts/)], so the rule leaves the namespace out; a token taken from a kube-system pod reads under the same names. *Gap:* Left out for the controllers' constant reads. Where only the controllers run in kube-system, list their service accounts by name in the SIEM instead of the namespace.
+
+</details>
+
+Sources:
+
+- [k8s-auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/): Kubernetes documentation, Auditing (stages RequestReceived, ResponseStarted, ResponseComplete; audit policy levels Metadata, Request, RequestResponse)
+- [audit-event-api](https://kubernetes.io/docs/reference/config-api/apiserver-audit.v1/): Kubernetes API reference, kube-apiserver Audit Configuration (v1) Event (verb, user, objectRef, responseStatus, stage)
+- [rbac-core-roles](https://kubernetes.io/docs/reference/access-authn-authz/rbac/#core-component-roles): Kubernetes documentation, Using RBAC Authorization, core component roles (system:kube-controller-manager, system:node, controller roles under --use-service-account-credentials)
+- [service-account-names](https://kubernetes.io/docs/concepts/security/service-accounts/): Kubernetes documentation, Service accounts (a service account authenticates as system:serviceaccount:<namespace>:<name>)
+- [splunk-attack-data](https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1552.007/kube_audit_get_secret): Splunk attack_data, T1552.007 kube_audit_get_secret (an EKS audit record of kubernetes-admin reading a Secret, served with code 200 alone; other EKS records of the same set show a refused request as status Failure, reason Forbidden)
 
 ## T1558.003 Deception - Service Ticket Requested for a Honey SPN Account
 

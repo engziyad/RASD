@@ -162,6 +162,12 @@ def _host_commands(item: dict) -> tuple[str, list[str]]:
                         "    --lookup-attributes AttributeKey=EventName,AttributeValue=\"$name\" --output json",
                         "done > rasd-evidence-cloudtrail.json",
                         "sha256sum rasd-evidence-cloudtrail.json"]
+    if product == "kubernetes":     # the API server's audit log: the control plane keeps it, one JSON record per line
+        resources = _values(item["rule"].get("detection") or {}, "objectRef.resource") or ["<resource>"]
+        sel = " or ".join(f'.objectRef.resource == "{r}"' for r in resources)
+        return "bash", ["sudo cat /var/log/kubernetes/kube-apiserver-audit.log \\",
+                        f"  | jq -c 'select(({sel}) and (.stageTimestamp >= (now - 86400 | todate)))' > rasd-evidence-k8s-audit.jsonl",
+                        "sha256sum rasd-evidence-k8s-audit.jsonl"]
     src = " ".join(str(v) for v in ls.values())
     return "bash", [f"# {src}: copy the source's own log for the alert window, then hash it",
                     "sudo cp /var/log/<the source's access log> \"/tmp/rasd-evidence-$(hostname).log\"",

@@ -80,7 +80,7 @@ Detecting obfuscated command lines is an old problem with good answers of its ow
 
 <!-- rasd:shadows:start -->
 
-39 of 49 known gaps are closed by 26 shadows; 10 stay open with the reason.
+39 of 50 known gaps are closed by 26 shadows; 11 stay open with the reason.
 
 | Rule | Known gap | Kind | Shadow | Closes | Apart | Quiet on exclusions | Replay |
 |---|---|---|---|---|---|---|---|
@@ -123,6 +123,7 @@ Two shadows of one rule can fire on the same event when it carries both readings
 | [`T1110.002_crackable_decoy_correct_password`](../detect/detections/T1110.002_crackable_decoy_correct_password/) | Right password presented over Kerberos while the lock is in place | The event carries nothing to read: the domain controller writes the same 4768 with result 0x12 for a right and a wrong password. The honey account rule already alerts on the request. |
 | [`T1110.002_crackable_decoy_correct_password`](../detect/detections/T1110.002_crackable_decoy_correct_password/) | Ticket-granting ticket issued after the lock is lost | The event exists only on a decoy whose logon hours were reopened, which no lab run has recorded. Until one has, the honey account rule alerts on the request and the rule reads the logon that follows. |
 | [`T1218.011_rundll32_suspicious_execution`](../detect/detections/T1218.011_rundll32_suspicious_execution/) | A copy of comsvcs.dll under another name | The command line of a copy holds nothing of comsvcs: the library's name is the caller's, and an export called by number looks like any other. What tells it is not in this record: the copy's original name in the image-load record (Sysmon event 7), and the dump's read of LSASS, which T1003.001_lsass_memory_access reads. |
+| [`T1552.007_kubernetes_secret_read`](../detect/detections/T1552.007_kubernetes_secret_read/) | The token of a controller's service account in kube-system | A second rule on kube-system service accounts would fire on every controller's routine reads, which is the noise the exclusion exists to remove. Which controllers run there is the cluster's own choice, so the closer belongs in the SIEM: the controllers' service accounts listed by name, and any other kube-system identity that reads Secrets reported. |
 | [`T1569.002_suspicious_service_installation`](../detect/detections/T1569.002_suspicious_service_installation/) | A program copied into System32 and installed under a name of the caller's | One 7045 record of it reads like a service of Windows itself: the folder is where the system's own services live and the names are the caller's. What closes it is not in that record: a service name or program a host has not had before, or the file's creation in System32 over the network (Sysmon event 11 by the System process). |
 | [`T1595.003_decoy_web_path_request`](../detect/detections/T1595.003_decoy_web_path_request/) | A detour two segments deep | The paths that climb back any number of segments are not a regular set, so no pattern over the raw path holds every depth and the shadow stops at one segment. What closes it is the log: a field with the path the server routed (%U in Apache's LogFormat, $uri in nginx's log_format), mapped as cs-uri-stem, is read by the rule itself whatever the request line looked like. |
 

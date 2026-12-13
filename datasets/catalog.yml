@@ -4127,6 +4127,85 @@ datasets:
         stratus-red-team-backdoor-u-user (12:24:29Z) and for malicious-iam-user (12:24:50Z), both by Stratus and both succeeded,
         a blind spot the contract names'
       next: aws_access_key_for_another_user
+- id: splunk/T1552.007/kube_audit_get_secret
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1552.007/kube_audit_get_secret/kube_audit_get_secret.json
+  sha256: a4ce2301ef2e3baf72b7f70c439b3f8de4770721f09b9d1e81370146b6cb030b
+  size: 797
+  format: k8s-audit-json
+  profile: sysmon-native
+  technique: T1552.007
+  title: 'EKS audit record: kubernetes-admin reads the Secret my-secret with kubectl, served'
+  expect:
+  - T1552.007_kubernetes_secret_read
+- id: splunk/T1204/kubernetes_privileged_pod
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1204/kubernetes_privileged_pod/kubernetes_privileged_pod.json
+  sha256: 7d82ba47ac8df48a7c2256406e4afe32f43dc0836c8aaeca876079831bb51e6e
+  size: 5107
+  format: k8s-audit-json
+  profile: sysmon-native
+  technique: T1204
+  title: 'EKS audit record: a privileged pod created by kubernetes-admin with kubectl apply'
+- id: splunk/T1053.007/kubernetes_audit_cron_job_creation
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1053.007/kubernetes_audit_cron_job_creation/kubernetes_audit_cron_job_creation.json
+  sha256: 9826b39d9c2d2998f7313414980429af6600ee8db118cec80dabb81461ee5974
+  size: 4498
+  format: k8s-audit-json
+  profile: sysmon-native
+  technique: T1053.007
+  title: 'EKS audit record: a CronJob created by kubernetes-admin with kubectl apply'
+- id: splunk/T1204/kubernetes_audit_daemonset_created
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1204/kubernetes_audit_daemonset_created/kubernetes_audit_daemonset_created.json
+  sha256: ed7b4fc9ab8c5b26db18bd241e413893f2e21e52e34a9259c0123407dcc49895
+  size: 7076
+  format: k8s-audit-json
+  profile: sysmon-native
+  technique: T1204
+  title: 'EKS audit record: a DaemonSet created in kube-system by kubernetes-admin'
+- id: splunk/T1204/kube_audit_create_node_port_service
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1204/kube_audit_create_node_port_service/kube_audit_create_node_port_service.json
+  sha256: f9ec01557254081193a491bc0f67c5e21474272f699f83572357ac32020cb863
+  size: 3167
+  format: k8s-audit-json
+  profile: sysmon-native
+  technique: T1204
+  title: 'EKS audit record: a NodePort service created by kubernetes-admin'
+- id: splunk/T1204/kubernetes_unauthorized_access
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1204/kubernetes_unauthorized_access/kubernetes_unauthorized_access.json
+  sha256: dff87213032a06345d98bac6b26f7486080e17b9e744f38b2bf6553bc0bae65f
+  size: 1357
+  format: k8s-audit-json
+  profile: sysmon-native
+  technique: T1204
+  title: 'EKS audit record: a Job create refused (403 Forbidden) for k8s-test-user'
+- id: splunk/T1526/kubernetes_audit_pull_image
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1526/kubernetes_audit_pull_image/kubernetes_audit_pull_image.json
+  sha256: 475f2dd4d793bb9d32dbfab2ce49968010b13edc9c35ae09e9f989134ae3a8ba
+  size: 2727
+  format: k8s-audit-json
+  profile: sysmon-native
+  technique: T1526
+  title: 'EKS audit record: a kubelet (system:node) writes the Event of an image pull'
+- id: splunk/T1046/kubernetes_scanning
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1046/kubernetes_scanning/kubernetes_scanning.json
+  sha256: c79a28e5b8ce12898af556e09417e01aa929fd11c7a840754ce7ba65eceb13db
+  size: 5053
+  format: k8s-audit-json
+  profile: sysmon-native
+  technique: T1046
+  title: 'EKS audit records: internet scanners probe the API endpoint as system:anonymous, each refused 403'
+  quiet:
+    T1046_decoy_service_interaction:
+      kind: scope
+      reason: 'the rule reads the decoy host''s own records (OpenCanary); this file is the API server''s audit log of internet scanners
+        probing a cluster endpoint as system:anonymous, which no decoy logged'
 gaps:
   T1595.003_api_auth_probing: 'No public dataset holds web or API access logs of credential probing against an API: the public web datasets
     checked (Splunk Attack Data nginx and Apache files) are single exploit requests, not a probing sequence, and the T1190 files in

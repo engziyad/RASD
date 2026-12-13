@@ -79,6 +79,10 @@
     "score": 100,
     "misses": []
   },
+  "T1552.007_kubernetes_secret_read": {
+    "score": null,
+    "misses": []
+  },
   "T1558.003_honey_spn_ticket_request": {
     "score": 100,
     "misses": []

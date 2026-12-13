@@ -6,7 +6,7 @@
  "counts": {
   "Verified": 22,
   "Partially Verified": 0,
-  "Unverified": 5,
+  "Unverified": 6,
   "Failed": 0,
   "Blocked": 1,
   "Degraded": 0,
@@ -18,10 +18,10 @@
   "attested": 1
  },
  "library": {
-  "detections": 28,
-  "rules": 24,
+  "detections": 29,
+  "rules": 25,
   "correlations": 4,
-  "techniques": 21
+  "techniques": 22
  },
  "detections": [
   {
@@ -1806,6 +1806,111 @@
    "gaps": [
     "False positives: 9 true-negative tests quiet; 2 alerts in the lab with no step asking for it; tuning proposed, not applied: classification_agent_account"
    ],
+   "conflicts": []
+  },
+  {
+   "id": "T1552.007_kubernetes_secret_read",
+   "kind": "rule",
+   "technique": "T1552.007",
+   "title": "Kubernetes Secret Read Through the API Outside the Control Plane",
+   "level": "medium",
+   "folder": "detect/detections/T1552.007_kubernetes_secret_read",
+   "verdict": "Unverified",
+   "why": "Passes every code check; no lab run has fired it on its attack step yet.",
+   "critical": false,
+   "blocker": null,
+   "next": "Run the lab: the `lab-run.yml` workflow (hosted runners, a live Splunk when its terms are accepted), or `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed` on a lab of your own, then `rasd evidence --run`",
+   "next_key": "lab",
+   "also": [],
+   "evidence": null,
+   "foundation": {
+    "rule": "detect/detections/T1552.007_kubernetes_secret_read/rule.yml",
+    "contract": [
+     "Kubernetes API server audit records (audit.k8s.io/v1 Event) of get, list and watch on secrets, at Metadata level or above, stage ResponseStarted or ResponseComplete"
+    ],
+    "tests": 15,
+    "response": [
+     "triage.md",
+     "response.md",
+     "closure.md"
+    ],
+    "steps": [
+     "k8s_secret_read/secret_read"
+    ]
+   },
+   "checks": [
+    {
+     "stage": "Tests",
+     "layer": "code",
+     "state": "passed",
+     "detail": "6 true positives and 9 true negatives, all pass",
+     "proof": "detect/detections/T1552.007_kubernetes_secret_read/tests/"
+    },
+    {
+     "stage": "Mutations",
+     "layer": "code",
+     "state": "passed",
+     "detail": "12 evasion mutations caught; every value, field and branch of the rule proven by a test (100%)",
+     "proof": "detect/detections/T1552.007_kubernetes_secret_read/tests/mutations.yml"
+    },
+    {
+     "stage": "Evasion fuzzer",
+     "layer": "code",
+     "state": "passed",
+     "detail": "0 generated evasions, resistance 100%",
+     "proof": "docs/PROOFS.md"
+    },
+    {
+     "stage": "Query parity",
+     "layer": "code",
+     "state": "passed",
+     "detail": "the generated KQL and SPL return the rule's verdict on 105 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/T1552.007_kubernetes_secret_read.spl"
+    },
+    {
+     "stage": "Exact automaton",
+     "layer": "code",
+     "state": "passed",
+     "detail": "compiled to 135 states over 5 fields; a firing event and its nearest quiet event built and replayed",
+     "proof": "docs/CERTIFICATES.md"
+    },
+    {
+     "stage": "Public attack data",
+     "layer": "replay",
+     "state": "passed",
+     "detail": "fires on 1 of 1 public recordings",
+     "proof": "detect/detections/T1552.007_kubernetes_secret_read/public_evidence.md"
+    },
+    {
+     "stage": "Lab run",
+     "layer": "lab",
+     "state": "pending",
+     "detail": "no kept lab run has run its step yet",
+     "proof": "docs/EVIDENCE_PLAN.md"
+    },
+    {
+     "stage": "Live SIEM",
+     "layer": "siem",
+     "state": "pending",
+     "detail": "needs the lab step first",
+     "proof": null
+    },
+    {
+     "stage": "Telemetry health",
+     "layer": "health",
+     "state": "unknown",
+     "detail": "production: unknown until its SIEM's numbers are read (`rasd health --json`, then `rasd status --health`)",
+     "proof": "docs/HEALTH.md"
+    },
+    {
+     "stage": "False positives",
+     "layer": "noise",
+     "state": "unknown",
+     "detail": "9 true-negative tests quiet; 0 labelled false positives in the public lab captures; no benign baseline of a real environment yet",
+     "proof": "detect/detections/T1552.007_kubernetes_secret_read/tuning.yml"
+    }
+   ],
+   "gaps": [],
    "conflicts": []
   },
   {

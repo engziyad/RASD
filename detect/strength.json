@@ -165,6 +165,17 @@
    "true_positives": 9,
    "variants": 5
   },
+  "T1552.007_kubernetes_secret_read": {
+   "digest": "66724a2f7fe17db0f834e06b4bb78308bb3fb61511e64586a65cc55e80035687",
+   "failed": 0,
+   "gaps": 1,
+   "level": 2,
+   "mutations": 12,
+   "proven": 2,
+   "true_negatives": 9,
+   "true_positives": 6,
+   "variants": 6
+  },
   "T1558.003_honey_spn_ticket_request": {
    "digest": "e4c0f8b50a989eca2900c5e8cd7e71003e4470d931edc93cdf693f21dbdcac9b",
    "failed": 0,

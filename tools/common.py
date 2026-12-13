@@ -57,6 +57,7 @@ TECHNIQUES = {       # ID: (name, the tactics ATT&CK lists for it, in matrix ord
     "T1547.001": ("Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder",
                   ("persistence", "privilege-escalation")),
     "T1552.001": ("Unsecured Credentials: Credentials In Files", ("credential-access",)),
+    "T1552.007": ("Unsecured Credentials: Container API", ("credential-access",)),
     "T1558.003": ("Steal or Forge Kerberos Tickets: Kerberoasting", ("credential-access",)),
     "T1558.004": ("Steal or Forge Kerberos Tickets: AS-REP Roasting", ("credential-access",)),
     "T1569.002": ("System Services: Service Execution", ("execution",)),

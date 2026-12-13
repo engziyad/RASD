@@ -1,0 +1,26 @@
+{
+  "id": "k8s_secret_read",
+  "name": "Kubernetes Secrets read through the API by the admin and by a pod token",
+  "platform": "linux",
+  "technique": "T1552.007",
+  "runner": "bash",
+  "steps": [
+    {
+      "id": "secret_read",
+      "name": "Create a namespace named after the marker with a Secret and a service account, read the Secret as the admin and list Secrets with the service account's token, then delete the namespace",
+      "script": "emulate_secret_read.sh",
+      "detections": [
+        "T1552.007_kubernetes_secret_read"
+      ],
+      "needs_admin": null,
+      "opt_in": null,
+      "parameters": null,
+      "correlations": [],
+      "bind": {}
+    }
+  ],
+  "scripts": {
+    "cleanup": "cleanup.sh",
+    "collect": "collect_artifacts.sh"
+  }
+}

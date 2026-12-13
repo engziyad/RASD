@@ -149,6 +149,15 @@ The telemetry each technique leaves, from the offensive tests' expected telemetr
 | Security | 4663 · An attempt was made to access an object | The read of the decoy through its audit entry, logged on the host that holds the file | yes |
 | Security | 4656 · A handle to an object was requested | The handle open that precedes the read (when Audit Handle Manipulation is on); the rule reads 4663, not this | no |
 
+## [T1552.007](https://attack.mitre.org/techniques/T1552/007/)
+
+| Source | Event | What it shows | Rule uses it |
+|---|---|---|---|
+| Kubernetes audit | create namespaces, secrets, serviceaccounts, roles, rolebindings | The run's own namespace and the objects in it created | no |
+| Kubernetes audit | get secrets, stage ResponseComplete, no Failure status | The run's Secret read by the cluster admin | yes |
+| Kubernetes audit | list secrets by system:serviceaccount:&lt;ns&gt;:&lt;ns&gt;, stage ResponseComplete | The namespace's Secrets listed with the service account's token | yes |
+| Kubernetes audit | delete namespaces, and the namespace controller's list of the namespace's Secrets | The namespace removed; the controller's reads are its work and stay quiet | no |
+
 ## [T1558.003](https://attack.mitre.org/techniques/T1558/003/)
 
 | Source | Event | What it shows | Rule uses it |

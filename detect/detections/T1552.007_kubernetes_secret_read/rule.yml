@@ -1,0 +1,48 @@
+title: Kubernetes Secret Read Through the API Outside the Control Plane
+id: 5c1362c7-db01-4469-b3cf-7dab90943016
+status: experimental
+description: |
+  A Secret was read, listed or watched through the Kubernetes API by an identity that is not part of the control
+  plane. Secrets hold service account tokens, registry credentials, TLS keys and application passwords; an intruder
+  holding any token (a stolen kubeconfig, or the service account token mounted in a compromised pod) reads them with
+  get, list or watch on the secrets resource. The API server's audit log records each request with its caller in
+  user.username and the stage it was written at in stage. Only reads the server answered are reported: a refused read
+  (403) or one for a Secret that does not exist (404) carries responseStatus.status Failure and returned nothing. The kubelets (system:node:*), the controller manager and the controllers' service accounts
+  in kube-system read Secrets as their work and are left out.
+references:
+  - https://attack.mitre.org/techniques/T1552/007/
+  - https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+  - https://kubernetes.io/docs/concepts/configuration/secret/
+  - https://kubernetes.io/docs/reference/access-authn-authz/rbac/#core-component-roles
+  - https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1552.007/kube_audit_get_secret
+author: Ziyad (github.com/engziyad)
+date: 2026-12-13
+tags:
+  - attack.credential-access
+  - attack.t1552.007
+logsource:
+  product: kubernetes
+  service: audit
+detection:
+  selection:
+    objectRef.resource: 'secrets'
+    verb:
+      - 'get'
+      - 'list'
+      - 'watch'
+    stage:                 # written once the answer started or ended (RequestReceived is the request alone)
+      - 'ResponseComplete'
+      - 'ResponseStarted'
+  refused:                 # the API server answers a refused or missing read with a Status of status Failure
+    responseStatus.status: 'Failure'
+  node:                    # a kubelet reads the Secrets of the pods scheduled on its node (identities are case-sensitive)
+    user.username|startswith|cased: 'system:node:'
+  controller_manager:      # the token and service account controllers, when they run under the manager's own identity
+    user.username|cased: 'system:kube-controller-manager'
+  controllers:             # each controller under its own service account (--use-service-account-credentials, the kubeadm default)
+    user.username|startswith|cased: 'system:serviceaccount:kube-system:'
+  condition: selection and not refused and not (node or controller_manager or controllers)
+falsepositives:
+  - An administrator reading a Secret with kubectl during a deployment or an incident
+  - An operator or pipeline service account outside kube-system that manages Secrets (cert-manager, external-secrets, Argo CD, Flux)
+level: medium

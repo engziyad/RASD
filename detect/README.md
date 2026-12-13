@@ -57,6 +57,7 @@ Acceptance criteria: [docs/DETECTION_ACCEPTANCE_CRITERIA.md](../docs/DETECTION_A
 | [Suspicious Process Access to LSASS Memory](detections/T1003.001_lsass_memory_access/) | [T1003.001](https://attack.mitre.org/techniques/T1003/001/) | Windows |
 | [Deception - Correct Password Presented for the Crackable Decoy Account](detections/T1110.002_crackable_decoy_correct_password/) | [T1110.002](https://attack.mitre.org/techniques/T1110/002/) | Windows |
 | [Deception - Honey Credentials File Opened](detections/T1552.001_honey_file_access/) | [T1552.001](https://attack.mitre.org/techniques/T1552/001/) | Windows |
+| [Kubernetes Secret Read Through the API Outside the Control Plane](detections/T1552.007_kubernetes_secret_read/) | [T1552.007](https://attack.mitre.org/techniques/T1552/007/) | Kubernetes |
 | [Deception - Service Ticket Requested for a Honey SPN Account](detections/T1558.003_honey_spn_ticket_request/) | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | Windows |
 | [Kerberoasting - RC4 Service Ticket Requested for User Account](detections/T1558.003_kerberoasting_rc4_tgs/) | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | Windows |
 | [Deception - Interaction With a Decoy Network Service](detections/T1046_decoy_service_interaction/) | [T1046](https://attack.mitre.org/techniques/T1046/) | opencanary |

@@ -16,7 +16,7 @@ The entries are documented behaviour, each with its source and its basis; none i
 <!-- rasd:trace:start -->
 **Position:** An administrator on the host where the technique ran, with no reach to the domain controller, the file server, the decoy host or the SIEM.
 
-19 detections modelled (9 not yet), 31 artifacts, 16 anti-forensic actions. Of 99 detection-question pairs: **43 out of reach**, **0 evident**, **56 exposed**.
+19 detections modelled (10 not yet), 31 artifacts, 16 anti-forensic actions. Of 99 detection-question pairs: **43 out of reach**, **0 evident**, **56 exposed**.
 
 | Detection | Alert | Ran | When | Who | How | Origin |
 |---|---|---|---|---|---|---|
@@ -152,4 +152,5 @@ The same search on a host that forwards nothing: how many actions remove every w
 | `T1685.002_azure_diagnostic_setting_deleted` | Cloud control-plane records are not in the model yet; the delete is written to the subscription's activity log, which Azure keeps for 90 days and no caller can erase |
 | `T1685.002_aws_cloudtrail_logging_stopped` | Cloud control-plane records are not in the model yet; the stop or delete is written to the account's CloudTrail event history, which AWS keeps for 90 days and no caller can erase |
 | `T1098.001_aws_login_profile_created` | Cloud control-plane records are not in the model yet; the call is written to the account's CloudTrail event history in us-east-1, which AWS keeps for 90 days and no caller can erase |
+| `T1552.007_kubernetes_secret_read` | Cloud and cluster control-plane records are not in the model yet; the read is written to the API server's audit log on the control plane nodes (or the managed cluster's exported log), which no workload in the cluster can rewrite without control plane access |
 <!-- rasd:trace:end -->

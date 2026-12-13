@@ -21,6 +21,7 @@ Measured from the start of the emulation step. *Telemetry* is the time until the
 | T1218.011_rundll32_suspicious_execution | 0.027 s | 348.89 s | 348.863 s | 5/15 |
 | T1547.001_registry_run_key_persistence | 0.054 s | 508.901 s | 508.847 s | 5/15 |
 | T1552.001_honey_file_access | 1.781 s | 590.091 s | 588.31 s | 5/15 |
+| T1552.007_kubernetes_secret_read | pending | pending | - | - |
 | T1558.003_honey_spn_ticket_request | 1.424 s | 551.15 s | 549.726 s | 5/15 |
 | T1558.003_kerberoasting_rc4_tgs | 0.104 s | 539.769 s | 539.665 s | 5/15 |
 | T1569.002_suspicious_service_installation | 0.219 s | 491.01 s | 490.792 s | 5/15 |

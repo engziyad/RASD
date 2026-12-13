@@ -14,14 +14,14 @@
 ![License](https://img.shields.io/badge/license-MIT-bcbcbc)
 
 <!-- rasd:status:start -->
-![detections: 28](https://img.shields.io/badge/detections-28-87afaf)
-![verified: 22/28](https://img.shields.io/badge/verified-22%2F28-bcbcbc)
-![unverified: 5](https://img.shields.io/badge/unverified-5-d7af87)
+![detections: 29](https://img.shields.io/badge/detections-29-87afaf)
+![verified: 22/29](https://img.shields.io/badge/verified-22%2F29-bcbcbc)
+![unverified: 6](https://img.shields.io/badge/unverified-6-d7af87)
 ![blocked: 1](https://img.shields.io/badge/blocked-1-d7af87)
 ![failed: 0](https://img.shields.io/badge/failed-0-87af87)
 ![conflicts: 0](https://img.shields.io/badge/conflicts-0-87af87)
 
-**Status:** 22 of 28 detections Verified: each fired on a real attack step in a lab and a live SIEM raised its alert; 5 Unverified, 1 Blocked, each with the reason and the next step ([status](status/README.md)).
+**Status:** 22 of 29 detections Verified: each fired on a real attack step in a lab and a live SIEM raised its alert; 6 Unverified, 1 Blocked, each with the reason and the next step ([status](status/README.md)).
 <!-- rasd:status:end -->
 
 </div>
@@ -49,11 +49,11 @@ Code checks can fail a detection, never verify one. A thousand passing tests do 
 <!-- rasd:questions:start -->
 | | Question | Answer | Proof |
 |:-:|---|---|---|
-| 1 | **What can we detect?** | 28 detections (24 single-event rules, 4 correlations) across 21 ATT&CK techniques, each with its telemetry contract, triage and response | [open](detect/README.md) |
-| 2 | **What proves it?** | 22 Verified: each fired on a real attack step in a lab and Splunk Enterprise 10.4.5 and Splunk Enterprise 10.6.2.5 raised its alert; 21 of them are recomputed from the raw run kept in the repository on every build, 1 are taken as written from a run whose raw files stayed with its lab. The code checks (28 of 28 pass) can fail a detection, never verify one | [open](purple/lab_runs/README.md) |
+| 1 | **What can we detect?** | 29 detections (25 single-event rules, 4 correlations) across 22 ATT&CK techniques, each with its telemetry contract, triage and response | [open](detect/README.md) |
+| 2 | **What proves it?** | 22 Verified: each fired on a real attack step in a lab and Splunk Enterprise 10.4.5 and Splunk Enterprise 10.6.2.5 raised its alert; 21 of them are recomputed from the raw run kept in the repository on every build, 1 are taken as written from a run whose raw files stayed with its lab. The code checks (29 of 29 pass) can fail a detection, never verify one | [open](purple/lab_runs/README.md) |
 | 3 | **Is it still working?** | In production: unknown until RASD reads its SIEM's numbers (`rasd health --json`, then `rasd status --health`). In the lab: the health watchdogs ran quiet beside the hosts of 20 Verified detections | [open](docs/HEALTH.md) |
-| 4 | **Where are the gaps, and why?** | 1 Blocked: 1 needs an opt-in step on a lab VM of your own; 5 Unverified; 16 alerted in the lab with no step asking for it; 1 with a documented miss on held-out public data | [open](status/README.md#gaps-and-why) |
-| 5 | **What should be fixed now?** | Run the lab: the `lab-run.yml` workflow (hosted runners, a live Splunk when its terms are accepted), or `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed` on a lab of your own, then `rasd evidence --run`. It moves 5 detections on, 3 of them critical | [open](status/README.md#next) |
+| 4 | **Where are the gaps, and why?** | 1 Blocked: 1 needs an opt-in step on a lab VM of your own; 6 Unverified; 16 alerted in the lab with no step asking for it; 1 with a documented miss on held-out public data | [open](status/README.md#gaps-and-why) |
+| 5 | **What should be fixed now?** | Run the lab: the `lab-run.yml` workflow (hosted runners, a live Splunk when its terms are accepted), or `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed` on a lab of your own, then `rasd evidence --run`. It moves 6 detections on, 3 of them critical | [open](status/README.md#next) |
 
 <sub>Answered by `rasd status` from the record every build writes: [status/status.json](status/status.json)</sub>
 <!-- rasd:questions:end -->

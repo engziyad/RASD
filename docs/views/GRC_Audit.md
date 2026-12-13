@@ -23,6 +23,7 @@ Every row below is backed by artifacts in this repository and re-verified by CI 
 | [Rundll32 Proxy Execution From Suspicious Context](../../detect/detections/T1218.011_rundll32_suspicious_execution/) | [T1218.011](https://attack.mitre.org/techniques/T1218/011/) | SIEM-Ready | detection-engineering | 24 / 9 | 7 | **medium** | [KQL](../../queries/kql/T1218.011_rundll32_suspicious_execution.kql) · [SPL](../../queries/spl/T1218.011_rundll32_suspicious_execution.spl) |
 | [Run Key Persistence Pointing to Suspicious Location](../../detect/detections/T1547.001_registry_run_key_persistence/) | [T1547.001](https://attack.mitre.org/techniques/T1547/001/) | SIEM-Ready | detection-engineering | 20 / 6 | 4 | **partial** | [KQL](../../queries/kql/T1547.001_registry_run_key_persistence.kql) · [SPL](../../queries/spl/T1547.001_registry_run_key_persistence.spl) |
 | [Deception - Honey Credentials File Opened](../../detect/detections/T1552.001_honey_file_access/) | [T1552.001](https://attack.mitre.org/techniques/T1552/001/) | SIEM-Ready | detection-engineering | 9 / 9 | 13 | **medium** | [KQL](../../queries/kql/T1552.001_honey_file_access.kql) · [SPL](../../queries/spl/T1552.001_honey_file_access.spl) |
+| [Kubernetes Secret Read Through the API Outside the Control Plane](../../detect/detections/T1552.007_kubernetes_secret_read/) | [T1552.007](https://attack.mitre.org/techniques/T1552/007/) | Tested | detection-engineering | 6 / 9 | 12 | **partial** | [KQL](../../queries/kql/T1552.007_kubernetes_secret_read.kql) · [SPL](../../queries/spl/T1552.007_kubernetes_secret_read.spl) |
 | [Deception - Service Ticket Requested for a Honey SPN Account](../../detect/detections/T1558.003_honey_spn_ticket_request/) | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | SIEM-Ready | detection-engineering | 10 / 7 | 12 | **high** | [KQL](../../queries/kql/T1558.003_honey_spn_ticket_request.kql) · [SPL](../../queries/spl/T1558.003_honey_spn_ticket_request.spl) |
 | [Kerberoasting - RC4 Service Ticket Requested for User Account](../../detect/detections/T1558.003_kerberoasting_rc4_tgs/) | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | SIEM-Ready | detection-engineering | 11 / 9 | 6 | **medium** | [KQL](../../queries/kql/T1558.003_kerberoasting_rc4_tgs.kql) · [SPL](../../queries/spl/T1558.003_kerberoasting_rc4_tgs.spl) |
 | [Suspicious Service Installation (PsExec-style / Command Services)](../../detect/detections/T1569.002_suspicious_service_installation/) | [T1569.002](https://attack.mitre.org/techniques/T1569/002/) | SIEM-Ready | detection-engineering | 26 / 8 | 7 | **medium** | [KQL](../../queries/kql/T1569.002_suspicious_service_installation.kql) · [SPL](../../queries/spl/T1569.002_suspicious_service_installation.spl) |
@@ -241,6 +242,19 @@ Coverage claims are only as strong as the telemetry they depend on. These limita
 - A decoy read through a path the SACL does not cover - a shadow copy, a restored backup, an offline copy of the disk - logs no 4663
 - Attackers who recognise a decoy (a passwords folder nobody else touches, a file whose modification date never moves) and leave it; the deployment script refreshes the files' timestamps and the folder's ordinary neighbours are part of the placement
 - Decoys that drift from the inventory, a moved or deleted file stops alerting silently (rasd deceive --check compares inventory, rule and tests; Test-RasdDecoys.ps1 compares them with the servers)
+
+### Kubernetes Secret Read Through the API Outside the Control Plane
+
+**Depth:** partial. Outcome-based for the API road to a Secret: any identity outside the control plane that was served a get, list or watch on secrets, whatever client it used. Reads from inside a pod, from etcd or through the kubelet, and the kube-system controllers' tokens, are not read
+
+**Depends on:**
+- Kubernetes API server audit records (audit.k8s.io/v1 Event) of get, list and watch on secrets, at Metadata level or above, stage ResponseStarted or ResponseComplete
+
+**Known blind spots:**
+- A token of a controller's service account in kube-system, left out for the controllers' constant reads
+- A Secret read without the secrets API, from inside a pod that mounts it (kubectl exec, or a pod created to mount it), or from etcd or a node's disk directly
+- Requests to the kubelet API on a node (port 10250), which never reach the API server's audit log
+- A cluster whose audit policy writes secrets at level None, or a managed cluster whose audit log is not exported
 
 ### Deception - Service Ticket Requested for a Honey SPN Account
 

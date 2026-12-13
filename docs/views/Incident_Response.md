@@ -330,6 +330,26 @@ Preserve evidence **before** containment actions that destroy it (deleting tasks
 
 ---
 
+## Kubernetes Secret Read Through the API Outside the Control Plane
+
+**Technique:** [T1552.007](https://attack.mitre.org/techniques/T1552/007/) · **Rule:** [`T1552.007_kubernetes_secret_read`](../../detect/detections/T1552.007_kubernetes_secret_read/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | List every request the identity made that day from the audit log, and which pods run under its service account; check its role bindings |
+| Incident response | Rotate the Secrets that were read and every credential they hold, revoke the token (delete the service account's token Secret or the pod), and review the identity's role bindings |
+
+### Evidence to collect
+- The audit records of the reads and the identity's other requests that day
+- The role bindings that gave the identity the right, and the pods that run under it
+- The list of Secrets read and what each holds
+
+### Containment
+1. Remove the role binding that gave the right to read Secrets, or delete the service account
+2. Rotate every Secret that was read
+
+---
+
 ## Deception - Service Ticket Requested for a Honey SPN Account
 
 **Technique:** [T1558.003](https://attack.mitre.org/techniques/T1558/003/) · **Rule:** [`T1558.003_honey_spn_ticket_request`](../../detect/detections/T1558.003_honey_spn_ticket_request/)

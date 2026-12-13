@@ -288,6 +288,19 @@
       ]
     },
     {
+      "techniqueID": "T1552.007",
+      "score": 36,
+      "comment": "Kubernetes Secret Read Through the API Outside the Control Plane (T1552.007_kubernetes_secret_read) - depth partial - tests pass",
+      "enabled": true,
+      "showSubtechniques": true,
+      "metadata": [
+        {
+          "name": "rules",
+          "value": "1"
+        }
+      ]
+    },
+    {
       "techniqueID": "T1558.003",
       "score": 80,
       "comment": "Deception - Correct Password Presented for the Crackable Decoy Account (T1110.002_crackable_decoy_correct_password) - depth partial (related) - tests pass\nDeception - Service Ticket Requested for a Honey SPN Account (T1558.003_honey_spn_ticket_request) - depth high - tests pass\nKerberoasting - RC4 Service Ticket Requested for User Account (T1558.003_kerberoasting_rc4_tgs) - depth medium - tests pass\nKerberoasting - One Client Requesting Tickets for Many Service Accounts (T1558.003_kerberoasting_volume, correlation) - depth high - tests pass",

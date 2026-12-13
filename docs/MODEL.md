@@ -67,7 +67,7 @@ A link carries one grade, and a chain is as strong as its weakest link.
 
 ## Where the library stands
 
-22 of 28 chains witnessed end to end in a lab; 0 of 28 watched where they run. Of 140 links: 12 open, 6 claimed, 12 modelled, 110 witnessed.
+22 of 29 chains witnessed end to end in a lab; 0 of 29 watched where they run. Of 145 links: 14 open, 7 claimed, 14 modelled, 110 witnessed.
 
 | Detection | Verdict | Seen | Delivered | Matched | Carried | Raised | Weakest link |
 |---|---|---|---|---|---|---|---|
@@ -86,6 +86,7 @@ A link carries one grade, and a chain is as strong as its weakest link.
 | `T1218.011_rundll32_suspicious_execution` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1547.001_registry_run_key_persistence` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1552.001_honey_file_access` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
+| `T1552.007_kubernetes_secret_read` | Unverified | claimed | open | modelled | modelled | open | Raised |
 | `T1558.003_honey_spn_ticket_request` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1558.003_kerberoasting_rc4_tgs` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1569.002_suspicious_service_installation` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |

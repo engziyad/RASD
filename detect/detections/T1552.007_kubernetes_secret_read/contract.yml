@@ -1,0 +1,87 @@
+# yaml-language-server: $schema=../../../schemas/contract.schema.json
+detection_id: T1552.007_kubernetes_secret_read
+name: Kubernetes Secret Read Through the API Outside the Control Plane
+maturity: tested
+owner: detection-engineering
+primary_technique: attack.t1552.007
+related_techniques:
+- attack.t1528
+data_contract:
+  required_logsource:
+    product: kubernetes
+    service: audit
+  required_events:
+  - Kubernetes API server audit records (audit.k8s.io/v1 Event) of get, list and watch on secrets, at Metadata level or above, stage ResponseStarted or ResponseComplete
+  required_fields:
+  - objectRef.resource
+  - verb
+  - stage
+  - responseStatus.status
+  - user.username
+  optional_fields:
+  - objectRef.namespace
+  - objectRef.name
+  - user.groups
+  - sourceIPs
+  - userAgent
+  - requestURI
+  - responseStatus.code
+  telemetry_risk:
+    audit_log_not_enabled_or_not_delivered: critical
+    audit_policy_drops_secrets_or_level_none: critical
+    managed_control_plane_audit_not_exported: high
+detection_logic:
+  type: single-event
+  confidence: medium
+  severity: medium
+  expected_noise: medium
+  blind_spots:
+  - A token of a controller's service account in kube-system, left out for the controllers' constant reads
+  - A Secret read without the secrets API, from inside a pod that mounts it (kubectl exec, or a pod created to mount it), or from etcd or a node's disk directly
+  - Requests to the kubelet API on a node (port 10250), which never reach the API server's audit log
+  - A cluster whose audit policy writes secrets at level None, or a managed cluster whose audit log is not exported
+coverage_depth:
+  level: partial
+  reason: 'Outcome-based for the API road to a Secret: any identity outside the control plane that was served a get, list or watch on secrets, whatever client it used. Reads from inside a pod, from etcd or through the kubelet, and the kube-system controllers'' tokens, are not read'
+risk_model:
+  base_score: 45
+  increase_if:
+  - condition: outside_business_hours
+    add: 10
+  decrease_if:
+  - condition: approved_change_window
+    subtract: 15
+validation:
+  mutation_tests_required: true
+  lab_emulation_available: true
+  siem_backends:
+  - splunk
+  - kql
+triage:
+  first_checks:
+  - Read user.username, user.groups, sourceIPs and userAgent for who read and from where; a service account name says which workload's token was used
+  - Read verb and objectRef (namespace, name): one named Secret, or a list across a namespace or the whole cluster
+  - Look for the same identity's other requests in the minutes around (selfsubjectaccessreviews, pods/exec, a new role binding)
+  escalate_if:
+  - A workload service account that does not manage Secrets listed or watched them
+  - Secrets of every namespace were listed
+  - The source address is outside the cluster's nodes and the administrators' networks
+  - The same identity was refused on other resources first, probing its rights
+response:
+  l1_action: Name the identity, its source address and client, and which Secrets were read; check for a deployment or change record
+  l2_action: List every request the identity made that day from the audit log, and which pods run under its service account; check its role bindings
+  ir_action: Rotate the Secrets that were read and every credential they hold, revoke the token (delete the service account's token Secret or the pod), and review the identity's role bindings
+  evidence:
+  - The audit records of the reads and the identity's other requests that day
+  - The role bindings that gave the identity the right, and the pods that run under it
+  - The list of Secrets read and what each holds
+  containment:
+  - Remove the role binding that gave the right to read Secrets, or delete the service account
+  - Rotate every Secret that was read
+governance:
+  evidence_type:
+  - detection rule
+  - test results
+  - generated SIEM query
+  - ATT&CK mapping
+  - response playbook

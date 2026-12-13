@@ -153,13 +153,15 @@
     "strength": 100,
     "resistance": null,
     "dfir": 100,
-    "public": null,
+    "public": 20,
     "not_applicable": [
       "resistance"
     ],
     "lab": "fired",
-    "recommendation": "Production Candidate",
-    "short_of": [],
+    "recommendation": "Staging",
+    "short_of": [
+      "public 20 < 60"
+    ],
     "query_forms": {
       "identical": [
         "SPL",
@@ -719,6 +721,58 @@
         "decoy_sacl_missing",
         "file_server_security_log_not_forwarded",
         "object_access_auditing_disabled"
+      ]
+    }
+  },
+  {
+    "detection": "T1552.007_kubernetes_secret_read",
+    "kind": "detection",
+    "strength": 82,
+    "resistance": null,
+    "dfir": 70,
+    "public": 63,
+    "not_applicable": [
+      "resistance"
+    ],
+    "lab": "none",
+    "recommendation": "Lab Only",
+    "short_of": [
+      "no kept lab run has fired it",
+      "dfir 70 < 80"
+    ],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 105
+    },
+    "red_tests": [
+      "k8s_secret_read"
+    ],
+    "telemetry": {
+      "log_source": {
+        "product": "kubernetes",
+        "service": "audit"
+      },
+      "events": [
+        "Kubernetes API server audit records (audit.k8s.io/v1 Event) of get, list and watch on secrets, at Metadata level or above, stage ResponseStarted or ResponseComplete"
+      ],
+      "fields": [
+        "objectRef.resource",
+        "verb",
+        "stage",
+        "responseStatus.status",
+        "user.username"
+      ],
+      "risks": [
+        "audit_log_not_enabled_or_not_delivered",
+        "audit_policy_drops_secrets_or_level_none",
+        "managed_control_plane_audit_not_exported"
       ]
     }
   },
