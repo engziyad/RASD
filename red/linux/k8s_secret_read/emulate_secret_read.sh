@@ -43,7 +43,7 @@ server=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}
 kubectl config view --minify --raw -o jsonpath='{.clusters[0].cluster.certificate-authority-data}' | base64 -d > "$tmp/ca.crt"
 token=$(kubectl -n "$ns" create token "$ns" --duration=10m)
 count=$(curl -sS --fail --cacert "$tmp/ca.crt" -H "Authorization: Bearer $token" "$server/api/v1/namespaces/$ns/secrets" \
-  | grep -c '"kind": *"Secret"' || true)
+  | grep -c '"type": *"' || true)          # one type per Secret of the list (items carry no kind)
 unset token
 echo "listed the namespace's Secrets with the service account's token ($count returned)"
 sleep 2

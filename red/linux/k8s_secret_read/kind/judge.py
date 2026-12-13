@@ -15,6 +15,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -57,7 +58,7 @@ def judge(events: list[dict], marker: str) -> dict:
     served = [e for e in mine if (e.get("objectRef") or {}).get("resource") == "secrets"
               and e.get("verb") in ("get", "list", "watch") and e.get("stage") in ("ResponseComplete", "ResponseStarted")
               and (e.get("responseStatus") or {}).get("status") != "Failure"]
-    checks = {}
+    checks: dict[str, dict[str, Any]] = {}
     for name, test in want.items():
         expected = [e for e in served if test(e)]
         hit = [a for a in fired if test(a["_event"])]
