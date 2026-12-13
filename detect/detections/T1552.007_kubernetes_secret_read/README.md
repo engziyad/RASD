@@ -6,7 +6,7 @@
 | **ATT&CK** | [T1552.007](https://attack.mitre.org/techniques/T1552/007/) Unsecured Credentials: Container API (credential-access) |
 | **Severity** | `medium` |
 | **Maturity** | **SIEM-Ready** ([model](../../../docs/RASD_MATURITY_MODEL.md)) |
-| **Engineering Score** | 100/100 · operational pending - [run the lab](../../../docs/OPERATIONAL_VALIDATION.md) |
+| **Engineering Score** | 100/100 · operational 60/100 |
 | **Tests** | 6 true positive · 9 true negative · 12 technique mutations |
 | **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 0 variants |
 | **Behaviour proof** | 2 of 6 variants proven for every event · 1 known gap, each with an engine-confirmed event · 3 exclusions proven quiet ([certificate](../../../docs/CERTIFICATES.md#t1552007-kubernetes-secret-read-through-the-api-outside-the-control-plane)) |

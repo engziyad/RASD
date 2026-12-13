@@ -13,7 +13,7 @@ Every number below is counted by `tools/chain.py` from the repository on each bu
 | Mutation cases | 897 + 35 technique mutations for correlation base rules |
 | Evasion fuzzer variants | 2018 (0 bypasses, 175 read by a shadow rule) + 139 for correlation base rules |
 | Rule mutants (proof) | 389 (386 killed, 3 accepted as equivalent, 0 surviving) |
-| Query parity verdicts | 18639 per backend (0 divergences) · Defender advanced hunting: 7 rules on 11516 events, each in both FolderPath forms (0 divergences) |
+| Query parity verdicts | 18645 per backend (0 divergences) · Defender advanced hunting: 7 rules on 11516 events, each in both FolderPath forms (0 divergences) |
 | Correlation scenarios | 50 event sequences (23 must fire, 6 pinned known limits) |
 | Correlation mutants | 24 parameter mutants (24 killed) · 47 base-rule mutants |
 | Aggregation parity | 4546 SPL and KQL sequence runs identical to the engine |
@@ -24,7 +24,7 @@ Every number below is counted by `tools/chain.py` from the repository on each bu
 | Evidence survivability (trace) | 99 detection-question pairs over 19 detections: 43 out of reach, 0 evident, 56 exposed to a sequence that raises no alert · 3 rules on anti-forensic traces would leave 0 exposed · 31 artifacts, 16 anti-forensic actions, documented behaviour pending lab runs ([TRACE](../docs/TRACE.md), [results](../dfir/trace/)) |
 | Evidence of absence (silence) | 10 sensor proofs, 12 records that end one and 2 kinds of time off modelled · on the sample fleet (8 hosts, 2221 records): 107 detection-host pairs, 80 attested (76 by record sequence, 4 by rhythm), 5 fired, 22 unattested · 3 breaks in the record found · documented behaviour pending lab runs ([SILENCE](../docs/SILENCE.md), [results](../dfir/silence/)) |
 | The unseen route (blindpath) | 16 behaviours over 6 stages, 47 ways around replayed through the engine (43 raise no alert) · on the sample fleet (8 hosts): 12 routes from an origin to a target, 12 unseen end to end and 0 seen on the way · 6 changes are the fewest after which every route is seen (by leg 3) · documented behaviour pending lab runs ([BLINDPATH](../docs/BLINDPATH.md), [results](../purple/blindpath/)) |
-| Detection health (health) | 5 watchdog searches in SPL and KQL over the 20 kinds of event the rules read, each row naming the detections it blinds; generated, and the SPL ones ran to the end on Splunk Enterprise 10.4.5 and Splunk Enterprise 10.6.2.5 beside 4 lab hosts in the kept lab run · on the sample (8 hosts, a baseline of 2794 events, then a day of 795): 5 detections blind, 14 degraded, 6 healthy, 5 with nothing to compare ([HEALTH](../docs/HEALTH.md), [watchdogs](../queries/health/README.md)) |
+| Detection health (health) | 5 watchdog searches in SPL and KQL over the 20 kinds of event the rules read, each row naming the detections it blinds; generated, and the SPL ones ran to the end on Splunk Enterprise 10.4.5 and Splunk Enterprise 10.6.2.5 beside 4 lab hosts in the kept lab run · on the sample (8 hosts, a baseline of 2794 events, then a day of 795): 4 detections blind, 14 degraded, 6 healthy, 6 with nothing to compare ([HEALTH](../docs/HEALTH.md), [watchdogs](../queries/health/README.md)) |
 | RASD-Agent's lane (grow) | 28 candidate detections drafted by a language model and kept by the gates of `rasd grow`, reviewed by no person, and counted in no number of this page but this one; none reaches the core without a person's approval of its exact text ([GOVERNANCE](../docs/GOVERNANCE.md)) · of the 604 techniques and sub-techniques of ATT&CK v20.1 that are drafted on their own, 22 have a core detection, 386 are in the agent's queue and 168 are out of reach of the logs RASD reads ([GROW](../docs/GROW.md), [candidates](../detect/candidates/README.md)) |
 | Near misses (replay corpus) | 246 events one field edit away from an alert, on 10 boundaries (10 pinned by a true negative) · correlation headroom T1110.003_password_spray_burst 4, T1558.003_kerberoasting_volume 1 · not measured, no events of their log source in the replay corpus: T1039_decoy_document_beacon, T1046_decoy_service_interaction, T1053.003_crontab_noninteractive_install, T1059.004_linux_suspicious_shell_execution, T1098.001_aws_login_profile_created, T1098.001_entra_application_credential_added, T1190_object_id_enumeration, T1190_object_id_enumeration (base), T1552.007_kubernetes_secret_read, T1595.003_api_auth_probing, T1595.003_api_auth_probing (base), T1595.003_decoy_web_path_request, T1685.002_aws_cloudtrail_logging_stopped, T1685.002_azure_diagnostic_setting_deleted |
 | SIEM backends | SPL / KQL |
@@ -36,11 +36,11 @@ Every number below is counted by `tools/chain.py` from the repository on each bu
 | DFIR playbooks | 23 |
 | Purple scenarios | 26 |
 | Public dataset replay | 19/30 detections fire on the pinned public attack data that records their behaviour · 135 in-sample files from 4 sources (240 with the held-out files) · 256 alerts on the recorded attacks, 558 on the labs' own activity (each explained), 1 labelled false positive on these lab captures · held-out: 25 of 26 expectations met, in 23 of 105 files labelled before their first replay ([public data](PUBLIC_DATA_VALIDATION.md)) |
-| Verified detections (lab evidence) | 22 |
-| Lab evidence recomputed | 21 of 22 evidence files are recomputed from the raw lab runs kept in the repository on every build (5 parts of 2 runs): a rule edited until it no longer fires on its run loses its evidence ([lab runs](../purple/lab_runs/README.md)) |
+| Verified detections (lab evidence) | 23 |
+| Lab evidence recomputed | 22 of 23 evidence files are recomputed from the raw lab runs kept in the repository on every build (6 parts of 3 runs): a rule edited until it no longer fires on its run loses its evidence ([lab runs](../purple/lab_runs/README.md)) |
 | Average Engineering Score | 100/100 |
-| Operational Score | 87/100 |
-| Chain completeness | 423/440 items |
+| Operational Score | 86/100 |
+| Chain completeness | 424/440 items |
 | Maturity levels | 8 SIEM-Ready, 5 Verified, 17 Reference |
 
 A detection cannot be marked as Reference-level until it has lab evidence.

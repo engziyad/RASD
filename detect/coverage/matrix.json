@@ -688,8 +688,8 @@
     "tactics": [
       "credential-access"
     ],
-    "status": "Partial",
-    "priority": 15,
+    "status": "Verified",
+    "priority": 6,
     "groups": 0,
     "actor": "Peirates",
     "detections": [
@@ -700,7 +700,7 @@
     ],
     "sigmahq": 3,
     "sigmahq_with_subs": 3,
-    "next": "Run its offensive test in the lab and keep the run (`rasd evidence --keep`), so the rule is proven on a real host"
+    "next": ""
   },
   {
     "technique": "T1558.003",

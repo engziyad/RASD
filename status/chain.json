@@ -1,6 +1,6 @@
 {
  "rasd_chain": 1,
- "as_of": "2026-12-05",
+ "as_of": "2026-12-13",
  "question": "When a detection is quiet, is that evidence that nothing happened?",
  "summary": {
   "detections": 30,
@@ -8,9 +8,9 @@
   "cells": {
    "broken": 0,
    "open": 16,
-   "claimed": 8,
-   "modelled": 16,
-   "witnessed": 110,
+   "claimed": 7,
+   "modelled": 15,
+   "witnessed": 112,
    "standing": 0
   },
   "witnessed_end_to_end": 22,
@@ -423,7 +423,7 @@
     },
     "carried": {
      "grade": "modelled",
-     "why": "the generated KQL and SPL return the rule's verdict on 35 events (RASD's model of each language, not a SIEM)",
+     "why": "the generated KQL and SPL return the rule's verdict on 41 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1098.001_entra_application_credential_added.spl"
     },
     "raised": {
@@ -579,12 +579,12 @@
   },
   {
    "id": "T1552.007_kubernetes_secret_read",
-   "verdict": "Unverified",
+   "verdict": "Partially Verified",
    "links": {
     "seen": {
-     "grade": "claimed",
-     "why": "its telemetry contract names the record; no lab host has recorded its step yet",
-     "proof": "detect/detections/T1552.007_kubernetes_secret_read/contract.yml"
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on runnervm5g69j at 2026-12-13 20:05 UTC, step k8s_secret_read/secret_read, bound by run token",
+     "proof": "detect/detections/T1552.007_kubernetes_secret_read/evidence.md"
     },
     "delivered": {
      "grade": "open",
@@ -592,9 +592,9 @@
      "proof": null
     },
     "matched": {
-     "grade": "modelled",
-     "why": "survived tests, mutations, evasion fuzzer, exact automaton; no real attack step has met it",
-     "proof": "detect/detections/T1552.007_kubernetes_secret_read/tests/"
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/detections/T1552.007_kubernetes_secret_read/evidence.md"
     },
     "carried": {
      "grade": "modelled",
@@ -603,13 +603,13 @@
     },
     "raised": {
      "grade": "open",
-     "why": "no kept lab run has run its step yet",
-     "proof": "docs/EVIDENCE_PLAN.md"
+     "why": "fired on runnervm5g69j at 2026-12-13 20:05 UTC, step k8s_secret_read/secret_read, bound by run token",
+     "proof": "detect/detections/T1552.007_kubernetes_secret_read/evidence.md"
     }
    },
    "weakest": "raised",
    "weakest_grade": "open",
-   "quiet": "Not evidence yet: Raised is open. No kept lab run has run its step yet.",
+   "quiet": "Not evidence yet: Raised is open. Fired on runnervm5g69j at 2026-12-13 20:05 UTC, step k8s_secret_read/secret_read, bound by run token.",
    "unmapped_stages": []
   },
   {

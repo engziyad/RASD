@@ -269,9 +269,9 @@
     },
     {
       "techniqueID": "T1552.007",
-      "color": "#f9a825",
-      "score": 15,
-      "comment": "Partial; priority 15; SigmaHQ r2026-07-01: 3 rule(s)",
+      "color": "#2e7d32",
+      "score": 6,
+      "comment": "Verified; priority 6; SigmaHQ r2026-07-01: 3 rule(s)",
       "enabled": true
     },
     {

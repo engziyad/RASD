@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Engineering Score** | **100/100** average across 30 detections (26 single-event rules, 4 correlations) |
-| **Operational Score** | **87/100** average across 22 Verified detections (lab evidence) |
+| **Operational Score** | **86/100** average across 23 Verified detections (lab evidence) |
 
 ## Engineering Score
 
@@ -71,7 +71,7 @@ Scored on the same areas from what `rasd correlate` proves: scenarios and parame
 | [Rundll32 Proxy Execution From Suspicious Context](../detections/T1218.011_rundll32_suspicious_execution/evidence.md) | **75** | 35 | 25 | 5 | 0 | 10 |
 | [Run Key Persistence Pointing to Suspicious Location](../detections/T1547.001_registry_run_key_persistence/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Deception - Honey Credentials File Opened](../detections/T1552.001_honey_file_access/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
-| [Kubernetes Secret Read Through the API Outside the Control Plane](../detections/T1552.007_kubernetes_secret_read/) | pending | - | - | - | - | - |
+| [Kubernetes Secret Read Through the API Outside the Control Plane](../detections/T1552.007_kubernetes_secret_read/evidence.md) | **60** | 35 | 0 | 0 | 15 | 10 |
 | [Deception - Service Ticket Requested for a Honey SPN Account](../detections/T1558.003_honey_spn_ticket_request/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Kerberoasting - RC4 Service Ticket Requested for User Account](../detections/T1558.003_kerberoasting_rc4_tgs/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Kerberoasting - One Client Requesting Tickets for Many Service Accounts](../correlations/T1558.003_kerberoasting_volume/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |

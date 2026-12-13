@@ -22,7 +22,7 @@ Every technique RASD covers, across the whole chain. Ready means the repository 
 | [T1218.011](https://attack.mitre.org/techniques/T1218/011/) | Ready | Ready | Ready | Ready | Ready | Ready | Verified |
 | [T1547.001](https://attack.mitre.org/techniques/T1547/001/) | Ready | Ready | Ready | Ready | Ready | Ready | Reference |
 | [T1552.001](https://attack.mitre.org/techniques/T1552/001/) | Ready | Ready | Ready | Ready | Ready | Ready | Reference |
-| [T1552.007](https://attack.mitre.org/techniques/T1552/007/) | Ready | Ready | Ready | Ready | Ready | Pending | SIEM-Ready |
+| [T1552.007](https://attack.mitre.org/techniques/T1552/007/) | Ready | Ready | Ready | Ready | Ready | Ready | SIEM-Ready |
 | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | Ready | Ready | Ready | Ready | Ready | Ready | Reference |
 | [T1569.002](https://attack.mitre.org/techniques/T1569/002/) | Ready | Ready | Ready | Ready | Ready | Ready | Reference |
 | [T1595.003](https://attack.mitre.org/techniques/T1595/003/) | Ready | Ready | Ready | Ready | Ready | Pending | SIEM-Ready |
@@ -47,14 +47,14 @@ Every technique RASD covers, across the whole chain. Ready means the repository 
 | CTI mapping | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Purple scenario | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Cleanup steps | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Evidence file | ⏳ | ✅ | ⏳ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⏳ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⏳ | ✅ | ✅ | ⏳ | ⏳ | ✅ |
+| Evidence file | ⏳ | ✅ | ⏳ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⏳ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⏳ | ⏳ | ✅ |
 | Engineering Score | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Operational Score | ⏳ | ⏳ | ⏳ | ⏳ | ✅ | ✅ | ✅ | ⏳ | ✅ | ⏳ | ✅ | ⏳ | ✅ | ⏳ | ✅ | ✅ | ⏳ | ✅ | ✅ | ⏳ | ⏳ | ✅ |
 | Coverage depth | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Known blind spots | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Data source requirements | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
-423/440 items done · ✅ done · ⏳ pending a real lab run · ❌ missing
+424/440 items done · ✅ done · ⏳ pending a real lab run · ❌ missing
 
 ## Maturity per detection
 
@@ -76,7 +76,7 @@ Every technique RASD covers, across the whole chain. Ready means the repository 
 | [T1218.011_rundll32_suspicious_execution](../detect/detections/T1218.011_rundll32_suspicious_execution/) | T1218.011 | **Verified** | 100/100 | 75/100 |
 | [T1547.001_registry_run_key_persistence](../detect/detections/T1547.001_registry_run_key_persistence/) | T1547.001 | **Reference** | 100/100 | 90/100 |
 | [T1552.001_honey_file_access](../detect/detections/T1552.001_honey_file_access/) | T1552.001 | **Reference** | 100/100 | 90/100 |
-| [T1552.007_kubernetes_secret_read](../detect/detections/T1552.007_kubernetes_secret_read/) | T1552.007 | **SIEM-Ready** | 100/100 | pending |
+| [T1552.007_kubernetes_secret_read](../detect/detections/T1552.007_kubernetes_secret_read/) | T1552.007 | **SIEM-Ready** | 100/100 | 60/100 |
 | [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/) | T1558.003 | **Reference** | 100/100 | 90/100 |
 | [T1558.003_kerberoasting_rc4_tgs](../detect/detections/T1558.003_kerberoasting_rc4_tgs/) | T1558.003 | **Reference** | 100/100 | 90/100 |
 | [T1569.002_suspicious_service_installation](../detect/detections/T1569.002_suspicious_service_installation/) | T1569.002 | **Reference** | 100/100 | 90/100 |

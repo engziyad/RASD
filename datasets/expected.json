@@ -219,7 +219,7 @@
   "detect/detections/T1218.011_rundll32_suspicious_execution/public_evidence.md": "3e35d21edf2b3f84fe968a083e2e3501232fdea0c73427884dc5ce4f593bd304",
   "detect/detections/T1547.001_registry_run_key_persistence/public_evidence.md": "bd7b75f305322552a700c8f30eaa1f2babe9f1eca49bcdc7d6b7d3be962d07dd",
   "detect/detections/T1552.001_honey_file_access/public_evidence.md": "8d07b891794e9baa247323ee602763d47776918630fe8655008cd0fa16be2a1a",
-  "detect/detections/T1552.007_kubernetes_secret_read/public_evidence.md": "93fa607b3fe4e580223e79b2529ca7302154b24a2472f3d053cc5fe65e37e542",
+  "detect/detections/T1552.007_kubernetes_secret_read/public_evidence.md": "4bc3e1813018cca8e1a817c920d908d34f02e6e9ac776d9e6dffba27436cea38",
   "detect/detections/T1558.003_honey_spn_ticket_request/public_evidence.md": "37e386e78d11982b7182195344dab61a03bbe39a32358b5b0a14f42569dab4cd",
   "detect/detections/T1558.003_kerberoasting_rc4_tgs/public_evidence.md": "d30c4646779c63247ee1d3693e95dfc879d873af5b917dbce2a94c3aa376d99e",
   "detect/detections/T1569.002_suspicious_service_installation/public_evidence.md": "c619f0130f9ec1874becc47f01677970316d8cdfc8ebd0fdd87f22513fdd90d8",
@@ -229,12 +229,12 @@
   "detect/detections/T1685.005_event_log_clearing/public_evidence.md": "d51d2944d7db046811a8ea8a959691eb7fd40d6e2ae5bec693d46de7306cdb4f",
   "detect/detections/T1685.005_security_log_cleared/public_evidence.md": "875b479ce5961eddf9c177f34282cff9f18c23c6a226d81e275fc21bf4d6e400",
   "detect/detections/T1685.005_system_log_cleared/public_evidence.md": "1dd617fc91fbc055ac1927cb58eeeb69b043c39de00b975535f740e051791c91",
-  "docs/PUBLIC_DATA_VALIDATION.md": "da58400ff6682a443ee1c8adfc7ac899314bdfe344a05462b71e896c491f5ef6"
+  "docs/PUBLIC_DATA_VALIDATION.md": "4a692dfd7397069fe6a6e91023b9a745f1b2e93051e44a074caeeac904e33f32"
  },
  "datasets": 240,
  "datasets_with_alerts": 130,
  "events_read": 1026379,
  "files": 230,
- "fingerprint": "795d9629913dc20c5ee1151d6720fc992b1fca8b89e2b3e567e3fd8a3b922c44",
+ "fingerprint": "5fdb1f709069b356bf00e6ea9fbad36353aac8922f432999a0524f302dc3c87a",
  "rasd_expected": 1
 }

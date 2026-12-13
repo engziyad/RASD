@@ -300,7 +300,7 @@
     "splunk-attack-data"
    ],
    "recall": 1.0,
-   "lab": "none",
+   "lab": "fired",
    "false_negatives": 0
   },
   {

@@ -1,0 +1,33 @@
+{
+  "conclusions": {
+    "T1552.007_kubernetes_secret_read": {
+      "bound_by": "run token",
+      "cleanup": "verified",
+      "evidence_sha256": "01cb374f38e421939150132f82313bc3b2287ddb1a3a63523ae369f504f3f354",
+      "host": "runnervm5g69j",
+      "latency_seconds": 0.911,
+      "result": "fired",
+      "rule_sha256": "66724a2f7fe17db0f834e06b4bb78308bb3fb61511e64586a65cc55e80035687",
+      "run_utc": "2026-12-13T20:05:29.453000Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "secret_read",
+      "test": "k8s_secret_read"
+    }
+  },
+  "conclusions_sha256": "779ba087e72381d7a8b7affac53f3014b9492418ca81c34d0645c33413cae26e",
+  "environment": {
+    "rasd_version": "2.0.0",
+    "splunk_apps": "918facd1788df9033ce45bf0cfa98b064c3fb5fab32b95dd439a19cbd80f9ded",
+    "sysmon_linux": "241bea907f49be61bcb0b92a44268812a67df501d067996e2bc0188983936361",
+    "sysmon_windows": "ea268b6df4f00b2fb48c015762c265a296bf5aa5d6e0c1a686ea9284e797e83e"
+  },
+  "files": {
+    "lab-kubernetes/audit.jsonl": "03e080f4d6dd024914a86edd1d8209b61440a469d921ebdd90b9d1799295ddd7",
+    "lab-kubernetes/lab-kubernetes/emulation-results.json": "cd5cdfd551022cb4bc0e97936358c478bc866146a38ec836b434c40f77cdea76",
+    "lab-kubernetes/lab-kubernetes/k8s_secret_read/k8s-audit-rasd_91aaa295.jsonl": "80044cb47b9c187eb5d144b229e2ae3d33187b5ba1f1bb6db303ab0e0d187d80"
+  },
+  "rasd_attest": 1,
+  "subject": "hosted-49157217113/lab-kubernetes"
+}

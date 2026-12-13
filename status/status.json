@@ -1,12 +1,12 @@
 {
  "rasd_status": 1,
- "as_of": "2026-12-05",
+ "as_of": "2026-12-13",
  "fresh_days": 90,
  "production_health": null,
  "counts": {
   "Verified": 22,
-  "Partially Verified": 0,
-  "Unverified": 7,
+  "Partially Verified": 1,
+  "Unverified": 6,
   "Failed": 0,
   "Blocked": 1,
   "Degraded": 0,
@@ -1380,7 +1380,7 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 35 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 41 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1098.001_entra_application_credential_added.spl"
     },
     {
@@ -1920,14 +1920,21 @@
    "title": "Kubernetes Secret Read Through the API Outside the Control Plane",
    "level": "medium",
    "folder": "detect/detections/T1552.007_kubernetes_secret_read",
-   "verdict": "Unverified",
-   "why": "Passes every code check; no lab run has fired it on its attack step yet.",
+   "verdict": "Partially Verified",
+   "why": "Fired on its step in the lab on 2026-12-13, but no live SIEM alert.",
    "critical": false,
    "blocker": null,
-   "next": "Run the lab: the `lab-run.yml` workflow (hosted runners, a live Splunk when its terms are accepted), or `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed` on a lab of your own, then `rasd evidence --run`",
-   "next_key": "lab",
+   "next": "Run the lab with its SIEM beside it and give the alert export (`red/lab/splunk_lab.py export`) to `rasd evidence --run`",
+   "next_key": "siem",
    "also": [],
-   "evidence": null,
+   "evidence": {
+    "file": "detect/detections/T1552.007_kubernetes_secret_read/evidence.md",
+    "run_utc": "2026-12-13T20:05:29.453000Z",
+    "kept": "purple/lab_runs/hosted-49157217113/lab-kubernetes",
+    "proof": "reproducible",
+    "fresh_until": "2027-03-13",
+    "operational_score": 60
+   },
    "foundation": {
     "rule": "detect/detections/T1552.007_kubernetes_secret_read/rule.yml",
     "contract": [
@@ -1989,16 +1996,23 @@
     {
      "stage": "Lab run",
      "layer": "lab",
-     "state": "pending",
-     "detail": "no kept lab run has run its step yet",
-     "proof": "docs/EVIDENCE_PLAN.md"
+     "state": "passed",
+     "detail": "fired on runnervm5g69j at 2026-12-13 20:05 UTC, step k8s_secret_read/secret_read, bound by run token",
+     "proof": "detect/detections/T1552.007_kubernetes_secret_read/evidence.md"
     },
     {
      "stage": "Live SIEM",
      "layer": "siem",
-     "state": "pending",
-     "detail": "needs the lab step first",
-     "proof": null
+     "state": "missing",
+     "detail": "the run that fired it had no SIEM beside it",
+     "proof": "purple/lab_runs/hosted-49157217113/lab-kubernetes"
+    },
+    {
+     "stage": "Cleanup",
+     "layer": "lab",
+     "state": "passed",
+     "detail": "the step undid what it did, and the run checked it",
+     "proof": "detect/detections/T1552.007_kubernetes_secret_read/evidence.md"
     },
     {
      "stage": "Telemetry health",

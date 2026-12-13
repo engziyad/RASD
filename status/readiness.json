@@ -538,7 +538,7 @@
   {
     "detection": "T1098.001_entra_application_credential_added",
     "kind": "detection",
-    "strength": null,
+    "strength": 81,
     "resistance": null,
     "dfir": 70,
     "public": 43,
@@ -549,7 +549,6 @@
     "recommendation": "Lab Only",
     "short_of": [
       "no kept lab run has fired it",
-      "no strength score",
       "dfir 70 < 80",
       "public 43 < 60"
     ],
@@ -562,7 +561,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 35
+      "events": 41
     },
     "red_tests": [
       "entra_app_credential"
@@ -779,17 +778,14 @@
     "kind": "detection",
     "strength": 82,
     "resistance": null,
-    "dfir": 70,
+    "dfir": 90,
     "public": 63,
     "not_applicable": [
       "resistance"
     ],
-    "lab": "none",
-    "recommendation": "Lab Only",
-    "short_of": [
-      "no kept lab run has fired it",
-      "dfir 70 < 80"
-    ],
+    "lab": "fired",
+    "recommendation": "Production Candidate",
+    "short_of": [],
     "query_forms": {
       "identical": [
         "SPL",
