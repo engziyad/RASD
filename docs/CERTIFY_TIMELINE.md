@@ -2,7 +2,7 @@
 
 Every commit that changed a rule, certified again with today's engine and judged against today's behaviour specs (`rasd certify audit timeline --write`). A variant is *caught* when the automaton proves the rule fires on every spelling of it, and *missed* when certify builds an event of that variant the rule does not fire on. A rule that did not exist yet adds nothing, so the bars grow as the library does.
 
-29 detections have a behaviour spec today.
+30 detections have a behaviour spec today.
 
 | Commit | Date | Rules | Caught | Missed | Exclusions broken | |
 |---|---|---|---|---|---|---|
@@ -45,9 +45,9 @@ Every commit that changed a rule, certified again with today's engine and judged
 | 01dd232bbd | 2026-12-10 | 24 | 70 | 54 | 0 | `█████████░░░░░░░` |
 | 1d6881d17b | 2026-12-10 | 24 | 70 | 54 | 0 | `█████████░░░░░░░` |
 | 821af2c4ba | 2026-12-10 | 25 | 71 | 59 | 0 | `█████████░░░░░░░░` |
-| c211c81e80 | 2026-12-10 | 25 | 72 | 58 | 0 | `█████████░░░░░░░░` |
-| 9ccc655eec | 2026-12-10 | 25 | 72 | 58 | 0 | `█████████░░░░░░░░` |
-| e99daa1159 | 2026-12-10 | 25 | 73 | 57 | 0 | `██████████░░░░░░░░` |
+| c211c81e80 | 2026-12-10 | 25 | 72 | 58 | 0 | `█████████░░░░░░░` |
+| 9ccc655eec | 2026-12-10 | 25 | 72 | 58 | 0 | `█████████░░░░░░░` |
+| e99daa1159 | 2026-12-10 | 25 | 73 | 57 | 0 | `█████████░░░░░░░` |
 | 84084b550c | 2026-12-10 | 25 | 74 | 56 | 0 | `██████████░░░░░░░` |
 | e2f5c4bc95 | 2026-12-11 | 25 | 74 | 56 | 0 | `██████████░░░░░░░` |
 | fd36bf3a2d | 2026-12-11 | 25 | 74 | 56 | 0 | `██████████░░░░░░░` |
@@ -59,12 +59,14 @@ Every commit that changed a rule, certified again with today's engine and judged
 | e8c2e2ac1a | 2026-12-13 | 26 | 79 | 53 | 0 | `██████████░░░░░░░` |
 | 7a8813ccbf | 2026-12-13 | 27 | 83 | 53 | 0 | `███████████░░░░░░░` |
 | fc216b247f | 2026-12-13 | 28 | 86 | 53 | 0 | `███████████░░░░░░░` |
-| 3c33d88b17 | 2026-12-13 | 29 | 88 | 54 | 0 | `████████████░░░░░░░` |
+| 3c33d88b17 | 2026-12-13 | 29 | 88 | 54 | 0 | `███████████░░░░░░░` |
 | 79ae1dabda | 2026-12-13 | 30 | 92 | 55 | 0 | `████████████░░░░░░░` |
 | a2821335f1 | 2026-12-13 | 30 | 92 | 55 | 0 | `████████████░░░░░░░` |
 | fcccf82e82 | 2026-12-13 | 30 | 92 | 55 | 0 | `████████████░░░░░░░` |
 | 1beb14e137 | 2026-12-13 | 30 | 92 | 55 | 0 | `████████████░░░░░░░` |
-| 811520daa2 | 2026-12-13 | 31 | 96 | 56 | 0 | `█████████████░░░░░░░` |
-| working tree | now | 31 | 96 | 56 | 0 | `█████████████░░░░░░░` |
+| 811520daa2 | 2026-12-13 | 31 | 96 | 56 | 0 | `████████████░░░░░░░` |
+| b4a8bf6679 | 2026-12-13 | 31 | 96 | 56 | 0 | `████████████░░░░░░░` |
+| 32066a3850 | 2026-12-13 | 32 | 98 | 57 | 0 | `█████████████░░░░░░░` |
+| working tree | now | 32 | 98 | 57 | 0 | `█████████████░░░░░░░` |
 
 The filled part of a bar is what was caught, the shaded part what was missed.
