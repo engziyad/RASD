@@ -10,6 +10,7 @@
 # The T1039 rows (APT28, Fox Kitten) were confirmed on 2026-12-06 against the procedure examples of the technique page.
 # The T1685.002 row (APT29) was confirmed on 2026-12-13 against the procedure examples of the technique page.
 # The T1098.001 row (APT29) was confirmed on 2026-12-13 against the procedure examples of the technique page.
+# The T1098.003 rows (APT29, LAPSUS$) were confirmed on 2026-12-13 against the procedure examples of the technique page.
 # The T1552.007 row (Peirates, software: the technique page names no group) was confirmed on 2026-12-13 against the
 # procedure examples of the technique page.
 # Technique IDs follow ATT&CK v19.2, like the rules; the v18 aliases are in attack_v18_aliases.yml.
@@ -127,6 +128,8 @@ actors:
         note: Purview Audit disabled on targeted accounts before stealing email from Microsoft 365 tenants (a Microsoft 365 audit change, which the Azure diagnostic setting rule does not read)
       - id: T1098.001
         note: In the SolarWinds compromise (C0024), credentials added to OAuth applications and service principals (the Entra ID change the application credential rule reads; the AWS console password rule does not)
+      - id: T1098.003
+        note: In the SolarWinds compromise (C0024), company administrator rights granted to a newly created service principal
   - group: APT41
     id: G0096
     source: https://attack.mitre.org/groups/G0096/
@@ -204,6 +207,13 @@ actors:
     techniques:
       - id: T1110.002
         note: Password hashes extracted from ntds.dit and cracked offline
+  - group: LAPSUS$
+    id: G1004
+    source: https://attack.mitre.org/groups/G1004/
+    context: Data theft and extortion group that took over cloud and identity tenants of the organisations it targeted
+    techniques:
+      - id: T1098.003
+        note: Added the global admin role to accounts it had created in the targeted organisations' cloud instances
   - group: Peirates
     id: S0683
     source: https://attack.mitre.org/software/S0683/

@@ -27,6 +27,8 @@
   "tuning:T1098.001_aws_login_profile_created": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1098.001_entra_application_credential_added": "0e9ed46c6ab572bc313dca0cc81bfb6401480387c1bd5a4254f480aeffe623cf",
   "tuning:T1098.001_entra_application_credential_added": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "rule:T1098.003_entra_directory_role_assigned": "85b7ab04bcba1a4e24e996a0d5b99beced4aef5188cc671a429f7653c51d5043",
+  "tuning:T1098.003_entra_directory_role_assigned": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1110.002_crackable_decoy_correct_password": "03586f42ec13542bfc79fe54c22ac902b0879fb0fcfaff9ba5f366aabc683018",
   "tuning:T1110.002_crackable_decoy_correct_password": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1218.011_rundll32_suspicious_execution": "c4a872d9f698438f0baf340ed0c9dbf2c131610c02c60b77d01902084c1147ad",
@@ -309,7 +311,10 @@
   "dataset:splunk/T1098.001/azure_ad_federated_identity_credential": "29237b174fefac023eae74d8457f952752630194b49a1b3be2393bc51c925e51",
   "dataset:splunk/T1136.003/azure_ad_add_service_principal": "2c1ddd46e3f7cd0d774ee61ad6927d2960a88ff3cad40ee167a51e58d8192991",
   "dataset:splunk/T1098/azure_ad_add_serviceprincipal_owner": "c2c9c1fc7603c727dde270c9803d411b7c48a7e233e13de9a4092cd8575c5984",
-  "dataset:splunk/T1098.003/azure_ad_assign_privileged_role": "f335e4dc25ff4ce5e26a044c3af263e95141890bfc4f0631d27979b1566d1bcb",
+  "dataset:splunk/T1098.003/azure_ad_assign_privileged_role": "0a4e0cab657350767f0dec6aee3ff9fa0a9e978d60fcc664c1f4b22704493a4d",
+  "dataset:splunk/T1098.003/azure_ad_assign_global_administrator": "a3ed429c17f3da2d3142cae1754388311d9d312c5de5b439309c0cf92a89554a",
+  "dataset:splunk/T1098.003/azure_ad_privileged_role_serviceprincipal": "4573ed8dc9ba9cf87e4e353f93075d4d5feaad09f5ef371de0cd5f7fcdc836c6",
+  "dataset:splunk/T1098.003/azure_ad_pim_role_activated": "1e88e69c4a5371a2820ba37bb5030ea15a4d1730ddeafb0935e40c805b07aa24",
   "dataset:splunk/T1556.006/azure_ad_temporary_access_pass": "8120eebd5e1d3036e37a1c7d941fb1ca236f2f7ef2ac4b50087cf75a8d041621"
  },
  "datasets": {
@@ -11539,12 +11544,163 @@
    },
    "start": "2023-06-27T22:29:52.229Z",
    "end": "2023-06-27T22:29:52.229Z",
-   "alerts": {},
+   "alerts": {
+    "T1098.003_entra_directory_role_assigned": {
+     "count": 3,
+     "unique": 3,
+     "first": "2023-06-27T22:29:52.229Z",
+     "last": "2023-06-27T22:29:52.229Z",
+     "hosts": [
+      "-"
+     ],
+     "records": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
    "correlations": {},
    "tuning": {},
    "extract": {
     "file": "datasets/extracts/splunk/T1098.003/azure_ad_assign_privileged_role.jsonl",
-    "events": 0
+    "events": 3
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1098.003/azure_ad_assign_global_administrator": {
+   "sha256": "ac21b7bdf60d28cbbd9237a399985b7cf7e2b351bacff026b4f9a8a28e135912",
+   "events": 16,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "azure/auditlogs": 16
+   },
+   "start": "2023-06-20T15:54:06.767Z",
+   "end": "2023-06-20T16:27:26.448Z",
+   "alerts": {
+    "T1098.003_entra_directory_role_assigned": {
+     "count": 16,
+     "unique": 16,
+     "first": "2023-06-20T15:54:06.767Z",
+     "last": "2023-06-20T16:27:26.448Z",
+     "hosts": [
+      "-"
+     ],
+     "records": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   },
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1098.003/azure_ad_assign_global_administrator.jsonl",
+    "events": 16
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1098.003/azure_ad_privileged_role_serviceprincipal": {
+   "sha256": "6adc41923c5206e35a9640ba0df8922def2914e2d952dc95774f1fe45362849b",
+   "events": 67,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "azure/auditlogs": 10
+   },
+   "start": "2023-04-28T16:16:06.235Z",
+   "end": "2023-04-28T18:16:06.321Z",
+   "alerts": {
+    "T1098.003_entra_directory_role_assigned": {
+     "count": 3,
+     "unique": 3,
+     "first": "2023-04-28T16:18:15.070Z",
+     "last": "2023-04-28T16:39:51.931Z",
+     "hosts": [
+      "-"
+     ],
+     "records": [
+      28,
+      33,
+      48
+     ]
+    }
+   },
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1098.003/azure_ad_privileged_role_serviceprincipal.jsonl",
+    "events": 3
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1098.003/azure_ad_pim_role_activated": {
+   "sha256": "3f3d6e74d3fe107946e40000dd67acced5c34dc049d1b473865ccdd837fd9a3f",
+   "events": 140,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "azure/auditlogs": 30
+   },
+   "start": "2023-04-26T18:50:14.824Z",
+   "end": "2023-04-26T19:02:20.309Z",
+   "alerts": {
+    "T1098.003_entra_directory_role_assigned": {
+     "count": 2,
+     "unique": 2,
+     "first": "2023-04-26T18:58:42.892Z",
+     "last": "2023-04-26T18:59:24.674Z",
+     "hosts": [
+      "-"
+     ],
+     "records": [
+      17,
+      25
+     ]
+    }
+   },
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1098.003/azure_ad_pim_role_activated.jsonl",
+    "events": 2
    },
    "assessment": {
     "missed": [],

@@ -1,0 +1,40 @@
+title: Microsoft Entra ID Directory Role Assigned
+id: c633895b-1131-4a78-8af6-8875df4c149d
+status: experimental
+description: |
+  A Microsoft Entra ID directory role was assigned to a user, a group or a service principal: an active assignment,
+  an eligible one that Privileged Identity Management lets the holder activate later, or one scoped to an
+  administrative unit. Directory roles are the tenant's administrator rights (Global Administrator, Privileged Role
+  Administrator, Application Administrator and dozens more); an intruder who holds one that may assign roles gives a
+  role to an account or a service principal of their own, which keeps the rights after the first foothold is gone.
+  Entra ID's directory service (Core Directory) records each assignment once, as Add member to role, Add eligible
+  member to role or Add scoped member to role, with the role inside properties.targetResources. Only assignments
+  that succeeded are reported; the PIM service's own records of the same assignment are left to that one record.
+references:
+  - https://attack.mitre.org/techniques/T1098/003/
+  - https://learn.microsoft.com/entra/identity/monitoring-health/reference-audit-activities
+  - https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.003/azure_ad_assign_privileged_role
+author: Ziyad (github.com/engziyad)
+date: 2026-12-13
+tags:
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1098.003
+logsource:
+  product: azure
+  service: auditlogs
+detection:
+  selection:
+    properties.activityDisplayName|startswith:
+      - 'Add member to role'               # with "scoped over Restricted Management Administrative Unit" when scoped
+      - 'Add eligible member to role'
+      - 'Add scoped member to role'
+    properties.loggedByService: 'Core Directory'    # PIM writes its own records of the same assignment
+  succeeded:
+    properties.result: 'success'
+  condition: selection and succeeded
+falsepositives:
+  - An administrator assigning a role to a new administrator or a service principal, with a change record
+  - A Privileged Identity Management activation of an eligible role, which PIM (MS-PIM) writes as Add member to role
+  - Roles of low privilege (Directory Readers, Reports Reader, Message Center Reader), which every role assignment includes
+level: medium

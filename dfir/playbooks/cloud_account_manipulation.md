@@ -1,8 +1,8 @@
 ---
 playbook: cloud_account_manipulation
-techniques: [T1098.001]
-detections: [T1098.001_aws_login_profile_created, T1098.001_entra_application_credential_added]
-red_tests: [aws_iam_login_profile, entra_app_credential]
+techniques: [T1098.001, T1098.003]
+detections: [T1098.001_aws_login_profile_created, T1098.001_entra_application_credential_added, T1098.003_entra_directory_role_assigned]
+red_tests: [aws_iam_login_profile, entra_app_credential, entra_directory_role]
 ---
 
 # DFIR Playbook: Cloud Account Manipulation
@@ -10,7 +10,8 @@ red_tests: [aws_iam_login_profile, entra_app_credential]
 ## Trigger
 A cloud identity gained a credential it did not have: a console password was created for an AWS IAM user
 (CreateLoginProfile), or a secret or a certificate was added to a Microsoft Entra ID application or service principal
-(Update application - Certificates and secrets management, Add service principal credentials).
+(Update application - Certificates and secrets management, Add service principal credentials), or a Microsoft Entra ID
+directory role was given to an identity (Add member to role, Add eligible member to role, Add scoped member to role).
 
 ## Required Data
 - The CloudTrail record of the call (the SIEM's copy, and the 90-day CloudTrail event history in us-east-1, where IAM is recorded)
@@ -26,6 +27,7 @@ A cloud identity gained a credential it did not have: a console password was cre
 4. Check whether the user has signed in to the console since, from where, and with or without MFA.
 5. Scope the caller: which other identities did it change today?
 6. Entra ID: name the application and the key from `properties.targetResources` (KeyDescription before and after tells an added key from a removed one), the actor from `properties.initiatedBy`, and check whether the actor owns the application; then read the service principal's sign-ins since the change, and the permissions it holds.
+7. Entra ID role: read the role from `Role.DisplayName` in `properties.targetResources`, the member and the assigner from `properties.initiatedBy`; MS-PIM as the assigner of Add member to role is an activation, whose request is the PIM record of the same correlationId.
 
 ## Deep Investigation
 - Every IAM call the caller made that day: users, keys, policies, trust policies (UpdateAssumeRolePolicy), IAM Roles Anywhere trust anchors (CreateTrustAnchor)
@@ -50,6 +52,7 @@ A cloud identity gained a credential it did not have: a console password was cre
 - The account signs people in through single sign-on and IAM users do not normally have console passwords
 - The user was created in the same session, or holds administrator rights
 - The user signed in from an unfamiliar address, or without MFA
+- Entra ID: a privileged directory role was given with no change record or PIM request, to a service principal, a guest or an account created the same day
 - Entra ID: a key was added by an actor who does not own the application, to an application that holds privileged permissions, or the service principal signs in from an unfamiliar address afterwards
 
 ## Closure Guidance
@@ -107,8 +110,8 @@ AWSCloudTrail
 
 **Escalation**
 
-- **L1**: Name the user from `requestParameters.userName` and the caller from `userIdentity.arn` and `userIdentity.type`, with `sourceIPAddress` and `userAgent`; Check for a change record or an onboarding ticket for that user; Look around the call for the rest of the pattern: the user created (CreateUser), rights given (AttachUserPolicy, AddUserToGroup), access keys created (CreateAccessKey), by the same caller; Check whether the user has signed in to the console since, from where, and with or without MFA; Scope the caller: which other identities did it change today?; Entra ID: name the application and the key from `properties.targetResources` (KeyDescription before and after tells an added key from a removed one), the actor from `properties.initiatedBy`, and check whether the actor owns the application; then read the service principal's sign-ins since the change, and the permissions it holds. Close only as its Closure Guidance says.
-- **L2** when: No change record covers the call; The account signs people in through single sign-on and IAM users do not normally have console passwords; The user was created in the same session, or holds administrator rights; The user signed in from an unfamiliar address, or without MFA; Entra ID: a key was added by an actor who does not own the application, to an application that holds privileged permissions, or the service principal signs in from an unfamiliar address afterwards.
+- **L1**: Name the user from `requestParameters.userName` and the caller from `userIdentity.arn` and `userIdentity.type`, with `sourceIPAddress` and `userAgent`; Check for a change record or an onboarding ticket for that user; Look around the call for the rest of the pattern: the user created (CreateUser), rights given (AttachUserPolicy, AddUserToGroup), access keys created (CreateAccessKey), by the same caller; Check whether the user has signed in to the console since, from where, and with or without MFA; Scope the caller: which other identities did it change today?; Entra ID: name the application and the key from `properties.targetResources` (KeyDescription before and after tells an added key from a removed one), the actor from `properties.initiatedBy`, and check whether the actor owns the application; then read the service principal's sign-ins since the change, and the permissions it holds; Entra ID role: read the role from `Role.DisplayName` in `properties.targetResources`, the member and the assigner from `properties.initiatedBy`; MS-PIM as the assigner of Add member to role is an activation, whose request is the PIM record of the same correlationId. Close only as its Closure Guidance says.
+- **L2** when: No change record covers the call; The account signs people in through single sign-on and IAM users do not normally have console passwords; The user was created in the same session, or holds administrator rights; The user signed in from an unfamiliar address, or without MFA; Entra ID: a privileged directory role was given with no change record or PIM request, to a service principal, a guest or an account created the same day; Entra ID: a key was added by an actor who does not own the application, to an application that holds privileged permissions, or the service principal signs in from an unfamiliar address afterwards.
 - **L3** when: A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
 - **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
 
@@ -154,8 +157,55 @@ AuditLogs
 
 **Escalation**
 
-- **L1**: Name the user from `requestParameters.userName` and the caller from `userIdentity.arn` and `userIdentity.type`, with `sourceIPAddress` and `userAgent`; Check for a change record or an onboarding ticket for that user; Look around the call for the rest of the pattern: the user created (CreateUser), rights given (AttachUserPolicy, AddUserToGroup), access keys created (CreateAccessKey), by the same caller; Check whether the user has signed in to the console since, from where, and with or without MFA; Scope the caller: which other identities did it change today?; Entra ID: name the application and the key from `properties.targetResources` (KeyDescription before and after tells an added key from a removed one), the actor from `properties.initiatedBy`, and check whether the actor owns the application; then read the service principal's sign-ins since the change, and the permissions it holds. Close only as its Closure Guidance says.
-- **L2** when: No change record covers the call; The account signs people in through single sign-on and IAM users do not normally have console passwords; The user was created in the same session, or holds administrator rights; The user signed in from an unfamiliar address, or without MFA; Entra ID: a key was added by an actor who does not own the application, to an application that holds privileged permissions, or the service principal signs in from an unfamiliar address afterwards.
+- **L1**: Name the user from `requestParameters.userName` and the caller from `userIdentity.arn` and `userIdentity.type`, with `sourceIPAddress` and `userAgent`; Check for a change record or an onboarding ticket for that user; Look around the call for the rest of the pattern: the user created (CreateUser), rights given (AttachUserPolicy, AddUserToGroup), access keys created (CreateAccessKey), by the same caller; Check whether the user has signed in to the console since, from where, and with or without MFA; Scope the caller: which other identities did it change today?; Entra ID: name the application and the key from `properties.targetResources` (KeyDescription before and after tells an added key from a removed one), the actor from `properties.initiatedBy`, and check whether the actor owns the application; then read the service principal's sign-ins since the change, and the permissions it holds; Entra ID role: read the role from `Role.DisplayName` in `properties.targetResources`, the member and the assigner from `properties.initiatedBy`; MS-PIM as the assigner of Add member to role is an activation, whose request is the PIM record of the same correlationId. Close only as its Closure Guidance says.
+- **L2** when: No change record covers the call; The account signs people in through single sign-on and IAM users do not normally have console passwords; The user was created in the same session, or holds administrator rights; The user signed in from an unfamiliar address, or without MFA; Entra ID: a privileged directory role was given with no change record or PIM request, to a service principal, a guest or an account created the same day; Entra ID: a key was added by an actor who does not own the application, to an application that holds privileged permissions, or the service principal signs in from an unfamiliar address afterwards.
+- **L3** when: A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
+- **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
+
+### T1098.003_entra_directory_role_assigned
+
+DFIR readiness **70/100** (missing: timeline, siem timeline) · severity medium · contract [`T1098.003_entra_directory_role_assigned/contract.yml`](../../detect/detections/T1098.003_entra_directory_role_assigned/contract.yml), fields the rule needs: `properties.activityDisplayName`, `properties.loggedByService`, `properties.result`
+
+**Evidence checklist**
+
+- [ ] Microsoft Entra ID audit log (category AuditLogs), RoleManagement by Core Directory, Add member to role, Add eligible member to role and Add scoped member to role · SIEM / host log · collect: the queries below
+- [ ] Audit log of the tenant · Microsoft Entra ID audit log (kept by Entra ID for its retention period), and the exported copy in the SIEM · collect: `az rest --method get --url "https://graph.microsoft.com/v1.0/auditLogs/directoryAudits?$filter=category eq 'RoleManagement'"`
+- [ ] The tenant's current role assignments · Microsoft Entra ID, Roles and administrators · collect: `az rest --method get --url "https://graph.microsoft.com/v1.0/roleManagement/directory/roleAssignments?$expand=principal"`
+
+**Expected timeline** (the kept lab run)
+
+- No lab run kept for this detection yet.
+
+**Commands**
+
+```bash
+url="https://graph.microsoft.com/v1.0/auditLogs/directoryAudits?\$filter=activityDateTime%20ge%20$(date -u -d '-24 hours' +%FT%TZ)"
+while [ -n "$url" ]; do page=$(az rest --method get --url "$url" -o json)
+  echo "$page" | jq -c '.value[]'; url=$(echo "$page" | jq -r '."@odata.nextLink" // empty'); done \
+  | jq -s '[.[] | select((.activityDisplayName // "" | ascii_downcase) as $a | any(["add member to role", "add eligible member to role", "add scoped member to role"][]; . as $p | $a | startswith($p)))]' > rasd-evidence-entra-audit.json
+sha256sum rasd-evidence-entra-audit.json
+```
+
+```bash
+jq -c '.' export.jsonl | head  # the alert's records in an export
+rasd replay export.jsonl --filter T1098.003_entra_directory_role_assigned
+```
+
+```spl
+index=azure sourcetype="azure:monitor:aad" category="AuditLogs"
+| where (((match('properties.activityDisplayName', "(?i)^Add\\ member\\ to\\ role") OR match('properties.activityDisplayName', "(?i)^Add\\ eligible\\ member\\ to\\ role") OR match('properties.activityDisplayName', "(?i)^Add\\ scoped\\ member\\ to\\ role")) AND lower('properties.loggedByService')="core directory") AND lower('properties.result')="success")
+```
+
+```kql
+// Microsoft Entra ID Directory Role Assigned | c633895b-1131-4a78-8af6-8875df4c149d
+AuditLogs
+| where (((ActivityDisplayName startswith @"Add member to role" or ActivityDisplayName startswith @"Add eligible member to role" or ActivityDisplayName startswith @"Add scoped member to role") and LoggedByService =~ @"Core Directory") and Result =~ @"success")
+```
+
+**Escalation**
+
+- **L1**: Name the user from `requestParameters.userName` and the caller from `userIdentity.arn` and `userIdentity.type`, with `sourceIPAddress` and `userAgent`; Check for a change record or an onboarding ticket for that user; Look around the call for the rest of the pattern: the user created (CreateUser), rights given (AttachUserPolicy, AddUserToGroup), access keys created (CreateAccessKey), by the same caller; Check whether the user has signed in to the console since, from where, and with or without MFA; Scope the caller: which other identities did it change today?; Entra ID: name the application and the key from `properties.targetResources` (KeyDescription before and after tells an added key from a removed one), the actor from `properties.initiatedBy`, and check whether the actor owns the application; then read the service principal's sign-ins since the change, and the permissions it holds; Entra ID role: read the role from `Role.DisplayName` in `properties.targetResources`, the member and the assigner from `properties.initiatedBy`; MS-PIM as the assigner of Add member to role is an activation, whose request is the PIM record of the same correlationId. Close only as its Closure Guidance says.
+- **L2** when: No change record covers the call; The account signs people in through single sign-on and IAM users do not normally have console passwords; The user was created in the same session, or holds administrator rights; The user signed in from an unfamiliar address, or without MFA; Entra ID: a privileged directory role was given with no change record or PIM request, to a service principal, a guest or an account created the same day; Entra ID: a key was added by an actor who does not own the application, to an application that holds privileged permissions, or the service principal signs in from an unfamiliar address afterwards.
 - **L3** when: A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
 - **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
 <!-- rasd:operational:end -->

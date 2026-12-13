@@ -177,6 +177,13 @@
       "enabled": true
     },
     {
+      "techniqueID": "T1098.003",
+      "color": "#f9a825",
+      "score": 23,
+      "comment": "Partial; priority 23; SigmaHQ r2026-07-01: 7 rule(s)",
+      "enabled": true
+    },
+    {
       "techniqueID": "T1105",
       "color": "#c62828",
       "score": 50,

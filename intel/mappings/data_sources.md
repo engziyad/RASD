@@ -103,6 +103,14 @@ The telemetry each technique leaves, from the offensive tests' expected telemetr
 | Microsoft Entra ID audit log | Update application – Certificates and secrets management · result success | The client secret added to the application, its key in KeyDescription | yes |
 | Microsoft Entra ID audit log | Delete application, Hard delete application | The application deleted, then purged from the deleted items | no |
 
+## [T1098.003](https://attack.mitre.org/techniques/T1098/003/)
+
+| Source | Event | What it shows | Rule uses it |
+|---|---|---|---|
+| Microsoft Entra ID audit log | Add application, Add service principal · ApplicationManagement, Core Directory | The run's own application and its service principal registered | no |
+| Microsoft Entra ID audit log | Add member to role · RoleManagement, Core Directory, result success | The Directory Readers role assigned to the run's service principal, the role in Role.DisplayName | yes |
+| Microsoft Entra ID audit log | Remove member from role, Delete application, Hard delete application | The role removed, then the application deleted and purged | no |
+
 ## [T1110.002](https://attack.mitre.org/techniques/T1110/002/)
 
 | Source | Event | What it shows | Rule uses it |

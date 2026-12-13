@@ -1,6 +1,6 @@
 {
   "what": "the deployed queries' verdicts against the tested rule on each rule's corpus, modelled per SIEM (rasd parity); live runs on a SIEM are in docs/LIVEDIFF.md and the CI job that runs Elasticsearch",
-  "corpus_sha256": "ae782544191184989b392d9810713f0a696e0111e73afc8c0634e67c3bdd8ad6",
+  "corpus_sha256": "89679f3497c83734e2d74a06a926e5f44068d39f305ebb5d7632e64faff90b97",
   "backends": {
     "kql": "Microsoft Sentinel (KQL)",
     "spl": "Splunk (SPL)",
@@ -256,22 +256,43 @@
       "errors": []
     },
     "T1098.001_entra_application_credential_added": {
-      "events": 63,
+      "events": 117,
       "kql": {
-        "identical": 63,
+        "identical": 117,
         "divergent": 0
       },
       "spl": {
-        "identical": 63,
+        "identical": 117,
         "divergent": 0
       },
       "mde": null,
       "eql": {
-        "identical": 63,
+        "identical": 117,
         "divergent": 0
       },
       "eql_ecs": {
-        "identical": 63,
+        "identical": 117,
+        "divergent": 0
+      },
+      "errors": []
+    },
+    "T1098.003_entra_directory_role_assigned": {
+      "events": 126,
+      "kql": {
+        "identical": 126,
+        "divergent": 0
+      },
+      "spl": {
+        "identical": 126,
+        "divergent": 0
+      },
+      "mde": null,
+      "eql": {
+        "identical": 126,
+        "divergent": 0
+      },
+      "eql_ecs": {
+        "identical": 126,
         "divergent": 0
       },
       "errors": []

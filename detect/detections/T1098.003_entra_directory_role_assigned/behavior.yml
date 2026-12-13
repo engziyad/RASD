@@ -1,0 +1,116 @@
+# Behaviour spec: Microsoft Entra ID's audit record of a directory role assigned.
+# rasd certify proves the rule fires on every event of each variant (docs/CERTIFY.md).
+behaviour: >-
+  Entra ID's directory service (Core Directory) writes one audit record for each directory role assignment, in the
+  category RoleManagement: Add member to role for an active assignment, Add eligible member to role for one that
+  Privileged Identity Management lets the holder activate later, Add scoped member to role (or Add member to role
+  scoped over Restricted Management Administrative Unit) for one limited to an administrative unit. The record
+  carries the outcome in properties.result, who assigned in properties.initiatedBy (a user, or the PIM service
+  MS-PIM when PIM carries the assignment out) and the member and the role in properties.targetResources. The PIM
+  service writes its own records of the same assignment under other names (requested, completed, outside of PIM).
+
+sources:
+  - id: activity-reference
+    title: Microsoft Entra audit log categories and activities, RoleManagement by Core Directory (Add eligible member to role, Add member to role, Add member to role scoped over Restricted Management Administrative Unit, Add scoped member to role, Remove eligible member from role)
+    url: https://learn.microsoft.com/entra/identity/monitoring-health/reference-audit-activities
+  - id: splunk-assign-privileged-role
+    title: Splunk attack_data, T1098.003 azure_ad_assign_privileged_role (three Add member to role records by a user, Core Directory, success, the role in Role.DisplayName)
+    url: https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.003/azure_ad_assign_privileged_role
+  - id: splunk-privileged-role-serviceprincipal
+    title: Splunk attack_data, T1098.003 azure_ad_privileged_role_serviceprincipal (Add member to role to a user and to a service principal, the PIM service's Add member to role outside of PIM (permanent) records of the same assignments, and an eligible assignment written by MS-PIM)
+    url: https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.003/azure_ad_privileged_role_serviceprincipal
+  - id: role-assignable-groups
+    title: Microsoft Entra documentation, Use Microsoft Entra groups to manage role assignments (a role assigned to a role-assignable group is held by every member of the group)
+    url: https://learn.microsoft.com/entra/identity/role-based-access-control/groups-concept
+  - id: splunk-pim-activated
+    title: Splunk attack_data, T1098.003 azure_ad_pim_role_activated (Global Administrator made eligible and then activated; Core Directory writes both as MS-PIM, the PIM service writes the request and the completion)
+    url: https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.003/azure_ad_pim_role_activated
+
+variants:
+  - name: A directory role assigned, active, to a user or a service principal
+    why: Core Directory writes Add member to role with the outcome success [activity-reference]; the public records hold it for users and for service principals, by an administrator and by MS-PIM when PIM activates an eligible role [splunk-assign-privileged-role, splunk-privileged-role-serviceprincipal, splunk-pim-activated].
+    sources: [activity-reference, splunk-assign-privileged-role, splunk-privileged-role-serviceprincipal, splunk-pim-activated]
+    event:
+      properties.activityDisplayName: 'Add member to role'
+      properties.loggedByService: 'Core Directory'
+      properties.result: 'success'
+    examples:
+      - properties.activityDisplayName: Add member to role
+        properties.loggedByService: Core Directory
+        properties.result: success
+
+  - name: An eligible assignment
+    why: An eligible assignment is written as Add eligible member to role by Core Directory [activity-reference]; when PIM makes it, MS-PIM is the initiator [splunk-privileged-role-serviceprincipal, splunk-pim-activated].
+    sources: [activity-reference, splunk-privileged-role-serviceprincipal, splunk-pim-activated]
+    event:
+      properties.activityDisplayName: 'Add eligible member to role'
+      properties.loggedByService: 'Core Directory'
+      properties.result: 'success'
+    examples:
+      - properties.activityDisplayName: Add eligible member to role
+        properties.loggedByService: Core Directory
+        properties.result: success
+
+  - name: A role assigned over an administrative unit
+    why: A role limited to an administrative unit is written as Add scoped member to role, or Add member to role scoped over Restricted Management Administrative Unit [activity-reference].
+    sources: [activity-reference]
+    event:
+      properties.activityDisplayName: 'Add scoped member to role|Add member to role scoped over Restricted Management Administrative Unit'
+      properties.loggedByService: 'Core Directory'
+      properties.result: 'success'
+    examples:
+      - properties.activityDisplayName: Add scoped member to role
+        properties.loggedByService: Core Directory
+        properties.result: success
+
+  - name: Activity, service and outcome in another letter case
+    why: Entra ID writes the names as above [activity-reference, splunk-assign-privileged-role]; exports and SIEM pipelines that fold case do not keep it.
+    sources: [activity-reference, splunk-assign-privileged-role]
+    event:
+      properties.activityDisplayName: '{i:Add member to role}'
+      properties.loggedByService: '{i:Core Directory}'
+      properties.result: '{i:success}'
+    examples:
+      - properties.activityDisplayName: ADD MEMBER TO ROLE
+        properties.loggedByService: core directory
+        properties.result: Success
+
+  - name: An assignment that failed or timed out
+    expect: quiet
+    why: An assignment Entra ID did not make carries the outcome failure or timeout [activity-reference] and gave no role.
+    reason: Only an assignment that succeeded is selected; a refused attempt is the caller's intent, read in triage.
+    sources: [activity-reference]
+    event:
+      properties.activityDisplayName: 'Add member to role|Add eligible member to role'
+      properties.loggedByService: 'Core Directory'
+      properties.result: 'failure|timeout'
+
+  - name: The PIM service's own records of the same assignment
+    expect: quiet
+    why: The PIM service writes its own records of an assignment it handles or sees (requested, completed, outside of PIM), beside the one record Core Directory writes [splunk-privileged-role-serviceprincipal, splunk-pim-activated].
+    reason: Each assignment is reported once, from Core Directory's record.
+    sources: [splunk-privileged-role-serviceprincipal, splunk-pim-activated]
+    event:
+      properties.activityDisplayName: 'Add member to role outside of PIM \(permanent\)|Add member to role completed \(PIM activation\)|Add member to role requested \(PIM activation\)|Add eligible member to role in PIM completed \((permanent|timebound)\)'
+      properties.loggedByService: 'PIM'
+      properties.result: 'success'
+
+  - name: A role removed
+    expect: quiet
+    why: Removing a role is its own activity (Remove member from role, Remove eligible member from role) [activity-reference] and gives no rights.
+    reason: The rule reads additions only.
+    sources: [activity-reference]
+    event:
+      properties.activityDisplayName: 'Remove member from role|Remove eligible member from role'
+      properties.loggedByService: 'Core Directory'
+      properties.result: 'success'
+
+  - name: A member added to a group that holds a role
+    expect: bypass
+    why: A role assigned to a role-assignable group is held by every member of the group [role-assignable-groups], and a member added to it is written as Add member to group, like a member added to any other group [activity-reference].
+    reason: The record of a member added to a group does not say whether the group holds a role; which groups are role-assignable is the tenant's own list, so the closer is that list kept in the SIEM.
+    sources: [role-assignable-groups, activity-reference]
+    event:
+      properties.activityDisplayName: 'Add member to group'
+      properties.loggedByService: 'Core Directory'
+      properties.result: 'success'

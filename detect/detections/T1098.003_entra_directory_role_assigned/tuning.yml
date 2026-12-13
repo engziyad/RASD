@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../../schemas/tuning.schema.json
+detection_id: T1098.003_entra_directory_role_assigned
+expected_noise: medium
+noise_sources:
+- Administrators assigning roles to new administrators and service principals
+- Privileged Identity Management activations of eligible roles, written by MS-PIM as Add member to role
+- Assignments of roles of low privilege (Directory Readers, Reports Reader)
+never_tune:
+- Do not exclude an assigner, a member or MS-PIM in the rule. An activation is told apart in triage by its PIM request, a planned assignment by its change record; suppress only by those in the SIEM.
+review:
+  owner: detection-engineering
+  cadence_days: 90

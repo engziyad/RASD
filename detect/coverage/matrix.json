@@ -444,6 +444,27 @@
     "next": "Run its offensive test in the lab and keep the run (`rasd evidence --keep`), so the rule is proven on a real host"
   },
   {
+    "technique": "T1098.003",
+    "name": "Account Manipulation: Additional Cloud Roles",
+    "tactics": [
+      "persistence",
+      "privilege-escalation"
+    ],
+    "status": "Partial",
+    "priority": 23,
+    "groups": 3,
+    "actor": "LAPSUS$",
+    "detections": [
+      "T1098.003_entra_directory_role_assigned"
+    ],
+    "tests": [
+      "entra_directory_role"
+    ],
+    "sigmahq": 7,
+    "sigmahq_with_subs": 7,
+    "next": "Run its offensive test in the lab and keep the run (`rasd evidence --keep`), so the rule is proven on a real host"
+  },
+  {
     "technique": "T1105",
     "name": "Ingress Tool Transfer",
     "tactics": [

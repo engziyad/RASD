@@ -1,0 +1,28 @@
+{
+  "id": "entra_directory_role",
+  "name": "Microsoft Entra ID directory role assigned to a service principal",
+  "platform": "linux",
+  "technique": "T1098.003",
+  "runner": "bash",
+  "steps": [
+    {
+      "id": "directory_role",
+      "name": "Register an application named after the marker, give its service principal the Directory Readers role, then remove the role and delete and purge the application",
+      "script": "emulate_directory_role.sh",
+      "detections": [
+        "T1098.003_entra_directory_role_assigned"
+      ],
+      "needs_admin": null,
+      "opt_in": null,
+      "parameters": null,
+      "correlations": [],
+      "bind": {
+        "T1098.003_entra_directory_role_assigned": "{marker}"
+      }
+    }
+  ],
+  "scripts": {
+    "cleanup": "cleanup.sh",
+    "collect": "collect_artifacts.sh"
+  }
+}

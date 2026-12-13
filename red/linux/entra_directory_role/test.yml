@@ -1,0 +1,86 @@
+id: entra_directory_role
+name: Microsoft Entra ID directory role assigned to a service principal
+platform: linux
+mitre:
+  technique: T1098.003
+  technique_name: "Account Manipulation: Additional Cloud Roles"
+  tactics: [persistence, privilege-escalation]
+objective: >
+  Do what an intruder holding a role that may assign roles does to keep administrator rights after the first foothold
+  is gone: give a directory role to a service principal of their own. The run registers its own application in the
+  lab tenant, named after the run marker, gives its service principal the Directory Readers role (read-only, the least
+  a role can give), removes the role and deletes and purges the application, so nothing that existed before the run
+  is changed; Entra ID's audit log records each step, and the assignment must fire the rule.
+prerequisites:
+  - Linux lab host with the Azure CLI and jq, logged in to the lab tenant with an account that may register applications and assign roles (Privileged Role Administrator or above)
+  - "RASD_ENTRA_LAB_TENANT: the lab tenant's id; the run refuses any other tenant"
+  - The tenant's audit log exported by a diagnostic setting of Microsoft Entra ID (AuditLogs) to the lab workspace or to an event hub read by Splunk (azure:monitor:aad)
+safety:
+  - Runs only with --lab-confirmed on a disposable lab host you own, marked by /etc/rasd-lab-host (red/lab/README.md, Lab guard)
+  - Runs only when az is logged in to the tenant in RASD_ENTRA_LAB_TENANT
+  - The role is given only to a service principal the run creates, named after the run marker; an application of that name that already exists stops the run
+  - The role is Directory Readers, which reads the directory and changes nothing; the assignment is removed and the application deleted and purged in the same run
+  - cleanup.sh removes every role assignment of the service principal named after the marker, deletes and purges the application and confirms both are gone
+execution:
+  - "python3 red/run_red.py --test entra_directory_role --lab-confirmed"
+  - "Export the AuditLogs records of the run window from the lab workspace (or the azure:monitor:aad events), then rasd evidence"
+  - collect_artifacts.sh saves the RoleManagement records of the last hour that name the run's service principal
+  - cleanup.sh removes the assignment and the application by the marker if they are still there
+steps:
+  - id: directory_role
+    name: Register an application named after the marker, give its service principal the Directory Readers role, then remove the role and delete and purge the application
+    script: emulate_directory_role.sh
+    detections: [T1098.003_entra_directory_role_assigned]
+    bind:
+      T1098.003_entra_directory_role_assigned: '{marker}'
+scripts:
+  cleanup: cleanup.sh
+  collect: collect_artifacts.sh
+telemetry:
+  - source: Microsoft Entra ID audit log
+    event: "Add application, Add service principal · ApplicationManagement, Core Directory"
+    description: The run's own application and its service principal registered
+    fields:
+      properties.activityDisplayName: 'Add service principal'
+  - source: Microsoft Entra ID audit log
+    event: "Add member to role · RoleManagement, Core Directory, result success"
+    description: The Directory Readers role assigned to the run's service principal, the role in Role.DisplayName
+    fields:
+      properties.activityDisplayName: 'Add member to role'
+      properties.loggedByService: 'Core Directory'
+      properties.result: 'success'
+      properties.targetResources: '<service principal named after the marker>, Role.DisplayName Directory Readers'
+    used_by: [T1098.003_entra_directory_role_assigned]
+  - source: Microsoft Entra ID audit log
+    event: "Remove member from role, Delete application, Hard delete application"
+    description: The role removed, then the application deleted and purged
+    fields:
+      properties.activityDisplayName: 'Remove member from role'
+logging:
+  - "The tenant's audit log exported by a diagnostic setting of Microsoft Entra ID to the lab workspace (AuditLogs) or an event hub read by Splunk (azure:monitor:aad)"
+dfir_artifacts:
+  - artifact: Audit log of the tenant
+    location: Microsoft Entra ID audit log (kept by Entra ID for its retention period), and the exported copy in the SIEM
+    collect: az rest --method get --url "https://graph.microsoft.com/v1.0/auditLogs/directoryAudits?$filter=category eq 'RoleManagement'"
+    purpose: Who gave which role to which identity, when and from where
+  - artifact: The tenant's current role assignments
+    location: Microsoft Entra ID, Roles and administrators
+    collect: az rest --method get --url "https://graph.microsoft.com/v1.0/roleManagement/directory/roleAssignments?$expand=principal"
+    purpose: Which identities hold which roles now
+cleanup:
+  actions:
+    - Removes every role assignment of the service principal named after the marker, then deletes and purges the application
+  verify: az ad sp list and az ad app list find nothing named <marker>, and the deleted items of the directory hold no application of that name
+sample_output:
+  console: |
+    [T1098.003] Register an application named after the marker, give its service principal the Directory Readers role, then remove the role and delete and purge the application
+    registered application rasd_1a2b3c4d (5c3e1a7f-2b9d-4e6c-8a0f-1d7b3e9c5a24) and its service principal
+    assigned the Directory Readers role to the service principal rasd_1a2b3c4d
+    removed the role assignment
+    deleted and purged application rasd_1a2b3c4d
+    [cleanup] verified: no application or service principal named rasd_1a2b3c4d, active or deleted, and so no role assignment of it
+  events:
+    - detection: T1098.003_entra_directory_role_assigned
+      case: "red: entra_directory_role emulation"
+dfir_playbook: dfir/playbooks/cloud_account_manipulation.md
+purple_scenario: purple/scenarios/T1098.003_entra_directory_role.md

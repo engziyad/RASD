@@ -9,7 +9,7 @@ Each detection with a behaviour spec (`behavior.yml` beside its rule) lists the 
 
 CI fails when a gap appears that the spec does not list, when a listed gap closes (the spec must then say `fires`), and when an exclusion fires.
 
-**193 variants over 28 detections: 92 proven for every event, 55 known gaps, 46 exclusions proven quiet.**
+**201 variants over 29 detections: 96 proven for every event, 56 known gaps, 49 exclusions proven quiet.**
 
 | Detection | Variants | Proven | Known gaps | Exclusions proven quiet |
 |---|---:|---:|---:|---:|
@@ -23,6 +23,7 @@ CI fails when a gap appears that the spec does not list, when a listed gap close
 | [T1078.002_honey_account_authentication](#t1078002-deception---authentication-attempt-with-a-honey-account) | 8 | 6 | 0 | 2 |
 | [T1098.001_aws_login_profile_created](#t1098001-aws-iam-console-password-created-for-a-user) | 4 | 3 | 0 | 1 |
 | [T1098.001_entra_application_credential_added](#t1098001-microsoft-entra-id-credential-added-to-an-application-or-service-principal) | 7 | 4 | 1 | 2 |
+| [T1098.003_entra_directory_role_assigned](#t1098003-microsoft-entra-id-directory-role-assigned) | 8 | 4 | 1 | 3 |
 | [T1110.002_crackable_decoy_correct_password](#t1110002-deception---correct-password-presented-for-the-crackable-decoy-account) | 12 | 5 | 2 | 5 |
 | [T1218.011_rundll32_suspicious_execution](#t1218011-rundll32-proxy-execution-from-suspicious-context) | 15 | 10 | 5 | 0 |
 | [T1547.001_registry_run_key_persistence](#t1547001-run-key-persistence-pointing-to-suspicious-location) | 5 | 2 | 1 | 2 |
@@ -647,6 +648,54 @@ Sources:
 - [secops-applications](https://learn.microsoft.com/entra/architecture/security-operations-applications): Microsoft Entra security operations guide for applications, Application credentials (added credentials to existing applications in the audit log, Update Application-Certificates and secrets management, and Update Service principal/Update Application)
 - [splunk-sp-credentials](https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.001/azure_ad_service_principal_credentials): Splunk attack_data, T1098.001 azure_ad_service_principal_credentials (one exported record; the activity written with an en dash and a trailing space, result success, a KeyDescription of a new password key)
 - [splunk-federated-credential](https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.001/azure_ad_federated_identity_credential): Splunk attack_data, T1098.001 azure_ad_federated_identity_credential (two Update service principal records; one adds a FederatedIdentityCredentials entry)
+
+## T1098.003 Microsoft Entra ID Directory Role Assigned
+
+**Behaviour.** Entra ID's directory service (Core Directory) writes one audit record for each directory role assignment, in the category RoleManagement: Add member to role for an active assignment, Add eligible member to role for one that Privileged Identity Management lets the holder activate later, Add scoped member to role (or Add member to role scoped over Restricted Management Administrative Unit) for one limited to an administrative unit. The record carries the outcome in properties.result, who assigned in properties.initiatedBy (a user, or the PIM service MS-PIM when PIM carries the assignment out) and the member and the role in properties.targetResources. The PIM service writes its own records of the same assignment under other names (requested, completed, outside of PIM).
+
+[`T1098.003_entra_directory_role_assigned`](../detect/detections/T1098.003_entra_directory_role_assigned/) · [spec](../detect/detections/T1098.003_entra_directory_role_assigned/behavior.yml) · [rule](../detect/detections/T1098.003_entra_directory_role_assigned/rule.yml)
+
+| Variant | Expected | Result |
+|---|---|---|
+| A directory role assigned, active, to a user or a service principal | fires | **proven** for every event |
+| An eligible assignment | fires | **proven** for every event |
+| A role assigned over an administrative unit | fires | **proven** for every event |
+| Activity, service and outcome in another letter case | fires | **proven** for every event |
+| An assignment that failed or timed out | stays quiet | **proven** for every event |
+| The PIM service's own records of the same assignment | stays quiet | **proven** for every event |
+| A role removed | stays quiet | **proven** for every event |
+| A member added to a group that holds a role | known gap | slips past (event below) |
+
+Events found, each replayed through the engine and checked against its variant:
+
+*A member added to a group that holds a role*
+
+```text
+properties.activityDisplayName: Add member to group
+properties.loggedByService:     Core Directory
+properties.result:              success
+```
+
+<details><summary>Why each variant, the gaps and the planned fixes</summary>
+
+- **A directory role assigned, active, to a user or a service principal.** Core Directory writes Add member to role with the outcome success [[activity-reference](https://learn.microsoft.com/entra/identity/monitoring-health/reference-audit-activities)]; the public records hold it for users and for service principals, by an administrator and by MS-PIM when PIM activates an eligible role [[splunk-assign-privileged-role](https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.003/azure_ad_assign_privileged_role), [splunk-privileged-role-serviceprincipal](https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.003/azure_ad_privileged_role_serviceprincipal), [splunk-pim-activated](https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.003/azure_ad_pim_role_activated)].
+- **An eligible assignment.** An eligible assignment is written as Add eligible member to role by Core Directory [[activity-reference](https://learn.microsoft.com/entra/identity/monitoring-health/reference-audit-activities)]; when PIM makes it, MS-PIM is the initiator [[splunk-privileged-role-serviceprincipal](https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.003/azure_ad_privileged_role_serviceprincipal), [splunk-pim-activated](https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.003/azure_ad_pim_role_activated)].
+- **A role assigned over an administrative unit.** A role limited to an administrative unit is written as Add scoped member to role, or Add member to role scoped over Restricted Management Administrative Unit [[activity-reference](https://learn.microsoft.com/entra/identity/monitoring-health/reference-audit-activities)].
+- **Activity, service and outcome in another letter case.** Entra ID writes the names as above [[activity-reference](https://learn.microsoft.com/entra/identity/monitoring-health/reference-audit-activities), [splunk-assign-privileged-role](https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.003/azure_ad_assign_privileged_role)]; exports and SIEM pipelines that fold case do not keep it.
+- **An assignment that failed or timed out.** An assignment Entra ID did not make carries the outcome failure or timeout [[activity-reference](https://learn.microsoft.com/entra/identity/monitoring-health/reference-audit-activities)] and gave no role. *Why quiet:* Only an assignment that succeeded is selected; a refused attempt is the caller's intent, read in triage.
+- **The PIM service's own records of the same assignment.** The PIM service writes its own records of an assignment it handles or sees (requested, completed, outside of PIM), beside the one record Core Directory writes [[splunk-privileged-role-serviceprincipal](https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.003/azure_ad_privileged_role_serviceprincipal), [splunk-pim-activated](https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.003/azure_ad_pim_role_activated)]. *Why quiet:* Each assignment is reported once, from Core Directory's record.
+- **A role removed.** Removing a role is its own activity (Remove member from role, Remove eligible member from role) [[activity-reference](https://learn.microsoft.com/entra/identity/monitoring-health/reference-audit-activities)] and gives no rights. *Why quiet:* The rule reads additions only.
+- **A member added to a group that holds a role.** A role assigned to a role-assignable group is held by every member of the group [[role-assignable-groups](https://learn.microsoft.com/entra/identity/role-based-access-control/groups-concept)], and a member added to it is written as Add member to group, like a member added to any other group [[activity-reference](https://learn.microsoft.com/entra/identity/monitoring-health/reference-audit-activities)]. *Gap:* The record of a member added to a group does not say whether the group holds a role; which groups are role-assignable is the tenant's own list, so the closer is that list kept in the SIEM.
+
+</details>
+
+Sources:
+
+- [activity-reference](https://learn.microsoft.com/entra/identity/monitoring-health/reference-audit-activities): Microsoft Entra audit log categories and activities, RoleManagement by Core Directory (Add eligible member to role, Add member to role, Add member to role scoped over Restricted Management Administrative Unit, Add scoped member to role, Remove eligible member from role)
+- [splunk-assign-privileged-role](https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.003/azure_ad_assign_privileged_role): Splunk attack_data, T1098.003 azure_ad_assign_privileged_role (three Add member to role records by a user, Core Directory, success, the role in Role.DisplayName)
+- [splunk-privileged-role-serviceprincipal](https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.003/azure_ad_privileged_role_serviceprincipal): Splunk attack_data, T1098.003 azure_ad_privileged_role_serviceprincipal (Add member to role to a user and to a service principal, the PIM service's Add member to role outside of PIM (permanent) records of the same assignments, and an eligible assignment written by MS-PIM)
+- [role-assignable-groups](https://learn.microsoft.com/entra/identity/role-based-access-control/groups-concept): Microsoft Entra documentation, Use Microsoft Entra groups to manage role assignments (a role assigned to a role-assignable group is held by every member of the group)
+- [splunk-pim-activated](https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.003/azure_ad_pim_role_activated): Splunk attack_data, T1098.003 azure_ad_pim_role_activated (Global Administrator made eligible and then activated; Core Directory writes both as MS-PIM, the PIM service writes the request and the completion)
 
 ## T1110.002 Deception - Correct Password Presented for the Crackable Decoy Account
 

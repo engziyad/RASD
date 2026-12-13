@@ -184,13 +184,27 @@ Log source `azure/auditlogs` · fields `properties.activityDisplayName`, `proper
 
 | SIEM | Form | Modelled verdicts | Live | What differs here |
 |---|---|---|---|---|
-| Splunk SPL | written | 63 of 63 identical | not run live | nothing beyond the table above |
-| Microsoft Sentinel KQL | written | 63 of 63 identical | not run live | nothing beyond the table above |
+| Splunk SPL | written | 117 of 117 identical | not run live | nothing beyond the table above |
+| Microsoft Sentinel KQL | written | 117 of 117 identical | not run live | nothing beyond the table above |
 | Microsoft Defender XDR | none: Defender advanced hunting has no table for log source 'azure/auditlogs' | no record | not run live | nothing beyond the table above |
 | Elastic ES\|QL | written | not held by `rasd parity` (proven live only) | not run live | nothing beyond the table above |
 | Elastic ES\|QL on ECS | written | not held by `rasd parity` (proven live only) | not run live | nothing beyond the table above |
-| Elastic EQL | written | 63 of 63 identical | not run live | nothing beyond the table above |
-| Elastic EQL on ECS | written | 63 of 63 identical | not run live | nothing beyond the table above |
+| Elastic EQL | written | 117 of 117 identical | not run live | nothing beyond the table above |
+| Elastic EQL on ECS | written | 117 of 117 identical | not run live | nothing beyond the table above |
+
+## T1098.003_entra_directory_role_assigned
+
+Log source `azure/auditlogs` · fields `properties.activityDisplayName`, `properties.loggedByService`, `properties.result` · 0 regular expression(s), 0 with a word boundary · no negation
+
+| SIEM | Form | Modelled verdicts | Live | What differs here |
+|---|---|---|---|---|
+| Splunk SPL | written | 126 of 126 identical | not run live | nothing beyond the table above |
+| Microsoft Sentinel KQL | written | 126 of 126 identical | not run live | nothing beyond the table above |
+| Microsoft Defender XDR | none: Defender advanced hunting has no table for log source 'azure/auditlogs' | no record | not run live | nothing beyond the table above |
+| Elastic ES\|QL | written | not held by `rasd parity` (proven live only) | not run live | nothing beyond the table above |
+| Elastic ES\|QL on ECS | written | not held by `rasd parity` (proven live only) | not run live | nothing beyond the table above |
+| Elastic EQL | written | 126 of 126 identical | not run live | nothing beyond the table above |
+| Elastic EQL on ECS | written | 126 of 126 identical | not run live | nothing beyond the table above |
 
 ## T1110.002_crackable_decoy_correct_password
 

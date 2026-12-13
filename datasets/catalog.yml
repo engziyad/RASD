@@ -4259,7 +4259,46 @@ datasets:
   format: azure-json
   profile: sysmon-native
   technique: T1098.003
-  title: 'Entra ID audit records: a directory role assigned to a user (Add member to role)'
+  title: 'Entra ID audit records: User Administrator, Privileged Authentication Administrator and Application Administrator assigned
+    to a user (Add member to role)'
+  expect:
+  - T1098.003_entra_directory_role_assigned
+- id: splunk/T1098.003/azure_ad_assign_global_administrator
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1098.003/azure_ad_assign_global_administrator/azure-audit.log
+  sha256: ac21b7bdf60d28cbbd9237a399985b7cf7e2b351bacff026b4f9a8a28e135912
+  size: 32893
+  format: azure-json
+  profile: sysmon-native
+  technique: T1098.003
+  title: 'Entra ID audit records: sixteen directory roles assigned to users and service principals by administrators, Global
+    Administrator among them (Add member to role)'
+  expect:
+  - T1098.003_entra_directory_role_assigned
+- id: splunk/T1098.003/azure_ad_privileged_role_serviceprincipal
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1098.003/azure_ad_privileged_role_serviceprincipal/azure-audit.log
+  sha256: 6adc41923c5206e35a9640ba0df8922def2914e2d952dc95774f1fe45362849b
+  size: 180130
+  format: azure-json
+  profile: sysmon-native
+  technique: T1098.003
+  title: 'Entra ID audit and sign-in records: Privileged Role Administrator assigned to a user and to a service principal outside
+    PIM, an eligible assignment made and removed through PIM, with the PIM service''s own records of each'
+  expect:
+  - T1098.003_entra_directory_role_assigned
+- id: splunk/T1098.003/azure_ad_pim_role_activated
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1098.003/azure_ad_pim_role_activated/azure-audit.log
+  sha256: 3f3d6e74d3fe107946e40000dd67acced5c34dc049d1b473865ccdd837fd9a3f
+  size: 434317
+  format: azure-json
+  profile: sysmon-native
+  technique: T1098.003
+  title: 'Entra ID audit and sign-in records: Global Administrator made eligible for a user through PIM and then activated, with
+    password resets around it'
+  expect:
+  - T1098.003_entra_directory_role_assigned
 - id: splunk/T1556.006/azure_ad_temporary_access_pass
   source: splunk-attack-data
   path: datasets/attack_techniques/T1556.006/azure_ad_temporary_access_pass/azure-audit.log

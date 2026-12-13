@@ -197,6 +197,19 @@
       ]
     },
     {
+      "techniqueID": "T1098.003",
+      "score": 36,
+      "comment": "Microsoft Entra ID Directory Role Assigned (T1098.003_entra_directory_role_assigned) - depth partial - tests pass",
+      "enabled": true,
+      "showSubtechniques": true,
+      "metadata": [
+        {
+          "name": "rules",
+          "value": "1"
+        }
+      ]
+    },
+    {
       "techniqueID": "T1110.001",
       "score": 32,
       "comment": "Deception - Interaction With a Decoy Network Service (T1046_decoy_service_interaction) - depth medium (related) - tests pass",

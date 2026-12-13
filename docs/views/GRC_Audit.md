@@ -20,6 +20,7 @@ Every row below is backed by artifacts in this repository and re-verified by CI 
 | [Deception - Authentication Attempt With a Honey Account](../../detect/detections/T1078.002_honey_account_authentication/) | [T1078.002](https://attack.mitre.org/techniques/T1078/002/) | SIEM-Ready | detection-engineering | 14 / 11 | 13 | **high** | [KQL](../../queries/kql/T1078.002_honey_account_authentication.kql) · [SPL](../../queries/spl/T1078.002_honey_account_authentication.spl) |
 | [AWS IAM Console Password Created for a User](../../detect/detections/T1098.001_aws_login_profile_created/) | [T1098.001](https://attack.mitre.org/techniques/T1098/001/) | Tested | detection-engineering | 5 / 6 | 5 | **partial** | [KQL](../../queries/kql/T1098.001_aws_login_profile_created.kql) · [SPL](../../queries/spl/T1098.001_aws_login_profile_created.spl) |
 | [Microsoft Entra ID Credential Added to an Application or Service Principal](../../detect/detections/T1098.001_entra_application_credential_added/) | [T1098.001](https://attack.mitre.org/techniques/T1098/001/) | Tested | detection-engineering | 10 / 17 | 9 | **partial** | [KQL](../../queries/kql/T1098.001_entra_application_credential_added.kql) · [SPL](../../queries/spl/T1098.001_entra_application_credential_added.spl) |
+| [Microsoft Entra ID Directory Role Assigned](../../detect/detections/T1098.003_entra_directory_role_assigned/) | [T1098.003](https://attack.mitre.org/techniques/T1098/003/) | Tested | detection-engineering | 15 / 15 | 8 | **partial** | [KQL](../../queries/kql/T1098.003_entra_directory_role_assigned.kql) · [SPL](../../queries/spl/T1098.003_entra_directory_role_assigned.spl) |
 | [Deception - Correct Password Presented for the Crackable Decoy Account](../../detect/detections/T1110.002_crackable_decoy_correct_password/) | [T1110.002](https://attack.mitre.org/techniques/T1110/002/) | SIEM-Ready | detection-engineering | 9 / 14 | 16 | **partial** | [KQL](../../queries/kql/T1110.002_crackable_decoy_correct_password.kql) · [SPL](../../queries/spl/T1110.002_crackable_decoy_correct_password.spl) |
 | [Rundll32 Proxy Execution From Suspicious Context](../../detect/detections/T1218.011_rundll32_suspicious_execution/) | [T1218.011](https://attack.mitre.org/techniques/T1218/011/) | SIEM-Ready | detection-engineering | 24 / 9 | 7 | **medium** | [KQL](../../queries/kql/T1218.011_rundll32_suspicious_execution.kql) · [SPL](../../queries/spl/T1218.011_rundll32_suspicious_execution.spl) |
 | [Run Key Persistence Pointing to Suspicious Location](../../detect/detections/T1547.001_registry_run_key_persistence/) | [T1547.001](https://attack.mitre.org/techniques/T1547/001/) | SIEM-Ready | detection-engineering | 20 / 6 | 4 | **partial** | [KQL](../../queries/kql/T1547.001_registry_run_key_persistence.kql) · [SPL](../../queries/spl/T1547.001_registry_run_key_persistence.spl) |
@@ -202,6 +203,19 @@ Coverage claims are only as strong as the telemetry they depend on. These limita
 - A credential removed from an application, which Entra ID records under the same activity as one added and the rule reports as well
 - A new application or service principal created with its credential in the same request, or consent granted to an application the intruder controls (Add application, Consent to application)
 - Credentials of a managed identity, which Azure holds and rotates itself and never shows in the audit log
+
+### Microsoft Entra ID Directory Role Assigned
+
+**Depth:** partial. Outcome-based for a directory role given to an identity: an active, eligible or scoped assignment that succeeded, by any client, once per assignment. Role-assignable groups, Azure resource roles and application permissions are not read
+
+**Depends on:**
+- Microsoft Entra ID audit log (category AuditLogs), RoleManagement by Core Directory, Add member to role, Add eligible member to role and Add scoped member to role
+
+**Known blind spots:**
+- A member added to a role-assignable group, which holds its roles through the group (Add member to group)
+- Azure roles on subscriptions, resource groups and resources (Owner, User Access Administrator), written to the subscription's activity log as roleAssignments/write
+- Application permissions granted to a service principal (Add app role assignment to service principal), which give API rights without a directory role
+- Which role was assigned is inside properties.targetResources (Role.DisplayName), a list the rule's flat fields cannot select, so every directory role is reported, from Global Administrator to Directory Readers
 
 ### Deception - Correct Password Presented for the Crackable Decoy Account
 

@@ -19,7 +19,7 @@ The entries of the model are documented behaviour, each with its basis; none is 
 <!-- rasd:silence:start -->
 **Sample fleet:** `samples/silence/fleet.jsonl`, 2221 records from 8 hosts over 23 h 59 min (2026-11-02 06:00:05 to 2026-11-03 05:59:15 UTC).
 
-107 detection-host pairs: 80 attested (76 by record sequence, 4 by rhythm), 5 fired, 22 unattested · 86.6% of the watched time attested · 3 breaks in the record (3 high).
+108 detection-host pairs: 80 attested (76 by record sequence, 4 by rhythm), 5 fired, 23 unattested · 86.6% of the watched time attested · 3 breaks in the record (3 high).
 
 | Detection | Reads | Hosts | Attested | Fired | Unattested | Watched time attested |
 |---|---|---|---|---|---|---|
@@ -35,6 +35,7 @@ The entries of the model are documented behaviour, each with its basis; none is 
 | `T1078.002_honey_account_authentication` | Security 4768, 4771 and 4776 on the domain controller (authentication) | 1 | 1 | 0 | 0 | 100% |
 | `T1098.001_aws_login_profile_created` | aws/cloudtrail records | 0 | 0 | 0 | 1 |  |
 | `T1098.001_entra_application_credential_added` | azure/auditlogs records | 0 | 0 | 0 | 1 |  |
+| `T1098.003_entra_directory_role_assigned` | azure/auditlogs records | 0 | 0 | 0 | 1 |  |
 | `T1110.002_crackable_decoy_correct_password` | Security 4768, 4771 and 4776 on the domain controller (authentication) | 1 | 0 | 0 | 1 | 0.0% |
 | `T1218.011_rundll32_suspicious_execution` | Sysmon 1 (ProcessCreate) | 8 | 6 | 1 | 1 | 84.2% |
 | `T1547.001_registry_run_key_persistence` | Sysmon 13 (registry value set) | 8 | 6 | 1 | 1 | 84.2% |
@@ -84,6 +85,7 @@ Not counted for or against any detection: WS01.corp.lab shut down for 11 h 53 mi
 | `T1059.004_linux_suspicious_shell_execution` | none | no host in the export writes what this rule reads: linux/process_creation records | Export the linux/process_creation records |
 | `T1098.001_aws_login_profile_created` | none | no host in the export writes what this rule reads: aws/cloudtrail records | Export the aws/cloudtrail records |
 | `T1098.001_entra_application_credential_added` | none | no host in the export writes what this rule reads: azure/auditlogs records | Export the azure/auditlogs records |
+| `T1098.003_entra_directory_role_assigned` | none | no host in the export writes what this rule reads: azure/auditlogs records | Export the azure/auditlogs records |
 | `T1110.002_crackable_decoy_correct_password` | DC01.corp.lab | the sensor writes the record and the rule cannot read it: required field 'AuthenticationPackageName' missing | Turn on Audit Kerberos Authentication Service and Audit Credential Validation (success and failure) on the domain controllers |
 | `T1218.011_rundll32_suspicious_execution` | SRV-FS01.corp.lab | no Sysmon 1 (ProcessCreate) from this host is in the export | Install Sysmon with a configuration that records process creation, and forward its channel |
 | `T1547.001_registry_run_key_persistence` | SRV-FS01.corp.lab | no Sysmon 13 (registry value set) from this host is in the export | Add a RegistryEvent rule for the Run keys to the Sysmon configuration |

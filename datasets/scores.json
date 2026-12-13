@@ -212,6 +212,22 @@
    "false_negatives": 1
   },
   {
+   "detection": "T1098.003_entra_directory_role_assigned",
+   "score": 63,
+   "recordings": 4,
+   "fired_on": 4,
+   "in_sample": false,
+   "sigmahq": null,
+   "holdout": "-",
+   "false_positives": 0,
+   "sources": [
+    "splunk-attack-data"
+   ],
+   "recall": 1.0,
+   "lab": "none",
+   "false_negatives": 0
+  },
+  {
    "detection": "T1110.002_crackable_decoy_correct_password",
    "score": null,
    "recordings": 0,

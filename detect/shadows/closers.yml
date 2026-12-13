@@ -108,3 +108,10 @@ closers:
           - 'Update service principal'
         properties.result: 'success'
       condition: change
+  - detection: T1098.003_entra_directory_role_assigned
+    gap: A member added to a group that holds a role
+    kind: no_signal
+    reason: >-
+      The record of a member added to a group names the group and the member, not whether the group may hold roles or
+      which roles it holds. Role-assignable groups are the tenant's own list (isAssignableToRole on the group), so the
+      closer is that list kept in the SIEM and joined to the group's identifier in the record.

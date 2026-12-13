@@ -19,7 +19,7 @@ Each playbook starts with a small front matter block (`techniques`, `detections`
 | Playbook | Techniques | Detections | Red tests |
 |---|---|---|---|
 | [ad_reconnaissance](playbooks/ad_reconnaissance.md) | T1087.002, T1069.002, T1018 | none yet | ldap_enumeration |
-| [cloud_account_manipulation](playbooks/cloud_account_manipulation.md) | T1098.001 | `T1098.001_aws_login_profile_created`, `T1098.001_entra_application_credential_added` | aws_iam_login_profile, entra_app_credential |
+| [cloud_account_manipulation](playbooks/cloud_account_manipulation.md) | T1098.001, T1098.003 | `T1098.001_aws_login_profile_created`, `T1098.001_entra_application_credential_added`, `T1098.003_entra_directory_role_assigned` | aws_iam_login_profile, entra_app_credential, entra_directory_role |
 | [cloud_logging_tampering](playbooks/cloud_logging_tampering.md) | T1685.002 | `T1685.002_azure_diagnostic_setting_deleted`, `T1685.002_aws_cloudtrail_logging_stopped` | azure_diagnostic_setting_removal, aws_cloudtrail_logging_stop |
 | [container_credential_access](playbooks/container_credential_access.md) | T1552.007 | `T1552.007_kubernetes_secret_read` | k8s_secret_read |
 | [crackable_decoy_use](playbooks/crackable_decoy_use.md) | T1110.002, T1558.003 | `T1110.002_crackable_decoy_correct_password`, `T1558.003_honey_spn_ticket_request` | crackable_decoy_use, kerberoasting |

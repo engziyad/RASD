@@ -1,0 +1,10 @@
+# Shadow rules of T1098.003_entra_directory_role_assigned: one for each known gap of behavior.yml that a second rule
+# can close. rasd shadow composes the deployed rule as (the widened condition) and not (the rule's own condition), and
+# proves it closes the gap, never repeats the rule's alert and stays quiet on the rule's exclusions (docs/SHADOWS.md).
+shadows: []
+open:
+  - gap: A member added to a group that holds a role
+    reason: >-
+      A second rule on Add member to group would fire on every membership change in the tenant: the record names the
+      group, not whether the group may hold roles. Which groups are role-assignable is the tenant's own list, so the
+      closer is that list kept in the SIEM and joined to the group's identifier.

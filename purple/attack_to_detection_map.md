@@ -174,6 +174,22 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 **DFIR:** [cloud_account_manipulation](../dfir/playbooks/cloud_account_manipulation.md) · **Purple:** [T1098.001_aws_login_profile](scenarios/T1098.001_aws_login_profile.md) · **Purple:** [T1098.001_entra_application_credential](scenarios/T1098.001_entra_application_credential.md) · **Intel:** APT29
 
+## [T1098.003](https://attack.mitre.org/techniques/T1098/003/) Account Manipulation: Additional Cloud Roles
+
+**Red:** [Microsoft Entra ID directory role assigned to a service principal](../red/linux/entra_directory_role/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Microsoft Entra ID audit log | Add application, Add service principal · ApplicationManagement, Core Directory | The run's own application and its service principal registered | investigation |
+| Microsoft Entra ID audit log | Add member to role · RoleManagement, Core Directory, result success | The Directory Readers role assigned to the run's service principal, the role in Role.DisplayName | `T1098.003_entra_directory_role_assigned` |
+| Microsoft Entra ID audit log | Remove member from role, Delete application, Hard delete application | The role removed, then the application deleted and purged | investigation |
+
+| Detection | Maturity | KQL | SPL | Triage | Response |
+|---|---|---|---|---|---|
+| [T1098.003_entra_directory_role_assigned](../detect/detections/T1098.003_entra_directory_role_assigned/) | SIEM-Ready | [kql](../queries/kql/T1098.003_entra_directory_role_assigned.kql) | [spl](../queries/spl/T1098.003_entra_directory_role_assigned.spl) | [triage](../detect/detections/T1098.003_entra_directory_role_assigned/triage.md) | [response](../detect/detections/T1098.003_entra_directory_role_assigned/response.md) |
+
+**DFIR:** [cloud_account_manipulation](../dfir/playbooks/cloud_account_manipulation.md) · **Purple:** [T1098.003_entra_directory_role](scenarios/T1098.003_entra_directory_role.md) · **Intel:** APT29, LAPSUS$
+
 ## [T1110.002](https://attack.mitre.org/techniques/T1110/002/) Brute Force: Password Cracking
 
 **Red:** [Crackable decoy use - request the decoy's service ticket, then present its password](../red/active_directory/crackable_decoy_use/)

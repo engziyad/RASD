@@ -63,6 +63,10 @@
     "score": null,
     "misses": []
   },
+  "T1098.003_entra_directory_role_assigned": {
+    "score": null,
+    "misses": []
+  },
   "T1110.002_crackable_decoy_correct_password": {
     "score": 100,
     "misses": []

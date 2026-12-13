@@ -59,6 +59,7 @@ Safety is part of each test, not an afterthought: `-LabConfirmed` is mandatory a
 | [User crontab persistence](linux/cron_persistence/) | linux | [T1053.003](https://attack.mitre.org/techniques/T1053/003/) | covered | bash |
 | [Decoy service probe - connect to the decoy host and guess one credential on its portal](linux/decoy_service_probe/) | linux | [T1046](https://attack.mitre.org/techniques/T1046/) | covered | bash |
 | [Microsoft Entra ID client secret added to an application](linux/entra_app_credential/) | linux | [T1098.001](https://attack.mitre.org/techniques/T1098/001/) | covered | bash |
+| [Microsoft Entra ID directory role assigned to a service principal](linux/entra_directory_role/) | linux | [T1098.003](https://attack.mitre.org/techniques/T1098/003/) | covered | bash |
 | [Kubernetes Secrets read through the API by the admin and by a pod token](linux/k8s_secret_read/) | linux | [T1552.007](https://attack.mitre.org/techniques/T1552/007/) | covered | bash |
 | [Read-only privilege-escalation reconnaissance](linux/privilege_escalation_checks/) | linux | [T1083](https://attack.mitre.org/techniques/T1083/) | gap | bash |
 | [Encoded shell command and execution from /tmp](linux/suspicious_shell_execution/) | linux | [T1059.004](https://attack.mitre.org/techniques/T1059/004/) | covered | bash |

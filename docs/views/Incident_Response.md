@@ -263,6 +263,26 @@ Preserve evidence **before** containment actions that destroy it (deleting tasks
 
 ---
 
+## Microsoft Entra ID Directory Role Assigned
+
+**Technique:** [T1098.003](https://attack.mitre.org/techniques/T1098/003/) · **Rule:** [`T1098.003_entra_directory_role_assigned`](../../detect/detections/T1098.003_entra_directory_role_assigned/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | List every role the assigner gave that day and everything the member did with the role since; check the member's credentials and sign-ins |
+| Incident response | Remove the assignment, revoke the member's sessions or the service principal's credentials, review what was done with the role, and treat the assigner's account as compromised when no change explains it |
+
+### Evidence to collect
+- The audit record of the assignment, with the role and the member
+- The member's sign-ins and audit records since the assignment
+- The assigner's other audit records that day
+
+### Containment
+1. Remove the role assignment (Microsoft Entra admin center, Roles and administrators, or Graph roleManagement/directory/roleAssignments)
+2. Revoke the member's sessions, or remove the credentials of the service principal, until the review ends
+
+---
+
 ## Deception - Correct Password Presented for the Crackable Decoy Account
 
 **Technique:** [T1110.002](https://attack.mitre.org/techniques/T1110/002/) · **Rule:** [`T1110.002_crackable_decoy_correct_password`](../../detect/detections/T1110.002_crackable_decoy_correct_password/)

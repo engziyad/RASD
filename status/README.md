@@ -8,11 +8,11 @@ Where every detection stands, what proves it, and what to do next. Made on every
 
 | | Question | Answer | Proof |
 |:-:|---|---|---|
-| 1 | **What can we detect?** | 30 detections (26 single-event rules, 4 correlations) across 22 ATT&CK techniques, each with its telemetry contract, triage and response | [open](../detect/README.md) |
-| 2 | **What proves it?** | 22 Verified: each fired on a real attack step in a lab and Splunk Enterprise 10.4.5 and Splunk Enterprise 10.6.2.5 raised its alert; 21 of them are recomputed from the raw run kept in the repository on every build, 1 are taken as written from a run whose raw files stayed with its lab. The code checks (30 of 30 pass) can fail a detection, never verify one | [open](../purple/lab_runs/README.md) |
+| 1 | **What can we detect?** | 31 detections (27 single-event rules, 4 correlations) across 23 ATT&CK techniques, each with its telemetry contract, triage and response | [open](../detect/README.md) |
+| 2 | **What proves it?** | 22 Verified: each fired on a real attack step in a lab and Splunk Enterprise 10.4.5 and Splunk Enterprise 10.6.2.5 raised its alert; 21 of them are recomputed from the raw run kept in the repository on every build, 1 are taken as written from a run whose raw files stayed with its lab. The code checks (31 of 31 pass) can fail a detection, never verify one | [open](../purple/lab_runs/README.md) |
 | 3 | **Is it still working?** | In production: unknown until RASD reads its SIEM's numbers (`rasd health --json`, then `rasd status --health`). In the lab: the health watchdogs ran quiet beside the hosts of 20 Verified detections | [open](../docs/HEALTH.md) |
-| 4 | **Where are the gaps, and why?** | 1 Blocked: 1 needs an opt-in step on a lab VM of your own; 6 Unverified; 1 Partially Verified; 16 alerted in the lab with no step asking for it (T1003.001_lsass_memory_access, T1021.006_wsmprovhost_suspicious_child, T1053.005_powershell_scheduled_task_creation, T1053.005_schtasks_suspicious_creation, T1059.001_powershell_encoded_command, T1078.002_honey_account_authentication, T1547.001_registry_run_key_persistence, T1552.001_honey_file_access, T1558.003_honey_spn_ticket_request, T1558.003_kerberoasting_rc4_tgs, T1569.002_suspicious_service_installation, T1685.005_event_log_clearing, T1685.005_security_log_cleared, T1685.005_system_log_cleared, T1110.003_password_spray_burst, T1558.003_kerberoasting_volume); 1 with a documented miss on held-out public data (T1558.003_kerberoasting_rc4_tgs) | [open](#gaps-and-why) |
-| 5 | **What should be fixed now?** | Run the lab: the `lab-run.yml` workflow (hosted runners, a live Splunk when its terms are accepted), or `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed` on a lab of your own, then `rasd evidence --run`. It moves 6 detections on, 3 of them critical | [open](#next) |
+| 4 | **Where are the gaps, and why?** | 1 Blocked: 1 needs an opt-in step on a lab VM of your own; 7 Unverified; 1 Partially Verified; 16 alerted in the lab with no step asking for it (T1003.001_lsass_memory_access, T1021.006_wsmprovhost_suspicious_child, T1053.005_powershell_scheduled_task_creation, T1053.005_schtasks_suspicious_creation, T1059.001_powershell_encoded_command, T1078.002_honey_account_authentication, T1547.001_registry_run_key_persistence, T1552.001_honey_file_access, T1558.003_honey_spn_ticket_request, T1558.003_kerberoasting_rc4_tgs, T1569.002_suspicious_service_installation, T1685.005_event_log_clearing, T1685.005_security_log_cleared, T1685.005_system_log_cleared, T1110.003_password_spray_burst, T1558.003_kerberoasting_volume); 1 with a documented miss on held-out public data (T1558.003_kerberoasting_rc4_tgs) | [open](#gaps-and-why) |
+| 5 | **What should be fixed now?** | Run the lab: the `lab-run.yml` workflow (hosted runners, a live Splunk when its terms are accepted), or `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed` on a lab of your own, then `rasd evidence --run`. It moves 7 detections on, 3 of them critical | [open](#next) |
 
 ## Where the library stands
 
@@ -20,7 +20,7 @@ Where every detection stands, what proves it, and what to do next. Made on every
 |:-:|---|---:|---|
 | ✅ | **Verified** | 22 | fired on a real attack step in a lab, and a live SIEM raised its alert; the evidence is fresh |
 | 🟡 | **Partially Verified** | 1 | fired on its attack step in a lab, but the SIEM alert or the verified cleanup is missing |
-| ⚪ | **Unverified** | 6 | passes its code checks; no lab run has fired it on its attack step yet |
+| ⚪ | **Unverified** | 7 | passes its code checks; no lab run has fired it on its attack step yet |
 | ❌ | **Failed** | 0 | a check it must pass did not: a test, a proof, its lab step or the SIEM |
 | ⛔ | **Blocked** | 1 | the lab could not run its attack step, for a reason the run recorded, or no step reaches it |
 | 🟠 | **Degraded** | 0 | proven in a lab, and production health now says its events are not arriving as they should |
@@ -44,6 +44,7 @@ Code checks are what the build proves without a lab: tests, mutations, the fuzze
 | [T1039_decoy_document_beacon](../detect/detections/T1039_decoy_document_beacon/) | ⚪ Unverified · **critical** | 5 of 5 passed | no recording | pending | pending | production unknown | none seen · no baseline | run the lab |
 | [T1098.001_aws_login_profile_created](../detect/detections/T1098.001_aws_login_profile_created/) | ⚪ Unverified | 5 of 5 passed | fires | pending | pending | production unknown | none seen · no baseline | run the lab |
 | [T1098.001_entra_application_credential_added](../detect/detections/T1098.001_entra_application_credential_added/) | ⚪ Unverified | 5 of 5 passed | fires | pending | pending | production unknown | none seen · no baseline | run the lab |
+| [T1098.003_entra_directory_role_assigned](../detect/detections/T1098.003_entra_directory_role_assigned/) | ⚪ Unverified | 5 of 5 passed | fires | pending | pending | production unknown | none seen · no baseline | run the lab |
 | [T1595.003_decoy_web_path_request](../detect/detections/T1595.003_decoy_web_path_request/) | ⚪ Unverified · **critical** | 5 of 5 passed | no recording | pending | pending | production unknown | none seen · no baseline | run the lab |
 | [T1685.002_aws_cloudtrail_logging_stopped](../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/) | ⚪ Unverified · **critical** | 5 of 5 passed | no recording | pending | pending | production unknown | none seen · no baseline | run the lab |
 | [T1685.002_azure_diagnostic_setting_deleted](../detect/detections/T1685.002_azure_diagnostic_setting_deleted/) | ⚪ Unverified | 5 of 5 passed | no recording | pending | pending | production unknown | none seen · no baseline | run the lab |
@@ -78,6 +79,7 @@ Code checks are what the build proves without a lab: tests, mutations, the fuzze
 - ⚪ **T1039_decoy_document_beacon** (Unverified, critical): Passes every code check; no lab run has fired it on its attack step yet.
 - ⚪ **T1098.001_aws_login_profile_created** (Unverified): Passes every code check; no lab run has fired it on its attack step yet.
 - ⚪ **T1098.001_entra_application_credential_added** (Unverified): Passes every code check; no lab run has fired it on its attack step yet.
+- ⚪ **T1098.003_entra_directory_role_assigned** (Unverified): Passes every code check; no lab run has fired it on its attack step yet.
 - ⚪ **T1595.003_decoy_web_path_request** (Unverified, critical): Passes every code check; no lab run has fired it on its attack step yet.
 - ⚪ **T1685.002_aws_cloudtrail_logging_stopped** (Unverified, critical): Passes every code check; no lab run has fired it on its attack step yet.
 - ⚪ **T1685.002_azure_diagnostic_setting_deleted** (Unverified): Passes every code check; no lab run has fired it on its attack step yet.
@@ -124,7 +126,7 @@ Code checks are what the build proves without a lab: tests, mutations, the fuzze
 
 ## Next
 
-1. Run the lab: the `lab-run.yml` workflow (hosted runners, a live Splunk when its terms are accepted), or `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed` on a lab of your own, then `rasd evidence --run`. Moves on: T1039_decoy_document_beacon, T1098.001_aws_login_profile_created, T1098.001_entra_application_credential_added, T1595.003_decoy_web_path_request, T1685.002_aws_cloudtrail_logging_stopped, T1685.002_azure_diagnostic_setting_deleted.
+1. Run the lab: the `lab-run.yml` workflow (hosted runners, a live Splunk when its terms are accepted), or `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed` on a lab of your own, then `rasd evidence --run`. Moves on: T1039_decoy_document_beacon, T1098.001_aws_login_profile_created, T1098.001_entra_application_credential_added, T1098.003_entra_directory_role_assigned, T1595.003_decoy_web_path_request, T1685.002_aws_cloudtrail_logging_stopped, T1685.002_azure_diagnostic_setting_deleted.
 2. On a lab VM of your own, from a snapshot: add `-IncludeCredentialAccess -IncludeSecurityLogClear` to `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed`, then give the run and its SIEM alert export to `rasd evidence --run`. Moves on: T1003.001_lsass_memory_access.
 3. Run the lab with its SIEM beside it and give the alert export (`red/lab/splunk_lab.py export`) to `rasd evidence --run`. Moves on: T1552.007_kubernetes_secret_read.
 4. Decide on the lab alerts no step asked for and on the tuning proposed (`rasd tune --filter` with the detection's id shows what each proposal would silence). Moves on: T1003.001_lsass_memory_access, T1021.006_wsmprovhost_suspicious_child, T1053.005_powershell_scheduled_task_creation, T1053.005_schtasks_suspicious_creation, T1059.001_powershell_encoded_command, T1078.002_honey_account_authentication, T1547.001_registry_run_key_persistence, T1552.001_honey_file_access, T1558.003_honey_spn_ticket_request, T1558.003_kerberoasting_rc4_tgs, T1569.002_suspicious_service_installation, T1685.005_event_log_clearing, T1685.005_security_log_cleared, T1685.005_system_log_cleared, T1110.003_password_spray_burst, T1558.003_kerberoasting_volume.

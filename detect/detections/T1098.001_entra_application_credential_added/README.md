@@ -10,7 +10,7 @@
 | **Tests** | 10 true positive · 17 true negative · 9 technique mutations |
 | **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 0 variants |
 | **Behaviour proof** | 4 of 7 variants proven for every event · 1 known gap, each with an engine-confirmed event · 2 exclusions proven quiet ([certificate](../../../docs/CERTIFICATES.md#t1098001-microsoft-entra-id-credential-added-to-an-application-or-service-principal)) |
-| **Parity** | KQL and SPL identical to the rule on 63 events (RASD's offline KQL / SPL model, not yet a live SIEM) |
+| **Parity** | KQL and SPL identical to the rule on 117 events (RASD's offline KQL / SPL model, not yet a live SIEM) |
 | **Public data** | fires on 1 of 2 public recordings of its behaviour · 1 alert · 0 labelled false positives · [evidence](public_evidence.md) |
 | **Rule** | [`rule.yml`](rule.yml) · [KQL](../../../queries/kql/T1098.001_entra_application_credential_added.kql) · [SPL](../../../queries/spl/T1098.001_entra_application_credential_added.spl) |
 | **Operations** | [triage](triage.md) · [response](response.md) · [closure](closure.md) · [tuning](tuning.yml) · [contract](contract.yml) |
