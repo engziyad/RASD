@@ -484,7 +484,7 @@ class Sample(unittest.TestCase):
         tally = {}
         for v in self.verdicts.values():
             tally[v.verdict] = tally.get(v.verdict, 0) + 1
-        self.assertEqual(tally, {"blind": 4, "degraded": 14, "healthy": 6, "unknown": 3})
+        self.assertEqual(tally, {"blind": 4, "degraded": 14, "healthy": 6, "unknown": 4})
         self.assertEqual(self.verdicts["T1003.001_lsass_memory_access"].verdict, "blind")
         self.assertIn("process_access: every host that sent it is silent", self.verdicts["T1003.001_lsass_memory_access"].findings[0].text)
         for linux in ("T1053.003_crontab_noninteractive_install", "T1059.004_linux_suspicious_shell_execution"):
@@ -503,11 +503,12 @@ class Sample(unittest.TestCase):
         self.assertEqual(self.verdicts["T1046_decoy_service_interaction"].verdict, "unknown")
         self.assertEqual(self.verdicts["T1685.002_azure_diagnostic_setting_deleted"].verdict, "unknown", "no activity log in the sample fleet")
         self.assertEqual(self.verdicts["T1685.002_aws_cloudtrail_logging_stopped"].verdict, "unknown", "no CloudTrail in the sample fleet")
+        self.assertEqual(self.verdicts["T1098.001_aws_login_profile_created"].verdict, "unknown", "no CloudTrail in the sample fleet")
         self.assertEqual(self.verdicts["T1595.003_api_auth_probing"].findings, [])
 
     def test_the_numbers_the_pages_quote(self):
         counts = health.sample_counts()
-        self.assertEqual((counts["blind"], counts["degraded"], counts["healthy"], counts["unknown"]), (4, 14, 6, 3))
+        self.assertEqual((counts["blind"], counts["degraded"], counts["healthy"], counts["unknown"]), (4, 14, 6, 4))
         self.assertEqual(counts["checks"], ["silent", "fields", "truncation", "delay", "schedule"])
         self.assertEqual((counts["watchdogs"], counts["detections"]), (5, len(health.needs())))
 
@@ -815,7 +816,7 @@ class CommandLine(unittest.TestCase):
         r = self.run_rasd("--sample")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("What broke, and what it takes with it", r.stdout)
-        self.assertIn("4 blind · 14 degraded · 6 healthy · 3 unknown", r.stdout)
+        self.assertIn("4 blind · 14 degraded · 6 healthy · 4 unknown", r.stdout)
         self.assertIn("BLIND T1003.001_lsass_memory_access", r.stdout)
         self.assertEqual(self.run_rasd("--sample", "--strict").returncode, 1)
         self.assertIn("too rare to judge by its own volume", self.run_rasd("--sample", "--detail").stdout)

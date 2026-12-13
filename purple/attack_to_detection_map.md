@@ -149,6 +149,22 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 **DFIR:** [honey_account_use](../dfir/playbooks/honey_account_use.md) · **DFIR:** [honey_file_access](../dfir/playbooks/honey_file_access.md) · **Purple:** [T1078.002_honey_account](scenarios/T1078.002_honey_account.md) · **Intel:** OilRig, Wizard Spider, Volt Typhoon
 
+## [T1098.001](https://attack.mitre.org/techniques/T1098/001/) Account Manipulation: Additional Cloud Credentials
+
+**Red:** [AWS IAM console password created for a user](../red/linux/aws_iam_login_profile/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| AWS CloudTrail | iam.amazonaws.com CreateUser | The run's own IAM user created | investigation |
+| AWS CloudTrail | iam.amazonaws.com CreateLoginProfile, no errorCode | The console password created for that user | `T1098.001_aws_login_profile_created` |
+| AWS CloudTrail | iam.amazonaws.com DeleteLoginProfile and DeleteUser | The password and the user removed | investigation |
+
+| Detection | Maturity | KQL | SPL | Triage | Response |
+|---|---|---|---|---|---|
+| [T1098.001_aws_login_profile_created](../detect/detections/T1098.001_aws_login_profile_created/) | SIEM-Ready | [kql](../queries/kql/T1098.001_aws_login_profile_created.kql) | [spl](../queries/spl/T1098.001_aws_login_profile_created.spl) | [triage](../detect/detections/T1098.001_aws_login_profile_created/triage.md) | [response](../detect/detections/T1098.001_aws_login_profile_created/response.md) |
+
+**DFIR:** [cloud_account_manipulation](../dfir/playbooks/cloud_account_manipulation.md) · **Purple:** [T1098.001_aws_login_profile](scenarios/T1098.001_aws_login_profile.md) · **Intel:** APT29
+
 ## [T1110.002](https://attack.mitre.org/techniques/T1110/002/) Brute Force: Password Cracking
 
 **Red:** [Crackable decoy use - request the decoy's service ticket, then present its password](../red/active_directory/crackable_decoy_use/)

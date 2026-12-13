@@ -67,7 +67,7 @@ A link carries one grade, and a chain is as strong as its weakest link.
 
 ## Where the library stands
 
-22 of 27 chains witnessed end to end in a lab; 0 of 27 watched where they run. Of 135 links: 10 open, 5 claimed, 10 modelled, 110 witnessed.
+22 of 28 chains witnessed end to end in a lab; 0 of 28 watched where they run. Of 140 links: 12 open, 6 claimed, 12 modelled, 110 witnessed.
 
 | Detection | Verdict | Seen | Delivered | Matched | Carried | Raised | Weakest link |
 |---|---|---|---|---|---|---|---|
@@ -81,6 +81,7 @@ A link carries one grade, and a chain is as strong as its weakest link.
 | `T1059.001_powershell_encoded_command` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1059.004_linux_suspicious_shell_execution` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1078.002_honey_account_authentication` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
+| `T1098.001_aws_login_profile_created` | Unverified | claimed | open | modelled | modelled | open | Raised |
 | `T1110.002_crackable_decoy_correct_password` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1218.011_rundll32_suspicious_execution` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1547.001_registry_run_key_persistence` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |

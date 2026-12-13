@@ -4020,7 +4020,7 @@ datasets:
   sha256: 00338bd79cddbbb3254008b586839013580a78c63c188462049df80e8bf238ca
   size: 37502
   format: cloudtrail-json
-  profile: aws-cloudtrail
+  profile: sysmon-native
   technique: T1685.002
   title: 'Stratus Red Team cloudtrail-stop: StopLogging refused, the trail it names does not exist'
   quiet:
@@ -4035,7 +4035,7 @@ datasets:
   sha256: b80a0b30ed930378cabe224a74194ab0f287a87b351ffe89ee052d58a279bf5a
   size: 87236
   format: cloudtrail-json
-  profile: aws-cloudtrail
+  profile: sysmon-native
   technique: T1685.002
   title: 'Stratus Red Team cloudtrail-event-selectors: management events excluded from a logging trail; two refused StopLogging calls'
   quiet:
@@ -4051,7 +4051,7 @@ datasets:
   sha256: d7f2e8aaae9084f6bad66dac3488a892a30750067981ad5659441f8539a7ed5c
   size: 253171
   format: cloudtrail-json
-  profile: aws-cloudtrail
+  profile: sysmon-native
   technique: T1685.002
   title: 'Stratus Red Team cloudtrail-delete (refused) and cloudtrail-lifecycle-rule: a one-day expiry on the trail''s bucket'
   quiet:
@@ -4067,7 +4067,7 @@ datasets:
   sha256: 4272d7d4c3c745da389ab51064c805fcc2131fe7b806ddfc90a500c89fcfa3cb
   size: 304844
   format: cloudtrail-json
-  profile: aws-cloudtrail
+  profile: sysmon-native
   technique: T1685.002
   title: 'Stratus Red Team cleanup: Terraform deletes the event-selectors technique''s trail'
   also:
@@ -4082,7 +4082,7 @@ datasets:
   sha256: c23afa21160ea63ce343ff4a5581b5dbf65edfb5fda19128074e680ceef03c93
   size: 261535
   format: cloudtrail-json
-  profile: aws-cloudtrail
+  profile: sysmon-native
   technique: T1685.002
   title: 'Stratus Red Team cleanup: Terraform deletes the lifecycle-rule technique''s trail'
   also:
@@ -4090,6 +4090,43 @@ datasets:
       kind: harness
       reason: 'the harness: Terraform deleted stratus-red-team-ctlr-trail-... at 12:08:04Z when Stratus cleaned up the
         lifecycle-rule technique. A real DeleteTrail that succeeded; an estate whose pipelines delete trails sees the same alert'
+- id: invictus/cloudtrail/20230710T1230Z_04rtp9DpvIpSZzMr
+  source: invictus-aws-dataset
+  path: CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1230Z_04rtp9DpvIpSZzMr.json
+  sha256: b0efaf3c69b7a922c9ea92fee5378a4664206a6720f3e71c06a87ddf5819322f
+  size: 25150
+  format: cloudtrail-json
+  profile: sysmon-native
+  technique: T1098.001
+  title: 'Stratus Red Team iam-create-user-login-profile: a console password created for an existing IAM user'
+  expect:
+  - T1098.001_aws_login_profile_created
+- id: invictus/cloudtrail/20230710T1230Z_ZtUNbBkwAu98FPZb
+  source: invictus-aws-dataset
+  path: CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1230Z_ZtUNbBkwAu98FPZb.json
+  sha256: 9e9b3b0466fbc58e1c4f63230a46227ff066693aa51dc555ae6122a832aa6aa1
+  size: 95167
+  format: cloudtrail-json
+  profile: sysmon-native
+  technique: T1098.001
+  title: 'Stratus Red Team persistence techniques: an administrator user with an access key, a backdoored role, an access key for another user'
+  also:
+    T1098.001_aws_login_profile_created:
+      kind: harness
+      where:
+        userAgent:
+        - HashiCorp/1.0 Terraform
+      reason: 'the harness: Terraform (terraform-provider-aws) gave stratus-red-team-nmfalu-... a console password at 12:23:06Z,
+        setting up the user that the console-login technique signs in with (its ConsoleLogin follows at 12:23:15Z). A real
+        CreateLoginProfile that succeeded, the call the rule is written for; an estate whose pipelines manage console users sees
+        the same alert'
+  quiet:
+    T1098.001_aws_login_profile_created:
+      kind: gap
+      reason: 'the file''s other additional credentials are access keys, not console passwords: CreateAccessKey for
+        stratus-red-team-backdoor-u-user (12:24:29Z) and for malicious-iam-user (12:24:50Z), both by Stratus and both succeeded,
+        a blind spot the contract names'
+      next: aws_access_key_for_another_user
 gaps:
   T1595.003_api_auth_probing: 'No public dataset holds web or API access logs of credential probing against an API: the public web datasets
     checked (Splunk Attack Data nginx and Apache files) are single exploit requests, not a probing sequence, and the T1190 files in
@@ -4118,6 +4155,13 @@ gaps:
     diagnostic setting operation, and OTRF Security-Datasets holds no Azure activity log. No catalogued recording routes to the
     Azure activity log. The lab run (red/linux/azure_diagnostic_setting_removal) is the evidence path.'
 next:
+- id: aws_access_key_for_another_user
+  technique: T1098.001
+  detection: T1098.001_aws_login_profile_created
+  rule: IAM CreateAccessKey that succeeded where requestParameters.userName names another user than the caller (userIdentity.userName),
+    or a user created in the same session
+  evidence:
+  - invictus/cloudtrail/20230710T1230Z_ZtUNbBkwAu98FPZb
 - id: cloudtrail_event_selectors_narrowed
   technique: T1685.002
   detection: T1685.002_aws_cloudtrail_logging_stopped

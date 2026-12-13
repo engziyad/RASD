@@ -1,0 +1,3 @@
+// AWS IAM Console Password Created for a User | a7fe9b6b-1bbd-4cf5-9e6b-3fdac2dda566
+AWSCloudTrail
+| where ((EventSource =~ @"iam.amazonaws.com" and EventName =~ @"CreateLoginProfile") and (ErrorCode =~ @"success" or not(isnotempty(ErrorCode))))

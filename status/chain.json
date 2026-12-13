@@ -3,13 +3,13 @@
  "as_of": "2026-12-05",
  "question": "When a detection is quiet, is that evidence that nothing happened?",
  "summary": {
-  "detections": 27,
-  "links": 135,
+  "detections": 28,
+  "links": 140,
   "cells": {
    "broken": 0,
-   "open": 10,
-   "claimed": 5,
-   "modelled": 10,
+   "open": 12,
+   "claimed": 6,
+   "modelled": 12,
    "witnessed": 110,
    "standing": 0
   },
@@ -368,6 +368,41 @@
    "unmapped_stages": []
   },
   {
+   "id": "T1098.001_aws_login_profile_created",
+   "verdict": "Unverified",
+   "links": {
+    "seen": {
+     "grade": "claimed",
+     "why": "its telemetry contract names the record; no lab host has recorded its step yet",
+     "proof": "detect/detections/T1098.001_aws_login_profile_created/contract.yml"
+    },
+    "delivered": {
+     "grade": "open",
+     "why": "no pipe has been watched carrying its record",
+     "proof": null
+    },
+    "matched": {
+     "grade": "modelled",
+     "why": "survived tests, mutations, evasion fuzzer, exact automaton; no real attack step has met it",
+     "proof": "detect/detections/T1098.001_aws_login_profile_created/tests/"
+    },
+    "carried": {
+     "grade": "modelled",
+     "why": "the generated KQL and SPL return the rule's verdict on 97 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/T1098.001_aws_login_profile_created.spl"
+    },
+    "raised": {
+     "grade": "open",
+     "why": "no kept lab run has run its step yet",
+     "proof": "docs/EVIDENCE_PLAN.md"
+    }
+   },
+   "weakest": "raised",
+   "weakest_grade": "open",
+   "quiet": "Not evidence yet: Raised is open. No kept lab run has run its step yet.",
+   "unmapped_stages": []
+  },
+  {
    "id": "T1110.002_crackable_decoy_correct_password",
    "verdict": "Verified",
    "links": {
@@ -668,7 +703,7 @@
     },
     "carried": {
      "grade": "modelled",
-     "why": "the generated KQL and SPL return the rule's verdict on 98 events (RASD's model of each language, not a SIEM)",
+     "why": "the generated KQL and SPL return the rule's verdict on 111 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1685.002_aws_cloudtrail_logging_stopped.spl"
     },
     "raised": {

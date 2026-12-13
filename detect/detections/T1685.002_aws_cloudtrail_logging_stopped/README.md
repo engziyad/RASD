@@ -10,7 +10,7 @@
 | **Tests** | 7 true positive · 6 true negative · 6 technique mutations |
 | **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 0 variants |
 | **Behaviour proof** | 4 of 5 variants proven for every event · no known gap · 1 exclusion proven quiet ([certificate](../../../docs/CERTIFICATES.md#t1685002-aws-cloudtrail-logging-stopped-or-trail-deleted)) |
-| **Parity** | KQL and SPL identical to the rule on 92 events (RASD's offline KQL / SPL model, not yet a live SIEM) |
+| **Parity** | KQL and SPL identical to the rule on 111 events (RASD's offline KQL / SPL model, not yet a live SIEM) |
 | **Public data** | no public dataset records it yet · [why](public_evidence.md) |
 | **Rule** | [`rule.yml`](rule.yml) · [KQL](../../../queries/kql/T1685.002_aws_cloudtrail_logging_stopped.kql) · [SPL](../../../queries/spl/T1685.002_aws_cloudtrail_logging_stopped.spl) |
 | **Operations** | [triage](triage.md) · [response](response.md) · [closure](closure.md) · [tuning](tuning.yml) · [contract](contract.yml) |

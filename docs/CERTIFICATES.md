@@ -9,7 +9,7 @@ Each detection with a behaviour spec (`behavior.yml` beside its rule) lists the 
 
 CI fails when a gap appears that the spec does not list, when a listed gap closes (the spec must then say `fires`), and when an exclusion fires.
 
-**176 variants over 25 detections: 83 proven for every event, 53 known gaps, 40 exclusions proven quiet.**
+**180 variants over 26 detections: 86 proven for every event, 53 known gaps, 41 exclusions proven quiet.**
 
 | Detection | Variants | Proven | Known gaps | Exclusions proven quiet |
 |---|---:|---:|---:|---:|
@@ -21,6 +21,7 @@ CI fails when a gap appears that the spec does not list, when a listed gap close
 | [T1053.005_schtasks_suspicious_creation](#t1053005-scheduled-task-created-with-suspicious-action) | 4 | 1 | 3 | 0 |
 | [T1059.001_powershell_encoded_command](#t1059001-powershell-execution-with-encoded-command) | 7 | 2 | 4 | 1 |
 | [T1078.002_honey_account_authentication](#t1078002-deception---authentication-attempt-with-a-honey-account) | 8 | 6 | 0 | 2 |
+| [T1098.001_aws_login_profile_created](#t1098001-aws-iam-console-password-created-for-a-user) | 4 | 3 | 0 | 1 |
 | [T1110.002_crackable_decoy_correct_password](#t1110002-deception---correct-password-presented-for-the-crackable-decoy-account) | 12 | 5 | 2 | 5 |
 | [T1218.011_rundll32_suspicious_execution](#t1218011-rundll32-proxy-execution-from-suspicious-context) | 15 | 10 | 5 | 0 |
 | [T1547.001_registry_run_key_persistence](#t1547001-run-key-persistence-pointing-to-suspicious-location) | 5 | 2 | 1 | 2 |
@@ -571,6 +572,35 @@ Sources:
 - [event-4771](https://learn.microsoft.com/windows/security/threat-protection/auditing/event-4771): Microsoft Learn, 4771(F) Kerberos pre-authentication failed (Account Name; Failure Code 0x18 = wrong password)
 - [event-4776](https://learn.microsoft.com/windows/security/threat-protection/auditing/event-4776): Microsoft Learn, 4776(S, F) The computer attempted to validate the credentials for an account (Logon Account)
 - [attack-domain-accounts](https://attack.mitre.org/techniques/T1078/002/): MITRE ATT&CK, T1078.002 Valid Accounts, Domain Accounts
+
+## T1098.001 AWS IAM Console Password Created for a User
+
+**Behaviour.** IAM records CreateLoginProfile as a management event of the event source iam.amazonaws.com whenever a console password is created for an IAM user, whichever client asked (console, CLI, SDK, infrastructure as code); the call that succeeded carries no errorCode, a refused one carries the error (AccessDenied, EntityAlreadyExists, NoSuchEntity, PasswordPolicyViolation).
+
+[`T1098.001_aws_login_profile_created`](../detect/detections/T1098.001_aws_login_profile_created/) · [spec](../detect/detections/T1098.001_aws_login_profile_created/behavior.yml) · [rule](../detect/detections/T1098.001_aws_login_profile_created/rule.yml)
+
+| Variant | Expected | Result |
+|---|---|---|
+| Console password created, the call succeeded | fires | **proven** for every event |
+| Event source and name in another letter case | fires | **proven** for every event |
+| A successful call as the Splunk Add-on for AWS writes it | fires | **proven** for every event |
+| A refused call | stays quiet | **proven** for every event |
+
+<details><summary>Why each variant, the gaps and the planned fixes</summary>
+
+- **Console password created, the call succeeded.** CreateLoginProfile gives an IAM user a console password; its record has the event source and name and no errorCode [[create-login-profile](https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateLoginProfile.html), [record-contents](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-record-contents.html)]; the public recording holds it from Stratus Red Team and from Terraform [[invictus-dataset](https://github.com/invictus-ir/aws_dataset)].
+- **Event source and name in another letter case.** CloudTrail writes the names as above; exports and SIEM pipelines that fold case do not keep it [[record-contents](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-record-contents.html)].
+- **A successful call as the Splunk Add-on for AWS writes it.** Splunk's published searches on the aws:cloudtrail sourcetype select a call that succeeded by errorCode = success, the value the add-on writes where CloudTrail writes none [[splunk-escu](https://github.com/splunk/security_content/blob/develop/detections/cloud/aws_defense_evasion_stop_logging_cloudtrail.yml)].
+- **A refused call.** A call IAM refused carries errorCode (AccessDenied for a caller without the right, EntityAlreadyExists for a user that already has a password, NoSuchEntity for a user that does not exist) and created nothing [[record-contents](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-record-contents.html), [create-login-profile](https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateLoginProfile.html)]. *Why quiet:* Only a call that succeeded is selected; a refused attempt is the caller's intent, read in triage.
+
+</details>
+
+Sources:
+
+- [record-contents](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-record-contents.html): AWS CloudTrail User Guide, CloudTrail record contents (eventSource, eventName, errorCode present only when the request failed)
+- [create-login-profile](https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateLoginProfile.html): AWS IAM API Reference, CreateLoginProfile (creates a password for the specified IAM user, giving it access to the console)
+- [splunk-escu](https://github.com/splunk/security_content/blob/develop/detections/cloud/aws_defense_evasion_stop_logging_cloudtrail.yml): Splunk Security Content, AWS Defense Evasion Stop Logging Cloudtrail (the cloudtrail sourcetype searched with errorCode = success for a call that succeeded)
+- [invictus-dataset](https://github.com/invictus-ir/aws_dataset): Invictus Incident Response, aws_dataset (CloudTrail of a Stratus Red Team run, 2023-07-10; CreateLoginProfile by Stratus and by Terraform, both succeeded)
 
 ## T1110.002 Deception - Correct Password Presented for the Crackable Decoy Account
 

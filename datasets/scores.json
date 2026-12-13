@@ -180,6 +180,22 @@
    "false_negatives": 0
   },
   {
+   "detection": "T1098.001_aws_login_profile_created",
+   "score": 43,
+   "recordings": 2,
+   "fired_on": 1,
+   "in_sample": false,
+   "sigmahq": null,
+   "holdout": "-",
+   "false_positives": 0,
+   "sources": [
+    "invictus-aws-dataset"
+   ],
+   "recall": 0.5,
+   "lab": "none",
+   "false_negatives": 1
+  },
+  {
    "detection": "T1110.002_crackable_decoy_correct_password",
    "score": null,
    "recordings": 0,
@@ -2410,6 +2426,18 @@
    "cause": "rule logic",
    "catalog": "gap",
    "reason": "PutBucketLifecycle (12:00:35Z, succeeded) set an expiry on the trail's S3 bucket, so delivered files are deleted: a bucket change the contract names as a blind spot, on s3.amazonaws.com, not a CloudTrail call. The DeleteTrail call (11:59:02Z) was refused with TrailNotFoundException and deleted nothing",
+   "review": false,
+   "read": true
+  },
+  {
+   "detection": "T1098.001_aws_login_profile_created",
+   "dataset": "invictus/cloudtrail/20230710T1230Z_ZtUNbBkwAu98FPZb",
+   "source": "invictus-aws-dataset",
+   "log_source": "aws/cloudtrail",
+   "routed": 68,
+   "cause": "rule logic",
+   "catalog": "gap",
+   "reason": "the file's other additional credentials are access keys, not console passwords: CreateAccessKey for stratus-red-team-backdoor-u-user (12:24:29Z) and for malicious-iam-user (12:24:50Z), both by Stratus and both succeeded, a blind spot the contract names",
    "review": false,
    "read": true
   }

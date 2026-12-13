@@ -1,6 +1,6 @@
 {
   "what": "the deployed queries' verdicts against the tested rule on each rule's corpus, modelled per SIEM (rasd parity); live runs on a SIEM are in docs/LIVEDIFF.md and the CI job that runs Elasticsearch",
-  "corpus_sha256": "e3c8f7f469fbeec9909ab114d36b3ba088ae402cb805d4c1e7f59bdcd7eafeb4",
+  "corpus_sha256": "225cf7117615ad06f29598be106f08f28ae4e54d3b9fa57036575b96558bddae",
   "backends": {
     "kql": "Microsoft Sentinel (KQL)",
     "spl": "Splunk (SPL)",
@@ -234,6 +234,27 @@
       },
       "errors": []
     },
+    "T1098.001_aws_login_profile_created": {
+      "events": 97,
+      "kql": {
+        "identical": 97,
+        "divergent": 0
+      },
+      "spl": {
+        "identical": 97,
+        "divergent": 0
+      },
+      "mde": null,
+      "eql": {
+        "identical": 97,
+        "divergent": 0
+      },
+      "eql_ecs": {
+        "identical": 97,
+        "divergent": 0
+      },
+      "errors": []
+    },
     "T1110.002_crackable_decoy_correct_password": {
       "events": 710,
       "kql": {
@@ -411,22 +432,22 @@
       "errors": []
     },
     "T1685.002_aws_cloudtrail_logging_stopped": {
-      "events": 92,
+      "events": 111,
       "kql": {
-        "identical": 92,
+        "identical": 111,
         "divergent": 0
       },
       "spl": {
-        "identical": 92,
+        "identical": 111,
         "divergent": 0
       },
       "mde": null,
       "eql": {
-        "identical": 92,
+        "identical": 111,
         "divergent": 0
       },
       "eql_ecs": {
-        "identical": 92,
+        "identical": 111,
         "divergent": 0
       },
       "errors": []

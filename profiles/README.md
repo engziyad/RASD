@@ -15,14 +15,14 @@ A profile only fills fields the event is missing and keeps the original ones, so
 <!-- rasd:profiles:start -->
 | Profile | Reads exports from | `process_creation` | `process_access` | `registry_set` | `windows/security` | `windows/system` | `linux/process_creation` | `webserver` | `opencanary/honeypot` | `azure/activitylogs` | `aws/cloudtrail` |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| [`aws-cloudtrail`](aws-cloudtrail.yml) | the JSON files a trail writes to its S3 bucket (one Records list per file), the Splunk Add-on for AWS (aws:cloudtrail), any export that keeps CloudTrail's names | - | - | - | - | - | - | - | - | - | ✓ |
+| [`elastic-aws-cloudtrail`](elastic-aws-cloudtrail.yml) | Elasticsearch / Kibana export (JSON) of logs-aws.cloudtrail-* | - | - | - | - | - | - | - | - | - | ✓ |
 | [`elastic-ecs`](elastic-ecs.yml) | Elasticsearch / Kibana export (JSON) of logs-windows.*, winlogbeat-* or logs-endpoint.events.* | ✓ | ✓ | ✓ | ✓ | ✓ | - | - | - | - | - |
 | [`mde-advanced-hunting`](mde-advanced-hunting.yml) | Defender XDR / Sentinel export (JSON) of DeviceProcessEvents and DeviceRegistryEvents | ✓ | - | ✓ | - | - | - | - | - | - | - |
 | [`nxlog-windows`](nxlog-windows.yml) | NXLog im_msvistalog with to_json(), Windows Event Collector exports, OTRF Security-Datasets | ✓ | ✓ | ✓ | ✓ | ✓ | - | - | - | - | - |
 | [`sentinel-asim`](sentinel-asim.yml) | Sentinel query export (JSON) of imProcessCreate / imRegistry | ✓ | - | ✓ | - | - | - | - | - | - | - |
 | [`splunk-cim`](splunk-cim.yml) | Splunk CIM Endpoint data model export (JSON) | ✓ | - | ✓ | - | - | - | - | - | - | - |
 | [`splunk-ta-windows`](splunk-ta-windows.yml) | Splunk search export (JSON) of the sysmon and wineventlog indexes | ✓ | ✓ | ✓ | ✓ | ✓ | - | - | - | - | - |
-| [`sysmon-native`](sysmon-native.yml) | RASD lab export (red/Export-LabTelemetry.ps1), Windows Event Forwarding, any export that keeps the EventData names | ✓ | ✓ | ✓ | ✓ | ✓ | - | - | - | - | - |
+| [`sysmon-native`](sysmon-native.yml) | RASD lab export (red/Export-LabTelemetry.ps1), Windows Event Forwarding, any export that keeps the EventData names | ✓ | ✓ | ✓ | ✓ | ✓ | - | - | - | - | ✓ |
 | [`windows-security-4688`](windows-security-4688.yml) | Security log export (Export-LabTelemetry.ps1 -LogName Security -EventId 4688,4769,1102, Windows Event Forwarding, Sentinel SecurityEvent, Splunk WinEventLog) | ✓ | - | - | ✓ | ✓ | - | - | - | - | - |
 <!-- rasd:profiles:end -->
 

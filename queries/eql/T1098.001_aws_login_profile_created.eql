@@ -1,0 +1,3 @@
+// AWS IAM Console Password Created for a User | a7fe9b6b-1bbd-4cf5-9e6b-3fdac2dda566 | Elastic EQL on rasd-aws
+any where
+((((eventSource != null and eventSource regex """[Ii][Aa][Mm]\.[Aa][Mm][Aa][Zz][Oo][Nn][Aa][Ww][Ss]\.[Cc][Oo][Mm]""") and (eventName != null and eventName regex """[Cc][Rr][Ee][Aa][Tt][Ee][Ll][Oo][Gg][Ii][Nn][Pp][Rr][Oo][Ff][Ii][Ll][Ee]""")) and ((errorCode != null and errorCode regex """[Ss][Uu][Cc][Cc][Ee][Ss][Ss]""") or not (errorCode != null and errorCode regex ".+"))))

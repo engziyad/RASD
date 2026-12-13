@@ -223,6 +223,26 @@ Preserve evidence **before** containment actions that destroy it (deleting tasks
 
 ---
 
+## AWS IAM Console Password Created for a User
+
+**Technique:** [T1098.001](https://attack.mitre.org/techniques/T1098/001/) · **Rule:** [`T1098.001_aws_login_profile_created`](../../detect/detections/T1098.001_aws_login_profile_created/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | List every IAM call the caller made that day and every ConsoleLogin of the user since; check the user's policies and access keys |
+| Incident response | Delete the login profile, rotate or deactivate the user's access keys, review what the user did in the console, and treat the caller's credentials as compromised when no change explains it |
+
+### Evidence to collect
+- The CloudTrail record of the CreateLoginProfile call
+- The user's ConsoleLogin records since, and its policies and access keys
+- The caller's other CloudTrail records that day
+
+### Containment
+1. Delete the login profile (aws iam delete-login-profile) and deactivate the user's access keys
+2. Deny iam:CreateLoginProfile to the caller until the review ends
+
+---
+
 ## Deception - Correct Password Presented for the Crackable Decoy Account
 
 **Technique:** [T1110.002](https://attack.mitre.org/techniques/T1110/002/) · **Rule:** [`T1110.002_crackable_decoy_correct_password`](../../detect/detections/T1110.002_crackable_decoy_correct_password/)

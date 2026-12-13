@@ -184,6 +184,19 @@
       ]
     },
     {
+      "techniqueID": "T1098.001",
+      "score": 36,
+      "comment": "AWS IAM Console Password Created for a User (T1098.001_aws_login_profile_created) - depth partial - tests pass",
+      "enabled": true,
+      "showSubtechniques": true,
+      "metadata": [
+        {
+          "name": "rules",
+          "value": "1"
+        }
+      ]
+    },
+    {
       "techniqueID": "T1110.001",
       "score": 32,
       "comment": "Deception - Interaction With a Decoy Network Service (T1046_decoy_service_interaction) - depth medium (related) - tests pass",

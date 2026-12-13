@@ -45,6 +45,7 @@ TECHNIQUES = {       # ID: (name, the tactics ATT&CK lists for it, in matrix ord
     "T1059.001": ("Command and Scripting Interpreter: PowerShell", ("execution",)),
     "T1059.004": ("Command and Scripting Interpreter: Unix Shell", ("execution",)),
     "T1078.002": ("Valid Accounts: Domain Accounts", ("initial-access", "persistence", "privilege-escalation", "stealth")),
+    "T1098.001": ("Account Manipulation: Additional Cloud Credentials", ("persistence", "privilege-escalation")),
     "T1083": ("File and Directory Discovery", ("discovery",)),
     "T1087.002": ("Account Discovery: Domain Account", ("discovery",)),
     "T1110.001": ("Brute Force: Password Guessing", ("credential-access",)),

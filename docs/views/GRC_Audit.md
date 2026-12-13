@@ -18,6 +18,7 @@ Every row below is backed by artifacts in this repository and re-verified by CI 
 | [PowerShell Execution With Encoded Command](../../detect/detections/T1059.001_powershell_encoded_command/) | [T1059.001](https://attack.mitre.org/techniques/T1059/001/) | SIEM-Ready | detection-engineering | 13 / 6 | 8 | **medium** | [KQL](../../queries/kql/T1059.001_powershell_encoded_command.kql) · [SPL](../../queries/spl/T1059.001_powershell_encoded_command.spl) |
 | [Linux Shell Executing Decoded Base64 or Code From a Temporary Directory](../../detect/detections/T1059.004_linux_suspicious_shell_execution/) | [T1059.004](https://attack.mitre.org/techniques/T1059/004/) | SIEM-Ready | detection-engineering | 11 / 7 | 6 | **medium** | [KQL](../../queries/kql/T1059.004_linux_suspicious_shell_execution.kql) · [SPL](../../queries/spl/T1059.004_linux_suspicious_shell_execution.spl) |
 | [Deception - Authentication Attempt With a Honey Account](../../detect/detections/T1078.002_honey_account_authentication/) | [T1078.002](https://attack.mitre.org/techniques/T1078/002/) | SIEM-Ready | detection-engineering | 14 / 11 | 13 | **high** | [KQL](../../queries/kql/T1078.002_honey_account_authentication.kql) · [SPL](../../queries/spl/T1078.002_honey_account_authentication.spl) |
+| [AWS IAM Console Password Created for a User](../../detect/detections/T1098.001_aws_login_profile_created/) | [T1098.001](https://attack.mitre.org/techniques/T1098/001/) | Tested | detection-engineering | 5 / 6 | 5 | **partial** | [KQL](../../queries/kql/T1098.001_aws_login_profile_created.kql) · [SPL](../../queries/spl/T1098.001_aws_login_profile_created.spl) |
 | [Deception - Correct Password Presented for the Crackable Decoy Account](../../detect/detections/T1110.002_crackable_decoy_correct_password/) | [T1110.002](https://attack.mitre.org/techniques/T1110/002/) | SIEM-Ready | detection-engineering | 9 / 14 | 16 | **partial** | [KQL](../../queries/kql/T1110.002_crackable_decoy_correct_password.kql) · [SPL](../../queries/spl/T1110.002_crackable_decoy_correct_password.spl) |
 | [Rundll32 Proxy Execution From Suspicious Context](../../detect/detections/T1218.011_rundll32_suspicious_execution/) | [T1218.011](https://attack.mitre.org/techniques/T1218/011/) | SIEM-Ready | detection-engineering | 24 / 9 | 7 | **medium** | [KQL](../../queries/kql/T1218.011_rundll32_suspicious_execution.kql) · [SPL](../../queries/spl/T1218.011_rundll32_suspicious_execution.spl) |
 | [Run Key Persistence Pointing to Suspicious Location](../../detect/detections/T1547.001_registry_run_key_persistence/) | [T1547.001](https://attack.mitre.org/techniques/T1547/001/) | SIEM-Ready | detection-engineering | 20 / 6 | 4 | **partial** | [KQL](../../queries/kql/T1547.001_registry_run_key_persistence.kql) · [SPL](../../queries/spl/T1547.001_registry_run_key_persistence.spl) |
@@ -173,6 +174,19 @@ Coverage claims are only as strong as the telemetry they depend on. These limita
 - Enumeration without authentication - reading the description attribute or the pre-authentication flag over LDAP - logs nothing the rule reads; only the use of what was read does
 - A logon that reaches a server whose Security log is not forwarded, or an NTLM validation on a domain controller with Credential Validation auditing off
 - Honey accounts that fall out of step with the inventory: a renamed or deleted decoy stops alerting silently (`rasd deceive --check` compares inventory, rule and tests; the deployment check compares the directory)
+
+### AWS IAM Console Password Created for a User
+
+**Depth:** partial. Outcome-based for one credential an intruder adds: a console password created for an IAM user, by any client. Access keys, trust policies, federation and password changes are not read
+
+**Depends on:**
+- AWS CloudTrail management events of iam.amazonaws.com, CreateLoginProfile
+
+**Known blind spots:**
+- A password changed rather than created (UpdateLoginProfile), for a user that already had one
+- Access keys created for another user (CreateAccessKey), a second credential that is not a console password
+- A role's trust policy opened to another principal (UpdateAssumeRolePolicy), or an IAM Roles Anywhere trust anchor added (CreateTrustAnchor)
+- Federation or single sign-on users, whose console access is granted in the identity provider, not by IAM
 
 ### Deception - Correct Password Presented for the Crackable Decoy Account
 

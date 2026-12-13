@@ -164,6 +164,20 @@ Log source `windows/security` · fields `EventID`, `TargetUserName` · 0 regular
 | Elastic EQL | written | 679 of 679 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | nothing beyond the table above |
 | Elastic EQL on ECS | written | 679 of 679 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | compared as text on ECS: EventID |
 
+## T1098.001_aws_login_profile_created
+
+Log source `aws/cloudtrail` · fields `eventSource`, `eventName`, `errorCode` · 0 regular expression(s), 0 with a word boundary · a negated selection
+
+| SIEM | Form | Modelled verdicts | Live | What differs here |
+|---|---|---|---|---|
+| Splunk SPL | written | 97 of 97 identical | not run live | negated fields read through coalesce(F, "") |
+| Microsoft Sentinel KQL | written | 97 of 97 identical | not run live | nothing beyond the table above |
+| Microsoft Defender XDR | none: Defender advanced hunting has no table for log source 'aws/cloudtrail' | no record | not run live | nothing beyond the table above |
+| Elastic ES\|QL | written | not held by `rasd parity` (proven live only) | not run live | negated predicates hold through COALESCE(..., false) |
+| Elastic ES\|QL on ECS | written | not held by `rasd parity` (proven live only) | not run live | negated predicates hold through COALESCE(..., false) |
+| Elastic EQL | written | 97 of 97 identical | not run live | negated predicates hold through their F != null guard |
+| Elastic EQL on ECS | written | 97 of 97 identical | not run live | negated predicates hold through their F != null guard |
+
 ## T1110.002_crackable_decoy_correct_password
 
 Log source `windows/security` · fields `TargetUserName`, `EventID`, `Status`, `SubStatus`, `AuthenticationPackageName` · 0 regular expression(s), 0 with a word boundary · no negation
@@ -282,13 +296,13 @@ Log source `aws/cloudtrail` · fields `eventSource`, `eventName`, `errorCode` ·
 
 | SIEM | Form | Modelled verdicts | Live | What differs here |
 |---|---|---|---|---|
-| Splunk SPL | written | 92 of 92 identical | not run live | negated fields read through coalesce(F, "") |
-| Microsoft Sentinel KQL | written | 92 of 92 identical | not run live | nothing beyond the table above |
+| Splunk SPL | written | 111 of 111 identical | not run live | negated fields read through coalesce(F, "") |
+| Microsoft Sentinel KQL | written | 111 of 111 identical | not run live | nothing beyond the table above |
 | Microsoft Defender XDR | none: Defender advanced hunting has no table for log source 'aws/cloudtrail' | no record | not run live | nothing beyond the table above |
 | Elastic ES\|QL | written | not held by `rasd parity` (proven live only) | not run live | negated predicates hold through COALESCE(..., false) |
 | Elastic ES\|QL on ECS | written | not held by `rasd parity` (proven live only) | not run live | negated predicates hold through COALESCE(..., false) |
-| Elastic EQL | written | 92 of 92 identical | not run live | negated predicates hold through their F != null guard |
-| Elastic EQL on ECS | written | 92 of 92 identical | not run live | negated predicates hold through their F != null guard |
+| Elastic EQL | written | 111 of 111 identical | not run live | negated predicates hold through their F != null guard |
+| Elastic EQL on ECS | written | 111 of 111 identical | not run live | negated predicates hold through their F != null guard |
 
 ## T1685.002_azure_diagnostic_setting_deleted
 

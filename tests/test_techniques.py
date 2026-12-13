@@ -869,7 +869,7 @@ class TheScan(unittest.TestCase):
         self.assertEqual(out.returncode, 0, out.stderr + out.stdout)
         self.assertEqual(doc["chosen"], ["health", "evidence"])
         evidence = next(t for t in doc["techniques"] if t["technique"] == "evidence")
-        self.assertTrue(evidence["took"][0].startswith("health: Delivered read for 27 detections"))
+        self.assertTrue(evidence["took"][0].startswith("health: Delivered read for 28 detections"))
         self.assertTrue(evidence["result"]["adopt"]["health_read"])
         row = next(r for r in doc["decisions"] if r["detection"] == "T1003.001_lsass_memory_access")
         self.assertEqual(row["decision"], "fix first")
@@ -889,7 +889,7 @@ class TheScan(unittest.TestCase):
         part = next(t for t in doc["techniques"] if t["technique"] == "health")
         mine = {r["detection"]: r for r in part["result"]["detections"] if r.get("yours")}
         self.assertEqual(sorted(mine), ["logon", "plain"])
-        self.assertEqual(len(part["result"]["detections"]), 29, "the library's 27 and the two given")
+        self.assertEqual(len(part["result"]["detections"]), 30, "the library's 28 and the two given")
         yours = {r["detection"]: r for r in doc["decisions"] if r.get("yours")}
         for name, row in yours.items():
             self.assertIn("health", row["says"], name)
@@ -931,7 +931,7 @@ class TheScan(unittest.TestCase):
         self.assertTrue(any(line.startswith("your own decoys: read by deceive; the rule of each kind is the library's with your "
                                             "identities, read as a rule of yours by evidence, silence") for line in doc["not_read"]))
         self.assertNotIn(scan.DECOYS, json.dumps(doc), "the folder the rules were written to for the run is named nowhere")
-        self.assertEqual(len([r for r in doc["decisions"] if not r.get("yours")]), 27)
+        self.assertEqual(len([r for r in doc["decisions"] if not r.get("yours")]), 28)
 
     def test_a_canary_s_touch_shows_the_rule_of_a_decoy_of_yours_firing(self):
         def web(when: str, path: str, agent: str = "Mozilla/5.0", ip: str = "10.0.0.21", status: int = 200) -> dict:
@@ -1061,7 +1061,7 @@ class TheScan(unittest.TestCase):
         self.assertEqual([u["detection"] for u in doc["yours"]["not_read"]], ["dns"])
         self.assertTrue(any(line.startswith("dns (yours): the engine routes no record") for line in doc["not_read"]))
         theirs = [r for r in doc["decisions"] if not r.get("yours")]
-        self.assertEqual(len(theirs), 27)
+        self.assertEqual(len(theirs), 28)
 
     def test_the_shadows_of_your_own_rules_are_replayed_on_the_export(self):
         own = ROOT / "samples" / "own"

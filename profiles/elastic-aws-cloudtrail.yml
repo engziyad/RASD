@@ -1,0 +1,22 @@
+# Telemetry profile: AWS CloudTrail as the Elastic AWS integration writes it (the aws.cloudtrail data stream, ECS).
+# The integration renames CloudTrail's keys: eventSource to event.provider, eventName to event.action, errorCode to
+# aws.cloudtrail.error_code. This profile gives the rules CloudTrail's own names back.
+name: elastic-aws-cloudtrail
+description: CloudTrail records from the Elastic AWS integration's aws.cloudtrail data stream (event.provider, event.action, aws.cloudtrail.*).
+source: Elasticsearch / Kibana export (JSON) of logs-aws.cloudtrail-*
+docs: https://www.elastic.co/docs/reference/integrations/aws/cloudtrail
+covers: [aws/cloudtrail]
+event: {}
+fields:
+  common:
+    eventSource: [aws.cloudtrail.event_source, event.provider]
+    eventName: [aws.cloudtrail.event_name, event.action]
+    errorCode: [aws.cloudtrail.error_code]
+    errorMessage: [aws.cloudtrail.error_message]
+    awsRegion: [cloud.region]
+    recipientAccountId: [aws.cloudtrail.recipient_account_id, cloud.account.id]
+    sourceIPAddress: [source.address, source.ip]
+    userAgent: [user_agent.original]
+    eventTime: ["@timestamp"]
+    userIdentity.arn: [aws.cloudtrail.user_identity.arn]
+    userIdentity.type: [aws.cloudtrail.user_identity.type]

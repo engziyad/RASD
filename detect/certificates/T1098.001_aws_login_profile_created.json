@@ -1,0 +1,489 @@
+{
+ "automaton": {
+  "atoms": 4,
+  "classes": 14,
+  "fields": 3,
+  "states": 50,
+  "tests": 4
+ },
+ "automaton_sha256": "8c983488db17b43fada412cb1bd7061de39f4702b26bf7711be886f99a504341",
+ "digest": "bf8ab8d167d1b6b1bbeb734505b2c6962691a3b7961ff28c2c20ebfdcc6708a1",
+ "format": 1,
+ "kind": "rule",
+ "rule": "T1098.001_aws_login_profile_created",
+ "rule_file": "detect/detections/T1098.001_aws_login_profile_created/rule.yml",
+ "rule_sha256": "477918d6ac474b5d2e386cd2db96dc296f84976b0ae08eefd881db46878aba9a",
+ "unicode": "15.1.0",
+ "witnesses": [
+  {
+   "event": {
+    "errorCode": "success",
+    "eventName": "createloginprofile",
+    "eventSource": "iam.amazonaws.com"
+   },
+   "fires": true,
+   "name": "shortest event that fires"
+  },
+  {
+   "event": {
+    "errorCode": "success",
+    "eventName": "createloginprofile",
+    "eventSource": "iam.amazonaws.co"
+   },
+   "fires": false,
+   "name": "nearest event that stays quiet"
+  },
+  {
+   "event": {
+    "eventName": "CreateLoginProfile",
+    "eventSource": "iam.amazonaws.com"
+   },
+   "fires": true,
+   "name": "behaviour Console password created, the call succeeded #1"
+  },
+  {
+   "event": {
+    "eventName": "createloginprofile",
+    "eventSource": "IAM.amazonaws.com"
+   },
+   "fires": true,
+   "name": "behaviour Event source and name in another letter case #1"
+  },
+  {
+   "event": {
+    "errorCode": "success",
+    "eventName": "CreateLoginProfile",
+    "eventSource": "iam.amazonaws.com"
+   },
+   "fires": true,
+   "name": "behaviour A successful call as the Splunk Add-on for AWS writes it #1"
+  },
+  {
+   "event": {
+    "_case": "red: aws_iam_login_profile emulation",
+    "awsRegion": "us-east-1",
+    "eventCategory": "Management",
+    "eventID": "e1f2a3b4-c5d6-4e7f-8091-a2b3c4d5e6f7",
+    "eventName": "CreateLoginProfile",
+    "eventSource": "iam.amazonaws.com",
+    "eventTime": "2026-12-13T07:02:11Z",
+    "eventType": "AwsApiCall",
+    "eventVersion": "1.09",
+    "managementEvent": true,
+    "readOnly": false,
+    "recipientAccountId": "123456789012",
+    "requestID": "0d6e1f2a-8b3c-4d5e-9f60-718293a4b5c6",
+    "requestParameters": {
+     "passwordResetRequired": false,
+     "userName": "rasd_1a2b3c4d"
+    },
+    "responseElements": {
+     "loginProfile": {
+      "createDate": "Dec 13, 2026, 7:02:11 AM",
+      "passwordResetRequired": false,
+      "userName": "rasd_1a2b3c4d"
+     }
+    },
+    "sourceIPAddress": "10.10.0.20",
+    "userAgent": "aws-cli/2.22.9 md/awscrt#0.23.4 ua/2.0 os/linux#6.8.0 md/arch#x86_64 lang/python#3.12.6 md/pyimpl#CPython cfg/retry-mode#standard md/installer#exe md/distrib#ubuntu.24 md/prompt#off md/command#iam.create-login-profile",
+    "userIdentity": {
+     "accessKeyId": "ASIAEXAMPLEKEY000001",
+     "accountId": "123456789012",
+     "arn": "arn:aws:sts::123456789012:assumed-role/rasd-lab-red/rasd-lab",
+     "principalId": "AROAEXAMPLEROLEID01:rasd-lab",
+     "sessionContext": {
+      "sessionIssuer": {
+       "accountId": "123456789012",
+       "arn": "arn:aws:iam::123456789012:role/rasd-lab-red",
+       "principalId": "AROAEXAMPLEROLEID01",
+       "type": "Role",
+       "userName": "rasd-lab-red"
+      }
+     },
+     "type": "AssumedRole"
+    }
+   },
+   "fires": true,
+   "name": "true_positive #1"
+  },
+  {
+   "event": {
+    "_case": "a console password given to an existing user from the CLI",
+    "awsRegion": "us-east-1",
+    "eventCategory": "Management",
+    "eventID": "e1f2a3b4-c5d6-4e7f-8091-a2b3c4d5e6f7",
+    "eventName": "CreateLoginProfile",
+    "eventSource": "iam.amazonaws.com",
+    "eventTime": "2026-12-13T07:02:11Z",
+    "eventType": "AwsApiCall",
+    "eventVersion": "1.09",
+    "managementEvent": true,
+    "readOnly": false,
+    "recipientAccountId": "123456789012",
+    "requestID": "0d6e1f2a-8b3c-4d5e-9f60-718293a4b5c6",
+    "requestParameters": {
+     "passwordResetRequired": false,
+     "userName": "build-bot"
+    },
+    "responseElements": {
+     "loginProfile": {
+      "createDate": "Dec 13, 2026, 7:02:11 AM",
+      "passwordResetRequired": false,
+      "userName": "build-bot"
+     }
+    },
+    "sourceIPAddress": "203.0.113.24",
+    "userAgent": "aws-cli/2.22.9 md/awscrt#0.23.4 ua/2.0 os/linux#6.8.0 md/arch#x86_64 lang/python#3.12.6 md/pyimpl#CPython cfg/retry-mode#standard md/installer#exe md/distrib#ubuntu.24 md/prompt#off md/command#iam.create-login-profile",
+    "userIdentity": {
+     "accessKeyId": "AKIAEXAMPLEKEY000002",
+     "accountId": "123456789012",
+     "arn": "arn:aws:iam::123456789012:user/ops-admin",
+     "principalId": "AIDAEXAMPLEUSERID001",
+     "type": "IAMUser",
+     "userName": "ops-admin"
+    }
+   },
+   "fires": true,
+   "name": "true_positive #2"
+  },
+  {
+   "event": {
+    "_case": "a console password created by Terraform",
+    "awsRegion": "us-east-1",
+    "eventCategory": "Management",
+    "eventID": "e1f2a3b4-c5d6-4e7f-8091-a2b3c4d5e6f7",
+    "eventName": "CreateLoginProfile",
+    "eventSource": "iam.amazonaws.com",
+    "eventTime": "2026-12-13T07:02:11Z",
+    "eventType": "AwsApiCall",
+    "eventVersion": "1.09",
+    "managementEvent": true,
+    "readOnly": false,
+    "recipientAccountId": "123456789012",
+    "requestID": "0d6e1f2a-8b3c-4d5e-9f60-718293a4b5c6",
+    "requestParameters": {
+     "passwordResetRequired": true,
+     "userName": "contractor-01"
+    },
+    "responseElements": {
+     "loginProfile": {
+      "createDate": "Dec 13, 2026, 7:02:11 AM",
+      "passwordResetRequired": false,
+      "userName": "contractor-01"
+     }
+    },
+    "sourceIPAddress": "198.51.100.7",
+    "userAgent": "APN/1.0 HashiCorp/1.0 Terraform/1.9.8 (+https://www.terraform.io) terraform-provider-aws/5.80.0 aws-sdk-go-v2/1.32.6 os/linux lang/go#1.23.3 md/GOOS#linux md/GOARCH#amd64 api/iam#1.38.2",
+    "userIdentity": {
+     "accessKeyId": "AKIAEXAMPLEKEY000003",
+     "accountId": "123456789012",
+     "arn": "arn:aws:iam::123456789012:user/terraform",
+     "principalId": "AIDAEXAMPLEUSERID002",
+     "type": "IAMUser",
+     "userName": "terraform"
+    }
+   },
+   "fires": true,
+   "name": "true_positive #3"
+  },
+  {
+   "event": {
+    "_case": "the event name folded to lower case by a pipeline",
+    "awsRegion": "us-east-1",
+    "eventCategory": "Management",
+    "eventID": "e1f2a3b4-c5d6-4e7f-8091-a2b3c4d5e6f7",
+    "eventName": "createloginprofile",
+    "eventSource": "iam.amazonaws.com",
+    "eventTime": "2026-12-13T07:02:11Z",
+    "eventType": "AwsApiCall",
+    "eventVersion": "1.09",
+    "managementEvent": true,
+    "readOnly": false,
+    "recipientAccountId": "123456789012",
+    "requestID": "0d6e1f2a-8b3c-4d5e-9f60-718293a4b5c6",
+    "requestParameters": {
+     "passwordResetRequired": false,
+     "userName": "build-bot"
+    },
+    "responseElements": {
+     "loginProfile": {
+      "createDate": "Dec 13, 2026, 7:02:11 AM",
+      "passwordResetRequired": false,
+      "userName": "build-bot"
+     }
+    },
+    "sourceIPAddress": "203.0.113.24",
+    "userAgent": "aws-cli/2.22.9 md/awscrt#0.23.4 ua/2.0 os/linux#6.8.0 md/arch#x86_64 lang/python#3.12.6 md/pyimpl#CPython cfg/retry-mode#standard md/installer#exe md/distrib#ubuntu.24 md/prompt#off md/command#iam.create-login-profile",
+    "userIdentity": {
+     "accessKeyId": "AKIAEXAMPLEKEY000002",
+     "accountId": "123456789012",
+     "arn": "arn:aws:iam::123456789012:user/ops-admin",
+     "principalId": "AIDAEXAMPLEUSERID001",
+     "type": "IAMUser",
+     "userName": "ops-admin"
+    }
+   },
+   "fires": true,
+   "name": "true_positive #4"
+  },
+  {
+   "event": {
+    "_case": "the call as the Splunk Add-on for AWS writes it: errorCode success",
+    "awsRegion": "us-east-1",
+    "errorCode": "success",
+    "eventCategory": "Management",
+    "eventID": "e1f2a3b4-c5d6-4e7f-8091-a2b3c4d5e6f7",
+    "eventName": "CreateLoginProfile",
+    "eventSource": "iam.amazonaws.com",
+    "eventTime": "2026-12-13T07:02:11Z",
+    "eventType": "AwsApiCall",
+    "eventVersion": "1.09",
+    "managementEvent": true,
+    "readOnly": false,
+    "recipientAccountId": "123456789012",
+    "requestID": "0d6e1f2a-8b3c-4d5e-9f60-718293a4b5c6",
+    "requestParameters": {
+     "passwordResetRequired": false,
+     "userName": "svc-reports"
+    },
+    "responseElements": {
+     "loginProfile": {
+      "createDate": "Dec 13, 2026, 7:02:11 AM",
+      "passwordResetRequired": false,
+      "userName": "svc-reports"
+     }
+    },
+    "sourceIPAddress": "198.51.100.40",
+    "userAgent": "aws-cli/2.22.9 md/awscrt#0.23.4 ua/2.0 os/linux#6.8.0 md/arch#x86_64 lang/python#3.12.6 md/pyimpl#CPython cfg/retry-mode#standard md/installer#exe md/distrib#ubuntu.24 md/prompt#off md/command#iam.create-login-profile",
+    "userIdentity": {
+     "accessKeyId": "ASIAEXAMPLEKEY000001",
+     "accountId": "123456789012",
+     "arn": "arn:aws:sts::123456789012:assumed-role/rasd-lab-red/rasd-lab",
+     "principalId": "AROAEXAMPLEROLEID01:rasd-lab",
+     "sessionContext": {
+      "sessionIssuer": {
+       "accountId": "123456789012",
+       "arn": "arn:aws:iam::123456789012:role/rasd-lab-red",
+       "principalId": "AROAEXAMPLEROLEID01",
+       "type": "Role",
+       "userName": "rasd-lab-red"
+      }
+     },
+     "type": "AssumedRole"
+    }
+   },
+   "fires": true,
+   "name": "true_positive #5"
+  },
+  {
+   "event": {
+    "_case": "refused: the caller lacks the right",
+    "awsRegion": "us-east-1",
+    "errorCode": "AccessDenied",
+    "errorMessage": "User: arn:aws:iam::123456789012:user/ops-admin is not authorized to perform: iam:CreateLoginProfile on resource: user build-bot",
+    "eventCategory": "Management",
+    "eventID": "e1f2a3b4-c5d6-4e7f-8091-a2b3c4d5e6f7",
+    "eventName": "CreateLoginProfile",
+    "eventSource": "iam.amazonaws.com",
+    "eventTime": "2026-12-13T07:02:11Z",
+    "eventType": "AwsApiCall",
+    "eventVersion": "1.09",
+    "managementEvent": true,
+    "readOnly": false,
+    "recipientAccountId": "123456789012",
+    "requestID": "0d6e1f2a-8b3c-4d5e-9f60-718293a4b5c6",
+    "requestParameters": {
+     "passwordResetRequired": false,
+     "userName": "build-bot"
+    },
+    "responseElements": null,
+    "sourceIPAddress": "203.0.113.24",
+    "userAgent": "aws-cli/2.22.9 md/awscrt#0.23.4 ua/2.0 os/linux#6.8.0 md/arch#x86_64 lang/python#3.12.6 md/pyimpl#CPython cfg/retry-mode#standard md/installer#exe md/distrib#ubuntu.24 md/prompt#off md/command#iam.create-login-profile",
+    "userIdentity": {
+     "accessKeyId": "AKIAEXAMPLEKEY000002",
+     "accountId": "123456789012",
+     "arn": "arn:aws:iam::123456789012:user/ops-admin",
+     "principalId": "AIDAEXAMPLEUSERID001",
+     "type": "IAMUser",
+     "userName": "ops-admin"
+    }
+   },
+   "fires": false,
+   "name": "true_negative #1"
+  },
+  {
+   "event": {
+    "_case": "refused: the user already has a password",
+    "awsRegion": "us-east-1",
+    "errorCode": "EntityAlreadyExists",
+    "errorMessage": "Login Profile for user ops-admin already exists.",
+    "eventCategory": "Management",
+    "eventID": "e1f2a3b4-c5d6-4e7f-8091-a2b3c4d5e6f7",
+    "eventName": "CreateLoginProfile",
+    "eventSource": "iam.amazonaws.com",
+    "eventTime": "2026-12-13T07:02:11Z",
+    "eventType": "AwsApiCall",
+    "eventVersion": "1.09",
+    "managementEvent": true,
+    "readOnly": false,
+    "recipientAccountId": "123456789012",
+    "requestID": "0d6e1f2a-8b3c-4d5e-9f60-718293a4b5c6",
+    "requestParameters": {
+     "passwordResetRequired": false,
+     "userName": "ops-admin"
+    },
+    "responseElements": null,
+    "sourceIPAddress": "10.10.0.20",
+    "userAgent": "aws-cli/2.22.9 md/awscrt#0.23.4 ua/2.0 os/linux#6.8.0 md/arch#x86_64 lang/python#3.12.6 md/pyimpl#CPython cfg/retry-mode#standard md/installer#exe md/distrib#ubuntu.24 md/prompt#off md/command#iam.create-login-profile",
+    "userIdentity": {
+     "accessKeyId": "ASIAEXAMPLEKEY000001",
+     "accountId": "123456789012",
+     "arn": "arn:aws:sts::123456789012:assumed-role/rasd-lab-red/rasd-lab",
+     "principalId": "AROAEXAMPLEROLEID01:rasd-lab",
+     "sessionContext": {
+      "sessionIssuer": {
+       "accountId": "123456789012",
+       "arn": "arn:aws:iam::123456789012:role/rasd-lab-red",
+       "principalId": "AROAEXAMPLEROLEID01",
+       "type": "Role",
+       "userName": "rasd-lab-red"
+      }
+     },
+     "type": "AssumedRole"
+    }
+   },
+   "fires": false,
+   "name": "true_negative #2"
+  },
+  {
+   "event": {
+    "_case": "a password changed, not created (a blind spot the contract names)",
+    "awsRegion": "us-east-1",
+    "eventCategory": "Management",
+    "eventID": "e1f2a3b4-c5d6-4e7f-8091-a2b3c4d5e6f7",
+    "eventName": "UpdateLoginProfile",
+    "eventSource": "iam.amazonaws.com",
+    "eventTime": "2026-12-13T07:02:11Z",
+    "eventType": "AwsApiCall",
+    "eventVersion": "1.09",
+    "managementEvent": true,
+    "readOnly": false,
+    "recipientAccountId": "123456789012",
+    "requestID": "0d6e1f2a-8b3c-4d5e-9f60-718293a4b5c6",
+    "requestParameters": {
+     "passwordResetRequired": true,
+     "userName": "build-bot"
+    },
+    "responseElements": null,
+    "sourceIPAddress": "203.0.113.24",
+    "userAgent": "aws-cli/2.22.9 md/awscrt#0.23.4 ua/2.0 os/linux#6.8.0 md/arch#x86_64 lang/python#3.12.6 md/pyimpl#CPython cfg/retry-mode#standard md/installer#exe md/distrib#ubuntu.24 md/prompt#off md/command#iam.create-login-profile",
+    "userIdentity": {
+     "accessKeyId": "AKIAEXAMPLEKEY000002",
+     "accountId": "123456789012",
+     "arn": "arn:aws:iam::123456789012:user/ops-admin",
+     "principalId": "AIDAEXAMPLEUSERID001",
+     "type": "IAMUser",
+     "userName": "ops-admin"
+    }
+   },
+   "fires": false,
+   "name": "true_negative #3"
+  },
+  {
+   "event": {
+    "_case": "an access key created (a blind spot the contract names)",
+    "awsRegion": "us-east-1",
+    "eventCategory": "Management",
+    "eventID": "e1f2a3b4-c5d6-4e7f-8091-a2b3c4d5e6f7",
+    "eventName": "CreateAccessKey",
+    "eventSource": "iam.amazonaws.com",
+    "eventTime": "2026-12-13T07:02:11Z",
+    "eventType": "AwsApiCall",
+    "eventVersion": "1.09",
+    "managementEvent": true,
+    "readOnly": false,
+    "recipientAccountId": "123456789012",
+    "requestID": "0d6e1f2a-8b3c-4d5e-9f60-718293a4b5c6",
+    "requestParameters": {
+     "userName": "build-bot"
+    },
+    "responseElements": null,
+    "sourceIPAddress": "203.0.113.24",
+    "userAgent": "aws-cli/2.22.9 md/awscrt#0.23.4 ua/2.0 os/linux#6.8.0 md/arch#x86_64 lang/python#3.12.6 md/pyimpl#CPython cfg/retry-mode#standard md/installer#exe md/distrib#ubuntu.24 md/prompt#off md/command#iam.create-login-profile",
+    "userIdentity": {
+     "accessKeyId": "AKIAEXAMPLEKEY000002",
+     "accountId": "123456789012",
+     "arn": "arn:aws:iam::123456789012:user/ops-admin",
+     "principalId": "AIDAEXAMPLEUSERID001",
+     "type": "IAMUser",
+     "userName": "ops-admin"
+    }
+   },
+   "fires": false,
+   "name": "true_negative #4"
+  },
+  {
+   "event": {
+    "_case": "the login profile read",
+    "awsRegion": "us-east-1",
+    "eventCategory": "Management",
+    "eventID": "e1f2a3b4-c5d6-4e7f-8091-a2b3c4d5e6f7",
+    "eventName": "GetLoginProfile",
+    "eventSource": "iam.amazonaws.com",
+    "eventTime": "2026-12-13T07:02:11Z",
+    "eventType": "AwsApiCall",
+    "eventVersion": "1.09",
+    "managementEvent": true,
+    "readOnly": false,
+    "recipientAccountId": "123456789012",
+    "requestID": "0d6e1f2a-8b3c-4d5e-9f60-718293a4b5c6",
+    "requestParameters": {
+     "userName": "build-bot"
+    },
+    "responseElements": null,
+    "sourceIPAddress": "203.0.113.24",
+    "userAgent": "aws-cli/2.22.9 md/awscrt#0.23.4 ua/2.0 os/linux#6.8.0 md/arch#x86_64 lang/python#3.12.6 md/pyimpl#CPython cfg/retry-mode#standard md/installer#exe md/distrib#ubuntu.24 md/prompt#off md/command#iam.create-login-profile",
+    "userIdentity": {
+     "accessKeyId": "AKIAEXAMPLEKEY000002",
+     "accountId": "123456789012",
+     "arn": "arn:aws:iam::123456789012:user/ops-admin",
+     "principalId": "AIDAEXAMPLEUSERID001",
+     "type": "IAMUser",
+     "userName": "ops-admin"
+    }
+   },
+   "fires": false,
+   "name": "true_negative #5"
+  },
+  {
+   "event": {
+    "_case": "a console sign-in",
+    "awsRegion": "us-east-1",
+    "eventCategory": "Management",
+    "eventID": "e1f2a3b4-c5d6-4e7f-8091-a2b3c4d5e6f7",
+    "eventName": "ConsoleLogin",
+    "eventSource": "signin.amazonaws.com",
+    "eventTime": "2026-12-13T07:02:11Z",
+    "eventType": "AwsApiCall",
+    "eventVersion": "1.09",
+    "managementEvent": true,
+    "readOnly": false,
+    "recipientAccountId": "123456789012",
+    "requestID": "0d6e1f2a-8b3c-4d5e-9f60-718293a4b5c6",
+    "requestParameters": null,
+    "responseElements": null,
+    "sourceIPAddress": "203.0.113.24",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
+    "userIdentity": {
+     "accountId": "123456789012",
+     "arn": "arn:aws:iam::123456789012:user/build-bot",
+     "principalId": "AIDAEXAMPLEUSERID004",
+     "type": "IAMUser",
+     "userName": "build-bot"
+    }
+   },
+   "fires": false,
+   "name": "true_negative #6"
+  }
+ ]
+}

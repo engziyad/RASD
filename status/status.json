@@ -6,7 +6,7 @@
  "counts": {
   "Verified": 22,
   "Partially Verified": 0,
-  "Unverified": 4,
+  "Unverified": 5,
   "Failed": 0,
   "Blocked": 1,
   "Degraded": 0,
@@ -18,10 +18,10 @@
   "attested": 1
  },
  "library": {
-  "detections": 27,
-  "rules": 23,
+  "detections": 28,
+  "rules": 24,
   "correlations": 4,
-  "techniques": 20
+  "techniques": 21
  },
  "detections": [
   {
@@ -1220,6 +1220,111 @@
    "conflicts": []
   },
   {
+   "id": "T1098.001_aws_login_profile_created",
+   "kind": "rule",
+   "technique": "T1098.001",
+   "title": "AWS IAM Console Password Created for a User",
+   "level": "medium",
+   "folder": "detect/detections/T1098.001_aws_login_profile_created",
+   "verdict": "Unverified",
+   "why": "Passes every code check; no lab run has fired it on its attack step yet.",
+   "critical": false,
+   "blocker": null,
+   "next": "Run the lab: the `lab-run.yml` workflow (hosted runners, a live Splunk when its terms are accepted), or `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed` on a lab of your own, then `rasd evidence --run`",
+   "next_key": "lab",
+   "also": [],
+   "evidence": null,
+   "foundation": {
+    "rule": "detect/detections/T1098.001_aws_login_profile_created/rule.yml",
+    "contract": [
+     "AWS CloudTrail management events of iam.amazonaws.com, CreateLoginProfile"
+    ],
+    "tests": 11,
+    "response": [
+     "triage.md",
+     "response.md",
+     "closure.md"
+    ],
+    "steps": [
+     "aws_iam_login_profile/login_profile"
+    ]
+   },
+   "checks": [
+    {
+     "stage": "Tests",
+     "layer": "code",
+     "state": "passed",
+     "detail": "5 true positives and 6 true negatives, all pass",
+     "proof": "detect/detections/T1098.001_aws_login_profile_created/tests/"
+    },
+    {
+     "stage": "Mutations",
+     "layer": "code",
+     "state": "passed",
+     "detail": "5 evasion mutations caught; every value, field and branch of the rule proven by a test (100%)",
+     "proof": "detect/detections/T1098.001_aws_login_profile_created/tests/mutations.yml"
+    },
+    {
+     "stage": "Evasion fuzzer",
+     "layer": "code",
+     "state": "passed",
+     "detail": "0 generated evasions, resistance 100%",
+     "proof": "docs/PROOFS.md"
+    },
+    {
+     "stage": "Query parity",
+     "layer": "code",
+     "state": "passed",
+     "detail": "the generated KQL and SPL return the rule's verdict on 97 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/T1098.001_aws_login_profile_created.spl"
+    },
+    {
+     "stage": "Exact automaton",
+     "layer": "code",
+     "state": "passed",
+     "detail": "compiled to 50 states over 3 fields; a firing event and its nearest quiet event built and replayed",
+     "proof": "docs/CERTIFICATES.md"
+    },
+    {
+     "stage": "Public attack data",
+     "layer": "replay",
+     "state": "passed",
+     "detail": "fires on 1 of 2 public recordings",
+     "proof": "detect/detections/T1098.001_aws_login_profile_created/public_evidence.md"
+    },
+    {
+     "stage": "Lab run",
+     "layer": "lab",
+     "state": "pending",
+     "detail": "no kept lab run has run its step yet",
+     "proof": "docs/EVIDENCE_PLAN.md"
+    },
+    {
+     "stage": "Live SIEM",
+     "layer": "siem",
+     "state": "pending",
+     "detail": "needs the lab step first",
+     "proof": null
+    },
+    {
+     "stage": "Telemetry health",
+     "layer": "health",
+     "state": "unknown",
+     "detail": "production: unknown until its SIEM's numbers are read (`rasd health --json`, then `rasd status --health`)",
+     "proof": "docs/HEALTH.md"
+    },
+    {
+     "stage": "False positives",
+     "layer": "noise",
+     "state": "unknown",
+     "detail": "6 true-negative tests quiet; 0 labelled false positives in the public lab captures; no benign baseline of a real environment yet",
+     "proof": "detect/detections/T1098.001_aws_login_profile_created/tuning.yml"
+    }
+   ],
+   "gaps": [],
+   "conflicts": []
+  },
+  {
    "id": "T1110.002_crackable_decoy_correct_password",
    "kind": "rule",
    "technique": "T1110.002",
@@ -2230,7 +2335,7 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 98 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 111 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1685.002_aws_cloudtrail_logging_stopped.spl"
     },
     {

@@ -23,6 +23,8 @@
   "tuning:T1059.004_linux_suspicious_shell_execution": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1078.002_honey_account_authentication": "0054845bb62da0b47ac36009b9ea07b7b9d5a13352a93dd105122241a69ec95e",
   "tuning:T1078.002_honey_account_authentication": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "rule:T1098.001_aws_login_profile_created": "f535b8bee8343257db702ba316c123bb7f8fac09420d5e93ff5f11880f822a2c",
+  "tuning:T1098.001_aws_login_profile_created": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1110.002_crackable_decoy_correct_password": "03586f42ec13542bfc79fe54c22ac902b0879fb0fcfaff9ba5f366aabc683018",
   "tuning:T1110.002_crackable_decoy_correct_password": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1218.011_rundll32_suspicious_execution": "c4a872d9f698438f0baf340ed0c9dbf2c131610c02c60b77d01902084c1147ad",
@@ -57,9 +59,8 @@
   "tuning:T1558.003_kerberoasting_volume": "15eb68c6b42f9b7ac945d8d0312ffebf762aef2572ebe3ce55090c9628a3bc43",
   "rule:T1595.003_api_auth_probing": "7dd76f5d0cdd93b4adb0f4405bb07c4341ba9a34889a141cee8c664985536bc1",
   "tuning:T1595.003_api_auth_probing": "71fab040580b24608814ca7dc7b2dc444c29f3b751f3d99a481c615b34fca3f7",
-  "profile:aws-cloudtrail": "dd1a3142431b03b99f0529aa03cf115d32d75a5263c7c8181f83f14bd9769564",
   "profile:nxlog-windows": "0590c8ef3f290641480ee3bbf9da67de45b9650831af00f81c3f4d2ef054b0ff",
-  "profile:sysmon-native": "19fa36b4bb1357cb6eb5832d3a13fc5396da8c5590995d3fdead7da58880a280",
+  "profile:sysmon-native": "af53229165cd008a31f9366f2e88858ef6a898626c75419fc39185b532850abd",
   "profile:windows-security-4688": "91c9975551aee1cb8d7b4730dfbcd6aebd9369faacd97fb0377dcca2470feb67",
   "holdout_labels": "c5bf092c37302ddd22b0ce3fa3f3a6758875c626b3fd4f63059339f2a7134bd2",
   "source:evtx-attack-samples": "0bec901bf560672da730d0607fbdf54439dbf03c1d6d04a9724f085a6ae1996f",
@@ -285,11 +286,13 @@
   "dataset:splunk/T1053.005/atomic_red_team/attack_data.json": "b8e0bf1a5d3e32a68129bec9e7ad7d870e0b8dc4cf282b88b5a4324e4380c79d",
   "dataset:splunk/T1003.001/atomic_red_team/procdump_t1003.001_capattack/Microsoft-Windows-Sysmon-Operational.evtx": "d11eadba299e50038c6947b04ce37fd51b51e6728ade8da058b9581bd5440e80",
   "dataset:splunk/T1003.001/atomic_red_team/procdump_t1003.001_capattack/Security.evtx": "9a1175cd4a21a4de51a241aaf3872a6c3eb40fb92fec9e411e096068f56e247c",
-  "dataset:invictus/cloudtrail/20230710T1205Z_SjF3IkuNXJkoHyar": "d12ce25f9a0de2daec36e8b3376140a5c5be61357128791a10fafd2a9d356550",
-  "dataset:invictus/cloudtrail/20230710T1205Z_UljXNp9xLp8nsAGc": "e0cea519dac35da29283bff0451f47cc0590cb891cfc17cd6dfcccbf5882d8c3",
-  "dataset:invictus/cloudtrail/20230710T1205Z_zs3JGxETHr59VpkX": "55407b765a9b133f5aa11e49c595679b98748926cec9e408b80f02ce34554c02",
-  "dataset:invictus/cloudtrail/20230710T1210Z_6CICdbJQM3beT7n3": "17a58acd8f0bd6524fb9906496aa9f3f49ffbe218c60ac0ccb18e525f54f4fb6",
-  "dataset:invictus/cloudtrail/20230710T1215Z_nBsuPO1qSTEVerMD": "800e3204be7f46d0dd8be7d7f00f6f07c609d8cefe389c6fa1616ad7c4d741b8"
+  "dataset:invictus/cloudtrail/20230710T1205Z_SjF3IkuNXJkoHyar": "9116132756375d90d0ed75042f270d8d72f2d6d00cd8c340c453b110209105eb",
+  "dataset:invictus/cloudtrail/20230710T1205Z_UljXNp9xLp8nsAGc": "e1d1406613409b59ce9c8af34112181ad0237ec793902f74949ebd9007df2bba",
+  "dataset:invictus/cloudtrail/20230710T1205Z_zs3JGxETHr59VpkX": "22c21efa27491899f5096bade2743af80eb0fd18d3c1cfc0aa37495e114e2de5",
+  "dataset:invictus/cloudtrail/20230710T1210Z_6CICdbJQM3beT7n3": "3c493729c2a3197e2b0dec59ce21c977b8b20b450ba39029bc2490dc359f6855",
+  "dataset:invictus/cloudtrail/20230710T1215Z_nBsuPO1qSTEVerMD": "b504c7a395e86e5d6818d0f2b4679c7d16a158cccb5dedb26fde5b4190a10d00",
+  "dataset:invictus/cloudtrail/20230710T1230Z_04rtp9DpvIpSZzMr": "279f69ee97e0476aed8b21a7173963eeaebb04b4ac701abf7462afddf6394dca",
+  "dataset:invictus/cloudtrail/20230710T1230Z_ZtUNbBkwAu98FPZb": "8409e1b52236bbfc5773fe1d7bd3d0b50d1c89760abf5c7377a01201ed73a059"
  },
  "datasets": {
   "splunk/T1003.001/atomic_red_team/createdump_windows-sysmon": {
@@ -11011,6 +11014,102 @@
    "tuning": {},
    "extract": {
     "file": "datasets/extracts/invictus/cloudtrail/20230710T1215Z_nBsuPO1qSTEVerMD.jsonl",
+    "events": 1
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "invictus/cloudtrail/20230710T1230Z_04rtp9DpvIpSZzMr": {
+   "sha256": "b0efaf3c69b7a922c9ea92fee5378a4664206a6720f3e71c06a87ddf5819322f",
+   "events": 17,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "aws/cloudtrail": 17
+   },
+   "start": "2023-07-10T12:23:30.000Z",
+   "end": "2023-07-10T12:28:34.000Z",
+   "alerts": {
+    "T1098.001_aws_login_profile_created": {
+     "count": 1,
+     "unique": 1,
+     "first": "2023-07-10T12:25:04.000Z",
+     "last": "2023-07-10T12:25:04.000Z",
+     "hosts": [
+      "-"
+     ],
+     "records": [
+      5
+     ]
+    }
+   },
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/invictus/cloudtrail/20230710T1230Z_04rtp9DpvIpSZzMr.jsonl",
+    "events": 1
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "invictus/cloudtrail/20230710T1230Z_ZtUNbBkwAu98FPZb": {
+   "sha256": "9e9b3b0466fbc58e1c4f63230a46227ff066693aa51dc555ae6122a832aa6aa1",
+   "events": 68,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "aws/cloudtrail": 68
+   },
+   "start": "2023-07-10T12:22:28.000Z",
+   "end": "2023-07-10T12:27:18.000Z",
+   "alerts": {
+    "T1098.001_aws_login_profile_created": {
+     "count": 1,
+     "unique": 1,
+     "first": "2023-07-10T12:23:06.000Z",
+     "last": "2023-07-10T12:23:06.000Z",
+     "hosts": [
+      "-"
+     ],
+     "records": [
+      15
+     ],
+     "also": {
+      "count": 1,
+      "unique": 1
+     },
+     "attack": {
+      "first": null,
+      "last": null,
+      "hosts": [],
+      "records": []
+     }
+    }
+   },
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/invictus/cloudtrail/20230710T1230Z_ZtUNbBkwAu98FPZb.jsonl",
     "events": 1
    },
    "assessment": {

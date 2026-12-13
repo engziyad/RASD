@@ -92,6 +92,14 @@ The telemetry each technique leaves, from the offensive tests' expected telemetr
 | Directory Service (domain controller) | 1644 · LDAP search statistics | Filter, base, scope and client IP of each search (only with Field Engineering logging) | no |
 | Security (domain controller) | 4662 · An operation was performed on an object | Object reads, only where a SACL audits them (for example a honeypot account) | no |
 
+## [T1098.001](https://attack.mitre.org/techniques/T1098/001/)
+
+| Source | Event | What it shows | Rule uses it |
+|---|---|---|---|
+| AWS CloudTrail | iam.amazonaws.com CreateUser | The run's own IAM user created | no |
+| AWS CloudTrail | iam.amazonaws.com CreateLoginProfile, no errorCode | The console password created for that user | yes |
+| AWS CloudTrail | iam.amazonaws.com DeleteLoginProfile and DeleteUser | The password and the user removed | no |
+
 ## [T1110.002](https://attack.mitre.org/techniques/T1110/002/)
 
 | Source | Event | What it shows | Rule uses it |

@@ -1,0 +1,26 @@
+{
+  "id": "aws_iam_login_profile",
+  "name": "AWS IAM console password created for a user",
+  "platform": "linux",
+  "technique": "T1098.001",
+  "runner": "bash",
+  "steps": [
+    {
+      "id": "login_profile",
+      "name": "Create an IAM user named after the marker in the lab account, give it a console password, then remove both",
+      "script": "emulate_login_profile.sh",
+      "detections": [
+        "T1098.001_aws_login_profile_created"
+      ],
+      "needs_admin": null,
+      "opt_in": null,
+      "parameters": null,
+      "correlations": [],
+      "bind": {}
+    }
+  ],
+  "scripts": {
+    "cleanup": "cleanup.sh",
+    "collect": "collect_artifacts.sh"
+  }
+}

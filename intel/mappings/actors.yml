@@ -9,6 +9,7 @@
 # The T1110.002 row was confirmed on 2026-12-01 against the procedure examples of the technique page.
 # The T1039 rows (APT28, Fox Kitten) were confirmed on 2026-12-06 against the procedure examples of the technique page.
 # The T1685.002 row (APT29) was confirmed on 2026-12-13 against the procedure examples of the technique page.
+# The T1098.001 row (APT29) was confirmed on 2026-12-13 against the procedure examples of the technique page.
 # Technique IDs follow ATT&CK v19.2, like the rules; the v18 aliases are in attack_v18_aliases.yml.
 last_checked: 2026-10-13
 actors:
@@ -122,6 +123,8 @@ actors:
         note: In the SolarWinds compromise (C0024), SAML tokens forged with stolen signing certificates and an OWA cookie generated from a stolen key (T1606.002, T1606.001)
       - id: T1685.002
         note: Purview Audit disabled on targeted accounts before stealing email from Microsoft 365 tenants (a Microsoft 365 audit change, which the Azure diagnostic setting rule does not read)
+      - id: T1098.001
+        note: In the SolarWinds compromise (C0024), credentials added to OAuth applications and service principals (an Entra ID change, which the AWS console password rule does not read)
   - group: APT41
     id: G0096
     source: https://attack.mitre.org/groups/G0096/

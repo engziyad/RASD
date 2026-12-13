@@ -484,6 +484,56 @@
     }
   },
   {
+    "detection": "T1098.001_aws_login_profile_created",
+    "kind": "detection",
+    "strength": 80,
+    "resistance": null,
+    "dfir": 70,
+    "public": 43,
+    "not_applicable": [
+      "resistance"
+    ],
+    "lab": "none",
+    "recommendation": "Lab Only",
+    "short_of": [
+      "no kept lab run has fired it",
+      "dfir 70 < 80",
+      "public 43 < 60"
+    ],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 97
+    },
+    "red_tests": [
+      "aws_iam_login_profile"
+    ],
+    "telemetry": {
+      "log_source": {
+        "product": "aws",
+        "service": "cloudtrail"
+      },
+      "events": [
+        "AWS CloudTrail management events of iam.amazonaws.com, CreateLoginProfile"
+      ],
+      "fields": [
+        "eventSource",
+        "eventName",
+        "errorCode"
+      ],
+      "risks": [
+        "account_not_covered",
+        "trail_not_delivered_to_siem"
+      ]
+    }
+  },
+  {
     "detection": "T1110.002_crackable_decoy_correct_password",
     "kind": "detection",
     "strength": 88,
@@ -863,12 +913,13 @@
     "resistance": null,
     "dfir": 70,
     "public": 23,
-    "not_applicable": [],
+    "not_applicable": [
+      "resistance"
+    ],
     "lab": "none",
     "recommendation": "Lab Only",
     "short_of": [
       "no kept lab run has fired it",
-      "no resistance score",
       "dfir 70 < 80",
       "public 23 < 60"
     ],
@@ -881,7 +932,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 92
+      "events": 111
     },
     "red_tests": [
       "aws_cloudtrail_logging_stop"

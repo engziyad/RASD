@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../../schemas/tuning.schema.json
+detection_id: T1098.001_aws_login_profile_created
+expected_noise: low
+noise_sources:
+- Administrators giving console access to new IAM users where single sign-on is not used
+- Infrastructure-as-code pipelines that manage IAM users with console access
+never_tune:
+- Do not exclude a caller or a user in the rule. An onboarding is told apart in triage by its change record; suppress only by change record in the SIEM.
+review:
+  owner: detection-engineering
+  cadence_days: 90

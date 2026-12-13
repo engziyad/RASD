@@ -1,0 +1,84 @@
+id: aws_iam_login_profile
+name: AWS IAM console password created for a user
+platform: linux
+mitre:
+  technique: T1098.001
+  technique_name: "Account Manipulation: Additional Cloud Credentials"
+  tactics: [persistence, privilege-escalation]
+objective: >
+  Do what an intruder holding an AWS access key does to keep a way in that survives the key: give an IAM user a console
+  password. The run creates its own IAM user, named after the run marker, in a lab account, gives it a password made on
+  the spot and never written anywhere, then deletes the password and the user, so nothing that existed before the run
+  is changed; CloudTrail records each call, and CreateLoginProfile must fire the rule.
+prerequisites:
+  - Linux lab host with the AWS CLI v2 and openssl, signed in to the lab account with rights on IAM users named rasd_*
+  - "RASD_AWS_LAB_ACCOUNT: the 12-digit id of the lab account; the run refuses any other account"
+  - The lab account's CloudTrail delivered to the SIEM by a trail that includes global service events (IAM is recorded in us-east-1)
+safety:
+  - Runs only with --lab-confirmed on a disposable lab host you own, marked by /etc/rasd-lab-host (red/lab/README.md, Lab guard)
+  - Runs only when the CLI's account is the one in RASD_AWS_LAB_ACCOUNT
+  - Only an IAM user the run creates gets a password, and it is named after the run marker; a user of that name that already exists stops the run
+  - The password is made with openssl for the one call and never printed, stored or used to sign in
+  - cleanup.sh deletes the password and the user by the marker name if the run left them, and confirms the user is gone
+execution:
+  - "python3 red/run_red.py --test aws_iam_login_profile --lab-confirmed"
+  - "Export the CloudTrail records of the run window from the SIEM (aws:cloudtrail, AWSCloudTrail) or from event history, then rasd evidence"
+  - collect_artifacts.sh saves the event history records of the run's own IAM user
+  - cleanup.sh deletes the password and the user by the marker name if they are still there
+steps:
+  - id: login_profile
+    name: Create an IAM user named after the marker in the lab account, give it a console password, then remove both
+    script: emulate_login_profile.sh
+    detections: [T1098.001_aws_login_profile_created]
+scripts:
+  cleanup: cleanup.sh
+  collect: collect_artifacts.sh
+telemetry:
+  - source: AWS CloudTrail
+    event: "iam.amazonaws.com CreateUser"
+    description: The run's own IAM user created
+    fields:
+      eventSource: 'iam.amazonaws.com'
+      eventName: 'CreateUser'
+      requestParameters.userName: '<marker>'
+  - source: AWS CloudTrail
+    event: "iam.amazonaws.com CreateLoginProfile, no errorCode"
+    description: The console password created for that user
+    fields:
+      eventSource: 'iam.amazonaws.com'
+      eventName: 'CreateLoginProfile'
+      requestParameters.userName: '<marker>'
+    used_by: [T1098.001_aws_login_profile_created]
+  - source: AWS CloudTrail
+    event: "iam.amazonaws.com DeleteLoginProfile and DeleteUser"
+    description: The password and the user removed
+    fields:
+      eventSource: 'iam.amazonaws.com'
+      eventName: 'DeleteUser'
+      requestParameters.userName: '<marker>'
+logging:
+  - "The lab account's management events, global service events included, delivered by a trail to S3 and read by the SIEM (Splunk Add-on for AWS, aws:cloudtrail; Microsoft Sentinel's AWS S3 connector, AWSCloudTrail)"
+dfir_artifacts:
+  - artifact: CloudTrail event history of the account (us-east-1 for IAM)
+    location: AWS CloudTrail event history (90 days of management events), and the trail's copy in the SIEM
+    collect: aws cloudtrail lookup-events --region us-east-1 --lookup-attributes AttributeKey=EventName,AttributeValue=CreateLoginProfile --start-time <alert time - 24h>
+    purpose: Who gave which user a console password, when, from where and with what client
+  - artifact: The user's credentials and sign-ins
+    location: AWS IAM and CloudTrail (signin.amazonaws.com)
+    collect: aws iam get-login-profile --user-name <user> && aws iam list-access-keys --user-name <user> && aws cloudtrail lookup-events --region us-east-1 --lookup-attributes AttributeKey=Username,AttributeValue=<user>
+    purpose: Whether the password and keys still exist, and every console sign-in by the user since
+cleanup:
+  actions:
+    - Deletes the console password and the IAM user named after the marker if the run left them
+  verify: aws iam get-user --user-name <marker> finds nothing
+sample_output:
+  console: |
+    [T1098.001] Create an IAM user named after the marker in the lab account, give it a console password, then remove both
+    created IAM user rasd_1a2b3c4d and gave it a console password
+    deleted the console password and the IAM user rasd_1a2b3c4d
+    [cleanup] verified: no IAM user named rasd_1a2b3c4d
+  events:
+    - detection: T1098.001_aws_login_profile_created
+      case: "red: aws_iam_login_profile emulation"
+dfir_playbook: dfir/playbooks/cloud_account_manipulation.md
+purple_scenario: purple/scenarios/T1098.001_aws_login_profile.md

@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **Engineering Score** | **100/100** average across 27 detections (23 single-event rules, 4 correlations) |
+| **Engineering Score** | **100/100** average across 28 detections (24 single-event rules, 4 correlations) |
 | **Operational Score** | **87/100** average across 22 Verified detections (lab evidence) |
 
 ## Engineering Score
@@ -21,6 +21,7 @@
 | [PowerShell Execution With Encoded Command](../detections/T1059.001_powershell_encoded_command/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Linux Shell Executing Decoded Base64 or Code From a Temporary Directory](../detections/T1059.004_linux_suspicious_shell_execution/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Deception - Authentication Attempt With a Honey Account](../detections/T1078.002_honey_account_authentication/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
+| [AWS IAM Console Password Created for a User](../detections/T1098.001_aws_login_profile_created/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | no fuzzer rewriting reaches the fields it reads |
 | [Deception - Correct Password Presented for the Crackable Decoy Account](../detections/T1110.002_crackable_decoy_correct_password/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Rundll32 Proxy Execution From Suspicious Context](../detections/T1218.011_rundll32_suspicious_execution/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Run Key Persistence Pointing to Suspicious Location](../detections/T1547.001_registry_run_key_persistence/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
@@ -60,6 +61,7 @@ Scored on the same areas from what `rasd correlate` proves: scenarios and parame
 | [PowerShell Execution With Encoded Command](../detections/T1059.001_powershell_encoded_command/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Linux Shell Executing Decoded Base64 or Code From a Temporary Directory](../detections/T1059.004_linux_suspicious_shell_execution/evidence.md) | **75** | 35 | 25 | 5 | 0 | 10 |
 | [Deception - Authentication Attempt With a Honey Account](../detections/T1078.002_honey_account_authentication/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
+| [AWS IAM Console Password Created for a User](../detections/T1098.001_aws_login_profile_created/) | pending | - | - | - | - | - |
 | [Deception - Correct Password Presented for the Crackable Decoy Account](../detections/T1110.002_crackable_decoy_correct_password/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Password Spray - One Source Failing Authentication for Many Accounts](../correlations/T1110.003_password_spray_burst/evidence.md) | **75** | 35 | 25 | 5 | 0 | 10 |
 | [Object ID Enumeration - One Client Walking Single-Owner Objects](../correlations/T1190_object_id_enumeration/evidence.md) | **95** | 35 | 25 | 10 | 15 | 10 |

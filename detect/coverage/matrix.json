@@ -421,6 +421,27 @@
     "next": "A correlation over process creation for several domain enumeration commands from one account in a short window, tuned for the administration hosts"
   },
   {
+    "technique": "T1098.001",
+    "name": "Account Manipulation: Additional Cloud Credentials",
+    "tactics": [
+      "persistence",
+      "privilege-escalation"
+    ],
+    "status": "Partial",
+    "priority": 19,
+    "groups": 1,
+    "actor": "APT29",
+    "detections": [
+      "T1098.001_aws_login_profile_created"
+    ],
+    "tests": [
+      "aws_iam_login_profile"
+    ],
+    "sigmahq": 3,
+    "sigmahq_with_subs": 3,
+    "next": "Run its offensive test in the lab and keep the run (`rasd evidence --keep`), so the rule is proven on a real host"
+  },
+  {
     "technique": "T1105",
     "name": "Ingress Tool Transfer",
     "tactics": [

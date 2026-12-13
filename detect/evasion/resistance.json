@@ -55,6 +55,10 @@
     "score": 100,
     "misses": []
   },
+  "T1098.001_aws_login_profile_created": {
+    "score": null,
+    "misses": []
+  },
   "T1110.002_crackable_decoy_correct_password": {
     "score": 100,
     "misses": []

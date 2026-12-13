@@ -4,7 +4,7 @@
 
 How every detection moves from SIEM-Ready to Verified: the lab machine, the offensive step that produces the attack, the logs to export and how `rasd evidence` binds them to the run. A status changes only when the detection's `evidence.md` is committed; nothing here is estimated.
 
-**Progress:** 22/27 detections Verified (lab evidence) · Operational Score 87/100.
+**Progress:** 22/28 detections Verified (lab evidence) · Operational Score 87/100.
 
 **A lab you do not have to build.** The Windows default run with the WinRM step, the Linux host with its decoy and the lab web application run on hosted runners that exist for one run: [`lab-run.yml`](../.github/workflows/lab-run.yml) ([how](../red/lab/README.md#a-lab-you-do-not-have-to-build)). 21 of 22 evidence files are recomputed from the raw lab runs kept in the repository on every build (5 parts of 2 runs): a rule edited until it no longer fires on its run loses its evidence ([lab runs](../purple/lab_runs/README.md)). The opt-in steps and the domain controller need a lab that is yours: those runners have no domain, and the steps that dump LSASS memory or clear the Security log never run on a machine that is not ours. A live Splunk stands beside each of them when the person who starts the run accepts its terms, and its alerts come back with the run.
 
@@ -87,6 +87,7 @@ A Linux VM with Sysmon for Linux and the `rasd_forwarder_linux` app, and for the
 | Detection | Red test · step | Bound to the run by | Status |
 |---|---|---|---|
 | [T1685.002_aws_cloudtrail_logging_stopped](../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/) | [aws_cloudtrail_logging_stop](../red/linux/aws_cloudtrail_logging_stop/) · `stop_and_delete` | logged on the lab host | pending |
+| [T1098.001_aws_login_profile_created](../detect/detections/T1098.001_aws_login_profile_created/) | [aws_iam_login_profile](../red/linux/aws_iam_login_profile/) · `login_profile` | logged on the lab host | pending |
 | [T1685.002_azure_diagnostic_setting_deleted](../detect/detections/T1685.002_azure_diagnostic_setting_deleted/) | [azure_diagnostic_setting_removal](../red/linux/azure_diagnostic_setting_removal/) · `create_and_delete` | logged on the lab host | pending |
 | [T1053.003_crontab_noninteractive_install](../detect/detections/T1053.003_crontab_noninteractive_install/) | [cron_persistence](../red/linux/cron_persistence/) · `crontab_entry` | logged on the lab host | FIRED · 2026-11-24 |
 | [T1046_decoy_service_interaction](../detect/detections/T1046_decoy_service_interaction/) | [decoy_service_probe](../red/linux/decoy_service_probe/) · `probe_decoy_services` | logged on the decoy; the client address (src_host) is the lab host | FIRED · 2026-11-24 |

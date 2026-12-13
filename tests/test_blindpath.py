@@ -165,7 +165,8 @@ class ModelFile(unittest.TestCase):
     def test_every_detection_is_an_observer_or_a_tripwire(self):
         placed = {o for st in self.s.model.steps for o in st.observers} | {t.detection for t in self.s.model.tripwires}
         self.assertEqual(placed | set(self.s.model.apart), set(self.s.book.targets))
-        self.assertEqual(sorted(self.s.model.apart), ["T1685.002_aws_cloudtrail_logging_stopped", "T1685.002_azure_diagnostic_setting_deleted"],
+        self.assertEqual(sorted(self.s.model.apart), ["T1098.001_aws_login_profile_created", "T1685.002_aws_cloudtrail_logging_stopped",
+                                                     "T1685.002_azure_diagnostic_setting_deleted"],
                          "the cloud rules are off the host route")
 
     def test_a_detection_with_no_place_fails_the_check(self):
@@ -946,7 +947,7 @@ class Reports(unittest.TestCase):
 
     def test_the_result_is_json(self):
         doc = json.loads(json.dumps(self.res))
-        self.assertEqual((doc["format"], doc["rules"], doc["correlations"]), (1, 23, 4))
+        self.assertEqual((doc["format"], doc["rules"], doc["correlations"]), (1, 24, 4))
         self.assertEqual([w["id"] for w in doc["ways"]], list(range(1, len(doc["ways"]) + 1)))
 
 
