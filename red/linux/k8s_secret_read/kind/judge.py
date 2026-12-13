@@ -32,9 +32,10 @@ def marker_of(results: Path) -> str:
             doc = json.loads(path.read_text(encoding="utf-8"))
         except (ValueError, UnicodeDecodeError):
             continue
-        found = doc.get("marker") if isinstance(doc, dict) else None
-        if isinstance(found, str) and found.startswith("rasd_"):
-            return found
+        for entry in doc if isinstance(doc, list) else [doc]:
+            found = entry.get("marker") if isinstance(entry, dict) else None
+            if isinstance(found, str) and found.startswith("rasd_"):
+                return found
     raise SystemExit(f"no run marker in the results under {results}")
 
 

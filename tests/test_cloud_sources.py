@@ -2,6 +2,7 @@
 from the files their sources write, and the playbook of a cloud detection collects the cloud's own record."""
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -79,6 +80,58 @@ class KubernetesAudit(unittest.TestCase):
         self.assertFalse(matches(self.det.rule, ev), "a kubelet")
         ev["user"] = {**ev["user"], "username": "System:Node:rasd-lab-worker"}
         self.assertTrue(matches(self.det.rule, ev), "System:Node:x is another identity than a kubelet")
+
+
+class KindJudge(unittest.TestCase):
+    MARKER = "rasd_0a1b2c3d"
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ROOT / "red" / "linux" / "k8s_secret_read" / "kind"))
+        import judge
+        cls.judge = judge
+
+    def record(self, verb, username, stage="ResponseComplete", namespace="rasd-0a1b2c3d", status=None):
+        ev = {"kind": "Event", "apiVersion": "audit.k8s.io/v1", "stage": stage, "verb": verb,
+              "requestReceivedTimestamp": "2026-12-13T13:05:49.000000Z", "user": {"username": username},
+              "objectRef": {"resource": "secrets", "namespace": namespace, "name": "rasd-token"},
+              "responseStatus": {"code": 200}}
+        if status:
+            ev["responseStatus"] = {"code": 403, "status": status}
+        return ev
+
+    def run_of(self, *, with_list=True):
+        sa = "system:serviceaccount:rasd-0a1b2c3d:rasd-0a1b2c3d"
+        events = [self.record("get", "kubernetes-admin", stage="RequestReceived"),
+                  self.record("get", "kubernetes-admin"),
+                  self.record("list", "system:serviceaccount:kube-system:namespace-controller"),
+                  self.record("get", sa, status="Failure"),
+                  self.record("get", "kubernetes-admin", namespace="default")]
+        if with_list:
+            events.append(self.record("list", sa))
+        return events
+
+    def test_the_marker_is_read_from_the_runner_s_list_of_results(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "emulation-results.json").write_text(json.dumps([{"test": "k8s_secret_read",
+                                                                         "marker": self.MARKER}]))
+            self.assertEqual(self.judge.marker_of(Path(tmp)), self.MARKER)
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "result.json").write_text(json.dumps({"marker": self.MARKER}))
+            self.assertEqual(self.judge.marker_of(Path(tmp)), self.MARKER)
+        with tempfile.TemporaryDirectory() as tmp, self.assertRaises(SystemExit):
+            Path(tmp, "emulation-results.json").write_text(json.dumps([{"marker": "not-a-marker"}]))
+            self.judge.marker_of(Path(tmp))
+
+    def test_a_run_passes_only_when_both_reads_fire_and_nothing_else_does(self):
+        verdict = self.judge.judge(self.run_of(), self.MARKER)
+        self.assertEqual(verdict["verdict"], "PASS", verdict["checks"])
+        self.assertEqual(verdict["records_of_the_run"], 5)
+        self.assertEqual([a["record"][2] for a in verdict["alerts"]],
+                         ["kubernetes-admin", "system:serviceaccount:rasd-0a1b2c3d:rasd-0a1b2c3d"])
+        missing = self.judge.judge(self.run_of(with_list=False), self.MARKER)
+        self.assertEqual(missing["verdict"], "FAIL")
+        self.assertFalse(missing["checks"]["service_account_list"]["ok"])
 
 
 class Playbook(unittest.TestCase):
