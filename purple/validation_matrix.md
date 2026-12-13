@@ -76,6 +76,7 @@ Every technique RASD covers, across the whole chain. Ready means the repository 
 | [T1558.003_kerberoasting_rc4_tgs](../detect/detections/T1558.003_kerberoasting_rc4_tgs/) | T1558.003 | **Reference** | 100/100 | 90/100 |
 | [T1569.002_suspicious_service_installation](../detect/detections/T1569.002_suspicious_service_installation/) | T1569.002 | **Reference** | 100/100 | 90/100 |
 | [T1595.003_decoy_web_path_request](../detect/detections/T1595.003_decoy_web_path_request/) | T1595.003 | **SIEM-Ready** | 100/100 | pending |
+| [T1685.002_aws_cloudtrail_logging_stopped](../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/) | T1685.002 | **SIEM-Ready** | 100/100 | pending |
 | [T1685.002_azure_diagnostic_setting_deleted](../detect/detections/T1685.002_azure_diagnostic_setting_deleted/) | T1685.002 | **SIEM-Ready** | 100/100 | pending |
 | [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | T1685.005 | **Reference** | 100/100 | 90/100 |
 | [T1685.005_security_log_cleared](../detect/detections/T1685.005_security_log_cleared/) | T1685.005 | **Reference** | 100/100 | 90/100 |

@@ -53,6 +53,7 @@ Safety is part of each test, not an afterthought: `-LabConfirmed` is mandatory a
 | [LDAP enumeration of users, groups and SPNs](active_directory/ldap_enumeration/) | active directory | [T1087.002](https://attack.mitre.org/techniques/T1087/002/) | gap | powershell |
 | [Password spray simulation with a password that cannot be right](active_directory/password_spray_simulation/) | active directory | [T1110.003](https://attack.mitre.org/techniques/T1110/003/) | covered | powershell |
 | [WinRM remote command on a lab host](active_directory/winrm_access_validation/) | active directory | [T1021.006](https://attack.mitre.org/techniques/T1021/006/) | covered | powershell |
+| [AWS CloudTrail trail stopped and deleted](linux/aws_cloudtrail_logging_stop/) | linux | [T1685.002](https://attack.mitre.org/techniques/T1685/002/) | covered | bash |
 | [Azure diagnostic setting deleted](linux/azure_diagnostic_setting_removal/) | linux | [T1685.002](https://attack.mitre.org/techniques/T1685/002/) | covered | bash |
 | [User crontab persistence](linux/cron_persistence/) | linux | [T1053.003](https://attack.mitre.org/techniques/T1053/003/) | covered | bash |
 | [Decoy service probe - connect to the decoy host and guess one credential on its portal](linux/decoy_service_probe/) | linux | [T1046](https://attack.mitre.org/techniques/T1046/) | covered | bash |

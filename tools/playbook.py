@@ -111,6 +111,25 @@ def _queries(det_id: str, kind: str) -> dict[str, str]:
     return out
 
 
+def _values(detection: dict, field: str) -> list[str]:
+    """Every value the rule's selections give a field (any modifier), in order and once each."""
+    out: list[str] = []
+    def walk(node):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if str(k).split("|")[0] == field:
+                    for x in v if isinstance(v, list) else [v]:
+                        if isinstance(x, str) and x not in out:
+                            out.append(x)
+                else:
+                    walk(v)
+        elif isinstance(node, list):
+            for x in node:
+                walk(x)
+    walk({k: v for k, v in detection.items() if k != "condition"})
+    return out
+
+
 def _host_commands(item: dict) -> tuple[str, list[str]]:
     ls = item["rule"].get("logsource") or {}
     ids = _event_ids(item["rule"].get("detection") or {})
@@ -130,6 +149,19 @@ def _host_commands(item: dict) -> tuple[str, list[str]]:
         return "bash", ["sudo journalctl --since '-24h' -o short-iso | grep -a 'Microsoft-Windows-Sysmon' \\",
                         f"  | grep -a '<EventID>{eid}</EventID>' > \"/tmp/rasd-evidence-$(hostname).log\"",
                         "sudo sha256sum \"/tmp/rasd-evidence-$(hostname).log\""]
+    if product == "azure":          # a control-plane record: the cloud keeps it, collect it from there
+        ops = _values(item["rule"].get("detection") or {}, "operationName") or ["<operation>"]
+        names = ", ".join(f'"{o.lower()}"' for o in ops)       # the CLI writes the operation in camel case
+        return "bash", ["az monitor activity-log list --offset 24h -o json \\",
+                        f"  | jq '[.[] | select(.operationName.value | ascii_downcase | IN({names}))]' > rasd-evidence-activity.json",
+                        "sha256sum rasd-evidence-activity.json"]
+    if product == "aws":
+        events = _values(item["rule"].get("detection") or {}, "eventName") or ["<event name>"]
+        return "bash", [f"for name in {' '.join(events)}; do",
+                        "  aws cloudtrail lookup-events --start-time \"$(date -u -d '-24 hours' +%FT%TZ)\" \\",
+                        "    --lookup-attributes AttributeKey=EventName,AttributeValue=\"$name\" --output json",
+                        "done > rasd-evidence-cloudtrail.json",
+                        "sha256sum rasd-evidence-cloudtrail.json"]
     src = " ".join(str(v) for v in ls.values())
     return "bash", [f"# {src}: copy the source's own log for the alert window, then hash it",
                     "sudo cp /var/log/<the source's access log> \"/tmp/rasd-evidence-$(hostname).log\"",

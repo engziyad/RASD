@@ -177,6 +177,9 @@ The telemetry each technique leaves, from the offensive tests' expected telemetr
 
 | Source | Event | What it shows | Rule uses it |
 |---|---|---|---|
+| AWS CloudTrail | cloudtrail.amazonaws.com CreateTrail and StartLogging | The run's own trail created and started | no |
+| AWS CloudTrail | cloudtrail.amazonaws.com StopLogging, no errorCode | The trail stopped | yes |
+| AWS CloudTrail | cloudtrail.amazonaws.com DeleteTrail, no errorCode | The trail deleted | yes |
 | Azure activity log | MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/WRITE · Start and Success | The run's own setting written on the lab resource | no |
 | Azure activity log | MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE · Start and Success | The same setting deleted | yes |
 

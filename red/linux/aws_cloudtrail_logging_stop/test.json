@@ -1,0 +1,26 @@
+{
+  "id": "aws_cloudtrail_logging_stop",
+  "name": "AWS CloudTrail trail stopped and deleted",
+  "platform": "linux",
+  "technique": "T1685.002",
+  "runner": "bash",
+  "steps": [
+    {
+      "id": "stop_and_delete",
+      "name": "Create a trail named after the marker in the lab account, start it, stop it, then delete it",
+      "script": "emulate_cloudtrail_stop.sh",
+      "detections": [
+        "T1685.002_aws_cloudtrail_logging_stopped"
+      ],
+      "needs_admin": null,
+      "opt_in": null,
+      "parameters": null,
+      "correlations": [],
+      "bind": {}
+    }
+  ],
+  "scripts": {
+    "cleanup": "cleanup.sh",
+    "collect": "collect_artifacts.sh"
+  }
+}

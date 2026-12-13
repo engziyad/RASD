@@ -26,10 +26,11 @@ The Splunk app schedules the five SPL searches as `RASD Health - <name>` and wri
 
 ## What is watched
 
-17 kinds of event, read by 26 detections. A watchdog row for one of them means the detections beside it cannot be trusted until it clears.
+18 kinds of event, read by 27 detections. A watchdog row for one of them means the detections beside it cannot be trusted until it clears.
 
 | Events | Fields the rules read on them | Detections they feed |
 |---|---|---|
+| `aws/cloudtrail` | `eventSource`, `eventName`, `errorCode` | `T1685.002_aws_cloudtrail_logging_stopped` |
 | `azure/activitylogs` | `operationName`, `resultType` | `T1685.002_azure_diagnostic_setting_deleted` |
 | `linux/process_creation` | `Image`, `CommandLine` | `T1053.003_crontab_noninteractive_install`, `T1059.004_linux_suspicious_shell_execution` |
 | `opencanary/honeypot` | `logtype`, `node_id`, `src_host` | `T1046_decoy_service_interaction` |
@@ -58,7 +59,7 @@ rasd health last-week.jsonl --save-baseline health-baseline.json
 rasd health today.jsonl --baseline health-baseline.json --scheduler scheduler.jsonl
 ```
 
-On the bundled sample (`samples/health`: a baseline of 3.0 d from 8 hosts, then a day in which the pipeline breaks in several places without a sound), **4 detections are blind and 14 degraded**, 6 healthy, 2 with nothing to compare:
+On the bundled sample (`samples/health`: a baseline of 3.0 d from 8 hosts, then a day in which the pipeline breaks in several places without a sound), **4 detections are blind and 14 degraded**, 6 healthy, 3 with nothing to compare:
 
 | Check | What broke | Blind | Degraded |
 |---|---|---|---|

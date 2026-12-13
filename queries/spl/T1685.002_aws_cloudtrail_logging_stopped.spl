@@ -1,0 +1,2 @@
+index=aws sourcetype="aws:cloudtrail"
+| where ((lower('eventSource')="cloudtrail.amazonaws.com" AND (lower('eventName')="stoplogging" OR lower('eventName')="deletetrail")) AND (lower('errorCode')="success" OR NOT (isnotnull('errorCode'))))

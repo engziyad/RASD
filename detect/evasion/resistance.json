@@ -91,6 +91,10 @@
     "score": 100,
     "misses": []
   },
+  "T1685.002_aws_cloudtrail_logging_stopped": {
+    "score": null,
+    "misses": []
+  },
   "T1685.002_azure_diagnostic_setting_deleted": {
     "score": null,
     "misses": []

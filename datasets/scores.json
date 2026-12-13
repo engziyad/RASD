@@ -328,6 +328,22 @@
    "false_negatives": 0
   },
   {
+   "detection": "T1685.002_aws_cloudtrail_logging_stopped",
+   "score": 23,
+   "recordings": 3,
+   "fired_on": 0,
+   "in_sample": false,
+   "sigmahq": null,
+   "holdout": "-",
+   "false_positives": 0,
+   "sources": [
+    "invictus-aws-dataset"
+   ],
+   "recall": 0.0,
+   "lab": "none",
+   "false_negatives": 3
+  },
+  {
    "detection": "T1685.002_azure_diagnostic_setting_deleted",
    "score": null,
    "recordings": 0,
@@ -2358,6 +2374,42 @@
    "cause": "no telemetry",
    "catalog": "telemetry",
    "reason": "The detection reads a web server or reverse-proxy access log (c-ip, cs-method, cs-uri-stem, sc-status); the file holds none, so it cannot see the exploitation. Nothing indicates a numeric object-ID walk.",
+   "review": false,
+   "read": true
+  },
+  {
+   "detection": "T1685.002_aws_cloudtrail_logging_stopped",
+   "dataset": "invictus/cloudtrail/20230710T1205Z_SjF3IkuNXJkoHyar",
+   "source": "invictus-aws-dataset",
+   "log_source": "aws/cloudtrail",
+   "routed": 26,
+   "cause": "rule logic",
+   "catalog": "scope",
+   "reason": "the one StopLogging call (stratus-red-team-ct-stop-trail-..., 12:01:27Z) was refused with TrailNotFoundException: the trail the technique's warm-up should have made is not in the recording, so no trail stopped; the rule reads calls that succeeded. The file's CreateTrail and StartLogging are the harness setting up the lifecycle technique's trail",
+   "review": false,
+   "read": true
+  },
+  {
+   "detection": "T1685.002_aws_cloudtrail_logging_stopped",
+   "dataset": "invictus/cloudtrail/20230710T1205Z_UljXNp9xLp8nsAGc",
+   "source": "invictus-aws-dataset",
+   "log_source": "aws/cloudtrail",
+   "routed": 55,
+   "cause": "rule logic",
+   "catalog": "gap",
+   "reason": "PutEventSelectors (12:00:08Z, succeeded) rewrote the trail's selectors to ReadOnly with includeManagementEvents false: the trail keeps logging and stops recording management events, the blind spot the contract names. The two StopLogging calls (12:00:42Z, 12:01:23Z) were refused with TrailNotFoundException and stopped nothing",
+   "review": false,
+   "read": true
+  },
+  {
+   "detection": "T1685.002_aws_cloudtrail_logging_stopped",
+   "dataset": "invictus/cloudtrail/20230710T1205Z_zs3JGxETHr59VpkX",
+   "source": "invictus-aws-dataset",
+   "log_source": "aws/cloudtrail",
+   "routed": 196,
+   "cause": "rule logic",
+   "catalog": "gap",
+   "reason": "PutBucketLifecycle (12:00:35Z, succeeded) set an expiry on the trail's S3 bucket, so delivered files are deleted: a bucket change the contract names as a blind spot, on s3.amazonaws.com, not a CloudTrail call. The DeleteTrail call (11:59:02Z) was refused with TrailNotFoundException and deleted nothing",
    "review": false,
    "read": true
   }

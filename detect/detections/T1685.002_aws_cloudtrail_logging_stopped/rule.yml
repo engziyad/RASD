@@ -1,0 +1,38 @@
+title: AWS CloudTrail Logging Stopped or Trail Deleted
+id: 209abd7a-1b68-4823-b16a-73edcf77c731
+status: experimental
+description: |
+  A CloudTrail trail stopped logging or was deleted. A trail is what delivers an AWS account's API calls to an S3
+  bucket and from there to the SIEM; StopLogging halts the delivery and DeleteTrail removes the trail, and neither
+  raises an error anywhere, so every detection that reads CloudTrail goes quiet. CloudTrail records both calls
+  itself, the last record a stopped trail delivers. Only calls that succeeded are reported: a refused call carries
+  an errorCode and stopped nothing (the Splunk Add-on for AWS writes errorCode success for a call that succeeded).
+references:
+  - https://attack.mitre.org/techniques/T1685/002/
+  - https://docs.aws.amazon.com/awscloudtrail/latest/APIReference/API_StopLogging.html
+  - https://docs.aws.amazon.com/awscloudtrail/latest/APIReference/API_DeleteTrail.html
+  - https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-record-contents.html
+  - https://github.com/splunk/security_content/blob/develop/detections/cloud/aws_defense_evasion_stop_logging_cloudtrail.yml
+author: Ziyad (github.com/engziyad)
+date: 2026-12-13
+tags:
+  - attack.defense-impairment
+  - attack.t1685.002
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: 'cloudtrail.amazonaws.com'
+    eventName:
+      - 'StopLogging'
+      - 'DeleteTrail'
+  refused:                 # CloudTrail writes errorCode only on a call AWS refused (AccessDenied, TrailNotFoundException ...)
+    errorCode|exists: true
+  success_written:         # the Splunk Add-on for AWS writes success where CloudTrail writes no errorCode
+    errorCode: 'success'
+  condition: selection and (success_written or not refused)
+falsepositives:
+  - A trail retired by its owner, or replaced by an organization trail
+  - An infrastructure-as-code pipeline that deletes and recreates a trail
+level: high

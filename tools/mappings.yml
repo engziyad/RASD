@@ -42,6 +42,16 @@ kql:
     callerIpAddress: CallerIpAddress
     resourceId: _ResourceId
     category: CategoryValue
+    eventSource: EventSource           # aws/cloudtrail: AWSCloudTrail columns
+    eventName: EventName
+    errorCode: ErrorCode
+    errorMessage: ErrorMessage
+    awsRegion: AWSRegion
+    sourceIPAddress: SourceIpAddress
+    userAgent: UserAgent
+    recipientAccountId: RecipientAccountId
+    userIdentity.arn: UserIdentityArn
+    userIdentity.type: UserIdentityType
   eventdata:
     # For these log sources every field a rule reads, except the native columns below,
     # is extended from the EventData XML before the filter:
@@ -74,6 +84,8 @@ kql:
       OpenCanary
     azure/activitylogs: |
       AzureActivity
+    aws/cloudtrail: |
+      AWSCloudTrail
 
 spl:
   fields:
@@ -105,6 +117,8 @@ spl:
       index=deception sourcetype=opencanary
     azure/activitylogs: |
       index=azure sourcetype="azure:monitor:activity"
+    aws/cloudtrail: |
+      index=aws sourcetype="aws:cloudtrail"
   # The log sources whose records Splunk holds as event XML. The Splunk add-ons for Windows, Sysmon
   # and Sysmon for Linux read the fields out of it; where they are not installed, the generated
   # rasd_fields app does, under the same names.
@@ -177,6 +191,8 @@ esql:
       FROM rasd-deception
     azure/activitylogs: |
       FROM rasd-azure
+    aws/cloudtrail: |
+      FROM rasd-aws
 
 # --------------------------------------------------------------------------- #
 # ES|QL on Elastic Common Schema: the same rules against the data streams the Elastic Agent
@@ -209,6 +225,16 @@ esql_ecs:
       category: azure.activitylogs.category
       resourceId: azure.resource.id
       correlationId: azure.correlation_id
+    aws/cloudtrail:              # the Elastic AWS integration's CloudTrail data stream
+      eventSource: event.provider
+      eventName: event.action
+      errorCode: aws.cloudtrail.error_code
+      errorMessage: aws.cloudtrail.error_message
+      awsRegion: cloud.region
+      recipientAccountId: cloud.account.id
+      userAgent: user_agent.original
+      userIdentity.arn: aws.cloudtrail.user_identity.arn
+      userIdentity.type: aws.cloudtrail.user_identity.type
   logsources:
     process_creation: |
       FROM logs-windows.sysmon_operational-*, winlogbeat-*
@@ -232,6 +258,8 @@ esql_ecs:
       FROM logs-nginx.access-*, logs-apache.access-*, logs-iis.access-*
     azure/activitylogs: |
       FROM logs-azure.activitylogs-*
+    aws/cloudtrail: |
+      FROM logs-aws.cloudtrail-*
 
 # --------------------------------------------------------------------------- #
 # Elasticsearch EQL (rasd convert --backend eql / eql-ecs). Optional. EQL has no FROM: the
@@ -253,6 +281,7 @@ eql:
     webserver: {index: rasd-web}
     opencanary/honeypot: {index: rasd-deception}
     azure/activitylogs: {index: rasd-azure}
+    aws/cloudtrail: {index: rasd-aws}
 
 eql_ecs:
   logsources:
@@ -264,6 +293,7 @@ eql_ecs:
     linux/process_creation: {index: "logs-endpoint.events.process-*,logs-sysmon_linux.log-*", filter: 'host.os.type == "linux" and event.category == "process" and event.type == "start"'}
     webserver: {index: "logs-nginx.access-*,logs-apache.access-*,logs-iis.access-*"}
     azure/activitylogs: {index: "logs-azure.activitylogs-*"}
+    aws/cloudtrail: {index: "logs-aws.cloudtrail-*"}
 
 # --------------------------------------------------------------------------- #
 # Correlation rules (detect/correlations): values are normalised before they are grouped or
@@ -298,6 +328,7 @@ health:
     webserver: Web access log
     opencanary/honeypot: Decoy records
     azure/activitylogs: Azure activity log
+    aws/cloudtrail: AWS CloudTrail
   kql_carriers:
     Sysmon:
       table: Event | where Source == "Microsoft-Windows-Sysmon"
@@ -323,6 +354,11 @@ health:
       table: AzureActivity
       host: SubscriptionId
       logsources: [azure/activitylogs]
+    AWS CloudTrail:
+      table: AWSCloudTrail
+      host: RecipientAccountId
+      logsources: [aws/cloudtrail]
   kql_hosts:
     opencanary/honeypot: node_id
     azure/activitylogs: SubscriptionId
+    aws/cloudtrail: RecipientAccountId

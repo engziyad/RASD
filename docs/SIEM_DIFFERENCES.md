@@ -276,6 +276,20 @@ Log source `webserver` · fields `cs-uri-stem`, `c-ip` · 0 regular expression(s
 | Elastic EQL | written | 140 of 140 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | negated predicates hold through their F != null guard |
 | Elastic EQL on ECS | written | 140 of 140 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | negated predicates hold through their F != null guard; an address column compared as an address (cidrMatch): c-ip as source.ip; text that names the same address another way reads equal |
 
+## T1685.002_aws_cloudtrail_logging_stopped
+
+Log source `aws/cloudtrail` · fields `eventSource`, `eventName`, `errorCode` · 0 regular expression(s), 0 with a word boundary · a negated selection
+
+| SIEM | Form | Modelled verdicts | Live | What differs here |
+|---|---|---|---|---|
+| Splunk SPL | written | 92 of 92 identical | not run live | negated fields read through coalesce(F, "") |
+| Microsoft Sentinel KQL | written | 92 of 92 identical | not run live | nothing beyond the table above |
+| Microsoft Defender XDR | none: Defender advanced hunting has no table for log source 'aws/cloudtrail' | no record | not run live | nothing beyond the table above |
+| Elastic ES\|QL | written | not held by `rasd parity` (proven live only) | not run live | negated predicates hold through COALESCE(..., false) |
+| Elastic ES\|QL on ECS | written | not held by `rasd parity` (proven live only) | not run live | negated predicates hold through COALESCE(..., false) |
+| Elastic EQL | written | 92 of 92 identical | not run live | negated predicates hold through their F != null guard |
+| Elastic EQL on ECS | written | 92 of 92 identical | not run live | negated predicates hold through their F != null guard |
+
 ## T1685.002_azure_diagnostic_setting_deleted
 
 Log source `azure/activitylogs` · fields `operationName`, `resultType` · 0 regular expression(s), 0 with a word boundary · no negation

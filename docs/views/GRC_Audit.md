@@ -26,6 +26,7 @@ Every row below is backed by artifacts in this repository and re-verified by CI 
 | [Kerberoasting - RC4 Service Ticket Requested for User Account](../../detect/detections/T1558.003_kerberoasting_rc4_tgs/) | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | SIEM-Ready | detection-engineering | 11 / 9 | 6 | **medium** | [KQL](../../queries/kql/T1558.003_kerberoasting_rc4_tgs.kql) · [SPL](../../queries/spl/T1558.003_kerberoasting_rc4_tgs.spl) |
 | [Suspicious Service Installation (PsExec-style / Command Services)](../../detect/detections/T1569.002_suspicious_service_installation/) | [T1569.002](https://attack.mitre.org/techniques/T1569/002/) | SIEM-Ready | detection-engineering | 26 / 8 | 7 | **medium** | [KQL](../../queries/kql/T1569.002_suspicious_service_installation.kql) · [SPL](../../queries/spl/T1569.002_suspicious_service_installation.spl) |
 | [Deception - Decoy Web Path Requested](../../detect/detections/T1595.003_decoy_web_path_request/) | [T1595.003](https://attack.mitre.org/techniques/T1595/003/) | SIEM-Ready | detection-engineering | 6 / 6 | 11 | **medium** | [KQL](../../queries/kql/T1595.003_decoy_web_path_request.kql) · [SPL](../../queries/spl/T1595.003_decoy_web_path_request.spl) |
+| [AWS CloudTrail Logging Stopped or Trail Deleted](../../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/) | [T1685.002](https://attack.mitre.org/techniques/T1685/002/) | Tested | detection-engineering | 7 / 6 | 6 | **partial** | [KQL](../../queries/kql/T1685.002_aws_cloudtrail_logging_stopped.kql) · [SPL](../../queries/spl/T1685.002_aws_cloudtrail_logging_stopped.spl) |
 | [Azure Diagnostic Setting Deleted](../../detect/detections/T1685.002_azure_diagnostic_setting_deleted/) | [T1685.002](https://attack.mitre.org/techniques/T1685/002/) | Tested | detection-engineering | 6 / 5 | 4 | **partial** | [KQL](../../queries/kql/T1685.002_azure_diagnostic_setting_deleted.kql) · [SPL](../../queries/spl/T1685.002_azure_diagnostic_setting_deleted.spl) |
 | [Windows Event Log Clearing via Command Line](../../detect/detections/T1685.005_event_log_clearing/) | [T1685.005](https://attack.mitre.org/techniques/T1685/005/) | SIEM-Ready | detection-engineering | 15 / 8 | 4 | **medium** | [KQL](../../queries/kql/T1685.005_event_log_clearing.kql) · [SPL](../../queries/spl/T1685.005_event_log_clearing.spl) |
 | [Security Audit Log Cleared (Event 1102)](../../detect/detections/T1685.005_security_log_cleared/) | [T1685.005](https://attack.mitre.org/techniques/T1685/005/) | SIEM-Ready | detection-engineering | 5 / 4 | 2 | **high** | [KQL](../../queries/kql/T1685.005_security_log_cleared.kql) · [SPL](../../queries/spl/T1685.005_security_log_cleared.spl) |
@@ -279,6 +280,20 @@ Coverage claims are only as strong as the telemetry they depend on. These limita
 - The log records the address that reached the server, which behind a proxy or NAT is the proxy's; the client must come from the proxy's log
 - A path spelled another way for the same route is read by the shadow rule, not by this one; a detour more than one segment deep is read by neither unless the log holds the routed path
 - A reverse proxy or a web application firewall that answers the request itself and logs elsewhere leaves this server's log empty
+
+### AWS CloudTrail Logging Stopped or Trail Deleted
+
+**Depth:** partial. Outcome-based for the two direct ways of stopping a trail: StopLogging and DeleteTrail that succeeded, by any client (console, CLI, SDK, IaC). Selector, update and bucket changes that blind a trail are not read
+
+**Depends on:**
+- AWS CloudTrail management events of cloudtrail.amazonaws.com, StopLogging and DeleteTrail
+
+**Known blind spots:**
+- The trail that was stopped or deleted is the only one delivering to this SIEM, and its own record arrives last or not at all (CloudTrail's 90-day event history in the account still holds it)
+- Event selectors rewritten so the trail stops recording management events (PutEventSelectors, PutInsightSelectors), the trail left logging
+- The trail pointed at another bucket or made single-region (UpdateTrail), or its bucket's policy, lifecycle or encryption key changed so delivery fails or files expire
+- A CloudTrail Lake event data store stopped or deleted (StopEventDataStoreIngestion, DeleteEventDataStore)
+- An account or region whose trail does not deliver to this SIEM
 
 ### Azure Diagnostic Setting Deleted
 

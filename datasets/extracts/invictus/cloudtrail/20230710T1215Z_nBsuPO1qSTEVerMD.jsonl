@@ -1,0 +1,1 @@
+{"_rasd": {"record": 127, "sha256": "d5940fd9baac3a8c3dda702fad7c3fec1208d4f5a42452153962715b1bf92d29", "fires": ["T1685.002_aws_cloudtrail_logging_stopped"], "counts": []}, "eventTime": "2023-07-10T12:08:04Z", "eventSource": "cloudtrail.amazonaws.com", "eventName": "DeleteTrail"}

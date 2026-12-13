@@ -48,6 +48,7 @@ Acceptance criteria: [docs/DETECTION_ACCEPTANCE_CRITERIA.md](../docs/DETECTION_A
 | [Suspicious Service Installation (PsExec-style / Command Services)](detections/T1569.002_suspicious_service_installation/) | [T1569.002](https://attack.mitre.org/techniques/T1569/002/) | Windows |
 | [Run Key Persistence Pointing to Suspicious Location](detections/T1547.001_registry_run_key_persistence/) | [T1547.001](https://attack.mitre.org/techniques/T1547/001/) | Windows |
 | [Rundll32 Proxy Execution From Suspicious Context](detections/T1218.011_rundll32_suspicious_execution/) | [T1218.011](https://attack.mitre.org/techniques/T1218/011/) | Windows |
+| [AWS CloudTrail Logging Stopped or Trail Deleted](detections/T1685.002_aws_cloudtrail_logging_stopped/) | [T1685.002](https://attack.mitre.org/techniques/T1685/002/) | AWS |
 | [Azure Diagnostic Setting Deleted](detections/T1685.002_azure_diagnostic_setting_deleted/) | [T1685.002](https://attack.mitre.org/techniques/T1685/002/) | Azure |
 | [Windows Event Log Clearing via Command Line](detections/T1685.005_event_log_clearing/) | [T1685.005](https://attack.mitre.org/techniques/T1685/005/) | Windows |
 | [Security Audit Log Cleared (Event 1102)](detections/T1685.005_security_log_cleared/) | [T1685.005](https://attack.mitre.org/techniques/T1685/005/) | Windows |

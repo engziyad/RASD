@@ -857,6 +857,55 @@
     }
   },
   {
+    "detection": "T1685.002_aws_cloudtrail_logging_stopped",
+    "kind": "detection",
+    "strength": 84,
+    "resistance": null,
+    "dfir": 70,
+    "public": 23,
+    "not_applicable": [],
+    "lab": "none",
+    "recommendation": "Lab Only",
+    "short_of": [
+      "no kept lab run has fired it",
+      "no resistance score",
+      "dfir 70 < 80",
+      "public 23 < 60"
+    ],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 92
+    },
+    "red_tests": [
+      "aws_cloudtrail_logging_stop"
+    ],
+    "telemetry": {
+      "log_source": {
+        "product": "aws",
+        "service": "cloudtrail"
+      },
+      "events": [
+        "AWS CloudTrail management events of cloudtrail.amazonaws.com, StopLogging and DeleteTrail"
+      ],
+      "fields": [
+        "eventSource",
+        "eventName",
+        "errorCode"
+      ],
+      "risks": [
+        "region_or_account_not_covered",
+        "trail_not_delivered_to_siem"
+      ]
+    }
+  },
+  {
     "detection": "T1685.002_azure_diagnostic_setting_deleted",
     "kind": "detection",
     "strength": 78,

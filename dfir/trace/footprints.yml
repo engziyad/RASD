@@ -142,3 +142,4 @@ not_modelled:
   T1039_decoy_document_beacon: Web server artifacts are not in the model yet; the beacon request is written on the beacon server, which the intruder on the file server cannot reach to erase
   T1595.003_decoy_web_path_request: Web server artifacts are not in the model yet; the request is written by the web server, which a client that only asks it for paths cannot reach to erase
   T1685.002_azure_diagnostic_setting_deleted: Cloud control-plane records are not in the model yet; the delete is written to the subscription's activity log, which Azure keeps for 90 days and no caller can erase
+  T1685.002_aws_cloudtrail_logging_stopped: Cloud control-plane records are not in the model yet; the stop or delete is written to the account's CloudTrail event history, which AWS keeps for 90 days and no caller can erase

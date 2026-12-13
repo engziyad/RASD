@@ -1,6 +1,6 @@
 # Notice
 
-`datasets/extracts/` holds events reduced from two public datasets. They are redistributed under their own licenses, not under this repository's MIT license for its code.
+`datasets/extracts/` holds events reduced from three public datasets. They are redistributed under their own licenses, not under this repository's MIT license for its code.
 
 ## Splunk Attack Data
 
@@ -15,6 +15,13 @@
 - Copyright (c) 2021 Open Threat Research Forge
 - License: MIT, [LICENSES/otrf-security-datasets.txt](LICENSES/otrf-security-datasets.txt)
 - Extracts: `extracts/otrf/`
+
+## Invictus IR aws_dataset
+
+- Source: https://github.com/invictus-ir/aws_dataset (CloudTrail files under `CloudTrail/`)
+- Copyright (c) 2023 Invictus Incident Response
+- License: MIT, [LICENSES/invictus-aws-dataset.txt](LICENSES/invictus-aws-dataset.txt)
+- Extracts: `extracts/invictus/`
 
 ## Changes made
 

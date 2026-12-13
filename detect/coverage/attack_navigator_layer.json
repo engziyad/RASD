@@ -341,14 +341,14 @@
     },
     {
       "techniqueID": "T1685.002",
-      "score": 36,
-      "comment": "Azure Diagnostic Setting Deleted (T1685.002_azure_diagnostic_setting_deleted) - depth partial - tests pass",
+      "score": 48,
+      "comment": "AWS CloudTrail Logging Stopped or Trail Deleted (T1685.002_aws_cloudtrail_logging_stopped) - depth partial - tests pass\nAzure Diagnostic Setting Deleted (T1685.002_azure_diagnostic_setting_deleted) - depth partial - tests pass",
       "enabled": true,
       "showSubtechniques": true,
       "metadata": [
         {
           "name": "rules",
-          "value": "1"
+          "value": "2"
         }
       ]
     },

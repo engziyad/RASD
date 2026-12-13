@@ -39,6 +39,8 @@
   "tuning:T1569.002_suspicious_service_installation": "cffee4cf478ca2c105eae8763a94bbce54181f2cb0dccae512dc1da1c00a359a",
   "rule:T1595.003_decoy_web_path_request": "6e7e92e8e45c33e15ba30dc3f33f85badf763270d27ae677b415bcf1982bf765",
   "tuning:T1595.003_decoy_web_path_request": "7783475362c68eaf424f95d45c3da0aec48822547ff9f3eb8d3fc4b9436f0764",
+  "rule:T1685.002_aws_cloudtrail_logging_stopped": "1707c8e1f3e872b1c7469f09dcc76d4ad68de24341d71a2e65222c65393313b0",
+  "tuning:T1685.002_aws_cloudtrail_logging_stopped": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1685.002_azure_diagnostic_setting_deleted": "2700cf07a8a7215f6560beffac7f890a5c6265dafcf2ba9d85d03fa6509ed0bf",
   "tuning:T1685.002_azure_diagnostic_setting_deleted": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1685.005_event_log_clearing": "9cc790d890cc8c8b6f8a3d898cb0e5280b846df0ec65e3ca85f59d9f9ba24e2b",
@@ -55,11 +57,13 @@
   "tuning:T1558.003_kerberoasting_volume": "15eb68c6b42f9b7ac945d8d0312ffebf762aef2572ebe3ce55090c9628a3bc43",
   "rule:T1595.003_api_auth_probing": "7dd76f5d0cdd93b4adb0f4405bb07c4341ba9a34889a141cee8c664985536bc1",
   "tuning:T1595.003_api_auth_probing": "71fab040580b24608814ca7dc7b2dc444c29f3b751f3d99a481c615b34fca3f7",
+  "profile:aws-cloudtrail": "dd1a3142431b03b99f0529aa03cf115d32d75a5263c7c8181f83f14bd9769564",
   "profile:nxlog-windows": "0590c8ef3f290641480ee3bbf9da67de45b9650831af00f81c3f4d2ef054b0ff",
   "profile:sysmon-native": "19fa36b4bb1357cb6eb5832d3a13fc5396da8c5590995d3fdead7da58880a280",
   "profile:windows-security-4688": "91c9975551aee1cb8d7b4730dfbcd6aebd9369faacd97fb0377dcca2470feb67",
   "holdout_labels": "c5bf092c37302ddd22b0ce3fa3f3a6758875c626b3fd4f63059339f2a7134bd2",
   "source:evtx-attack-samples": "0bec901bf560672da730d0607fbdf54439dbf03c1d6d04a9724f085a6ae1996f",
+  "source:invictus-aws-dataset": "8860bcc0dc2e8b53b94481fadf91e77d72e38ec7688af352a199f53c9851dc11",
   "source:otrf-security-datasets": "c800c330ecb60e7fead0e7d93cbf7b346bceefde5819ab6a5d0c749b1fc81709",
   "source:splunk-attack-data": "4d5445c17e28e40d8b63902db8c82ccbf179a13a533d0db4e75042452b8c7a99",
   "dataset:splunk/T1003.001/atomic_red_team/createdump_windows-sysmon": "e3dea9cfa95da8b88a68e75bb0c3e0caa358960f685891f0557e53fd0117c2ef",
@@ -280,7 +284,12 @@
   "dataset:splunk/T1190/spring4shell/java_write_jsp-linux-sysmon.log": "338415b274b46a70cd5862ec381b64ba8f0c81e2b5239c252594851d31060587",
   "dataset:splunk/T1053.005/atomic_red_team/attack_data.json": "b8e0bf1a5d3e32a68129bec9e7ad7d870e0b8dc4cf282b88b5a4324e4380c79d",
   "dataset:splunk/T1003.001/atomic_red_team/procdump_t1003.001_capattack/Microsoft-Windows-Sysmon-Operational.evtx": "d11eadba299e50038c6947b04ce37fd51b51e6728ade8da058b9581bd5440e80",
-  "dataset:splunk/T1003.001/atomic_red_team/procdump_t1003.001_capattack/Security.evtx": "9a1175cd4a21a4de51a241aaf3872a6c3eb40fb92fec9e411e096068f56e247c"
+  "dataset:splunk/T1003.001/atomic_red_team/procdump_t1003.001_capattack/Security.evtx": "9a1175cd4a21a4de51a241aaf3872a6c3eb40fb92fec9e411e096068f56e247c",
+  "dataset:invictus/cloudtrail/20230710T1205Z_SjF3IkuNXJkoHyar": "d12ce25f9a0de2daec36e8b3376140a5c5be61357128791a10fafd2a9d356550",
+  "dataset:invictus/cloudtrail/20230710T1205Z_UljXNp9xLp8nsAGc": "e0cea519dac35da29283bff0451f47cc0590cb891cfc17cd6dfcccbf5882d8c3",
+  "dataset:invictus/cloudtrail/20230710T1205Z_zs3JGxETHr59VpkX": "55407b765a9b133f5aa11e49c595679b98748926cec9e408b80f02ce34554c02",
+  "dataset:invictus/cloudtrail/20230710T1210Z_6CICdbJQM3beT7n3": "17a58acd8f0bd6524fb9906496aa9f3f49ffbe218c60ac0ccb18e525f54f4fb6",
+  "dataset:invictus/cloudtrail/20230710T1215Z_nBsuPO1qSTEVerMD": "800e3204be7f46d0dd8be7d7f00f6f07c609d8cefe389c6fa1616ad7c4d741b8"
  },
  "datasets": {
   "splunk/T1003.001/atomic_red_team/createdump_windows-sysmon": {
@@ -10827,6 +10836,182 @@
    "extract": {
     "file": "datasets/extracts/splunk/T1003.001/atomic_red_team/procdump_t1003.001_capattack/Security.evtx.jsonl",
     "events": 16
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "invictus/cloudtrail/20230710T1205Z_SjF3IkuNXJkoHyar": {
+   "sha256": "00338bd79cddbbb3254008b586839013580a78c63c188462049df80e8bf238ca",
+   "events": 26,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "aws/cloudtrail": 26
+   },
+   "start": "2023-07-10T12:00:23.000Z",
+   "end": "2023-07-10T12:04:47.000Z",
+   "alerts": {},
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/invictus/cloudtrail/20230710T1205Z_SjF3IkuNXJkoHyar.jsonl",
+    "events": 0
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "invictus/cloudtrail/20230710T1205Z_UljXNp9xLp8nsAGc": {
+   "sha256": "b80a0b30ed930378cabe224a74194ab0f287a87b351ffe89ee052d58a279bf5a",
+   "events": 55,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "aws/cloudtrail": 55
+   },
+   "start": "2023-07-10T11:59:51.000Z",
+   "end": "2023-07-10T12:03:35.000Z",
+   "alerts": {},
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/invictus/cloudtrail/20230710T1205Z_UljXNp9xLp8nsAGc.jsonl",
+    "events": 0
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "invictus/cloudtrail/20230710T1205Z_zs3JGxETHr59VpkX": {
+   "sha256": "d7f2e8aaae9084f6bad66dac3488a892a30750067981ad5659441f8539a7ed5c",
+   "events": 196,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "aws/cloudtrail": 196
+   },
+   "start": "2023-07-10T11:57:41.000Z",
+   "end": "2023-07-10T12:02:46.000Z",
+   "alerts": {},
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/invictus/cloudtrail/20230710T1205Z_zs3JGxETHr59VpkX.jsonl",
+    "events": 0
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "invictus/cloudtrail/20230710T1210Z_6CICdbJQM3beT7n3": {
+   "sha256": "4272d7d4c3c745da389ab51064c805fcc2131fe7b806ddfc90a500c89fcfa3cb",
+   "events": 246,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "aws/cloudtrail": 246
+   },
+   "start": "2023-07-10T12:02:54.000Z",
+   "end": "2023-07-10T12:08:08.000Z",
+   "alerts": {
+    "T1685.002_aws_cloudtrail_logging_stopped": {
+     "count": 1,
+     "unique": 1,
+     "first": "2023-07-10T12:08:04.000Z",
+     "last": "2023-07-10T12:08:04.000Z",
+     "hosts": [
+      "-"
+     ],
+     "records": [
+      225
+     ]
+    }
+   },
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/invictus/cloudtrail/20230710T1210Z_6CICdbJQM3beT7n3.jsonl",
+    "events": 1
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "invictus/cloudtrail/20230710T1215Z_nBsuPO1qSTEVerMD": {
+   "sha256": "c23afa21160ea63ce343ff4a5581b5dbf65edfb5fda19128074e680ceef03c93",
+   "events": 222,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "aws/cloudtrail": 222
+   },
+   "start": "2023-07-10T12:05:16.000Z",
+   "end": "2023-07-10T12:10:19.000Z",
+   "alerts": {
+    "T1685.002_aws_cloudtrail_logging_stopped": {
+     "count": 1,
+     "unique": 1,
+     "first": "2023-07-10T12:08:04.000Z",
+     "last": "2023-07-10T12:08:04.000Z",
+     "hosts": [
+      "-"
+     ],
+     "records": [
+      127
+     ]
+    }
+   },
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/invictus/cloudtrail/20230710T1215Z_nBsuPO1qSTEVerMD.jsonl",
+    "events": 1
    },
    "assessment": {
     "missed": [],

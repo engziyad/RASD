@@ -99,7 +99,7 @@ CACHE = DATASETS / "cache"
 VALIDATION_DOC = DOCS / "PUBLIC_DATA_VALIDATION.md"
 PAGE = "public_evidence.md"
 READER = 5                       # bump when a reader, the counting or the extract format changes: results.json must be re-run
-FORMATS = ("windows-xml", "windows-classic", "nxlog-json", "evtx")
+FORMATS = ("windows-xml", "windows-classic", "nxlog-json", "evtx", "cloudtrail-json")
 ALSO_KINDS = ("benign", "harness", "false-positive")
 QUIET_KINDS = {                  # why a detection stays quiet on a recording of its technique
     "gap": "public data shows the behaviour in telemetry RASD reads, and no rule reads it yet",
@@ -774,6 +774,16 @@ def text_records(fmt: str, text: str) -> Iterator[Record]:
     if fmt == "windows-xml":
         for n, m in enumerate(EVENT_RE.finditer(text), 1):
             yield n, _sha(m.group(0)), xml_event(m.group(0))
+        return
+    if fmt == "cloudtrail-json":         # a file a trail delivers: one JSON object whose Records list holds the calls
+        try:
+            doc = json.loads(text)
+        except ValueError:
+            yield 1, "", None
+            return
+        for n, rec in enumerate(doc.get("Records") or [] if isinstance(doc, dict) else [], 1):
+            canon = json.dumps(rec, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+            yield n, _sha(canon), rec if isinstance(rec, dict) else None
         return
     n = 0
     for line in text.splitlines():

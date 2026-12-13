@@ -834,9 +834,11 @@
     "groups": 1,
     "actor": "APT29",
     "detections": [
+      "T1685.002_aws_cloudtrail_logging_stopped",
       "T1685.002_azure_diagnostic_setting_deleted"
     ],
     "tests": [
+      "aws_cloudtrail_logging_stop",
       "azure_diagnostic_setting_removal"
     ],
     "sigmahq": 3,

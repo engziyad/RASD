@@ -13,6 +13,7 @@ Which telemetry each detection depends on, and what goes blind without it. Gener
 | Security EID 4769 | [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/), [T1558.003_kerberoasting_rc4_tgs](../detect/detections/T1558.003_kerberoasting_rc4_tgs/), [T1558.003_kerberoasting_volume](../detect/correlations/T1558.003_kerberoasting_volume/) | Critical | 3 detection(s) go blind |
 | Security EID 4625 | [T1110.002_crackable_decoy_correct_password](../detect/detections/T1110.002_crackable_decoy_correct_password/), [T1110.003_password_spray_burst](../detect/correlations/T1110.003_password_spray_burst/) | High | 2 detection(s) go blind |
 | Sysmon for Linux EID 1 | [T1053.003_crontab_noninteractive_install](../detect/detections/T1053.003_crontab_noninteractive_install/), [T1059.004_linux_suspicious_shell_execution](../detect/detections/T1059.004_linux_suspicious_shell_execution/) | High | 2 detection(s) go blind |
+| AWS CloudTrail record | [T1685.002_aws_cloudtrail_logging_stopped](../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/) | High | 1 detection(s) go blind |
 | Azure activity log | [T1685.002_azure_diagnostic_setting_deleted](../detect/detections/T1685.002_azure_diagnostic_setting_deleted/) | Medium | 1 detection(s) go blind |
 | OpenCanary decoy service record | [T1046_decoy_service_interaction](../detect/detections/T1046_decoy_service_interaction/) | High | 1 detection(s) go blind |
 | Security EID 1102 | [T1685.005_security_log_cleared](../detect/detections/T1685.005_security_log_cleared/) | High | 1 detection(s) go blind |
@@ -33,6 +34,7 @@ Not used by a rule today, but the DFIR playbooks and the offensive tests rely on
 
 | Data Source | Red tests that produce it | Risk if Missing |
 |---|---|---|
+| AWS CloudTrail · cloudtrail.amazonaws.com CreateTrail and StartLogging | aws_cloudtrail_logging_stop | Investigation and hunting lose this view |
 | Application log · authentication failure | api_auth_testing | Investigation and hunting lose this view |
 | Application log · token validation failure | jwt_testing | Investigation and hunting lose this view |
 | Azure activity log · MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/WRITE · Start and Success | azure_diagnostic_setting_removal | Investigation and hunting lose this view |

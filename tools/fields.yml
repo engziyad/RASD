@@ -32,3 +32,10 @@ linux/process_creation: [EventID, UtcTime, ProcessGuid, ProcessId, Image, Comman
 # per control-plane operation on a subscription's resources, with the caller in identity.
 azure/activitylogs: [time, resourceId, operationName, category, resultType, resultSignature, resultDescription, durationMs,
   callerIpAddress, correlationId, identity, level, location, properties]
+# AWS CloudTrail records as a trail delivers them to S3 (one JSON object per API call inside the file's Records list,
+# docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-record-contents.html): the call in
+# eventSource and eventName, its refusal in errorCode (absent when the call succeeded), the caller in userIdentity.
+aws/cloudtrail: [eventVersion, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, errorCode,
+  errorMessage, requestParameters, responseElements, requestID, eventID, readOnly, eventType, managementEvent,
+  recipientAccountId, eventCategory, userIdentity.type, userIdentity.arn, userIdentity.accountId, userIdentity.principalId,
+  userIdentity.userName, requestParameters.name, requestParameters.trailName]

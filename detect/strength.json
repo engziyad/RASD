@@ -198,6 +198,17 @@
    "true_positives": 6,
    "variants": 7
   },
+  "T1685.002_aws_cloudtrail_logging_stopped": {
+   "digest": "91d5c6f607769fef5efdf8d01f693b7a02590c74e49844dd53273b39183616a5",
+   "failed": 0,
+   "gaps": 0,
+   "level": 3,
+   "mutations": 6,
+   "proven": 4,
+   "true_negatives": 6,
+   "true_positives": 7,
+   "variants": 5
+  },
   "T1685.002_azure_diagnostic_setting_deleted": {
    "digest": "be8bbd1dfa2ac52e95346cea94f4547824ee2c2446febee2df78e6d414fadefc",
    "failed": 0,

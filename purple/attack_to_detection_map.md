@@ -298,6 +298,14 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 ## [T1685.002](https://attack.mitre.org/techniques/T1685/002/) Disable or Modify Tools: Disable or Modify Cloud Log
 
+**Red:** [AWS CloudTrail trail stopped and deleted](../red/linux/aws_cloudtrail_logging_stop/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| AWS CloudTrail | cloudtrail.amazonaws.com CreateTrail and StartLogging | The run's own trail created and started | investigation |
+| AWS CloudTrail | cloudtrail.amazonaws.com StopLogging, no errorCode | The trail stopped | `T1685.002_aws_cloudtrail_logging_stopped` |
+| AWS CloudTrail | cloudtrail.amazonaws.com DeleteTrail, no errorCode | The trail deleted | `T1685.002_aws_cloudtrail_logging_stopped` |
+
 **Red:** [Azure diagnostic setting deleted](../red/linux/azure_diagnostic_setting_removal/)
 
 | Telemetry | Event | What it shows | Used by |
@@ -307,9 +315,10 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 | Detection | Maturity | KQL | SPL | Triage | Response |
 |---|---|---|---|---|---|
+| [T1685.002_aws_cloudtrail_logging_stopped](../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/) | SIEM-Ready | [kql](../queries/kql/T1685.002_aws_cloudtrail_logging_stopped.kql) | [spl](../queries/spl/T1685.002_aws_cloudtrail_logging_stopped.spl) | [triage](../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/triage.md) | [response](../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/response.md) |
 | [T1685.002_azure_diagnostic_setting_deleted](../detect/detections/T1685.002_azure_diagnostic_setting_deleted/) | SIEM-Ready | [kql](../queries/kql/T1685.002_azure_diagnostic_setting_deleted.kql) | [spl](../queries/spl/T1685.002_azure_diagnostic_setting_deleted.spl) | [triage](../detect/detections/T1685.002_azure_diagnostic_setting_deleted/triage.md) | [response](../detect/detections/T1685.002_azure_diagnostic_setting_deleted/response.md) |
 
-**DFIR:** [cloud_logging_tampering](../dfir/playbooks/cloud_logging_tampering.md) · **Purple:** [T1685.002_azure_diagnostic_setting](scenarios/T1685.002_azure_diagnostic_setting.md) · **Intel:** APT29
+**DFIR:** [cloud_logging_tampering](../dfir/playbooks/cloud_logging_tampering.md) · **Purple:** [T1685.002_aws_cloudtrail_logging](scenarios/T1685.002_aws_cloudtrail_logging.md) · **Purple:** [T1685.002_azure_diagnostic_setting](scenarios/T1685.002_azure_diagnostic_setting.md) · **Intel:** APT29
 
 ## [T1685.005](https://attack.mitre.org/techniques/T1685/005/) Disable or Modify Tools: Clear Windows Event Logs
 

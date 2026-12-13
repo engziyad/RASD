@@ -814,6 +814,48 @@ Base score **70**.
 
 ---
 
+## AWS CloudTrail Logging Stopped or Trail Deleted
+
+| | |
+|---|---|
+| **Technique** | [T1685.002](https://attack.mitre.org/techniques/T1685/002/) |
+| **Severity** | `high` · confidence `high` · expected noise `low` |
+| **Rule** | [`T1685.002_aws_cloudtrail_logging_stopped`](../../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/) |
+
+### What triggered
+A CloudTrail trail stopped logging or was deleted.
+
+### L1 action
+Name the trail, the caller and the client from requestParameters.name, userIdentity and userAgent; check for a change record
+
+### First checks
+1. Read requestParameters.name for the trail, userIdentity.arn and userIdentity.type for who stopped or deleted it, sourceIPAddress and userAgent for from where and with what
+2. Check for a change record or an infrastructure-as-code run at that time
+3. Look for StartLogging or CreateTrail from the same caller in the minutes after (a replace), and for other trails stopped or deleted
+
+### Escalate if
+- No change record covers it
+- The trail was the account's or the organization's main trail, or multi-region
+- The caller is a user or an assumed role that does not run infrastructure changes, or called from an unfamiliar address
+- Several trails stopped or deleted by the same caller in a short time
+
+### Risk
+Base score **70**.
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- -20 if approved change window *(ask: A change ticket covers this host and time)*
+
+### Known benign sources
+- A trail retired by its owner or replaced by an organization trail
+- Infrastructure-as-code pipelines that delete and recreate a trail
+
+### Never tune
+- Do not exclude a caller, a role or a trail in the rule. A pipeline's replace is told apart in triage by the CreateTrail or StartLogging that follows; suppress only by change record in the SIEM.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/closure.md) for this detection.
+
+---
+
 ## Azure Diagnostic Setting Deleted
 
 | | |

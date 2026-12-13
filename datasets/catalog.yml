@@ -61,6 +61,16 @@ sources:
     url: https://raw.githubusercontent.com/sbousseaden/EVTX-ATTACK-SAMPLES/{commit}/{path}
     lfs: false
     redistribute: false
+  invictus-aws-dataset:
+    title: Invictus IR aws_dataset
+    home: https://github.com/invictus-ir/aws_dataset
+    repo: https://github.com/invictus-ir/aws_dataset
+    commit: 4667aa9c26330bc3317ed8bd526f4b83cff13602
+    license: MIT
+    license_file: datasets/LICENSES/invictus-aws-dataset.txt
+    url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/{commit}/{path}
+    lfs: false
+    redistribute: true
 datasets:
 - id: splunk/T1003.001/atomic_red_team/createdump_windows-sysmon
   source: splunk-attack-data
@@ -4004,6 +4014,82 @@ datasets:
       kind: harness
       reason: 'the 1102 the capture tool''s wevtutil cl Security wrote while setting up the recording: its own set-up, not the recorded
         test'
+- id: invictus/cloudtrail/20230710T1205Z_SjF3IkuNXJkoHyar
+  source: invictus-aws-dataset
+  path: CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1205Z_SjF3IkuNXJkoHyar.json
+  sha256: 00338bd79cddbbb3254008b586839013580a78c63c188462049df80e8bf238ca
+  size: 37502
+  format: cloudtrail-json
+  profile: aws-cloudtrail
+  technique: T1685.002
+  title: 'Stratus Red Team cloudtrail-stop: StopLogging refused, the trail it names does not exist'
+  quiet:
+    T1685.002_aws_cloudtrail_logging_stopped:
+      kind: scope
+      reason: 'the one StopLogging call (stratus-red-team-ct-stop-trail-..., 12:01:27Z) was refused with TrailNotFoundException:
+        the trail the technique''s warm-up should have made is not in the recording, so no trail stopped; the rule reads calls that
+        succeeded. The file''s CreateTrail and StartLogging are the harness setting up the lifecycle technique''s trail'
+- id: invictus/cloudtrail/20230710T1205Z_UljXNp9xLp8nsAGc
+  source: invictus-aws-dataset
+  path: CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1205Z_UljXNp9xLp8nsAGc.json
+  sha256: b80a0b30ed930378cabe224a74194ab0f287a87b351ffe89ee052d58a279bf5a
+  size: 87236
+  format: cloudtrail-json
+  profile: aws-cloudtrail
+  technique: T1685.002
+  title: 'Stratus Red Team cloudtrail-event-selectors: management events excluded from a logging trail; two refused StopLogging calls'
+  quiet:
+    T1685.002_aws_cloudtrail_logging_stopped:
+      kind: gap
+      reason: 'PutEventSelectors (12:00:08Z, succeeded) rewrote the trail''s selectors to ReadOnly with includeManagementEvents false:
+        the trail keeps logging and stops recording management events, the blind spot the contract names. The two StopLogging calls
+        (12:00:42Z, 12:01:23Z) were refused with TrailNotFoundException and stopped nothing'
+      next: cloudtrail_event_selectors_narrowed
+- id: invictus/cloudtrail/20230710T1205Z_zs3JGxETHr59VpkX
+  source: invictus-aws-dataset
+  path: CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1205Z_zs3JGxETHr59VpkX.json
+  sha256: d7f2e8aaae9084f6bad66dac3488a892a30750067981ad5659441f8539a7ed5c
+  size: 253171
+  format: cloudtrail-json
+  profile: aws-cloudtrail
+  technique: T1685.002
+  title: 'Stratus Red Team cloudtrail-delete (refused) and cloudtrail-lifecycle-rule: a one-day expiry on the trail''s bucket'
+  quiet:
+    T1685.002_aws_cloudtrail_logging_stopped:
+      kind: gap
+      reason: 'PutBucketLifecycle (12:00:35Z, succeeded) set an expiry on the trail''s S3 bucket, so delivered files are deleted:
+        a bucket change the contract names as a blind spot, on s3.amazonaws.com, not a CloudTrail call. The DeleteTrail call
+        (11:59:02Z) was refused with TrailNotFoundException and deleted nothing'
+      next: cloudtrail_bucket_expiry
+- id: invictus/cloudtrail/20230710T1210Z_6CICdbJQM3beT7n3
+  source: invictus-aws-dataset
+  path: CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1210Z_6CICdbJQM3beT7n3.json
+  sha256: 4272d7d4c3c745da389ab51064c805fcc2131fe7b806ddfc90a500c89fcfa3cb
+  size: 304844
+  format: cloudtrail-json
+  profile: aws-cloudtrail
+  technique: T1685.002
+  title: 'Stratus Red Team cleanup: Terraform deletes the event-selectors technique''s trail'
+  also:
+    T1685.002_aws_cloudtrail_logging_stopped:
+      kind: harness
+      reason: 'the harness: Terraform (terraform-provider-aws) deleted stratus-red-team-ctes-trail-... at 12:08:04Z when Stratus
+        cleaned up the event-selectors technique. A real DeleteTrail that succeeded, the call the rule is written for; an estate
+        whose pipelines delete trails sees the same alert (the documented false positive), told apart by the change record'
+- id: invictus/cloudtrail/20230710T1215Z_nBsuPO1qSTEVerMD
+  source: invictus-aws-dataset
+  path: CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1215Z_nBsuPO1qSTEVerMD.json
+  sha256: c23afa21160ea63ce343ff4a5581b5dbf65edfb5fda19128074e680ceef03c93
+  size: 261535
+  format: cloudtrail-json
+  profile: aws-cloudtrail
+  technique: T1685.002
+  title: 'Stratus Red Team cleanup: Terraform deletes the lifecycle-rule technique''s trail'
+  also:
+    T1685.002_aws_cloudtrail_logging_stopped:
+      kind: harness
+      reason: 'the harness: Terraform deleted stratus-red-team-ctlr-trail-... at 12:08:04Z when Stratus cleaned up the
+        lifecycle-rule technique. A real DeleteTrail that succeeded; an estate whose pipelines delete trails sees the same alert'
 gaps:
   T1595.003_api_auth_probing: 'No public dataset holds web or API access logs of credential probing against an API: the public web datasets
     checked (Splunk Attack Data nginx and Apache files) are single exploit requests, not a probing sequence, and the T1190 files in
@@ -4032,6 +4118,20 @@ gaps:
     diagnostic setting operation, and OTRF Security-Datasets holds no Azure activity log. No catalogued recording routes to the
     Azure activity log. The lab run (red/linux/azure_diagnostic_setting_removal) is the evidence path.'
 next:
+- id: cloudtrail_event_selectors_narrowed
+  technique: T1685.002
+  detection: T1685.002_aws_cloudtrail_logging_stopped
+  rule: CloudTrail PutEventSelectors or PutAdvancedEventSelectors that succeeded and leave management events out (includeManagementEvents
+    false, readWriteType ReadOnly, or an advanced selector without the Management category)
+  evidence:
+  - invictus/cloudtrail/20230710T1205Z_UljXNp9xLp8nsAGc
+- id: cloudtrail_bucket_expiry
+  technique: T1685.002
+  detection: T1685.002_aws_cloudtrail_logging_stopped
+  rule: S3 PutBucketLifecycle with an expiration, or PutBucketPolicy, on a bucket a trail delivers to (the trail's bucket from its CreateTrail
+    or DescribeTrails)
+  evidence:
+  - invictus/cloudtrail/20230710T1205Z_zs3JGxETHr59VpkX
 - id: cron_directory_write
   technique: T1053.003
   detection: T1053.003_crontab_noninteractive_install

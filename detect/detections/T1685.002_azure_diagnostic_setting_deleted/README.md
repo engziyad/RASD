@@ -14,7 +14,7 @@
 | **Public data** | no public dataset records it yet · [why](public_evidence.md) |
 | **Rule** | [`rule.yml`](rule.yml) · [KQL](../../../queries/kql/T1685.002_azure_diagnostic_setting_deleted.kql) · [SPL](../../../queries/spl/T1685.002_azure_diagnostic_setting_deleted.spl) |
 | **Operations** | [triage](triage.md) · [response](response.md) · [closure](closure.md) · [tuning](tuning.yml) · [contract](contract.yml) |
-| **Chain** | red: [azure_diagnostic_setting_removal](../../../red/linux/azure_diagnostic_setting_removal/) · DFIR: [cloud_logging_tampering](../../../dfir/playbooks/cloud_logging_tampering.md) · purple: [T1685.002_azure_diagnostic_setting](../../../purple/scenarios/T1685.002_azure_diagnostic_setting.md) |
+| **Chain** | red: [azure_diagnostic_setting_removal](../../../red/linux/azure_diagnostic_setting_removal/) · DFIR: [cloud_logging_tampering](../../../dfir/playbooks/cloud_logging_tampering.md) · purple: [T1685.002_aws_cloudtrail_logging](../../../purple/scenarios/T1685.002_aws_cloudtrail_logging.md) · purple: [T1685.002_azure_diagnostic_setting](../../../purple/scenarios/T1685.002_azure_diagnostic_setting.md) |
 <!-- rasd:facts:end -->
 
 ## Why this rule exists

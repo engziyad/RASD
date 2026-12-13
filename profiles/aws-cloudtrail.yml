@@ -1,0 +1,8 @@
+# Telemetry profile: AWS CloudTrail records with their own names. No translation.
+name: aws-cloudtrail
+description: CloudTrail records as a trail delivers them to S3 or CloudWatch Logs (eventSource, eventName, errorCode, userIdentity ...).
+source: the JSON files a trail writes to its S3 bucket (one Records list per file), the Splunk Add-on for AWS (aws:cloudtrail), any export that keeps CloudTrail's names
+docs: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-record-contents.html
+covers: [aws/cloudtrail]
+event: {}
+fields: {}

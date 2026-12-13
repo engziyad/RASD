@@ -1,0 +1,84 @@
+# yaml-language-server: $schema=../../../schemas/contract.schema.json
+detection_id: T1685.002_aws_cloudtrail_logging_stopped
+name: AWS CloudTrail Logging Stopped or Trail Deleted
+maturity: tested
+owner: detection-engineering
+primary_technique: attack.t1685.002
+related_techniques: []
+data_contract:
+  required_logsource:
+    product: aws
+    service: cloudtrail
+  required_events:
+  - AWS CloudTrail management events of cloudtrail.amazonaws.com, StopLogging and DeleteTrail
+  required_fields:
+  - eventSource
+  - eventName
+  - errorCode
+  optional_fields:
+  - requestParameters.name
+  - userIdentity.arn
+  - userIdentity.type
+  - sourceIPAddress
+  - userAgent
+  - awsRegion
+  - recipientAccountId
+  telemetry_risk:
+    trail_not_delivered_to_siem: critical
+    region_or_account_not_covered: high
+detection_logic:
+  type: single-event
+  confidence: high
+  severity: high
+  expected_noise: low
+  blind_spots:
+  - The trail that was stopped or deleted is the only one delivering to this SIEM, and its own record arrives last or not at all (CloudTrail's 90-day event history in the account still holds it)
+  - Event selectors rewritten so the trail stops recording management events (PutEventSelectors, PutInsightSelectors), the trail left logging
+  - The trail pointed at another bucket or made single-region (UpdateTrail), or its bucket's policy, lifecycle or encryption key changed so delivery fails or files expire
+  - A CloudTrail Lake event data store stopped or deleted (StopEventDataStoreIngestion, DeleteEventDataStore)
+  - An account or region whose trail does not deliver to this SIEM
+coverage_depth:
+  level: partial
+  reason: 'Outcome-based for the two direct ways of stopping a trail: StopLogging and DeleteTrail that succeeded, by any client (console, CLI, SDK, IaC). Selector, update and bucket changes that blind a trail are not read'
+risk_model:
+  base_score: 70
+  increase_if:
+  - condition: outside_business_hours
+    add: 10
+  decrease_if:
+  - condition: approved_change_window
+    subtract: 20
+validation:
+  mutation_tests_required: true
+  lab_emulation_available: true
+  siem_backends:
+  - splunk
+  - kql
+triage:
+  first_checks:
+  - Read requestParameters.name for the trail, userIdentity.arn and userIdentity.type for who stopped or deleted it, sourceIPAddress and userAgent for from where and with what
+  - Check for a change record or an infrastructure-as-code run at that time
+  - Look for StartLogging or CreateTrail from the same caller in the minutes after (a replace), and for other trails stopped or deleted
+  escalate_if:
+  - No change record covers it
+  - The trail was the account's or the organization's main trail, or multi-region
+  - The caller is a user or an assumed role that does not run infrastructure changes, or called from an unfamiliar address
+  - Several trails stopped or deleted by the same caller in a short time
+response:
+  l1_action: Name the trail, the caller and the client from requestParameters.name, userIdentity and userAgent; check for a change record
+  l2_action: List every CloudTrail and S3 call the caller made that day (DescribeTrails, PutEventSelectors, PutBucketPolicy ...); check the trail's status and that its bucket still receives files
+  ir_action: Start the trail again or recreate it, recover the gap from CloudTrail event history (90 days of management events in the account), and treat the caller's credentials as compromised when no change explains it
+  evidence:
+  - The CloudTrail record of the StopLogging or DeleteTrail call
+  - The trail's configuration before the call (bucket, regions, event selectors)
+  - The caller's other CloudTrail records that day, from event history if the trail delivered none
+  containment:
+  - Start logging on the trail again, or recreate it from its last configuration
+  - Deny cloudtrail:StopLogging and cloudtrail:DeleteTrail to the caller (or by a service control policy) until the review ends
+governance:
+  evidence_type:
+  - detection rule
+  - test results
+  - generated SIEM query
+  - ATT&CK mapping
+  - response playbook

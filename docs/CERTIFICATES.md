@@ -9,7 +9,7 @@ Each detection with a behaviour spec (`behavior.yml` beside its rule) lists the 
 
 CI fails when a gap appears that the spec does not list, when a listed gap closes (the spec must then say `fires`), and when an exclusion fires.
 
-**171 variants over 24 detections: 79 proven for every event, 53 known gaps, 39 exclusions proven quiet.**
+**176 variants over 25 detections: 83 proven for every event, 53 known gaps, 40 exclusions proven quiet.**
 
 | Detection | Variants | Proven | Known gaps | Exclusions proven quiet |
 |---|---:|---:|---:|---:|
@@ -29,6 +29,7 @@ CI fails when a gap appears that the spec does not list, when a listed gap close
 | [T1558.003_kerberoasting_rc4_tgs](#t1558003-kerberoasting---rc4-service-ticket-requested-for-user-account) | 5 | 2 | 0 | 3 |
 | [T1569.002_suspicious_service_installation](#t1569002-suspicious-service-installation-psexec-style--command-services) | 9 | 5 | 3 | 1 |
 | [T1595.003_decoy_web_path_request](#t1595003-deception---decoy-web-path-requested) | 7 | 1 | 5 | 1 |
+| [T1685.002_aws_cloudtrail_logging_stopped](#t1685002-aws-cloudtrail-logging-stopped-or-trail-deleted) | 5 | 4 | 0 | 1 |
 | [T1685.002_azure_diagnostic_setting_deleted](#t1685002-azure-diagnostic-setting-deleted) | 3 | 2 | 0 | 1 |
 | [T1685.005_event_log_clearing](#t1685005-windows-event-log-clearing-via-command-line) | 12 | 5 | 7 | 0 |
 | [T1685.005_security_log_cleared](#t1685005-security-audit-log-cleared-event-1102) | 1 | 1 | 0 | 0 |
@@ -1006,6 +1007,38 @@ Sources:
 - [nginx-location](https://nginx.org/en/docs/http/ngx_http_core_module.html#location): nginx documentation, location (matching is done against the URI after decoding %XX, resolving . and .. and merging slashes)
 - [apache-core](https://httpd.apache.org/docs/2.4/mod/core.html): Apache HTTP Server documentation, core features (MergeSlashes, AllowEncodedSlashes)
 - [nikto-evasion](https://cirt.net/nikto2-docs/options.html): Nikto documentation, command line options (-evasion 1 random URI encoding, 2 directory self-reference, 4 prepend long random string)
+
+## T1685.002 AWS CloudTrail Logging Stopped or Trail Deleted
+
+**Behaviour.** CloudTrail records every call to its own API as a management event of the event source cloudtrail.amazonaws.com. Stopping a trail is the call StopLogging and removing it the call DeleteTrail; a call that succeeded carries no errorCode, a refused one carries the error (AccessDenied, TrailNotFoundException), whichever client made it.
+
+[`T1685.002_aws_cloudtrail_logging_stopped`](../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/) · [spec](../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/behavior.yml) · [rule](../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/rule.yml)
+
+| Variant | Expected | Result |
+|---|---|---|
+| Trail stopped, the call succeeded | fires | **proven** for every event |
+| Trail deleted, the call succeeded | fires | **proven** for every event |
+| Event source and name in another letter case | fires | **proven** for every event |
+| A successful call as the Splunk Add-on for AWS writes it | fires | **proven** for every event |
+| A refused call | stays quiet | **proven** for every event |
+
+<details><summary>Why each variant, the gaps and the planned fixes</summary>
+
+- **Trail stopped, the call succeeded.** StopLogging suspends recording and delivery; its record has the event source and name and no errorCode [[record-contents](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-record-contents.html), [stop-logging](https://docs.aws.amazon.com/awscloudtrail/latest/APIReference/API_StopLogging.html)].
+- **Trail deleted, the call succeeded.** DeleteTrail removes the trail and with it every later delivery [[delete-trail](https://docs.aws.amazon.com/awscloudtrail/latest/APIReference/API_DeleteTrail.html)]; the public recording holds two such records, written by Terraform [[invictus-dataset](https://github.com/invictus-ir/aws_dataset)].
+- **Event source and name in another letter case.** CloudTrail writes the names as above; exports and SIEM pipelines that fold case do not keep it [[record-contents](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-record-contents.html)].
+- **A successful call as the Splunk Add-on for AWS writes it.** Splunk's published searches select the successful StopLogging and DeleteTrail on the aws:cloudtrail sourcetype by errorCode = success, the value the add-on writes where CloudTrail writes none [[splunk-escu](https://github.com/splunk/security_content/blob/develop/detections/cloud/aws_defense_evasion_stop_logging_cloudtrail.yml)].
+- **A refused call.** A call AWS refused carries errorCode (AccessDenied for a caller without the right, TrailNotFoundException for a trail that does not exist) and stopped nothing [[record-contents](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-record-contents.html)]; the public recording's StopLogging calls were all refused [[invictus-dataset](https://github.com/invictus-ir/aws_dataset)]. *Why quiet:* Only a call that succeeded is selected; a refused attempt is the caller's intent, read in triage, not a cut.
+
+</details>
+
+Sources:
+
+- [record-contents](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-record-contents.html): AWS CloudTrail User Guide, CloudTrail record contents (eventSource, eventName, errorCode present only when the request failed)
+- [stop-logging](https://docs.aws.amazon.com/awscloudtrail/latest/APIReference/API_StopLogging.html): AWS CloudTrail API Reference, StopLogging (suspends the recording of API calls and log delivery for the trail)
+- [delete-trail](https://docs.aws.amazon.com/awscloudtrail/latest/APIReference/API_DeleteTrail.html): AWS CloudTrail API Reference, DeleteTrail
+- [splunk-escu](https://github.com/splunk/security_content/blob/develop/detections/cloud/aws_defense_evasion_stop_logging_cloudtrail.yml): Splunk Security Content, AWS Defense Evasion Stop Logging Cloudtrail and Delete Cloudtrail (the cloudtrail sourcetype searched with errorCode = success for a call that succeeded)
+- [invictus-dataset](https://github.com/invictus-ir/aws_dataset): Invictus Incident Response, aws_dataset (CloudTrail of a Stratus Red Team run, 2023-07-10; DeleteTrail by Terraform succeeded, StopLogging refused with TrailNotFoundException)
 
 ## T1685.002 Azure Diagnostic Setting Deleted
 

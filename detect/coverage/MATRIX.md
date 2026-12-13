@@ -72,5 +72,5 @@ SigmaHQ: rules in the pinned release r2026-07-01 tagged with the technique (with
 | T1594 Search Victim-Owned Websites | reconnaissance | Gap | 22 | 0 | 0 | 0 |
 | T1595.003 Active Scanning: Wordlist Scanning | reconnaissance | Verified | 8 | 2 | 2 | 0 |
 | T1606 Forge Web Credentials | credential-access | Blocked | 30 | 0 | 1 | 1 |
-| T1685.002 Disable or Modify Tools: Disable or Modify Cloud Log | defense-impairment | Partial | 19 | 1 | 1 | 3 |
+| T1685.002 Disable or Modify Tools: Disable or Modify Cloud Log | defense-impairment | Partial | 19 | 2 | 2 | 3 |
 | T1685.005 Disable or Modify Tools: Clear Windows Event Logs | defense-impairment | Verified | 12 | 3 | 1 | 8 |

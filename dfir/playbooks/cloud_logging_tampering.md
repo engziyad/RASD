@@ -1,53 +1,53 @@
 ---
 playbook: cloud_logging_tampering
 techniques: [T1685.002]
-detections: [T1685.002_azure_diagnostic_setting_deleted]
-red_tests: [azure_diagnostic_setting_removal]
+detections: [T1685.002_azure_diagnostic_setting_deleted, T1685.002_aws_cloudtrail_logging_stopped]
+red_tests: [azure_diagnostic_setting_removal, aws_cloudtrail_logging_stop]
 ---
 
 # DFIR Playbook: Cloud Logging Tampering
 
 ## Trigger
-A diagnostic setting was deleted from an Azure resource or subscription: the flow of that resource's logs, or of the
-subscription's activity log, to the SIEM stopped.
+A cloud source stopped exporting to the SIEM by a control-plane call: a diagnostic setting was deleted from an Azure
+resource or subscription, or an AWS CloudTrail trail was stopped (StopLogging) or deleted (DeleteTrail).
 
 ## Required Data
-- The activity log record of the delete (the SIEM's copy, and the 90-day activity log in Azure)
-- The deleted setting's last configuration: its destination and categories (the activity log record of its last write)
-- The caller's other activity log records that day, across the subscription
-- The resource's own logs for the gap, from the resource itself where it keeps them
+- The record of the call: the activity log record of the delete (the SIEM's copy, and the 90-day activity log in Azure), or the CloudTrail record of StopLogging or DeleteTrail (the SIEM's copy, and the 90-day CloudTrail event history of the account)
+- What was cut: the deleted setting's last configuration (destination and categories, from its last write), or the trail's configuration (bucket, regions, event selectors, from `aws cloudtrail describe-trails` or its CreateTrail and UpdateTrail records)
+- The caller's other records that day, across the subscription or the account
+- The resource's own logs for the gap where it keeps them; for AWS, event history covers management events only
 
 ## First 15 Minutes
-1. Name the resource and the setting from `resourceId` (the setting is the last segment), and the caller from `identity` (claims, upn or appid).
+1. Name what was cut and who cut it: in Azure the resource and setting from `resourceId` (the setting is the last segment) and the caller from `identity` (claims, upn or appid); in AWS the trail from `requestParameters.name` and the caller from `userIdentity.arn` and `userIdentity.type`, with `sourceIPAddress` and `userAgent`.
 2. Check for a change record or an infrastructure-as-code run at that time.
-3. Look for a write of a setting by the same caller in the minutes after: a pipeline replaces a setting by deleting and writing it.
-4. Check whether the deleted setting exported the activity log itself or a security source (a key vault, a network security group, Entra ID).
-5. Scope the caller: what else did it change in the subscription today?
+3. Look for the replace that follows a pipeline's delete: a setting written, or a trail created or started again (CreateTrail, StartLogging), by the same caller in the minutes after.
+4. Check what the cut source carried: the subscription's activity log or a security source (a key vault, a network security group, Entra ID), or the account's main or organization trail, multi-region.
+5. Scope the caller: what else did it change in the subscription or account today?
 
 ## Deep Investigation
-- Every diagnostic setting the caller wrote or deleted, and every destination it touched (a workspace, a storage account, an event hub deleted or its keys rotated)
-- Role assignments and credentials the caller added before the delete (persistence prepared before the cut)
-- What happened on the resource during the gap: its own logs where it keeps them, the activity log in Azure for the control plane
+- Every diagnostic setting the caller wrote or deleted and every destination it touched (a workspace, a storage account, an event hub deleted or its keys rotated); in AWS every CloudTrail and S3 call on the trail and its bucket (PutEventSelectors, UpdateTrail, PutBucketPolicy, PutBucketLifecycle, the trail's KMS key)
+- Role assignments, access keys and credentials the caller added before the cut (persistence prepared before the cut)
+- What happened during the gap: the resource's own logs where it keeps them, the activity log in Azure or CloudTrail event history in AWS for the control plane
 - `rasd health` on the SIEM's export: when the source's flow stopped, and which detections it blinded
 
 ## Evidence to Collect
 | Evidence | Source | Purpose |
 |---|---|---|
-| The delete record | Activity log (SIEM copy and Azure) | Who deleted which setting, when, from where |
-| The setting's last write | Activity log | What the setting exported, to which destination |
-| The caller's records that day | Activity log | What else was changed |
+| The record of the cut | Activity log or CloudTrail (SIEM copy and the cloud's own history) | Who cut which source, when, from where |
+| The cut source's last configuration | Activity log (the setting's last write) or the trail's description | What it exported, to which destination |
+| The caller's records that day | Activity log or CloudTrail event history | What else was changed |
 | The gap | The resource's own logs | What the cut was meant to hide |
 
 ## Escalate If
-- No change record covers the delete
-- The setting exported the activity log, a key vault, a network security group or Entra ID
-- Several settings deleted by the same caller in a short time
-- The caller is not a known deployment identity
+- No change record covers the cut
+- The setting exported the activity log, a key vault, a network security group or Entra ID, or the trail was the account's main, organization or multi-region trail
+- Several settings or trails cut by the same caller in a short time
+- The caller is not a known deployment identity, or called from an unfamiliar address
 
 ## Closure Guidance
-Close as benign only for a documented decommissioning or a pipeline's replace whose write follows within minutes, by a
-known deployment identity. Every other delete is escalated: a deleted diagnostic setting has no routine purpose on a
-running resource.
+Close as benign only for a documented decommissioning or a pipeline's replace whose write (or CreateTrail and
+StartLogging) follows within minutes, by a known deployment identity. Every other cut is escalated: stopping a cloud
+source's export has no routine purpose on a running estate.
 
 <!-- rasd:operational:start -->
 
@@ -72,9 +72,9 @@ DFIR readiness **70/100** (missing: timeline, siem timeline) · severity medium 
 **Commands**
 
 ```bash
-# azure activitylogs: copy the source's own log for the alert window, then hash it
-sudo cp /var/log/<the source's access log> "/tmp/rasd-evidence-$(hostname).log"
-sudo sha256sum "/tmp/rasd-evidence-$(hostname).log"
+az monitor activity-log list --offset 24h -o json \
+  | jq '[.[] | select(.operationName.value | ascii_downcase | IN("microsoft.insights/diagnosticsettings/delete"))]' > rasd-evidence-activity.json
+sha256sum rasd-evidence-activity.json
 ```
 
 ```bash
@@ -95,8 +95,55 @@ AzureActivity
 
 **Escalation**
 
-- **L1**: Name the resource and the setting from `resourceId` (the setting is the last segment), and the caller from `identity` (claims, upn or appid); Check for a change record or an infrastructure-as-code run at that time; Look for a write of a setting by the same caller in the minutes after: a pipeline replaces a setting by deleting and writing it; Check whether the deleted setting exported the activity log itself or a security source (a key vault, a network security group, Entra ID); Scope the caller: what else did it change in the subscription today?. Close only as its Closure Guidance says.
-- **L2** when: No change record covers the delete; The setting exported the activity log, a key vault, a network security group or Entra ID; Several settings deleted by the same caller in a short time; The caller is not a known deployment identity.
+- **L1**: Name what was cut and who cut it: in Azure the resource and setting from `resourceId` (the setting is the last segment) and the caller from `identity` (claims, upn or appid); in AWS the trail from `requestParameters.name` and the caller from `userIdentity.arn` and `userIdentity.type`, with `sourceIPAddress` and `userAgent`; Check for a change record or an infrastructure-as-code run at that time; Look for the replace that follows a pipeline's delete: a setting written, or a trail created or started again (CreateTrail, StartLogging), by the same caller in the minutes after; Check what the cut source carried: the subscription's activity log or a security source (a key vault, a network security group, Entra ID), or the account's main or organization trail, multi-region; Scope the caller: what else did it change in the subscription or account today?. Close only as its Closure Guidance says.
+- **L2** when: No change record covers the cut; The setting exported the activity log, a key vault, a network security group or Entra ID, or the trail was the account's main, organization or multi-region trail; Several settings or trails cut by the same caller in a short time; The caller is not a known deployment identity, or called from an unfamiliar address.
+- **L3** when: Always on a confirmed alert: the technique is defense-impairment; A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
+- **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
+
+### T1685.002_aws_cloudtrail_logging_stopped
+
+DFIR readiness **70/100** (missing: timeline, siem timeline) · severity high · contract [`T1685.002_aws_cloudtrail_logging_stopped/contract.yml`](../../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/contract.yml), fields the rule needs: `eventSource`, `eventName`, `errorCode`
+
+**Evidence checklist**
+
+- [ ] AWS CloudTrail management events of cloudtrail.amazonaws.com, StopLogging and DeleteTrail · SIEM / host log · collect: the queries below
+- [ ] CloudTrail event history of the account · AWS CloudTrail event history (90 days of management events in each region), and the trail's copy in the SIEM · collect: `aws cloudtrail lookup-events --lookup-attributes AttributeKey=EventSource,AttributeValue=cloudtrail.amazonaws.com --start-time <alert time - 24h>`
+- [ ] The account's trails and their status · AWS CloudTrail, every region · collect: `aws cloudtrail describe-trails --include-shadow-trails && aws cloudtrail get-trail-status --name <trail>`
+
+**Expected timeline** (the kept lab run)
+
+- No lab run kept for this detection yet.
+
+**Commands**
+
+```bash
+for name in StopLogging DeleteTrail; do
+  aws cloudtrail lookup-events --start-time "$(date -u -d '-24 hours' +%FT%TZ)" \
+    --lookup-attributes AttributeKey=EventName,AttributeValue="$name" --output json
+done > rasd-evidence-cloudtrail.json
+sha256sum rasd-evidence-cloudtrail.json
+```
+
+```bash
+jq -c '.' export.jsonl | head  # the alert's records in an export
+rasd replay export.jsonl --filter T1685.002_aws_cloudtrail_logging_stopped
+```
+
+```spl
+index=aws sourcetype="aws:cloudtrail"
+| where ((lower('eventSource')="cloudtrail.amazonaws.com" AND (lower('eventName')="stoplogging" OR lower('eventName')="deletetrail")) AND (lower('errorCode')="success" OR NOT (isnotnull('errorCode'))))
+```
+
+```kql
+// AWS CloudTrail Logging Stopped or Trail Deleted | 209abd7a-1b68-4823-b16a-73edcf77c731
+AWSCloudTrail
+| where ((EventSource =~ @"cloudtrail.amazonaws.com" and (EventName =~ @"StopLogging" or EventName =~ @"DeleteTrail")) and (ErrorCode =~ @"success" or not(isnotempty(ErrorCode))))
+```
+
+**Escalation**
+
+- **L1**: Name what was cut and who cut it: in Azure the resource and setting from `resourceId` (the setting is the last segment) and the caller from `identity` (claims, upn or appid); in AWS the trail from `requestParameters.name` and the caller from `userIdentity.arn` and `userIdentity.type`, with `sourceIPAddress` and `userAgent`; Check for a change record or an infrastructure-as-code run at that time; Look for the replace that follows a pipeline's delete: a setting written, or a trail created or started again (CreateTrail, StartLogging), by the same caller in the minutes after; Check what the cut source carried: the subscription's activity log or a security source (a key vault, a network security group, Entra ID), or the account's main or organization trail, multi-region; Scope the caller: what else did it change in the subscription or account today?. Close only as its Closure Guidance says.
+- **L2** when: No change record covers the cut; The setting exported the activity log, a key vault, a network security group or Entra ID, or the trail was the account's main, organization or multi-region trail; Several settings or trails cut by the same caller in a short time; The caller is not a known deployment identity, or called from an unfamiliar address.
 - **L3** when: Always on a confirmed alert: the technique is defense-impairment; A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
 - **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
 <!-- rasd:operational:end -->
