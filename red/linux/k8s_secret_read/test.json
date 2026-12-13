@@ -16,7 +16,9 @@
       "opt_in": null,
       "parameters": null,
       "correlations": [],
-      "bind": {}
+      "bind": {
+        "T1552.007_kubernetes_secret_read": "rasd-{hex}"
+      }
     }
   ],
   "scripts": {

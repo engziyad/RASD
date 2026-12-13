@@ -632,6 +632,23 @@ class EvidenceBinding(unittest.TestCase):
         self.assertEqual(evidence.find_hits(det, {**base, "marker": "rasd_ffffffff"}, [ev], grace=60), [])
         self.assertEqual(evidence.find_hits(det, {**base, "marker": ""}, [ev], grace=60), [])      # no marker, no binding
 
+    def test_a_record_that_names_no_host_is_bound_by_the_run_s_token_alone(self):
+        det = find_detection("T1552.007_kubernetes_secret_read")
+        ev = {"kind": "Event", "apiVersion": "audit.k8s.io/v1", "stage": "ResponseComplete", "verb": "get",
+              "requestReceivedTimestamp": "2026-12-13T13:05:49.100000Z", "user": {"username": "kubernetes-admin"},
+              "objectRef": {"resource": "secrets", "namespace": "rasd-1a2b3c4d", "name": "rasd-token"}}
+        step = {"host": "runnervm5g69j", "host_ips": ["10.1.0.157"], "detections": [det.id], "marker": "rasd_1a2b3c4d",
+                "utc_start": "2026-12-13T13:05:48.596Z", "utc_end": "2026-12-13T13:05:51.644Z",
+                "bind": {det.id: "rasd-{hex}"}}
+        hits = evidence.find_hits(det, step, [ev], grace=60)
+        self.assertEqual(len(hits), 1)
+        self.assertIn("names no host", hits[0][2])
+        other = {**ev, "objectRef": {**ev["objectRef"], "namespace": "payments"}}
+        self.assertEqual(evidence.find_hits(det, step, [other], grace=60), [], "another namespace's read in the same minute")
+        self.assertEqual(evidence.find_hits(det, {**step, "bind": {}}, [ev], grace=60), [], "no token, no binding")
+        logged = {**ev, "host": "another-node"}
+        self.assertEqual(evidence.find_hits(det, step, [logged], grace=60), [], "a record that names another host")
+
     def test_netbios_name_binds_workstation_fields(self):
         step = {"host": "lab-workstation-0001", "host_netbios": "LAB-WORKSTATION", "host_ips": []}
         ntlm = {"EventID": 4776, "Computer": "DC01.lab.local", "Workstation": "LAB-WORKSTATION"}

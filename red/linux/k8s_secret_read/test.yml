@@ -32,6 +32,8 @@ steps:
     name: Create a namespace named after the marker with a Secret and a service account, read the Secret as the admin and list Secrets with the service account's token, then delete the namespace
     script: emulate_secret_read.sh
     detections: [T1552.007_kubernetes_secret_read]
+    bind:
+      T1552.007_kubernetes_secret_read: 'rasd-{hex}'
 scripts:
   cleanup: cleanup.sh
   collect: collect_artifacts.sh

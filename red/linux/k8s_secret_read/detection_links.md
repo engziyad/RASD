@@ -2,7 +2,7 @@
 
 | Step | Detection | Rule | KQL | SPL | Evidence bound by |
 |---|---|---|---|---|---|
-| Create a namespace named after the marker with a Secret and a service account, read the Secret as the admin and list Secrets with the service account's token, then delete the namespace | [`T1552.007_kubernetes_secret_read`](../../../detect/detections/T1552.007_kubernetes_secret_read/) | [rule.yml](../../../detect/detections/T1552.007_kubernetes_secret_read/rule.yml) | [KQL](../../../queries/kql/T1552.007_kubernetes_secret_read.kql) | [SPL](../../../queries/spl/T1552.007_kubernetes_secret_read.spl) | host, time window |
+| Create a namespace named after the marker with a Secret and a service account, read the Secret as the admin and list Secrets with the service account's token, then delete the namespace | [`T1552.007_kubernetes_secret_read`](../../../detect/detections/T1552.007_kubernetes_secret_read/) | [rule.yml](../../../detect/detections/T1552.007_kubernetes_secret_read/rule.yml) | [KQL](../../../queries/kql/T1552.007_kubernetes_secret_read.kql) | [SPL](../../../queries/spl/T1552.007_kubernetes_secret_read.spl) | token `rasd-{hex}` (e.g. `rasd-1a2b3c4d`) |
 
 Turn a lab run into evidence (the exports this test's events are logged in):
 

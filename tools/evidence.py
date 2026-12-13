@@ -19,8 +19,9 @@ For every executed step it replays the exported events through each detection th
 is expected to trigger, inside the step's time window plus a grace period. An event counts
 only when it is bound to the run: logged on the emulation host (or, for a network event a
 DC logged, with the host's own IP or name as the client; or on the lab target a remote step
-named with -Target, when it carries the step's token) and - where the test declares a
-`bind` token - carrying this run's marker. Then it writes
+named with -Target, when it carries the step's token; or, for a record that names no host at
+all, such as an API server's audit log, when it carries the step's token) and - where the test
+declares a `bind` token - carrying this run's marker. Then it writes
 detect/detections/<id>/evidence.md ONLY when the rule really fired. The file's front
 matter carries everything the Operational Score is computed from:
 
@@ -365,6 +366,10 @@ def find_hits(det, step: dict, events: list[dict], grace: int) -> list[tuple[dat
         if not t or not lo <= t <= hi or route(ev) != src:
             continue
         same, note = on_host(ev, step)
+        if not same and token and first(ev, HOST_FIELDS) == "-" and carries_token(ev, token, step.get("marker", "")):
+            # a control-plane record (an API server's audit log, a cloud's activity log) names no host: it is the
+            # run's only through the token the run gave the objects it made
+            same, note = True, "a control-plane record that names no host"
         if not same and token and short(first(ev, HOST_FIELDS)) in target_names(step):
             # a remote step (WinRM): the target logs what the session started. Only with a token,
             # so an unrelated process on the target in the same minute is not this run's evidence

@@ -202,8 +202,11 @@ jobs:
           sleep 5
           docker exec "$KIND_CLUSTER-control-plane" cat /var/log/kubernetes/kube-apiserver-audit.log > reports/k8s/audit.jsonl
           wc -l reports/k8s/audit.jsonl
+          (cd reports/k8s && sha256sum audit.jsonl > audit.jsonl.sha256)
           python3 red/linux/k8s_secret_read/kind/judge.py --results reports/k8s/run --audit reports/k8s/audit.jsonl \
             --out reports/k8s/judge.json
+      - name: The run as lab evidence, its records bound by the run's token
+        run: rasd evidence --run reports/k8s/run reports/k8s/audit.jsonl --dry-run
       - name: Upload the run
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
