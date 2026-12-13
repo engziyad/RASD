@@ -90,7 +90,7 @@ def main() -> int:
     verdict = judge(events, marker_of(Path(args.results)))
     text = json.dumps(verdict, indent=2)
     if args.out:
-        Path(args.out).write_text(text + "\n", encoding="utf-8")
+        Path(args.out).write_text(text + "\n", encoding="utf-8", newline="\n")
     print(text)
     return 0 if verdict["verdict"] == "PASS" else 1
 

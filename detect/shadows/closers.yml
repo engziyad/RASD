@@ -89,3 +89,11 @@ closers:
       event 7; a lab host wrote it for the copy, purple/evasion_board/azure-20261211-rundll32), which no rule
       of the library reads, and the dump's read of LSASS is in the access record that
       T1003.001_lsass_memory_access reads.
+  - detection: T1552.007_kubernetes_secret_read
+    gap: The token of a controller's service account in kube-system
+    kind: no_signal
+    reason: >-
+      A read with a controller's token is written exactly as the controller's own read: the same service account,
+      verb and resource, and a user agent the client chooses. Only the source address tells them apart, and which
+      addresses are the control plane's is the cluster's own fact, so the closer is a list kept in the SIEM: the
+      controllers' service accounts or the control plane's addresses, and any other kube-system read of Secrets reported.
