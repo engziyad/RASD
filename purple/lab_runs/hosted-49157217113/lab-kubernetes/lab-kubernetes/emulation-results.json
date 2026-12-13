@@ -1,0 +1,33 @@
+[
+  {
+    "technique": "T1552.007",
+    "test": "k8s_secret_read",
+    "step": "secret_read",
+    "name": "Create a namespace named after the marker with a Secret and a service account, read the Secret as the admin and list Secrets with the service account's token, then delete the namespace",
+    "detections": [
+      "T1552.007_kubernetes_secret_read"
+    ],
+    "correlations": [],
+    "status": "executed",
+    "reason": null,
+    "host": "runnervm5g69j",
+    "host_ips": [
+      "10.1.0.250"
+    ],
+    "user": "runner",
+    "marker": "rasd_91aaa295",
+    "bind": {
+      "T1552.007_kubernetes_secret_read": "rasd-{hex}"
+    },
+    "utc_start": "2026-12-13T20:05:29.453Z",
+    "utc_end": "2026-12-13T20:05:32.611Z",
+    "error": null,
+    "cleanup": "verified",
+    "artifacts": [
+      {
+        "path": "/home/runner/work/RASD/RASD/reports/k8s/run/k8s_secret_read/k8s-audit-rasd_91aaa295.jsonl",
+        "sha256": "80044cb47b9c187eb5d144b229e2ae3d33187b5ba1f1bb6db303ab0e0d187d80"
+      }
+    ]
+  }
+]

@@ -42,6 +42,20 @@ rasd evidence --run purple/lab_runs/hosted-45453509158/lab-web/lab-web purple/la
 rasd evidence --run purple/lab_runs/hosted-45453509158/lab-windows/lab-windows.zip purple/lab_runs/hosted-45453509158/lab-windows/siem-alerts.csv purple/lab_runs/hosted-45453509158/lab-windows/siem.json purple/lab_runs/hosted-45453509158/lab-windows/siem-searches.json --strict --dry-run
 ```
 
+## hosted-49157217113
+
+A GitHub-hosted runner (ubuntu-latest) marked as a RASD lab host for one run and discarded after it, with a kind v0.33.0 cluster (Kubernetes v1.37.0) made inside it for the run; the API server's audit log, at level Metadata (no request or response bodies), copied from the control-plane container. No SIEM stood beside it: the records were judged by the engine, and the CI job that ran it also judged them with red/linux/k8s_secret_read/kind/judge.py (PASS).
+
+| Part | Read as | Files | Size | Evidence it carries | Live SIEM |
+|---|---|---:|---:|---|---|
+| `lab-kubernetes` | standard | 4 | 2.8 MB | 1: [T1552.007_kubernetes_secret_read](../../detect/detections/T1552.007_kubernetes_secret_read/evidence.md) | - |
+
+Read it yourself, from the repository root:
+
+```bash
+rasd evidence --run purple/lab_runs/hosted-49157217113/lab-kubernetes/lab-kubernetes purple/lab_runs/hosted-49157217113/lab-kubernetes/audit.jsonl --dry-run
+```
+
 ## Evidence whose run is not kept
 
 1 evidence file(s) cite a run that stayed with its lab, and are taken as written: `T1110.002_crackable_decoy_correct_password`.

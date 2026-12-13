@@ -530,7 +530,8 @@ def render(det, step: dict, hits, alerts, files: dict[str, str], results_name: s
              "| SIEM alert | " + (f"{front['siem']['alert_name']} at {front['siem']['first_alert_utc']}"
                                    if alerts else "not provided") + " |",
              *([f"| SIEM | {front['siem']['platform']} |"] if alerts and platform else []),
-             f"| Telemetry latency | {latency:.1f} s - step start → the event is logged on the host |",
+             f"| Telemetry latency | {latency:.1f} s - step start → the event is logged "
+             + ("by its source, which names no host |" if first(hits[0][1], HOST_FIELDS) == "-" else "on the host |"),
              "| SIEM alert latency | " + (f"{front['siem']['latency_seconds']:.0f} s - step start → the SIEM alert "
                                            "(scored)" if alerts else "-") + " |",
              "| SIEM pipeline delay | " + (f"{front['siem']['pipeline_seconds']:.0f} s - event → alert: forwarding, "
