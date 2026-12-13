@@ -561,7 +561,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 41
+      "events": 63
     },
     "red_tests": [
       "entra_app_credential"

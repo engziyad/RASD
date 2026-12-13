@@ -128,8 +128,8 @@
    "level": 2,
    "mutations": 9,
    "proven": 4,
-   "true_negatives": 7,
-   "true_positives": 6,
+   "true_negatives": 17,
+   "true_positives": 10,
    "variants": 7
   },
   "T1110.002_crackable_decoy_correct_password": {

@@ -9,11 +9,11 @@ Every number below is counted by `tools/chain.py` from the repository on each bu
 | Detections | 30 (26 single-event rules, 4 correlations) |
 | ATT&CK techniques detected | 22 |
 | Offensive tests (red) | 30 (25 mapped to current detections, 5 gap or posture tests reserved for future coverage) |
-| Test cases | 554 (349 true positive, 205 true negative) + 61 for correlation base rules |
-| Mutation cases | 897 + 35 technique mutations for correlation base rules |
+| Test cases | 568 (353 true positive, 215 true negative) + 61 for correlation base rules |
+| Mutation cases | 905 + 35 technique mutations for correlation base rules |
 | Evasion fuzzer variants | 2018 (0 bypasses, 175 read by a shadow rule) + 139 for correlation base rules |
 | Rule mutants (proof) | 389 (386 killed, 3 accepted as equivalent, 0 surviving) |
-| Query parity verdicts | 18645 per backend (0 divergences) · Defender advanced hunting: 7 rules on 11516 events, each in both FolderPath forms (0 divergences) |
+| Query parity verdicts | 18667 per backend (0 divergences) · Defender advanced hunting: 7 rules on 11516 events, each in both FolderPath forms (0 divergences) |
 | Correlation scenarios | 50 event sequences (23 must fire, 6 pinned known limits) |
 | Correlation mutants | 24 parameter mutants (24 killed) · 47 base-rule mutants |
 | Aggregation parity | 4546 SPL and KQL sequence runs identical to the engine |
