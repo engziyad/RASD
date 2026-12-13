@@ -1,6 +1,6 @@
 {
   "what": "the deployed queries' verdicts against the tested rule on each rule's corpus, modelled per SIEM (rasd parity); live runs on a SIEM are in docs/LIVEDIFF.md and the CI job that runs Elasticsearch",
-  "corpus_sha256": "9c9871cc922bc3174c222c53509986d9b10e6a638ba7d31bbb0a4ba1f4793c53",
+  "corpus_sha256": "53c2d1eca309f3f119fcc9961bf0e87ff302d1f9a63db255d5c7def5c636542d",
   "backends": {
     "kql": "Microsoft Sentinel (KQL)",
     "spl": "Splunk (SPL)",
@@ -276,6 +276,27 @@
       },
       "errors": []
     },
+    "T1098.003_azure_privileged_role_assigned": {
+      "events": 144,
+      "kql": {
+        "identical": 144,
+        "divergent": 0
+      },
+      "spl": {
+        "identical": 144,
+        "divergent": 0
+      },
+      "mde": null,
+      "eql": {
+        "identical": 144,
+        "divergent": 0
+      },
+      "eql_ecs": {
+        "identical": 144,
+        "divergent": 0
+      },
+      "errors": []
+    },
     "T1098.003_entra_directory_role_assigned": {
       "events": 126,
       "kql": {
@@ -516,22 +537,22 @@
       "errors": []
     },
     "T1685.002_azure_diagnostic_setting_deleted": {
-      "events": 75,
+      "events": 95,
       "kql": {
-        "identical": 75,
+        "identical": 95,
         "divergent": 0
       },
       "spl": {
-        "identical": 75,
+        "identical": 95,
         "divergent": 0
       },
       "mde": null,
       "eql": {
-        "identical": 75,
+        "identical": 95,
         "divergent": 0
       },
       "eql_ecs": {
-        "identical": 75,
+        "identical": 95,
         "divergent": 0
       },
       "errors": []

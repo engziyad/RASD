@@ -10,7 +10,7 @@
 | **Tests** | 6 true positive · 5 true negative · 4 technique mutations |
 | **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 0 variants |
 | **Behaviour proof** | 2 of 3 variants proven for every event · no known gap · 1 exclusion proven quiet ([certificate](../../../docs/CERTIFICATES.md#t1685002-azure-diagnostic-setting-deleted)) |
-| **Parity** | KQL and SPL identical to the rule on 75 events (RASD's offline KQL / SPL model, not yet a live SIEM) |
+| **Parity** | KQL and SPL identical to the rule on 95 events (RASD's offline KQL / SPL model, not yet a live SIEM) |
 | **Public data** | no public dataset records it yet · [why](public_evidence.md) |
 | **Rule** | [`rule.yml`](rule.yml) · [KQL](../../../queries/kql/T1685.002_azure_diagnostic_setting_deleted.kql) · [SPL](../../../queries/spl/T1685.002_azure_diagnostic_setting_deleted.spl) |
 | **Operations** | [triage](triage.md) · [response](response.md) · [closure](closure.md) · [tuning](tuning.yml) · [contract](contract.yml) |

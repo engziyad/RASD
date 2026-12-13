@@ -170,6 +170,19 @@ class KindJudge(unittest.TestCase):
         self.assertFalse(missing["checks"]["service_account_list"]["ok"])
 
 
+class Contracts(unittest.TestCase):
+    TEXT_LISTS = (("triage", "first_checks"), ("triage", "escalate_if"), ("response", "evidence"),
+                  ("response", "containment"), ("detection_logic", "blind_spots"), ("data_contract", "required_events"))
+
+    def test_every_text_item_of_a_contract_is_text(self):
+        import yaml
+        for path in sorted((ROOT / "detect" / "detections").glob("*/contract.yml")):
+            doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+            for section, key in self.TEXT_LISTS:
+                for item in (doc.get(section) or {}).get(key) or []:
+                    self.assertIsInstance(item, str, f"{path.parent.name} {section}.{key}: an unquoted ': ' made an item a mapping")
+
+
 class Playbook(unittest.TestCase):
     def test_a_cloud_detection_collects_the_cloud_s_own_record(self):
         items = playbook.load_items()

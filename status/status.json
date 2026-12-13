@@ -6,7 +6,7 @@
  "counts": {
   "Verified": 22,
   "Partially Verified": 1,
-  "Unverified": 7,
+  "Unverified": 8,
   "Failed": 0,
   "Blocked": 1,
   "Degraded": 0,
@@ -18,8 +18,8 @@
   "attested": 1
  },
  "library": {
-  "detections": 31,
-  "rules": 27,
+  "detections": 32,
+  "rules": 28,
   "correlations": 4,
   "techniques": 23
  },
@@ -1430,6 +1430,111 @@
    "conflicts": []
   },
   {
+   "id": "T1098.003_azure_privileged_role_assigned",
+   "kind": "rule",
+   "technique": "T1098.003",
+   "title": "Azure Privileged Role Assignment Requested",
+   "level": "medium",
+   "folder": "detect/detections/T1098.003_azure_privileged_role_assigned",
+   "verdict": "Unverified",
+   "why": "Passes every code check; no lab run has fired it on its attack step yet.",
+   "critical": false,
+   "blocker": null,
+   "next": "Run the lab: the `lab-run.yml` workflow (hosted runners, a live Splunk when its terms are accepted), or `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed` on a lab of your own, then `rasd evidence --run`",
+   "next_key": "lab",
+   "also": [],
+   "evidence": null,
+   "foundation": {
+    "rule": "detect/detections/T1098.003_azure_privileged_role_assigned/rule.yml",
+    "contract": [
+     "Azure activity log (Administrative), Microsoft.Authorization/roleAssignments/write, the record that starts the operation, with its request body"
+    ],
+    "tests": 20,
+    "response": [
+     "triage.md",
+     "response.md",
+     "closure.md"
+    ],
+    "steps": [
+     "azure_role_assignment/role_assignment"
+    ]
+   },
+   "checks": [
+    {
+     "stage": "Tests",
+     "layer": "code",
+     "state": "passed",
+     "detail": "10 true positives and 10 true negatives, all pass",
+     "proof": "detect/detections/T1098.003_azure_privileged_role_assigned/tests/"
+    },
+    {
+     "stage": "Mutations",
+     "layer": "code",
+     "state": "passed",
+     "detail": "8 evasion mutations caught; every value, field and branch of the rule proven by a test (100%)",
+     "proof": "detect/detections/T1098.003_azure_privileged_role_assigned/tests/mutations.yml"
+    },
+    {
+     "stage": "Evasion fuzzer",
+     "layer": "code",
+     "state": "passed",
+     "detail": "0 generated evasions, resistance 100%",
+     "proof": "docs/PROOFS.md"
+    },
+    {
+     "stage": "Query parity",
+     "layer": "code",
+     "state": "passed",
+     "detail": "the generated KQL and SPL return the rule's verdict on 144 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/T1098.003_azure_privileged_role_assigned.spl"
+    },
+    {
+     "stage": "Exact automaton",
+     "layer": "code",
+     "state": "passed",
+     "detail": "compiled to 198 states over 3 fields; a firing event and its nearest quiet event built and replayed",
+     "proof": "docs/CERTIFICATES.md"
+    },
+    {
+     "stage": "Public attack data",
+     "layer": "replay",
+     "state": "n/a",
+     "detail": "no public recording of this behaviour",
+     "proof": "detect/detections/T1098.003_azure_privileged_role_assigned/public_evidence.md"
+    },
+    {
+     "stage": "Lab run",
+     "layer": "lab",
+     "state": "pending",
+     "detail": "no kept lab run has run its step yet",
+     "proof": "docs/EVIDENCE_PLAN.md"
+    },
+    {
+     "stage": "Live SIEM",
+     "layer": "siem",
+     "state": "pending",
+     "detail": "needs the lab step first",
+     "proof": null
+    },
+    {
+     "stage": "Telemetry health",
+     "layer": "health",
+     "state": "unknown",
+     "detail": "production: unknown until its SIEM's numbers are read (`rasd health --json`, then `rasd status --health`)",
+     "proof": "docs/HEALTH.md"
+    },
+    {
+     "stage": "False positives",
+     "layer": "noise",
+     "state": "unknown",
+     "detail": "10 true-negative tests quiet; no benign baseline of a real environment yet",
+     "proof": "detect/detections/T1098.003_azure_privileged_role_assigned/tuning.yml"
+    }
+   ],
+   "gaps": [],
+   "conflicts": []
+  },
+  {
    "id": "T1098.003_entra_directory_role_assigned",
    "kind": "rule",
    "technique": "T1098.003",
@@ -2769,7 +2874,7 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 75 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 95 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1685.002_azure_diagnostic_setting_deleted.spl"
     },
     {

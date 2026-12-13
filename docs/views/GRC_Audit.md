@@ -20,6 +20,7 @@ Every row below is backed by artifacts in this repository and re-verified by CI 
 | [Deception - Authentication Attempt With a Honey Account](../../detect/detections/T1078.002_honey_account_authentication/) | [T1078.002](https://attack.mitre.org/techniques/T1078/002/) | SIEM-Ready | detection-engineering | 14 / 11 | 13 | **high** | [KQL](../../queries/kql/T1078.002_honey_account_authentication.kql) · [SPL](../../queries/spl/T1078.002_honey_account_authentication.spl) |
 | [AWS IAM Console Password Created for a User](../../detect/detections/T1098.001_aws_login_profile_created/) | [T1098.001](https://attack.mitre.org/techniques/T1098/001/) | Tested | detection-engineering | 5 / 6 | 5 | **partial** | [KQL](../../queries/kql/T1098.001_aws_login_profile_created.kql) · [SPL](../../queries/spl/T1098.001_aws_login_profile_created.spl) |
 | [Microsoft Entra ID Credential Added to an Application or Service Principal](../../detect/detections/T1098.001_entra_application_credential_added/) | [T1098.001](https://attack.mitre.org/techniques/T1098/001/) | Tested | detection-engineering | 10 / 17 | 9 | **partial** | [KQL](../../queries/kql/T1098.001_entra_application_credential_added.kql) · [SPL](../../queries/spl/T1098.001_entra_application_credential_added.spl) |
+| [Azure Privileged Role Assignment Requested](../../detect/detections/T1098.003_azure_privileged_role_assigned/) | [T1098.003](https://attack.mitre.org/techniques/T1098/003/) | Tested | detection-engineering | 10 / 10 | 8 | **partial** | [KQL](../../queries/kql/T1098.003_azure_privileged_role_assigned.kql) · [SPL](../../queries/spl/T1098.003_azure_privileged_role_assigned.spl) |
 | [Microsoft Entra ID Directory Role Assigned](../../detect/detections/T1098.003_entra_directory_role_assigned/) | [T1098.003](https://attack.mitre.org/techniques/T1098/003/) | Tested | detection-engineering | 15 / 15 | 8 | **partial** | [KQL](../../queries/kql/T1098.003_entra_directory_role_assigned.kql) · [SPL](../../queries/spl/T1098.003_entra_directory_role_assigned.spl) |
 | [Deception - Correct Password Presented for the Crackable Decoy Account](../../detect/detections/T1110.002_crackable_decoy_correct_password/) | [T1110.002](https://attack.mitre.org/techniques/T1110/002/) | SIEM-Ready | detection-engineering | 9 / 14 | 16 | **partial** | [KQL](../../queries/kql/T1110.002_crackable_decoy_correct_password.kql) · [SPL](../../queries/spl/T1110.002_crackable_decoy_correct_password.spl) |
 | [Rundll32 Proxy Execution From Suspicious Context](../../detect/detections/T1218.011_rundll32_suspicious_execution/) | [T1218.011](https://attack.mitre.org/techniques/T1218/011/) | SIEM-Ready | detection-engineering | 24 / 9 | 7 | **medium** | [KQL](../../queries/kql/T1218.011_rundll32_suspicious_execution.kql) · [SPL](../../queries/spl/T1218.011_rundll32_suspicious_execution.spl) |
@@ -203,6 +204,19 @@ Coverage claims are only as strong as the telemetry they depend on. These limita
 - A credential removed from an application, which Entra ID records under the same activity as one added and the rule reports as well
 - A new application or service principal created with its credential in the same request, or consent granted to an application the intruder controls (Add application, Consent to application)
 - Credentials of a managed identity, which Azure holds and rotates itself and never shows in the audit log
+
+### Azure Privileged Role Assignment Requested
+
+**Depth:** partial. Outcome-based for the four built-in roles that hold or give every right (Owner, Contributor, User Access Administrator, Role Based Access Control Administrator) at any scope a subscription logs. Custom roles, elevated access and resource access policies are not read
+
+**Depends on:**
+- Azure activity log (Administrative), Microsoft.Authorization/roleAssignments/write, the record that starts the operation, with its request body
+
+**Known blind spots:**
+- A custom role that holds the same rights (Microsoft.Authorization/roleAssignments/write, or every action), named by a definition ID of the tenant's own
+- A request Resource Manager refused after the Start record was written is reported too; the Success or Failure record of the same correlationId tells whether the role was given
+- Rights given another way than a role assignment, such as a Global Administrator elevating to User Access Administrator at the root scope (elevateAccess), Microsoft Entra ID directory roles (the Entra role rule reads those), or a resource's own access policies (Key Vault access policies)
+- A management group's activity log, which the subscription's diagnostic setting does not export
 
 ### Microsoft Entra ID Directory Role Assigned
 

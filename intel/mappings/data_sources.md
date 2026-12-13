@@ -107,6 +107,9 @@ The telemetry each technique leaves, from the offensive tests' expected telemetr
 
 | Source | Event | What it shows | Rule uses it |
 |---|---|---|---|
+| Azure activity log | MICROSOFT.MANAGEDIDENTITY/USERASSIGNEDIDENTITIES/WRITE | The run's own identity created in the lab resource group | no |
+| Azure activity log | MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE · Start, with the request body | Contributor requested for the run's identity on the lab resource group, the marker as the description | yes |
+| Azure activity log | MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/DELETE, MICROSOFT.MANAGEDIDENTITY/USERASSIGNEDIDENTITIES/DELETE | The assignment removed, then the identity deleted | no |
 | Microsoft Entra ID audit log | Add application, Add service principal · ApplicationManagement, Core Directory | The run's own application and its service principal registered | no |
 | Microsoft Entra ID audit log | Add member to role · RoleManagement, Core Directory, result success | The Directory Readers role assigned to the run's service principal, the role in Role.DisplayName | yes |
 | Microsoft Entra ID audit log | Remove member from role, Delete application, Hard delete application | The role removed, then the application deleted and purged | no |

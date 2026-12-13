@@ -4309,6 +4309,9 @@ datasets:
   technique: T1556.006
   title: 'Entra ID audit record: a Temporary Access Pass created for a user (Create Temporary Access Pass method for user)'
 gaps:
+  T1098.003_azure_privileged_role_assigned: No public dataset holds an Azure activity log record of a role assignment (the Azure
+    files in the public sources are Entra ID audit and sign-in records); the lab run (red/linux/azure_role_assignment, in the lab
+    subscription) is the evidence path.
   T1595.003_api_auth_probing: 'No public dataset holds web or API access logs of credential probing against an API: the public web datasets
     checked (Splunk Attack Data nginx and Apache files) are single exploit requests, not a probing sequence, and the T1190 files in
     the catalog hold the exploited servers'' process and file telemetry, not access logs. The lab run (red/web) is the evidence path.'

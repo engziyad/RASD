@@ -27,6 +27,8 @@
   "tuning:T1098.001_aws_login_profile_created": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1098.001_entra_application_credential_added": "0e9ed46c6ab572bc313dca0cc81bfb6401480387c1bd5a4254f480aeffe623cf",
   "tuning:T1098.001_entra_application_credential_added": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "rule:T1098.003_azure_privileged_role_assigned": "14f5553e979b98a77c22522954d321532748bb54fc89e8391929bb0ee07392f6",
+  "tuning:T1098.003_azure_privileged_role_assigned": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1098.003_entra_directory_role_assigned": "85b7ab04bcba1a4e24e996a0d5b99beced4aef5188cc671a429f7653c51d5043",
   "tuning:T1098.003_entra_directory_role_assigned": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1110.002_crackable_decoy_correct_password": "03586f42ec13542bfc79fe54c22ac902b0879fb0fcfaff9ba5f366aabc683018",

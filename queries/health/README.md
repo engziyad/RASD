@@ -26,12 +26,12 @@ The Splunk app schedules the five SPL searches as `RASD Health - <name>` and wri
 
 ## What is watched
 
-20 kinds of event, read by 31 detections. A watchdog row for one of them means the detections beside it cannot be trusted until it clears.
+20 kinds of event, read by 32 detections. A watchdog row for one of them means the detections beside it cannot be trusted until it clears.
 
 | Events | Fields the rules read on them | Detections they feed |
 |---|---|---|
 | `aws/cloudtrail` | `eventSource`, `eventName`, `errorCode` | `T1098.001_aws_login_profile_created`, `T1685.002_aws_cloudtrail_logging_stopped` |
-| `azure/activitylogs` | `operationName`, `resultType` | `T1685.002_azure_diagnostic_setting_deleted` |
+| `azure/activitylogs` | `operationName`, `resultType`, `properties.requestbody` | `T1098.003_azure_privileged_role_assigned`, `T1685.002_azure_diagnostic_setting_deleted` |
 | `azure/auditlogs` | `properties.activityDisplayName`, `properties.result`, `properties.loggedByService` | `T1098.001_entra_application_credential_added`, `T1098.003_entra_directory_role_assigned` |
 | `kubernetes/audit` | `objectRef.resource`, `verb`, `stage`, `responseStatus.status`, `user.username` | `T1552.007_kubernetes_secret_read` |
 | `linux/process_creation` | `Image`, `CommandLine` | `T1053.003_crontab_noninteractive_install`, `T1059.004_linux_suspicious_shell_execution` |
@@ -61,7 +61,7 @@ rasd health last-week.jsonl --save-baseline health-baseline.json
 rasd health today.jsonl --baseline health-baseline.json --scheduler scheduler.jsonl
 ```
 
-On the bundled sample (`samples/health`: a baseline of 3.0 d from 8 hosts, then a day in which the pipeline breaks in several places without a sound), **4 detections are blind and 14 degraded**, 6 healthy, 7 with nothing to compare:
+On the bundled sample (`samples/health`: a baseline of 3.0 d from 8 hosts, then a day in which the pipeline breaks in several places without a sound), **4 detections are blind and 14 degraded**, 6 healthy, 8 with nothing to compare:
 
 | Check | What broke | Blind | Degraded |
 |---|---|---|---|

@@ -263,6 +263,26 @@ Preserve evidence **before** containment actions that destroy it (deleting tasks
 
 ---
 
+## Azure Privileged Role Assignment Requested
+
+**Technique:** [T1098.003](https://attack.mitre.org/techniques/T1098/003/) · **Rule:** [`T1098.003_azure_privileged_role_assigned`](../../detect/detections/T1098.003_azure_privileged_role_assigned/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | List every role assignment and every write by the caller that day, and what the principal did with the role since |
+| Incident response | Remove the assignment, review what the principal changed in scope, and treat the caller's credentials as compromised when no change explains it |
+
+### Evidence to collect
+- The Start and ending activity log records of the assignment
+- The principal's activity in scope since the assignment
+- The caller's other activity log records that day
+
+### Containment
+1. Remove the role assignment (az role assignment delete) and any other assignment the principal received
+2. Put a deny assignment or a lock on the scope until the review ends, where the change process allows it
+
+---
+
 ## Microsoft Entra ID Directory Role Assigned
 
 **Technique:** [T1098.003](https://attack.mitre.org/techniques/T1098/003/) · **Rule:** [`T1098.003_entra_directory_role_assigned`](../../detect/detections/T1098.003_entra_directory_role_assigned/)

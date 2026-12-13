@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=../../../../schemas/mutation.schema.json
+mutations:
+- name: status_as_the_rest_schema_writes_it
+  base: 2
+  set:
+    resultType: Started
+  should_match: true
+- name: operation_in_lower_case
+  base: 2
+  set:
+    operationName: microsoft.authorization/roleassignments/write
+  should_match: true
+- name: end_of_the_request
+  base: 2
+  set:
+    resultType: Success
+  should_match: false
+- name: refused_request
+  base: 2
+  set:
+    resultType: Failure
+  should_match: false
+- name: reader_role
+  base: 2
+  set:
+    properties.requestbody: '{"Properties":{"RoleDefinitionId":"/providers/Microsoft.Authorization/roleDefinitions/acdd72a7-3385-48ef-bd42-f606fba81ae7"}}'
+  should_match: false
+- name: user_access_administrator_role
+  base: 2
+  set:
+    properties.requestbody: '{"Properties":{"RoleDefinitionId":"/providers/Microsoft.Authorization/roleDefinitions/18d7d88d-d35e-4fb5-a5c3-7773c20a72d9"}}'
+  should_match: true
+- name: assignment_deleted
+  base: 2
+  set:
+    operationName: MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/DELETE
+  should_match: false
+- name: role_definition_written
+  base: 2
+  set:
+    operationName: MICROSOFT.AUTHORIZATION/ROLEDEFINITIONS/WRITE
+  should_match: false

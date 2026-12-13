@@ -212,6 +212,20 @@
    "false_negatives": 1
   },
   {
+   "detection": "T1098.003_azure_privileged_role_assigned",
+   "score": null,
+   "recordings": 0,
+   "fired_on": 0,
+   "in_sample": false,
+   "sigmahq": null,
+   "holdout": "-",
+   "false_positives": 0,
+   "sources": [],
+   "recall": null,
+   "lab": "none",
+   "false_negatives": 0
+  },
+  {
    "detection": "T1098.003_entra_directory_role_assigned",
    "score": 63,
    "recordings": 4,

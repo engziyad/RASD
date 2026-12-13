@@ -585,6 +585,55 @@
     }
   },
   {
+    "detection": "T1098.003_azure_privileged_role_assigned",
+    "kind": "detection",
+    "strength": 84,
+    "resistance": null,
+    "dfir": 70,
+    "public": null,
+    "not_applicable": [
+      "resistance"
+    ],
+    "lab": "none",
+    "recommendation": "Lab Only",
+    "short_of": [
+      "no kept lab run has fired it",
+      "dfir 70 < 80"
+    ],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 144
+    },
+    "red_tests": [
+      "azure_role_assignment"
+    ],
+    "telemetry": {
+      "log_source": {
+        "product": "azure",
+        "service": "activitylogs"
+      },
+      "events": [
+        "Azure activity log (Administrative), Microsoft.Authorization/roleAssignments/write, the record that starts the operation, with its request body"
+      ],
+      "fields": [
+        "operationName",
+        "resultType",
+        "properties.requestbody"
+      ],
+      "risks": [
+        "activity_log_not_exported",
+        "subscription_not_covered"
+      ]
+    }
+  },
+  {
     "detection": "T1098.003_entra_directory_role_assigned",
     "kind": "detection",
     "strength": 88,
@@ -1130,7 +1179,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 75
+      "events": 95
     },
     "red_tests": [
       "azure_diagnostic_setting_removal"

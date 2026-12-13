@@ -553,6 +553,47 @@ Base score **50**.
 
 ---
 
+## Azure Privileged Role Assignment Requested
+
+| | |
+|---|---|
+| **Technique** | [T1098.003](https://attack.mitre.org/techniques/T1098/003/) |
+| **Severity** | `medium` · confidence `medium` · expected noise `medium` |
+| **Rule** | [`T1098.003_azure_privileged_role_assigned`](../../detect/detections/T1098.003_azure_privileged_role_assigned/) |
+
+### What triggered
+An Azure role assignment that gives Owner, Contributor, User Access Administrator or Role Based Access Control Administrator was requested on a management group, a subscription, a resource group or a resource.
+
+### L1 action
+Name the role, the principal, the scope and the caller from the request body and identity; read the ending record of the same correlationId
+
+### First checks
+1. Read the role, the principal and the scope from properties.requestbody (RoleDefinitionId, PrincipalId, PrincipalType, Scope) and the caller from identity and callerIpAddress
+2. Find the record that ends the operation (same correlationId) to see whether the role was given or refused
+3. Check for a change record or a deployment that names the principal, the role and the scope
+
+### Escalate if
+- The role was given and no change record or deployment covers it
+- The principal is a guest, a new service principal or managed identity, or an account created the same day
+- The scope is a subscription or a management group, or the role is User Access Administrator or Role Based Access Control Administrator
+
+### Risk
+Base score **50**.
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- -20 if approved change window *(ask: A change ticket covers this host and time)*
+
+### Known benign sources
+- Deployment pipelines and administrators giving privileged roles as part of planned changes
+- Requests Resource Manager refused after the Start record was written
+
+### Never tune
+- Do not exclude a caller, a principal or a scope in the rule. A planned assignment is told apart in triage by its change record or deployment; suppress only by those in the SIEM.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1098.003_azure_privileged_role_assigned/closure.md) for this detection.
+
+---
+
 ## Microsoft Entra ID Directory Role Assigned
 
 | | |
@@ -784,7 +825,7 @@ Name the identity, its source address and client, and which Secrets were read; c
 
 ### First checks
 1. Read user.username, user.groups, sourceIPs and userAgent for who read and from where; a service account name says which workload's token was used
-2. {'Read verb and objectRef (namespace, name)': 'one named Secret, or a list across a namespace or the whole cluster'}
+2. Read verb and objectRef (namespace, name), which tell one named Secret from a list across a namespace or the whole cluster
 3. Look for the same identity's other requests in the minutes around (selfsubjectaccessreviews, pods/exec, a new role binding)
 
 ### Escalate if

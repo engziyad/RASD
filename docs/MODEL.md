@@ -67,7 +67,7 @@ A link carries one grade, and a chain is as strong as its weakest link.
 
 ## Where the library stands
 
-22 of 31 chains witnessed end to end in a lab; 0 of 31 watched where they run. Of 155 links: 18 open, 8 claimed, 17 modelled, 112 witnessed.
+22 of 32 chains witnessed end to end in a lab; 0 of 32 watched where they run. Of 160 links: 20 open, 9 claimed, 19 modelled, 112 witnessed.
 
 | Detection | Verdict | Seen | Delivered | Matched | Carried | Raised | Weakest link |
 |---|---|---|---|---|---|---|---|
@@ -83,6 +83,7 @@ A link carries one grade, and a chain is as strong as its weakest link.
 | `T1078.002_honey_account_authentication` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1098.001_aws_login_profile_created` | Unverified | claimed | open | modelled | modelled | open | Raised |
 | `T1098.001_entra_application_credential_added` | Unverified | claimed | open | modelled | modelled | open | Raised |
+| `T1098.003_azure_privileged_role_assigned` | Unverified | claimed | open | modelled | modelled | open | Raised |
 | `T1098.003_entra_directory_role_assigned` | Unverified | claimed | open | modelled | modelled | open | Raised |
 | `T1110.002_crackable_decoy_correct_password` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1218.011_rundll32_suspicious_execution` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |

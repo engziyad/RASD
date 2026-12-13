@@ -132,6 +132,17 @@
    "true_positives": 10,
    "variants": 7
   },
+  "T1098.003_azure_privileged_role_assigned": {
+   "digest": "ec9942a5d3035a85d6c1f6bfdb02b00e6808b2d09ab8aaeccaa41451358f2ff1",
+   "failed": 0,
+   "gaps": 1,
+   "level": 2,
+   "mutations": 8,
+   "proven": 2,
+   "true_negatives": 10,
+   "true_positives": 10,
+   "variants": 5
+  },
   "T1098.003_entra_directory_role_assigned": {
    "digest": "8621cde39a92c9668abd9fe269c5bce8b41ed11a4c71a853bd322a17ee6c4e13",
    "failed": 0,

@@ -56,6 +56,7 @@ Safety is part of each test, not an afterthought: `-LabConfirmed` is mandatory a
 | [AWS CloudTrail trail stopped and deleted](linux/aws_cloudtrail_logging_stop/) | linux | [T1685.002](https://attack.mitre.org/techniques/T1685/002/) | covered | bash |
 | [AWS IAM console password created for a user](linux/aws_iam_login_profile/) | linux | [T1098.001](https://attack.mitre.org/techniques/T1098/001/) | covered | bash |
 | [Azure diagnostic setting deleted](linux/azure_diagnostic_setting_removal/) | linux | [T1685.002](https://attack.mitre.org/techniques/T1685/002/) | covered | bash |
+| [Azure Contributor role given to a managed identity](linux/azure_role_assignment/) | linux | [T1098.003](https://attack.mitre.org/techniques/T1098/003/) | covered | bash |
 | [User crontab persistence](linux/cron_persistence/) | linux | [T1053.003](https://attack.mitre.org/techniques/T1053/003/) | covered | bash |
 | [Decoy service probe - connect to the decoy host and guess one credential on its portal](linux/decoy_service_probe/) | linux | [T1046](https://attack.mitre.org/techniques/T1046/) | covered | bash |
 | [Microsoft Entra ID client secret added to an application](linux/entra_app_credential/) | linux | [T1098.001](https://attack.mitre.org/techniques/T1098/001/) | covered | bash |

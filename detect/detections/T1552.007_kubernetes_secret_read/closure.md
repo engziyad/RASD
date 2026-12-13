@@ -14,7 +14,7 @@ The rule fired on real activity that is expected and authorized.
 Alert:        T1552.007_kubernetes_secret_read for <host> at <time, UTC>
 Observed:     objectRef.resource=<value>  verb=<value>  stage=<value>  responseStatus.status=<value>
 Checked:      1. Read user.username, user.groups, sourceIPs and userAgent for who read and from where; a service account name says which workload's token was used -> <result>
-              2. {'Read verb and objectRef (namespace, name)': 'one named Secret, or a list across a namespace or the whole cluster'} -> <result>
+              2. Read verb and objectRef (namespace, name), which tell one named Secret from a list across a namespace or the whole cluster -> <result>
               3. Look for the same identity's other requests in the minutes around (selfsubjectaccessreviews, pods/exec, a new role binding) -> <result>
 Benign:       <which known source below> - confirmed by <change record, owner or ticket>
 Disposition:  Benign Positive

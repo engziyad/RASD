@@ -9,7 +9,7 @@ Each detection with a behaviour spec (`behavior.yml` beside its rule) lists the 
 
 CI fails when a gap appears that the spec does not list, when a listed gap closes (the spec must then say `fires`), and when an exclusion fires.
 
-**201 variants over 29 detections: 96 proven for every event, 56 known gaps, 49 exclusions proven quiet.**
+**206 variants over 30 detections: 98 proven for every event, 57 known gaps, 51 exclusions proven quiet.**
 
 | Detection | Variants | Proven | Known gaps | Exclusions proven quiet |
 |---|---:|---:|---:|---:|
@@ -23,6 +23,7 @@ CI fails when a gap appears that the spec does not list, when a listed gap close
 | [T1078.002_honey_account_authentication](#t1078002-deception---authentication-attempt-with-a-honey-account) | 8 | 6 | 0 | 2 |
 | [T1098.001_aws_login_profile_created](#t1098001-aws-iam-console-password-created-for-a-user) | 4 | 3 | 0 | 1 |
 | [T1098.001_entra_application_credential_added](#t1098001-microsoft-entra-id-credential-added-to-an-application-or-service-principal) | 7 | 4 | 1 | 2 |
+| [T1098.003_azure_privileged_role_assigned](#t1098003-azure-privileged-role-assignment-requested) | 5 | 2 | 1 | 2 |
 | [T1098.003_entra_directory_role_assigned](#t1098003-microsoft-entra-id-directory-role-assigned) | 8 | 4 | 1 | 3 |
 | [T1110.002_crackable_decoy_correct_password](#t1110002-deception---correct-password-presented-for-the-crackable-decoy-account) | 12 | 5 | 2 | 5 |
 | [T1218.011_rundll32_suspicious_execution](#t1218011-rundll32-proxy-execution-from-suspicious-context) | 15 | 10 | 5 | 0 |
@@ -648,6 +649,47 @@ Sources:
 - [secops-applications](https://learn.microsoft.com/entra/architecture/security-operations-applications): Microsoft Entra security operations guide for applications, Application credentials (added credentials to existing applications in the audit log, Update Application-Certificates and secrets management, and Update Service principal/Update Application)
 - [splunk-sp-credentials](https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.001/azure_ad_service_principal_credentials): Splunk attack_data, T1098.001 azure_ad_service_principal_credentials (one exported record; the activity written with an en dash and a trailing space, result success, a KeyDescription of a new password key)
 - [splunk-federated-credential](https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.001/azure_ad_federated_identity_credential): Splunk attack_data, T1098.001 azure_ad_federated_identity_credential (two Update service principal records; one adds a FederatedIdentityCredentials entry)
+
+## T1098.003 Azure Privileged Role Assignment Requested
+
+**Behaviour.** Resource Manager writes a role assignment as the operation Microsoft.Authorization/roleAssignments/write in the activity log of the subscription (or management group) in scope, in the Administrative category: a record when the operation starts (resultType Start in the resource logs schema, Started in the REST schema), whose properties carry the request body with the role's definition ID, the principal and the scope, and a record when it ends (Success or Failure) without the body. The built-in roles have the same definition ID in every tenant.
+
+[`T1098.003_azure_privileged_role_assigned`](../detect/detections/T1098.003_azure_privileged_role_assigned/) · [spec](../detect/detections/T1098.003_azure_privileged_role_assigned/behavior.yml) · [rule](../detect/detections/T1098.003_azure_privileged_role_assigned/rule.yml)
+
+| Variant | Expected | Result |
+|---|---|---|
+| A privileged built-in role requested, the record that starts the operation | fires | **proven** for every event |
+| Operation and status in another letter case, or the REST schema's status | fires | **proven** for every event |
+| The records that end the operation | stays quiet | **proven** for every event |
+| A built-in role of lesser rights | stays quiet | **proven** for every event |
+| A custom role that holds the same rights | known gap | slips past (event below) |
+
+Events found, each replayed through the engine and checked against its variant:
+
+*A custom role that holds the same rights*
+
+```text
+operationName:          MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE
+properties.requestbody: {"Properties":{"RoleDefinitionId":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/3c2e1d0f-9a8b-4c7d-8e6f-5a4b3c2d1e0f"}}
+resultType:             Start
+```
+
+<details><summary>Why each variant, the gaps and the planned fixes</summary>
+
+- **A privileged built-in role requested, the record that starts the operation.** Microsoft's own query for privileged role assignments reads the Start record of roleAssignments/write and the role from its request body [[role-assignments-alert](https://learn.microsoft.com/azure/role-based-access-control/role-assignments-alert)]; the four roles' definition IDs are fixed [[built-in-roles](https://learn.microsoft.com/azure/role-based-access-control/built-in-roles)]; the resource logs schema writes the operation in capitals [[activity-log-schema](https://learn.microsoft.com/azure/azure-monitor/essentials/activity-log-schema), [elastic-rule](https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/integrations/azure/privilege_escalation_azure_rbac_administrator_roles_assigned)].
+- **Operation and status in another letter case, or the REST schema's status.** The REST schema writes the status Started [[activity-log-schema](https://learn.microsoft.com/azure/azure-monitor/essentials/activity-log-schema), [role-assignments-alert](https://learn.microsoft.com/azure/role-based-access-control/role-assignments-alert)]; exports and SIEM extractions do not keep one case.
+- **The records that end the operation.** The Success and Failure records of the operation carry no request body [[role-assignments-alert](https://learn.microsoft.com/azure/role-based-access-control/role-assignments-alert), [activity-log-schema](https://learn.microsoft.com/azure/azure-monitor/essentials/activity-log-schema)]. *Why quiet:* The role is named only on the record that starts the operation, which the rule reads.
+- **A built-in role of lesser rights.** Every other built-in role has its own definition ID [[built-in-roles](https://learn.microsoft.com/azure/role-based-access-control/built-in-roles)]; Reader reads and changes nothing. *Why quiet:* The rule reads the four roles that hold or give every right.
+- **A custom role that holds the same rights.** A custom role is defined per tenant with an ID of its own [[built-in-roles](https://learn.microsoft.com/azure/role-based-access-control/built-in-roles)]; one that allows Microsoft.Authorization/roleAssignments/write or every action gives what User Access Administrator or Owner give. *Gap:* The record names the role by its definition ID; what a custom role allows is in its definition, which is the tenant's own, so the closer is the list of privileged custom roles kept in the SIEM.
+
+</details>
+
+Sources:
+
+- [role-assignments-alert](https://learn.microsoft.com/azure/role-based-access-control/role-assignments-alert): Microsoft Learn, Alert on privileged Azure role assignments (AzureActivity, OperationNameValue Microsoft.Authorization/roleAssignments/write, ActivityStatusValue Start, RoleDefinitionId read from Properties_d.requestbody; Contributor, Owner, User Access Administrator)
+- [built-in-roles](https://learn.microsoft.com/azure/role-based-access-control/built-in-roles): Microsoft Learn, Azure built-in roles (Owner 8e3af657-a8ff-443c-a75c-2fe8c4bcb635, Contributor b24988ac-6180-42a0-ab88-20f7382dd24c, User Access Administrator 18d7d88d-d35e-4fb5-a5c3-7773c20a72d9, Role Based Access Control Administrator f58310d9-a9f6-439a-9e8d-f62e7b41a168)
+- [activity-log-schema](https://learn.microsoft.com/azure/azure-monitor/essentials/activity-log-schema): Microsoft Learn, Azure activity log event schema (resource logs schema of the activity log; operationName, resultType)
+- [elastic-rule](https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/integrations/azure/privilege_escalation_azure_rbac_administrator_roles_assigned): Elastic, prebuilt rule Azure RBAC Built-In Administrator Roles Assigned (event.action MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE, the role read from azure.activitylogs.properties.requestbody.properties.roleDefinitionId)
 
 ## T1098.003 Microsoft Entra ID Directory Role Assigned
 

@@ -12,10 +12,10 @@ Which telemetry each detection depends on, and what goes blind without it. Gener
 | Web access log | [T1039_decoy_document_beacon](../detect/detections/T1039_decoy_document_beacon/), [T1595.003_decoy_web_path_request](../detect/detections/T1595.003_decoy_web_path_request/), [T1190_object_id_enumeration](../detect/correlations/T1190_object_id_enumeration/), [T1595.003_api_auth_probing](../detect/correlations/T1595.003_api_auth_probing/) | Critical | 4 detection(s) go blind |
 | Security EID 4769 | [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/), [T1558.003_kerberoasting_rc4_tgs](../detect/detections/T1558.003_kerberoasting_rc4_tgs/), [T1558.003_kerberoasting_volume](../detect/correlations/T1558.003_kerberoasting_volume/) | Critical | 3 detection(s) go blind |
 | AWS CloudTrail record | [T1098.001_aws_login_profile_created](../detect/detections/T1098.001_aws_login_profile_created/), [T1685.002_aws_cloudtrail_logging_stopped](../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/) | High | 2 detection(s) go blind |
+| Azure activity log | [T1098.003_azure_privileged_role_assigned](../detect/detections/T1098.003_azure_privileged_role_assigned/), [T1685.002_azure_diagnostic_setting_deleted](../detect/detections/T1685.002_azure_diagnostic_setting_deleted/) | Medium | 2 detection(s) go blind |
 | Microsoft Entra ID audit record | [T1098.001_entra_application_credential_added](../detect/detections/T1098.001_entra_application_credential_added/), [T1098.003_entra_directory_role_assigned](../detect/detections/T1098.003_entra_directory_role_assigned/) | Medium | 2 detection(s) go blind |
 | Security EID 4625 | [T1110.002_crackable_decoy_correct_password](../detect/detections/T1110.002_crackable_decoy_correct_password/), [T1110.003_password_spray_burst](../detect/correlations/T1110.003_password_spray_burst/) | High | 2 detection(s) go blind |
 | Sysmon for Linux EID 1 | [T1053.003_crontab_noninteractive_install](../detect/detections/T1053.003_crontab_noninteractive_install/), [T1059.004_linux_suspicious_shell_execution](../detect/detections/T1059.004_linux_suspicious_shell_execution/) | High | 2 detection(s) go blind |
-| Azure activity log | [T1685.002_azure_diagnostic_setting_deleted](../detect/detections/T1685.002_azure_diagnostic_setting_deleted/) | Medium | 1 detection(s) go blind |
 | Kubernetes API server audit record | [T1552.007_kubernetes_secret_read](../detect/detections/T1552.007_kubernetes_secret_read/) | Medium | 1 detection(s) go blind |
 | OpenCanary decoy service record | [T1046_decoy_service_interaction](../detect/detections/T1046_decoy_service_interaction/) | High | 1 detection(s) go blind |
 | Security EID 1102 | [T1685.005_security_log_cleared](../detect/detections/T1685.005_security_log_cleared/) | High | 1 detection(s) go blind |
@@ -41,7 +41,9 @@ Not used by a rule today, but the DFIR playbooks and the offensive tests rely on
 | AWS CloudTrail · iam.amazonaws.com DeleteLoginProfile and DeleteUser | aws_iam_login_profile | Investigation and hunting lose this view |
 | Application log · authentication failure | api_auth_testing | Investigation and hunting lose this view |
 | Application log · token validation failure | jwt_testing | Investigation and hunting lose this view |
+| Azure activity log · MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/DELETE, MICROSOFT.MANAGEDIDENTITY/USERASSIGNEDIDENTITIES/DELETE | azure_role_assignment | Investigation and hunting lose this view |
 | Azure activity log · MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/WRITE · Start and Success | azure_diagnostic_setting_removal | Investigation and hunting lose this view |
+| Azure activity log · MICROSOFT.MANAGEDIDENTITY/USERASSIGNEDIDENTITIES/WRITE | azure_role_assignment | Investigation and hunting lose this view |
 | Directory Service (domain controller) · 1644 · LDAP search statistics | ldap_enumeration | Investigation and hunting lose this view |
 | Kubernetes audit · create namespaces, secrets, serviceaccounts, roles, rolebindings | k8s_secret_read | Investigation and hunting lose this view |
 | Kubernetes audit · delete namespaces, and the namespace controller's list of the namespace's Secrets | k8s_secret_read | Investigation and hunting lose this view |

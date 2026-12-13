@@ -73,6 +73,7 @@ Every technique RASD covers, across the whole chain. Ready means the repository 
 | [T1078.002_honey_account_authentication](../detect/detections/T1078.002_honey_account_authentication/) | T1078.002 | **Reference** | 100/100 | 90/100 |
 | [T1098.001_aws_login_profile_created](../detect/detections/T1098.001_aws_login_profile_created/) | T1098.001 | **SIEM-Ready** | 100/100 | pending |
 | [T1098.001_entra_application_credential_added](../detect/detections/T1098.001_entra_application_credential_added/) | T1098.001 | **SIEM-Ready** | 100/100 | pending |
+| [T1098.003_azure_privileged_role_assigned](../detect/detections/T1098.003_azure_privileged_role_assigned/) | T1098.003 | **SIEM-Ready** | 100/100 | pending |
 | [T1098.003_entra_directory_role_assigned](../detect/detections/T1098.003_entra_directory_role_assigned/) | T1098.003 | **SIEM-Ready** | 100/100 | pending |
 | [T1110.002_crackable_decoy_correct_password](../detect/detections/T1110.002_crackable_decoy_correct_password/) | T1110.002 | **Reference** | 100/100 | 90/100 |
 | [T1218.011_rundll32_suspicious_execution](../detect/detections/T1218.011_rundll32_suspicious_execution/) | T1218.011 | **Verified** | 100/100 | 75/100 |

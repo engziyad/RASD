@@ -1,0 +1,11 @@
+# Shadow rules of T1098.003_azure_privileged_role_assigned: one for each known gap of behavior.yml that a second rule
+# can close. rasd shadow composes the deployed rule as (the widened condition) and not (the rule's own condition), and
+# proves it closes the gap, never repeats the rule's alert and stays quiet on the rule's exclusions (docs/SHADOWS.md).
+shadows: []
+open:
+  - gap: A custom role that holds the same rights
+    reason: >-
+      A second rule on every role assignment would report every role given in the subscription: the record names the
+      role only by its definition ID, and what a custom role allows is written in its definition, which is the
+      tenant's own. The closer is the list of the tenant's privileged custom roles kept in the SIEM and joined to the
+      definition ID in the request body.

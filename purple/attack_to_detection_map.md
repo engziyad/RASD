@@ -176,6 +176,14 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 ## [T1098.003](https://attack.mitre.org/techniques/T1098/003/) Account Manipulation: Additional Cloud Roles
 
+**Red:** [Azure Contributor role given to a managed identity](../red/linux/azure_role_assignment/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Azure activity log | MICROSOFT.MANAGEDIDENTITY/USERASSIGNEDIDENTITIES/WRITE | The run's own identity created in the lab resource group | investigation |
+| Azure activity log | MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE · Start, with the request body | Contributor requested for the run's identity on the lab resource group, the marker as the description | `T1098.003_azure_privileged_role_assigned` |
+| Azure activity log | MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/DELETE, MICROSOFT.MANAGEDIDENTITY/USERASSIGNEDIDENTITIES/DELETE | The assignment removed, then the identity deleted | investigation |
+
 **Red:** [Microsoft Entra ID directory role assigned to a service principal](../red/linux/entra_directory_role/)
 
 | Telemetry | Event | What it shows | Used by |
@@ -186,9 +194,10 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 | Detection | Maturity | KQL | SPL | Triage | Response |
 |---|---|---|---|---|---|
+| [T1098.003_azure_privileged_role_assigned](../detect/detections/T1098.003_azure_privileged_role_assigned/) | SIEM-Ready | [kql](../queries/kql/T1098.003_azure_privileged_role_assigned.kql) | [spl](../queries/spl/T1098.003_azure_privileged_role_assigned.spl) | [triage](../detect/detections/T1098.003_azure_privileged_role_assigned/triage.md) | [response](../detect/detections/T1098.003_azure_privileged_role_assigned/response.md) |
 | [T1098.003_entra_directory_role_assigned](../detect/detections/T1098.003_entra_directory_role_assigned/) | SIEM-Ready | [kql](../queries/kql/T1098.003_entra_directory_role_assigned.kql) | [spl](../queries/spl/T1098.003_entra_directory_role_assigned.spl) | [triage](../detect/detections/T1098.003_entra_directory_role_assigned/triage.md) | [response](../detect/detections/T1098.003_entra_directory_role_assigned/response.md) |
 
-**DFIR:** [cloud_account_manipulation](../dfir/playbooks/cloud_account_manipulation.md) · **Purple:** [T1098.003_entra_directory_role](scenarios/T1098.003_entra_directory_role.md) · **Intel:** APT29, LAPSUS$
+**DFIR:** [cloud_account_manipulation](../dfir/playbooks/cloud_account_manipulation.md) · **Purple:** [T1098.003_azure_role_assignment](scenarios/T1098.003_azure_role_assignment.md) · **Purple:** [T1098.003_entra_directory_role](scenarios/T1098.003_entra_directory_role.md) · **Intel:** APT29, LAPSUS$, Scattered Spider, Storm-0501
 
 ## [T1110.002](https://attack.mitre.org/techniques/T1110/002/) Brute Force: Password Cracking
 

@@ -199,13 +199,13 @@
     {
       "techniqueID": "T1098.003",
       "score": 36,
-      "comment": "Microsoft Entra ID Directory Role Assigned (T1098.003_entra_directory_role_assigned) - depth partial - tests pass",
+      "comment": "Azure Privileged Role Assignment Requested (T1098.003_azure_privileged_role_assigned) - depth partial - tests pass\nMicrosoft Entra ID Directory Role Assigned (T1098.003_entra_directory_role_assigned) - depth partial - tests pass",
       "enabled": true,
       "showSubtechniques": true,
       "metadata": [
         {
           "name": "rules",
-          "value": "1"
+          "value": "2"
         }
       ]
     },

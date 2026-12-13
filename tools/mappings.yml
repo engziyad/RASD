@@ -63,6 +63,7 @@ kql:
     user.username: User.username
     responseStatus.code: ResponseStatus.code
     responseStatus.status: ResponseStatus.status
+    properties.requestbody: Properties   # azure/activitylogs: the request body is in the Properties column's text
     properties.activityDisplayName: ActivityDisplayName   # azure/auditlogs: AuditLogs columns (Microsoft Entra ID)
     properties.result: Result
     properties.category: Category
@@ -254,6 +255,7 @@ esql_ecs:
       category: azure.activitylogs.category
       resourceId: azure.resource.id
       correlationId: azure.correlation_id
+      properties.requestbody: azure.activitylogs.properties.requestbody.properties.roleDefinitionId   # the integration parses the body
     aws/cloudtrail:              # the Elastic AWS integration's CloudTrail data stream
       eventSource: event.provider
       eventName: event.action

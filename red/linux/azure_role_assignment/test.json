@@ -1,0 +1,28 @@
+{
+  "id": "azure_role_assignment",
+  "name": "Azure Contributor role given to a managed identity",
+  "platform": "linux",
+  "technique": "T1098.003",
+  "runner": "bash",
+  "steps": [
+    {
+      "id": "role_assignment",
+      "name": "Create a managed identity named after the marker, give it Contributor on the lab resource group, then remove the role and the identity",
+      "script": "emulate_role_assignment.sh",
+      "detections": [
+        "T1098.003_azure_privileged_role_assigned"
+      ],
+      "needs_admin": null,
+      "opt_in": null,
+      "parameters": null,
+      "correlations": [],
+      "bind": {
+        "T1098.003_azure_privileged_role_assigned": "{marker}"
+      }
+    }
+  ],
+  "scripts": {
+    "cleanup": "cleanup.sh",
+    "collect": "collect_artifacts.sh"
+  }
+}

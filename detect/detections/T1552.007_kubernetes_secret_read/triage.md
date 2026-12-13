@@ -18,7 +18,7 @@ Name the identity, its source address and client, and which Secrets were read; c
 
 ### First checks
 1. Read user.username, user.groups, sourceIPs and userAgent for who read and from where; a service account name says which workload's token was used
-2. {'Read verb and objectRef (namespace, name)': 'one named Secret, or a list across a namespace or the whole cluster'}
+2. Read verb and objectRef (namespace, name), which tell one named Secret from a list across a namespace or the whole cluster
 3. Look for the same identity's other requests in the minutes around (selfsubjectaccessreviews, pods/exec, a new role binding)
 
 ### Escalate if

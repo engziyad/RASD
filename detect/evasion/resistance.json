@@ -63,6 +63,10 @@
     "score": null,
     "misses": []
   },
+  "T1098.003_azure_privileged_role_assigned": {
+    "score": null,
+    "misses": []
+  },
   "T1098.003_entra_directory_role_assigned": {
     "score": null,
     "misses": []

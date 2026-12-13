@@ -14,7 +14,7 @@
 | **Public data** | fires on 4 of 4 public recordings of its behaviour · 24 alerts · 0 labelled false positives · [evidence](public_evidence.md) |
 | **Rule** | [`rule.yml`](rule.yml) · [KQL](../../../queries/kql/T1098.003_entra_directory_role_assigned.kql) · [SPL](../../../queries/spl/T1098.003_entra_directory_role_assigned.spl) |
 | **Operations** | [triage](triage.md) · [response](response.md) · [closure](closure.md) · [tuning](tuning.yml) · [contract](contract.yml) |
-| **Chain** | red: [entra_directory_role](../../../red/linux/entra_directory_role/) · DFIR: [cloud_account_manipulation](../../../dfir/playbooks/cloud_account_manipulation.md) · purple: [T1098.003_entra_directory_role](../../../purple/scenarios/T1098.003_entra_directory_role.md) |
+| **Chain** | red: [entra_directory_role](../../../red/linux/entra_directory_role/) · DFIR: [cloud_account_manipulation](../../../dfir/playbooks/cloud_account_manipulation.md) · purple: [T1098.003_azure_role_assignment](../../../purple/scenarios/T1098.003_azure_role_assignment.md) · purple: [T1098.003_entra_directory_role](../../../purple/scenarios/T1098.003_entra_directory_role.md) |
 <!-- rasd:facts:end -->
 
 ## Why this rule exists

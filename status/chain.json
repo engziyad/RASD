@@ -3,13 +3,13 @@
  "as_of": "2026-12-13",
  "question": "When a detection is quiet, is that evidence that nothing happened?",
  "summary": {
-  "detections": 31,
-  "links": 155,
+  "detections": 32,
+  "links": 160,
   "cells": {
    "broken": 0,
-   "open": 18,
-   "claimed": 8,
-   "modelled": 17,
+   "open": 20,
+   "claimed": 9,
+   "modelled": 19,
    "witnessed": 112,
    "standing": 0
   },
@@ -438,6 +438,41 @@
    "unmapped_stages": []
   },
   {
+   "id": "T1098.003_azure_privileged_role_assigned",
+   "verdict": "Unverified",
+   "links": {
+    "seen": {
+     "grade": "claimed",
+     "why": "its telemetry contract names the record; no lab host has recorded its step yet",
+     "proof": "detect/detections/T1098.003_azure_privileged_role_assigned/contract.yml"
+    },
+    "delivered": {
+     "grade": "open",
+     "why": "no pipe has been watched carrying its record",
+     "proof": null
+    },
+    "matched": {
+     "grade": "modelled",
+     "why": "survived tests, mutations, evasion fuzzer, exact automaton; no real attack step has met it",
+     "proof": "detect/detections/T1098.003_azure_privileged_role_assigned/tests/"
+    },
+    "carried": {
+     "grade": "modelled",
+     "why": "the generated KQL and SPL return the rule's verdict on 144 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/T1098.003_azure_privileged_role_assigned.spl"
+    },
+    "raised": {
+     "grade": "open",
+     "why": "no kept lab run has run its step yet",
+     "proof": "docs/EVIDENCE_PLAN.md"
+    }
+   },
+   "weakest": "raised",
+   "weakest_grade": "open",
+   "quiet": "Not evidence yet: Raised is open. No kept lab run has run its step yet.",
+   "unmapped_stages": []
+  },
+  {
    "id": "T1098.003_entra_directory_role_assigned",
    "verdict": "Unverified",
    "links": {
@@ -843,7 +878,7 @@
     },
     "carried": {
      "grade": "modelled",
-     "why": "the generated KQL and SPL return the rule's verdict on 75 events (RASD's model of each language, not a SIEM)",
+     "why": "the generated KQL and SPL return the rule's verdict on 95 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1685.002_azure_diagnostic_setting_deleted.spl"
     },
     "raised": {

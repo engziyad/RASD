@@ -10,7 +10,8 @@
 # The T1039 rows (APT28, Fox Kitten) were confirmed on 2026-12-06 against the procedure examples of the technique page.
 # The T1685.002 row (APT29) was confirmed on 2026-12-13 against the procedure examples of the technique page.
 # The T1098.001 row (APT29) was confirmed on 2026-12-13 against the procedure examples of the technique page.
-# The T1098.003 rows (APT29, LAPSUS$) were confirmed on 2026-12-13 against the procedure examples of the technique page.
+# The T1098.003 rows (APT29, LAPSUS$, Scattered Spider, Storm-0501) were confirmed on 2026-12-13 against the procedure
+# examples of the technique page.
 # The T1552.007 row (Peirates, software: the technique page names no group) was confirmed on 2026-12-13 against the
 # procedure examples of the technique page.
 # Technique IDs follow ATT&CK v19.2, like the rules; the v18 aliases are in attack_v18_aliases.yml.
@@ -214,6 +215,20 @@ actors:
     techniques:
       - id: T1098.003
         note: Added the global admin role to accounts it had created in the targeted organisations' cloud instances
+  - group: Scattered Spider
+    id: G1015
+    source: https://attack.mitre.org/groups/G1015/
+    context: Financially motivated group known for social engineering of help desks and cloud identity takeovers
+    techniques:
+      - id: T1098.003
+        note: Assigned user access admin roles to gain Tenant Root Group management permissions in Azure
+  - group: Storm-0501
+    id: G1053
+    source: https://attack.mitre.org/groups/G1053/
+    context: Financially motivated group that moved from on-premises intrusions to hybrid cloud ransomware and data theft
+    techniques:
+      - id: T1098.003
+        note: Elevated access to Azure resources with elevateAccess and roleAssignments/write, gaining User Access Administrator and Owner on the victims' subscriptions
   - group: Peirates
     id: S0683
     source: https://attack.mitre.org/software/S0683/

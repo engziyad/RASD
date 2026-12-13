@@ -205,7 +205,7 @@
   "datasets/extracts/splunk/T1569.002/remcom/remcom_windows-sysmon.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "datasets/extracts/splunk/T1569.002/scmanager_sddl_tamper/scmanager_sddl_tamper_sysmon.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "datasets/extracts/splunk/T1569.002/windows_service_created_with_suspicious_service_path/windows-xml.jsonl": "c492732be47953d62b26c0bf285f8a2d13978384c84d4b7308c78033d59c062e",
-  "datasets/results.json": "5d615c882f174e04d86ee174d317e65c374981ad73cd91d7074ed0a652e63055",
+  "datasets/results.json": "892f896cc6b29a845894773d65b1c4ea2c9356e8542a8006b6e7e2d85acabfb1",
   "detect/detections/T1003.001_lsass_memory_access/public_evidence.md": "0312b2d16ce7396977c7f2f9718f4e0aff099e2ab270d1b1db66ae77415211db",
   "detect/detections/T1021.006_wsmprovhost_suspicious_child/public_evidence.md": "7fcab9caee044f20d9d04224981226e51f28c0789456c97b52b75a28531f7f58",
   "detect/detections/T1039_decoy_document_beacon/public_evidence.md": "d1d7574a6a9ce639090f17e0c73cc3e8808b6a88a3818991b1086560d234e398",
@@ -218,6 +218,7 @@
   "detect/detections/T1078.002_honey_account_authentication/public_evidence.md": "d2fabbcd24ddc75c56db340e3e337287060b1a5eaf19200c1e859c15633feedf",
   "detect/detections/T1098.001_aws_login_profile_created/public_evidence.md": "9dfb6cbbdbcf29f38bba4ead66d80a620be7e8924ed12153e2176cdc540c878b",
   "detect/detections/T1098.001_entra_application_credential_added/public_evidence.md": "9168d6d122b3bccd9ec3126130e030f80c607942d43b63bc7b38ab3d690e52de",
+  "detect/detections/T1098.003_azure_privileged_role_assigned/public_evidence.md": "64b44acea21ba40c81f216ed94d84d3ae391b6b8e9396ede0af8f71efd437915",
   "detect/detections/T1098.003_entra_directory_role_assigned/public_evidence.md": "0bdd2e773450aa3ec4afb66328587427cae7ab9c29087cd4a824c0fc0c43032f",
   "detect/detections/T1110.002_crackable_decoy_correct_password/public_evidence.md": "a57bd68bb3a3d20e52c4041fdfbde694765cc86ef661e7676701af01264cec53",
   "detect/detections/T1218.011_rundll32_suspicious_execution/public_evidence.md": "3e35d21edf2b3f84fe968a083e2e3501232fdea0c73427884dc5ce4f593bd304",
@@ -233,12 +234,12 @@
   "detect/detections/T1685.005_event_log_clearing/public_evidence.md": "d51d2944d7db046811a8ea8a959691eb7fd40d6e2ae5bec693d46de7306cdb4f",
   "detect/detections/T1685.005_security_log_cleared/public_evidence.md": "875b479ce5961eddf9c177f34282cff9f18c23c6a226d81e275fc21bf4d6e400",
   "detect/detections/T1685.005_system_log_cleared/public_evidence.md": "1dd617fc91fbc055ac1927cb58eeeb69b043c39de00b975535f740e051791c91",
-  "docs/PUBLIC_DATA_VALIDATION.md": "25528d2ed7d0236027cb73588fffd4813a0c90360c3f9be6d246afbb077bf49c"
+  "docs/PUBLIC_DATA_VALIDATION.md": "7653a396f95bb97102be403876aea26a881086c54559ac047599e8bd96e9d291"
  },
  "datasets": 243,
  "datasets_with_alerts": 134,
  "events_read": 1026602,
- "files": 234,
- "fingerprint": "2c675faade0f4f1e65afee9710cbc92cc6d4f04b85fb43edda7f0449c3d03fed",
+ "files": 235,
+ "fingerprint": "dd58473c0c4c61f19db72ecac29fa6aac500d22451cf624564dac876afe93560",
  "rasd_expected": 1
 }

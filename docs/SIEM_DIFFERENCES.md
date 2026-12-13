@@ -192,6 +192,20 @@ Log source `azure/auditlogs` · fields `properties.activityDisplayName`, `proper
 | Elastic EQL | written | 119 of 119 identical | not run live | nothing beyond the table above |
 | Elastic EQL on ECS | written | 119 of 119 identical | not run live | nothing beyond the table above |
 
+## T1098.003_azure_privileged_role_assigned
+
+Log source `azure/activitylogs` · fields `operationName`, `resultType`, `properties.requestbody` · 0 regular expression(s), 0 with a word boundary · no negation
+
+| SIEM | Form | Modelled verdicts | Live | What differs here |
+|---|---|---|---|---|
+| Splunk SPL | written | 144 of 144 identical | not run live | nothing beyond the table above |
+| Microsoft Sentinel KQL | written | 144 of 144 identical | not run live | nothing beyond the table above |
+| Microsoft Defender XDR | none: Defender advanced hunting has no table for log source 'azure/activitylogs' | no record | not run live | nothing beyond the table above |
+| Elastic ES\|QL | written | not held by `rasd parity` (proven live only) | not run live | nothing beyond the table above |
+| Elastic ES\|QL on ECS | written | not held by `rasd parity` (proven live only) | not run live | nothing beyond the table above |
+| Elastic EQL | written | 144 of 144 identical | not run live | nothing beyond the table above |
+| Elastic EQL on ECS | written | 144 of 144 identical | not run live | nothing beyond the table above |
+
 ## T1098.003_entra_directory_role_assigned
 
 Log source `azure/auditlogs` · fields `properties.activityDisplayName`, `properties.loggedByService`, `properties.result` · 0 regular expression(s), 0 with a word boundary · no negation
@@ -352,13 +366,13 @@ Log source `azure/activitylogs` · fields `operationName`, `resultType` · 0 reg
 
 | SIEM | Form | Modelled verdicts | Live | What differs here |
 |---|---|---|---|---|
-| Splunk SPL | written | 75 of 75 identical | not run live | nothing beyond the table above |
-| Microsoft Sentinel KQL | written | 75 of 75 identical | not run live | nothing beyond the table above |
+| Splunk SPL | written | 95 of 95 identical | not run live | nothing beyond the table above |
+| Microsoft Sentinel KQL | written | 95 of 95 identical | not run live | nothing beyond the table above |
 | Microsoft Defender XDR | none: Defender advanced hunting has no table for log source 'azure/activitylogs' | no record | not run live | nothing beyond the table above |
 | Elastic ES\|QL | written | not held by `rasd parity` (proven live only) | not run live | nothing beyond the table above |
 | Elastic ES\|QL on ECS | written | not held by `rasd parity` (proven live only) | not run live | nothing beyond the table above |
-| Elastic EQL | written | 75 of 75 identical | not run live | nothing beyond the table above |
-| Elastic EQL on ECS | written | 75 of 75 identical | not run live | nothing beyond the table above |
+| Elastic EQL | written | 95 of 95 identical | not run live | nothing beyond the table above |
+| Elastic EQL on ECS | written | 95 of 95 identical | not run live | nothing beyond the table above |
 
 ## T1685.005_event_log_clearing
 
