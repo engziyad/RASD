@@ -148,7 +148,9 @@ def score(filter_: str | None = None) -> dict:
                 else:
                     misses.append({"id": f"tp{i}:{name}", "kind": kind, "suggest": SUGGEST[name],
                                    "event": {k: v for k, v in new.items() if new.get(k) != ev.get(k)}})
-        report[d.id] = {"score": 100 if tried == 0 else round(100 * caught / tried), "tried": tried, "caught": caught,
+        # no rewriting reaches the fields the rule reads (a record the platform writes, such as a cloud activity log):
+        # there is nothing to score, so the score is None, not a vacuous 100
+        report[d.id] = {"score": None if tried == 0 else round(100 * caught / tried), "tried": tried, "caught": caught,
                         "misses": misses}
     return report
 
@@ -167,11 +169,13 @@ def main() -> int:
     for det, r in report.items():
         was = record.get(det)
         new = sorted({m["id"] for m in r["misses"]} - set((was or {}).get("misses", [])))
-        drop = was is not None and r["score"] < was["score"]
+        drop = was is not None and r["score"] is not None and was["score"] is not None and r["score"] < was["score"]
+        drop = drop or (was is not None and was["score"] is not None and r["score"] is None)
         bad = args.check and (was is None or drop or new)
         problems += bool(bad)
-        col = GREEN if r["score"] == 100 else YELLOW if r["score"] >= 80 else RED
-        print(f"{col}{r['score']:>3}{RESET} {det:<46} {r['caught']}/{r['tried']} caught"
+        col = DIM if r["score"] is None else GREEN if r["score"] == 100 else YELLOW if r["score"] >= 80 else RED
+        print(f"{col}{'n/a' if r['score'] is None else r['score']:>3}{RESET} {det:<46} "
+              + ("no rewriting reaches the fields it reads" if r["score"] is None else f"{r['caught']}/{r['tried']} caught")
               + (f"  {RED}{'not recorded' if was is None else 'score fell from ' + str(was['score']) if drop else str(len(new)) + ' new miss(es)'}{RESET}" if bad else ""))
         for m in r["misses"]:
             if args.verbose or m["id"] in new:

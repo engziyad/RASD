@@ -6,6 +6,7 @@
     "resistance": 100,
     "dfir": 70,
     "public": 59,
+    "not_applicable": [],
     "lab": "none",
     "recommendation": "Lab Only",
     "short_of": [
@@ -56,6 +57,7 @@
     "resistance": 99,
     "dfir": 100,
     "public": 55,
+    "not_applicable": [],
     "lab": "fired",
     "recommendation": "Staging",
     "short_of": [
@@ -105,6 +107,7 @@
     "resistance": 100,
     "dfir": 70,
     "public": null,
+    "not_applicable": [],
     "lab": "none",
     "recommendation": "Lab Only",
     "short_of": [
@@ -148,9 +151,12 @@
     "detection": "T1046_decoy_service_interaction",
     "kind": "detection",
     "strength": 100,
-    "resistance": 100,
+    "resistance": null,
     "dfir": 100,
     "public": null,
+    "not_applicable": [
+      "resistance"
+    ],
     "lab": "fired",
     "recommendation": "Production Candidate",
     "short_of": [],
@@ -196,6 +202,7 @@
     "resistance": 100,
     "dfir": 100,
     "public": 33,
+    "not_applicable": [],
     "lab": "fired",
     "recommendation": "Staging",
     "short_of": [
@@ -241,6 +248,7 @@
     "resistance": 100,
     "dfir": 100,
     "public": 80,
+    "not_applicable": [],
     "lab": "fired",
     "recommendation": "Staging",
     "short_of": [
@@ -290,6 +298,7 @@
     "resistance": 100,
     "dfir": 100,
     "public": 96,
+    "not_applicable": [],
     "lab": "fired",
     "recommendation": "Staging",
     "short_of": [
@@ -339,6 +348,7 @@
     "resistance": 98,
     "dfir": 100,
     "public": 81,
+    "not_applicable": [],
     "lab": "fired",
     "recommendation": "Staging",
     "short_of": [
@@ -388,6 +398,7 @@
     "resistance": 93,
     "dfir": 100,
     "public": 31,
+    "not_applicable": [],
     "lab": "fired",
     "recommendation": "Staging",
     "short_of": [
@@ -433,6 +444,7 @@
     "resistance": 100,
     "dfir": 100,
     "public": null,
+    "not_applicable": [],
     "lab": "fired",
     "recommendation": "Production Candidate",
     "short_of": [],
@@ -478,6 +490,7 @@
     "resistance": 100,
     "dfir": 100,
     "public": null,
+    "not_applicable": [],
     "lab": "fired",
     "recommendation": "Production Candidate",
     "short_of": [],
@@ -526,6 +539,7 @@
     "resistance": 99,
     "dfir": 100,
     "public": 78,
+    "not_applicable": [],
     "lab": "fired",
     "recommendation": "Production Candidate",
     "short_of": [],
@@ -571,6 +585,7 @@
     "resistance": 100,
     "dfir": 100,
     "public": 80,
+    "not_applicable": [],
     "lab": "fired",
     "recommendation": "Staging",
     "short_of": [
@@ -616,6 +631,7 @@
     "resistance": 100,
     "dfir": 100,
     "public": null,
+    "not_applicable": [],
     "lab": "fired",
     "recommendation": "Production Candidate",
     "short_of": [],
@@ -663,6 +679,7 @@
     "resistance": 100,
     "dfir": 100,
     "public": null,
+    "not_applicable": [],
     "lab": "fired",
     "recommendation": "Production Candidate",
     "short_of": [],
@@ -707,6 +724,7 @@
     "resistance": 100,
     "dfir": 100,
     "public": 67,
+    "not_applicable": [],
     "lab": "fired",
     "recommendation": "Production Candidate",
     "short_of": [],
@@ -752,6 +770,7 @@
     "resistance": 100,
     "dfir": 100,
     "public": 76,
+    "not_applicable": [],
     "lab": "fired",
     "recommendation": "Production Candidate",
     "short_of": [],
@@ -797,6 +816,7 @@
     "resistance": 100,
     "dfir": 70,
     "public": null,
+    "not_applicable": [],
     "lab": "none",
     "recommendation": "Lab Only",
     "short_of": [
@@ -837,12 +857,61 @@
     }
   },
   {
+    "detection": "T1685.002_azure_diagnostic_setting_deleted",
+    "kind": "detection",
+    "strength": 78,
+    "resistance": null,
+    "dfir": 70,
+    "public": null,
+    "not_applicable": [
+      "resistance"
+    ],
+    "lab": "none",
+    "recommendation": "Lab Only",
+    "short_of": [
+      "no kept lab run has fired it",
+      "dfir 70 < 80"
+    ],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 75
+    },
+    "red_tests": [
+      "azure_diagnostic_setting_removal"
+    ],
+    "telemetry": {
+      "log_source": {
+        "product": "azure",
+        "service": "activitylogs"
+      },
+      "events": [
+        "Azure activity log, MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE (Administrative)"
+      ],
+      "fields": [
+        "operationName",
+        "resultType"
+      ],
+      "risks": [
+        "activity_log_not_exported",
+        "subscription_not_covered"
+      ]
+    }
+  },
+  {
     "detection": "T1685.005_event_log_clearing",
     "kind": "detection",
     "strength": 49,
     "resistance": 100,
     "dfir": 100,
     "public": 93,
+    "not_applicable": [],
     "lab": "fired",
     "recommendation": "Staging",
     "short_of": [
@@ -889,6 +958,7 @@
     "resistance": 100,
     "dfir": 100,
     "public": 100,
+    "not_applicable": [],
     "lab": "fired",
     "recommendation": "Production Candidate",
     "short_of": [],
@@ -929,6 +999,7 @@
     "resistance": 100,
     "dfir": 100,
     "public": 100,
+    "not_applicable": [],
     "lab": "fired",
     "recommendation": "Production Candidate",
     "short_of": [],
@@ -970,6 +1041,7 @@
     "resistance": null,
     "dfir": 100,
     "public": 37,
+    "not_applicable": [],
     "lab": "fired",
     "recommendation": "Staging",
     "short_of": [
@@ -1010,6 +1082,7 @@
     "resistance": null,
     "dfir": 100,
     "public": 20,
+    "not_applicable": [],
     "lab": "fired",
     "recommendation": "Staging",
     "short_of": [
@@ -1045,6 +1118,7 @@
     "resistance": null,
     "dfir": 100,
     "public": 63,
+    "not_applicable": [],
     "lab": "fired",
     "recommendation": "Production Candidate",
     "short_of": [],
@@ -1079,6 +1153,7 @@
     "resistance": null,
     "dfir": 100,
     "public": 20,
+    "not_applicable": [],
     "lab": "fired",
     "recommendation": "Staging",
     "short_of": [

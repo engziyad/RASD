@@ -36,6 +36,12 @@ kql:
     cs-user-agent: csUserAgent
     cs-referer: csReferer
     cs-username: csUserName
+    operationName: OperationNameValue   # azure/activitylogs: AzureActivity columns
+    resultType: ActivityStatusValue
+    resultSignature: ActivitySubstatusValue
+    callerIpAddress: CallerIpAddress
+    resourceId: _ResourceId
+    category: CategoryValue
   eventdata:
     # For these log sources every field a rule reads, except the native columns below,
     # is extended from the EventData XML before the filter:
@@ -66,6 +72,8 @@ kql:
       W3CIISLog
     opencanary/honeypot: |
       OpenCanary
+    azure/activitylogs: |
+      AzureActivity
 
 spl:
   fields:
@@ -95,6 +103,8 @@ spl:
       index=web sourcetype=access_combined
     opencanary/honeypot: |
       index=deception sourcetype=opencanary
+    azure/activitylogs: |
+      index=azure sourcetype="azure:monitor:activity"
   # The log sources whose records Splunk holds as event XML. The Splunk add-ons for Windows, Sysmon
   # and Sysmon for Linux read the fields out of it; where they are not installed, the generated
   # rasd_fields app does, under the same names.
@@ -165,6 +175,8 @@ esql:
       FROM rasd-web
     opencanary/honeypot: |
       FROM rasd-deception
+    azure/activitylogs: |
+      FROM rasd-azure
 
 # --------------------------------------------------------------------------- #
 # ES|QL on Elastic Common Schema: the same rules against the data streams the Elastic Agent
@@ -190,6 +202,13 @@ esql_ecs:
       cs-user-agent: user_agent.original
       cs-referer: http.request.referrer
       cs-username: user.name
+    azure/activitylogs:          # the Elastic Azure integration's activity log data stream
+      operationName: azure.activitylogs.operation_name
+      resultType: azure.activitylogs.result_type
+      resultSignature: azure.activitylogs.result_signature
+      category: azure.activitylogs.category
+      resourceId: azure.resource.id
+      correlationId: azure.correlation_id
   logsources:
     process_creation: |
       FROM logs-windows.sysmon_operational-*, winlogbeat-*
@@ -211,6 +230,8 @@ esql_ecs:
       | WHERE host.os.type == "linux" AND event.category == "process" AND event.type == "start"
     webserver: |
       FROM logs-nginx.access-*, logs-apache.access-*, logs-iis.access-*
+    azure/activitylogs: |
+      FROM logs-azure.activitylogs-*
 
 # --------------------------------------------------------------------------- #
 # Elasticsearch EQL (rasd convert --backend eql / eql-ecs). Optional. EQL has no FROM: the
@@ -231,6 +252,7 @@ eql:
     linux/process_creation: {index: rasd-linux, filter: "EventID == 1"}
     webserver: {index: rasd-web}
     opencanary/honeypot: {index: rasd-deception}
+    azure/activitylogs: {index: rasd-azure}
 
 eql_ecs:
   logsources:
@@ -241,6 +263,7 @@ eql_ecs:
     windows/system: {index: "logs-system.system-*,winlogbeat-*", filter: 'winlog.channel == "System"'}
     linux/process_creation: {index: "logs-endpoint.events.process-*,logs-sysmon_linux.log-*", filter: 'host.os.type == "linux" and event.category == "process" and event.type == "start"'}
     webserver: {index: "logs-nginx.access-*,logs-apache.access-*,logs-iis.access-*"}
+    azure/activitylogs: {index: "logs-azure.activitylogs-*"}
 
 # --------------------------------------------------------------------------- #
 # Correlation rules (detect/correlations): values are normalised before they are grouped or
@@ -274,6 +297,7 @@ health:
     linux/process_creation: Sysmon for Linux
     webserver: Web access log
     opencanary/honeypot: Decoy records
+    azure/activitylogs: Azure activity log
   kql_carriers:
     Sysmon:
       table: Event | where Source == "Microsoft-Windows-Sysmon"
@@ -295,5 +319,10 @@ health:
       host: node_id
       arrival: false
       logsources: [opencanary/honeypot]
+    Azure activity log:
+      table: AzureActivity
+      host: SubscriptionId
+      logsources: [azure/activitylogs]
   kql_hosts:
     opencanary/honeypot: node_id
+    azure/activitylogs: SubscriptionId

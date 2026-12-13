@@ -3311,7 +3311,8 @@ class Advise(unittest.TestCase):
         self.assertIn("OpenCanary", blind.action)
         self.assertIn("replay.storylines", ids)
         self.assertEqual(summary["events"], 393)
-        self.assertEqual((summary["telemetry"]["blind"], summary["telemetry"]["quiet"]), (8, 2))
+        self.assertEqual((summary["telemetry"]["blind"], summary["telemetry"]["quiet"]), (9, 2))
+        self.assertIn("Azure activity log", next(f for f in findings if f.id == "telemetry.T1685.002_azure_diagnostic_setting_deleted").action)
         self.assertTrue(all(f.id.startswith(("telemetry.", "noise.", "replay.", "nearmiss.env.", "headroom.env.", "profile."))
                             for f in findings), ids)
 

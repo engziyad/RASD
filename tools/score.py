@@ -11,7 +11,8 @@ Engineering Score - is the detection built right?
   Tests                    25  TP and TN volume, all passing, every rule part proven (prove.py)
   Telemetry contract       20  events, fields (consistent with the rule), telemetry risks
   False-positive handling  15  documented FP sources, TN volume, every filter proven by a TN
-  Evasion awareness        15  blind spots, README gap section, mutation tests, fuzzer resistance
+  Evasion awareness        15  blind spots, README gap section, mutation tests, fuzzer resistance (when no
+                               rewriting reaches the fields the rule reads, the rest rescaled to 15)
   SIEM portability         10  converts to KQL and SPL with zero parity divergences (parity.py)
   Response playbook        10  triage checks, escalation, evidence, containment, L1/L2/IR actions
   Documentation             5  README sections and a valid tuning guide
@@ -108,11 +109,21 @@ def score_one(folder: Path, test_results: list[dict], mut_results: list[dict], f
     blind = c.get("detection_logic", {}).get("blind_spots", [])
     readme = (folder / "README.md").read_text(encoding="utf-8") if (folder / "README.md").exists() else ""
     mut_ok = bool(muts) and all(r["passed"] for r in muts)
-    resistance = fuzz_report.get(folder.name, {}).get("resistance", 0.0)
-    s["Evasion awareness"] = 4 * ratio(len(blind), 3) + 3 * ("Evasion" in readme) + 4 * mut_ok + 4 * resistance / 100
+    fz = fuzz_report.get(folder.name, {})
+    awareness = 4 * ratio(len(blind), 3) + 3 * ("Evasion" in readme) + 4 * mut_ok
+    if fz.get("tried"):
+        resistance = fz["resistance"]
+        s["Evasion awareness"] = awareness + 4 * resistance / 100
+    else:
+        # no rewriting reaches the fields the rule reads (a record the platform writes): the fuzzer part does not
+        # apply, so the part is scored on the rest, rescaled, and not on a resistance of 100 over nothing
+        resistance = None
+        s["Evasion awareness"] = awareness * 15 / 11
     if not muts:
         notes.append("no technique mutation tests")
-    if resistance < 100:
+    if resistance is None:
+        notes.append("no fuzzer rewriting reaches the fields it reads")
+    elif resistance < 100:
         notes.append(f"fuzzer resistance {resistance:.0f}%")
 
     # SIEM portability: converts, and the deployed query returns what the tested rule returns

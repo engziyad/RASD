@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../../schemas/tuning.schema.json
+detection_id: T1685.002_azure_diagnostic_setting_deleted
+expected_noise: low
+noise_sources:
+- Decommissioning of a resource by its owner
+- Infrastructure-as-code pipelines that replace a setting by delete and write
+never_tune:
+- Do not exclude a caller or a resource in the rule. A pipeline's replace is told apart in triage by the write that follows; suppress only by change record in the SIEM.
+review:
+  owner: detection-engineering
+  cadence_days: 90

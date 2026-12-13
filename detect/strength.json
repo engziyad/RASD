@@ -198,6 +198,17 @@
    "true_positives": 6,
    "variants": 7
   },
+  "T1685.002_azure_diagnostic_setting_deleted": {
+   "digest": "be8bbd1dfa2ac52e95346cea94f4547824ee2c2446febee2df78e6d414fadefc",
+   "failed": 0,
+   "gaps": 0,
+   "level": 2,
+   "mutations": 4,
+   "proven": 2,
+   "true_negatives": 5,
+   "true_positives": 6,
+   "variants": 3
+  },
   "T1685.005_event_log_clearing": {
    "digest": "2ee05fdd4ed625c68466ec4f17d38dfe342bb3bbaf5394a18d04e6b9080c73bb",
    "failed": 0,

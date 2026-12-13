@@ -1,0 +1,78 @@
+# yaml-language-server: $schema=../../../schemas/contract.schema.json
+detection_id: T1685.002_azure_diagnostic_setting_deleted
+name: Azure Diagnostic Setting Deleted
+maturity: tested
+owner: detection-engineering
+primary_technique: attack.t1685.002
+related_techniques: []
+data_contract:
+  required_logsource:
+    product: azure
+    service: activitylogs
+  required_events:
+  - Azure activity log, MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE (Administrative)
+  required_fields:
+  - operationName
+  - resultType
+  optional_fields:
+  - resourceId
+  - callerIpAddress
+  - identity
+  - correlationId
+  telemetry_risk:
+    activity_log_not_exported: critical
+    subscription_not_covered: high
+detection_logic:
+  type: single-event
+  confidence: high
+  severity: medium
+  expected_noise: low
+  blind_spots:
+  - The activity log itself not exported from the subscription, or its own export the one that was deleted (the delete is still in the 90-day activity log in Azure)
+  - A setting changed rather than deleted (a category or destination removed by a write)
+  - A destination deleted or made unreachable (the workspace, storage account or event hub) with the setting left in place
+  - A subscription or tenant that exports no activity log to this SIEM
+coverage_depth:
+  level: partial
+  reason: 'Outcome-based for one way of cutting cloud logs: the delete of the setting, by any tool (portal, CLI, API, IaC). Changing a setting or its destination is not read'
+risk_model:
+  base_score: 50
+  increase_if:
+  - condition: outside_business_hours
+    add: 10
+  decrease_if:
+  - condition: approved_change_window
+    subtract: 20
+validation:
+  mutation_tests_required: true
+  lab_emulation_available: true
+  siem_backends:
+  - splunk
+  - kql
+triage:
+  first_checks:
+  - Read resourceId to name the resource and the setting that was deleted, and identity for who deleted it
+  - Check for a change record or an infrastructure-as-code run at that time
+  - Look for the same caller writing a new setting in the minutes after (a replace) or deleting more settings
+  escalate_if:
+  - No change record covers it
+  - The deleted setting exported the subscription activity log, a key vault, a network security group or another security source
+  - Several settings deleted by the same caller in a short time
+response:
+  l1_action: Name the resource, the setting and the caller from resourceId and identity; check for a change record
+  l2_action: List every diagnostic setting the caller wrote or deleted that day and what each exported; check the destination still receives data
+  ir_action: Restore the setting, recover what the gap lost from the 90-day activity log and the resource itself, and treat the caller's identity as compromised when no change explains it
+  evidence:
+  - The activity log record of the delete
+  - The setting's last configuration (its destination and categories)
+  - The caller's other activity log records that day
+  containment:
+  - Restore the diagnostic setting
+  - Remove the caller's write rights on Microsoft.Insights/diagnosticSettings until the review ends
+governance:
+  evidence_type:
+  - detection rule
+  - test results
+  - generated SIEM query
+  - ATT&CK mapping
+  - response playbook

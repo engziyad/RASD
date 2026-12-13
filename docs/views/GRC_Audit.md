@@ -26,6 +26,7 @@ Every row below is backed by artifacts in this repository and re-verified by CI 
 | [Kerberoasting - RC4 Service Ticket Requested for User Account](../../detect/detections/T1558.003_kerberoasting_rc4_tgs/) | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | SIEM-Ready | detection-engineering | 11 / 9 | 6 | **medium** | [KQL](../../queries/kql/T1558.003_kerberoasting_rc4_tgs.kql) · [SPL](../../queries/spl/T1558.003_kerberoasting_rc4_tgs.spl) |
 | [Suspicious Service Installation (PsExec-style / Command Services)](../../detect/detections/T1569.002_suspicious_service_installation/) | [T1569.002](https://attack.mitre.org/techniques/T1569/002/) | SIEM-Ready | detection-engineering | 26 / 8 | 7 | **medium** | [KQL](../../queries/kql/T1569.002_suspicious_service_installation.kql) · [SPL](../../queries/spl/T1569.002_suspicious_service_installation.spl) |
 | [Deception - Decoy Web Path Requested](../../detect/detections/T1595.003_decoy_web_path_request/) | [T1595.003](https://attack.mitre.org/techniques/T1595/003/) | SIEM-Ready | detection-engineering | 6 / 6 | 11 | **medium** | [KQL](../../queries/kql/T1595.003_decoy_web_path_request.kql) · [SPL](../../queries/spl/T1595.003_decoy_web_path_request.spl) |
+| [Azure Diagnostic Setting Deleted](../../detect/detections/T1685.002_azure_diagnostic_setting_deleted/) | [T1685.002](https://attack.mitre.org/techniques/T1685/002/) | Tested | detection-engineering | 6 / 5 | 4 | **partial** | [KQL](../../queries/kql/T1685.002_azure_diagnostic_setting_deleted.kql) · [SPL](../../queries/spl/T1685.002_azure_diagnostic_setting_deleted.spl) |
 | [Windows Event Log Clearing via Command Line](../../detect/detections/T1685.005_event_log_clearing/) | [T1685.005](https://attack.mitre.org/techniques/T1685/005/) | SIEM-Ready | detection-engineering | 15 / 8 | 4 | **medium** | [KQL](../../queries/kql/T1685.005_event_log_clearing.kql) · [SPL](../../queries/spl/T1685.005_event_log_clearing.spl) |
 | [Security Audit Log Cleared (Event 1102)](../../detect/detections/T1685.005_security_log_cleared/) | [T1685.005](https://attack.mitre.org/techniques/T1685/005/) | SIEM-Ready | detection-engineering | 5 / 4 | 2 | **high** | [KQL](../../queries/kql/T1685.005_security_log_cleared.kql) · [SPL](../../queries/spl/T1685.005_security_log_cleared.spl) |
 | [Windows Event Log Cleared (System Event 104)](../../detect/detections/T1685.005_system_log_cleared/) | [T1685.005](https://attack.mitre.org/techniques/T1685/005/) | SIEM-Ready | detection-engineering | 5 / 5 | 3 | **high** | [KQL](../../queries/kql/T1685.005_system_log_cleared.kql) · [SPL](../../queries/spl/T1685.005_system_log_cleared.spl) |
@@ -278,6 +279,19 @@ Coverage claims are only as strong as the telemetry they depend on. These limita
 - The log records the address that reached the server, which behind a proxy or NAT is the proxy's; the client must come from the proxy's log
 - A path spelled another way for the same route is read by the shadow rule, not by this one; a detour more than one segment deep is read by neither unless the log holds the routed path
 - A reverse proxy or a web application firewall that answers the request itself and logs elsewhere leaves this server's log empty
+
+### Azure Diagnostic Setting Deleted
+
+**Depth:** partial. Outcome-based for one way of cutting cloud logs: the delete of the setting, by any tool (portal, CLI, API, IaC). Changing a setting or its destination is not read
+
+**Depends on:**
+- Azure activity log, MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE (Administrative)
+
+**Known blind spots:**
+- The activity log itself not exported from the subscription, or its own export the one that was deleted (the delete is still in the 90-day activity log in Azure)
+- A setting changed rather than deleted (a category or destination removed by a write)
+- A destination deleted or made unreachable (the workspace, storage account or event hub) with the setting left in place
+- A subscription or tenant that exports no activity log to this SIEM
 
 ### Windows Event Log Clearing via Command Line
 

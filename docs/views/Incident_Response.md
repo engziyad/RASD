@@ -397,6 +397,26 @@ Preserve evidence **before** containment actions that destroy it (deleting tasks
 
 ---
 
+## Azure Diagnostic Setting Deleted
+
+**Technique:** [T1685.002](https://attack.mitre.org/techniques/T1685/002/) · **Rule:** [`T1685.002_azure_diagnostic_setting_deleted`](../../detect/detections/T1685.002_azure_diagnostic_setting_deleted/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | List every diagnostic setting the caller wrote or deleted that day and what each exported; check the destination still receives data |
+| Incident response | Restore the setting, recover what the gap lost from the 90-day activity log and the resource itself, and treat the caller's identity as compromised when no change explains it |
+
+### Evidence to collect
+- The activity log record of the delete
+- The setting's last configuration (its destination and categories)
+- The caller's other activity log records that day
+
+### Containment
+1. Restore the diagnostic setting
+2. Remove the caller's write rights on Microsoft.Insights/diagnosticSettings until the review ends
+
+---
+
 ## Windows Event Log Clearing via Command Line
 
 **Technique:** [T1685.005](https://attack.mitre.org/techniques/T1685/005/) · **Rule:** [`T1685.005_event_log_clearing`](../../detect/detections/T1685.005_event_log_clearing/)

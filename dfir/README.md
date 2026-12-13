@@ -19,6 +19,7 @@ Each playbook starts with a small front matter block (`techniques`, `detections`
 | Playbook | Techniques | Detections | Red tests |
 |---|---|---|---|
 | [ad_reconnaissance](playbooks/ad_reconnaissance.md) | T1087.002, T1069.002, T1018 | none yet | ldap_enumeration |
+| [cloud_logging_tampering](playbooks/cloud_logging_tampering.md) | T1685.002 | `T1685.002_azure_diagnostic_setting_deleted` | azure_diagnostic_setting_removal |
 | [crackable_decoy_use](playbooks/crackable_decoy_use.md) | T1110.002, T1558.003 | `T1110.002_crackable_decoy_correct_password`, `T1558.003_honey_spn_ticket_request` | crackable_decoy_use, kerberoasting |
 | [decoy_document_beacon](playbooks/decoy_document_beacon.md) | T1039, T1005 | `T1039_decoy_document_beacon` | decoy_document_open |
 | [decoy_service_interaction](playbooks/decoy_service_interaction.md) | T1046, T1110.001, T1021.004 | `T1046_decoy_service_interaction` | decoy_service_probe |

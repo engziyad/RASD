@@ -328,6 +328,20 @@
    "false_negatives": 0
   },
   {
+   "detection": "T1685.002_azure_diagnostic_setting_deleted",
+   "score": null,
+   "recordings": 0,
+   "fired_on": 0,
+   "in_sample": false,
+   "sigmahq": null,
+   "holdout": "-",
+   "false_positives": 0,
+   "sources": [],
+   "recall": null,
+   "lab": "none",
+   "false_negatives": 0
+  },
+  {
    "detection": "T1685.005_event_log_clearing",
    "score": 93,
    "recordings": 1,

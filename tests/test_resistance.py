@@ -64,6 +64,12 @@ class Score(unittest.TestCase):
         rec = json.loads(rs.RECORD.read_text(encoding="utf-8"))["T1218.011_rundll32_suspicious_execution"]
         self.assertEqual(rec, {"score": rep["score"], "misses": sorted(m["id"] for m in rep["misses"])})
 
+    def test_a_rule_no_rewriting_reaches_has_no_score(self):
+        rep = rs.score("T1685.002")["T1685.002_azure_diagnostic_setting_deleted"]
+        self.assertEqual((rep["tried"], rep["score"]), (0, None))
+        rec = json.loads(rs.RECORD.read_text(encoding="utf-8"))["T1685.002_azure_diagnostic_setting_deleted"]
+        self.assertIsNone(rec["score"])
+
     def test_every_detection_is_recorded(self):
         rec = json.loads(rs.RECORD.read_text(encoding="utf-8"))
         self.assertEqual(sorted(rec), sorted(d.id for d in load_detections()))

@@ -106,6 +106,11 @@ RISK_CONDITIONS = yaml.safe_load((Path(__file__).resolve().parent.parent / "dete
 # --------------------------------------------------------------------------- #
 # routing & entity resolution
 # --------------------------------------------------------------------------- #
+# the activity log's categories (a resource log of the same shape, StorageRead or AuditLogs, is not the activity log)
+AZURE_ACTIVITY = {"administrative", "servicehealth", "resourcehealth", "alert", "autoscale", "recommendation", "security",
+                  "policy", "write", "delete", "action"}
+
+
 def route(ev: dict) -> str | None:
     """Map an event to the Sigma logsource key used by rules."""
     ch = str(ev.get("Channel") or ev.get("channel") or ev.get("source") or "").lower()
@@ -125,6 +130,10 @@ def route(ev: dict) -> str | None:
         return "windows/system"
     if not ch and "logtype" in ev and ("node_id" in ev or "src_host" in ev):     # an OpenCanary JSON record
         return "opencanary/honeypot"
+    if not ch and "operationName" in ev and "resourceId" in ev:              # an Azure record exported by a diagnostic setting
+        category = str(ev.get("category") or "").lower()
+        if category in AZURE_ACTIVITY or (not category and "/" in str(ev.get("operationName"))):
+            return "azure/activitylogs"
     return None
 
 

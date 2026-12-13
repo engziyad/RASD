@@ -93,8 +93,12 @@ def readiness() -> list[dict]:
                       "dfir": dfir.get(det), "public": pub.get("score")}
             fired = bool(lab and lab.get("result") == "fired")
             short = []
+            # a resistance record with no score: no rewriting reaches the fields the rule reads, so the bar does not apply
+            na = ["resistance"] if det in resist and resist[det].get("score") is None else []
             for k, bar in BARS.items():
                 v = scores[k]
+                if v is None and k in na:
+                    continue
                 if v is None:
                     if k == "public" and det in public:
                         continue                                  # environment-specific: no public file can hold it
@@ -117,7 +121,7 @@ def readiness() -> list[dict]:
             elif siems and siems["diverging"]:
                 short.append("deployed query diverges from the rule: " + ", ".join(siems["diverging"]))
             rec = "Lab Only" if not fired else "Production Candidate" if not short else "Staging"
-            rows.append({"detection": det, "kind": kind, **scores, "lab": (lab or {}).get("result", "none"),
+            rows.append({"detection": det, "kind": kind, **scores, "not_applicable": na, "lab": (lab or {}).get("result", "none"),
                          "recommendation": rec, "short_of": short if fired else ["no kept lab run has fired it", *short],
                          "query_forms": siems, "red_tests": [t["test"] for t in tests], "telemetry": telemetry(folder)})
     return rows
@@ -204,12 +208,12 @@ def readiness_md(rows: list[dict]) -> str:
            ", ".join(f"**{v} {k}**" for k, v in tally.items()) + f" of {len(rows)} detections and correlations.", "",
            "| Detection | Strength | Resistance | DFIR | Public | Lab run | Query forms identical to the rule | Recommendation | Short of |",
            "|---|---:|---:|---:|---:|---|---|---|---|"]
-    def cell(v):
-        return "-" if v is None else str(v)
+    def cell(v, na=False):
+        return "n/a" if na else "-" if v is None else str(v)
     for r in rows:
         q = r.get("query_forms")
         forms = "-" if not q else ", ".join(q["identical"]) + (f" (none: {', '.join(q['none'])})" if q["none"] else "")
-        out.append(f"| {r['detection']} | {cell(r['strength'])} | {cell(r['resistance'])} | {cell(r['dfir'])} | "
+        out.append(f"| {r['detection']} | {cell(r['strength'])} | {cell(r['resistance'], 'resistance' in r.get('not_applicable', []))} | {cell(r['dfir'])} | "
                    f"{cell(r['public'])} | {r['lab']} | {forms} | **{r['recommendation']}** | {'; '.join(r['short_of']) or '-'} |")
     out += ["", "## Telemetry requirements", "", "| Detection | Log source | Events | Fields the rule reads | Risks |", "|---|---|---|---|---|"]
     for r in rows:

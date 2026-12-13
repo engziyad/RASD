@@ -67,7 +67,7 @@ A link carries one grade, and a chain is as strong as its weakest link.
 
 ## Where the library stands
 
-22 of 25 chains witnessed end to end in a lab; 0 of 25 watched where they run. Of 125 links: 6 open, 3 claimed, 6 modelled, 110 witnessed.
+22 of 26 chains witnessed end to end in a lab; 0 of 26 watched where they run. Of 130 links: 8 open, 4 claimed, 8 modelled, 110 witnessed.
 
 | Detection | Verdict | Seen | Delivered | Matched | Carried | Raised | Weakest link |
 |---|---|---|---|---|---|---|---|
@@ -89,6 +89,7 @@ A link carries one grade, and a chain is as strong as its weakest link.
 | `T1558.003_kerberoasting_rc4_tgs` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1569.002_suspicious_service_installation` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1595.003_decoy_web_path_request` | Unverified | claimed | open | modelled | modelled | open | Raised |
+| `T1685.002_azure_diagnostic_setting_deleted` | Unverified | claimed | open | modelled | modelled | open | Raised |
 | `T1685.005_event_log_clearing` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1685.005_security_log_cleared` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1685.005_system_log_cleared` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |

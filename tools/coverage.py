@@ -146,7 +146,7 @@ def tactic_rank(r: dict) -> int:
 def platform(logsource: dict) -> str:
     if logsource.get("category") == "webserver":
         return "Web access log"
-    return {"windows": "Windows", "linux": "Linux"}.get(str(logsource.get("product")), str(logsource.get("product") or "-"))
+    return {"windows": "Windows", "linux": "Linux", "azure": "Azure"}.get(str(logsource.get("product")), str(logsource.get("product") or "-"))
 
 
 def detect_tables(rules: list[dict]) -> str:

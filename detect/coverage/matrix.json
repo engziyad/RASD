@@ -824,6 +824,26 @@
     "next": "Map the application's authentication log, then a rule on algorithm none and signature failures"
   },
   {
+    "technique": "T1685.002",
+    "name": "Disable or Modify Tools: Disable or Modify Cloud Log",
+    "tactics": [
+      "defense-impairment"
+    ],
+    "status": "Partial",
+    "priority": 19,
+    "groups": 1,
+    "actor": "APT29",
+    "detections": [
+      "T1685.002_azure_diagnostic_setting_deleted"
+    ],
+    "tests": [
+      "azure_diagnostic_setting_removal"
+    ],
+    "sigmahq": 3,
+    "sigmahq_with_subs": 3,
+    "next": "Run its offensive test in the lab and keep the run (`rasd evidence --keep`), so the rule is proven on a real host"
+  },
+  {
     "technique": "T1685.005",
     "name": "Disable or Modify Tools: Clear Windows Event Logs",
     "tactics": [

@@ -1,0 +1,26 @@
+{
+  "id": "azure_diagnostic_setting_removal",
+  "name": "Azure diagnostic setting deleted",
+  "platform": "linux",
+  "technique": "T1685.002",
+  "runner": "bash",
+  "steps": [
+    {
+      "id": "create_and_delete",
+      "name": "Create a diagnostic setting named after the marker on a lab resource, then delete it",
+      "script": "emulate_diagnostic_setting.sh",
+      "detections": [
+        "T1685.002_azure_diagnostic_setting_deleted"
+      ],
+      "needs_admin": null,
+      "opt_in": null,
+      "parameters": null,
+      "correlations": [],
+      "bind": {}
+    }
+  ],
+  "scripts": {
+    "cleanup": "cleanup.sh",
+    "collect": "collect_artifacts.sh"
+  }
+}

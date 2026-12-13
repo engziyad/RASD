@@ -340,6 +340,19 @@
       ]
     },
     {
+      "techniqueID": "T1685.002",
+      "score": 36,
+      "comment": "Azure Diagnostic Setting Deleted (T1685.002_azure_diagnostic_setting_deleted) - depth partial - tests pass",
+      "enabled": true,
+      "showSubtechniques": true,
+      "metadata": [
+        {
+          "name": "rules",
+          "value": "1"
+        }
+      ]
+    },
+    {
       "techniqueID": "T1685.005",
       "score": 80,
       "comment": "Windows Event Log Clearing via Command Line (T1685.005_event_log_clearing) - depth medium - tests pass\nSecurity Audit Log Cleared (Event 1102) (T1685.005_security_log_cleared) - depth high - tests pass\nWindows Event Log Cleared (System Event 104) (T1685.005_system_log_cleared) - depth high - tests pass",

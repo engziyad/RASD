@@ -15,7 +15,7 @@
     "misses": []
   },
   "T1046_decoy_service_interaction": {
-    "score": 100,
+    "score": null,
     "misses": []
   },
   "T1053.003_crontab_noninteractive_install": {
@@ -89,6 +89,10 @@
   },
   "T1595.003_decoy_web_path_request": {
     "score": 100,
+    "misses": []
+  },
+  "T1685.002_azure_diagnostic_setting_deleted": {
+    "score": null,
     "misses": []
   },
   "T1685.005_event_log_clearing": {

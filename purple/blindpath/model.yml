@@ -290,7 +290,8 @@ tripwires:
     misses: A prober that neither reads robots.txt nor guesses the path's name, and a walk of object ids, which never asks for the path
 
 # Detections that are neither an observer nor a tripwire, each with the reason. None today.
-apart: {}
+apart:
+  T1685.002_azure_diagnostic_setting_deleted: The act is on the Azure control plane, not on a host of the route this walk models; its record is the subscription's activity log, which no host sensor carries
 
 limits:
   - The walk stays on the behaviours this rule set claims to detect. A technique no rule covers is unseen with no proof needed; the measured gaps are in purple/validation_matrix.md.

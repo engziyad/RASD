@@ -324,6 +324,13 @@
       "enabled": true
     },
     {
+      "techniqueID": "T1685.002",
+      "color": "#f9a825",
+      "score": 19,
+      "comment": "Partial; priority 19; SigmaHQ r2026-07-01: 3 rule(s)",
+      "enabled": true
+    },
+    {
       "techniqueID": "T1685.005",
       "color": "#2e7d32",
       "score": 12,

@@ -4027,6 +4027,10 @@ gaps:
     recorded against. The lab run (red/web/decoy_web_path_probe, against the server that publishes the path) is the evidence path.
   T1046_decoy_service_interaction: No public dataset holds OpenCanary records, and the rule reads the inventory's decoy host only.
     The lab run (red/linux/decoy_service_probe, against the decoy host) is the evidence path.
+  T1685.002_azure_diagnostic_setting_deleted: 'No public dataset checked holds the activity log record of a deleted diagnostic
+    setting: Splunk Attack Data holds Azure activity logs of automation accounts and runbooks (T1078.004, T1136.003) and no
+    diagnostic setting operation, and OTRF Security-Datasets holds no Azure activity log. No catalogued recording routes to the
+    Azure activity log. The lab run (red/linux/azure_diagnostic_setting_removal) is the evidence path.'
 next:
 - id: cron_directory_write
   technique: T1053.003

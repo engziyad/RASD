@@ -1,0 +1,2 @@
+index=azure sourcetype="azure:monitor:activity"
+| where (lower('operationName')="microsoft.insights/diagnosticsettings/delete" AND (lower('resultType')="success" OR lower('resultType')="succeeded"))

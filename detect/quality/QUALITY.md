@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **Engineering Score** | **100/100** average across 25 detections (21 single-event rules, 4 correlations) |
+| **Engineering Score** | **100/100** average across 26 detections (22 single-event rules, 4 correlations) |
 | **Operational Score** | **87/100** average across 22 Verified detections (lab evidence) |
 
 ## Engineering Score
@@ -14,7 +14,7 @@
 | [Suspicious Process Access to LSASS Memory](../detections/T1003.001_lsass_memory_access/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Suspicious Child Process of a WinRM Session Host](../detections/T1021.006_wsmprovhost_suspicious_child/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Deception - Decoy Document Opened (Beacon Requested)](../detections/T1039_decoy_document_beacon/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
-| [Deception - Interaction With a Decoy Network Service](../detections/T1046_decoy_service_interaction/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
+| [Deception - Interaction With a Decoy Network Service](../detections/T1046_decoy_service_interaction/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | no fuzzer rewriting reaches the fields it reads |
 | [Crontab Installed From Standard Input or a File](../detections/T1053.003_crontab_noninteractive_install/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Scheduled Task Registered via PowerShell ScheduledTasks Cmdlets](../detections/T1053.005_powershell_scheduled_task_creation/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Scheduled Task Created With Suspicious Action](../detections/T1053.005_schtasks_suspicious_creation/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
@@ -29,6 +29,7 @@
 | [Kerberoasting - RC4 Service Ticket Requested for User Account](../detections/T1558.003_kerberoasting_rc4_tgs/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Suspicious Service Installation (PsExec-style / Command Services)](../detections/T1569.002_suspicious_service_installation/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Deception - Decoy Web Path Requested](../detections/T1595.003_decoy_web_path_request/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
+| [Azure Diagnostic Setting Deleted](../detections/T1685.002_azure_diagnostic_setting_deleted/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | no fuzzer rewriting reaches the fields it reads |
 | [Windows Event Log Clearing via Command Line](../detections/T1685.005_event_log_clearing/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Security Audit Log Cleared (Event 1102)](../detections/T1685.005_security_log_cleared/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Windows Event Log Cleared (System Event 104)](../detections/T1685.005_system_log_cleared/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
@@ -70,6 +71,7 @@ Scored on the same areas from what `rasd correlate` proves: scenarios and parame
 | [Suspicious Service Installation (PsExec-style / Command Services)](../detections/T1569.002_suspicious_service_installation/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [API Probing - One Client Rejected on Many Distinct Paths](../correlations/T1595.003_api_auth_probing/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Deception - Decoy Web Path Requested](../detections/T1595.003_decoy_web_path_request/) | pending | - | - | - | - | - |
+| [Azure Diagnostic Setting Deleted](../detections/T1685.002_azure_diagnostic_setting_deleted/) | pending | - | - | - | - | - |
 | [Windows Event Log Clearing via Command Line](../detections/T1685.005_event_log_clearing/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Security Audit Log Cleared (Event 1102)](../detections/T1685.005_security_log_cleared/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Windows Event Log Cleared (System Event 104)](../detections/T1685.005_system_log_cleared/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |

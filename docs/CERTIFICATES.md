@@ -9,7 +9,7 @@ Each detection with a behaviour spec (`behavior.yml` beside its rule) lists the 
 
 CI fails when a gap appears that the spec does not list, when a listed gap closes (the spec must then say `fires`), and when an exclusion fires.
 
-**168 variants over 23 detections: 77 proven for every event, 53 known gaps, 38 exclusions proven quiet.**
+**171 variants over 24 detections: 79 proven for every event, 53 known gaps, 39 exclusions proven quiet.**
 
 | Detection | Variants | Proven | Known gaps | Exclusions proven quiet |
 |---|---:|---:|---:|---:|
@@ -29,6 +29,7 @@ CI fails when a gap appears that the spec does not list, when a listed gap close
 | [T1558.003_kerberoasting_rc4_tgs](#t1558003-kerberoasting---rc4-service-ticket-requested-for-user-account) | 5 | 2 | 0 | 3 |
 | [T1569.002_suspicious_service_installation](#t1569002-suspicious-service-installation-psexec-style--command-services) | 9 | 5 | 3 | 1 |
 | [T1595.003_decoy_web_path_request](#t1595003-deception---decoy-web-path-requested) | 7 | 1 | 5 | 1 |
+| [T1685.002_azure_diagnostic_setting_deleted](#t1685002-azure-diagnostic-setting-deleted) | 3 | 2 | 0 | 1 |
 | [T1685.005_event_log_clearing](#t1685005-windows-event-log-clearing-via-command-line) | 12 | 5 | 7 | 0 |
 | [T1685.005_security_log_cleared](#t1685005-security-audit-log-cleared-event-1102) | 1 | 1 | 0 | 0 |
 | [T1685.005_system_log_cleared](#t1685005-windows-event-log-cleared-system-event-104) | 2 | 2 | 0 | 0 |
@@ -1005,6 +1006,32 @@ Sources:
 - [nginx-location](https://nginx.org/en/docs/http/ngx_http_core_module.html#location): nginx documentation, location (matching is done against the URI after decoding %XX, resolving . and .. and merging slashes)
 - [apache-core](https://httpd.apache.org/docs/2.4/mod/core.html): Apache HTTP Server documentation, core features (MergeSlashes, AllowEncodedSlashes)
 - [nikto-evasion](https://cirt.net/nikto2-docs/options.html): Nikto documentation, command line options (-evasion 1 random URI encoding, 2 directory self-reference, 4 prepend long random string)
+
+## T1685.002 Azure Diagnostic Setting Deleted
+
+**Behaviour.** Azure Resource Manager writes an activity log record for every control-plane operation. Deleting a diagnostic setting is the operation MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE; its record that ends the operation carries the status Success (Succeeded in the REST schema), whichever tool asked for it.
+
+[`T1685.002_azure_diagnostic_setting_deleted`](../detect/detections/T1685.002_azure_diagnostic_setting_deleted/) · [spec](../detect/detections/T1685.002_azure_diagnostic_setting_deleted/behavior.yml) · [rule](../detect/detections/T1685.002_azure_diagnostic_setting_deleted/rule.yml)
+
+| Variant | Expected | Result |
+|---|---|---|
+| Setting deleted, the record that ends the operation | fires | **proven** for every event |
+| Operation and status in another letter case | fires | **proven** for every event |
+| The operation's Start record and a refused delete | stays quiet | **proven** for every event |
+
+<details><summary>Why each variant, the gaps and the planned fixes</summary>
+
+- **Setting deleted, the record that ends the operation.** The resource logs schema writes the operation in capitals and the status Success [[activity-log-schema](https://learn.microsoft.com/azure/azure-monitor/essentials/activity-log-schema), [elastic-rule](https://www.elastic.co/guide/en/security/current/azure-diagnostic-settings-deleted.html)].
+- **Operation and status in another letter case.** Exports and SIEM extractions do not keep one case; the REST schema writes the status Succeeded [[activity-log-schema](https://learn.microsoft.com/azure/azure-monitor/essentials/activity-log-schema)].
+- **The operation's Start record and a refused delete.** Resource Manager writes a Start record when the operation begins and a Failure record when it is refused; neither deleted anything [[activity-log-schema](https://learn.microsoft.com/azure/azure-monitor/essentials/activity-log-schema)]. *Why quiet:* Only the record of a delete that succeeded is selected.
+
+</details>
+
+Sources:
+
+- [activity-log-schema](https://learn.microsoft.com/azure/azure-monitor/essentials/activity-log-schema): Microsoft Learn, Azure activity log event schema (resource logs schema of the activity log; operationName, resultType)
+- [diagnostic-settings](https://learn.microsoft.com/azure/azure-monitor/essentials/diagnostic-settings): Microsoft Learn, Diagnostic settings in Azure Monitor (what a setting exports and where)
+- [elastic-rule](https://www.elastic.co/guide/en/security/current/azure-diagnostic-settings-deleted.html): Elastic, prebuilt rule Azure Diagnostic Settings Deleted (azure.activitylogs.operation_name MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE)
 
 ## T1685.005 Windows Event Log Clearing via Command Line
 

@@ -1,0 +1,3 @@
+// Azure Diagnostic Setting Deleted | 08079aaa-6b51-4ad2-ba41-f4560d591394 | Elastic EQL on rasd-azure
+any where
+(((operationName != null and operationName regex """[Mm][Ii][Cc][Rr][Oo][Ss][Oo][Ff][Tt]\.[Ii][Nn][Ss][Ii][Gg][Hh][Tt][Ss]\/[Dd][Ii][Aa][Gg][Nn][Oo][Ss][Tt][Ii][Cc][Ss][Ee][Tt][Tt][Ii][Nn][Gg][Ss]\/[Dd][Ee][Ll][Ee][Tt][Ee]""") and ((resultType != null and resultType regex """[Ss][Uu][Cc][Cc][Ee][Ss][Ss]""") or (resultType != null and resultType regex """[Ss][Uu][Cc][Cc][Ee][Ee][Dd][Ee][Dd]"""))))

@@ -100,7 +100,8 @@ CHECKLIST = ["Red emulation", "Expected telemetry", "Detection rule", "SPL query
 PENDING_ITEMS = {"Evidence file", "Operational Score"}           # can only come from a real lab run
 LOGSOURCE_LABEL = {"process_creation": "Sysmon EID 1", "process_access": "Sysmon EID 10",
                    "registry_set": "Sysmon EID 13", "linux/process_creation": "Sysmon for Linux EID 1",
-                   "webserver": "Web access log", "opencanary/honeypot": "OpenCanary decoy service record"}
+                   "webserver": "Web access log", "opencanary/honeypot": "OpenCanary decoy service record",
+                   "azure/activitylogs": "Azure activity log"}
 
 
 # --------------------------------------------------------------------------- #

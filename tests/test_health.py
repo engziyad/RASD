@@ -484,7 +484,7 @@ class Sample(unittest.TestCase):
         tally = {}
         for v in self.verdicts.values():
             tally[v.verdict] = tally.get(v.verdict, 0) + 1
-        self.assertEqual(tally, {"blind": 4, "degraded": 14, "healthy": 6, "unknown": 1})
+        self.assertEqual(tally, {"blind": 4, "degraded": 14, "healthy": 6, "unknown": 2})
         self.assertEqual(self.verdicts["T1003.001_lsass_memory_access"].verdict, "blind")
         self.assertIn("process_access: every host that sent it is silent", self.verdicts["T1003.001_lsass_memory_access"].findings[0].text)
         for linux in ("T1053.003_crontab_noninteractive_install", "T1059.004_linux_suspicious_shell_execution"):
@@ -501,11 +501,12 @@ class Sample(unittest.TestCase):
         self.assertEqual(self.by("schedule"), ["T1190_object_id_enumeration", "T1552.001_honey_file_access"])
         self.assertEqual(self.verdicts["T1190_object_id_enumeration"].verdict, "blind")
         self.assertEqual(self.verdicts["T1046_decoy_service_interaction"].verdict, "unknown")
+        self.assertEqual(self.verdicts["T1685.002_azure_diagnostic_setting_deleted"].verdict, "unknown", "no activity log in the sample fleet")
         self.assertEqual(self.verdicts["T1595.003_api_auth_probing"].findings, [])
 
     def test_the_numbers_the_pages_quote(self):
         counts = health.sample_counts()
-        self.assertEqual((counts["blind"], counts["degraded"], counts["healthy"], counts["unknown"]), (4, 14, 6, 1))
+        self.assertEqual((counts["blind"], counts["degraded"], counts["healthy"], counts["unknown"]), (4, 14, 6, 2))
         self.assertEqual(counts["checks"], ["silent", "fields", "truncation", "delay", "schedule"])
         self.assertEqual((counts["watchdogs"], counts["detections"]), (5, len(health.needs())))
 
@@ -587,7 +588,7 @@ class Watchdogs(unittest.TestCase):
     def test_the_channels_are_the_log_sources_without_their_event_id(self):
         carriers = health.spl_carriers(self.wanted)
         self.assertEqual(sorted(name for name, _c, _d in carriers),
-                         ["Decoy records", "Security log", "Sysmon", "Sysmon for Linux", "System log", "Web access log"])
+                         ["Azure activity log", "Decoy records", "Security log", "Sysmon", "Sysmon for Linux", "System log", "Web access log"])
         sysmon = next(c for c in carriers if c[0] == "Sysmon")
         self.assertEqual(sysmon[1], 'index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"')
         self.assertEqual(len(sysmon[2]), sum(1 for n in self.wanted if n.source in ("process_creation", "process_access", "registry_set")))
@@ -813,7 +814,7 @@ class CommandLine(unittest.TestCase):
         r = self.run_rasd("--sample")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("What broke, and what it takes with it", r.stdout)
-        self.assertIn("4 blind · 14 degraded · 6 healthy · 1 unknown", r.stdout)
+        self.assertIn("4 blind · 14 degraded · 6 healthy · 2 unknown", r.stdout)
         self.assertIn("BLIND T1003.001_lsass_memory_access", r.stdout)
         self.assertEqual(self.run_rasd("--sample", "--strict").returncode, 1)
         self.assertIn("too rare to judge by its own volume", self.run_rasd("--sample", "--detail").stdout)

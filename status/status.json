@@ -6,7 +6,7 @@
  "counts": {
   "Verified": 22,
   "Partially Verified": 0,
-  "Unverified": 2,
+  "Unverified": 3,
   "Failed": 0,
   "Blocked": 1,
   "Degraded": 0,
@@ -18,10 +18,10 @@
   "attested": 1
  },
  "library": {
-  "detections": 25,
-  "rules": 21,
+  "detections": 26,
+  "rules": 22,
   "correlations": 4,
-  "techniques": 19
+  "techniques": 20
  },
  "detections": [
   {
@@ -2169,6 +2169,111 @@
      "state": "unknown",
      "detail": "6 true-negative tests quiet; tuning proposed, not applied: uptime_monitor; no benign baseline of a real environment yet",
      "proof": "detect/detections/T1595.003_decoy_web_path_request/tuning.yml"
+    }
+   ],
+   "gaps": [],
+   "conflicts": []
+  },
+  {
+   "id": "T1685.002_azure_diagnostic_setting_deleted",
+   "kind": "rule",
+   "technique": "T1685.002",
+   "title": "Azure Diagnostic Setting Deleted",
+   "level": "medium",
+   "folder": "detect/detections/T1685.002_azure_diagnostic_setting_deleted",
+   "verdict": "Unverified",
+   "why": "Passes every code check; no lab run has fired it on its attack step yet.",
+   "critical": false,
+   "blocker": null,
+   "next": "Run the lab: the `lab-run.yml` workflow (hosted runners, a live Splunk when its terms are accepted), or `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed` on a lab of your own, then `rasd evidence --run`",
+   "next_key": "lab",
+   "also": [],
+   "evidence": null,
+   "foundation": {
+    "rule": "detect/detections/T1685.002_azure_diagnostic_setting_deleted/rule.yml",
+    "contract": [
+     "Azure activity log, MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE (Administrative)"
+    ],
+    "tests": 11,
+    "response": [
+     "triage.md",
+     "response.md",
+     "closure.md"
+    ],
+    "steps": [
+     "azure_diagnostic_setting_removal/create_and_delete"
+    ]
+   },
+   "checks": [
+    {
+     "stage": "Tests",
+     "layer": "code",
+     "state": "passed",
+     "detail": "6 true positives and 5 true negatives, all pass",
+     "proof": "detect/detections/T1685.002_azure_diagnostic_setting_deleted/tests/"
+    },
+    {
+     "stage": "Mutations",
+     "layer": "code",
+     "state": "passed",
+     "detail": "4 evasion mutations caught; every value, field and branch of the rule proven by a test (100%)",
+     "proof": "detect/detections/T1685.002_azure_diagnostic_setting_deleted/tests/mutations.yml"
+    },
+    {
+     "stage": "Evasion fuzzer",
+     "layer": "code",
+     "state": "passed",
+     "detail": "0 generated evasions, resistance 100%",
+     "proof": "docs/PROOFS.md"
+    },
+    {
+     "stage": "Query parity",
+     "layer": "code",
+     "state": "passed",
+     "detail": "the generated KQL and SPL return the rule's verdict on 75 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/T1685.002_azure_diagnostic_setting_deleted.spl"
+    },
+    {
+     "stage": "Exact automaton",
+     "layer": "code",
+     "state": "passed",
+     "detail": "compiled to 58 states over 2 fields; a firing event and its nearest quiet event built and replayed",
+     "proof": "docs/CERTIFICATES.md"
+    },
+    {
+     "stage": "Public attack data",
+     "layer": "replay",
+     "state": "n/a",
+     "detail": "no public recording of this behaviour",
+     "proof": "detect/detections/T1685.002_azure_diagnostic_setting_deleted/public_evidence.md"
+    },
+    {
+     "stage": "Lab run",
+     "layer": "lab",
+     "state": "pending",
+     "detail": "no kept lab run has run its step yet",
+     "proof": "docs/EVIDENCE_PLAN.md"
+    },
+    {
+     "stage": "Live SIEM",
+     "layer": "siem",
+     "state": "pending",
+     "detail": "needs the lab step first",
+     "proof": null
+    },
+    {
+     "stage": "Telemetry health",
+     "layer": "health",
+     "state": "unknown",
+     "detail": "production: unknown until its SIEM's numbers are read (`rasd health --json`, then `rasd status --health`)",
+     "proof": "docs/HEALTH.md"
+    },
+    {
+     "stage": "False positives",
+     "layer": "noise",
+     "state": "unknown",
+     "detail": "5 true-negative tests quiet; no benign baseline of a real environment yet",
+     "proof": "detect/detections/T1685.002_azure_diagnostic_setting_deleted/tuning.yml"
     }
    ],
    "gaps": [],

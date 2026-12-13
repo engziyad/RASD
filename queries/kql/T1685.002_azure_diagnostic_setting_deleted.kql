@@ -1,0 +1,3 @@
+// Azure Diagnostic Setting Deleted | 08079aaa-6b51-4ad2-ba41-f4560d591394
+AzureActivity
+| where (OperationNameValue =~ @"MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE" and (ActivityStatusValue =~ @"Success" or ActivityStatusValue =~ @"Succeeded"))

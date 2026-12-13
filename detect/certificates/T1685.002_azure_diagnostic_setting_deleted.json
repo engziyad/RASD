@@ -1,0 +1,238 @@
+{
+ "automaton": {
+  "atoms": 2,
+  "classes": 19,
+  "fields": 2,
+  "states": 58,
+  "tests": 3
+ },
+ "automaton_sha256": "5f5a9be85c11d9930cb6b280821f0a66338fb4508ab2b022a9ffefa114174c94",
+ "digest": "1f64579bc3d93712bf590f9660dbd4e9056ae832fe009130b19e13cf8407f856",
+ "format": 1,
+ "kind": "rule",
+ "rule": "T1685.002_azure_diagnostic_setting_deleted",
+ "rule_file": "detect/detections/T1685.002_azure_diagnostic_setting_deleted/rule.yml",
+ "rule_sha256": "09ef5e789e11a89e984e2326087083e34c1ec75967ee30a64b0c96c449afac64",
+ "unicode": "15.1.0",
+ "witnesses": [
+  {
+   "event": {
+    "operationName": "microsoft.insights/diagnosticsettings/delete",
+    "resultType": "success"
+   },
+   "fires": true,
+   "name": "shortest event that fires"
+  },
+  {
+   "event": {
+    "operationName": "microsoft.insights/diagnosticsettings/delet",
+    "resultType": "success"
+   },
+   "fires": false,
+   "name": "nearest event that stays quiet"
+  },
+  {
+   "event": {
+    "operationName": "MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE",
+    "resultType": "Success"
+   },
+   "fires": true,
+   "name": "behaviour Setting deleted, the record that ends the operation #1"
+  },
+  {
+   "event": {
+    "operationName": "microsoft.insights/diagnosticSettings/delete",
+    "resultType": "Succeeded"
+   },
+   "fires": true,
+   "name": "behaviour Operation and status in another letter case #1"
+  },
+  {
+   "event": {
+    "_case": "red: azure_diagnostic_setting_removal emulation",
+    "callerIpAddress": "10.10.0.20",
+    "category": "Administrative",
+    "correlationId": "9b2e4d61-7c0f-4a3b-8e15-6d2c9f0a4b81",
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE",
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/RESOURCEGROUPS/RASD-LAB/PROVIDERS/MICROSOFT.NETWORK/NETWORKSECURITYGROUPS/LAB-NSG/PROVIDERS/MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/RASD_1A2B3C4D",
+    "resultSignature": "Succeeded.OK",
+    "resultType": "Success",
+    "time": "2026-12-13T01:31:40.1182230Z"
+   },
+   "fires": true,
+   "name": "true_positive #1"
+  },
+  {
+   "event": {
+    "_case": "a diagnostic setting deleted from a network security group",
+    "callerIpAddress": "203.0.113.10",
+    "category": "Administrative",
+    "correlationId": "4f1c2b7e-0d3a-4c8e-9a51-2b6f8e3d1c70",
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE",
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/RESOURCEGROUPS/RASD-LAB/PROVIDERS/MICROSOFT.NETWORK/NETWORKSECURITYGROUPS/LAB-NSG/PROVIDERS/MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/TO-WORKSPACE",
+    "resultSignature": "Succeeded.OK",
+    "resultType": "Success",
+    "time": "2026-12-13T01:30:12.4423610Z"
+   },
+   "fires": true,
+   "name": "true_positive #2"
+  },
+  {
+   "event": {
+    "_case": "the subscription's own activity log export deleted",
+    "callerIpAddress": "203.0.113.10",
+    "category": "Administrative",
+    "correlationId": "4f1c2b7e-0d3a-4c8e-9a51-2b6f8e3d1c70",
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE",
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/PROVIDERS/MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/ACTIVITY-TO-SIEM",
+    "resultSignature": "Succeeded.OK",
+    "resultType": "Success",
+    "time": "2026-12-13T01:30:12.4423610Z"
+   },
+   "fires": true,
+   "name": "true_positive #3"
+  },
+  {
+   "event": {
+    "_case": "the operation written in lower case, as some exports keep it",
+    "callerIpAddress": "203.0.113.10",
+    "category": "Administrative",
+    "correlationId": "4f1c2b7e-0d3a-4c8e-9a51-2b6f8e3d1c70",
+    "level": "Information",
+    "location": "global",
+    "operationName": "microsoft.insights/diagnosticSettings/delete",
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/RESOURCEGROUPS/RASD-LAB/PROVIDERS/MICROSOFT.NETWORK/NETWORKSECURITYGROUPS/LAB-NSG/PROVIDERS/MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/TO-WORKSPACE",
+    "resultSignature": "Succeeded.OK",
+    "resultType": "Success",
+    "time": "2026-12-13T01:30:12.4423610Z"
+   },
+   "fires": true,
+   "name": "true_positive #4"
+  },
+  {
+   "event": {
+    "_case": "the REST schema's status, Succeeded",
+    "callerIpAddress": "203.0.113.10",
+    "category": "Administrative",
+    "correlationId": "4f1c2b7e-0d3a-4c8e-9a51-2b6f8e3d1c70",
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE",
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/RESOURCEGROUPS/RASD-LAB/PROVIDERS/MICROSOFT.NETWORK/NETWORKSECURITYGROUPS/LAB-NSG/PROVIDERS/MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/TO-WORKSPACE",
+    "resultSignature": "Succeeded.OK",
+    "resultType": "Succeeded",
+    "time": "2026-12-13T01:30:12.4423610Z"
+   },
+   "fires": true,
+   "name": "true_positive #5"
+  },
+  {
+   "event": {
+    "_case": "deleted from a key vault, by a service principal",
+    "callerIpAddress": "198.51.100.7",
+    "category": "Administrative",
+    "correlationId": "4f1c2b7e-0d3a-4c8e-9a51-2b6f8e3d1c70",
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE",
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/RESOURCEGROUPS/RASD-LAB/PROVIDERS/MICROSOFT.KEYVAULT/VAULTS/LAB-KV/PROVIDERS/MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/KV-AUDIT",
+    "resultSignature": "Succeeded.OK",
+    "resultType": "Success",
+    "time": "2026-12-13T01:30:12.4423610Z"
+   },
+   "fires": true,
+   "name": "true_positive #6"
+  },
+  {
+   "event": {
+    "_case": "the same delete, its Start record",
+    "callerIpAddress": "203.0.113.10",
+    "category": "Administrative",
+    "correlationId": "4f1c2b7e-0d3a-4c8e-9a51-2b6f8e3d1c70",
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE",
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/RESOURCEGROUPS/RASD-LAB/PROVIDERS/MICROSOFT.NETWORK/NETWORKSECURITYGROUPS/LAB-NSG/PROVIDERS/MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/TO-WORKSPACE",
+    "resultSignature": "Started.",
+    "resultType": "Start",
+    "time": "2026-12-13T01:30:12.4423610Z"
+   },
+   "fires": false,
+   "name": "true_negative #1"
+  },
+  {
+   "event": {
+    "_case": "the delete refused",
+    "callerIpAddress": "203.0.113.10",
+    "category": "Administrative",
+    "correlationId": "4f1c2b7e-0d3a-4c8e-9a51-2b6f8e3d1c70",
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE",
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/RESOURCEGROUPS/RASD-LAB/PROVIDERS/MICROSOFT.NETWORK/NETWORKSECURITYGROUPS/LAB-NSG/PROVIDERS/MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/TO-WORKSPACE",
+    "resultSignature": "Failed.Forbidden",
+    "resultType": "Failure",
+    "time": "2026-12-13T01:30:12.4423610Z"
+   },
+   "fires": false,
+   "name": "true_negative #2"
+  },
+  {
+   "event": {
+    "_case": "a diagnostic setting written",
+    "callerIpAddress": "203.0.113.10",
+    "category": "Administrative",
+    "correlationId": "4f1c2b7e-0d3a-4c8e-9a51-2b6f8e3d1c70",
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/WRITE",
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/RESOURCEGROUPS/RASD-LAB/PROVIDERS/MICROSOFT.NETWORK/NETWORKSECURITYGROUPS/LAB-NSG/PROVIDERS/MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/TO-WORKSPACE",
+    "resultSignature": "Succeeded.OK",
+    "resultType": "Success",
+    "time": "2026-12-13T01:30:12.4423610Z"
+   },
+   "fires": false,
+   "name": "true_negative #3"
+  },
+  {
+   "event": {
+    "_case": "a diagnostic setting read",
+    "callerIpAddress": "203.0.113.10",
+    "category": "Administrative",
+    "correlationId": "4f1c2b7e-0d3a-4c8e-9a51-2b6f8e3d1c70",
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/READ",
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/RESOURCEGROUPS/RASD-LAB/PROVIDERS/MICROSOFT.NETWORK/NETWORKSECURITYGROUPS/LAB-NSG/PROVIDERS/MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/TO-WORKSPACE",
+    "resultSignature": "Succeeded.OK",
+    "resultType": "Success",
+    "time": "2026-12-13T01:30:12.4423610Z"
+   },
+   "fires": false,
+   "name": "true_negative #4"
+  },
+  {
+   "event": {
+    "_case": "an activity log alert deleted",
+    "callerIpAddress": "203.0.113.10",
+    "category": "Administrative",
+    "correlationId": "4f1c2b7e-0d3a-4c8e-9a51-2b6f8e3d1c70",
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.INSIGHTS/ACTIVITYLOGALERTS/DELETE",
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/RESOURCEGROUPS/RASD-LAB/PROVIDERS/MICROSOFT.INSIGHTS/ACTIVITYLOGALERTS/OLD-ALERT",
+    "resultSignature": "Succeeded.OK",
+    "resultType": "Success",
+    "time": "2026-12-13T01:30:12.4423610Z"
+   },
+   "fires": false,
+   "name": "true_negative #5"
+  }
+ ]
+}

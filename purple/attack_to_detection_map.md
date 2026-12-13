@@ -296,6 +296,21 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 **DFIR:** [decoy_web_path_request](../dfir/playbooks/decoy_web_path_request.md) · **DFIR:** [web_application_attack](../dfir/playbooks/web_application_attack.md) · **Purple:** [T1595.003_api_auth_probing](scenarios/T1595.003_api_auth_probing.md) · **Purple:** [T1595.003_decoy_web_path](scenarios/T1595.003_decoy_web_path.md) · **Intel:** APT41, Volatile Cedar
 
+## [T1685.002](https://attack.mitre.org/techniques/T1685/002/) Disable or Modify Tools: Disable or Modify Cloud Log
+
+**Red:** [Azure diagnostic setting deleted](../red/linux/azure_diagnostic_setting_removal/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Azure activity log | MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/WRITE · Start and Success | The run's own setting written on the lab resource | investigation |
+| Azure activity log | MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE · Start and Success | The same setting deleted | `T1685.002_azure_diagnostic_setting_deleted` |
+
+| Detection | Maturity | KQL | SPL | Triage | Response |
+|---|---|---|---|---|---|
+| [T1685.002_azure_diagnostic_setting_deleted](../detect/detections/T1685.002_azure_diagnostic_setting_deleted/) | SIEM-Ready | [kql](../queries/kql/T1685.002_azure_diagnostic_setting_deleted.kql) | [spl](../queries/spl/T1685.002_azure_diagnostic_setting_deleted.spl) | [triage](../detect/detections/T1685.002_azure_diagnostic_setting_deleted/triage.md) | [response](../detect/detections/T1685.002_azure_diagnostic_setting_deleted/response.md) |
+
+**DFIR:** [cloud_logging_tampering](../dfir/playbooks/cloud_logging_tampering.md) · **Purple:** [T1685.002_azure_diagnostic_setting](scenarios/T1685.002_azure_diagnostic_setting.md) · **Intel:** APT29
+
 ## [T1685.005](https://attack.mitre.org/techniques/T1685/005/) Disable or Modify Tools: Clear Windows Event Logs
 
 **Red:** [Event log clearing (dedicated test log, optional Security log)](../red/windows/event_log_clearing/)

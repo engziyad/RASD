@@ -276,6 +276,20 @@ Log source `webserver` · fields `cs-uri-stem`, `c-ip` · 0 regular expression(s
 | Elastic EQL | written | 140 of 140 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | negated predicates hold through their F != null guard |
 | Elastic EQL on ECS | written | 140 of 140 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | negated predicates hold through their F != null guard; an address column compared as an address (cidrMatch): c-ip as source.ip; text that names the same address another way reads equal |
 
+## T1685.002_azure_diagnostic_setting_deleted
+
+Log source `azure/activitylogs` · fields `operationName`, `resultType` · 0 regular expression(s), 0 with a word boundary · no negation
+
+| SIEM | Form | Modelled verdicts | Live | What differs here |
+|---|---|---|---|---|
+| Splunk SPL | written | 75 of 75 identical | not run live | nothing beyond the table above |
+| Microsoft Sentinel KQL | written | 75 of 75 identical | not run live | nothing beyond the table above |
+| Microsoft Defender XDR | none: Defender advanced hunting has no table for log source 'azure/activitylogs' | no record | not run live | nothing beyond the table above |
+| Elastic ES\|QL | written | not held by `rasd parity` (proven live only) | not run live | nothing beyond the table above |
+| Elastic ES\|QL on ECS | written | not held by `rasd parity` (proven live only) | not run live | nothing beyond the table above |
+| Elastic EQL | written | 75 of 75 identical | not run live | nothing beyond the table above |
+| Elastic EQL on ECS | written | 75 of 75 identical | not run live | nothing beyond the table above |
+
 ## T1685.005_event_log_clearing
 
 Log source `process_creation` · fields `Image`, `OriginalFileName`, `CommandLine` · 1 regular expression(s), 0 with a word boundary · no negation

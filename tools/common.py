@@ -62,6 +62,7 @@ TECHNIQUES = {       # ID: (name, the tactics ATT&CK lists for it, in matrix ord
     "T1594": ("Search Victim-Owned Websites", ("reconnaissance",)),
     "T1595.003": ("Active Scanning: Wordlist Scanning", ("reconnaissance",)),
     "T1606": ("Forge Web Credentials", ("credential-access",)),
+    "T1685.002": ("Disable or Modify Tools: Disable or Modify Cloud Log", ("defense-impairment",)),
     "T1685.005": ("Disable or Modify Tools: Clear Windows Event Logs", ("defense-impairment",)),
 }
 TECHNIQUE_NAMES = {tid: name for tid, (name, _t) in TECHNIQUES.items()}

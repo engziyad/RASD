@@ -173,6 +173,13 @@ The telemetry each technique leaves, from the offensive tests' expected telemetr
 | Web server / reverse proxy access log | HTTP request · 401 after 200 for the same path | The same client and path accepted once, then rejected for forged tokens | no |
 | Application log | token validation failure | Signature or algorithm errors, when the application logs them | no |
 
+## [T1685.002](https://attack.mitre.org/techniques/T1685/002/)
+
+| Source | Event | What it shows | Rule uses it |
+|---|---|---|---|
+| Azure activity log | MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/WRITE · Start and Success | The run's own setting written on the lab resource | no |
+| Azure activity log | MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE · Start and Success | The same setting deleted | yes |
+
 ## [T1685.005](https://attack.mitre.org/techniques/T1685/005/)
 
 | Source | Event | What it shows | Rule uses it |
