@@ -2064,6 +2064,17 @@ class Chain(unittest.TestCase):
         for t in self.repo.techniques():
             self.assertNotIn("missing", self.repo.checklist(t).values(), t)
 
+    def test_a_control_plane_rule_is_bound_by_its_run_token(self):
+        det = self.repo.by_id["T1552.007_kubernetes_secret_read"]
+        self.assertEqual(chain.binding_of(self.repo, det, {"bind": {det.id: "rasd-{hex}"}}, "linux"),
+                         "names no host; carries the run token")
+        self.assertEqual(chain.binding_of(self.repo, det, {}, "linux"), "names no host: binds only by a run token")
+        tests = [t for t in self.repo.red if t["id"] in ("k8s_secret_read", "aws_cloudtrail_logging_stop",
+                                                          "aws_iam_login_profile", "azure_diagnostic_setting_removal")]
+        self.assertEqual(len(tests), 4)
+        for test in tests:
+            self.assertTrue(all(step.get("bind") for step in test["steps"]), test["id"])
+
     def test_primary_mappings_follow_attack_v19_and_v18_aliases_hold(self):
         self.assertEqual(chain.attack_alias_errors(self.repo), [])
         self.assertIn("T1685.005", self.repo.techniques())

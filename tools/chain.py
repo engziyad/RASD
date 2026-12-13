@@ -103,6 +103,7 @@ LOGSOURCE_LABEL = {"process_creation": "Sysmon EID 1", "process_access": "Sysmon
                    "webserver": "Web access log", "opencanary/honeypot": "OpenCanary decoy service record",
                    "azure/activitylogs": "Azure activity log", "aws/cloudtrail": "AWS CloudTrail record",
                    "kubernetes/audit": "Kubernetes API server audit record"}
+HOSTLESS_SOURCES = {"azure/activitylogs", "aws/cloudtrail", "kubernetes/audit"}   # control-plane records name no host
 
 
 # --------------------------------------------------------------------------- #
@@ -1353,6 +1354,8 @@ def binding_of(repo: Repo, det, step: dict, wave: str) -> str:
             for k, v in sel.items() if k.split("|")[0] == "EventID" and str(v).isdigit()}
     if eids & NETWORK_EVENTS:
         return "client address is the lab host"
+    if logsource_key(det.rule) in HOSTLESS_SOURCES:
+        return "names no host; carries the run token" if token else "names no host: binds only by a run token"
     return "logged on the lab host" + (", carries the run token" if token else "")
 
 

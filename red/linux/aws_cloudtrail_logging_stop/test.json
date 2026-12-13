@@ -16,7 +16,9 @@
       "opt_in": null,
       "parameters": null,
       "correlations": [],
-      "bind": {}
+      "bind": {
+        "T1685.002_aws_cloudtrail_logging_stopped": "{marker}"
+      }
     }
   ],
   "scripts": {

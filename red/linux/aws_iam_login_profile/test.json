@@ -16,7 +16,9 @@
       "opt_in": null,
       "parameters": null,
       "correlations": [],
-      "bind": {}
+      "bind": {
+        "T1098.001_aws_login_profile_created": "{marker}"
+      }
     }
   ],
   "scripts": {

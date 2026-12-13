@@ -2,7 +2,7 @@
 
 | Step | Detection | Rule | KQL | SPL | Evidence bound by |
 |---|---|---|---|---|---|
-| Create a diagnostic setting named after the marker on a lab resource, then delete it | [`T1685.002_azure_diagnostic_setting_deleted`](../../../detect/detections/T1685.002_azure_diagnostic_setting_deleted/) | [rule.yml](../../../detect/detections/T1685.002_azure_diagnostic_setting_deleted/rule.yml) | [KQL](../../../queries/kql/T1685.002_azure_diagnostic_setting_deleted.kql) | [SPL](../../../queries/spl/T1685.002_azure_diagnostic_setting_deleted.spl) | host, time window |
+| Create a diagnostic setting named after the marker on a lab resource, then delete it | [`T1685.002_azure_diagnostic_setting_deleted`](../../../detect/detections/T1685.002_azure_diagnostic_setting_deleted/) | [rule.yml](../../../detect/detections/T1685.002_azure_diagnostic_setting_deleted/rule.yml) | [KQL](../../../queries/kql/T1685.002_azure_diagnostic_setting_deleted.kql) | [SPL](../../../queries/spl/T1685.002_azure_diagnostic_setting_deleted.spl) | token `{marker}` (e.g. `rasd_1a2b3c4d`) |
 
 Turn a lab run into evidence (the exports this test's events are logged in):
 

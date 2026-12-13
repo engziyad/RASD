@@ -2,7 +2,7 @@
 
 | Step | Detection | Rule | KQL | SPL | Evidence bound by |
 |---|---|---|---|---|---|
-| Create an IAM user named after the marker in the lab account, give it a console password, then remove both | [`T1098.001_aws_login_profile_created`](../../../detect/detections/T1098.001_aws_login_profile_created/) | [rule.yml](../../../detect/detections/T1098.001_aws_login_profile_created/rule.yml) | [KQL](../../../queries/kql/T1098.001_aws_login_profile_created.kql) | [SPL](../../../queries/spl/T1098.001_aws_login_profile_created.spl) | host, time window |
+| Create an IAM user named after the marker in the lab account, give it a console password, then remove both | [`T1098.001_aws_login_profile_created`](../../../detect/detections/T1098.001_aws_login_profile_created/) | [rule.yml](../../../detect/detections/T1098.001_aws_login_profile_created/rule.yml) | [KQL](../../../queries/kql/T1098.001_aws_login_profile_created.kql) | [SPL](../../../queries/spl/T1098.001_aws_login_profile_created.spl) | token `{marker}` (e.g. `rasd_1a2b3c4d`) |
 
 Turn a lab run into evidence (the exports this test's events are logged in):
 

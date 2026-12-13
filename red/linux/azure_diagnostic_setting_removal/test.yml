@@ -28,6 +28,8 @@ steps:
     name: Create a diagnostic setting named after the marker on a lab resource, then delete it
     script: emulate_diagnostic_setting.sh
     detections: [T1685.002_azure_diagnostic_setting_deleted]
+    bind:
+      T1685.002_azure_diagnostic_setting_deleted: '{marker}'
 scripts:
   cleanup: cleanup.sh
   collect: collect_artifacts.sh

@@ -1,6 +1,6 @@
 # Expected telemetry · AWS IAM console password created for a user
 
-None of this test's events carries the run marker: they are bound to the run by host and time window ([detection links](detection_links.md)).
+Search key: the objects this test creates carry the run marker (for example `rasd_1a2b3c4d`, plain or encoded as [detection links](detection_links.md) shows); its other events are bound to the run by host and time window.
 
 | Source | Event | What it shows | Key fields | Used by |
 |---|---|---|---|---|

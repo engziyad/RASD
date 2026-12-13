@@ -86,12 +86,12 @@ A Linux VM with Sysmon for Linux and the `rasd_forwarder_linux` app, and for the
 
 | Detection | Red test · step | Bound to the run by | Status |
 |---|---|---|---|
-| [T1685.002_aws_cloudtrail_logging_stopped](../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/) | [aws_cloudtrail_logging_stop](../red/linux/aws_cloudtrail_logging_stop/) · `stop_and_delete` | logged on the lab host | pending |
-| [T1098.001_aws_login_profile_created](../detect/detections/T1098.001_aws_login_profile_created/) | [aws_iam_login_profile](../red/linux/aws_iam_login_profile/) · `login_profile` | logged on the lab host | pending |
-| [T1685.002_azure_diagnostic_setting_deleted](../detect/detections/T1685.002_azure_diagnostic_setting_deleted/) | [azure_diagnostic_setting_removal](../red/linux/azure_diagnostic_setting_removal/) · `create_and_delete` | logged on the lab host | pending |
+| [T1685.002_aws_cloudtrail_logging_stopped](../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/) | [aws_cloudtrail_logging_stop](../red/linux/aws_cloudtrail_logging_stop/) · `stop_and_delete` | names no host; carries the run token | pending |
+| [T1098.001_aws_login_profile_created](../detect/detections/T1098.001_aws_login_profile_created/) | [aws_iam_login_profile](../red/linux/aws_iam_login_profile/) · `login_profile` | names no host; carries the run token | pending |
+| [T1685.002_azure_diagnostic_setting_deleted](../detect/detections/T1685.002_azure_diagnostic_setting_deleted/) | [azure_diagnostic_setting_removal](../red/linux/azure_diagnostic_setting_removal/) · `create_and_delete` | names no host; carries the run token | pending |
 | [T1053.003_crontab_noninteractive_install](../detect/detections/T1053.003_crontab_noninteractive_install/) | [cron_persistence](../red/linux/cron_persistence/) · `crontab_entry` | logged on the lab host | FIRED · 2026-11-24 |
 | [T1046_decoy_service_interaction](../detect/detections/T1046_decoy_service_interaction/) | [decoy_service_probe](../red/linux/decoy_service_probe/) · `probe_decoy_services` | logged on the decoy; the client address (src_host) is the lab host | FIRED · 2026-11-24 |
-| [T1552.007_kubernetes_secret_read](../detect/detections/T1552.007_kubernetes_secret_read/) | [k8s_secret_read](../red/linux/k8s_secret_read/) · `secret_read` | logged on the lab host | pending |
+| [T1552.007_kubernetes_secret_read](../detect/detections/T1552.007_kubernetes_secret_read/) | [k8s_secret_read](../red/linux/k8s_secret_read/) · `secret_read` | names no host; carries the run token | pending |
 | [T1059.004_linux_suspicious_shell_execution](../detect/detections/T1059.004_linux_suspicious_shell_execution/) | [suspicious_shell_execution](../red/linux/suspicious_shell_execution/) · `shell_patterns` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
 
 ## 6 · Lab web application
