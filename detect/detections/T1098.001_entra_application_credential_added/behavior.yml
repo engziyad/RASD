@@ -89,3 +89,8 @@ variants:
     event:
       properties.activityDisplayName: 'Update application|Update service principal'
       properties.result: 'success'
+    examples:
+      - properties.activityDisplayName: Update service principal
+        properties.result: success
+      - properties.activityDisplayName: Update application
+        properties.result: success

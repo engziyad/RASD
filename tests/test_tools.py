@@ -3339,7 +3339,7 @@ class Advise(unittest.TestCase):
         self.assertIn("OpenCanary", blind.action)
         self.assertIn("replay.storylines", ids)
         self.assertEqual(summary["events"], 393)
-        self.assertEqual((summary["telemetry"]["blind"], summary["telemetry"]["quiet"]), (13, 2))
+        self.assertEqual((summary["telemetry"]["blind"], summary["telemetry"]["quiet"]), (14, 2))
         self.assertIn("Azure activity log", next(f for f in findings if f.id == "telemetry.T1685.002_azure_diagnostic_setting_deleted").action)
         for det in ("T1685.002_aws_cloudtrail_logging_stopped", "T1098.001_aws_login_profile_created"):
             self.assertIn("AWS CloudTrail record", next(f for f in findings if f.id == f"telemetry.{det}").action)

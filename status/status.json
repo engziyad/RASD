@@ -1380,7 +1380,7 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 117 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 119 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1098.001_entra_application_credential_added.spl"
     },
     {

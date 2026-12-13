@@ -626,7 +626,7 @@ Events found, each replayed through the engine and checked against its variant:
 *A federated identity credential added to an application or a service principal*
 
 ```text
-properties.activityDisplayName: Update application
+properties.activityDisplayName: Update service principal
 properties.result:              success
 ```
 
