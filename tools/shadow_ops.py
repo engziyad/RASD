@@ -7,7 +7,8 @@ shadow_ops.py - `rasd shadow ops`: run the shadows like a service, not like a fi
   lab-plan     the lab run that would show each shadow firing and its rule staying silent, one row per example
   lab-verify   check the results of that run against the plan (a shadow that did not alert, or a rule that did)
   price        the noise of each shadow: hits on a corpus of benign events (every true negative of the library, or
-               your own export), per shadow and per thousand events
+               your own export), per shadow and per thousand events; --public replays every shadow and every
+               promoted part over the cached public datasets, read as `rasd datasets run` reads them
   promote      a shadow starts in `observe`; it may be promoted when it has watched enough days under a ceiling
   propose      a candidate shadow for a gap, mined from the gap's own event and checked against the engine; a
                candidate is a draft for a human to review, never a deployed rule. With --pr the shadow (mined,
@@ -29,6 +30,7 @@ shadow_ops.py - `rasd shadow ops`: run the shadows like a service, not like a fi
 
 Usage
   rasd shadow ops price
+  rasd shadow ops price --public
   rasd shadow ops closers
   rasd shadow ops deeper
   rasd shadow ops propose --detection T1059.001 --gap "Base64 text shorter than 16 characters"
@@ -43,9 +45,10 @@ import json
 import re
 import sys
 import uuid
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -136,6 +139,82 @@ def price(ds: list[dict], events: list[dict]) -> list[dict]:
                          "per_thousand": round(1000 * len(hits) / len(events), 3) if events else None,
                          "samples": [h.get("_case") or h.get("CommandLine") for h in hits[:3]]})
     return rows
+
+
+def price_records(ds: list[dict], stream) -> dict:
+    """Every shadow and every promoted part over records that are already normalized and routed: `stream` yields
+    (file, route, event). A hit is listed with its file, so it can be read for what it is."""
+    from convert import logsource_key
+    from replay import CANARY
+    from sigma_engine import compile_rule
+    readers: dict[str, list[tuple[str, str, Any]]] = defaultdict(list)
+    for d in ds:
+        for s in d["usable"]:
+            rule = composed(d, s)
+            readers[logsource_key(rule)].append((key(d, s), "shadow", compile_rule(rule)))
+            if sh.promoted_part(s) is not None:
+                part = sh.compose_promoted(d["rule"], s, d["id"])
+                readers[logsource_key(part)].append((key(d, s), "promoted", compile_rule(part)))
+    rows: dict[tuple[str, str], dict[str, Any]] = {
+        (k, tier): {"shadow": k, "tier": tier, "read": 0, "hits": 0, "canary_hits": 0, "files": Counter(), "samples": []}
+        for src in readers.values() for k, tier, _fn in src}
+    files: set[str] = set()
+    records = 0
+    for file, route, ev in stream:
+        files.add(file)
+        records += 1
+        for k, tier, fn in readers.get(route or "", ()):
+            row = rows[(k, tier)]
+            row["read"] += 1
+            try:
+                fired = bool(fn(ev))
+            except SigmaError:
+                continue
+            if not fired:
+                continue
+            if any(isinstance(v, str) and CANARY.search(v) for v in ev.values()):
+                row["canary_hits"] += 1
+                continue
+            row["hits"] += 1
+            row["files"][file] += 1
+            if len(row["samples"]) < 3:
+                row["samples"].append({"file": file, "record": {f: ev.get(f) for f in ("CommandLine", "Details", "ImagePath",
+                                                                                         "TargetObject", "Image") if ev.get(f)}})
+    out = sorted(({**r, "files": dict(r["files"])} for r in rows.values()), key=lambda r: (r["shadow"], r["tier"]))
+    return {"files": len(files), "records": records, "rows": out}
+
+
+def public_stream(cache: Path):
+    """The cached public datasets as `rasd datasets run` reads them: each record of each file whose SHA-256 matches
+    the catalog, normalized by the file's telemetry profile and routed to its log source."""
+    import datasets as pub
+    import profiles
+    from replay import route
+    cat = pub.load_catalog()
+    for dataset in cat.datasets:
+        path = dataset.cached(cache)
+        if not path.exists():
+            yield dataset.id, None, None
+            continue
+        prof = profiles.load(dataset.profile)
+        for _rec, _sha, raw in pub.records(dataset, cache):
+            if raw is not None:
+                ev = profiles.normalize(raw, prof)
+                yield dataset.id, route(ev), ev
+
+
+def price_public(ds: list[dict], cache: Path) -> dict:
+    missing: list[str] = []
+
+    def present():
+        for file, src, ev in public_stream(cache):
+            if ev is None:
+                missing.append(file)
+                continue
+            yield file, src, ev
+    res = price_records(ds, present())
+    res["missing"] = missing
+    return res
 
 
 def safe_match(rule: dict, ev: dict) -> bool:
@@ -614,6 +693,9 @@ def main() -> int:
     p.add_argument("results")
     p = sub.add_parser("price")
     p.add_argument("--export")
+    p.add_argument("--public", action="store_true", help="every shadow and promoted part over the cached public datasets")
+    p.add_argument("--cache", help="with --public: the download folder of `rasd datasets fetch` (default datasets/cache)")
+    p.add_argument("--json", action="store_true", help="with --public: the result as JSON")
     p = sub.add_parser("promote")
     p.add_argument("--days", type=float, required=True)
     p.add_argument("--per-day", type=float, required=True)
@@ -652,6 +734,21 @@ def dispatch(args) -> int:
             print(f"  {mark}{RESET} {r['shadow']} example {r['example']}: {r['state']}")
         print(f"{res['verified']} of {res['planned']} verified in the lab")
         return 0 if res["verified"] == res["planned"] else 1
+    if args.cmd == "price" and args.public:
+        import datasets as pub
+        res = price_public(ds, Path(args.cache) if args.cache else pub.CACHE)
+        if args.json:
+            print(json.dumps(res, indent=1, ensure_ascii=False))
+            return 0
+        for r in res["rows"]:
+            where = ", ".join(f"{f} ({n})" for f, n in sorted(r["files"].items()))
+            print(f"  {r['hits']:>4} hit(s) in {r['read']:>7} records of its source  {r['shadow']}"
+                  + (" · promoted part" if r["tier"] == "promoted" else "")
+                  + (f"  {DIM}{where}{RESET}" if where else "")
+                  + (f"  {DIM}+{r['canary_hits']} on canary records{RESET}" if r["canary_hits"] else ""))
+        print(f"{res['records']:,} records of {res['files']} public files read"
+              + (f"; {len(res['missing'])} files not in the cache (rasd datasets fetch)" if res["missing"] else ""))
+        return 0
     if args.cmd == "price":
         events = corpus(load_jsonl(Path(args.export)) if args.export else None)
         for r in price(ds, events):

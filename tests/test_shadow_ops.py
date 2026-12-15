@@ -191,6 +191,28 @@ class LedgerLifecycleTests(unittest.TestCase):
             finally:
                 S.LIFECYCLE = orig
 
+    def test_the_public_price_reads_each_shadow_and_its_promoted_part_on_its_own_source(self):
+        from replay import route
+        task = "C:\\Windows\\System32\\schtasks.exe"
+        line = "schtasks.exe /create /tn Upd /tr {} /sc onlogon"
+        events = [("a.json", {"EventID": 1, "Channel": "Microsoft-Windows-Sysmon/Operational", "Computer": "h1", "Image": task,
+                              "CommandLine": line.format(path)})
+                  for path in ("C:\\PROGRA~3\\u\\u.exe", "C:\\PROGRA~1\\Vendor\\a.exe", "C:\\ProgramData\\u\\u.exe",
+                               "C:\\PROGRA~3\\rasd-canary-0123456789ab\\u.exe")]
+        events.append(("b.json", {"EventID": 13, "Channel": "Microsoft-Windows-Sysmon/Operational", "Computer": "h1",
+                                  "TargetObject": "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\x",
+                                  "Details": "C:\\PROGRA~3\\x\\x.exe"}))
+        res = S.price_records(DS, ((f, route(ev), ev) for f, ev in events))
+        rows = {(r["shadow"], r["tier"]): r for r in res["rows"]}
+        wide, part = rows[("T1053.005_schtasks_suspicious_creation.short_name_in_the_path", "shadow")], \
+            rows[("T1053.005_schtasks_suspicious_creation.short_name_in_the_path", "promoted")]
+        self.assertEqual((wide["read"], wide["hits"], wide["canary_hits"]), (4, 2, 1))
+        self.assertEqual((part["hits"], part["files"]), (1, {"a.json": 1}))
+        run_key = rows[("T1547.001_registry_run_key_persistence.short_name_in_the_path", "promoted")]
+        self.assertEqual((run_key["read"], run_key["hits"], run_key["files"]), (1, 1, {"b.json": 1}))
+        self.assertEqual((res["files"], res["records"]), (2, 5))
+        self.assertEqual(sum(1 for r in res["rows"] if r["tier"] == "promoted"), 4)
+
     def test_economics_orders_close_now_first(self):
         rows = S.economics(DS, EVENTS)
         order = {"close now": 0, "decide": 1, "done": 2}
