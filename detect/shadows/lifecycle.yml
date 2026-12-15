@@ -1,6 +1,8 @@
 # State of every shadow and the digest of the rule it was proven against. `rasd shadow ops --write` refreshes the
 # digests after `rasd shadow` proves the shadows again; a shadow becomes `promoted` only with an `evidence` path
-# (the lab run or the observation that supports it).
+# (the lab run or the observation that supports it). A shadow with a promoted part (`promoted:` in its shadows.yml)
+# keeps its own state for the rest of what it reads; the part is raised as an alert and names its evidence under
+# `promoted_part`.
 version: 1
 observe_days: 14
 max_alerts_per_day: 1.0
@@ -45,6 +47,8 @@ shadows:
     state: observe
     rule_sha256: d79fcb79e49b9a16eb78397c59aac22caaf3278614a7deace893a713ce046b57
     second_order_missed: 0
+    promoted_part:
+      evidence: purple/evasion_board/azure-20261211-short-paths
   T1059.001_powershell_encoded_command.quote_inside_switch_or_payload:
     state: observe
     rule_sha256: 01acc2751b1ad4c602442e9a405ed8d0450b150ea9a2e4572e7c384e29892afd
@@ -73,10 +77,14 @@ shadows:
     state: observe
     rule_sha256: 6bfbec07a30125cb820cd025cdcc0d97e955941b25c10d32e27037d932d2f0e0
     second_order_missed: 0
+    promoted_part:
+      evidence: purple/evasion_board/azure-20261211-short-name
   T1547.001_registry_run_key_persistence.short_name_in_the_path:
     state: observe
     rule_sha256: 3b442c3e0b0e67bbdf172fe4d5a93979232b524b827f9f1e7a4fe9a666ec2e7a
     second_order_missed: 0
+    promoted_part:
+      evidence: purple/evasion_board/azure-20261211-short-paths
   T1569.002_suspicious_service_installation.program_in_the_windows_folder:
     state: observe
     rule_sha256: ba395358389518c1a046b99026ec6f47e5f738021d5c603c84b3f712c05ae5d5
@@ -85,6 +93,8 @@ shadows:
     state: observe
     rule_sha256: ba395358389518c1a046b99026ec6f47e5f738021d5c603c84b3f712c05ae5d5
     second_order_missed: 0
+    promoted_part:
+      evidence: purple/evasion_board/azure-20261211-short-paths
   T1595.003_decoy_web_path_request.path_spelled_another_way:
     state: observe
     rule_sha256: 06781362dd01f326f929e42ca1a4b9394b63b81f50744c751b00e13b2c19414f

@@ -50,6 +50,17 @@ class KeptBoard(unittest.TestCase):
             shadows = {p.stem.split(".", 2)[-1] for p in evasionboard.SHADOW_SPL.glob(f"{rule}.*.spl")}
             self.assertEqual(names, shadows, rule)
 
+    def test_a_promoted_part_is_listed_with_whether_a_board_ran_its_own_text(self):
+        """A promoted part narrows a shadow a board fired; its own search is new text, and the page says no board has
+        run it until one has, while every board's own queries still read as they ran."""
+        parts = evasionboard.promoted_parts()
+        self.assertEqual(len(parts), 4)
+        for name, path in parts.items():
+            self.assertTrue(path.startswith("queries/shadows/promoted/spl/"), path)
+            self.assertEqual(evasionboard.run_again(path, self.items), [], "no board has run a promoted part yet")
+            self.assertIn(f"| `{name}` | not yet | fired on azure-20261211-short-", evasionboard.page(self.items))
+        self.assertFalse([p for p in evasionboard.all_shadows() if p.endswith(".promoted")], "a part is not counted as a shadow")
+
 
 class Page(unittest.TestCase):
     def test_a_command_line_is_shown_without_the_program_folder(self):

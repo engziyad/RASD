@@ -1,6 +1,7 @@
 """Tests for the RASD toolchain: fuzzer, replay, doctor, explain, linter, banner (python -m unittest)."""
 import copy
 import csv
+import fnmatch
 import dataclasses
 import hashlib
 import io
@@ -1160,10 +1161,27 @@ class SplunkApp(unittest.TestCase):
         self.assertEqual(_dt.strptime(stamp, decoy["TIME_FORMAT"].replace("%6N", "%f")).isoformat(), "2026-11-21T00:49:13.858176",
                          "the UTC time is read, not the decoy host's local time that comes first in the record")
         self.assertIn("opencanary", splunk_app.MAPPINGS["spl"]["logsources"]["opencanary/honeypot"])
-        for sourcetype in ("rasd:alert", "rasd:health"):
+        for sourcetype in ("rasd:alert", "rasd:health", "rasd:shadow"):
             self.assertEqual(props.get(sourcetype, "DATETIME_CONFIG"), "CURRENT", sourcetype)
         written = set(re.findall(r"action\.logevent\.param\.sourcetype = (\S+)", self.files[splunk_app.OUT / "rasd" / "default" / "savedsearches.conf"]))
-        self.assertEqual(written, {"rasd:alert", "rasd:health"})
+        self.assertEqual(written, {"rasd:alert", "rasd:health", "rasd:shadow"})
+
+    def test_a_promoted_part_of_a_shadow_is_an_alert_apart_from_the_detections(self):
+        parts = [s for s in self.saved.sections() if s.startswith(splunk_app.SHADOW_PREFIX)]
+        self.assertEqual(len(parts), 4)
+        for name in parts:
+            sec = self.saved[name]
+            stem = name.removeprefix(splunk_app.SHADOW_PREFIX)
+            query = (ROOT / "queries" / "shadows" / "promoted" / "spl" / f"{stem}.spl").read_text(encoding="utf-8")
+            self.assertTrue(sec["search"].startswith(splunk_app.one_line(query) + f' | eval rasd_shadow="{stem}"'), name)
+            self.assertEqual((sec["enableSched"], sec["cron_schedule"], sec["alert.severity"]), ("1", splunk_app.SCHEDULE, "5"))
+            self.assertEqual(sec["action.logevent.param.sourcetype"], "rasd:shadow")
+            self.assertNotIn("detection=", sec["action.logevent.param.event"])     # the evidence exports read detections only
+            self.assertIn(f'of="{stem.rsplit(".", 1)[0]}"', sec["action.logevent.param.event"])
+        # no export reads a promoted part's alert: they take sourcetype rasd:alert or the names RASD - T*, and no part has one
+        self.assertTrue(all('sourcetype="rasd:alert"' in q or f'"{splunk_app.ALERT_PREFIX}T*"' in q for q in splunk_app.EXPORTS.values()))
+        for name in parts:
+            self.assertFalse(fnmatch.fnmatchcase(name, splunk_app.ALERT_PREFIX + "T*"), name)
 
     def test_indexes_cover_every_index_the_queries_read(self):
         conf = self.files[splunk_app.OUT / "rasd" / "default" / "indexes.conf"]

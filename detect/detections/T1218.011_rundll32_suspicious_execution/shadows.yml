@@ -77,6 +77,22 @@ shadows:
       condition: selection_img and short_name
     falsepositives:
       - An old installer or uninstaller that writes Program Files through its short name
+    promoted:
+      reads: ProgramData by its own 8.3 alias
+      date: 2026-12-14
+      id: d9f98cdd-4a64-4a70-9df7-7a9f7b04c5b0
+      title: Evasion - Rundll32 Handed a Path Through ProgramData's 8.3 Short Name
+      description: >-
+        rundll32.exe is handed a path through C:\PROGRA~3, the 8.3 alias ProgramData takes on a 64-bit volume,
+        where Program Files and Program Files (x86) take ~1 and ~2. Any user can write under ProgramData, and the
+        rule reads that folder by its long name only. On such a volume nothing under either Program Files folder reaches this reading.
+      level: high
+      detection:
+        programdata_alias:
+          CommandLine|re: '(?i)[\\/]PROGRA~3[\\/]'
+        condition: programdata_alias
+      falsepositives:
+        - A program kept under ProgramData that calls its own library through the short name
 open:
   - gap: A copy of comsvcs.dll under another name
     reason: >-

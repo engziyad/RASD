@@ -1220,6 +1220,25 @@ class WhatMovesADecision(unittest.TestCase):
         self.assertEqual(row["decision"], "deploy")
         self.assertIn("`quoted` fired 2 times", row["says"]["shadow"])
 
+    def test_a_shadow_s_hits_in_its_promoted_part_are_named_as_alerts(self):
+        shadow = {"shadows": [{"shadow": "T0000_a.short", "detection": "T0000_a", "hits": 3, "canary_hits": 0, "samples": [],
+                               "promoted_hits": 1}]}
+        row = scan.decisions(self.scan_of(shadow=shadow), ["shadow"])[0]
+        self.assertIn("`short` fired 3 times (1 in its promoted part, an alert)", row["says"]["shadow"])
+
+    def test_the_scan_counts_the_hits_a_promoted_part_raises(self):
+        from types import SimpleNamespace
+        cmd = "schtasks.exe /create /tn Upd /tr {} /sc onlogon"
+        events = [{"EventID": 1, "Channel": "Microsoft-Windows-Sysmon/Operational", "Computer": "h1",
+                   "Image": "C:\\Windows\\System32\\schtasks.exe", "CommandLine": cmd.format(path)}
+                  for path in ("C:\\PROGRA~3\\u\\u.exe", "C:\\PROGRA~1\\Vendor\\a.exe", "C:\\PROGRA~3\\rasd-canary-0123456789ab\\u.exe")]
+        import shadow as shadow_tool
+        lib = shadow_tool.load("T1053.005_schtasks")
+        got = scan.run_shadow(SimpleNamespace(events=events, library=lib, args=SimpleNamespace(rules=None)))
+        row = next(x for x in got["shadows"] if x["shadow"].endswith(".short_name_in_the_path"))
+        self.assertEqual((row["hits"], row["canary_hits"], row["promoted_hits"]), (2, 1, 1))
+        self.assertTrue(all("promoted_hits" not in x for x in got["shadows"] if x is not row), "only a shadow with a part counts one")
+
     def test_health_alone_can_ask_for_a_fix(self):
         health = {"detections": [{"detection": "T0000_a", "verdict": "blind", "findings": [{"text": "every host is silent"}]}]}
         row = scan.decisions(self.scan_of(health=health), ["health"])[0]

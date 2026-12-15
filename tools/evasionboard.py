@@ -193,7 +193,8 @@ def page(items: list[dict], root: Path = ROOT) -> str:
                 rule = s["rule"]
                 lines += [f"### {rule}", "", "| Step | Ran | Rule | Shadow | |", "|---|---|---|---|---|"]
             shadow = ("-" if s["kind"] == "core" or not g["shadows"] else
-                      ", ".join(n for n, hit in g["shadows"].items() if hit) or "quiet")
+                      ", ".join(n + (" (promoted part fired)" if (g.get("promoted") or {}).get(n) else "")
+                                for n, hit in g["shadows"].items() if hit) or "quiet")
             if s["kind"] == "evasion" and verdict(s, g):
                 fired.setdefault(f"{s['rule']}.{s['shadow']}", b["name"])
             ran = decoded(s["command_line"])
@@ -211,7 +212,23 @@ def page(items: list[dict], root: Path = ROOT) -> str:
               "| Shadow | Board |", "|---|---|"]
     for name in shadows:
         lines.append(f"| `{name}` | {fired.get(name) or 'not run: ' + not_run.get(name, 'no reason given')} |")
+    parts = promoted_parts(root)
+    if parts:
+        lines += ["", "## Every promoted part", "",
+                  "A promoted part is its shadow and one more condition, raised as an alert while the rest of the shadow stays in "
+                  "observation. Its search is its own text: a board has run that text only where it says so.", "",
+                  "| Promoted part | Its text run on a board | Its shadow |", "|---|---|---|"]
+        for name, path in parts.items():
+            by = run_again(path, items, root)
+            lines.append(f"| `{name}` | {' and '.join(by) if by else 'not yet'} | "
+                         + (f"fired on {fired[name]}" if name in fired else "fired on no board") + " |")
     return "\n".join(lines) + "\n"
+
+
+def promoted_parts(root: Path = ROOT) -> dict[str, str]:
+    """The promoted parts of shadows, by shadow name, with the path of the search each one runs."""
+    folder = root / "queries" / "shadows" / "promoted" / "spl"
+    return {p.stem: p.relative_to(root).as_posix() for p in sorted(folder.glob("*.spl"))} if folder.is_dir() else {}
 
 
 def show(items: list[dict]) -> None:

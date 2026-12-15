@@ -26,13 +26,21 @@ and proves, with the automata of tools/certify.py, for every event a field can h
   --check    CI: every proof holds, every known gap of every single-event detection is either closed
              by a shadow or listed under `open` with the reason, and the generated rules, queries and
              page are current (the correlations' gaps are about what is counted, which a shadow cannot read)
-  --write    write detect/shadows/<id>/<name>.yml, queries/shadows/{kql,spl}/ and docs/SHADOWS.md
+  --write    write detect/shadows/<id>/<name>.yml, queries/shadows/{kql,spl}/ and docs/SHADOWS.md, and for a
+             promoted part detect/shadows/<id>/<name>.promoted.yml and queries/shadows/promoted/{kql,spl}/
   (default)  print the proofs
 
 A shadow is not a detection of the library: it has no red test and no contract, and it is counted
 nowhere a detection is counted. What it has is the proof above, and the evasion board (`rasd board`),
 where a lab host ran each way round and the lab's Splunk said which search fired. Whether its alert
 is worth an analyst's time in a given environment is a question for `rasd tune`.
+
+A shadow may hold a promoted part (`promoted:` in shadows.yml): one more condition that narrows it to the
+reading whose price is known, as ProgramData's own 8.3 alias inside a shadow that reads any alias. The part is
+the shadow and that condition, so it is apart from the rule and quiet on its exclusions wherever the shadow is;
+the proofs add that it can fire, that the gap's own examples reach it and that its KQL and SPL agree with the
+engine. The Splunk app raises the part as an alert; the rest of what the shadow reads stays in observation
+(detect/shadows/lifecycle.yml holds the evidence the promotion rests on).
 
 A rule of your own gets the same technique (tools/shadow_own.py): `rasd shadow RULE.yml` finds the spellings that
 slip past it, writes a shadow for each tolerance that closes one, proves it apart from your rule, and with --export
@@ -69,6 +77,7 @@ from validate import lint_rule
 
 OUT = DETECT / "shadows"
 QUERIES = ROOT / "queries" / "shadows"
+PROMOTED = QUERIES / "promoted"                  # the queries of promoted parts, apart from the shadows the boards count
 PAGE = DOCS / "SHADOWS.md"
 START, END = "<!-- rasd:shadows:start -->", "<!-- rasd:shadows:end -->"
 KINDS = {
@@ -149,6 +158,43 @@ def compose(parent: dict, shadow: dict, parent_id: str) -> dict:
     }
 
 
+def promoted_part(shadow: dict) -> dict | None:
+    """The promoted part of a shadow, when it has one: a narrower reading of the shadow that is raised as an alert,
+    while the rest of what the shadow reads stays in observation."""
+    part = shadow.get("promoted")
+    return part if isinstance(part, dict) else None
+
+
+def compose_promoted(parent: dict, shadow: dict, parent_id: str) -> dict:
+    """The deployable rule of a shadow's promoted part: the composed shadow and the part's own selections."""
+    part = promoted_part(shadow)
+    if part is None:
+        raise ShadowError(f"{shadow.get('name')}: no promoted part")
+    base = compose(parent, shadow, parent_id)
+    extra = part.get("detection") or {}
+    cond = extra.get("condition")
+    if not isinstance(cond, str) or not cond.strip():
+        raise ShadowError(f"{shadow['name']}: promoted.detection.condition must be one expression")
+    added = [n for n in selection_names(extra) if n != "condition"]
+    clash = sorted(set(added) & set(selection_names(base["detection"])))
+    if clash:
+        raise ShadowError(f"{shadow['name']}: promoted selection(s) {', '.join(clash)} already belong to the rule or the shadow")
+    for token in re.findall(r"[A-Za-z0-9_*?\[\]]+", base["detection"]["condition"]):
+        reached = [n for n in added if token.lower() == "them" or (any(ch in token for ch in "*?[") and fnmatch.fnmatchcase(n, token))]
+        if reached:
+            raise ShadowError(f"{shadow['name']}: the shadow's condition reaches the promoted selection(s) {', '.join(reached)} "
+                              f"through '{token}'; choose names its patterns do not match")
+    detection = {k: copy.deepcopy(v) for k, v in base["detection"].items() if k != "condition"}
+    detection.update({k: copy.deepcopy(v) for k, v in extra.items() if k != "condition"})
+    detection["condition"] = f"({base['detection']['condition']}) and ({cond.strip()})"
+    return {**base, "title": part["title"], "id": part["id"], "status": "test",
+            "description": " ".join(str(part["description"]).split()), "date": str(part.get("date") or base["date"]),
+            "detection": detection, "falsepositives": list(part.get("falsepositives") or []), "level": part["level"],
+            "related": [{"id": shadow["id"], "type": "derived"}],
+            "x_rasd_shadow": {"of": parent_id, "closes": shadow["closes"], "kind": shadow["kind"],
+                              "shadow": shadow["name"], "part": "promoted", "reads": " ".join(str(part["reads"]).split())}}
+
+
 def _renamed(shadow: dict, prefix: str) -> dict:
     """The shadow with its own selections under a prefix, so several shadows fit in one detection."""
     wide = shadow.get("detection") or {}
@@ -218,6 +264,23 @@ def static_errors(where: str, shadow: dict, gaps: dict[str, Any], seen: dict[str
             errs.append(f"{where}: {name}: tag {tag} is not an ATT&CK technique tag (the rule's own tags are inherited)")
         elif reference and m.group(1).upper() not in reference:
             errs.append(f"{where}: {name}: {m.group(1).upper()} is not in intel/mappings/attack_enterprise.json")
+    if "promoted" in shadow:
+        part = promoted_part(shadow)
+        if part is None:
+            return [*errs, f"{where}: {name}: promoted is a mapping (reads, id, title, description, level, detection)"]
+        for key in ("reads", "id", "title", "description", "level", "detection", "falsepositives"):
+            if not part.get(key):
+                errs.append(f"{where}: {name}: promoted: missing '{key}'")
+        if part.get("id"):
+            if not UUID.match(str(part["id"])):
+                errs.append(f"{where}: {name}: promoted: id must be a random UUIDv4")
+            elif part["id"] in seen:
+                errs.append(f"{where}: {name}: promoted: id {part['id']} is already used by {seen[part['id']]}")
+            seen[str(part["id"])] = f"{where} ({name}, promoted)"
+        if part.get("level") and part["level"] not in ("low", "medium", "high", "critical"):
+            errs.append(f"{where}: {name}: promoted: level must be low, medium, high or critical")
+        if prefix and part.get("title") and not str(part["title"]).startswith(prefix):
+            errs.append(f"{where}: {name}: promoted: the title starts with '{prefix}' as the shadow's does")
     return errs
 
 
@@ -327,7 +390,43 @@ def prove(det: dict, shadow: dict) -> dict:
                     row["problems"].append(f"{b.upper()} disagrees with the engine on {json.dumps(ev, ensure_ascii=False)[:200]}")
     except Exception as e:                      # a query that cannot be built is a finding, not a crash
         row["problems"].append(f"queries: {e}")
+    if promoted_part(shadow) is not None:
+        row["promoted"] = prove_promoted(det, shadow, examples, corpus)
+        row["problems"] += [f"promoted: {p}" for p in row["promoted"]["problems"]]
     return row
+
+
+def prove_promoted(det: dict, shadow: dict, examples: list[dict], corpus: list[tuple[str, dict]]) -> dict:
+    """The promoted part reads inside its shadow (it is the shadow and one more condition), so it inherits the shadow's
+    proofs of apart and quiet; what is left to show is that it can fire, that the gap's own examples reach it and that
+    its queries agree with the engine."""
+    part = promoted_part(shadow) or {}
+    rule = compose_promoted(det["rule"], shadow, det["id"])
+    out: dict[str, Any] = {"title": part.get("title"), "level": part.get("level"), "reads": " ".join(str(part.get("reads")).split()),
+                           "rule": rule, "problems": []}
+    errors, _warnings = lint_rule(rule)
+    out["problems"] += [f"rule: {e}" for e in errors]
+    out["fires"] = certify.RuleModel(rule, f"{det['id']}.{shadow['name']}.promoted").witness(True)
+    if out["fires"] is None:
+        out["problems"].append("the promoted part can never fire")
+    out["examples"] = len(examples)
+    out["examples_promoted"] = sum(1 for ev in examples if matches(rule, ev))
+    if not out["examples_promoted"]:
+        out["problems"].append("no example of the gap fires the promoted part")
+    for label, ev in corpus:
+        if matches(rule, ev):
+            out["problems"].append(f"the promoted part fires on the rule's {label} '{ev.get('_case')}'")
+    out["parity"] = 0
+    try:
+        queries = {b: compile_query(rule, b) for b in ("kql", "spl")}
+        for ev in [*examples, *(ev for _l, ev in corpus)]:
+            out["parity"] += 1
+            for b, q in queries.items():
+                if (q(ev) is True) != matches(rule, ev):
+                    out["problems"].append(f"{b.upper()} disagrees with the engine on {json.dumps(ev, ensure_ascii=False)[:200]}")
+    except Exception as e:                      # a query that cannot be built is a finding, not a crash
+        out["problems"].append(f"queries: {e}")
+    return out
 
 
 def run(filter_: str | None = None) -> dict:
@@ -408,6 +507,12 @@ def files(report: dict) -> dict[Path, str]:
         for backend in ("kql", "spl"):
             with contextlib.suppress(SigmaError):       # reported by prove()
                 out[QUERIES / backend / f"{stem}.{backend}"] = convert(row["rule"], backend).rstrip("\n") + "\n"
+        part = row.get("promoted")
+        if part:
+            out[OUT / row["detection"] / f"{row['name']}.promoted.yml"] = rule_text({**row, "rule": part["rule"]})
+            for backend in ("kql", "spl"):
+                with contextlib.suppress(SigmaError):
+                    out[PROMOTED / backend / f"{stem}.{backend}"] = convert(part["rule"], backend).rstrip("\n") + "\n"
     return out
 
 
@@ -417,8 +522,11 @@ def _cell(text: Any) -> str:
 
 def render(report: dict) -> str:
     rows = report["shadows"]
+    parts = sum(1 for r in rows if r.get("promoted"))
     lines = [START, "", f"{sum(len(r['closes']) for r in rows)} of {report['gaps']} known gaps are closed by {len(rows)} shadows; "
-             f"{len(report['open'])} stay open with the reason.", "",
+             f"{len(report['open'])} stay open with the reason."
+             + (f" {parts} shadows hold a promoted part: the narrower reading the Splunk app raises as an alert, while the rest of "
+                "what the shadow reads stays in observation ([lifecycle](../detect/shadows/lifecycle.yml))." if parts else ""), "",
              "| Rule | Known gap | Kind | Shadow | Closes | Apart | Quiet on exclusions | Replay |", "|---|---|---|---|---|---|---|---|"]
     for r in rows:
         det = r["detection"]
@@ -427,9 +535,15 @@ def render(report: dict) -> str:
         quiet = f"proven on {r['exclusions']}" if not r["quiet"] else f"**fires on {len(r['quiet'])}**"
         replay = (f"{r['examples_shadow']} of {r['examples']} examples fire it · quiet on {r['tests_quiet']} tests · "
                   f"KQL and SPL agree on {r['parity']} events")
+        part = r.get("promoted")
+        raised = (f"<br>promoted part, {_cell(part['reads'])}: [{_cell(part['title'])}](../detect/shadows/{det}/{r['name']}.promoted.yml) · "
+                  f"`{part['level']}` · [KQL](../queries/shadows/promoted/kql/{det}.{r['name']}.kql) · "
+                  f"[SPL](../queries/shadows/promoted/spl/{det}.{r['name']}.spl)") if part else ""
+        replay += (f"<br>promoted part: {part['examples_promoted']} of {part['examples']} examples fire it · KQL and SPL agree on "
+                   f"{part['parity']} events") if part else ""
         lines.append(f"| [`{det}`](../detect/detections/{det}/) | {_cell('<br>'.join(r['closes']))} | {r['kind']} | "
                      f"[{_cell(r['title'])}](../detect/shadows/{det}/{r['name']}.yml) · `{r['level']}` · "
-                     f"[KQL](../queries/shadows/kql/{det}.{r['name']}.kql) · [SPL](../queries/shadows/spl/{det}.{r['name']}.spl) | "
+                     f"[KQL](../queries/shadows/kql/{det}.{r['name']}.kql) · [SPL](../queries/shadows/spl/{det}.{r['name']}.spl){raised} | "
                      f"{closes} | {apart} | {quiet} | {replay} |")
     if report["shared"]:
         lines += ["", "Two shadows of one rule can fire on the same event when it carries both readings: "
@@ -451,12 +565,15 @@ def page(report: dict) -> str:
     return text.split(START)[0] + render(report) + text.split(END, 1)[1]
 
 
+GENERATED = ((OUT, "*/*.yml"), (QUERIES, "*/*.*"), (PROMOTED, "*/*.*"))
+
+
 def stale(report: dict) -> list[str]:
     """Generated files that differ from what the shadows produce today, and files nothing produces."""
     wanted = {**files(report), PAGE: page(report)}
     out = [f"{p.relative_to(ROOT)} is out of date (run: rasd shadow --write)" for p, text in wanted.items()
            if not p.exists() or p.read_text(encoding="utf-8") != text]
-    for folder, pattern in ((OUT, "*/*.yml"), (QUERIES, "*/*.*")):
+    for folder, pattern in GENERATED:
         for p in sorted(folder.glob(pattern)) if folder.exists() else []:
             if p not in wanted:
                 out.append(f"{p.relative_to(ROOT)} is produced by no shadow (run: rasd shadow --write)")
@@ -466,7 +583,7 @@ def stale(report: dict) -> list[str]:
 def write(report: dict) -> list[str]:
     wanted = {**files(report), PAGE: page(report)}
     changed = []
-    for folder, pattern in ((OUT, "*/*.yml"), (QUERIES, "*/*.*")):
+    for folder, pattern in GENERATED:
         for p in sorted(folder.glob(pattern)) if folder.exists() else []:
             if p not in wanted:
                 p.unlink()
@@ -519,7 +636,8 @@ def main() -> int:
         print(f"{RED}✗ {e}{RESET}")
         return 1
     if args.json:
-        slim = [{k: v for k, v in r.items() if k != "rule"} for r in report["shadows"]]
+        slim = [{k: ({x: y for x, y in v.items() if x != "rule"} if k == "promoted" else v) for k, v in r.items() if k != "rule"}
+                for r in report["shadows"]]
         print(json.dumps({"shadows": slim, "open": report["open"], "gaps": report["gaps"], "shared": report["shared"], "problems": problems},
                          indent=2, ensure_ascii=False))
         return 1 if problems else 0
@@ -535,6 +653,10 @@ def main() -> int:
               + f" · quiet on {r['exclusions'] - len(r['quiet'])} of {r['exclusions']} exclusions")
         print(f"        {r['examples_shadow']} of {r['examples']} examples fire it · quiet on {r['tests_quiet']} tests of the rule · "
               f"KQL and SPL agree on {r['parity']} events")
+        part = r.get("promoted")
+        if part:
+            print(f"        promoted part ({part['reads']}, {part['level']}): {part['examples_promoted']} of {part['examples']} examples fire it · "
+                  f"KQL and SPL agree on {part['parity']} events")
         if args.verbose and r.get("fires"):
             print(f"        {DIM}fires on {json.dumps(r['fires'], ensure_ascii=False)}{RESET}")
     for x in report["shared"]:

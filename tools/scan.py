@@ -72,6 +72,7 @@ Nothing is installed, scheduled or left running. What one export cannot show is 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import functools
 import json
 import subprocess
@@ -293,10 +294,18 @@ def run_shadow(s: Scan) -> dict:
                 except SigmaError:
                     continue
             ours = [ev for ev in hits if any(isinstance(v, str) and CANARY.search(v) for v in ev.values())]
-            rows.append({"shadow": f"{d['id']}.{sh['name']}", "detection": d["id"], "closes": shadow.closed_by(sh),
-                         "kind": sh.get("kind"), "hits": len(hits) - len(ours), "canary_hits": len(ours),
-                         "samples": [{"host": str(first(ev, HOST_FIELDS) or ""), "record": hit_text(rule, ev)}
-                                     for ev in [e for e in hits if e not in ours][:3]]})
+            row = {"shadow": f"{d['id']}.{sh['name']}", "detection": d["id"], "closes": shadow.closed_by(sh),
+                   "kind": sh.get("kind"), "hits": len(hits) - len(ours), "canary_hits": len(ours),
+                   "samples": [{"host": str(first(ev, HOST_FIELDS) or ""), "record": hit_text(rule, ev)}
+                               for ev in [e for e in hits if e not in ours][:3]]}
+            if shadow.promoted_part(sh) is not None:
+                # the promoted part is the shadow and one more condition: its hits are among the shadow's own
+                raised = compile_rule(shadow.compose_promoted(d["rule"], sh, d["id"]))
+                row["promoted_hits"] = 0
+                for ev in hits:
+                    with contextlib.suppress(SigmaError):
+                        row["promoted_hits"] += int(ev not in ours and bool(raised(ev)))
+            rows.append(row)
     out: dict[str, Any] = {"records": len(s.events), "shadows": rows}
     if s.args.rules:
         out["own"] = own_shadows(s)
@@ -474,7 +483,9 @@ def headline(name: str, r: dict) -> str:
     if name == "shadow":
         rows = r["shadows"]
         ours = sum(x["canary_hits"] for x in rows)
+        raised = sum(x.get("promoted_hits", 0) for x in rows)
         line = (f"{len(rows)} shadow rules replayed on {count(r['records'], 'record')} · {count(sum(x['hits'] for x in rows), 'hit')}"
+                + (f" ({raised} in a promoted part: raised as alerts)" if raised else "")
                 + (f" · {ours} more on canary records" if ours else ""))
         mine = [x for x in r.get("own") or [] if "shadow" in x]
         if r.get("own") is not None:
@@ -538,7 +549,9 @@ def findings(name: str, r: dict, most: int = 5) -> list[str]:
                            f"{json.dumps(one['changed'], ensure_ascii=False)}")
         out += [f"{x['detection']}: `{gap}` has no shadow: {why}" for x in r.get("library") or [] for gap, why in x["open"].items()]
     elif name == "shadow":
-        out = [f"{x['shadow']} fired {count(x['hits'], 'time')}, the first on {x['samples'][0]['host']}: {x['samples'][0]['record']}"
+        out = [f"{x['shadow']} fired {count(x['hits'], 'time')}"
+               + (f" ({x['promoted_hits']} in its promoted part, an alert)" if x.get("promoted_hits") else "")
+               + f", the first on {x['samples'][0]['host']}: {x['samples'][0]['record']}"
                for x in r["shadows"] if x["hits"]]
         out += [f"{x['shadow']} (a shadow of your own rule) fired {count(x['hits'], 'time')}, the first on {x['samples'][0]['host']}: "
                 f"{x['samples'][0]['record']}" for x in r.get("own") or [] if x.get("hits")]
@@ -729,7 +742,9 @@ def says(s: Scan) -> dict[str, dict[str, dict]]:
                 rows[x["detection"]].append(x)
         for det, mine in rows.items():
             fired = [x for x in mine if x["hits"]]
-            out[det]["shadow"] = {"says": "; ".join(f"`{x['shadow'].split('.')[-1]}` fired {count(x['hits'], 'time')}: a way past it was used" for x in fired)
+            out[det]["shadow"] = {"says": "; ".join(f"`{x['shadow'].split('.')[-1]}` fired {count(x['hits'], 'time')}"
+                                            + (f" ({x['promoted_hits']} in its promoted part, an alert)" if x.get("promoted_hits") else "")
+                                            + ": a way past it was used" for x in fired)
                                   if fired else f"its {len(mine)} shadow{'' if len(mine) == 1 else 's'} stayed quiet"}
     if "blindpath" in f:
         res = f["blindpath"]

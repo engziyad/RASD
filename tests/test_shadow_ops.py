@@ -160,6 +160,37 @@ class LedgerLifecycleTests(unittest.TestCase):
             finally:
                 S.LIFECYCLE = orig
 
+    def test_a_promoted_part_names_its_evidence_and_only_a_part_may(self):
+        import yaml
+        doc = yaml.safe_load(S.LIFECYCLE.read_text(encoding="utf-8"))
+        parts = sorted(k for k, e in doc["shadows"].items() if e.get("promoted_part"))
+        self.assertEqual(len(parts), 4)
+        self.assertTrue(all(k.endswith(".short_name_in_the_path") and doc["shadows"][k]["state"] == "observe" for k in parts),
+                        "the rest of what each shadow reads stays in observation")
+        self.assertEqual(S.lifecycle_doc(DS, doc), doc, "--write keeps the evidence a person wrote")
+        orig = S.LIFECYCLE
+        for change, want in ((lambda e: e.pop("promoted_part"), "needs promoted_part.evidence"),
+                             (lambda e: e.update(promoted_part={"evidence": "purple/evasion_board/no-such-board"}), "needs promoted_part.evidence")):
+            broken = yaml.safe_load(S.lifecycle_text(doc))
+            change(broken["shadows"][parts[0]])
+            with tempfile.TemporaryDirectory() as d:
+                S.LIFECYCLE = Path(d) / "l.yml"
+                S.LIFECYCLE.write_text(S.lifecycle_text(broken))
+                try:
+                    self.assertIn(want, " ".join(S.lifecycle_errors(DS)))
+                finally:
+                    S.LIFECYCLE = orig
+        stray = yaml.safe_load(S.lifecycle_text(doc))
+        other = next(k for k in stray["shadows"] if k not in parts)
+        stray["shadows"][other]["promoted_part"] = {"evidence": "purple/evasion_board/azure-20261211-short-paths"}
+        with tempfile.TemporaryDirectory() as d:
+            S.LIFECYCLE = Path(d) / "l.yml"
+            S.LIFECYCLE.write_text(S.lifecycle_text(stray))
+            try:
+                self.assertIn("holds no promoted part", " ".join(S.lifecycle_errors(DS)))
+            finally:
+                S.LIFECYCLE = orig
+
     def test_economics_orders_close_now_first(self):
         rows = S.economics(DS, EVENTS)
         order = {"close now": 0, "decide": 1, "done": 2}

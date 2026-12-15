@@ -39,6 +39,23 @@ shadows:
       condition: selection_event and short_name and not filter_defender_driver
     falsepositives:
       - An old installer that registers a service under Program Files through its short name
+    promoted:
+      reads: ProgramData by its own 8.3 alias
+      date: 2026-12-14
+      id: 77f7bf4a-a499-485d-a600-7a81c9f43e4f
+      title: Evasion - Service Installed With ProgramData's 8.3 Short Name in Its Command
+      description: >-
+        A new service's command names C:\PROGRA~3, the 8.3 alias ProgramData takes on a 64-bit volume, where
+        Program Files and Program Files (x86) take ~1 and ~2. Any user can write under ProgramData, and the rule
+        reads that folder by its long name only. On such a volume nothing under either Program Files folder
+        reaches this reading.
+      level: high
+      detection:
+        programdata_alias:
+          ImagePath|re: '(?i)[\\/]PROGRA~3[\\/]'
+        condition: programdata_alias
+      falsepositives:
+        - A program kept under ProgramData whose own installer registers its service through the short name
 open:
   - gap: A program copied into System32 and installed under a name of the caller's
     reason: >-

@@ -21,3 +21,19 @@ shadows:
       condition: selection_key and short_name and not filter_onedrive and not filter_teams
     falsepositives:
       - An old installer that registers an autostart under Program Files through its short name
+    promoted:
+      reads: ProgramData by its own 8.3 alias
+      date: 2026-12-14
+      id: 70dbea7d-9308-4ffc-bf53-a0c2a33def35
+      title: Evasion - Run Key Value Whose Data Holds ProgramData's 8.3 Short Name
+      description: >-
+        A value written under a Run or RunOnce key names C:\PROGRA~3, the 8.3 alias ProgramData takes on a
+        64-bit volume, where Program Files and Program Files (x86) take ~1 and ~2. Any user can write under
+        ProgramData, and the rule reads that folder by its long name only. On such a volume nothing under either Program Files folder reaches this reading.
+      level: high
+      detection:
+        programdata_alias:
+          Details|re: '(?i)[\\/]PROGRA~3[\\/]'
+        condition: programdata_alias
+      falsepositives:
+        - A program kept under ProgramData whose own installer registers its autostart through the short name

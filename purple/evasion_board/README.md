@@ -398,3 +398,14 @@ These queries have changed since the board ran, so for them it speaks of the ear
 | `T1685.005_event_log_clearing.name_inside_encoded_command` | azure-20261210-encoded |
 | `T1685.005_event_log_clearing.quote_inside_cmdlet_name` | azure-20261205 |
 | `T1685.005_event_log_clearing.quote_inside_wevtutil_verb` | azure-20261205 |
+
+## Every promoted part
+
+A promoted part is its shadow and one more condition, raised as an alert while the rest of the shadow stays in observation. Its search is its own text: a board has run that text only where it says so.
+
+| Promoted part | Its text run on a board | Its shadow |
+|---|---|---|
+| `T1053.005_schtasks_suspicious_creation.short_name_in_the_path` | not yet | fired on azure-20261211-short-paths |
+| `T1218.011_rundll32_suspicious_execution.short_name_in_the_path` | not yet | fired on azure-20261211-short-name |
+| `T1547.001_registry_run_key_persistence.short_name_in_the_path` | not yet | fired on azure-20261211-short-paths |
+| `T1569.002_suspicious_service_installation.short_name_in_the_path` | not yet | fired on azure-20261211-short-paths |

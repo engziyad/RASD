@@ -478,13 +478,17 @@ def lifecycle_doc(ds: list[dict], old: dict | None = None) -> dict:
                           "second_order_missed": sum(r["missed"] for r in deeper(d) if r["shadow"] == k)}
             if prev.get("evidence"):
                 shadows[k]["evidence"] = prev["evidence"]
+            if prev.get("promoted_part") and sh.promoted_part(s) is not None:
+                shadows[k]["promoted_part"] = prev["promoted_part"]
     return {"version": 1, "observe_days": OBSERVE_DAYS, "max_alerts_per_day": MAX_PER_DAY, "shadows": dict(sorted(shadows.items()))}
 
 
 def lifecycle_text(doc: dict) -> str:
     head = ("# State of every shadow and the digest of the rule it was proven against. `rasd shadow ops --write` refreshes the\n"
             "# digests after `rasd shadow` proves the shadows again; a shadow becomes `promoted` only with an `evidence` path\n"
-            "# (the lab run or the observation that supports it).\n")
+            "# (the lab run or the observation that supports it). A shadow with a promoted part (`promoted:` in its shadows.yml)\n"
+            "# keeps its own state for the rest of what it reads; the part is raised as an alert and names its evidence under\n"
+            "# `promoted_part`.\n")
     return head + yaml.safe_dump(doc, sort_keys=False)
 
 
@@ -507,6 +511,12 @@ def lifecycle_errors(ds: list[dict]) -> list[str]:
             errs.append(f"lifecycle.yml: {k}: state must be one of {', '.join(STATES)}")
         if e.get("state") == "promoted" and not (ROOT / str(e.get("evidence") or "/nonexistent")).exists():
             errs.append(f"lifecycle.yml: {k}: promoted needs an evidence path that exists")
+        has_part = any(key(d, s) == k and sh.promoted_part(s) is not None for s in d["usable"])
+        part = e.get("promoted_part")
+        if has_part and not (isinstance(part, dict) and (ROOT / str(part.get("evidence") or "/nonexistent")).exists()):
+            errs.append(f"lifecycle.yml: {k}: its promoted part needs promoted_part.evidence, a path that exists")
+        if part and not has_part:
+            errs.append(f"lifecycle.yml: {k}: promoted_part is listed, and the shadow holds no promoted part")
         now = sum(r["missed"] for r in deeper(d) if r["shadow"] == k)
         if now > int(e.get("second_order_missed", 0)):
             errs.append(f"lifecycle.yml: {k}: {now} spellings of its gap now slip past the rule and its shadows, up from {e.get('second_order_missed', 0)}")
