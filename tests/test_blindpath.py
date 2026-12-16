@@ -168,8 +168,9 @@ class ModelFile(unittest.TestCase):
         self.assertEqual(sorted(self.s.model.apart), ["T1098.001_aws_login_profile_created",
                                                        "T1098.001_entra_application_credential_added",
                                                        "T1098.003_azure_privileged_role_assigned",
-                                                       "T1098.003_entra_directory_role_assigned", "T1552.007_kubernetes_secret_read",
-                                                       "T1685.002_aws_cloudtrail_logging_stopped",
+                                                       "T1098.003_entra_directory_role_assigned",
+                                                       "T1098.006_kubernetes_cluster_admin_binding", "T1552.007_kubernetes_secret_read",
+                                                       "T1609_kubernetes_pod_exec", "T1685.002_aws_cloudtrail_logging_stopped",
                                                      "T1685.002_azure_diagnostic_setting_deleted"],
                          "the cloud rules are off the host route")
 
@@ -951,7 +952,7 @@ class Reports(unittest.TestCase):
 
     def test_the_result_is_json(self):
         doc = json.loads(json.dumps(self.res))
-        self.assertEqual((doc["format"], doc["rules"], doc["correlations"]), (1, 28, 4))
+        self.assertEqual((doc["format"], doc["rules"], doc["correlations"]), (1, 30, 4))
         self.assertEqual([w["id"] for w in doc["ways"]], list(range(1, len(doc["ways"]) + 1)))
 
 

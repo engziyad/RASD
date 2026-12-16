@@ -142,32 +142,48 @@ class KindJudge(unittest.TestCase):
                   self.record("get", "kubernetes-admin"),
                   self.record("list", "system:serviceaccount:kube-system:namespace-controller"),
                   self.record("get", sa, status="Failure"),
-                  self.record("get", "kubernetes-admin", namespace="default")]
+                  self.record("watch", "system:apiserver", stage="ResponseStarted", namespace=None)]
         if with_list:
             events.append(self.record("list", sa))
         return events
 
-    def test_the_marker_is_read_from_the_runner_s_list_of_results(self):
+    def runs(self, test="k8s_secret_read"):
+        return [{"test": test, "marker": self.MARKER}]
+
+    def test_the_runs_are_read_from_the_runner_s_results(self):
         with tempfile.TemporaryDirectory() as tmp:
             Path(tmp, "emulation-results.json").write_text(json.dumps([{"test": "k8s_secret_read",
                                                                          "marker": self.MARKER}]))
-            self.assertEqual(self.judge.marker_of(Path(tmp)), self.MARKER)
-        with tempfile.TemporaryDirectory() as tmp:
-            Path(tmp, "result.json").write_text(json.dumps({"marker": self.MARKER}))
-            self.assertEqual(self.judge.marker_of(Path(tmp)), self.MARKER)
+            self.assertEqual(self.judge.runs_of([Path(tmp)]), self.runs())
         with tempfile.TemporaryDirectory() as tmp, self.assertRaises(SystemExit):
-            Path(tmp, "emulation-results.json").write_text(json.dumps([{"marker": "not-a-marker"}]))
-            self.judge.marker_of(Path(tmp))
+            Path(tmp, "emulation-results.json").write_text(json.dumps([{"test": "k8s_secret_read", "marker": "not-a-marker"}]))
+            self.judge.runs_of([Path(tmp)])
 
     def test_a_run_passes_only_when_both_reads_fire_and_nothing_else_does(self):
-        verdict = self.judge.judge(self.run_of(), self.MARKER)
-        self.assertEqual(verdict["verdict"], "PASS", verdict["checks"])
-        self.assertEqual(verdict["records_of_the_run"], 5)
-        self.assertEqual([a["record"][2] for a in verdict["alerts"]],
-                         ["kubernetes-admin", "system:serviceaccount:rasd-0a1b2c3d:rasd-0a1b2c3d"])
-        missing = self.judge.judge(self.run_of(with_list=False), self.MARKER)
+        verdict = self.judge.judge(self.run_of(), self.runs())
+        run = verdict["runs"][0]
+        self.assertEqual(verdict["verdict"], "PASS", run["checks"])
+        self.assertEqual(run["records_of_the_run"], 5)
+        self.assertEqual((run["checks"]["admin_get"]["fired"], run["checks"]["service_account_list"]["fired"]), (1, 1))
+        missing = self.judge.judge(self.run_of(with_list=False), self.runs())
         self.assertEqual(missing["verdict"], "FAIL")
-        self.assertFalse(missing["checks"]["service_account_list"]["ok"])
+        self.assertFalse(missing["runs"][0]["checks"]["service_account_list"]["ok"])
+
+    def test_the_cluster_s_own_records_stay_quiet_but_for_what_the_judge_expects(self):
+        outside = self.record("get", "kubernetes-admin", namespace="default")
+        verdict = self.judge.judge([*self.run_of(), outside], self.runs())
+        self.assertEqual(verdict["verdict"], "FAIL")
+        self.assertEqual([a["namespace"] for a in verdict["outside_the_runs"]["unexplained"]], ["default"])
+        kubeadm = {"kind": "Event", "apiVersion": "audit.k8s.io/v1", "stage": "ResponseComplete", "verb": "create",
+                   "level": "Request", "requestReceivedTimestamp": "2026-12-16T19:16:47.000000Z",
+                   "user": {"username": "kubernetes-super-admin"},
+                   "objectRef": {"resource": "clusterrolebindings", "name": "kubeadm:cluster-admins"},
+                   "requestObject": {"metadata": {"name": "kubeadm:cluster-admins"},
+                                     "roleRef": {"kind": "ClusterRole", "name": "cluster-admin"}},
+                   "responseStatus": {"code": 201}}
+        verdict = self.judge.judge([*self.run_of(), kubeadm], self.runs())
+        self.assertEqual(verdict["verdict"], "PASS", verdict["outside_the_runs"])
+        self.assertEqual(len(verdict["outside_the_runs"]["expected"]), 1)
 
 
 class Contracts(unittest.TestCase):

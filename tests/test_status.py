@@ -350,7 +350,7 @@ class ProductionHealth(unittest.TestCase):
         plain = {r["id"]: r for r in self.repo.status["detections"]}
         for rec in self.doc["detections"]:
             sick = verdicts.get(rec["id"]) in ("blind", "degraded")
-            proven = plain[rec["id"]]["verdict"] == "Verified"
+            proven = plain[rec["id"]]["verdict"] in ("Verified", "Partially Verified", "Stale")   # fired in a lab
             if sick and proven:
                 self.assertEqual(rec["verdict"], "Degraded", rec["id"])
             else:
