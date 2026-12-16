@@ -1,0 +1,7 @@
+rasd_lab_run: 1
+note: 'A disposable Ubuntu 24.04 cloud VM (cgroup v1), marked as a RASD lab host for one run and discarded after it, with a kind v0.33.0 cluster (Kubernetes v1.37.0, kubectl v1.37.0) made inside it for the run; the VM needed two settings the CI job does not, the kubelet''s failCgroupV1 set to false and containerd''s restrict_oom_score_adj. The API server''s audit log, at level Metadata with role bindings at level Request, copied from the control-plane container. No SIEM stood beside it: the records were judged by the engine and by red/linux/k8s_secret_read/kind/judge.py (PASS for the three runs, and the cluster''s own records quiet but for kubeadm''s binding of cluster-admin when the cluster was created).'
+parts:
+- name: lab-kubernetes
+  run:
+  - lab-kubernetes
+  - audit.jsonl

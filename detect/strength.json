@@ -154,6 +154,17 @@
    "true_positives": 15,
    "variants": 8
   },
+  "T1098.006_kubernetes_cluster_admin_binding": {
+   "digest": "87a7604713e28715793271e3346d048237b548308249ac7658f8cccc060382a5",
+   "failed": 0,
+   "gaps": 2,
+   "level": 3,
+   "mutations": 15,
+   "proven": 6,
+   "true_negatives": 12,
+   "true_positives": 9,
+   "variants": 11
+  },
   "T1110.002_crackable_decoy_correct_password": {
    "digest": "9a2130bffdb937731cd08724f86597b73f783ba91c49605beb25a8d2f66e28b4",
    "failed": 0,
@@ -199,13 +210,13 @@
    "variants": 5
   },
   "T1552.007_kubernetes_secret_read": {
-   "digest": "66724a2f7fe17db0f834e06b4bb78308bb3fb61511e64586a65cc55e80035687",
+   "digest": "c5c178cac373e966064d2a72b64e3bd5bff4069cc66fddec88b34e07d225d88b",
    "failed": 0,
    "gaps": 1,
    "level": 2,
-   "mutations": 12,
+   "mutations": 14,
    "proven": 2,
-   "true_negatives": 9,
+   "true_negatives": 10,
    "true_positives": 6,
    "variants": 6
   },
@@ -250,6 +261,17 @@
    "mutations": 11,
    "proven": 1,
    "true_negatives": 6,
+   "true_positives": 6,
+   "variants": 7
+  },
+  "T1609_kubernetes_pod_exec": {
+   "digest": "53644ca9a3575545bf530831b09aeae35c824ece8107accfeaefe762e8cd5511",
+   "failed": 0,
+   "gaps": 0,
+   "level": 2,
+   "mutations": 12,
+   "proven": 4,
+   "true_negatives": 11,
    "true_positives": 6,
    "variants": 7
   },

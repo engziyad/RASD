@@ -68,8 +68,8 @@ DFIR readiness **90/100** (missing: siem timeline) · severity medium · contrac
 
 **Expected timeline** (the kept lab run)
 
-- T+0 s: the emulation step started on runnervm5g69j (2026-12-13T20:05:29.453000Z, test `k8s_secret_read`)
-- T+0.911 s: the matching event was written on the host (2 event(s))
+- T+0 s: the emulation step started on vm (2026-12-16T19:39:42.948000Z, test `k8s_secret_read`)
+- T+0.622 s: the matching event was written on the host (2 event(s))
 - cleanup: verified
 
 **Commands**
@@ -87,13 +87,13 @@ rasd replay export.jsonl --filter T1552.007_kubernetes_secret_read
 
 ```spl
 index=kubernetes sourcetype="kube:apiserver:audit"
-| where ((lower('objectRef.resource')="secrets" AND (lower('verb')="get" OR lower('verb')="list" OR lower('verb')="watch") AND (lower('stage')="responsecomplete" OR lower('stage')="responsestarted")) AND NOT (lower(coalesce('responseStatus.status', ""))="failure") AND NOT (match(coalesce('user.username', ""), "^system:node:") OR coalesce('user.username', "")="system:kube-controller-manager" OR match(coalesce('user.username', ""), "^system:serviceaccount:kube\\-system:")))
+| where ((lower('objectRef.resource')="secrets" AND (lower('verb')="get" OR lower('verb')="list" OR lower('verb')="watch") AND (lower('stage')="responsecomplete" OR lower('stage')="responsestarted")) AND NOT (lower(coalesce('responseStatus.status', ""))="failure") AND NOT (match(coalesce('user.username', ""), "^system:node:") OR coalesce('user.username', "")="system:kube-controller-manager" OR match(coalesce('user.username', ""), "^system:serviceaccount:kube\\-system:") OR coalesce('user.username', "")="system:apiserver"))
 ```
 
 ```kql
 // Kubernetes Secret Read Through the API Outside the Control Plane | 5c1362c7-db01-4469-b3cf-7dab90943016
 AKSAudit
-| where ((ObjectRef.resource =~ @"secrets" and (Verb =~ @"get" or Verb =~ @"list" or Verb =~ @"watch") and (Stage =~ @"ResponseComplete" or Stage =~ @"ResponseStarted")) and not(ResponseStatus.status =~ @"Failure") and not((User.username startswith_cs @"system:node:" or User.username == @"system:kube-controller-manager" or User.username startswith_cs @"system:serviceaccount:kube-system:")))
+| where ((ObjectRef.resource =~ @"secrets" and (Verb =~ @"get" or Verb =~ @"list" or Verb =~ @"watch") and (Stage =~ @"ResponseComplete" or Stage =~ @"ResponseStarted")) and not(ResponseStatus.status =~ @"Failure") and not((User.username startswith_cs @"system:node:" or User.username == @"system:kube-controller-manager" or User.username startswith_cs @"system:serviceaccount:kube-system:" or User.username == @"system:apiserver")))
 ```
 
 **Escalation**

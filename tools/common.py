@@ -47,6 +47,7 @@ TECHNIQUES = {       # ID: (name, the tactics ATT&CK lists for it, in matrix ord
     "T1078.002": ("Valid Accounts: Domain Accounts", ("initial-access", "persistence", "privilege-escalation", "stealth")),
     "T1098.001": ("Account Manipulation: Additional Cloud Credentials", ("persistence", "privilege-escalation")),
     "T1098.003": ("Account Manipulation: Additional Cloud Roles", ("persistence", "privilege-escalation")),
+    "T1098.006": ("Account Manipulation: Additional Container Cluster Roles", ("persistence", "privilege-escalation")),
     "T1083": ("File and Directory Discovery", ("discovery",)),
     "T1087.002": ("Account Discovery: Domain Account", ("discovery",)),
     "T1110.001": ("Brute Force: Password Guessing", ("credential-access",)),
@@ -65,6 +66,7 @@ TECHNIQUES = {       # ID: (name, the tactics ATT&CK lists for it, in matrix ord
     "T1594": ("Search Victim-Owned Websites", ("reconnaissance",)),
     "T1595.003": ("Active Scanning: Wordlist Scanning", ("reconnaissance",)),
     "T1606": ("Forge Web Credentials", ("credential-access",)),
+    "T1609": ("Container Administration Command", ("execution",)),
     "T1685.002": ("Disable or Modify Tools: Disable or Modify Cloud Log", ("defense-impairment",)),
     "T1685.005": ("Disable or Modify Tools: Clear Windows Event Logs", ("defense-impairment",)),
 }

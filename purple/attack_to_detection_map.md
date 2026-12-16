@@ -199,6 +199,24 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 **DFIR:** [cloud_account_manipulation](../dfir/playbooks/cloud_account_manipulation.md) · **Purple:** [T1098.003_azure_role_assignment](scenarios/T1098.003_azure_role_assignment.md) · **Purple:** [T1098.003_entra_directory_role](scenarios/T1098.003_entra_directory_role.md) · **Intel:** APT29, LAPSUS$, Scattered Spider, Storm-0501
 
+## [T1098.006](https://attack.mitre.org/techniques/T1098/006/) Account Manipulation: Additional Container Cluster Roles
+
+**Red:** [Kubernetes cluster-admin bound to a service account with a ClusterRoleBinding and a RoleBinding](../red/linux/k8s_cluster_admin_binding/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Kubernetes audit | create clusterrolebindings, stage ResponseComplete, code 201, requestObject.roleRef ClusterRole cluster-admin | cluster-admin bound to the run's service account across the cluster | `T1098.006_kubernetes_cluster_admin_binding` |
+| Kubernetes audit | create rolebindings, stage ResponseComplete, code 201, requestObject.roleRef ClusterRole cluster-admin | cluster-admin bound to the same service account inside the run's namespace | `T1098.006_kubernetes_cluster_admin_binding` |
+| Kubernetes audit | create clusterrolebindings named system:controller:&lt;ns&gt;, requestObject.roleRef ClusterRole &lt;ns&gt; | A near-admin ClusterRole of the run's own bound under a built-in controller's name, as the attack the technique page cites did | `T1098.006_kubernetes_cluster_admin_binding` |
+| Kubernetes audit | create rolebindings, requestObject.roleRef ClusterRole edit | The edit role bound in the namespace; not cluster-admin, so the rule stays quiet | investigation |
+| Kubernetes audit | create clusterrolebindings by system:serviceaccount:&lt;ns&gt;:&lt;ns&gt;-denied, status Failure, code 403 | The service account without the right refused; the rule stays quiet | investigation |
+
+| Detection | Maturity | KQL | SPL | Triage | Response |
+|---|---|---|---|---|---|
+| [T1098.006_kubernetes_cluster_admin_binding](../detect/detections/T1098.006_kubernetes_cluster_admin_binding/) | SIEM-Ready | [kql](../queries/kql/T1098.006_kubernetes_cluster_admin_binding.kql) | [spl](../queries/spl/T1098.006_kubernetes_cluster_admin_binding.spl) | [triage](../detect/detections/T1098.006_kubernetes_cluster_admin_binding/triage.md) | [response](../detect/detections/T1098.006_kubernetes_cluster_admin_binding/response.md) |
+
+**DFIR:** [container_account_manipulation](../dfir/playbooks/container_account_manipulation.md) · **Purple:** [T1098.006_kubernetes_cluster_admin_binding](scenarios/T1098.006_kubernetes_cluster_admin_binding.md) · **Intel:** 
+
 ## [T1110.002](https://attack.mitre.org/techniques/T1110/002/) Brute Force: Password Cracking
 
 **Red:** [Crackable decoy use - request the decoy's service ticket, then present its password](../red/active_directory/crackable_decoy_use/)
@@ -362,6 +380,24 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 | [T1595.003_api_auth_probing](../detect/correlations/T1595.003_api_auth_probing/) (correlation) | Reference | [kql](../queries/kql/correlations/T1595.003_api_auth_probing.kql) | [spl](../queries/spl/correlations/T1595.003_api_auth_probing.spl) | [triage](../detect/correlations/T1595.003_api_auth_probing/triage.md) | [response](../detect/correlations/T1595.003_api_auth_probing/response.md) |
 
 **DFIR:** [decoy_web_path_request](../dfir/playbooks/decoy_web_path_request.md) · **DFIR:** [web_application_attack](../dfir/playbooks/web_application_attack.md) · **Purple:** [T1595.003_api_auth_probing](scenarios/T1595.003_api_auth_probing.md) · **Purple:** [T1595.003_decoy_web_path](scenarios/T1595.003_decoy_web_path.md) · **Intel:** APT41, Volatile Cedar
+
+## [T1609](https://attack.mitre.org/techniques/T1609/) Container Administration Command
+
+**Red:** [Kubernetes commands run inside a pod through the API, over WebSocket, over SPDY and in a debug container](../red/linux/k8s_pod_exec/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Kubernetes audit | create namespaces, pods, serviceaccounts, roles, rolebindings | The run's own namespace and the objects in it created | investigation |
+| Kubernetes audit | get pods/exec, stage ResponseStarted, code 101 (WebSocket) | id run in the pod by the cluster admin over WebSocket | `T1609_kubernetes_pod_exec` |
+| Kubernetes audit | create pods/exec, stage ResponseStarted, code 101 (SPDY) | id run in the pod by the cluster admin over SPDY, and by the service account's token | `T1609_kubernetes_pod_exec` |
+| Kubernetes audit | pods/exec by system:serviceaccount:&lt;ns&gt;:&lt;ns&gt;-denied, stage ResponseComplete, status Failure, code 403 | The service account without the right refused; no ResponseStarted record, so the rule stays quiet | investigation |
+| Kubernetes audit | patch pods/ephemeralcontainers, stage ResponseComplete, code 200 | A debug container added to the running pod | `T1609_kubernetes_pod_exec` |
+
+| Detection | Maturity | KQL | SPL | Triage | Response |
+|---|---|---|---|---|---|
+| [T1609_kubernetes_pod_exec](../detect/detections/T1609_kubernetes_pod_exec/) | SIEM-Ready | [kql](../queries/kql/T1609_kubernetes_pod_exec.kql) | [spl](../queries/spl/T1609_kubernetes_pod_exec.spl) | [triage](../detect/detections/T1609_kubernetes_pod_exec/triage.md) | [response](../detect/detections/T1609_kubernetes_pod_exec/response.md) |
+
+**DFIR:** [container_execution](../dfir/playbooks/container_execution.md) · **Purple:** [T1609_kubernetes_pod_exec](scenarios/T1609_kubernetes_pod_exec.md) · **Intel:** Peirates, TeamTNT
 
 ## [T1685.002](https://attack.mitre.org/techniques/T1685/002/) Disable or Modify Tools: Disable or Modify Cloud Log
 

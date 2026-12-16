@@ -5,7 +5,7 @@
  "production_health": null,
  "counts": {
   "Verified": 22,
-  "Partially Verified": 2,
+  "Partially Verified": 4,
   "Unverified": 7,
   "Failed": 0,
   "Blocked": 1,
@@ -18,10 +18,10 @@
   "attested": 1
  },
  "library": {
-  "detections": 32,
-  "rules": 28,
+  "detections": 34,
+  "rules": 30,
   "correlations": 4,
-  "techniques": 23
+  "techniques": 25
  },
  "detections": [
   {
@@ -1654,6 +1654,125 @@
    "conflicts": []
   },
   {
+   "id": "T1098.006_kubernetes_cluster_admin_binding",
+   "kind": "rule",
+   "technique": "T1098.006",
+   "title": "Kubernetes cluster-admin Granted Through a Role Binding",
+   "level": "high",
+   "folder": "detect/detections/T1098.006_kubernetes_cluster_admin_binding",
+   "verdict": "Partially Verified",
+   "why": "Fired on its step in the lab on 2026-12-16, but no live SIEM alert.",
+   "critical": true,
+   "blocker": null,
+   "next": "Run the lab with its SIEM beside it and give the alert export (`red/lab/splunk_lab.py export`) to `rasd evidence --run`",
+   "next_key": "siem",
+   "also": [],
+   "evidence": {
+    "file": "detect/detections/T1098.006_kubernetes_cluster_admin_binding/evidence.md",
+    "run_utc": "2026-12-16T19:40:36.853000Z",
+    "kept": "purple/lab_runs/cloudvm-20261216/lab-kubernetes",
+    "proof": "reproducible",
+    "fresh_until": "2027-03-16",
+    "operational_score": 60
+   },
+   "foundation": {
+    "rule": "detect/detections/T1098.006_kubernetes_cluster_admin_binding/rule.yml",
+    "contract": [
+     "Kubernetes API server audit records (audit.k8s.io/v1 Event) of create, update and patch on clusterrolebindings and rolebindings, with role bindings at level Request or above (the body carries roleRef), stage ResponseComplete"
+    ],
+    "tests": 21,
+    "response": [
+     "triage.md",
+     "response.md",
+     "closure.md"
+    ],
+    "steps": [
+     "k8s_cluster_admin_binding/admin_binding"
+    ]
+   },
+   "checks": [
+    {
+     "stage": "Tests",
+     "layer": "code",
+     "state": "passed",
+     "detail": "9 true positives and 12 true negatives, all pass",
+     "proof": "detect/detections/T1098.006_kubernetes_cluster_admin_binding/tests/"
+    },
+    {
+     "stage": "Mutations",
+     "layer": "code",
+     "state": "passed",
+     "detail": "15 evasion mutations caught; every value, field and branch of the rule proven by a test (100%)",
+     "proof": "detect/detections/T1098.006_kubernetes_cluster_admin_binding/tests/mutations.yml"
+    },
+    {
+     "stage": "Evasion fuzzer",
+     "layer": "code",
+     "state": "passed",
+     "detail": "0 generated evasions, resistance 100%",
+     "proof": "docs/PROOFS.md"
+    },
+    {
+     "stage": "Query parity",
+     "layer": "code",
+     "state": "passed",
+     "detail": "the generated KQL and SPL return the rule's verdict on 181 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/T1098.006_kubernetes_cluster_admin_binding.spl"
+    },
+    {
+     "stage": "Exact automaton",
+     "layer": "code",
+     "state": "passed",
+     "detail": "compiled to 154 states over 7 fields; a firing event and its nearest quiet event built and replayed",
+     "proof": "docs/CERTIFICATES.md"
+    },
+    {
+     "stage": "Public attack data",
+     "layer": "replay",
+     "state": "n/a",
+     "detail": "no public recording of this behaviour",
+     "proof": "detect/detections/T1098.006_kubernetes_cluster_admin_binding/public_evidence.md"
+    },
+    {
+     "stage": "Lab run",
+     "layer": "lab",
+     "state": "passed",
+     "detail": "fired on vm at 2026-12-16 19:40 UTC, step k8s_cluster_admin_binding/admin_binding, bound by run token",
+     "proof": "detect/detections/T1098.006_kubernetes_cluster_admin_binding/evidence.md"
+    },
+    {
+     "stage": "Live SIEM",
+     "layer": "siem",
+     "state": "missing",
+     "detail": "the run that fired it had no SIEM beside it",
+     "proof": "purple/lab_runs/cloudvm-20261216/lab-kubernetes"
+    },
+    {
+     "stage": "Cleanup",
+     "layer": "lab",
+     "state": "passed",
+     "detail": "the step undid what it did, and the run checked it",
+     "proof": "detect/detections/T1098.006_kubernetes_cluster_admin_binding/evidence.md"
+    },
+    {
+     "stage": "Telemetry health",
+     "layer": "health",
+     "state": "unknown",
+     "detail": "production: unknown until its SIEM's numbers are read (`rasd health --json`, then `rasd status --health`)",
+     "proof": "docs/HEALTH.md"
+    },
+    {
+     "stage": "False positives",
+     "layer": "noise",
+     "state": "unknown",
+     "detail": "12 true-negative tests quiet; no benign baseline of a real environment yet",
+     "proof": "detect/detections/T1098.006_kubernetes_cluster_admin_binding/tuning.yml"
+    }
+   ],
+   "gaps": [],
+   "conflicts": []
+  },
+  {
    "id": "T1110.002_crackable_decoy_correct_password",
    "kind": "rule",
    "technique": "T1110.002",
@@ -2145,7 +2264,7 @@
    "level": "medium",
    "folder": "detect/detections/T1552.007_kubernetes_secret_read",
    "verdict": "Partially Verified",
-   "why": "Fired on its step in the lab on 2026-12-13, but no live SIEM alert.",
+   "why": "Fired on its step in the lab on 2026-12-16, but no live SIEM alert.",
    "critical": false,
    "blocker": null,
    "next": "Run the lab with its SIEM beside it and give the alert export (`red/lab/splunk_lab.py export`) to `rasd evidence --run`",
@@ -2153,10 +2272,10 @@
    "also": [],
    "evidence": {
     "file": "detect/detections/T1552.007_kubernetes_secret_read/evidence.md",
-    "run_utc": "2026-12-13T20:05:29.453000Z",
-    "kept": "purple/lab_runs/hosted-49157217113/lab-kubernetes",
+    "run_utc": "2026-12-16T19:39:42.948000Z",
+    "kept": "purple/lab_runs/cloudvm-20261216/lab-kubernetes",
     "proof": "reproducible",
-    "fresh_until": "2027-03-13",
+    "fresh_until": "2027-03-16",
     "operational_score": 60
    },
    "foundation": {
@@ -2164,7 +2283,7 @@
     "contract": [
      "Kubernetes API server audit records (audit.k8s.io/v1 Event) of get, list and watch on secrets, at Metadata level or above, stage ResponseStarted or ResponseComplete"
     ],
-    "tests": 15,
+    "tests": 16,
     "response": [
      "triage.md",
      "response.md",
@@ -2179,14 +2298,14 @@
      "stage": "Tests",
      "layer": "code",
      "state": "passed",
-     "detail": "6 true positives and 9 true negatives, all pass",
+     "detail": "6 true positives and 10 true negatives, all pass",
      "proof": "detect/detections/T1552.007_kubernetes_secret_read/tests/"
     },
     {
      "stage": "Mutations",
      "layer": "code",
      "state": "passed",
-     "detail": "12 evasion mutations caught; every value, field and branch of the rule proven by a test (100%)",
+     "detail": "14 evasion mutations caught; every value, field and branch of the rule proven by a test (100%)",
      "proof": "detect/detections/T1552.007_kubernetes_secret_read/tests/mutations.yml"
     },
     {
@@ -2200,14 +2319,14 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 105 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 150 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1552.007_kubernetes_secret_read.spl"
     },
     {
      "stage": "Exact automaton",
      "layer": "code",
      "state": "passed",
-     "detail": "compiled to 135 states over 5 fields; a firing event and its nearest quiet event built and replayed",
+     "detail": "compiled to 153 states over 5 fields; a firing event and its nearest quiet event built and replayed",
      "proof": "docs/CERTIFICATES.md"
     },
     {
@@ -2221,7 +2340,7 @@
      "stage": "Lab run",
      "layer": "lab",
      "state": "passed",
-     "detail": "fired on runnervm5g69j at 2026-12-13 20:05 UTC, step k8s_secret_read/secret_read, bound by run token",
+     "detail": "fired on vm at 2026-12-16 19:39 UTC, step k8s_secret_read/secret_read, bound by run token",
      "proof": "detect/detections/T1552.007_kubernetes_secret_read/evidence.md"
     },
     {
@@ -2229,7 +2348,7 @@
      "layer": "siem",
      "state": "missing",
      "detail": "the run that fired it had no SIEM beside it",
-     "proof": "purple/lab_runs/hosted-49157217113/lab-kubernetes"
+     "proof": "purple/lab_runs/cloudvm-20261216/lab-kubernetes"
     },
     {
      "stage": "Cleanup",
@@ -2249,7 +2368,7 @@
      "stage": "False positives",
      "layer": "noise",
      "state": "unknown",
-     "detail": "9 true-negative tests quiet; 0 labelled false positives in the public lab captures; no benign baseline of a real environment yet",
+     "detail": "10 true-negative tests quiet; 0 labelled false positives in the public lab captures; no benign baseline of a real environment yet",
      "proof": "detect/detections/T1552.007_kubernetes_secret_read/tuning.yml"
     }
    ],
@@ -2722,6 +2841,125 @@
      "state": "unknown",
      "detail": "6 true-negative tests quiet; tuning proposed, not applied: uptime_monitor; no benign baseline of a real environment yet",
      "proof": "detect/detections/T1595.003_decoy_web_path_request/tuning.yml"
+    }
+   ],
+   "gaps": [],
+   "conflicts": []
+  },
+  {
+   "id": "T1609_kubernetes_pod_exec",
+   "kind": "rule",
+   "technique": "T1609",
+   "title": "Kubernetes Command Run Inside a Pod Through the API",
+   "level": "medium",
+   "folder": "detect/detections/T1609_kubernetes_pod_exec",
+   "verdict": "Partially Verified",
+   "why": "Fired on its step in the lab on 2026-12-16, but no live SIEM alert.",
+   "critical": false,
+   "blocker": null,
+   "next": "Run the lab with its SIEM beside it and give the alert export (`red/lab/splunk_lab.py export`) to `rasd evidence --run`",
+   "next_key": "siem",
+   "also": [],
+   "evidence": {
+    "file": "detect/detections/T1609_kubernetes_pod_exec/evidence.md",
+    "run_utc": "2026-12-16T19:39:51.097000Z",
+    "kept": "purple/lab_runs/cloudvm-20261216/lab-kubernetes",
+    "proof": "reproducible",
+    "fresh_until": "2027-03-16",
+    "operational_score": 60
+   },
+   "foundation": {
+    "rule": "detect/detections/T1609_kubernetes_pod_exec/rule.yml",
+    "contract": [
+     "Kubernetes API server audit records (audit.k8s.io/v1 Event) of pods/exec and pods/attach at stage ResponseStarted and of pods/ephemeralcontainers at stage ResponseComplete, at Metadata level or above"
+    ],
+    "tests": 17,
+    "response": [
+     "triage.md",
+     "response.md",
+     "closure.md"
+    ],
+    "steps": [
+     "k8s_pod_exec/pod_exec"
+    ]
+   },
+   "checks": [
+    {
+     "stage": "Tests",
+     "layer": "code",
+     "state": "passed",
+     "detail": "6 true positives and 11 true negatives, all pass",
+     "proof": "detect/detections/T1609_kubernetes_pod_exec/tests/"
+    },
+    {
+     "stage": "Mutations",
+     "layer": "code",
+     "state": "passed",
+     "detail": "12 evasion mutations caught; every value, field and branch of the rule proven by a test (100%)",
+     "proof": "detect/detections/T1609_kubernetes_pod_exec/tests/mutations.yml"
+    },
+    {
+     "stage": "Evasion fuzzer",
+     "layer": "code",
+     "state": "passed",
+     "detail": "0 generated evasions, resistance 100%",
+     "proof": "docs/PROOFS.md"
+    },
+    {
+     "stage": "Query parity",
+     "layer": "code",
+     "state": "passed",
+     "detail": "the generated KQL and SPL return the rule's verdict on 154 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/T1609_kubernetes_pod_exec.spl"
+    },
+    {
+     "stage": "Exact automaton",
+     "layer": "code",
+     "state": "passed",
+     "detail": "compiled to 94 states over 5 fields; a firing event and its nearest quiet event built and replayed",
+     "proof": "docs/CERTIFICATES.md"
+    },
+    {
+     "stage": "Public attack data",
+     "layer": "replay",
+     "state": "n/a",
+     "detail": "no public recording of this behaviour",
+     "proof": "detect/detections/T1609_kubernetes_pod_exec/public_evidence.md"
+    },
+    {
+     "stage": "Lab run",
+     "layer": "lab",
+     "state": "passed",
+     "detail": "fired on vm at 2026-12-16 19:39 UTC, step k8s_pod_exec/pod_exec, bound by run token",
+     "proof": "detect/detections/T1609_kubernetes_pod_exec/evidence.md"
+    },
+    {
+     "stage": "Live SIEM",
+     "layer": "siem",
+     "state": "missing",
+     "detail": "the run that fired it had no SIEM beside it",
+     "proof": "purple/lab_runs/cloudvm-20261216/lab-kubernetes"
+    },
+    {
+     "stage": "Cleanup",
+     "layer": "lab",
+     "state": "passed",
+     "detail": "the step undid what it did, and the run checked it",
+     "proof": "detect/detections/T1609_kubernetes_pod_exec/evidence.md"
+    },
+    {
+     "stage": "Telemetry health",
+     "layer": "health",
+     "state": "unknown",
+     "detail": "production: unknown until its SIEM's numbers are read (`rasd health --json`, then `rasd status --health`)",
+     "proof": "docs/HEALTH.md"
+    },
+    {
+     "stage": "False positives",
+     "layer": "noise",
+     "state": "unknown",
+     "detail": "11 true-negative tests quiet; no benign baseline of a real environment yet",
+     "proof": "detect/detections/T1609_kubernetes_pod_exec/tuning.yml"
     }
    ],
    "gaps": [],

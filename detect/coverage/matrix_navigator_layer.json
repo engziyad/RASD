@@ -184,6 +184,13 @@
       "enabled": true
     },
     {
+      "techniqueID": "T1098.006",
+      "color": "#2e7d32",
+      "score": 3,
+      "comment": "Verified; priority 3; SigmaHQ r2026-07-01: 0 rule(s)",
+      "enabled": true
+    },
+    {
       "techniqueID": "T1105",
       "color": "#c62828",
       "score": 50,
@@ -342,6 +349,13 @@
       "color": "#6d4c41",
       "score": 30,
       "comment": "Blocked; priority 30; SigmaHQ r2026-07-01: 1 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1609",
+      "color": "#2e7d32",
+      "score": 8,
+      "comment": "Verified; priority 8; SigmaHQ r2026-07-01: 3 rule(s)",
       "enabled": true
     },
     {

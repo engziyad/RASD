@@ -176,6 +176,7 @@ class Repo:
         actors_path = INTEL / "mappings" / "actors.yml"
         self.actor_doc = yaml.safe_load(actors_path.read_text(encoding="utf-8")) if actors_path.exists() else {}
         self.actors = self.actor_doc.get("actors") or []
+        self.no_procedures = {str(x.get("id")): x for x in self.actor_doc.get("no_procedure_examples") or []}
         backlog_path = INTEL / "mappings" / "backlog.yml"
         self.backlog_doc = yaml.safe_load(backlog_path.read_text(encoding="utf-8")) if backlog_path.exists() else {}
         self.backlog = self.backlog_doc.get("gaps") or []
@@ -332,7 +333,7 @@ class Repo:
             "Mutation tests": allf("mutations_pass"),
             "Triage guide": allf("triage"), "Response guide": allf("response"),
             "DFIR playbook": bool(self.playbooks_for(technique, [d.id for d in dets])),
-            "CTI mapping": bool(self.actors_for(technique)),
+            "CTI mapping": bool(self.actors_for(technique)) or technique in self.no_procedures,
             "Purple scenario": bool(self.scenarios_for(technique)),
             "Cleanup steps": bool(reds) and all((t.get("scripts") or {}).get("cleanup") and (t.get("cleanup") or {}).get("verify")
                                                 for t in reds),
@@ -407,6 +408,25 @@ def gate_errors(repo: Repo) -> list[str]:
         for t in a.get("techniques") or []:
             if t.get("id") not in known:
                 errs.append(f"intel/mappings/actors.yml: {a.get('group')}: technique {t.get('id')} is not detected or emulated by RASD")
+    errs += no_procedure_errors(repo, known)
+    return errs
+
+
+def no_procedure_errors(repo: Repo, known: set) -> list[str]:
+    """A technique recorded as having no procedure example on its ATT&CK page must be one RASD detects, name its own
+    technique page and the date it was read, and must not have a curated actor as well (the record would be stale)."""
+    errs = []
+    for tid, entry in repo.no_procedures.items():
+        page = "https://attack.mitre.org/techniques/" + tid.replace(".", "/") + "/"
+        where = f"intel/mappings/actors.yml: no_procedure_examples {tid}"
+        if tid not in known:
+            errs.append(f"{where}: not a technique RASD detects or emulates")
+        if entry.get("source") != page:
+            errs.append(f"{where}: source must be the technique page {page}")
+        if not entry.get("checked"):
+            errs.append(f"{where}: needs the date the page was read (checked)")
+        if repo.actors_for(tid):
+            errs.append(f"{where}: an actor is curated for it now; remove the entry")
     return errs
 
 

@@ -35,6 +35,7 @@ Each alert runs every 5 minutes over one 5-minute slice that closed 5 minutes ea
 | `RASD - T1098.001_entra_application_credential_added` | Microsoft Entra ID Credential Added to an Application or Service Principal | 4 |
 | `RASD - T1098.003_azure_privileged_role_assigned` | Azure Privileged Role Assignment Requested | 4 |
 | `RASD - T1098.003_entra_directory_role_assigned` | Microsoft Entra ID Directory Role Assigned | 4 |
+| `RASD - T1098.006_kubernetes_cluster_admin_binding` | Kubernetes cluster-admin Granted Through a Role Binding | 5 |
 | `RASD - T1110.002_crackable_decoy_correct_password` | Deception - Correct Password Presented for the Crackable Decoy Account | 6 |
 | `RASD - T1218.011_rundll32_suspicious_execution` | Rundll32 Proxy Execution From Suspicious Context | 5 |
 | `RASD - T1547.001_registry_run_key_persistence` | Run Key Persistence Pointing to Suspicious Location | 4 |
@@ -44,6 +45,7 @@ Each alert runs every 5 minutes over one 5-minute slice that closed 5 minutes ea
 | `RASD - T1558.003_kerberoasting_rc4_tgs` | Kerberoasting - RC4 Service Ticket Requested for User Account | 4 |
 | `RASD - T1569.002_suspicious_service_installation` | Suspicious Service Installation (PsExec-style / Command Services) | 5 |
 | `RASD - T1595.003_decoy_web_path_request` | Deception - Decoy Web Path Requested | 5 |
+| `RASD - T1609_kubernetes_pod_exec` | Kubernetes Command Run Inside a Pod Through the API | 4 |
 | `RASD - T1685.002_aws_cloudtrail_logging_stopped` | AWS CloudTrail Logging Stopped or Trail Deleted | 5 |
 | `RASD - T1685.002_azure_diagnostic_setting_deleted` | Azure Diagnostic Setting Deleted | 4 |
 | `RASD - T1685.005_event_log_clearing` | Windows Event Log Clearing via Command Line | 5 |

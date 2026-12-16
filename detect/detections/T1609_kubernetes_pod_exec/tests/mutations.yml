@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=../../../../schemas/mutation.schema.json
+mutations:
+- name: subresource_in_upper_case
+  base: 1
+  set:
+    objectRef.subresource: EXEC
+  should_match: true
+- name: verb_in_upper_case
+  base: 2
+  set:
+    verb: CREATE
+  should_match: true
+- name: attach_over_spdy
+  base: 2
+  set:
+    objectRef.subresource: attach
+  should_match: true
+- name: stage_in_lower_case
+  base: 1
+  set:
+    stage: responsestarted
+  should_match: true
+- name: stream_refused_forbidden
+  base: 1
+  set:
+    responseStatus.status: Failure
+  should_match: false
+- name: stream_closed_record
+  base: 1
+  set:
+    stage: ResponseComplete
+  should_match: false
+- name: request_received_stage
+  base: 2
+  set:
+    stage: RequestReceived
+  should_match: false
+- name: port_forward_not_exec
+  base: 1
+  set:
+    objectRef.subresource: portforward
+  should_match: false
+- name: pod_log_read_not_exec
+  base: 1
+  set:
+    objectRef.subresource: log
+  should_match: false
+- name: exec_on_a_service_not_a_pod
+  base: 1
+  set:
+    objectRef.resource: services
+  should_match: false
+- name: debug_container_written_at_response_started
+  base: 4
+  set:
+    stage: ResponseStarted
+  should_match: false
+- name: debug_container_by_update
+  base: 4
+  set:
+    verb: update
+  should_match: true

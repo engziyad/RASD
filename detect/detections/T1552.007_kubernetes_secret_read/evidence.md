@@ -3,26 +3,26 @@ rasd_evidence: 1
 detection: T1552.007_kubernetes_secret_read
 technique: T1552.007
 result: fired
-run_utc: '2026-12-13T20:05:29.453000Z'
-host: runnervm5g69j
+run_utc: '2026-12-16T19:39:42.948000Z'
+host: vm
 test: k8s_secret_read
 step: secret_read
-marker: rasd_91aaa295
+marker: rasd_584a6bc8
 bound_by: run token
-latency_seconds: 0.911
+latency_seconds: 0.622
 matched_events: 2
 cleanup: verified
 artifacts:
-- file: k8s-audit-rasd_91aaa295.jsonl
-  sha256: 80044cb47b9c187eb5d144b229e2ae3d33187b5ba1f1bb6db303ab0e0d187d80
+- file: k8s-audit-rasd_584a6bc8.jsonl
+  sha256: ad4a0983307c9e6769a28f411ebda542a842b191acd1605dcef8267cba71ad9d
 siem: null
 inputs:
   results:
     file: emulation-results.json
-    sha256: cd5cdfd551022cb4bc0e97936358c478bc866146a38ec836b434c40f77cdea76
+    sha256: cac01b7bbc95f9a1765c50f8080f4cac09be63b196030e798808e9442ad17faa
   telemetry:
   - file: audit.jsonl
-    sha256: 03e080f4d6dd024914a86edd1d8209b61440a469d921ebdd90b9d1799295ddd7
+    sha256: c3bc69ef2f337fa47428c4574143762fa834efe41a014093e75fba3f1ee62e36
   profile: sysmon-native
 operational_score: 60
 ---
@@ -32,18 +32,18 @@ operational_score: 60
 | | |
 |---|---|
 | Emulation step | Create a namespace named after the marker with a Secret and a service account, read the Secret as the admin and list Secrets with the service account's token, then delete the namespace |
-| Host · user | runnervm5g69j · runner |
-| Step window (UTC) | 2026-12-13T20:05:29.453Z → 2026-12-13T20:05:32.611Z |
-| First matching event (UTC) | 2026-12-13T20:05:30.364003 |
+| Host · user | vm · root |
+| Step window (UTC) | 2026-12-16T19:39:42.948Z → 2026-12-16T19:39:45.832Z |
+| First matching event (UTC) | 2026-12-16T19:39:43.570021 |
 | Matching events | 2 |
 | SIEM alert | not provided |
-| Telemetry latency | 0.9 s - step start → the event is logged by its source, which names no host |
+| Telemetry latency | 0.6 s - step start → the event is logged by its source, which names no host |
 | SIEM alert latency | - |
 | SIEM pipeline delay | - |
 | DFIR artifacts | 1 collected and hashed |
 | Cleanup | verified |
 | Alert user | - |
-| Note | a control-plane record that names no host; carries this run's token rasd-91aaa295 |
+| Note | a control-plane record that names no host; carries this run's token rasd-584a6bc8 |
 
 ## Operational Score
 

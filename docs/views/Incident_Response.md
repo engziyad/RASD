@@ -303,6 +303,26 @@ Preserve evidence **before** containment actions that destroy it (deleting tasks
 
 ---
 
+## Kubernetes cluster-admin Granted Through a Role Binding
+
+**Technique:** [T1098.006](https://attack.mitre.org/techniques/T1098/006/) · **Rule:** [`T1098.006_kubernetes_cluster_admin_binding`](../../detect/detections/T1098.006_kubernetes_cluster_admin_binding/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | List every binding of cluster-admin in the cluster, every request of the caller and of the receiving identity that day, and how the caller got the right to bind |
+| Incident response | Delete the binding, revoke the receiving identity's credentials (its service account tokens, or the user's certificate) and the caller's, and review every binding and ClusterRole changed that day |
+
+### Evidence to collect
+- The audit records of the binding and of both identities' requests that day
+- Every ClusterRoleBinding and RoleBinding of cluster-admin, with its subjects
+- The receiving identity's tokens and the pods that run under it
+
+### Containment
+1. Delete the binding that gave cluster-admin
+2. Revoke the receiving identity's tokens or certificate
+
+---
+
 ## Deception - Correct Password Presented for the Crackable Decoy Account
 
 **Technique:** [T1110.002](https://attack.mitre.org/techniques/T1110/002/) · **Rule:** [`T1110.002_crackable_decoy_correct_password`](../../detect/detections/T1110.002_crackable_decoy_correct_password/)
@@ -494,6 +514,26 @@ Preserve evidence **before** containment actions that destroy it (deleting tasks
 1. Isolate the client host, or block the outside address
 2. Review the routes of the application the client reached with a 200
 3. Keep the decoy path in place; record the touch in the deception log
+
+---
+
+## Kubernetes Command Run Inside a Pod Through the API
+
+**Technique:** [T1609](https://attack.mitre.org/techniques/T1609/) · **Rule:** [`T1609_kubernetes_pod_exec`](../../detect/detections/T1609_kubernetes_pod_exec/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | List every request the identity made that day from the audit log, the pod's service account, mounts and the containers added to it; check the identity's role bindings |
+| Incident response | Revoke the credential that was used (the user's certificate or token, or the service account's tokens), isolate the pod (delete it or cut its network with a NetworkPolicy), and rotate what the pod could reach |
+
+### Evidence to collect
+- The audit records of the exec, attach or debug requests and the identity's other requests that day
+- The pod's spec, its containers (debug containers included) and their logs
+- The role bindings that gave the identity pods/exec, pods/attach or pods/ephemeralcontainers
+
+### Containment
+1. Remove the binding that gave the identity the right to exec, attach or add debug containers
+2. Delete or isolate the pod the commands ran in
 
 ---
 

@@ -1,0 +1,136 @@
+# Behaviour spec: the Kubernetes API server's audit record of a command started inside a running container.
+# rasd certify proves the rule fires on every event of each variant (docs/CERTIFY.md).
+behaviour: >-
+  The API server writes an audit record (audit.k8s.io/v1 Event) for each request it serves at the stages its audit
+  policy keeps. kubectl exec and attach call the pods/exec and pods/attach subresources of a pod; kubectl 1.31 and later
+  open the stream over WebSocket, an HTTP GET upgrade written as verb get, and older clients and other libraries over
+  SPDY, written as verb create. A stream the server switched protocols for is written at ResponseStarted with code 101,
+  and once more at ResponseComplete when it closes; a refused one is written at the same two stages with a Status of
+  status Failure, reason Forbidden, code 403 (kubectl then tries SPDY after WebSocket, so a refusal is written twice).
+  kubectl debug adds an ephemeral container to a running pod with a patch (or an update) of the
+  pods/ephemeralcontainers subresource, written once at ResponseComplete.
+
+sources:
+  - id: k8s-auditing
+    title: Kubernetes documentation, Auditing (stages RequestReceived, ResponseStarted for long-running requests, ResponseComplete; audit policy levels)
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+  - id: audit-event-api
+    title: Kubernetes API reference, kube-apiserver Audit Configuration (v1) Event (verb, user, objectRef with subresource, responseStatus, stage)
+    url: https://kubernetes.io/docs/reference/config-api/apiserver-audit.v1/
+  - id: websockets
+    title: Kubernetes blog, Kubernetes 1.31 Streaming Transitions from SPDY to WebSockets (kubectl exec, attach, cp and port-forward over WebSocket, an HTTP GET upgrade to /exec?command=)
+    url: https://kubernetes.io/blog/2024/08/20/websockets-transition/
+  - id: ephemeral-containers
+    title: Kubernetes documentation, Ephemeral Containers (added to a running pod through the ephemeralcontainers subresource, not by changing the pod spec)
+    url: https://kubernetes.io/docs/concepts/workloads/pods/ephemeral-containers/
+  - id: lab-kind-v1-37
+    title: RASD lab, kind v0.33.0 with Kubernetes v1.37.0 and kubectl v1.37.0, audit at level Metadata (2026-12-16) - kubectl exec over WebSocket written as get pods/exec, over SPDY as create, each at RequestReceived, ResponseStarted (code 101) and ResponseComplete (code 101, even for a command that does not exist in the container); an exec refused by RBAC written as get and then create (kubectl falls back to SPDY), each at ResponseStarted and ResponseComplete with status Failure, code 403; kubectl debug as patch pods/ephemeralcontainers at RequestReceived and ResponseComplete (code 200)
+    url: https://github.com/engziyad/RASD/tree/assurance-model/red/linux/k8s_pod_exec
+
+variants:
+  - name: kubectl exec over WebSocket
+    why: kubectl 1.31 and later open exec as an HTTP GET upgrade [websockets], written as verb get on the pods/exec subresource, at ResponseStarted with code 101 once the stream is open [k8s-auditing, lab-kind-v1-37].
+    sources: [websockets, k8s-auditing, lab-kind-v1-37]
+    event:
+      objectRef.resource: 'pods'
+      objectRef.subresource: 'exec'
+      verb: 'get'
+      stage: 'ResponseStarted'
+      responseStatus.status: null
+      user.username: {match: ['.+']}
+    examples:
+      - objectRef.resource: pods
+        objectRef.subresource: exec
+        verb: get
+        stage: ResponseStarted
+        user.username: kubernetes-admin
+
+  - name: kubectl exec over SPDY, or attach
+    why: Older clients and other libraries post the stream request over SPDY, written as verb create [websockets, lab-kind-v1-37]; attach is the same request on the pods/attach subresource [audit-event-api].
+    sources: [websockets, audit-event-api, lab-kind-v1-37]
+    event:
+      objectRef.resource: 'pods'
+      objectRef.subresource: 'exec|attach'
+      verb: 'create|get'
+      stage: 'ResponseStarted'
+      responseStatus.status: null
+      user.username: {match: ['.+']}
+    examples:
+      - objectRef.resource: pods
+        objectRef.subresource: exec
+        verb: create
+        stage: ResponseStarted
+        user.username: system:serviceaccount:default:web
+      - objectRef.resource: pods
+        objectRef.subresource: attach
+        verb: get
+        stage: ResponseStarted
+        user.username: dev-ops@example.com
+
+  - name: An ephemeral debug container added to a running pod
+    why: kubectl debug adds a container to a running pod through the ephemeralcontainers subresource [ephemeral-containers], written as a patch at ResponseComplete with code 200 [lab-kind-v1-37]; a client may replace the list with an update [audit-event-api].
+    sources: [ephemeral-containers, audit-event-api, lab-kind-v1-37]
+    event:
+      objectRef.resource: 'pods'
+      objectRef.subresource: 'ephemeralcontainers'
+      verb: 'patch|update'
+      stage: 'ResponseComplete'
+      responseStatus.status: null
+      user.username: {match: ['.+']}
+    examples:
+      - objectRef.resource: pods
+        objectRef.subresource: ephemeralcontainers
+        verb: patch
+        stage: ResponseComplete
+        user.username: kubernetes-admin
+
+  - name: Resource, subresource, verb and stage in another letter case
+    why: The API server writes them as above; pipelines that fold case do not keep it [audit-event-api].
+    sources: [audit-event-api]
+    event:
+      objectRef.resource: '{i:pods}'
+      objectRef.subresource: '{i:exec}|{i:attach}'
+      verb: '{i:get}|{i:create}'
+      stage: '{i:ResponseStarted}'
+      responseStatus.status: null
+      user.username: {match: ['.+']}
+    examples:
+      - objectRef.resource: Pods
+        objectRef.subresource: EXEC
+        verb: GET
+        stage: responsestarted
+        user.username: dev-ops@example.com
+
+  - name: The stream written before it opened, and again when it closed
+    expect: quiet
+    why: A policy that keeps every stage writes the same exec at RequestReceived, ResponseStarted and ResponseComplete [k8s-auditing, lab-kind-v1-37].
+    reason: The rule reads the ResponseStarted record alone, so each command raises one alert when it starts.
+    sources: [k8s-auditing, lab-kind-v1-37]
+    event:
+      objectRef.resource: 'pods'
+      objectRef.subresource: 'exec|attach'
+      verb: 'get|create'
+      stage: 'RequestReceived|ResponseComplete'
+
+  - name: A stream or a debug container refused
+    expect: quiet
+    why: A request the authorizer refused is written at ResponseStarted and ResponseComplete with a Status of status Failure, reason Forbidden, code 403, and no stream is opened [audit-event-api, k8s-auditing, lab-kind-v1-37].
+    reason: Nothing ran; the refusal is the caller probing its rights, read in triage.
+    sources: [audit-event-api, k8s-auditing, lab-kind-v1-37]
+    event:
+      objectRef.resource: 'pods'
+      objectRef.subresource: 'exec|attach|ephemeralcontainers'
+      verb: 'get|create|patch|update'
+      stage: 'ResponseStarted|ResponseComplete'
+      responseStatus.status: 'Failure'
+
+  - name: A port forwarded to a pod
+    expect: quiet
+    why: kubectl port-forward opens a stream on the pods/portforward subresource [websockets, audit-event-api]; it carries traffic to a port and starts no command.
+    reason: Not a command run in a container; a tunnel into a pod is another question.
+    sources: [websockets, audit-event-api]
+    event:
+      objectRef.resource: 'pods'
+      objectRef.subresource: 'portforward'
+      verb: 'get|create'
+      stage: 'ResponseStarted'

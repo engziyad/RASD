@@ -71,6 +71,10 @@
     "score": null,
     "misses": []
   },
+  "T1098.006_kubernetes_cluster_admin_binding": {
+    "score": null,
+    "misses": []
+  },
   "T1110.002_crackable_decoy_correct_password": {
     "score": 100,
     "misses": []
@@ -109,6 +113,10 @@
   },
   "T1595.003_decoy_web_path_request": {
     "score": 100,
+    "misses": []
+  },
+  "T1609_kubernetes_pod_exec": {
+    "score": null,
     "misses": []
   },
   "T1685.002_aws_cloudtrail_logging_stopped": {

@@ -4338,6 +4338,14 @@ gaps:
     setting: Splunk Attack Data holds Azure activity logs of automation accounts and runbooks (T1078.004, T1136.003) and no
     diagnostic setting operation, and OTRF Security-Datasets holds no Azure activity log. No catalogued recording routes to the
     Azure activity log. The lab run (red/linux/azure_diagnostic_setting_removal) is the evidence path.'
+  T1609_kubernetes_pod_exec: 'No catalogued public recording holds an exec, attach or debug container request: the Kubernetes audit
+    files of the catalog (Splunk Attack Data, EKS) are a Secret read, a privileged pod, a CronJob, a DaemonSet, a NodePort service,
+    unauthorized requests, an image pull and a scan. The lab run (red/linux/k8s_pod_exec on a kind cluster, kept in
+    purple/lab_runs/cloudvm-20261216 and run again by the kind job of every CI build) is the evidence path.'
+  T1098.006_kubernetes_cluster_admin_binding: 'No catalogued public recording holds a role binding with its request body: the
+    Kubernetes audit files of the catalog (Splunk Attack Data, EKS) bind no role. The lab run (red/linux/k8s_cluster_admin_binding
+    on a kind cluster, role bindings audited at level Request, kept in purple/lab_runs/cloudvm-20261216 and run again by the kind
+    job of every CI build) is the evidence path.'
 next:
 - id: aws_access_key_for_another_user
   technique: T1098.001

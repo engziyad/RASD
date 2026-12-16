@@ -21,6 +21,9 @@ sources:
   - id: service-account-names
     title: Kubernetes documentation, Service accounts (a service account authenticates as system:serviceaccount:<namespace>:<name>)
     url: https://kubernetes.io/docs/concepts/security/service-accounts/
+  - id: lab-kind-v1-37
+    title: RASD lab, kind v0.33.0 with Kubernetes v1.37.0, audit at level Metadata (2026-12-16) - the API server's loopback client (system:apiserver, source 127.0.0.1, user agent kube-apiserver) watches every Secret of the cluster (/api/v1/secrets?watch=true with timeoutSeconds about 500), written at ResponseStarted with code 200 and renewed when the watch times out; the same record is in the kept CI run hosted-49157217113
+    url: https://github.com/engziyad/RASD/tree/assurance-model/purple/lab_runs/hosted-49157217113
   - id: splunk-attack-data
     title: Splunk attack_data, T1552.007 kube_audit_get_secret (an EKS audit record of kubernetes-admin reading a Secret, served with code 200 alone; other EKS records of the same set show a refused request as status Failure, reason Forbidden)
     url: https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1552.007/kube_audit_get_secret
@@ -34,7 +37,7 @@ variants:
       verb: 'get|list|watch'
       stage: 'ResponseComplete|ResponseStarted'
       responseStatus.status: null          # a served read's Status carries the code alone
-      user.username: {match: ['.+'], not: ['system:node:.*', 'system:kube-controller-manager', 'system:serviceaccount:kube-system:.*']}
+      user.username: {match: ['.+'], not: ['system:node:.*', 'system:kube-controller-manager', 'system:serviceaccount:kube-system:.*', 'system:apiserver']}
     examples:
       - objectRef.resource: secrets
         verb: get
@@ -53,7 +56,7 @@ variants:
       verb: '{i:get}|{i:list}|{i:watch}'
       stage: '{i:ResponseComplete}|{i:ResponseStarted}'
       responseStatus.status: null
-      user.username: {match: ['.+'], not: ['system:node:.*', 'system:kube-controller-manager', 'system:serviceaccount:kube-system:.*']}
+      user.username: {match: ['.+'], not: ['system:node:.*', 'system:kube-controller-manager', 'system:serviceaccount:kube-system:.*', 'system:apiserver']}
     examples:
       - objectRef.resource: Secrets
         verb: LIST
@@ -80,17 +83,17 @@ variants:
       verb: 'get|list|watch'
       stage: 'RequestReceived'
 
-  - name: The kubelets and the controller manager
+  - name: The kubelets, the controller manager and the API server itself
     expect: quiet
-    why: A kubelet reads the Secrets of the pods on its node as system:node:<node>, and the controller manager reads token Secrets under its own identity [rbac-core-roles].
-    reason: Their reads are their work and their credentials are node and control plane certificates, not a token an intruder takes from a pod.
-    sources: [rbac-core-roles]
+    why: A kubelet reads the Secrets of the pods on its node as system:node:<node>, the controller manager reads token Secrets under its own identity [rbac-core-roles], and the API server's loopback client watches every Secret as system:apiserver, renewing the watch every few minutes [lab-kind-v1-37].
+    reason: Their reads are their work and their credentials are node and control plane certificates or, for the loopback client, a token that exists only inside the API server's process, not a token an intruder takes from a pod.
+    sources: [rbac-core-roles, lab-kind-v1-37]
     event:
       objectRef.resource: 'secrets'
       verb: 'get|list|watch'
       stage: 'ResponseComplete|ResponseStarted'
       responseStatus.status: null
-      user.username: 'system:node:.*|system:kube-controller-manager'
+      user.username: 'system:node:.*|system:kube-controller-manager|system:apiserver'
 
   - name: The token of a controller's service account in kube-system
     expect: bypass

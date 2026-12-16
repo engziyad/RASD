@@ -67,7 +67,7 @@ A link carries one grade, and a chain is as strong as its weakest link.
 
 ## Where the library stands
 
-22 of 32 chains witnessed end to end in a lab; 0 of 32 watched where they run. Of 160 links: 20 open, 8 claimed, 18 modelled, 114 witnessed.
+22 of 34 chains witnessed end to end in a lab; 0 of 34 watched where they run. Of 170 links: 24 open, 8 claimed, 20 modelled, 118 witnessed.
 
 | Detection | Verdict | Seen | Delivered | Matched | Carried | Raised | Weakest link |
 |---|---|---|---|---|---|---|---|
@@ -85,6 +85,7 @@ A link carries one grade, and a chain is as strong as its weakest link.
 | `T1098.001_entra_application_credential_added` | Unverified | claimed | open | modelled | modelled | open | Raised |
 | `T1098.003_azure_privileged_role_assigned` | Unverified | claimed | open | modelled | modelled | open | Raised |
 | `T1098.003_entra_directory_role_assigned` | Unverified | claimed | open | modelled | modelled | open | Raised |
+| `T1098.006_kubernetes_cluster_admin_binding` | Partially Verified | witnessed | open | witnessed | modelled | open | Raised |
 | `T1110.002_crackable_decoy_correct_password` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1218.011_rundll32_suspicious_execution` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1547.001_registry_run_key_persistence` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
@@ -94,6 +95,7 @@ A link carries one grade, and a chain is as strong as its weakest link.
 | `T1558.003_kerberoasting_rc4_tgs` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1569.002_suspicious_service_installation` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1595.003_decoy_web_path_request` | Unverified | claimed | open | modelled | modelled | open | Raised |
+| `T1609_kubernetes_pod_exec` | Partially Verified | witnessed | open | witnessed | modelled | open | Raised |
 | `T1685.002_aws_cloudtrail_logging_stopped` | Unverified | claimed | open | modelled | modelled | open | Raised |
 | `T1685.002_azure_diagnostic_setting_deleted` | Unverified | claimed | open | modelled | modelled | open | Raised |
 | `T1685.005_event_log_clearing` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |

@@ -9,7 +9,7 @@ Each detection with a behaviour spec (`behavior.yml` beside its rule) lists the 
 
 CI fails when a gap appears that the spec does not list, when a listed gap closes (the spec must then say `fires`), and when an exclusion fires.
 
-**206 variants over 30 detections: 98 proven for every event, 57 known gaps, 51 exclusions proven quiet.**
+**224 variants over 32 detections: 108 proven for every event, 59 known gaps, 57 exclusions proven quiet.**
 
 | Detection | Variants | Proven | Known gaps | Exclusions proven quiet |
 |---|---:|---:|---:|---:|
@@ -25,6 +25,7 @@ CI fails when a gap appears that the spec does not list, when a listed gap close
 | [T1098.001_entra_application_credential_added](#t1098001-microsoft-entra-id-credential-added-to-an-application-or-service-principal) | 7 | 4 | 1 | 2 |
 | [T1098.003_azure_privileged_role_assigned](#t1098003-azure-privileged-role-assignment-requested) | 5 | 2 | 1 | 2 |
 | [T1098.003_entra_directory_role_assigned](#t1098003-microsoft-entra-id-directory-role-assigned) | 8 | 4 | 1 | 3 |
+| [T1098.006_kubernetes_cluster_admin_binding](#t1098006-kubernetes-cluster-admin-granted-through-a-role-binding) | 11 | 6 | 2 | 3 |
 | [T1110.002_crackable_decoy_correct_password](#t1110002-deception---correct-password-presented-for-the-crackable-decoy-account) | 12 | 5 | 2 | 5 |
 | [T1218.011_rundll32_suspicious_execution](#t1218011-rundll32-proxy-execution-from-suspicious-context) | 15 | 10 | 5 | 0 |
 | [T1547.001_registry_run_key_persistence](#t1547001-run-key-persistence-pointing-to-suspicious-location) | 5 | 2 | 1 | 2 |
@@ -34,6 +35,7 @@ CI fails when a gap appears that the spec does not list, when a listed gap close
 | [T1558.003_kerberoasting_rc4_tgs](#t1558003-kerberoasting---rc4-service-ticket-requested-for-user-account) | 5 | 2 | 0 | 3 |
 | [T1569.002_suspicious_service_installation](#t1569002-suspicious-service-installation-psexec-style--command-services) | 9 | 5 | 3 | 1 |
 | [T1595.003_decoy_web_path_request](#t1595003-deception---decoy-web-path-requested) | 7 | 1 | 5 | 1 |
+| [T1609_kubernetes_pod_exec](#t1609-kubernetes-command-run-inside-a-pod-through-the-api) | 7 | 4 | 0 | 3 |
 | [T1685.002_aws_cloudtrail_logging_stopped](#t1685002-aws-cloudtrail-logging-stopped-or-trail-deleted) | 5 | 4 | 0 | 1 |
 | [T1685.002_azure_diagnostic_setting_deleted](#t1685002-azure-diagnostic-setting-deleted) | 3 | 2 | 0 | 1 |
 | [T1685.005_event_log_clearing](#t1685005-windows-event-log-clearing-via-command-line) | 12 | 5 | 7 | 0 |
@@ -739,6 +741,75 @@ Sources:
 - [role-assignable-groups](https://learn.microsoft.com/entra/identity/role-based-access-control/groups-concept): Microsoft Entra documentation, Use Microsoft Entra groups to manage role assignments (a role assigned to a role-assignable group is held by every member of the group)
 - [splunk-pim-activated](https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.003/azure_ad_pim_role_activated): Splunk attack_data, T1098.003 azure_ad_pim_role_activated (Global Administrator made eligible and then activated; Core Directory writes both as MS-PIM, the PIM service writes the request and the completion)
 
+## T1098.006 Kubernetes cluster-admin Granted Through a Role Binding
+
+**Behaviour.** RBAC gives a role to identities through a binding: a ClusterRoleBinding for the whole cluster or a RoleBinding for one namespace, each naming one role in roleRef (kind Role or ClusterRole, and its name) and the identities in subjects. The ClusterRole cluster-admin allows every verb on every resource. A binding's roleRef cannot be changed once it exists; its subjects can, by an update that sends the whole object or a patch that sends only the change. The API server writes the request body as requestObject when the audit policy keeps role bindings at level Request or above, the caller in user.username, and the answer at ResponseComplete: code 201 or 200 for a binding made, a Status of status Failure, reason Forbidden, code 403 for one refused. At every start the API server reconciles its default bindings, the cluster-admin ClusterRoleBinding of the group system:masters among them, as system:apiserver.
+
+[`T1098.006_kubernetes_cluster_admin_binding`](../detect/detections/T1098.006_kubernetes_cluster_admin_binding/) · [spec](../detect/detections/T1098.006_kubernetes_cluster_admin_binding/behavior.yml) · [rule](../detect/detections/T1098.006_kubernetes_cluster_admin_binding/rule.yml)
+
+| Variant | Expected | Result |
+|---|---|---|
+| cluster-admin bound across the cluster or in a namespace | fires | **proven** for every event |
+| A namespaced Role named cluster-admin, bound | fires | **proven** for every event |
+| A cluster-admin binding replaced with new subjects | fires | **proven** for every event |
+| The cluster's own cluster-admin ClusterRoleBinding patched | fires | **proven** for every event |
+| A binding named like a built-in controller's, by anyone but the API server | fires | **proven** for every event |
+| Resource, verb, stage and role in another letter case | fires | **proven** for every event |
+| A binding of another role | stays quiet | **proven** for every event |
+| A binding refused, or written before its answer | stays quiet | **proven** for every event |
+| The API server's own default bindings | stays quiet | **proven** for every event |
+| A patch of subjects into another cluster-admin binding | known gap | slips past (event below) |
+| The same rights under another role's name | known gap | slips past (event below) |
+
+Events found, each replayed through the engine and checked against its variant:
+
+*A patch of subjects into another cluster-admin binding*
+
+```text
+objectRef.name:     ops-0-admins
+objectRef.resource: rolebindings
+stage:              ResponseComplete
+user.username:      a
+verb:               patch
+```
+
+*The same rights under another role's name*
+
+```text
+objectRef.name:             ops-a
+objectRef.resource:         rolebindings
+requestObject.roleRef.name: ops-a
+stage:                      ResponseComplete
+user.username:              a
+verb:                       create
+```
+
+<details><summary>Why each variant, the gaps and the planned fixes</summary>
+
+- **cluster-admin bound across the cluster or in a namespace.** A ClusterRoleBinding or a RoleBinding naming the ClusterRole cluster-admin in roleRef gives its subjects every right, across the cluster or in the namespace [[rbac](https://kubernetes.io/docs/reference/access-authn-authz/rbac/), [rbac-good-practices](https://kubernetes.io/docs/concepts/security/rbac-good-practices/), [attack-t1098-006](https://attack.mitre.org/techniques/T1098/006/)]; the request body is written at level Request, the answer at ResponseComplete [[k8s-auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/), [lab-kind-v1-37](https://github.com/engziyad/RASD/tree/assurance-model/red/linux/k8s_cluster_admin_binding)].
+- **A namespaced Role named cluster-admin, bound.** A RoleBinding may name a Role of its own namespace, and a Role may be given any name [[rbac](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)]; the Elastic Kubernetes integration keeps roleRef.name and not roleRef.kind [[elastic-k8s-fields](https://github.com/elastic/integrations/blob/main/packages/kubernetes/data_stream/audit_logs/fields/fields.yml)].
+- **A cluster-admin binding replaced with new subjects.** An update sends the whole binding, roleRef included, so a subject added to any cluster-admin binding by update still names the role [[rbac](https://kubernetes.io/docs/reference/access-authn-authz/rbac/), [k8s-auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/)].
+- **The cluster's own cluster-admin ClusterRoleBinding patched.** The default ClusterRoleBinding named cluster-admin binds the role to system:masters [[rbac](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)]; a patch that adds a subject to it sends only the change, with no roleRef [[rbac](https://kubernetes.io/docs/reference/access-authn-authz/rbac/), [k8s-auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/)], so it is read by the binding's name (an update sends roleRef and is read as any other binding).
+- **A binding named like a built-in controller's, by anyone but the API server.** The built-in controllers' roles and bindings are named system:controller:<controller> and made by the API server at start [[rbac](https://kubernetes.io/docs/reference/access-authn-authz/rbac/), [lab-kind-v1-37](https://github.com/engziyad/RASD/tree/assurance-model/red/linux/k8s_cluster_admin_binding)]; the attack the technique page cites bound its own near-admin ClusterRole as system:controller:kube-controller so as not to name cluster-admin [[aqua-rbac-buster](https://www.aquasec.com/blog/leveraging-kubernetes-rbac-to-backdoor-clusters/)].
+- **Resource, verb, stage and role in another letter case.** The API server writes them as above; pipelines that fold case do not keep it [[k8s-auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/)].
+- **A binding of another role.** Bindings of admin, edit, view and the system roles are written the same way with another roleRef.name [[rbac](https://kubernetes.io/docs/reference/access-authn-authz/rbac/), [lab-kind-v1-37](https://github.com/engziyad/RASD/tree/assurance-model/red/linux/k8s_cluster_admin_binding)]. *Why quiet:* Only cluster-admin is every right on every resource; the rest are the cluster's daily work and the installer's.
+- **A binding refused, or written before its answer.** A refused binding is answered with a Status of status Failure, code 403 [[k8s-auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/), [lab-kind-v1-37](https://github.com/engziyad/RASD/tree/assurance-model/red/linux/k8s_cluster_admin_binding)]; RequestReceived is the request before the answer [[k8s-auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/)]. *Why quiet:* A refused binding gave nothing; the same request is read once, at ResponseComplete.
+- **The API server's own default bindings.** At every start the API server reconciles its default bindings, the cluster-admin ClusterRoleBinding and the controllers' system:controller:* bindings included, as system:apiserver [[rbac](https://kubernetes.io/docs/reference/access-authn-authz/rbac/), [lab-kind-v1-37](https://github.com/engziyad/RASD/tree/assurance-model/red/linux/k8s_cluster_admin_binding)]. *Why quiet:* Its loopback identity exists only inside the API server's process.
+- **A patch of subjects into another cluster-admin binding.** A patch sends only the change, with no roleRef [[rbac](https://kubernetes.io/docs/reference/access-authn-authz/rbac/), [k8s-auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/)], and a binding of cluster-admin may have any name. *Gap:* The record holds no role to read. Which bindings hold cluster-admin is the cluster's state, kept in the SIEM as a list refreshed from the cluster; a patch of any binding on that list is the closer.
+- **The same rights under another role's name.** A ClusterRole whose rules allow every verb on every resource is cluster-admin under another name, and its binding names that other role [[rbac](https://kubernetes.io/docs/reference/access-authn-authz/rbac/), [rbac-good-practices](https://kubernetes.io/docs/concepts/security/rbac-good-practices/)]. *Gap:* The binding's record holds the role's name, not its rules; the rules are in the ClusterRole's own create or update record, read by the closer. A binding that also borrows a controller's name is read (the variant above).
+
+</details>
+
+Sources:
+
+- [rbac](https://kubernetes.io/docs/reference/access-authn-authz/rbac/): Kubernetes documentation, Using RBAC Authorization (RoleBinding and ClusterRoleBinding, roleRef immutable after creation, the cluster-admin ClusterRole and its default binding to system:masters, auto-reconciliation of default bindings at start)
+- [rbac-good-practices](https://kubernetes.io/docs/concepts/security/rbac-good-practices/): Kubernetes documentation, Role Based Access Control Good Practices (cluster-admin grants unrestricted access; minimise its use)
+- [k8s-auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/): Kubernetes documentation, Auditing (levels Metadata, Request, RequestResponse; the Request level logs the request body)
+- [attack-t1098-006](https://attack.mitre.org/techniques/T1098/006/): MITRE ATT&CK, T1098.006 Account Manipulation, Additional Container Cluster Roles (a RoleBinding or ClusterRoleBinding created to bind a Role or ClusterRole to an account of the adversary)
+- [aqua-rbac-buster](https://www.aquasec.com/blog/leveraging-kubernetes-rbac-to-backdoor-clusters/): Aqua Nautilus, First-Ever Attack Leveraging Kubernetes RBAC to Backdoor Clusters (2023, cited by the T1098.006 page) - a ClusterRole with near admin-level privileges, a service account kube-controller in kube-system, and a ClusterRoleBinding named system:controller:kube-controller, chosen because binding cluster-admin to a new user may set off alarms
+- [elastic-k8s-fields](https://github.com/elastic/integrations/blob/main/packages/kubernetes/data_stream/audit_logs/fields/fields.yml): Elastic integrations, kubernetes package, audit_logs data stream fields (kubernetes.audit.requestObject.roleRef.name is mapped as keyword; roleRef.kind is not mapped under requestObject)
+- [lab-kind-v1-37](https://github.com/engziyad/RASD/tree/assurance-model/red/linux/k8s_cluster_admin_binding): RASD lab, kind v0.33.0 with Kubernetes v1.37.0, role bindings audited at level Request (2026-12-16) - kubectl create clusterrolebinding and create rolebinding written as create at RequestReceived (no name in objectRef yet) and ResponseComplete (code 201) with requestObject.roleRef {apiGroup, kind ClusterRole, name}; a binding refused by RBAC written with status Failure, code 403; at cluster creation the API server writes its cluster-admin ClusterRoleBinding as system:apiserver and kubeadm its kubeadm:cluster-admins binding as kubernetes-super-admin
+
 ## T1110.002 Deception - Correct Password Presented for the Crackable Decoy Account
 
 **Behaviour.** Someone authenticates as the crackable decoy account with its correct password. The password is weak on purpose and written nowhere, and the account is denied every logon hour, so the password came from a cracked service ticket and opens nothing. Over NTLM the domain controller checks the password first and the logon hours second, which makes a right password visible as its own status code; over Kerberos the domain controller refuses the account before it reads a password.
@@ -984,7 +1055,7 @@ Sources:
 | Resource, verb and stage in another letter case | fires | **proven** for every event |
 | A read refused or not found | stays quiet | **proven** for every event |
 | The request written before its answer | stays quiet | **proven** for every event |
-| The kubelets and the controller manager | stays quiet | **proven** for every event |
+| The kubelets, the controller manager and the API server itself | stays quiet | **proven** for every event |
 | The token of a controller's service account in kube-system | known gap | slips past (event below) |
 
 Events found, each replayed through the engine and checked against its variant:
@@ -1004,7 +1075,7 @@ verb:               get
 - **Resource, verb and stage in another letter case.** The API server writes them as above; pipelines that fold case do not keep it [[audit-event-api](https://kubernetes.io/docs/reference/config-api/apiserver-audit.v1/)].
 - **A read refused or not found.** A read the authorizer refused is answered with a Status of status Failure, reason Forbidden, code 403, and one for a Secret that does not exist with NotFound, 404; neither returned a Secret [[audit-event-api](https://kubernetes.io/docs/reference/config-api/apiserver-audit.v1/), [k8s-auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/), [splunk-attack-data](https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1552.007/kube_audit_get_secret)]. *Why quiet:* Only a read that returned Secrets is selected; refused reads are the caller probing its rights, read in triage.
 - **The request written before its answer.** A policy that keeps the RequestReceived stage writes each request once more before the server answers, with no responseStatus [[k8s-auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/)]. *Why quiet:* The same read is written again at ResponseStarted or ResponseComplete, which the rule reads; the first record would double every alert.
-- **The kubelets and the controller manager.** A kubelet reads the Secrets of the pods on its node as system:node:<node>, and the controller manager reads token Secrets under its own identity [[rbac-core-roles](https://kubernetes.io/docs/reference/access-authn-authz/rbac/#core-component-roles)]. *Why quiet:* Their reads are their work and their credentials are node and control plane certificates, not a token an intruder takes from a pod.
+- **The kubelets, the controller manager and the API server itself.** A kubelet reads the Secrets of the pods on its node as system:node:<node>, the controller manager reads token Secrets under its own identity [[rbac-core-roles](https://kubernetes.io/docs/reference/access-authn-authz/rbac/#core-component-roles)], and the API server's loopback client watches every Secret as system:apiserver, renewing the watch every few minutes [[lab-kind-v1-37](https://github.com/engziyad/RASD/tree/assurance-model/purple/lab_runs/hosted-49157217113)]. *Why quiet:* Their reads are their work and their credentials are node and control plane certificates or, for the loopback client, a token that exists only inside the API server's process, not a token an intruder takes from a pod.
 - **The token of a controller's service account in kube-system.** Under --use-service-account-credentials each controller reads Secrets with its own service account in kube-system [[rbac-core-roles](https://kubernetes.io/docs/reference/access-authn-authz/rbac/#core-component-roles), [service-account-names](https://kubernetes.io/docs/concepts/security/service-accounts/)], so the rule leaves the namespace out; a token taken from a kube-system pod reads under the same names. *Gap:* Left out for the controllers' constant reads. Where only the controllers run in kube-system, list their service accounts by name in the SIEM instead of the namespace.
 
 </details>
@@ -1015,6 +1086,7 @@ Sources:
 - [audit-event-api](https://kubernetes.io/docs/reference/config-api/apiserver-audit.v1/): Kubernetes API reference, kube-apiserver Audit Configuration (v1) Event (verb, user, objectRef, responseStatus, stage)
 - [rbac-core-roles](https://kubernetes.io/docs/reference/access-authn-authz/rbac/#core-component-roles): Kubernetes documentation, Using RBAC Authorization, core component roles (system:kube-controller-manager, system:node, controller roles under --use-service-account-credentials)
 - [service-account-names](https://kubernetes.io/docs/concepts/security/service-accounts/): Kubernetes documentation, Service accounts (a service account authenticates as system:serviceaccount:<namespace>:<name>)
+- [lab-kind-v1-37](https://github.com/engziyad/RASD/tree/assurance-model/purple/lab_runs/hosted-49157217113): RASD lab, kind v0.33.0 with Kubernetes v1.37.0, audit at level Metadata (2026-12-16) - the API server's loopback client (system:apiserver, source 127.0.0.1, user agent kube-apiserver) watches every Secret of the cluster (/api/v1/secrets?watch=true with timeoutSeconds about 500), written at ResponseStarted with code 200 and renewed when the watch times out; the same record is in the kept CI run hosted-49157217113
 - [splunk-attack-data](https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1552.007/kube_audit_get_secret): Splunk attack_data, T1552.007 kube_audit_get_secret (an EKS audit record of kubernetes-admin reading a Secret, served with code 200 alone; other EKS records of the same set show a refused request as status Failure, reason Forbidden)
 
 ## T1558.003 Deception - Service Ticket Requested for a Honey SPN Account
@@ -1219,6 +1291,42 @@ Sources:
 - [nginx-location](https://nginx.org/en/docs/http/ngx_http_core_module.html#location): nginx documentation, location (matching is done against the URI after decoding %XX, resolving . and .. and merging slashes)
 - [apache-core](https://httpd.apache.org/docs/2.4/mod/core.html): Apache HTTP Server documentation, core features (MergeSlashes, AllowEncodedSlashes)
 - [nikto-evasion](https://cirt.net/nikto2-docs/options.html): Nikto documentation, command line options (-evasion 1 random URI encoding, 2 directory self-reference, 4 prepend long random string)
+
+## T1609 Kubernetes Command Run Inside a Pod Through the API
+
+**Behaviour.** The API server writes an audit record (audit.k8s.io/v1 Event) for each request it serves at the stages its audit policy keeps. kubectl exec and attach call the pods/exec and pods/attach subresources of a pod; kubectl 1.31 and later open the stream over WebSocket, an HTTP GET upgrade written as verb get, and older clients and other libraries over SPDY, written as verb create. A stream the server switched protocols for is written at ResponseStarted with code 101, and once more at ResponseComplete when it closes; a refused one is written at the same two stages with a Status of status Failure, reason Forbidden, code 403 (kubectl then tries SPDY after WebSocket, so a refusal is written twice). kubectl debug adds an ephemeral container to a running pod with a patch (or an update) of the pods/ephemeralcontainers subresource, written once at ResponseComplete.
+
+[`T1609_kubernetes_pod_exec`](../detect/detections/T1609_kubernetes_pod_exec/) · [spec](../detect/detections/T1609_kubernetes_pod_exec/behavior.yml) · [rule](../detect/detections/T1609_kubernetes_pod_exec/rule.yml)
+
+| Variant | Expected | Result |
+|---|---|---|
+| kubectl exec over WebSocket | fires | **proven** for every event |
+| kubectl exec over SPDY, or attach | fires | **proven** for every event |
+| An ephemeral debug container added to a running pod | fires | **proven** for every event |
+| Resource, subresource, verb and stage in another letter case | fires | **proven** for every event |
+| The stream written before it opened, and again when it closed | stays quiet | **proven** for every event |
+| A stream or a debug container refused | stays quiet | **proven** for every event |
+| A port forwarded to a pod | stays quiet | **proven** for every event |
+
+<details><summary>Why each variant, the gaps and the planned fixes</summary>
+
+- **kubectl exec over WebSocket.** kubectl 1.31 and later open exec as an HTTP GET upgrade [[websockets](https://kubernetes.io/blog/2024/08/20/websockets-transition/)], written as verb get on the pods/exec subresource, at ResponseStarted with code 101 once the stream is open [[k8s-auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/), [lab-kind-v1-37](https://github.com/engziyad/RASD/tree/assurance-model/red/linux/k8s_pod_exec)].
+- **kubectl exec over SPDY, or attach.** Older clients and other libraries post the stream request over SPDY, written as verb create [[websockets](https://kubernetes.io/blog/2024/08/20/websockets-transition/), [lab-kind-v1-37](https://github.com/engziyad/RASD/tree/assurance-model/red/linux/k8s_pod_exec)]; attach is the same request on the pods/attach subresource [[audit-event-api](https://kubernetes.io/docs/reference/config-api/apiserver-audit.v1/)].
+- **An ephemeral debug container added to a running pod.** kubectl debug adds a container to a running pod through the ephemeralcontainers subresource [[ephemeral-containers](https://kubernetes.io/docs/concepts/workloads/pods/ephemeral-containers/)], written as a patch at ResponseComplete with code 200 [[lab-kind-v1-37](https://github.com/engziyad/RASD/tree/assurance-model/red/linux/k8s_pod_exec)]; a client may replace the list with an update [[audit-event-api](https://kubernetes.io/docs/reference/config-api/apiserver-audit.v1/)].
+- **Resource, subresource, verb and stage in another letter case.** The API server writes them as above; pipelines that fold case do not keep it [[audit-event-api](https://kubernetes.io/docs/reference/config-api/apiserver-audit.v1/)].
+- **The stream written before it opened, and again when it closed.** A policy that keeps every stage writes the same exec at RequestReceived, ResponseStarted and ResponseComplete [[k8s-auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/), [lab-kind-v1-37](https://github.com/engziyad/RASD/tree/assurance-model/red/linux/k8s_pod_exec)]. *Why quiet:* The rule reads the ResponseStarted record alone, so each command raises one alert when it starts.
+- **A stream or a debug container refused.** A request the authorizer refused is written at ResponseStarted and ResponseComplete with a Status of status Failure, reason Forbidden, code 403, and no stream is opened [[audit-event-api](https://kubernetes.io/docs/reference/config-api/apiserver-audit.v1/), [k8s-auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/), [lab-kind-v1-37](https://github.com/engziyad/RASD/tree/assurance-model/red/linux/k8s_pod_exec)]. *Why quiet:* Nothing ran; the refusal is the caller probing its rights, read in triage.
+- **A port forwarded to a pod.** kubectl port-forward opens a stream on the pods/portforward subresource [[websockets](https://kubernetes.io/blog/2024/08/20/websockets-transition/), [audit-event-api](https://kubernetes.io/docs/reference/config-api/apiserver-audit.v1/)]; it carries traffic to a port and starts no command. *Why quiet:* Not a command run in a container; a tunnel into a pod is another question.
+
+</details>
+
+Sources:
+
+- [k8s-auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/): Kubernetes documentation, Auditing (stages RequestReceived, ResponseStarted for long-running requests, ResponseComplete; audit policy levels)
+- [audit-event-api](https://kubernetes.io/docs/reference/config-api/apiserver-audit.v1/): Kubernetes API reference, kube-apiserver Audit Configuration (v1) Event (verb, user, objectRef with subresource, responseStatus, stage)
+- [websockets](https://kubernetes.io/blog/2024/08/20/websockets-transition/): Kubernetes blog, Kubernetes 1.31 Streaming Transitions from SPDY to WebSockets (kubectl exec, attach, cp and port-forward over WebSocket, an HTTP GET upgrade to /exec?command=)
+- [ephemeral-containers](https://kubernetes.io/docs/concepts/workloads/pods/ephemeral-containers/): Kubernetes documentation, Ephemeral Containers (added to a running pod through the ephemeralcontainers subresource, not by changing the pod spec)
+- [lab-kind-v1-37](https://github.com/engziyad/RASD/tree/assurance-model/red/linux/k8s_pod_exec): RASD lab, kind v0.33.0 with Kubernetes v1.37.0 and kubectl v1.37.0, audit at level Metadata (2026-12-16) - kubectl exec over WebSocket written as get pods/exec, over SPDY as create, each at RequestReceived, ResponseStarted (code 101) and ResponseComplete (code 101, even for a command that does not exist in the container); an exec refused by RBAC written as get and then create (kubectl falls back to SPDY), each at ResponseStarted and ResponseComplete with status Failure, code 403; kubectl debug as patch pods/ephemeralcontainers at RequestReceived and ResponseComplete (code 200)
 
 ## T1685.002 AWS CloudTrail Logging Stopped or Trail Deleted
 

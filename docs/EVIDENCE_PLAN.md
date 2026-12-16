@@ -4,9 +4,9 @@
 
 How every detection moves from SIEM-Ready to Verified: the lab machine, the offensive step that produces the attack, the logs to export and how `rasd evidence` binds them to the run. A status changes only when the detection's `evidence.md` is committed; nothing here is estimated.
 
-**Progress:** 24/32 detections Verified (lab evidence) · Operational Score 85/100.
+**Progress:** 26/34 detections Verified (lab evidence) · Operational Score 83/100.
 
-**A lab you do not have to build.** The Windows default run with the WinRM step, the Linux host with its decoy and the lab web application run on hosted runners that exist for one run: [`lab-run.yml`](../.github/workflows/lab-run.yml) ([how](../red/lab/README.md#a-lab-you-do-not-have-to-build)). 23 of 24 evidence files are recomputed from the raw lab runs kept in the repository on every build (10 parts of 3 runs): a rule edited until it no longer fires on its run loses its evidence ([lab runs](../purple/lab_runs/README.md)). The opt-in steps and the domain controller need a lab that is yours: those runners have no domain, and the steps that dump LSASS memory or clear the Security log never run on a machine that is not ours. A live Splunk stands beside each of them when the person who starts the run accepts its terms, and its alerts come back with the run.
+**A lab you do not have to build.** The Windows default run with the WinRM step, the Linux host with its decoy and the lab web application run on hosted runners that exist for one run: [`lab-run.yml`](../.github/workflows/lab-run.yml) ([how](../red/lab/README.md#a-lab-you-do-not-have-to-build)). 25 of 26 evidence files are recomputed from the raw lab runs kept in the repository on every build (11 parts of 4 runs): a rule edited until it no longer fires on its run loses its evidence ([lab runs](../purple/lab_runs/README.md)). The opt-in steps and the domain controller need a lab that is yours: those runners have no domain, and the steps that dump LSASS memory or clear the Security log never run on a machine that is not ours. A live Splunk stands beside each of them when the person who starts the run accepts its terms, and its alerts come back with the run.
 
 ## 1 · Windows lab VM, default run
 
@@ -94,7 +94,9 @@ A Linux VM with Sysmon for Linux and the `rasd_forwarder_linux` app, and for the
 | [T1046_decoy_service_interaction](../detect/detections/T1046_decoy_service_interaction/) | [decoy_service_probe](../red/linux/decoy_service_probe/) · `probe_decoy_services` | logged on the decoy; the client address (src_host) is the lab host | FIRED · 2026-11-24 |
 | [T1098.001_entra_application_credential_added](../detect/detections/T1098.001_entra_application_credential_added/) | [entra_app_credential](../red/linux/entra_app_credential/) · `app_credential` | names no host; carries the run token | pending |
 | [T1098.003_entra_directory_role_assigned](../detect/detections/T1098.003_entra_directory_role_assigned/) | [entra_directory_role](../red/linux/entra_directory_role/) · `directory_role` | names no host; carries the run token | pending |
-| [T1552.007_kubernetes_secret_read](../detect/detections/T1552.007_kubernetes_secret_read/) | [k8s_secret_read](../red/linux/k8s_secret_read/) · `secret_read` | names no host; carries the run token | FIRED · 2026-12-13 |
+| [T1098.006_kubernetes_cluster_admin_binding](../detect/detections/T1098.006_kubernetes_cluster_admin_binding/) | [k8s_cluster_admin_binding](../red/linux/k8s_cluster_admin_binding/) · `admin_binding` | names no host; carries the run token | FIRED · 2026-12-16 |
+| [T1609_kubernetes_pod_exec](../detect/detections/T1609_kubernetes_pod_exec/) | [k8s_pod_exec](../red/linux/k8s_pod_exec/) · `pod_exec` | names no host; carries the run token | FIRED · 2026-12-16 |
+| [T1552.007_kubernetes_secret_read](../detect/detections/T1552.007_kubernetes_secret_read/) | [k8s_secret_read](../red/linux/k8s_secret_read/) · `secret_read` | names no host; carries the run token | FIRED · 2026-12-16 |
 | [T1059.004_linux_suspicious_shell_execution](../detect/detections/T1059.004_linux_suspicious_shell_execution/) | [suspicious_shell_execution](../red/linux/suspicious_shell_execution/) · `shell_patterns` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
 
 ## 6 · Lab web application

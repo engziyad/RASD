@@ -26,14 +26,14 @@ The Splunk app schedules the five SPL searches as `RASD Health - <name>` and wri
 
 ## What is watched
 
-20 kinds of event, read by 32 detections. A watchdog row for one of them means the detections beside it cannot be trusted until it clears.
+20 kinds of event, read by 34 detections. A watchdog row for one of them means the detections beside it cannot be trusted until it clears.
 
 | Events | Fields the rules read on them | Detections they feed |
 |---|---|---|
 | `aws/cloudtrail` | `eventSource`, `eventName`, `errorCode` | `T1098.001_aws_login_profile_created`, `T1685.002_aws_cloudtrail_logging_stopped` |
 | `azure/activitylogs` | `operationName`, `resultType`, `properties.requestbody` | `T1098.003_azure_privileged_role_assigned`, `T1685.002_azure_diagnostic_setting_deleted` |
 | `azure/auditlogs` | `properties.activityDisplayName`, `properties.result`, `properties.loggedByService` | `T1098.001_entra_application_credential_added`, `T1098.003_entra_directory_role_assigned` |
-| `kubernetes/audit` | `objectRef.resource`, `verb`, `stage`, `responseStatus.status`, `user.username` | `T1552.007_kubernetes_secret_read` |
+| `kubernetes/audit` | `objectRef.resource`, `objectRef.name`, `verb`, `stage`, `requestObject.roleRef.name`, `responseStatus.status`, `user.username`, `objectRef.subresource` | `T1098.006_kubernetes_cluster_admin_binding`, `T1552.007_kubernetes_secret_read`, `T1609_kubernetes_pod_exec` |
 | `linux/process_creation` | `Image`, `CommandLine` | `T1053.003_crontab_noninteractive_install`, `T1059.004_linux_suspicious_shell_execution` |
 | `opencanary/honeypot` | `logtype`, `node_id`, `src_host` | `T1046_decoy_service_interaction` |
 | `process_access` | `TargetImage`, `SourceImage`, `GrantedAccess` | `T1003.001_lsass_memory_access` |
@@ -61,13 +61,15 @@ rasd health last-week.jsonl --save-baseline health-baseline.json
 rasd health today.jsonl --baseline health-baseline.json --scheduler scheduler.jsonl
 ```
 
-On the bundled sample (`samples/health`: a baseline of 3.0 d from 8 hosts, then a day in which the pipeline breaks in several places without a sound), **4 detections are blind and 14 degraded**, 6 healthy, 8 with nothing to compare:
+On the bundled sample (`samples/health`: a baseline of 3.0 d from 8 hosts, then a day in which the pipeline breaks in several places without a sound), **6 detections are blind and 14 degraded**, 6 healthy, 8 with nothing to compare:
 
 | Check | What broke | Blind | Degraded |
 |---|---|---|---|
 | **silent** | process_access: every host that sent it is silent (ws01, ws02, ws03, ws04 still send other events, and none of this kind); the baseline saw about 99 events over the same hours | `T1003.001_lsass_memory_access` | - |
 | **fields** | field CommandLine is in none of 91 events (the baseline filled it in 100%): the same events now carry command_line | `T1053.003_crontab_noninteractive_install`<br>`T1059.004_linux_suspicious_shell_execution` | - |
+| **schedule** | no run of 'RASD - T1098.006_kubernetes_cluster_admin_binding' in the scheduler's record | `T1098.006_kubernetes_cluster_admin_binding` | - |
 | **schedule** | no run of 'RASD - T1190_object_id_enumeration' in the scheduler's record | `T1190_object_id_enumeration` | - |
+| **schedule** | no run of 'RASD - T1609_kubernetes_pod_exec' in the scheduler's record | `T1609_kubernetes_pod_exec` | - |
 | **silent** | process_creation: 1 of 4 hosts silent (ws03 still sends other events, and none of this kind since 2026-11-06 10:11); the baseline saw about 32 events over the same hours | - | `T1021.006_wsmprovhost_suspicious_child`<br>`T1053.005_powershell_scheduled_task_creation`<br>`T1053.005_schtasks_suspicious_creation`<br>`T1059.001_powershell_encoded_command`<br>`T1218.011_rundll32_suspicious_execution`<br>`T1685.005_event_log_clearing` |
 | **silent** | registry_set: 1 of 4 hosts silent (ws03 still sends other events, and none of this kind since 2026-11-06 10:11); the baseline saw about 57 events over the same hours | - | `T1547.001_registry_run_key_persistence` |
 | **truncation** | process_creation: command lines are cut at 1024 characters, which the baseline's were not: whatever the rule matches after that length is gone | - | `T1021.006_wsmprovhost_suspicious_child`<br>`T1053.005_powershell_scheduled_task_creation`<br>`T1053.005_schtasks_suspicious_creation`<br>`T1059.001_powershell_encoded_command`<br>`T1218.011_rundll32_suspicious_execution`<br>`T1685.005_event_log_clearing` |

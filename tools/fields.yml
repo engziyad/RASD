@@ -41,10 +41,12 @@ aws/cloudtrail: [eventVersion, eventTime, eventSource, eventName, awsRegion, sou
   userIdentity.userName, requestParameters.name, requestParameters.trailName]
 # Kubernetes API server audit records (audit.k8s.io/v1 Event, one JSON object per line of the audit log,
 # kubernetes.io/docs/tasks/debug/debug-cluster/audit/): the request in verb and objectRef, the caller in user, the
-# answer in responseStatus.code, the stage the record was written at in stage.
+# answer in responseStatus.code, the stage the record was written at in stage; at level Request or above the body in
+# requestObject (a role binding's roleRef and subjects).
 kubernetes/audit: [kind, apiVersion, level, auditID, stage, requestURI, verb, user.username, user.groups, sourceIPs, userAgent,
   objectRef.resource, objectRef.subresource, objectRef.namespace, objectRef.name, objectRef.apiGroup, objectRef.apiVersion,
-  responseStatus.code, responseStatus.status, requestReceivedTimestamp, stageTimestamp, annotations]
+  responseStatus.code, responseStatus.status, requestReceivedTimestamp, stageTimestamp, annotations,
+  requestObject.roleRef.name, requestObject.roleRef.kind, requestObject.subjects]
 # Microsoft Entra ID audit records as a diagnostic setting exports them (category AuditLogs, one JSON object per line
 # in a storage account, an event hub or Splunk's azure:monitor:aad): the activity in properties.activityDisplayName,
 # its outcome in properties.result, who acted in properties.initiatedBy, on what in properties.targetResources.

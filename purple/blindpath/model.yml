@@ -295,6 +295,8 @@ apart:
   T1685.002_aws_cloudtrail_logging_stopped: The act is on the AWS control plane, not on a host of the route this walk models; its record is the account's CloudTrail, which no host sensor carries
   T1098.001_aws_login_profile_created: The act is on the AWS control plane, not on a host of the route this walk models; its record is the account's CloudTrail, which no host sensor carries
   T1552.007_kubernetes_secret_read: The act is on a Kubernetes API server, not on a host of the route this walk models; its record is the API server's audit log, which no host sensor carries
+  T1609_kubernetes_pod_exec: The act is on a Kubernetes API server, not on a host of the route this walk models; its record is the API server's audit log, which no host sensor carries
+  T1098.006_kubernetes_cluster_admin_binding: The act is on a Kubernetes API server, not on a host of the route this walk models; its record is the API server's audit log, which no host sensor carries
   T1098.003_azure_privileged_role_assigned: The act is on an Azure subscription's control plane, not on a host of the route this walk models; its record is the subscription's activity log, which no host sensor carries
   T1098.003_entra_directory_role_assigned: The act is in a Microsoft Entra ID tenant, not on a host of the route this walk models; its record is the tenant's audit log, which no host sensor carries
   T1098.001_entra_application_credential_added: The act is in a Microsoft Entra ID tenant, not on a host of the route this walk models; its record is the tenant's audit log, which no host sensor carries

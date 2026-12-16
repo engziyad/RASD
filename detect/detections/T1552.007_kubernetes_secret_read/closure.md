@@ -18,7 +18,7 @@ Checked:      1. Read user.username, user.groups, sourceIPs and userAgent for wh
               3. Look for the same identity's other requests in the minutes around (selfsubjectaccessreviews, pods/exec, a new role binding) -> <result>
 Benign:       <which known source below> - confirmed by <change record, owner or ticket>
 Disposition:  Benign Positive
-Tuning:       none | kubelets (applied) | controller_manager (applied) | kube_system_controllers (applied)
+Tuning:       none | kubelets (applied) | controller_manager (applied) | kube_system_controllers (applied) | api_server_loopback (applied)
 ```
 
 Known benign sources for this detection:

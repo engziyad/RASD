@@ -32,6 +32,20 @@ rasd evidence --run purple/lab_runs/azure-20261205/lotl-20261216-114607/lotl-202
 rasd evidence --run purple/lab_runs/azure-20261205/ransomware-20261216-114405/ransomware-20261216-114405.zip --dry-run
 ```
 
+## cloudvm-20261216
+
+A disposable Ubuntu 24.04 cloud VM (cgroup v1), marked as a RASD lab host for one run and discarded after it, with a kind v0.33.0 cluster (Kubernetes v1.37.0, kubectl v1.37.0) made inside it for the run; the VM needed two settings the CI job does not, the kubelet's failCgroupV1 set to false and containerd's restrict_oom_score_adj. The API server's audit log, at level Metadata with role bindings at level Request, copied from the control-plane container. No SIEM stood beside it: the records were judged by the engine and by red/linux/k8s_secret_read/kind/judge.py (PASS for the three runs, and the cluster's own records quiet but for kubeadm's binding of cluster-admin when the cluster was created).
+
+| Part | Read as | Files | Size | Evidence it carries | Live SIEM |
+|---|---|---:|---:|---|---|
+| `lab-kubernetes` | standard | 6 | 3.7 MB | 3: [T1098.006_kubernetes_cluster_admin_binding](../../detect/detections/T1098.006_kubernetes_cluster_admin_binding/evidence.md), [T1552.007_kubernetes_secret_read](../../detect/detections/T1552.007_kubernetes_secret_read/evidence.md), [T1609_kubernetes_pod_exec](../../detect/detections/T1609_kubernetes_pod_exec/evidence.md) | - |
+
+Read it yourself, from the repository root:
+
+```bash
+rasd evidence --run purple/lab_runs/cloudvm-20261216/lab-kubernetes/lab-kubernetes purple/lab_runs/cloudvm-20261216/lab-kubernetes/audit.jsonl --dry-run
+```
+
 ## hosted-45453509158
 
 GitHub-hosted runners (windows-2022 and ubuntu-24.04), each marked as a RASD lab host for one run and discarded after it. No domain. A Splunk Enterprise stood beside each lab host for the run, started by a person who accepted its terms, with the RASD apps in it and no vendor add-on; the siem.json of each part says which Splunk it was. Workflow run https://github.com/engziyad/RASD/actions/runs/45453509158 at commit 84e404e0219b02e76cd947807f0f9d54acff705a.
@@ -56,7 +70,7 @@ A GitHub-hosted runner (ubuntu-latest) marked as a RASD lab host for one run and
 
 | Part | Read as | Files | Size | Evidence it carries | Live SIEM |
 |---|---|---:|---:|---|---|
-| `lab-kubernetes` | standard | 4 | 2.8 MB | 1: [T1552.007_kubernetes_secret_read](../../detect/detections/T1552.007_kubernetes_secret_read/evidence.md) | - |
+| `lab-kubernetes` | standard | 4 | 2.8 MB | 0: - | - |
 
 Read it yourself, from the repository root:
 

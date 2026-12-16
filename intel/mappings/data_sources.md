@@ -114,6 +114,16 @@ The telemetry each technique leaves, from the offensive tests' expected telemetr
 | Microsoft Entra ID audit log | Add member to role · RoleManagement, Core Directory, result success | The Directory Readers role assigned to the run's service principal, the role in Role.DisplayName | yes |
 | Microsoft Entra ID audit log | Remove member from role, Delete application, Hard delete application | The role removed, then the application deleted and purged | no |
 
+## [T1098.006](https://attack.mitre.org/techniques/T1098/006/)
+
+| Source | Event | What it shows | Rule uses it |
+|---|---|---|---|
+| Kubernetes audit | create clusterrolebindings, stage ResponseComplete, code 201, requestObject.roleRef ClusterRole cluster-admin | cluster-admin bound to the run's service account across the cluster | yes |
+| Kubernetes audit | create rolebindings, stage ResponseComplete, code 201, requestObject.roleRef ClusterRole cluster-admin | cluster-admin bound to the same service account inside the run's namespace | yes |
+| Kubernetes audit | create clusterrolebindings named system:controller:&lt;ns&gt;, requestObject.roleRef ClusterRole &lt;ns&gt; | A near-admin ClusterRole of the run's own bound under a built-in controller's name, as the attack the technique page cites did | yes |
+| Kubernetes audit | create rolebindings, requestObject.roleRef ClusterRole edit | The edit role bound in the namespace; not cluster-admin, so the rule stays quiet | no |
+| Kubernetes audit | create clusterrolebindings by system:serviceaccount:&lt;ns&gt;:&lt;ns&gt;-denied, status Failure, code 403 | The service account without the right refused; the rule stays quiet | no |
+
 ## [T1110.002](https://attack.mitre.org/techniques/T1110/002/)
 
 | Source | Event | What it shows | Rule uses it |
@@ -203,6 +213,16 @@ The telemetry each technique leaves, from the offensive tests' expected telemetr
 |---|---|---|---|
 | Web server / reverse proxy access log | HTTP request · 401 after 200 for the same path | The same client and path accepted once, then rejected for forged tokens | no |
 | Application log | token validation failure | Signature or algorithm errors, when the application logs them | no |
+
+## [T1609](https://attack.mitre.org/techniques/T1609/)
+
+| Source | Event | What it shows | Rule uses it |
+|---|---|---|---|
+| Kubernetes audit | create namespaces, pods, serviceaccounts, roles, rolebindings | The run's own namespace and the objects in it created | no |
+| Kubernetes audit | get pods/exec, stage ResponseStarted, code 101 (WebSocket) | id run in the pod by the cluster admin over WebSocket | yes |
+| Kubernetes audit | create pods/exec, stage ResponseStarted, code 101 (SPDY) | id run in the pod by the cluster admin over SPDY, and by the service account's token | yes |
+| Kubernetes audit | pods/exec by system:serviceaccount:&lt;ns&gt;:&lt;ns&gt;-denied, stage ResponseComplete, status Failure, code 403 | The service account without the right refused; no ResponseStarted record, so the rule stays quiet | no |
+| Kubernetes audit | patch pods/ephemeralcontainers, stage ResponseComplete, code 200 | A debug container added to the running pod | yes |
 
 ## [T1685.002](https://attack.mitre.org/techniques/T1685/002/)
 

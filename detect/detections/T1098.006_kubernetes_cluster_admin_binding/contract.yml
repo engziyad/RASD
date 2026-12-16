@@ -1,0 +1,90 @@
+# yaml-language-server: $schema=../../../schemas/contract.schema.json
+detection_id: T1098.006_kubernetes_cluster_admin_binding
+name: Kubernetes cluster-admin Granted Through a Role Binding
+maturity: tested
+owner: detection-engineering
+primary_technique: attack.t1098.006
+related_techniques:
+- attack.t1078.004
+data_contract:
+  required_logsource:
+    product: kubernetes
+    service: audit
+  required_events:
+  - Kubernetes API server audit records (audit.k8s.io/v1 Event) of create, update and patch on clusterrolebindings and rolebindings, with role bindings at level Request or above (the body carries roleRef), stage ResponseComplete
+  required_fields:
+  - objectRef.resource
+  - objectRef.name
+  - verb
+  - stage
+  - requestObject.roleRef.name
+  - responseStatus.status
+  - user.username
+  optional_fields:
+  - requestObject.roleRef.kind
+  - requestObject.subjects
+  - objectRef.namespace
+  - user.groups
+  - sourceIPs
+  - userAgent
+  - requestURI
+  - responseStatus.code
+  telemetry_risk:
+    audit_log_not_enabled_or_not_delivered: critical
+    audit_policy_keeps_role_bindings_below_request_level: critical
+    managed_control_plane_audit_not_exported: high
+detection_logic:
+  type: single-event
+  confidence: high
+  severity: high
+  expected_noise: low
+  blind_spots:
+  - A patch that adds subjects to a cluster-admin binding other than the cluster's own one named cluster-admin (the patch carries no roleRef)
+  - A ClusterRole with every right under another name, bound under an ordinary name (the binding names the other role; the rules are in the ClusterRole's record)
+  - Rights given without RBAC (a client certificate in the group system:masters signed through an approved certificate signing request, an ABAC policy file, an authorization webhook)
+  - An audit policy that keeps role bindings at level Metadata or None, which leaves roleRef out of the record
+coverage_depth:
+  level: partial
+  reason: 'Outcome-based for the RBAC road to cluster-admin: any binding created or replaced that names cluster-admin, whoever sent it, any patch of the cluster''s own cluster-admin binding, and any binding disguised under a built-in controller''s name. Equivalent roles bound under ordinary names, patches of other bindings and rights given outside RBAC are not read'
+risk_model:
+  base_score: 70
+  increase_if:
+  - condition: outside_business_hours
+    add: 10
+  decrease_if:
+  - condition: approved_change_window
+    subtract: 20
+validation:
+  mutation_tests_required: true
+  lab_emulation_available: true
+  siem_backends:
+  - splunk
+  - kql
+triage:
+  first_checks:
+  - Read user.username, user.groups, sourceIPs and userAgent for who gave the role and from where
+  - Read requestObject.subjects for who received cluster-admin (a service account, a user or a group) and objectRef for the binding's name and namespace
+  - Look for the same identity's other requests in the minutes around (secrets read, pods/exec, new service accounts or tokens) and for the receiving identity's first requests after the binding
+  escalate_if:
+  - The subject is a service account or user created minutes before, or one outside the cluster's administrators
+  - The caller is a workload's service account, or the request came from outside the administrators' networks
+  - The binding was made outside a change record or installation
+  - The receiving identity used its new rights at once (secrets read, pods created in kube-system, more bindings)
+response:
+  l1_action: Name who gave cluster-admin to whom, with which binding and from where; check for an installation or change record
+  l2_action: List every binding of cluster-admin in the cluster, every request of the caller and of the receiving identity that day, and how the caller got the right to bind
+  ir_action: Delete the binding, revoke the receiving identity's credentials (its service account tokens, or the user's certificate) and the caller's, and review every binding and ClusterRole changed that day
+  evidence:
+  - The audit records of the binding and of both identities' requests that day
+  - Every ClusterRoleBinding and RoleBinding of cluster-admin, with its subjects
+  - The receiving identity's tokens and the pods that run under it
+  containment:
+  - Delete the binding that gave cluster-admin
+  - Revoke the receiving identity's tokens or certificate
+governance:
+  evidence_type:
+  - detection rule
+  - test results
+  - generated SIEM query
+  - ATT&CK mapping
+  - response playbook

@@ -4,8 +4,8 @@
 
 | | |
 |---|---|
-| **Engineering Score** | **100/100** average across 32 detections (28 single-event rules, 4 correlations) |
-| **Operational Score** | **85/100** average across 24 Verified detections (lab evidence) |
+| **Engineering Score** | **100/100** average across 34 detections (30 single-event rules, 4 correlations) |
+| **Operational Score** | **83/100** average across 26 Verified detections (lab evidence) |
 
 ## Engineering Score
 
@@ -25,6 +25,7 @@
 | [Microsoft Entra ID Credential Added to an Application or Service Principal](../detections/T1098.001_entra_application_credential_added/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | no fuzzer rewriting reaches the fields it reads |
 | [Azure Privileged Role Assignment Requested](../detections/T1098.003_azure_privileged_role_assigned/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | no fuzzer rewriting reaches the fields it reads |
 | [Microsoft Entra ID Directory Role Assigned](../detections/T1098.003_entra_directory_role_assigned/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | no fuzzer rewriting reaches the fields it reads |
+| [Kubernetes cluster-admin Granted Through a Role Binding](../detections/T1098.006_kubernetes_cluster_admin_binding/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | no fuzzer rewriting reaches the fields it reads |
 | [Deception - Correct Password Presented for the Crackable Decoy Account](../detections/T1110.002_crackable_decoy_correct_password/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Rundll32 Proxy Execution From Suspicious Context](../detections/T1218.011_rundll32_suspicious_execution/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Run Key Persistence Pointing to Suspicious Location](../detections/T1547.001_registry_run_key_persistence/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
@@ -34,6 +35,7 @@
 | [Kerberoasting - RC4 Service Ticket Requested for User Account](../detections/T1558.003_kerberoasting_rc4_tgs/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Suspicious Service Installation (PsExec-style / Command Services)](../detections/T1569.002_suspicious_service_installation/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Deception - Decoy Web Path Requested](../detections/T1595.003_decoy_web_path_request/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
+| [Kubernetes Command Run Inside a Pod Through the API](../detections/T1609_kubernetes_pod_exec/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | no fuzzer rewriting reaches the fields it reads |
 | [AWS CloudTrail Logging Stopped or Trail Deleted](../detections/T1685.002_aws_cloudtrail_logging_stopped/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | no fuzzer rewriting reaches the fields it reads |
 | [Azure Diagnostic Setting Deleted](../detections/T1685.002_azure_diagnostic_setting_deleted/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | no fuzzer rewriting reaches the fields it reads |
 | [Windows Event Log Clearing via Command Line](../detections/T1685.005_event_log_clearing/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
@@ -69,6 +71,7 @@ Scored on the same areas from what `rasd correlate` proves: scenarios and parame
 | [Microsoft Entra ID Credential Added to an Application or Service Principal](../detections/T1098.001_entra_application_credential_added/) | pending | - | - | - | - | - |
 | [Azure Privileged Role Assignment Requested](../detections/T1098.003_azure_privileged_role_assigned/) | pending | - | - | - | - | - |
 | [Microsoft Entra ID Directory Role Assigned](../detections/T1098.003_entra_directory_role_assigned/) | pending | - | - | - | - | - |
+| [Kubernetes cluster-admin Granted Through a Role Binding](../detections/T1098.006_kubernetes_cluster_admin_binding/evidence.md) | **60** | 35 | 0 | 0 | 15 | 10 |
 | [Deception - Correct Password Presented for the Crackable Decoy Account](../detections/T1110.002_crackable_decoy_correct_password/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Password Spray - One Source Failing Authentication for Many Accounts](../correlations/T1110.003_password_spray_burst/evidence.md) | **75** | 35 | 25 | 5 | 0 | 10 |
 | [Object ID Enumeration - One Client Walking Single-Owner Objects](../correlations/T1190_object_id_enumeration/evidence.md) | **95** | 35 | 25 | 10 | 15 | 10 |
@@ -82,6 +85,7 @@ Scored on the same areas from what `rasd correlate` proves: scenarios and parame
 | [Suspicious Service Installation (PsExec-style / Command Services)](../detections/T1569.002_suspicious_service_installation/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [API Probing - One Client Rejected on Many Distinct Paths](../correlations/T1595.003_api_auth_probing/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Deception - Decoy Web Path Requested](../detections/T1595.003_decoy_web_path_request/) | pending | - | - | - | - | - |
+| [Kubernetes Command Run Inside a Pod Through the API](../detections/T1609_kubernetes_pod_exec/evidence.md) | **60** | 35 | 0 | 0 | 15 | 10 |
 | [AWS CloudTrail Logging Stopped or Trail Deleted](../detections/T1685.002_aws_cloudtrail_logging_stopped/) | pending | - | - | - | - | - |
 | [Azure Diagnostic Setting Deleted](../detections/T1685.002_azure_diagnostic_setting_deleted/) | pending | - | - | - | - | - |
 | [Windows Event Log Clearing via Command Line](../detections/T1685.005_event_log_clearing/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |

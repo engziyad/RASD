@@ -97,6 +97,21 @@ closers:
       verb and resource, and a user agent the client chooses. Only the source address tells them apart, and which
       addresses are the control plane's is the cluster's own fact, so the closer is a list kept in the SIEM: the
       controllers' service accounts or the control plane's addresses, and any other kube-system read of Secrets reported.
+  - detection: T1098.006_kubernetes_cluster_admin_binding
+    gap: A patch of subjects into another cluster-admin binding
+    kind: no_signal
+    reason: >-
+      A patch record carries the change alone: the subjects added, no roleRef. Which bindings hold cluster-admin is
+      the cluster's state (kubectl get clusterrolebindings,rolebindings -A with roleRef.name cluster-admin), so the
+      closer is that list kept in the SIEM and joined to the name and namespace of every patched binding.
+  - detection: T1098.006_kubernetes_cluster_admin_binding
+    gap: The same rights under another role's name
+    kind: no_signal
+    reason: >-
+      The binding's record names the role, never its rules. A ClusterRole that allows every verb on every resource is
+      written in its own create or update record (clusterroles, requestObject.rules), so the closer reads that record
+      and keeps the names of such roles in the SIEM, joined to roleRef.name of every binding. A binding that also
+      borrows a built-in controller's name, as the attack ATT&CK cites did, is read by the rule itself.
   - detection: T1098.001_entra_application_credential_added
     gap: A federated identity credential added to an application or a service principal
     kind: hunt

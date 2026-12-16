@@ -467,6 +467,27 @@
     "next": "Run its offensive test in the lab and keep the run (`rasd evidence --keep`), so the rule is proven on a real host"
   },
   {
+    "technique": "T1098.006",
+    "name": "Account Manipulation: Additional Container Cluster Roles",
+    "tactics": [
+      "persistence",
+      "privilege-escalation"
+    ],
+    "status": "Verified",
+    "priority": 3,
+    "groups": 0,
+    "actor": null,
+    "detections": [
+      "T1098.006_kubernetes_cluster_admin_binding"
+    ],
+    "tests": [
+      "k8s_cluster_admin_binding"
+    ],
+    "sigmahq": 0,
+    "sigmahq_with_subs": 0,
+    "next": ""
+  },
+  {
     "technique": "T1105",
     "name": "Ingress Tool Transfer",
     "tactics": [
@@ -888,6 +909,26 @@
     "sigmahq": 1,
     "sigmahq_with_subs": 1,
     "next": "Map the application's authentication log, then a rule on algorithm none and signature failures"
+  },
+  {
+    "technique": "T1609",
+    "name": "Container Administration Command",
+    "tactics": [
+      "execution"
+    ],
+    "status": "Verified",
+    "priority": 8,
+    "groups": 1,
+    "actor": "TeamTNT",
+    "detections": [
+      "T1609_kubernetes_pod_exec"
+    ],
+    "tests": [
+      "k8s_pod_exec"
+    ],
+    "sigmahq": 3,
+    "sigmahq_with_subs": 3,
+    "next": ""
   },
   {
     "technique": "T1685.002",

@@ -14,8 +14,21 @@
 # examples of the technique page.
 # The T1552.007 row (Peirates, software: the technique page names no group) was confirmed on 2026-12-13 against the
 # procedure examples of the technique page.
+# The T1609 rows (TeamTNT, Peirates) were confirmed on 2026-12-16 against the procedure examples of the technique page;
+# the T1098.006 page lists no procedure example.
 # Technique IDs follow ATT&CK v19.2, like the rules; the v18 aliases are in attack_v18_aliases.yml.
 last_checked: 2026-10-13
+# Techniques RASD detects whose ATT&CK page lists no procedure example: the chain's CTI item is answered by the page
+# itself, read on the date given; tools/chain.py fails once an actor is curated for one of them.
+no_procedure_examples:
+  - id: T1098.006
+    checked: 2026-12-16
+    source: https://attack.mitre.org/techniques/T1098/006/
+    note: >-
+      The page cites one attack as a reference, Aqua Nautilus' "First-Ever Attack Leveraging Kubernetes RBAC to
+      Backdoor Clusters" (2023): a ClusterRole of the attacker's own with near-admin rights, bound to a service account
+      in kube-system. That is the rule's known gap "The same rights under another role's name", not a binding of
+      cluster-admin.
 actors:
   - group: OilRig
     id: G0049
@@ -236,3 +249,12 @@ actors:
     techniques:
       - id: T1552.007
         note: Queries the Kubernetes API for secrets with the service account token of the pod it runs in
+      - id: T1609
+        note: Runs commands in pods with kubectl or through the Kubernetes API
+  - group: TeamTNT
+    id: G0139
+    source: https://attack.mitre.org/groups/G0139/
+    context: Cloud and container focused cryptojacking group
+    techniques:
+      - id: T1609
+        note: Ran its Hildegard malware by executing commands in running containers and through the kubelet API run command (the kubelet road never reaches the API server's audit log)

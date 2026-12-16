@@ -681,6 +681,57 @@
     }
   },
   {
+    "detection": "T1098.006_kubernetes_cluster_admin_binding",
+    "kind": "detection",
+    "strength": 87,
+    "resistance": null,
+    "dfir": 90,
+    "public": null,
+    "not_applicable": [
+      "resistance"
+    ],
+    "lab": "fired",
+    "recommendation": "Production Candidate",
+    "short_of": [],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 181
+    },
+    "red_tests": [
+      "k8s_cluster_admin_binding"
+    ],
+    "telemetry": {
+      "log_source": {
+        "product": "kubernetes",
+        "service": "audit"
+      },
+      "events": [
+        "Kubernetes API server audit records (audit.k8s.io/v1 Event) of create, update and patch on clusterrolebindings and rolebindings, with role bindings at level Request or above (the body carries roleRef), stage ResponseComplete"
+      ],
+      "fields": [
+        "objectRef.resource",
+        "objectRef.name",
+        "verb",
+        "stage",
+        "requestObject.roleRef.name",
+        "responseStatus.status",
+        "user.username"
+      ],
+      "risks": [
+        "audit_log_not_enabled_or_not_delivered",
+        "audit_policy_keeps_role_bindings_below_request_level",
+        "managed_control_plane_audit_not_exported"
+      ]
+    }
+  },
+  {
     "detection": "T1110.002_crackable_decoy_correct_password",
     "kind": "detection",
     "strength": 88,
@@ -891,7 +942,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 105
+      "events": 150
     },
     "red_tests": [
       "k8s_secret_read"
@@ -1099,6 +1150,55 @@
         "access_log_not_forwarded",
         "path_logged_as_sent_not_as_routed",
         "proxy_hides_client_address"
+      ]
+    }
+  },
+  {
+    "detection": "T1609_kubernetes_pod_exec",
+    "kind": "detection",
+    "strength": 92,
+    "resistance": null,
+    "dfir": 90,
+    "public": null,
+    "not_applicable": [
+      "resistance"
+    ],
+    "lab": "fired",
+    "recommendation": "Production Candidate",
+    "short_of": [],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 154
+    },
+    "red_tests": [
+      "k8s_pod_exec"
+    ],
+    "telemetry": {
+      "log_source": {
+        "product": "kubernetes",
+        "service": "audit"
+      },
+      "events": [
+        "Kubernetes API server audit records (audit.k8s.io/v1 Event) of pods/exec and pods/attach at stage ResponseStarted and of pods/ephemeralcontainers at stage ResponseComplete, at Metadata level or above"
+      ],
+      "fields": [
+        "objectRef.resource",
+        "objectRef.subresource",
+        "verb",
+        "stage",
+        "responseStatus.status"
+      ],
+      "risks": [
+        "audit_log_not_enabled_or_not_delivered",
+        "audit_policy_omits_response_started_stage",
+        "managed_control_plane_audit_not_exported"
       ]
     }
   },

@@ -22,15 +22,17 @@ Every row below is backed by artifacts in this repository and re-verified by CI 
 | [Microsoft Entra ID Credential Added to an Application or Service Principal](../../detect/detections/T1098.001_entra_application_credential_added/) | [T1098.001](https://attack.mitre.org/techniques/T1098/001/) | Tested | detection-engineering | 10 / 17 | 9 | **partial** | [KQL](../../queries/kql/T1098.001_entra_application_credential_added.kql) · [SPL](../../queries/spl/T1098.001_entra_application_credential_added.spl) |
 | [Azure Privileged Role Assignment Requested](../../detect/detections/T1098.003_azure_privileged_role_assigned/) | [T1098.003](https://attack.mitre.org/techniques/T1098/003/) | Tested | detection-engineering | 10 / 10 | 8 | **partial** | [KQL](../../queries/kql/T1098.003_azure_privileged_role_assigned.kql) · [SPL](../../queries/spl/T1098.003_azure_privileged_role_assigned.spl) |
 | [Microsoft Entra ID Directory Role Assigned](../../detect/detections/T1098.003_entra_directory_role_assigned/) | [T1098.003](https://attack.mitre.org/techniques/T1098/003/) | Tested | detection-engineering | 15 / 15 | 8 | **partial** | [KQL](../../queries/kql/T1098.003_entra_directory_role_assigned.kql) · [SPL](../../queries/spl/T1098.003_entra_directory_role_assigned.spl) |
+| [Kubernetes cluster-admin Granted Through a Role Binding](../../detect/detections/T1098.006_kubernetes_cluster_admin_binding/) | [T1098.006](https://attack.mitre.org/techniques/T1098/006/) | Tested | detection-engineering | 9 / 12 | 15 | **partial** | [KQL](../../queries/kql/T1098.006_kubernetes_cluster_admin_binding.kql) · [SPL](../../queries/spl/T1098.006_kubernetes_cluster_admin_binding.spl) |
 | [Deception - Correct Password Presented for the Crackable Decoy Account](../../detect/detections/T1110.002_crackable_decoy_correct_password/) | [T1110.002](https://attack.mitre.org/techniques/T1110/002/) | SIEM-Ready | detection-engineering | 9 / 14 | 16 | **partial** | [KQL](../../queries/kql/T1110.002_crackable_decoy_correct_password.kql) · [SPL](../../queries/spl/T1110.002_crackable_decoy_correct_password.spl) |
 | [Rundll32 Proxy Execution From Suspicious Context](../../detect/detections/T1218.011_rundll32_suspicious_execution/) | [T1218.011](https://attack.mitre.org/techniques/T1218/011/) | SIEM-Ready | detection-engineering | 24 / 9 | 7 | **medium** | [KQL](../../queries/kql/T1218.011_rundll32_suspicious_execution.kql) · [SPL](../../queries/spl/T1218.011_rundll32_suspicious_execution.spl) |
 | [Run Key Persistence Pointing to Suspicious Location](../../detect/detections/T1547.001_registry_run_key_persistence/) | [T1547.001](https://attack.mitre.org/techniques/T1547/001/) | SIEM-Ready | detection-engineering | 20 / 6 | 4 | **partial** | [KQL](../../queries/kql/T1547.001_registry_run_key_persistence.kql) · [SPL](../../queries/spl/T1547.001_registry_run_key_persistence.spl) |
 | [Deception - Honey Credentials File Opened](../../detect/detections/T1552.001_honey_file_access/) | [T1552.001](https://attack.mitre.org/techniques/T1552/001/) | SIEM-Ready | detection-engineering | 9 / 9 | 13 | **medium** | [KQL](../../queries/kql/T1552.001_honey_file_access.kql) · [SPL](../../queries/spl/T1552.001_honey_file_access.spl) |
-| [Kubernetes Secret Read Through the API Outside the Control Plane](../../detect/detections/T1552.007_kubernetes_secret_read/) | [T1552.007](https://attack.mitre.org/techniques/T1552/007/) | Tested | detection-engineering | 6 / 9 | 12 | **partial** | [KQL](../../queries/kql/T1552.007_kubernetes_secret_read.kql) · [SPL](../../queries/spl/T1552.007_kubernetes_secret_read.spl) |
+| [Kubernetes Secret Read Through the API Outside the Control Plane](../../detect/detections/T1552.007_kubernetes_secret_read/) | [T1552.007](https://attack.mitre.org/techniques/T1552/007/) | Tested | detection-engineering | 6 / 10 | 14 | **partial** | [KQL](../../queries/kql/T1552.007_kubernetes_secret_read.kql) · [SPL](../../queries/spl/T1552.007_kubernetes_secret_read.spl) |
 | [Deception - Service Ticket Requested for a Honey SPN Account](../../detect/detections/T1558.003_honey_spn_ticket_request/) | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | SIEM-Ready | detection-engineering | 10 / 7 | 12 | **high** | [KQL](../../queries/kql/T1558.003_honey_spn_ticket_request.kql) · [SPL](../../queries/spl/T1558.003_honey_spn_ticket_request.spl) |
 | [Kerberoasting - RC4 Service Ticket Requested for User Account](../../detect/detections/T1558.003_kerberoasting_rc4_tgs/) | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | SIEM-Ready | detection-engineering | 11 / 9 | 6 | **medium** | [KQL](../../queries/kql/T1558.003_kerberoasting_rc4_tgs.kql) · [SPL](../../queries/spl/T1558.003_kerberoasting_rc4_tgs.spl) |
 | [Suspicious Service Installation (PsExec-style / Command Services)](../../detect/detections/T1569.002_suspicious_service_installation/) | [T1569.002](https://attack.mitre.org/techniques/T1569/002/) | SIEM-Ready | detection-engineering | 26 / 8 | 7 | **medium** | [KQL](../../queries/kql/T1569.002_suspicious_service_installation.kql) · [SPL](../../queries/spl/T1569.002_suspicious_service_installation.spl) |
 | [Deception - Decoy Web Path Requested](../../detect/detections/T1595.003_decoy_web_path_request/) | [T1595.003](https://attack.mitre.org/techniques/T1595/003/) | SIEM-Ready | detection-engineering | 6 / 6 | 11 | **medium** | [KQL](../../queries/kql/T1595.003_decoy_web_path_request.kql) · [SPL](../../queries/spl/T1595.003_decoy_web_path_request.spl) |
+| [Kubernetes Command Run Inside a Pod Through the API](../../detect/detections/T1609_kubernetes_pod_exec/) | [T1609](https://attack.mitre.org/techniques/T1609/) | Tested | detection-engineering | 6 / 11 | 12 | **partial** | [KQL](../../queries/kql/T1609_kubernetes_pod_exec.kql) · [SPL](../../queries/spl/T1609_kubernetes_pod_exec.spl) |
 | [AWS CloudTrail Logging Stopped or Trail Deleted](../../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/) | [T1685.002](https://attack.mitre.org/techniques/T1685/002/) | Tested | detection-engineering | 7 / 6 | 6 | **partial** | [KQL](../../queries/kql/T1685.002_aws_cloudtrail_logging_stopped.kql) · [SPL](../../queries/spl/T1685.002_aws_cloudtrail_logging_stopped.spl) |
 | [Azure Diagnostic Setting Deleted](../../detect/detections/T1685.002_azure_diagnostic_setting_deleted/) | [T1685.002](https://attack.mitre.org/techniques/T1685/002/) | Tested | detection-engineering | 6 / 5 | 4 | **partial** | [KQL](../../queries/kql/T1685.002_azure_diagnostic_setting_deleted.kql) · [SPL](../../queries/spl/T1685.002_azure_diagnostic_setting_deleted.spl) |
 | [Windows Event Log Clearing via Command Line](../../detect/detections/T1685.005_event_log_clearing/) | [T1685.005](https://attack.mitre.org/techniques/T1685/005/) | SIEM-Ready | detection-engineering | 15 / 8 | 4 | **medium** | [KQL](../../queries/kql/T1685.005_event_log_clearing.kql) · [SPL](../../queries/spl/T1685.005_event_log_clearing.spl) |
@@ -231,6 +233,19 @@ Coverage claims are only as strong as the telemetry they depend on. These limita
 - Application permissions granted to a service principal (Add app role assignment to service principal), which give API rights without a directory role
 - Which role was assigned is inside properties.targetResources (Role.DisplayName), a list the rule's flat fields cannot select, so every directory role is reported, from Global Administrator to Directory Readers
 
+### Kubernetes cluster-admin Granted Through a Role Binding
+
+**Depth:** partial. Outcome-based for the RBAC road to cluster-admin: any binding created or replaced that names cluster-admin, whoever sent it, any patch of the cluster's own cluster-admin binding, and any binding disguised under a built-in controller's name. Equivalent roles bound under ordinary names, patches of other bindings and rights given outside RBAC are not read
+
+**Depends on:**
+- Kubernetes API server audit records (audit.k8s.io/v1 Event) of create, update and patch on clusterrolebindings and rolebindings, with role bindings at level Request or above (the body carries roleRef), stage ResponseComplete
+
+**Known blind spots:**
+- A patch that adds subjects to a cluster-admin binding other than the cluster's own one named cluster-admin (the patch carries no roleRef)
+- A ClusterRole with every right under another name, bound under an ordinary name (the binding names the other role; the rules are in the ClusterRole's record)
+- Rights given without RBAC (a client certificate in the group system:masters signed through an approved certificate signing request, an ABAC policy file, an authorization webhook)
+- An audit policy that keeps role bindings at level Metadata or None, which leaves roleRef out of the record
+
 ### Deception - Correct Password Presented for the Crackable Decoy Account
 
 **Depth:** partial. Every NTLM and simple-bind use of the recovered password is read at the domain controller, whatever the service or tool; a Kerberos-only client is refused before the password is checked and is not covered
@@ -350,6 +365,19 @@ Coverage claims are only as strong as the telemetry they depend on. These limita
 - The log records the address that reached the server, which behind a proxy or NAT is the proxy's; the client must come from the proxy's log
 - A path spelled another way for the same route is read by the shadow rule, not by this one; a detour more than one segment deep is read by neither unless the log holds the routed path
 - A reverse proxy or a web application firewall that answers the request itself and logs elsewhere leaves this server's log empty
+
+### Kubernetes Command Run Inside a Pod Through the API
+
+**Depth:** partial. Outcome-based for the API road into a running container: exec and attach over WebSocket or SPDY once the stream opened, and debug containers added, whatever client sent them. The kubelet API, the node's runtime and new pods are other roads
+
+**Depends on:**
+- Kubernetes API server audit records (audit.k8s.io/v1 Event) of pods/exec and pods/attach at stage ResponseStarted and of pods/ephemeralcontainers at stage ResponseComplete, at Metadata level or above
+
+**Known blind spots:**
+- Commands run through the kubelet API on a node (port 10250, /exec and /run), which never reach the API server's audit log
+- Commands run with the container runtime on a node (crictl exec, docker exec, ctr), or through SSH to a node
+- A new pod created to run the command, or a workload's image or command changed (deploying a container, not running a command in one)
+- An audit policy that omits the ResponseStarted stage, which leaves exec and attach unread (debug containers are still read)
 
 ### AWS CloudTrail Logging Stopped or Trail Deleted
 

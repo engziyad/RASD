@@ -3,14 +3,14 @@
  "as_of": "2026-12-16",
  "question": "When a detection is quiet, is that evidence that nothing happened?",
  "summary": {
-  "detections": 32,
-  "links": 160,
+  "detections": 34,
+  "links": 170,
   "cells": {
    "broken": 0,
-   "open": 20,
+   "open": 24,
    "claimed": 8,
-   "modelled": 18,
-   "witnessed": 114,
+   "modelled": 20,
+   "witnessed": 118,
    "standing": 0
   },
   "witnessed_end_to_end": 22,
@@ -508,6 +508,41 @@
    "unmapped_stages": []
   },
   {
+   "id": "T1098.006_kubernetes_cluster_admin_binding",
+   "verdict": "Partially Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on vm at 2026-12-16 19:40 UTC, step k8s_cluster_admin_binding/admin_binding, bound by run token",
+     "proof": "detect/detections/T1098.006_kubernetes_cluster_admin_binding/evidence.md"
+    },
+    "delivered": {
+     "grade": "open",
+     "why": "no pipe has been watched carrying its record",
+     "proof": null
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/detections/T1098.006_kubernetes_cluster_admin_binding/evidence.md"
+    },
+    "carried": {
+     "grade": "modelled",
+     "why": "the generated KQL and SPL return the rule's verdict on 181 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/T1098.006_kubernetes_cluster_admin_binding.spl"
+    },
+    "raised": {
+     "grade": "open",
+     "why": "fired on vm at 2026-12-16 19:40 UTC, step k8s_cluster_admin_binding/admin_binding, bound by run token",
+     "proof": "detect/detections/T1098.006_kubernetes_cluster_admin_binding/evidence.md"
+    }
+   },
+   "weakest": "raised",
+   "weakest_grade": "open",
+   "quiet": "Not evidence yet: Raised is open. Fired on vm at 2026-12-16 19:40 UTC, step k8s_cluster_admin_binding/admin_binding, bound by run token.",
+   "unmapped_stages": []
+  },
+  {
    "id": "T1110.002_crackable_decoy_correct_password",
    "verdict": "Verified",
    "links": {
@@ -653,7 +688,7 @@
    "links": {
     "seen": {
      "grade": "witnessed",
-     "why": "a lab host recorded its attack step: fired on runnervm5g69j at 2026-12-13 20:05 UTC, step k8s_secret_read/secret_read, bound by run token",
+     "why": "a lab host recorded its attack step: fired on vm at 2026-12-16 19:39 UTC, step k8s_secret_read/secret_read, bound by run token",
      "proof": "detect/detections/T1552.007_kubernetes_secret_read/evidence.md"
     },
     "delivered": {
@@ -668,18 +703,18 @@
     },
     "carried": {
      "grade": "modelled",
-     "why": "the generated KQL and SPL return the rule's verdict on 105 events (RASD's model of each language, not a SIEM)",
+     "why": "the generated KQL and SPL return the rule's verdict on 150 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1552.007_kubernetes_secret_read.spl"
     },
     "raised": {
      "grade": "open",
-     "why": "fired on runnervm5g69j at 2026-12-13 20:05 UTC, step k8s_secret_read/secret_read, bound by run token",
+     "why": "fired on vm at 2026-12-16 19:39 UTC, step k8s_secret_read/secret_read, bound by run token",
      "proof": "detect/detections/T1552.007_kubernetes_secret_read/evidence.md"
     }
    },
    "weakest": "raised",
    "weakest_grade": "open",
-   "quiet": "Not evidence yet: Raised is open. Fired on runnervm5g69j at 2026-12-13 20:05 UTC, step k8s_secret_read/secret_read, bound by run token.",
+   "quiet": "Not evidence yet: Raised is open. Fired on vm at 2026-12-16 19:39 UTC, step k8s_secret_read/secret_read, bound by run token.",
    "unmapped_stages": []
   },
   {
@@ -820,6 +855,41 @@
    "weakest": "raised",
    "weakest_grade": "open",
    "quiet": "Not evidence yet: Raised is open. No kept lab run has run its step yet.",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1609_kubernetes_pod_exec",
+   "verdict": "Partially Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on vm at 2026-12-16 19:39 UTC, step k8s_pod_exec/pod_exec, bound by run token",
+     "proof": "detect/detections/T1609_kubernetes_pod_exec/evidence.md"
+    },
+    "delivered": {
+     "grade": "open",
+     "why": "no pipe has been watched carrying its record",
+     "proof": null
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/detections/T1609_kubernetes_pod_exec/evidence.md"
+    },
+    "carried": {
+     "grade": "modelled",
+     "why": "the generated KQL and SPL return the rule's verdict on 154 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/T1609_kubernetes_pod_exec.spl"
+    },
+    "raised": {
+     "grade": "open",
+     "why": "fired on vm at 2026-12-16 19:39 UTC, step k8s_pod_exec/pod_exec, bound by run token",
+     "proof": "detect/detections/T1609_kubernetes_pod_exec/evidence.md"
+    }
+   },
+   "weakest": "raised",
+   "weakest_grade": "open",
+   "quiet": "Not evidence yet: Raised is open. Fired on vm at 2026-12-16 19:39 UTC, step k8s_pod_exec/pod_exec, bound by run token.",
    "unmapped_stages": []
   },
   {

@@ -8,7 +8,8 @@ description: |
   get, list or watch on the secrets resource. The API server's audit log records each request with its caller in
   user.username and the stage it was written at in stage. Only reads the server answered are reported: a refused read
   (403) or one for a Secret that does not exist (404) carries responseStatus.status Failure and returned nothing. The kubelets (system:node:*), the controller manager and the controllers' service accounts
-  in kube-system read Secrets as their work and are left out.
+  in kube-system read Secrets as their work and are left out, and so is the API server's own loopback client
+  (system:apiserver), which watches every Secret of the cluster and opens a new watch every few minutes.
 references:
   - https://attack.mitre.org/techniques/T1552/007/
   - https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
@@ -41,7 +42,9 @@ detection:
     user.username|cased: 'system:kube-controller-manager'
   controllers:             # each controller under its own service account (--use-service-account-credentials, the kubeadm default)
     user.username|startswith|cased: 'system:serviceaccount:kube-system:'
-  condition: selection and not refused and not (node or controller_manager or controllers)
+  api_server:              # the API server's loopback client: a watch on every Secret, renewed every few minutes
+    user.username|cased: 'system:apiserver'
+  condition: selection and not refused and not (node or controller_manager or controllers or api_server)
 falsepositives:
   - An administrator reading a Secret with kubectl during a deployment or an incident
   - An operator or pipeline service account outside kube-system that manages Secrets (cert-manager, external-secrets, Argo CD, Flux)

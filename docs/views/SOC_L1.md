@@ -636,6 +636,48 @@ Base score **50**.
 
 ---
 
+## Kubernetes cluster-admin Granted Through a Role Binding
+
+| | |
+|---|---|
+| **Technique** | [T1098.006](https://attack.mitre.org/techniques/T1098/006/) |
+| **Severity** | `high` · confidence `high` · expected noise `low` |
+| **Rule** | [`T1098.006_kubernetes_cluster_admin_binding`](../../detect/detections/T1098.006_kubernetes_cluster_admin_binding/) |
+
+### What triggered
+The ClusterRole cluster-admin, every right on every resource, was given to an identity: a ClusterRoleBinding or a RoleBinding naming it was created or replaced, or subjects were patched into the cluster's own cluster-admin ClusterRoleBinding.
+
+### L1 action
+Name who gave cluster-admin to whom, with which binding and from where; check for an installation or change record
+
+### First checks
+1. Read user.username, user.groups, sourceIPs and userAgent for who gave the role and from where
+2. Read requestObject.subjects for who received cluster-admin (a service account, a user or a group) and objectRef for the binding's name and namespace
+3. Look for the same identity's other requests in the minutes around (secrets read, pods/exec, new service accounts or tokens) and for the receiving identity's first requests after the binding
+
+### Escalate if
+- The subject is a service account or user created minutes before, or one outside the cluster's administrators
+- The caller is a workload's service account, or the request came from outside the administrators' networks
+- The binding was made outside a change record or installation
+- The receiving identity used its new rights at once (secrets read, pods created in kube-system, more bindings)
+
+### Risk
+Base score **70**.
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- -20 if approved change window *(ask: A change ticket covers this host and time)*
+
+### Known benign sources
+- The cluster's installer binding cluster-admin to the administrators' group once, at cluster creation
+- Operators and platform tools that install themselves with cluster-admin
+
+### Never tune
+- Do not exclude a user, group or service account that may bind roles. An administrator's stolen credential giving cluster-admin to a new identity is the technique; allow an installer in the SIEM by caller, subject and binding name together, with its change record.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1098.006_kubernetes_cluster_admin_binding/closure.md) for this detection.
+
+---
+
 ## Deception - Correct Password Presented for the Crackable Decoy Account
 
 | | |
@@ -1021,6 +1063,48 @@ Base score **70**.
 
 ### Close or escalate
 [Closure and escalation notes](../../detect/detections/T1595.003_decoy_web_path_request/closure.md) for this detection.
+
+---
+
+## Kubernetes Command Run Inside a Pod Through the API
+
+| | |
+|---|---|
+| **Technique** | [T1609](https://attack.mitre.org/techniques/T1609/) |
+| **Severity** | `medium` · confidence `medium` · expected noise `medium` |
+| **Rule** | [`T1609_kubernetes_pod_exec`](../../detect/detections/T1609_kubernetes_pod_exec/) |
+
+### What triggered
+A command was started inside a running container through the Kubernetes API server: kubectl exec or attach (the pods/exec and pods/attach subresources), or an ephemeral container added to a running pod (kubectl debug, the pods/ephemeralcontainers subresource).
+
+### L1 action
+Name the identity, its source address and client, the pod and the command; check for a change record or an open incident that explains it
+
+### First checks
+1. Read user.username, user.groups, sourceIPs and userAgent for who ran it and from where; a service account caller means a workload's token was used, not a person
+2. Read objectRef (namespace, pod) and the command in requestURI (command=), which say where and what ran; a shell, curl, wget or a script fetched is worth more than a status check
+3. Look for the same identity's other requests in the minutes around (secrets read, new role bindings, pods created) and at the pod's service account and mounts
+
+### Escalate if
+- A workload service account ran commands in another pod
+- The command fetched or ran a script, opened a shell or read tokens and keys (/var/run/secrets, .kube)
+- The source address is outside the administrators' networks and the cluster's nodes
+- A debug container was added to a pod in kube-system or to a pod that holds credentials
+
+### Risk
+Base score **45**.
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- -15 if approved change window *(ask: A change ticket covers this host and time)*
+
+### Known benign sources
+- Administrators debugging workloads with kubectl exec, attach and debug
+- Tools that run commands in pods through the API by design (backup hooks, test runners, kubectl cp)
+
+### Never tune
+- Do not exclude a workload service account or a namespace in the rule. A token taken from a compromised pod running commands in another pod is the technique's main road; allow a known tool in the SIEM by identity, namespace and command together, with its change record.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1609_kubernetes_pod_exec/closure.md) for this detection.
 
 ---
 

@@ -27,6 +27,13 @@ tunings:
   residual_risk: medium
   reason: Under --use-service-account-credentials (the kubeadm default) each controller reads with its own service account in kube-system (namespace-controller, generic-garbage-collector ...).
   alternative: Where only the controllers run in kube-system, list their service accounts by name in the SIEM instead of the whole namespace.
+- id: api_server_loopback
+  status: applied
+  kind: filter
+  selection: api_server
+  scope: global
+  residual_risk: low
+  reason: The API server's loopback client (system:apiserver) watches every Secret of the cluster and renews the watch every few minutes; seen live on Kubernetes v1.37, where it raised the rule once per renewal.
 never_tune:
 - Do not exclude a workload service account by name in the rule. A token mounted in a compromised pod is the technique's main road; allow a known operator in the SIEM by service account and namespace together, with its change record.
 review:

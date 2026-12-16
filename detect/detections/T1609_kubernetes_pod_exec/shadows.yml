@@ -1,0 +1,4 @@
+# Shadow rules of T1609_kubernetes_pod_exec: one for each known gap of behavior.yml that a second rule can close.
+# rasd shadow composes the deployed rule as (the widened condition) and not (the rule's own condition), and proves it
+# closes the gap, never repeats the rule's alert and stays quiet on the rule's exclusions (docs/SHADOWS.md).
+shadows: []

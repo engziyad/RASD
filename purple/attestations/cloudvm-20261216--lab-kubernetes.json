@@ -1,0 +1,65 @@
+{
+  "conclusions": {
+    "T1098.006_kubernetes_cluster_admin_binding": {
+      "bound_by": "run token",
+      "cleanup": "verified",
+      "evidence_sha256": "4787bafb240a615c27f66e511ae54fd4978e3a98b3c43432e8378991aa029f70",
+      "host": "vm",
+      "latency_seconds": 0.452,
+      "result": "fired",
+      "rule_sha256": "87a7604713e28715793271e3346d048237b548308249ac7658f8cccc060382a5",
+      "run_utc": "2026-12-16T19:40:36.853000Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "admin_binding",
+      "test": "k8s_cluster_admin_binding"
+    },
+    "T1552.007_kubernetes_secret_read": {
+      "bound_by": "run token",
+      "cleanup": "verified",
+      "evidence_sha256": "cb8e3b315f75a826b260555f2dbd127c6425f03c3029a492836db75cc8b7a7cc",
+      "host": "vm",
+      "latency_seconds": 0.622,
+      "result": "fired",
+      "rule_sha256": "c5c178cac373e966064d2a72b64e3bd5bff4069cc66fddec88b34e07d225d88b",
+      "run_utc": "2026-12-16T19:39:42.948000Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "secret_read",
+      "test": "k8s_secret_read"
+    },
+    "T1609_kubernetes_pod_exec": {
+      "bound_by": "run token",
+      "cleanup": "verified",
+      "evidence_sha256": "c6b13c34f6adc72efbf6dc0270f345ff792d714871e210c0dff89e5a9b876b05",
+      "host": "vm",
+      "latency_seconds": 0.858,
+      "result": "fired",
+      "rule_sha256": "53644ca9a3575545bf530831b09aeae35c824ece8107accfeaefe762e8cd5511",
+      "run_utc": "2026-12-16T19:39:51.097000Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "pod_exec",
+      "test": "k8s_pod_exec"
+    }
+  },
+  "conclusions_sha256": "74ec2f51f7e8c40e40546ae7f94e45dcc839506f2a79125f986c928c741ed3f0",
+  "environment": {
+    "rasd_version": "2.0.0",
+    "splunk_apps": "dc5150174c8f71e2a6d7a1463b9c6959b2c55076bf83727151748e49ceedb9f6",
+    "sysmon_linux": "241bea907f49be61bcb0b92a44268812a67df501d067996e2bc0188983936361",
+    "sysmon_windows": "ea268b6df4f00b2fb48c015762c265a296bf5aa5d6e0c1a686ea9284e797e83e"
+  },
+  "files": {
+    "lab-kubernetes/audit.jsonl": "c3bc69ef2f337fa47428c4574143762fa834efe41a014093e75fba3f1ee62e36",
+    "lab-kubernetes/lab-kubernetes/emulation-results.json": "cac01b7bbc95f9a1765c50f8080f4cac09be63b196030e798808e9442ad17faa",
+    "lab-kubernetes/lab-kubernetes/k8s_cluster_admin_binding/k8s-audit-rasd_0344e9b5.jsonl": "9e35e73081598586f280867db52f9a5394d3ed1ef1a1310586ac22e5a1d57fe6",
+    "lab-kubernetes/lab-kubernetes/k8s_pod_exec/k8s-audit-rasd_85335778.jsonl": "6f25c37defaa56e6290406ad96024e1772a4602e94e9227e449fcc8c38bbaefa",
+    "lab-kubernetes/lab-kubernetes/k8s_secret_read/k8s-audit-rasd_584a6bc8.jsonl": "ad4a0983307c9e6769a28f411ebda542a842b191acd1605dcef8267cba71ad9d"
+  },
+  "rasd_attest": 1,
+  "subject": "cloudvm-20261216/lab-kubernetes"
+}

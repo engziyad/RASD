@@ -63,6 +63,7 @@ kql:
     user.username: User.username
     responseStatus.code: ResponseStatus.code
     responseStatus.status: ResponseStatus.status
+    requestObject.roleRef.name: RequestObject.roleRef.name
     properties.requestbody: Properties   # azure/activitylogs: the request body is in the Properties column's text
     properties.activityDisplayName: ActivityDisplayName   # azure/auditlogs: AuditLogs columns (Microsoft Entra ID)
     properties.result: Result
@@ -279,6 +280,7 @@ esql_ecs:
       responseStatus.code: kubernetes.audit.responseStatus.code
       responseStatus.status: kubernetes.audit.responseStatus.status
       userAgent: kubernetes.audit.userAgent
+      requestObject.roleRef.name: kubernetes.audit.requestObject.roleRef.name
     azure/auditlogs:             # the Elastic Azure integration's Microsoft Entra ID audit log data stream
       operationName: azure.auditlogs.operation_name
       category: azure.auditlogs.category

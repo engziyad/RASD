@@ -21,7 +21,7 @@ Public data replayed through the tested rule, not lab evidence: the maturity lev
 |---|---|
 | Public datasets | fires on 1 of 1 recordings |
 | Query parity on these events | `rasd parity` evaluates the generated KQL and SPL queries on every committed extract event of this log source, with RASD's model of each language's semantics (not on a SIEM) |
-| Verified (lab evidence) | fired on its attack step in a lab on 2026-12-13 ([evidence](evidence.md)) |
+| Verified (lab evidence) | fired on its attack step in a lab on 2026-12-16 ([evidence](evidence.md)) |
 | SIEM replay | pending ([replay checklist](../../../docs/PUBLIC_DATA_VALIDATION.md#siem-replay-checklist)) |
 | Production | pending |
 

@@ -10,13 +10,13 @@ The detections below were drafted by a language model working for RASD-Agent, an
 
 | Where the 604 stand | Techniques |
 |---|---|
-| Core detection, written and reviewed by a person | 23 |
+| Core detection, written and reviewed by a person | 25 |
 | Candidate of this lane | 28 |
 | In the queue | 386 |
 | Declined: no log source RASD reads records it (reasons in [the ledger](../../agent/growth.yml)) | 0 |
 | Parked: a gate refused its drafts 4 times; tried again with the next RASD version | 0 |
-| Out of reach: its platforms are neither Windows nor Linux | 167 |
-| **With a rule: 51 of 604** | **8.4%** |
+| Out of reach: its platforms are neither Windows nor Linux | 165 |
+| **With a rule: 53 of 604** | **8.8%** |
 
 ## By tactic
 
@@ -25,9 +25,9 @@ The detections below were drafted by a language model working for RASD-Agent, an
 | reconnaissance | 37 | 1 | 0 | 0 | 0 | 36 |
 | resource-development | 43 | 0 | 0 | 0 | 0 | 43 |
 | initial-access | 19 | 2 | 0 | 16 | 0 | 1 |
-| execution | 59 | 5 | 3 | 35 | 0 | 16 |
-| persistence | 99 | 6 | 6 | 67 | 0 | 20 |
-| privilege-escalation | 85 | 6 | 4 | 60 | 0 | 15 |
+| execution | 59 | 6 | 3 | 35 | 0 | 15 |
+| persistence | 99 | 7 | 6 | 67 | 0 | 19 |
+| privilege-escalation | 85 | 7 | 4 | 60 | 0 | 14 |
 | stealth | 134 | 2 | 6 | 117 | 0 | 9 |
 | defense-impairment | 47 | 2 | 3 | 25 | 0 | 17 |
 | credential-access | 59 | 6 | 2 | 42 | 0 | 9 |

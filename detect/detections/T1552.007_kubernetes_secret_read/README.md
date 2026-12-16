@@ -7,10 +7,10 @@
 | **Severity** | `medium` |
 | **Maturity** | **SIEM-Ready** ([model](../../../docs/RASD_MATURITY_MODEL.md)) |
 | **Engineering Score** | 100/100 · operational 60/100 |
-| **Tests** | 6 true positive · 9 true negative · 12 technique mutations |
+| **Tests** | 6 true positive · 10 true negative · 14 technique mutations |
 | **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 0 variants |
 | **Behaviour proof** | 2 of 6 variants proven for every event · 1 known gap, each with an engine-confirmed event · 3 exclusions proven quiet ([certificate](../../../docs/CERTIFICATES.md#t1552007-kubernetes-secret-read-through-the-api-outside-the-control-plane)) |
-| **Parity** | KQL and SPL identical to the rule on 105 events (RASD's offline KQL / SPL model, not yet a live SIEM) |
+| **Parity** | KQL and SPL identical to the rule on 150 events (RASD's offline KQL / SPL model, not yet a live SIEM) |
 | **Public data** | fires on 1 of 1 public recordings of its behaviour · 1 alert · 0 labelled false positives · [evidence](public_evidence.md) |
 | **Rule** | [`rule.yml`](rule.yml) · [KQL](../../../queries/kql/T1552.007_kubernetes_secret_read.kql) · [SPL](../../../queries/spl/T1552.007_kubernetes_secret_read.spl) |
 | **Operations** | [triage](triage.md) · [response](response.md) · [closure](closure.md) · [tuning](tuning.yml) · [contract](contract.yml) |
@@ -32,7 +32,9 @@ cluster the audit log has to be exported (AKS diagnostic setting kube-audit, EKS
 Selects the audit record of a `get`, `list` or `watch` on `secrets` written at `ResponseStarted` or
 `ResponseComplete` whose `responseStatus` carries no `Failure` status: a read the server answered. The kubelets
 (`system:node:*`), the controller manager and the controllers' service accounts in `kube-system` are left out, each
-compared in exact case, because Kubernetes identities are case-sensitive: `System:Node:x` is not a kubelet.
+compared in exact case, because Kubernetes identities are case-sensitive: `System:Node:x` is not a kubelet. So is the
+API server's own loopback client (`system:apiserver`), which watches every Secret of the cluster and renews the watch
+every few minutes: on the lab's Kubernetes v1.37 cluster it raised the rule once per renewal before it was left out.
 
 ## Evasion & coverage gaps
 - A token taken from a controller's service account in `kube-system` reads under the names the rule leaves out.

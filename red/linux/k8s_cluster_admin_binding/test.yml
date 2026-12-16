@@ -1,0 +1,119 @@
+id: k8s_cluster_admin_binding
+name: Kubernetes cluster-admin bound to a service account with a ClusterRoleBinding and a RoleBinding
+platform: linux
+mitre:
+  technique: T1098.006
+  technique_name: "Account Manipulation: Additional Container Cluster Roles"
+  tactics: [persistence, privilege-escalation]
+objective: >
+  Do what an intruder holding a cluster credential does to keep the cluster: give an identity of their own the
+  ClusterRole cluster-admin. The run creates its own namespace in a lab cluster, named after the run marker, with two
+  service accounts; it binds cluster-admin to the first with a ClusterRoleBinding named after the marker and with a
+  RoleBinding in the namespace, checks the grant took effect, binds the ClusterRole edit (namespace work) to the
+  second, makes a near-admin ClusterRole of its own and binds it to the first under a built-in controller's name,
+  system:controller:<namespace> (the disguise of the attack the ATT&CK page cites), lets the second try a
+  cluster-admin ClusterRoleBinding of its own and be refused, then deletes every object it made, so nothing that
+  existed before the run is changed. The two cluster-admin bindings and the disguised one must fire the rule; the edit
+  binding and the refused request must not.
+prerequisites:
+  - Linux lab host with kubectl, its kubectl pointed at a lab cluster with rights to create namespaces and ClusterRoleBindings
+  - "RASD_K8S_LAB_CONTEXT: the kubectl context of the lab cluster; the run refuses any other context"
+  - The lab cluster's API server audit log with role bindings at level Request or above (the request body names the role bound), delivered to the SIEM or readable by collect_artifacts.sh (RASD_K8S_AUDIT_LOG, or RASD_KIND_NODE on a kind cluster)
+safety:
+  - Runs only with --lab-confirmed on a disposable lab host you own, marked by /etc/rasd-lab-host (red/lab/README.md, Lab guard)
+  - Runs only when kubectl's current context is the one in RASD_K8S_LAB_CONTEXT
+  - Everything the run makes is named after the run marker and labelled rasd-run=<marker> (the namespace, the ClusterRole and the two ClusterRoleBindings); an object of those names that already exists stops the run
+  - The cluster-admin grant is to a service account of the run's own namespace and lives seconds; the tokens live ten minutes and are never written to disk
+  - cleanup.sh deletes the ClusterRoleBindings, the ClusterRole and the namespace only when they carry the run's label, and confirms all are gone
+execution:
+  - "python3 red/run_red.py --test k8s_cluster_admin_binding --lab-confirmed"
+  - "Export the audit records of the run window from the SIEM (kube:apiserver:audit, AKSAudit) or collect them from the audit log, then rasd evidence"
+  - collect_artifacts.sh saves the audit records that name the run's namespace or ClusterRoleBinding
+  - cleanup.sh deletes the ClusterRoleBinding and the namespace by the marker name if they are still there
+steps:
+  - id: admin_binding
+    name: Create a namespace named after the marker with two service accounts, bind cluster-admin to one with a ClusterRoleBinding and a RoleBinding, bind edit to the other, bind a near-admin ClusterRole under a controller's name, have a cluster-admin binding refused, then delete everything
+    script: emulate_admin_binding.sh
+    detections: [T1098.006_kubernetes_cluster_admin_binding]
+    bind:
+      T1098.006_kubernetes_cluster_admin_binding: 'rasd-{hex}'
+scripts:
+  cleanup: cleanup.sh
+  collect: collect_artifacts.sh
+telemetry:
+  - source: Kubernetes audit
+    event: "create clusterrolebindings, stage ResponseComplete, code 201, requestObject.roleRef ClusterRole cluster-admin"
+    description: cluster-admin bound to the run's service account across the cluster
+    fields:
+      verb: 'create'
+      objectRef.resource: 'clusterrolebindings'
+      objectRef.name: 'rasd-<marker hex>'
+      requestObject.roleRef.kind: 'ClusterRole'
+      requestObject.roleRef.name: 'cluster-admin'
+    used_by: [T1098.006_kubernetes_cluster_admin_binding]
+  - source: Kubernetes audit
+    event: "create rolebindings, stage ResponseComplete, code 201, requestObject.roleRef ClusterRole cluster-admin"
+    description: cluster-admin bound to the same service account inside the run's namespace
+    fields:
+      verb: 'create'
+      objectRef.resource: 'rolebindings'
+      objectRef.namespace: 'rasd-<marker hex>'
+      requestObject.roleRef.name: 'cluster-admin'
+    used_by: [T1098.006_kubernetes_cluster_admin_binding]
+  - source: Kubernetes audit
+    event: "create clusterrolebindings named system:controller:<ns>, requestObject.roleRef ClusterRole <ns>"
+    description: A near-admin ClusterRole of the run's own bound under a built-in controller's name, as the attack the technique page cites did
+    fields:
+      verb: 'create'
+      objectRef.resource: 'clusterrolebindings'
+      objectRef.name: 'system:controller:rasd-<marker hex>'
+      requestObject.roleRef.name: 'rasd-<marker hex>'
+    used_by: [T1098.006_kubernetes_cluster_admin_binding]
+  - source: Kubernetes audit
+    event: "create rolebindings, requestObject.roleRef ClusterRole edit"
+    description: The edit role bound in the namespace; not cluster-admin, so the rule stays quiet
+    fields:
+      verb: 'create'
+      requestObject.roleRef.name: 'edit'
+  - source: Kubernetes audit
+    event: "create clusterrolebindings by system:serviceaccount:<ns>:<ns>-denied, status Failure, code 403"
+    description: The service account without the right refused; the rule stays quiet
+    fields:
+      objectRef.resource: 'clusterrolebindings'
+      responseStatus.status: 'Failure'
+logging:
+  - "The API server started with --audit-policy-file and --audit-log-path (or a managed cluster's audit log exported: AKS diagnostic setting kube-audit, EKS control plane logging audit), role bindings at level Request or above, delivered to the SIEM (Splunk kube:apiserver:audit, Microsoft Sentinel AKSAudit, Elastic Kubernetes integration audit_logs)"
+dfir_artifacts:
+  - artifact: API server audit log
+    location: the file named by --audit-log-path on each control plane node, or the managed cluster's exported audit log (AKSAudit, CloudWatch Logs /aws/eks/<cluster>/cluster)
+    collect: grep -F 'rolebindings' /var/log/kubernetes/kube-apiserver-audit.log | jq -c 'select(.requestObject.roleRef.name=="cluster-admin")'
+    purpose: Who bound cluster-admin to whom, with which binding, from where and when
+  - artifact: Every binding of cluster-admin now in the cluster
+    location: the cluster's RBAC objects
+    collect: "kubectl get clusterrolebindings,rolebindings -A -o json | jq -c '.items[] | select(.roleRef.name==\"cluster-admin\") | [.kind, .metadata.namespace, .metadata.name, .subjects]'"
+    purpose: Which identities hold cluster-admin, and which binding gave it to each
+cleanup:
+  actions:
+    - Deletes the ClusterRoleBindings rasd-<marker hex> and system:controller:rasd-<marker hex>, the ClusterRole rasd-<marker hex> and the namespace (with its service accounts and role bindings), each when it carries the run's label
+  verify: kubectl get finds none of clusterrolebinding/rasd-<marker hex>, clusterrolebinding/system:controller:rasd-<marker hex>, clusterrole/rasd-<marker hex>, namespace/rasd-<marker hex>
+sample_output:
+  console: |
+    [T1098.006] Create a namespace named after the marker with two service accounts, bind cluster-admin to one with a ClusterRoleBinding and a RoleBinding, bind edit to the other, bind a near-admin ClusterRole under a controller's name, have a cluster-admin binding refused, then delete everything
+    created namespace rasd-1a2b3c4d with two service accounts
+    bound cluster-admin to rasd-1a2b3c4d:rasd-1a2b3c4d with the ClusterRoleBinding rasd-1a2b3c4d
+    bound cluster-admin to rasd-1a2b3c4d:rasd-1a2b3c4d in namespace rasd-1a2b3c4d with the RoleBinding rasd-1a2b3c4d-admin
+    the service account may now do anything in the cluster: yes
+    bound edit to rasd-1a2b3c4d:rasd-1a2b3c4d-denied in namespace rasd-1a2b3c4d
+    bound the near-admin ClusterRole rasd-1a2b3c4d to rasd-1a2b3c4d:rasd-1a2b3c4d under the controller's name system:controller:rasd-1a2b3c4d
+    the service account without the right was refused
+    deleted the ClusterRoleBindings, the ClusterRole rasd-1a2b3c4d and namespace rasd-1a2b3c4d
+    [cleanup] verified: no ClusterRoleBinding, ClusterRole or namespace of the run (rasd-1a2b3c4d)
+  events:
+    - detection: T1098.006_kubernetes_cluster_admin_binding
+      case: "red: k8s_cluster_admin_binding emulation, cluster-admin bound with a ClusterRoleBinding"
+    - detection: T1098.006_kubernetes_cluster_admin_binding
+      case: "red: k8s_cluster_admin_binding emulation, cluster-admin bound with a RoleBinding in the namespace"
+    - detection: T1098.006_kubernetes_cluster_admin_binding
+      case: "red: k8s_cluster_admin_binding emulation, a near-admin ClusterRole bound under a controller's name"
+dfir_playbook: dfir/playbooks/container_account_manipulation.md
+purple_scenario: purple/scenarios/T1098.006_kubernetes_cluster_admin_binding.md

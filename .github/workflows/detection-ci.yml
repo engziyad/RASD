@@ -163,9 +163,10 @@ jobs:
           path: reports/elastic/
 
   kubernetes:
-    # the Kubernetes rule against a real API server: a throwaway kind cluster with its audit log on, the offensive test
-    # run on it under the lab guard, and the audit log replayed through every rule; the cluster goes with the runner
-    name: Kubernetes · the offensive test on a kind cluster, its audit log through the rules, live
+    # the Kubernetes rules against a real API server: a throwaway kind cluster with its audit log on, the offensive
+    # tests run on it under the lab guard, and the whole audit log replayed through every rule; the cluster goes with
+    # the runner
+    name: Kubernetes · the offensive tests on a kind cluster, its audit log through the rules, live
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -192,21 +193,24 @@ jobs:
           kind version | tee reports/k8s/kind-version.txt
           kind create cluster --name "$KIND_CLUSTER" --config "$RUNNER_TEMP/kind.yaml" --wait 180s
           kubectl version | tee reports/k8s/kubectl-version.txt
-      - name: The offensive test, under the lab guard of this throwaway runner
+      - name: The offensive tests, each with its own run marker, under the lab guard of this throwaway runner
         run: |
           hostname -s | sudo tee /etc/rasd-lab-host >/dev/null
-          RASD_K8S_LAB_CONTEXT="kind-$KIND_CLUSTER" RASD_KIND_NODE="$KIND_CLUSTER-control-plane" \
-            python3 red/run_red.py --test k8s_secret_read --lab-confirmed --out-dir reports/k8s/run
-      - name: The audit log through every rule, held against what the run did
+          for test in k8s_secret_read k8s_pod_exec k8s_cluster_admin_binding; do
+            RASD_K8S_LAB_CONTEXT="kind-$KIND_CLUSTER" RASD_KIND_NODE="$KIND_CLUSTER-control-plane" \
+              python3 red/run_red.py --test "$test" --lab-confirmed --out-dir "reports/k8s/run-$test"
+          done
+      - name: The whole audit log through every rule, held against what each run did
         run: |
           sleep 5
           docker exec "$KIND_CLUSTER-control-plane" cat /var/log/kubernetes/kube-apiserver-audit.log > reports/k8s/audit.jsonl
           wc -l reports/k8s/audit.jsonl
           (cd reports/k8s && sha256sum audit.jsonl > audit.jsonl.sha256)
-          python3 red/linux/k8s_secret_read/kind/judge.py --results reports/k8s/run --audit reports/k8s/audit.jsonl \
+          python3 red/linux/k8s_secret_read/kind/judge.py --results reports/k8s/run-* --audit reports/k8s/audit.jsonl \
             --out reports/k8s/judge.json
-      - name: The run as lab evidence, its records bound by the run's token
-        run: rasd evidence --run reports/k8s/run reports/k8s/audit.jsonl --dry-run
+      - name: The runs as lab evidence, their records bound by each run's token
+        run: |
+          for run in reports/k8s/run-*; do rasd evidence --run "$run" reports/k8s/audit.jsonl --dry-run; done
       - name: Upload the run
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2

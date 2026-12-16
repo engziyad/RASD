@@ -16,7 +16,7 @@ The entries are documented behaviour, each with its source and its basis; none i
 <!-- rasd:trace:start -->
 **Position:** An administrator on the host where the technique ran, with no reach to the domain controller, the file server, the decoy host or the SIEM.
 
-19 detections modelled (13 not yet), 31 artifacts, 16 anti-forensic actions. Of 99 detection-question pairs: **43 out of reach**, **0 evident**, **56 exposed**.
+19 detections modelled (15 not yet), 31 artifacts, 16 anti-forensic actions. Of 99 detection-question pairs: **43 out of reach**, **0 evident**, **56 exposed**.
 
 | Detection | Alert | Ran | When | Who | How | Origin |
 |---|---|---|---|---|---|---|
@@ -156,4 +156,6 @@ The same search on a host that forwards nothing: how many actions remove every w
 | `T1098.003_entra_directory_role_assigned` | Identity control-plane records are not in the model yet; the assignment is written to the tenant's audit log, which Microsoft Entra ID keeps for its retention period (7 days on the free tier, 30 with P1 or P2) and no caller can erase |
 | `T1098.001_entra_application_credential_added` | Identity control-plane records are not in the model yet; the change is written to the tenant's audit log, which Microsoft Entra ID keeps for its retention period (7 days on the free tier, 30 with P1 or P2) and no caller can erase |
 | `T1552.007_kubernetes_secret_read` | Cloud and cluster control-plane records are not in the model yet; the read is written to the API server's audit log on the control plane nodes (or the managed cluster's exported log), which no workload in the cluster can rewrite without control plane access |
+| `T1609_kubernetes_pod_exec` | Cloud and cluster control-plane records are not in the model yet; the exec is written to the API server's audit log on the control plane nodes (or the managed cluster's exported log), which a command run inside the pod cannot reach |
+| `T1098.006_kubernetes_cluster_admin_binding` | Cloud and cluster control-plane records are not in the model yet; the binding is written to the API server's audit log on the control plane nodes (or the managed cluster's exported log), which even cluster-admin cannot rewrite through the API |
 <!-- rasd:trace:end -->

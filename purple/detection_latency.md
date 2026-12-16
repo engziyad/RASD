@@ -20,15 +20,17 @@ Measured from the start of the emulation step. *Telemetry* is the time until the
 | T1098.001_entra_application_credential_added | pending | pending | - | - |
 | T1098.003_azure_privileged_role_assigned | pending | pending | - | - |
 | T1098.003_entra_directory_role_assigned | pending | pending | - | - |
+| T1098.006_kubernetes_cluster_admin_binding | 0.452 s | not provided | - | 0/15 |
 | T1110.002_crackable_decoy_correct_password | 0.4 s | 553.142 s | 552.743 s | 5/15 |
 | T1218.011_rundll32_suspicious_execution | 0.027 s | 348.89 s | 348.863 s | 5/15 |
 | T1547.001_registry_run_key_persistence | 0.054 s | 508.901 s | 508.847 s | 5/15 |
 | T1552.001_honey_file_access | 1.781 s | 590.091 s | 588.31 s | 5/15 |
-| T1552.007_kubernetes_secret_read | 0.911 s | not provided | - | 0/15 |
+| T1552.007_kubernetes_secret_read | 0.622 s | not provided | - | 0/15 |
 | T1558.003_honey_spn_ticket_request | 1.424 s | 551.15 s | 549.726 s | 5/15 |
 | T1558.003_kerberoasting_rc4_tgs | 0.104 s | 539.769 s | 539.665 s | 5/15 |
 | T1569.002_suspicious_service_installation | 0.219 s | 491.01 s | 490.792 s | 5/15 |
 | T1595.003_decoy_web_path_request | pending | pending | - | - |
+| T1609_kubernetes_pod_exec | 0.858 s | not provided | - | 0/15 |
 | T1685.002_aws_cloudtrail_logging_stopped | pending | pending | - | - |
 | T1685.002_azure_diagnostic_setting_deleted | pending | pending | - | - |
 | T1685.005_event_log_clearing | 0.246 s | 525.672 s | 525.426 s | 5/15 |

@@ -1,0 +1,3 @@
+// Kubernetes Command Run Inside a Pod Through the API | ff5fd454-ac6f-46ee-8c07-d0568416ed01
+AKSAudit
+| where (((ObjectRef.resource =~ @"pods" and (ObjectRef.subresource =~ @"exec" or ObjectRef.subresource =~ @"attach") and Stage =~ @"ResponseStarted") or (ObjectRef.subresource =~ @"ephemeralcontainers" and (Verb =~ @"patch" or Verb =~ @"update") and Stage =~ @"ResponseComplete")) and not(ResponseStatus.status =~ @"Failure"))

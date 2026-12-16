@@ -242,6 +242,20 @@
    "false_negatives": 0
   },
   {
+   "detection": "T1098.006_kubernetes_cluster_admin_binding",
+   "score": null,
+   "recordings": 0,
+   "fired_on": 0,
+   "in_sample": false,
+   "sigmahq": null,
+   "holdout": "-",
+   "false_positives": 0,
+   "sources": [],
+   "recall": null,
+   "lab": "fired",
+   "false_negatives": 0
+  },
+  {
    "detection": "T1110.002_crackable_decoy_correct_password",
    "score": null,
    "recordings": 0,
@@ -403,6 +417,20 @@
    "sources": [],
    "recall": null,
    "lab": "none",
+   "false_negatives": 0
+  },
+  {
+   "detection": "T1609_kubernetes_pod_exec",
+   "score": null,
+   "recordings": 0,
+   "fired_on": 0,
+   "in_sample": false,
+   "sigmahq": null,
+   "holdout": "-",
+   "false_positives": 0,
+   "sources": [],
+   "recall": null,
+   "lab": "fired",
    "false_negatives": 0
   },
   {

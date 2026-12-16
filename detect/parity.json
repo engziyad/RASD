@@ -1,6 +1,6 @@
 {
   "what": "the deployed queries' verdicts against the tested rule on each rule's corpus, modelled per SIEM (rasd parity); live runs on a SIEM are in docs/LIVEDIFF.md and the CI job that runs Elasticsearch",
-  "corpus_sha256": "53c2d1eca309f3f119fcc9961bf0e87ff302d1f9a63db255d5c7def5c636542d",
+  "corpus_sha256": "48fca96e63e2799bc96eaef41ceb8216588ecbd30f066c48f0afdbf143b053fd",
   "backends": {
     "kql": "Microsoft Sentinel (KQL)",
     "spl": "Splunk (SPL)",
@@ -318,6 +318,27 @@
       },
       "errors": []
     },
+    "T1098.006_kubernetes_cluster_admin_binding": {
+      "events": 181,
+      "kql": {
+        "identical": 181,
+        "divergent": 0
+      },
+      "spl": {
+        "identical": 181,
+        "divergent": 0
+      },
+      "mde": null,
+      "eql": {
+        "identical": 181,
+        "divergent": 0
+      },
+      "eql_ecs": {
+        "identical": 181,
+        "divergent": 0
+      },
+      "errors": []
+    },
     "T1110.002_crackable_decoy_correct_password": {
       "events": 710,
       "kql": {
@@ -411,22 +432,22 @@
       "errors": []
     },
     "T1552.007_kubernetes_secret_read": {
-      "events": 105,
+      "events": 150,
       "kql": {
-        "identical": 105,
+        "identical": 150,
         "divergent": 0
       },
       "spl": {
-        "identical": 105,
+        "identical": 150,
         "divergent": 0
       },
       "mde": null,
       "eql": {
-        "identical": 105,
+        "identical": 150,
         "divergent": 0
       },
       "eql_ecs": {
-        "identical": 105,
+        "identical": 150,
         "divergent": 0
       },
       "errors": []
@@ -511,6 +532,27 @@
       },
       "eql_ecs": {
         "identical": 140,
+        "divergent": 0
+      },
+      "errors": []
+    },
+    "T1609_kubernetes_pod_exec": {
+      "events": 154,
+      "kql": {
+        "identical": 154,
+        "divergent": 0
+      },
+      "spl": {
+        "identical": 154,
+        "divergent": 0
+      },
+      "mde": null,
+      "eql": {
+        "identical": 154,
+        "divergent": 0
+      },
+      "eql_ecs": {
+        "identical": 154,
         "divergent": 0
       },
       "errors": []
