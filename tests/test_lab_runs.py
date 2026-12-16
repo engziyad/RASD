@@ -521,11 +521,14 @@ class RepositoryStore(unittest.TestCase):
 
     def test_raw_runs_are_never_normalised_and_never_ignored(self):
         attributes = (ROOT / ".gitattributes").read_text(encoding="utf-8")
-        self.assertIn("purple/lab_runs/** -text", attributes)
         ignore = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
-        self.assertIn("!/purple/lab_runs/**", ignore)
-        self.assertGreater(ignore.index("!/purple/lab_runs/**"), ignore.index("lab-*.zip"),
-                           "the exception has to come after the patterns it lifts")
+        # the decoy lifecycle store too: its first push left web-export.jsonl out (16 Dec 2026), and CI failed on it
+        for store in ("purple/lab_runs", "purple/lifecycle_runs"):
+            self.assertIn(f"{store}/** -text", attributes)
+            self.assertIn(f"!/{store}/**", ignore)
+            for pattern in ("lab-*.zip", "web-export.jsonl", "dc-export.jsonl", "lab-export.jsonl"):
+                self.assertGreater(ignore.index(f"!/{store}/**"), ignore.index(pattern),
+                                   "the exception has to come after the patterns it lifts")
 
 
 if __name__ == "__main__":
