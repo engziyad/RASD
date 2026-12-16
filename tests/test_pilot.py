@@ -81,6 +81,13 @@ class Standing(unittest.TestCase):
     def test_every_report_says_it_is_a_pilot(self):
         self.assertEqual(pilot.summarise([], 7)["environment"], "lab pilot, not production")
 
+    def test_a_reading_of_no_record_at_all_is_not_an_hour_read(self):
+        """16 Dec 2026: 97 of the pilot's 166 readings held no record, all of them after the lab SIEM refused searches."""
+        doc = pilot.summarise(readings(["healthy"] * 3) + [{"kind": "health", "read_at": f"e{i}", "events": 0,
+                                                             "verdicts": {"D": "unknown"}} for i in range(5)], 7)
+        self.assertEqual((doc["health_hours"], doc["empty_hours"], doc["empty_from"]), (3, 5, "e0"))
+        self.assertEqual((doc["detections"][0]["hours_read"], doc["detections"][0]["latest"]), (3, "healthy"))
+
 
 if __name__ == "__main__":
     unittest.main()

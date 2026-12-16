@@ -62,6 +62,19 @@ Started 8 December 2026, 02:05 UTC. Five machines: the router, the domain contro
 
 The baseline day closes with the reading of 9 December 02:07. Health readings run from 9 December 03:07 to 16 December 00:07, 166 of them if none is missed. Standing in the pilot needs 160, so the earliest a detection can reach it is the reading of 15 December 21:07.
 
+### How the pilot ended
+
+The stop job deallocated the five machines at 00:37:02 UTC on 16 December, as planned (the Azure API answered 202 for each; all six lab machines read "Stopped (deallocated)" at 07:19). None of the 166 health readings was missed. **0 of 24 detections reached standing in the pilot**, and not because a detection failed: from 12 December 00:07 the lab SIEM refused every search.
+
+| Readings | When (UTC) | What they held |
+|---|---|---|
+| 69 | 9 Dec 03:07 to 11 Dec 23:07 | 3,479 to 5,206 records an hour; 17 detections healthy in all 69, four in 68 and one in 67 (the false readings of 9 Dec 04:07 and 05:07, above), the two Linux rules unknown (no Linux host in the pilot) |
+| 97 | 12 Dec 00:07 to 16 Dec 00:07 | no record at all: 24 unknown each hour |
+
+The cause, read from the SIEM itself on 16 December 11:04: the lab Splunk runs on a trial licence of 500 MB a day (524,288,000 bytes). The pilot indexed 0.500 to 0.540 GB a day from 8 December, so the licence recorded an over-quota warning at each midnight from 9 December; with the one of 30 November that made five in 30 days at 12 December 00:00, and from that moment Splunk refused every search of an event index ("Your Splunk license expired or you have exceeded your license limit too many times"). It kept indexing; it would not search. Its export endpoint answers such a search with HTTP 200 and an empty body, the same answer it gives a search that found nothing, so the hourly export wrote 0 records and `rasd health` read an hour of nothing as unknown for every detection. Its scheduled alerts were refused the same way.
+
+That was a fault in RASD's reading, not only in the lab: the export now runs an empty answer again as a oneshot job, which names the refusal, and stops with it (`SplunkRefused` in [`livediff.py`](../tools/livediff.py), the same check in the lab kit), so an hour the SIEM will not search is an hour not read; `rasd pilot report` leaves readings that held no record out of every count and says how many there were. Read that way the pilot holds 69 hours: about three days of the seven, so "watched, day 3 of 7" for each detection, with the record above.
+
 ### Each detection, on the lab's live SIEM
 
 `rasd adopt` on the first export. No rule returned an alert.
@@ -229,7 +242,7 @@ On 8 December the file server's Sysmon was cut on purpose for [the Silence test]
 
 ### Cost
 
-Spent on the lab since 1 November, as Cost Management held it on 11 December 08:15 UTC: 142.70 USD (38.38 in November, 104.32 in December so far; the figure trails use by hours). It was 84.78 USD on 8 December 04:48 UTC, 84.64 of it before the pilot started, 110.08 USD on 9 December 15:24 UTC and 121.76 USD on 10 December 07:13 UTC. Since the first of those readings the lab has cost about 18.4 USD a day, which puts the whole at about 230 USD on the end date, under the 400 USD ceiling. `pilot.sh status` prints the figure Cost Management holds on the day it is run; the estimate is replaced by that reading when the pilot ends.
+Spent on the lab since 1 November, as Cost Management held it on 16 December 10:49 UTC, after the pilot: 244.23 USD (38.38 in November, 205.85 in December), all of it in the lab's resource group, under the 400 USD ceiling. Before the pilot it was 84.64 USD; the pilot's eight days cost about 160 USD, about 20 USD a day, a little above the 18.4 USD a day estimated on 11 December. Earlier readings: 84.78 USD on 8 December 04:48 UTC, 110.08 on 9 December 15:24, 121.76 on 10 December 07:13, 142.70 on 11 December 08:15.
 
 ## The same commands on the pinned public data
 

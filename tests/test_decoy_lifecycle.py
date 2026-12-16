@@ -3,6 +3,7 @@ manifest is matched to the touches an export holds."""
 from __future__ import annotations
 
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -99,3 +100,25 @@ class Manifest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WhatTheFirstLiveRunFound(unittest.TestCase):
+    """lab-fs01, 16 Dec 2026: Create refused a credential that did not exist and left four planted files behind."""
+
+    SCRIPT = (ROOT / "deceive" / "Invoke-RasdDecoyLifecycle.ps1").read_text(encoding="utf-8")
+    NONE = "\nCurrently stored credentials for nas01.lab.local:\n\n* NONE *\n"
+    SOME = ("\nCurrently stored credentials for nas01.lab.local:\n\n    Target: LegacyGeneric:target=nas01.lab.local\n"
+            "    Type: Generic \n    User: LAB\\svc_backup_adm\n")
+
+    def test_a_stored_credential_is_a_target_line_not_the_header(self):
+        pattern = re.search(r"Select-String -Pattern \('(.+?)' \+ \[regex\]::Escape\(\$Target\)\)", self.SCRIPT)
+        self.assertIsNotNone(pattern, "the check reads cmdkey's Target: lines")
+        rx = re.compile(pattern.group(1).replace("\\\\", "\\") + re.escape("nas01.lab.local"))
+        self.assertFalse(any(rx.search(line) for line in self.NONE.splitlines()), "the header alone is no credential")
+        self.assertTrue(any(rx.search(line) for line in self.SOME.splitlines()))
+        self.assertNotIn("Select-String -SimpleMatch $target", self.SCRIPT)
+
+    def test_create_names_what_it_planted_even_when_a_later_kind_fails(self):
+        create = self.SCRIPT[self.SCRIPT.index("'Create' {"):self.SCRIPT.index("'Monitor' {")]
+        self.assertLess(create.index("Test-DecoyCredential"), create.index("New-CanaryDocuments"), "refusals come first")
+        self.assertRegex(create, r"\} finally \{[\s\S]*WriteAllText\(\$manifest")

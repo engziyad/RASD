@@ -67,13 +67,13 @@ A link carries one grade, and a chain is as strong as its weakest link.
 
 ## Where the library stands
 
-22 of 32 chains witnessed end to end in a lab; 0 of 32 watched where they run. Of 160 links: 20 open, 9 claimed, 19 modelled, 112 witnessed.
+22 of 32 chains witnessed end to end in a lab; 0 of 32 watched where they run. Of 160 links: 20 open, 8 claimed, 18 modelled, 114 witnessed.
 
 | Detection | Verdict | Seen | Delivered | Matched | Carried | Raised | Weakest link |
 |---|---|---|---|---|---|---|---|
 | `T1003.001_lsass_memory_access` | Blocked | claimed | open | modelled | modelled | open | Raised |
 | `T1021.006_wsmprovhost_suspicious_child` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
-| `T1039_decoy_document_beacon` | Unverified | claimed | open | modelled | modelled | open | Raised |
+| `T1039_decoy_document_beacon` | Partially Verified | witnessed | open | witnessed | modelled | open | Raised |
 | `T1046_decoy_service_interaction` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1053.003_crontab_noninteractive_install` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1053.005_powershell_scheduled_task_creation` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
@@ -184,7 +184,7 @@ One place each. A command that states a link belongs to the Foundation, one that
 | Command | Layer | What it is for |
 |---|---|---|
 | `rasd playbook` | Foundation | what a responder does with each alert: evidence, timeline, commands, escalation and a readiness score |
-| `rasd campaign` | Assurance | multi-step attack chains run in the lab with one run marker, and the detection chain each must raise |
+| `rasd campaign` | Assurance | multi-step attack chains run in the lab with one run marker, the detection chain each must raise, and what each kept lab run raised stage by stage |
 | `rasd evidence` | Assurance | a lab run read back as fired or missed, for each detection |
 | `rasd attest` | Assurance | what each proof rests on, signed and hash-chained, with its age |
 | `rasd liveness` | Assurance · control | every deployed search alive, and a search broken on purpose that must be caught |

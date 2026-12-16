@@ -1,6 +1,6 @@
 {
  "rasd_chain": 1,
- "as_of": "2026-12-13",
+ "as_of": "2026-12-16",
  "question": "When a detection is quiet, is that evidence that nothing happened?",
  "summary": {
   "detections": 32,
@@ -8,9 +8,9 @@
   "cells": {
    "broken": 0,
    "open": 20,
-   "claimed": 9,
-   "modelled": 19,
-   "witnessed": 112,
+   "claimed": 8,
+   "modelled": 18,
+   "witnessed": 114,
    "standing": 0
   },
   "witnessed_end_to_end": 22,
@@ -89,12 +89,12 @@
   },
   {
    "id": "T1039_decoy_document_beacon",
-   "verdict": "Unverified",
+   "verdict": "Partially Verified",
    "links": {
     "seen": {
-     "grade": "claimed",
-     "why": "its telemetry contract names the record; no lab host has recorded its step yet",
-     "proof": "detect/detections/T1039_decoy_document_beacon/contract.yml"
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-16 12:30 UTC, step decoy_document_open/open_decoy_document, bound by host and time window; client address",
+     "proof": "detect/detections/T1039_decoy_document_beacon/evidence.md"
     },
     "delivered": {
      "grade": "open",
@@ -102,9 +102,9 @@
      "proof": null
     },
     "matched": {
-     "grade": "modelled",
-     "why": "survived tests, mutations, evasion fuzzer, exact automaton; no real attack step has met it",
-     "proof": "detect/detections/T1039_decoy_document_beacon/tests/"
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/detections/T1039_decoy_document_beacon/evidence.md"
     },
     "carried": {
      "grade": "modelled",
@@ -113,13 +113,13 @@
     },
     "raised": {
      "grade": "open",
-     "why": "no kept lab run has run its step yet",
-     "proof": "docs/EVIDENCE_PLAN.md"
+     "why": "fired on FS01 at 2026-12-16 12:30 UTC, step decoy_document_open/open_decoy_document, bound by host and time window; client address",
+     "proof": "detect/detections/T1039_decoy_document_beacon/evidence.md"
     }
    },
    "weakest": "raised",
    "weakest_grade": "open",
-   "quiet": "Not evidence yet: Raised is open. No kept lab run has run its step yet.",
+   "quiet": "Not evidence yet: Raised is open. Fired on FS01 at 2026-12-16 12:30 UTC, step decoy_document_open/open_decoy_document, bound by host and time window; client address.",
    "unmapped_stages": []
   },
   {

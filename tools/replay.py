@@ -87,13 +87,14 @@ NETWORK_EVENTS = {4768, 4769, 4771, 4776, 4624, 4625}   # logged by a DC / targe
 
 
 def is_network(ev: dict) -> bool:
-    """The record was logged by a server about a client: a Security logon or Kerberos event, or an OpenCanary
-    record (logged on the decoy, about src_host). The client, not the logging host, is the entity."""
+    """The record was logged by a server about a client: a Security logon or Kerberos event, an OpenCanary
+    record (logged on the decoy, about src_host), or a web server's access record (about c-ip). The client,
+    not the logging host, is the entity."""
     try:
         eid = int(ev.get("EventID", 0))
     except (TypeError, ValueError):
         eid = 0
-    return eid in NETWORK_EVENTS or ("logtype" in ev and "src_host" in ev)
+    return eid in NETWORK_EVENTS or ("logtype" in ev and "src_host" in ev) or ("c-ip" in ev and "cs-uri-stem" in ev)
 
 CRITICAL_ROLES = {"domain-controller", "server", "critical"}
 WRITABLE_PATH = re.compile(r"(?i)[\\/](AppData|ProgramData|Users[\\/]Public|Windows[\\/]Temp|Downloads)[\\/]"
@@ -204,7 +205,7 @@ def load_assets(path: str | None) -> dict:
 
 
 def entity(ev: dict, assets: dict) -> str:
-    ip = str(ev.get("IpAddress") or ev.get("src_host") or "").replace("::ffff:", "")
+    ip = str(ev.get("IpAddress") or ev.get("src_host") or ev.get("c-ip") or "").replace("::ffff:", "")
     if ip and ip not in ("-", "::1", "127.0.0.1") and is_network(ev):
         return assets.get(ip, {}).get("host", ip)
     return first(ev, HOST_FIELDS)

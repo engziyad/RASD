@@ -24,13 +24,18 @@ Usage
   rasd campaign show apt --json
   rasd campaign --write              # purple/campaigns/README.md and campaigns.json (read by the runner)
   rasd campaign --check              # CI: every reference resolves, every chain holds, files are current
+  rasd campaign proof [--write|--check]  # the kept lab runs of each campaign: what fired at each stage, docs/ATTACK_PROOF.md
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import re
 import sys
+import tempfile
+from datetime import timedelta
 from pathlib import Path
 
 import yaml
@@ -44,6 +49,9 @@ STAGES = ROOT / "red" / "campaigns"
 RED_DIR = ROOT / "red"
 MACHINE = CAMPAIGNS / "campaigns.json"
 README = CAMPAIGNS / "README.md"
+PROOF = ROOT / "docs" / "ATTACK_PROOF.md"
+LIFECYCLE_RUNS = PURPLE / "lifecycle_runs"     # runs of red/lab/Invoke-RasdDecoyLifecycleRun.ps1: manifest, exports, console
+TAIL = 60      # seconds after a run's last stage in which an event can still be that run's: another run may follow
 STAGE_TECHNIQUES = {"T1490": "Inhibit System Recovery", "T1486": "Data Encrypted for Impact",
                     "T1560.001": "Archive Collected Data: Archive via Utility",
                     "T1047": "Windows Management Instrumentation"}
@@ -87,7 +95,8 @@ def resolve(camp: dict, tests: dict, stages: dict, dets: dict) -> tuple[list[dic
     out, errs = [], []
     for n, st in enumerate(camp.get("stages") or [], 1):
         run = st.get("run") or {}
-        rec: dict = {"n": n, "id": st.get("id"), "phase": st.get("phase", "")}
+        rec: dict = {"n": n, "id": st.get("id"), "phase": st.get("phase", ""),
+                     "note": " ".join(str(st.get("note", "")).split()) or None}   # what a lab run must know of the stage
         if "test" in run:
             test = tests.get(run["test"])
             step = next((s for s in (test or {}).get("steps", []) if s.get("id") == run.get("step")), None)
@@ -208,7 +217,8 @@ def render(camps: list[dict]) -> str:
              "The detection chain below is what the library's rules return on each stage's events (run by "
              "`rasd campaign --check` in CI); a stage with no detection is a gap, and CI proves it stays quiet.", "",
              "A stage is Verified only when a detection that fires on it also fired in a kept lab run (`rasd evidence`); "
-             "a chain the rules return on recorded events is a code proof, not a lab one.", "",
+             "a chain the rules return on recorded events is a code proof, not a lab one. What each campaign's kept lab "
+             "run fired, stage by stage, is in [docs/ATTACK_PROOF.md](../../docs/ATTACK_PROOF.md) (`rasd campaign proof`).", "",
              "| Campaign | Stages | Raised | Verified in the lab | Gaps | Noisy |", "|---|---|---|---|---|---|"]
     for c in camps:
         raised = sum(1 for s in c["stages"] if s["fired"])
@@ -234,6 +244,198 @@ def render(camps: list[dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def live_runs(store: Path | None = None) -> list[dict]:
+    """Every kept lab run (purple/lab_runs) made by the campaign runner, read again with today's rules: for each stage
+    the detections whose events the stage left (bound to it as `rasd evidence` binds them), and anything else that
+    fired in the stage's own window. A stage's window ends where the next stage begins, and the run's last stage
+    TAIL seconds after it ended, so a run that followed in the lab is not read into this one."""
+    import evidence as ev
+    import profiles
+    from common import load_jsonl
+    from correlation_engine import load_correlations
+
+    dets, corrs = load_detections(), load_correlations()
+    parts, notes, _problems = ev.kept_parts(store or ev.STORE)
+    out = []
+    for part in parts:
+        steps = [s for s in ev.part_results(part) if s.get("campaign")]
+        if not steps:
+            continue
+        with tempfile.TemporaryDirectory(prefix="rasd-proof-") as tmp, contextlib.redirect_stdout(io.StringIO()):
+            run = ev.discover(part.paths, Path(tmp), strict=part.strict)
+            events = [e for p in run.logs for e in load_jsonl(p)]
+            events, profile = profiles.apply(events, part.options.get("profile"))
+        grace = int(part.options.get("grace", ev.DEFAULT_GRACE))
+        starts = [ev.step_time(s, "utc_start") for s in steps]
+        stages = []
+        for i, step in enumerate(steps):
+            start, end = starts[i], ev.step_time(step, "utc_end")
+            expected: list[str] = list(step.get("detections") or [])
+            fired: list[dict] = []
+            other: list[dict] = []
+            row = {"stage": step.get("stage"), "technique": step.get("technique"), "name": step.get("name"), "user": step.get("user"),
+                   "status": step.get("status"), "error": step.get("error") or step.get("reason"),
+                   "cleanup": step.get("cleanup"), "utc_start": step.get("utc_start"), "expected": expected,
+                   "fired": fired, "other": other}
+            if start and step.get("status") == "executed":
+                nxt = next((t for t in starts[i + 1:] if t), None)
+                stop = min(nxt, (end or start) + timedelta(seconds=grace)) if nxt else (end or start) + timedelta(seconds=TAIL)
+                bound = dict(step, utc_end=stop.isoformat().replace("+00:00", "Z"))
+                for det in dets:
+                    hits = [h for h in ev.find_hits(det, bound, events, 0) if h[0] < stop]
+                    if det.id not in expected:
+                        # rasd evidence lets a step reach back a few seconds for a clock that runs behind; another rule's
+                        # event from there is the stage before's, not this stage's
+                        hits = [h for h in hits if ev.own(h[0], start)]
+                    if hits:
+                        took = max(0.0, (hits[0][0] - start).total_seconds())
+                        (fired if det.id in expected else other).append(
+                            {"detection": det.id, "events": len(hits), "seconds": round(took, 1), "first": hits[0][0].strftime("%H:%M:%S")})
+                for corr in corrs:
+                    if corr.id in (step.get("correlations") or []):
+                        _bound, crossed = ev.correlation_hits(corr, bound, events, 0)
+                        if crossed:
+                            fired.append({"detection": corr.id, "events": crossed[0]["event_count"], "seconds": round(max(
+                                0.0, (crossed[0]["crossed_at"] - start).total_seconds()), 1), "first": crossed[0]["crossed_at"].strftime("%H:%M:%S")})
+            stages.append(row)
+        out.append({"campaign": steps[0]["campaign"], "part": part.label, "files": [_shown(p) for p in part.paths],
+                    "note": notes.get(part.run, ""), "marker": steps[0].get("marker"), "host": steps[0].get("host"),
+                    "user": steps[0].get("user"), "profile": profile, "events": len(events), "stages": stages})
+    return sorted(out, key=lambda r: (r["campaign"], r["stages"][0]["utc_start"] or ""))
+
+
+def lifecycle_runs(root: Path = LIFECYCLE_RUNS) -> list[dict]:
+    """Each kept run of the per-run decoys: what was planted, every touch a watching detection fired on, and what the
+    run's own console says of the removal."""
+    import zipfile
+
+    import evidence as ev
+    import profiles
+    from common import load_jsonl
+    from decoy_lifecycle import read_manifest, touches
+    out = []
+    for folder in sorted(p for p in root.iterdir() if p.is_dir()) if root.is_dir() else []:
+        doc = _yaml(folder / "run.yml")
+        digest, _compared = ev.zip_digest(folder / doc["zip"])      # a zip that differs from its .sha256 is refused
+        for name in doc.get("exports") or []:
+            ev.zip_digest(folder / name)                             # the same sha256sum line, for an export
+        with tempfile.TemporaryDirectory(prefix="rasd-life-") as tmp:
+            with zipfile.ZipFile(folder / doc["zip"]) as z:
+                for info in z.infolist():
+                    target = Path(tmp) / info.filename.replace("\\", "/").split("/")[-1]
+                    target.write_bytes(z.read(info))
+            manifest = read_manifest(Path(tmp) / "manifest.json")
+            logs = [Path(tmp) / "lab-export.jsonl", *(folder / w for w in doc.get("exports") or [])]
+            events, _profile = profiles.apply([e for f in logs for e in load_jsonl(f)], None)
+            console = (Path(tmp) / "console.txt").read_text(encoding="utf-8-sig", errors="replace") if (Path(tmp) / "console.txt").exists() else ""
+        said = [" ".join(line.split()) for line in console.splitlines()
+                if re.search(r"^(touch \d|run marker .*(planted|removed)|after cleanup|lifecycle run)", line.strip())]
+        out.append({"folder": _shown(folder), "note": doc.get("note", ""), "manifest": manifest,
+                    "zip": doc["zip"], "sha256": digest,
+                    "touches": sorted(touches(manifest, events), key=lambda t: str(t["time"])), "console": said})
+    return out
+
+
+def render_proof(camps: list[dict], runs: list[dict], decoys: list[dict] | None = None) -> str:
+    by_id = {c["id"]: c for c in camps}
+    lines = ["# Attack proof", "",
+             "Generated by `rasd campaign proof --write` from the kept lab runs in `purple/lab_runs/`; do not edit by hand. "
+             "`rasd ci` reads the runs again with today's rules and fails when this page no longer says what they show.", "",
+             "Each campaign below was run end to end on lab machines that exist only for this purpose, through "
+             "`red/Invoke-RasdCampaign.ps1`: it refuses without `-LabConfirmed`, the lab guard checks the machine itself, "
+             "every stage carries one run marker, and every cleanup is given that marker alone, last stage first. A stage "
+             "is **raised** when the detection the campaign names fired on the events that stage left (bound to it the way "
+             "`rasd evidence` binds them); a **gap** stage is one no rule in the library reads yet, and it is shown quiet "
+             "only when nothing fired in its window. These are engine verdicts on the hosts' exported logs; whether a SIEM "
+             "raised the alert is in each detection's `evidence.md`.", ""]
+    if not runs:
+        lines += ["No campaign has a kept lab run yet.", ""]
+    else:
+        lines += ["| Campaign | Run marker | Host | Stages executed | Raised | Quiet gaps | Not raised | Cleanup |",
+                  "|---|---|---|---|---|---|---|---|"]
+    for r in runs:
+        ex = [s for s in r["stages"] if s["status"] == "executed"]
+        raised = [s for s in ex if s["expected"] and all(d in {f["detection"] for f in s["fired"]} for d in s["expected"])]
+        gaps = [s for s in ex if not s["expected"] and not s["other"]]
+        missed = [s for s in ex if s["expected"] and s not in raised]
+        clean = "verified" if all(s["cleanup"] == "verified" for s in ex) else ", ".join(sorted({str(s["cleanup"]) for s in ex}))
+        name = by_id.get(r["campaign"], {}).get("name", r["campaign"])
+        lines.append(f"| {name} | `{r['marker']}` | {r['host']} | {len(ex)} of {len(r['stages'])} | {len(raised)} | {len(gaps)} | "
+                     f"{len(missed)} | {clean} |")
+    labs = {r["part"].split("/")[0]: r["note"] for r in runs if r["note"]}
+    for run, note in sorted(labs.items()):
+        lines += ["", f"The lab, as `purple/lab_runs/{run}/run.yml` describes it: {md_note(note)}"]
+    for r in runs:
+        camp = by_id.get(r["campaign"], {})
+        gap_text = {s["id"]: s.get("gap") for s in camp.get("stages", [])}
+        note_text = {s["id"]: s.get("note") for s in camp.get("stages", [])}
+        lines += ["", f"## {camp.get('name', r['campaign'])}", "",
+                  f"Run marker `{r['marker']}` on {r['host']} as `{r['user']}`, {r['stages'][0]['utc_start'][:10]}; "
+                  f"{r['events']} exported events (profile {r['profile']}). Kept as `{r['part']}`: "
+                  + ", ".join(f"`{f}`" for f in r["files"]) + ".", "",
+                  "| # | Stage | ATT&CK | Started (UTC) | What fired | Cleanup |", "|---|---|---|---|---|---|"]
+        for n, s in enumerate(r["stages"], 1):
+            if s["status"] != "executed":
+                what = f"not run: {_why(s)}"
+            else:
+                got = [f"`{f['detection']}` ({f['events']} event(s), {f['seconds']}s)" for f in s["fired"]]
+                miss = [f"`{d}` did not fire" for d in s["expected"] if d not in {f['detection'] for f in s['fired']}]
+                other = [f"also `{f['detection']}`" for f in s["other"]]
+                what = "; ".join(got + miss + other) or "nothing (gap)"
+            lines.append(f"| {n} | {_cell(s['name'])} | {s['technique']} | {(s['utc_start'] or '')[11:19]} | {what} | {s['cleanup']} |")
+        quiet = [s for s in r["stages"] if s["status"] == "executed" and not s["expected"]]
+        if quiet:
+            lines += ["", "Gaps, as the run left them:", ""]
+            for s in quiet:
+                why = gap_text.get(s["stage"]) or "no rule in the library reads this stage"
+                state = "nothing fired in its window" if not s["other"] else "fired: " + ", ".join(f["detection"] for f in s["other"])
+                lines.append(f"- **{s['technique']} {s['name']}**: {state}. {why}")
+        unraised = [s for s in r["stages"] if s["status"] != "executed"
+                    or [d for d in s["expected"] if d not in {f["detection"] for f in s["fired"]}]]
+        if unraised:
+            lines += ["", "Not raised, and why:", ""]
+            for s in unraised:
+                if s["status"] != "executed":
+                    lines.append(f"- **{s['technique']} {s['name']}**: not run. {_why(s)}"
+                                 + (f" {note_text[s['stage']]}" if note_text.get(s["stage"]) else ""))
+                    continue
+                lines.append(f"- **{s['technique']} {s['name']}**: ran as `{_cell(s.get('user') or r['user'])}`, and the expected "
+                             "rule fired on none of the events bound to it. "
+                             + (note_text.get(s["stage"]) or "No note on this stage: read the step's events with `rasd evidence --run`."))
+    for d in decoys or []:
+        m = d["manifest"]
+        lines += ["", "## Per-run decoys, planted, touched and removed", "",
+                  f"Run marker `{m['marker']}` on {m.get('host')}, planted {m.get('created')} by "
+                  "`deceive/Invoke-RasdDecoyLifecycle.ps1 -Action Create` through `red/lab/Invoke-RasdDecoyLifecycleRun.ps1`; "
+                  f"kept in `{d['folder']}` (`{d['zip']}`, SHA-256 `{d['sha256']}`).", "",
+                  "| Planted object | Kind | Watched by |", "|---|---|---|"]
+        for o in m.get("objects") or []:
+            lines.append(f"| `{_cell(o.get('path') or o.get('target'))}` | {o['kind']} | `{o.get('detection', '')}` |")
+        lines += ["", "What the watching detections fired on, from the host's and the beacon server's logs:", "",
+                  "| Time (UTC) | Detection | Object | From |", "|---|---|---|---|"]
+        lines += [f"| {t['time']} | `{t['detection']}` | `{_cell(t['object'])}` | {t['source'] or '-'} |" for t in d["touches"]] or ["| - | nothing | - | - |"]
+        if d["console"]:
+            lines += ["", "The run's own console:", ""] + [f"- {_cell(c)}" for c in d["console"]]
+        if d["note"]:
+            lines += ["", f"The lab: {md_note(d['note'])}"]
+    return "\n".join(lines) + "\n"
+
+
+def _shown(path: Path) -> str:
+    return path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else path.as_posix()
+
+
+def _why(stage: dict) -> str:
+    """What a stage that did not run recorded, without PowerShell's position lines (At <script>:1 char:1 + ... + ~~)."""
+    text = " ".join(str(stage.get("error") or stage.get("status") or "").split())
+    text = re.sub(r"^At \S+:\d+ char:\d+ (\+ .*? \+ ~+ )?", "", text)
+    return _cell(text[:200])
+
+
+def md_note(text: str) -> str:
+    return " ".join(str(text).split())
+
+
 def show(c: dict) -> None:
     print(f"{BOLD}{c['name']}{RESET} {DIM}({c['id']}, {len(c['stages'])} stages){RESET}")
     print(f"  {' '.join(c['summary'].split())}\n  host: {c['host']}")
@@ -246,17 +448,32 @@ def show(c: dict) -> None:
             print(f"     -> {d}")
         if s["gap"]:
             print(f"     gap: {s['gap']}")
+        if s.get("note"):
+            print(f"     note: {s['note']}")
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", nargs="?", choices=["list", "show"], default="list")
+    ap.add_argument("action", nargs="?", choices=["list", "show", "proof"], default="list")
     ap.add_argument("name", nargs="?")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--write", action="store_true")
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args()
     camps, errs = build()
+    if args.action == "proof":
+        body = render_proof(camps, live_runs(), lifecycle_runs())
+        if args.check:
+            ok = PROOF.exists() and PROOF.read_text(encoding="utf-8") == body
+            print(("" if ok else f"{RED}[STALE]{RESET} ") + f"{PROOF.relative_to(ROOT).as_posix()}"
+                  + ("" if ok else " (run: rasd campaign proof --write)"))
+            return 0 if ok else 1
+        if args.write:
+            PROOF.write_text(body, encoding="utf-8", newline="\n")
+            print(f"wrote {PROOF.relative_to(ROOT).as_posix()}")
+            return 0
+        print(body)
+        return 0
     if args.check or args.write:
         for e in errs:
             print(f"{RED}[FAIL]{RESET} {e}")

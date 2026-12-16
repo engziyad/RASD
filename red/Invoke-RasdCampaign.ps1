@@ -41,7 +41,11 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $ExitManual = 3
 $Root = Split-Path -Parent $PSScriptRoot
-$catalog = @(Get-Content -LiteralPath (Join-Path $Root 'purple\campaigns\campaigns.json') -Raw | ConvertFrom-Json)
+# Windows PowerShell 5.1 writes a JSON array to the pipeline as ONE object, so @(... | ConvertFrom-Json) is a list of one
+# list and every lookup below returned the whole catalog: the first live run (16 Dec 2026) ran all 23 stages of the
+# four campaigns under one marker. Taken as a value first, @() keeps the array's own elements on 5.1 and on 7.
+$catalog = Get-Content -LiteralPath (Join-Path $Root 'purple\campaigns\campaigns.json') -Raw | ConvertFrom-Json
+$catalog = @($catalog)
 
 if ($List) {
     foreach ($c in $catalog) { '{0,-12} {1,2} stages  {2}' -f $c.id, @($c.stages).Count, $c.name }
@@ -63,6 +67,14 @@ if ($onWindows) {
 }
 $Marker = 'rasd_' + [guid]::NewGuid().ToString('N').Substring(0, 8)
 $HostName = [System.Net.Dns]::GetHostName()
+# the host's addresses: a domain controller logs a Kerberos ticket and a web server a request by the client's address,
+# and `rasd evidence` binds those records to a step through them (the first live run, 16 Dec 2026, recorded none)
+$HostIps = @(foreach ($nic in [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) {
+    if ($nic.OperationalStatus -ne 'Up') { continue }
+    foreach ($a in $nic.GetIPProperties().UnicastAddresses) {
+        if (-not [System.Net.IPAddress]::IsLoopback($a.Address)) { ($a.Address.IPAddressToString -split '%')[0] }
+    }
+})
 $Available = @{ Spn = $Spn; SpnList = $SpnList; Target = $Target; UserList = $UserList; DecoyCredential = $DecoyCredential }
 $OptIn = @{ IncludeCredentialAccess = [bool]$IncludeCredentialAccess; IncludeSecurityLogClear = [bool]$IncludeSecurityLogClear; IncludeSensorTampering = [bool]$IncludeSensorTampering }
 $RunStart = Get-Date
@@ -96,7 +108,7 @@ foreach ($s in $camp.stages) {
     $rec = [pscustomobject][ordered]@{
         campaign = $camp.id; stage = $s.id; technique = $s.technique; test = $s.test; step = $s.step; name = $s.name
         detections = @(Get-List $s 'expected'); correlations = @(Get-List $s 'correlations')
-        status = 'skipped'; reason = $reason; host = $HostName; host_netbios = $env:COMPUTERNAME; user = "$env:USERDOMAIN\$env:USERNAME"
+        status = 'skipped'; reason = $reason; host = $HostName; host_netbios = $env:COMPUTERNAME; host_ips = $HostIps; user = "$env:USERDOMAIN\$env:USERNAME"
         marker = $Marker; bind = $s.bind; utc_start = $null; utc_end = $null; error = $null; cleanup = 'not-run'; artifacts = @()
         targets = @(if ((Get-List $s 'parameters') -contains 'Target' -and $Target) { $Target })
     }

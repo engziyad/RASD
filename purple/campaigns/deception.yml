@@ -20,6 +20,11 @@ stages:
   - id: honey_file
     phase: Credential access
     run: {test: honey_file_access, step: read_honey_file}
+    note: >-
+      The rule leaves out machine accounts: backup and antivirus read files as SYSTEM all day. Run through
+      the VM run command the stage runs as SYSTEM, so the read is the machine account's and the rule stays quiet by
+      design; run it as a lab user to see it raised, as the 2026-12-05 lab run did with a temporary local
+      administrator.
   - id: decoy_document
     phase: Collection
     run: {test: decoy_document_open, step: open_decoy_document}

@@ -1,6 +1,16 @@
 rasd_lab_run: 1
-note: 'An Azure lab in the author''s own subscription, with no production system in it: a Windows Server member FS01 and a domain controller LAB-DC01 in the lab domain lab.local (every account made for the lab), Sysmon and Microsoft Defender for Endpoint on both, and Splunk Enterprise in a container with the RASD apps and no vendor add-on. Run on 2026-12-05 with red/lab/Invoke-RasdLabRun.ps1 from commit 025d354 through the Azure VM run command, so as SYSTEM; Defender blocked the LSASS and rundll32 steps. The honey file step was run again as a temporary local administrator, rasd_lab_analyst, removed after it, because the rule leaves out the machine account.'
+note: 'An Azure lab in the author''s own subscription, with no production system in it: a Windows Server member FS01 and a domain controller LAB-DC01 in the lab domain lab.local (every account made for the lab), Sysmon and Microsoft Defender for Endpoint on both, and Splunk Enterprise in a container with the RASD apps and no vendor add-on. Run on 2026-12-05 with red/lab/Invoke-RasdLabRun.ps1 from commit 025d354 through the Azure VM run command, so as SYSTEM; Defender blocked the LSASS and rundll32 steps. The honey file step was run again as a temporary local administrator, rasd_lab_analyst, removed after it, because the rule leaves out the machine account. The same lab ran the four campaigns of purple/campaigns on 2026-12-16, the parts named after each campaign: red/Invoke-RasdCampaign.ps1 as committed beside them, one run marker per campaign, -LabConfirmed and the lab guard, through the run command as SYSTEM, every object removed by its marker afterwards; a web server, lab-web01, answered
+  the decoy beacons and logged them. Defender''s AMSI blocked the LSASS step, and the lab''s Splunk refused every search from 2026-12-12 (its trial licence over the daily limit), so no SIEM alert was read for these parts.'
 parts:
+- name: apt-20261216-122826
+  run:
+  - apt-20261216-122826.zip
+  - dc-export.jsonl
+- name: deception-20261216-123031
+  run:
+  - deception-20261216-123031.zip
+  - dc-export.jsonl
+  - web-export.jsonl
 - name: lab-20261205-053556
   run:
   - lab-20261205-053556.zip
@@ -14,3 +24,9 @@ parts:
   - lab-honey-20261205
   - siem-alerts.csv
   - siem.json
+- name: lotl-20261216-114607
+  run:
+  - lotl-20261216-114607.zip
+- name: ransomware-20261216-114405
+  run:
+  - ransomware-20261216-114405.zip

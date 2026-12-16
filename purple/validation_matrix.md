@@ -8,7 +8,7 @@ Every technique RASD covers, across the whole chain. Ready means the repository 
 |---|---|---|---|---|---|---|---|
 | [T1003.001](https://attack.mitre.org/techniques/T1003/001/) | Ready | Ready | Ready | Ready | Ready | Pending | SIEM-Ready |
 | [T1021.006](https://attack.mitre.org/techniques/T1021/006/) | Ready | Ready | Ready | Ready | Ready | Ready | Verified |
-| [T1039](https://attack.mitre.org/techniques/T1039/) | Ready | Ready | Ready | Ready | Ready | Pending | SIEM-Ready |
+| [T1039](https://attack.mitre.org/techniques/T1039/) | Ready | Ready | Ready | Ready | Ready | Ready | SIEM-Ready |
 | [T1046](https://attack.mitre.org/techniques/T1046/) | Ready | Ready | Ready | Ready | Ready | Ready | Verified |
 | [T1053.003](https://attack.mitre.org/techniques/T1053/003/) | Ready | Ready | Ready | Ready | Ready | Ready | Reference |
 | [T1053.005](https://attack.mitre.org/techniques/T1053/005/) | Ready | Ready | Ready | Ready | Ready | Ready | Reference |
@@ -48,14 +48,14 @@ Every technique RASD covers, across the whole chain. Ready means the repository 
 | CTI mapping | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Purple scenario | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Cleanup steps | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Evidence file | ⏳ | ✅ | ⏳ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⏳ | ⏳ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⏳ | ⏳ | ✅ |
+| Evidence file | ⏳ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⏳ | ⏳ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⏳ | ⏳ | ✅ |
 | Engineering Score | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Operational Score | ⏳ | ⏳ | ⏳ | ⏳ | ✅ | ✅ | ✅ | ⏳ | ✅ | ⏳ | ⏳ | ✅ | ⏳ | ✅ | ⏳ | ✅ | ✅ | ⏳ | ✅ | ✅ | ⏳ | ⏳ | ✅ |
 | Coverage depth | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Known blind spots | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Data source requirements | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
-442/460 items done · ✅ done · ⏳ pending a real lab run · ❌ missing
+443/460 items done · ✅ done · ⏳ pending a real lab run · ❌ missing
 
 ## Maturity per detection
 
@@ -63,7 +63,7 @@ Every technique RASD covers, across the whole chain. Ready means the repository 
 |---|---|---|---|---|
 | [T1003.001_lsass_memory_access](../detect/detections/T1003.001_lsass_memory_access/) | T1003.001 | **SIEM-Ready** | 100/100 | pending |
 | [T1021.006_wsmprovhost_suspicious_child](../detect/detections/T1021.006_wsmprovhost_suspicious_child/) | T1021.006 | **Verified** | 100/100 | 75/100 |
-| [T1039_decoy_document_beacon](../detect/detections/T1039_decoy_document_beacon/) | T1039 | **SIEM-Ready** | 100/100 | pending |
+| [T1039_decoy_document_beacon](../detect/detections/T1039_decoy_document_beacon/) | T1039 | **SIEM-Ready** | 100/100 | 60/100 |
 | [T1046_decoy_service_interaction](../detect/detections/T1046_decoy_service_interaction/) | T1046 | **Verified** | 100/100 | 75/100 |
 | [T1053.003_crontab_noninteractive_install](../detect/detections/T1053.003_crontab_noninteractive_install/) | T1053.003 | **Reference** | 100/100 | 90/100 |
 | [T1053.005_powershell_scheduled_task_creation](../detect/detections/T1053.005_powershell_scheduled_task_creation/) | T1053.005 | **Reference** | 100/100 | 90/100 |

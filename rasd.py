@@ -86,7 +86,8 @@ it, try to break it and control it, and every detection's weakest link.
                          stayed quiet; --refresh and run read a checkout of SigmaHQ/sigma, --check holds the results
               campaign   multi-step attack chains (ransomware, APT, living off the land, deception) built from the
                          offensive tests: one run marker, cleanup by that marker alone, and the detection chain the
-                         rules return on each stage, gaps proven quiet
+                         rules return on each stage, gaps proven quiet; proof reads each campaign's kept lab run
+                         again: what fired at each stage, what stayed quiet, and why (docs/ATTACK_PROOF.md)
               evidence   turn a real lab run into verifiable evidence.md (fired / missed);
                          --run reads the lab run's zip or folder (--strict: hashes and manifest required);
                          --keep stores a run that may be public in purple/lab_runs, and --check recomputes the
@@ -300,11 +301,11 @@ OLD_NAMES = {"certifyplus": ("certify", "audit"), "healthplus": ("health", "audi
 BUILD = [["convert.py", "--all", "--out", "queries"], ["parity.py", "--write"], ["siems.py", "--write"], ["correlate.py", "--write"], ["generate_views.py"], ["coverage.py"], ["score.py"],
          ["sigma_support.py"],
          ["banner.py", "--svg", "docs/assets/banner.svg"], ["red.py"], ["campaign.py", "--write"], ["playbook.py", "--write"], ["coverage_matrix.py", "--write"], ["deceive.py"], ["splunk_app.py"], ["profiles.py", "--readme"],
-         ["datasets.py", "render"], ["public_score.py", "--write"], ["certify.py", "--write"], ["shadow.py", "--write"], ["evasionboard.py", "--write"], ["pipeline.py", "--write"], ["survivability.py", "--write"], ["silence.py", "--write"], ["blindpath.py", "--write"], ["infer.py", "--write"], ["grow.py", "--write"], ["evidence.py", "--page"], ["health.py", "--write"], ["attest.py", "--refresh"], ["shadow_ops.py", "--write"], ["chain.py"],
+         ["datasets.py", "render"], ["public_score.py", "--write"], ["certify.py", "--write"], ["shadow.py", "--write"], ["evasionboard.py", "--write"], ["pipeline.py", "--write"], ["survivability.py", "--write"], ["silence.py", "--write"], ["blindpath.py", "--write"], ["infer.py", "--write"], ["grow.py", "--write"], ["evidence.py", "--page"], ["campaign.py", "proof", "--write"], ["health.py", "--write"], ["attest.py", "--refresh"], ["shadow_ops.py", "--write"], ["chain.py"],
          ["operate.py", "readiness", "--write"], ["status.py", "--write"], ["model.py", "--write"], ["terms.py", "--write"], ["techniques.py", "--write"], ["reproduce.py", "--write"], ["advise.py", "--write"]]
 CI = [["validate.py"], ["sigma_support.py", "--check"], ["-m", "unittest", "discover", "-s", "tests"], ["run_tests.py"], ["mutation_test.py"],
       ["fuzz.py", "--check"], ["resistance.py", "--check"], ["prove.py"], ["parity.py", "--check"], ["siems.py", "--check"], ["certify.py", "--check"], ["shadow.py", "--check"], ["evasionboard.py", "--check"], ["pipeline.py", "--check"], ["correlate.py", "--check"], ["nearmiss.py", "--check"], ["tune.py", "--check"], ["red.py", "--check"], ["campaign.py", "--check"], ["playbook.py", "--check"], ["coverage_matrix.py", "--check"], ["deceive.py", "--check"], ["decoy_lifecycle.py", "--check"], ["survivability.py", "--check"], ["silence.py", "--check"], ["blindpath.py", "--check"], ["infer.py", "--check"], ["grow.py", "--check"], ["splunk_app.py", "--check"], ["profiles.py", "--check"],
-      ["datasets.py", "check"], ["public_score.py", "--check"], ["regression_data.py", "--check"], ["evidence.py", "--check"], ["health.py", "--check"], ["review.py", "--check"],
+      ["datasets.py", "check"], ["public_score.py", "--check"], ["regression_data.py", "--check"], ["evidence.py", "--check"], ["campaign.py", "proof", "--check"], ["health.py", "--check"], ["review.py", "--check"],
       *BUILD, ["chain.py", "--check"], ["operate.py", "readiness", "--check"], ["status.py", "--check"], ["model.py", "--check"], ["terms.py", "--check"], ["techniques.py", "--check"], ["reproduce.py", "--check"], ["advise.py", "--check"], ["attest.py", "--check"], ["decoylab.py", "--check"], ["pathplan.py", "--check"], ["shadow_ops.py", "--check"], ["infer_audit.py", "--check"], ["health_audit.py", "--check"],
     ["certify_audit.py", "--check"], ["links.py"]]
 

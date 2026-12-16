@@ -59,9 +59,9 @@
     },
     {
       "techniqueID": "T1039",
-      "color": "#f9a825",
-      "score": 28,
-      "comment": "Partial; priority 28; SigmaHQ r2026-07-01: 2 rule(s)",
+      "color": "#2e7d32",
+      "score": 11,
+      "comment": "Verified; priority 11; SigmaHQ r2026-07-01: 2 rule(s)",
       "enabled": true
     },
     {

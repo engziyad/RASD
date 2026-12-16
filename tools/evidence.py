@@ -218,12 +218,13 @@ def on_host(ev: dict, step: dict) -> tuple[bool, str]:
         return True, ""
     if not is_network(ev):
         return False, ""
+    where = f"logged on {logged_on}" if logged_on != "-" else "logged by the server"   # a web access log names no host
     client = norm_ip(first(ev, CLIENT_FIELDS))
     if client and client in {norm_ip(i) for i in step.get("host_ips") or []}:
-        return True, f"logged on {logged_on}; client address {client} is the emulation host"
+        return True, f"{where}; client address {client} is the emulation host"
     ws = first(ev, WORKSTATION_FIELDS)
     if ws != "-" and short(ws) in names:
-        return True, f"logged on {logged_on}; workstation {ws} is the emulation host"
+        return True, f"{where}; workstation {ws} is the emulation host"
     return False, ""
 
 
@@ -1136,6 +1137,10 @@ def keep(name: str, paths: list[Path], *, strict: bool, note: str | None, option
         raise RunError(f"--keep {name}: a name of lower-case letters, digits, dots, dashes and underscores")
     first_path = paths[0]
     part = first_path.name[:-4] if first_path.suffix.lower() == ".zip" else first_path.name
+    if not KEEP_NAME.fullmatch(part):
+        # the store reads back only names of this shape: a part kept under another name was written and then unread
+        raise RunError(f"--keep: the part takes its name from {first_path.name}; give the run a name of lower-case "
+                       "letters, digits, dots, dashes and underscores")
     folder = store / name
     dest = folder / part
     if dest.exists():
@@ -1304,7 +1309,10 @@ def standing(store: Path = STORE, entries: list[tuple[str, Path]] | None = None)
         options = sorted(derived.get(det_id, []))
         written = path.read_text(encoding="utf-8") if path.exists() else None
         if options:
-            _start, label, newest = options[-1]              # the latest run that fires it is the one that stands
+            # the latest run whose SIEM raised the alert stands, else the latest run: a later run with no SIEM beside
+            # it (the lab SIEM refused searches from 12 Dec 2026) is a witness, never a step back from a live alert
+            alerted = [o for o in options if ((front_of(o[2]).get("siem") or {}).get("alerts") or 0) > 0]
+            _start, label, newest = (alerted or options)[-1]
             used.add(label)
             if newest == written:
                 out.current[det_id] = label

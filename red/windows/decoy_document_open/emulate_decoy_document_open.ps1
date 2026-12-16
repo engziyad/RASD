@@ -4,7 +4,8 @@
 .DESCRIPTION
     Does what an intruder who browses a share and opens a promising file does: renders the decoy document
     IT\Passwords\firewall_admin_access.htm (deceive\Deploy-RasdDecoys.ps1 -Documents) once in Microsoft Edge,
-    without a window, through a throwaway profile folder. Rendering fetches the document's letterhead image, a
+    without a window, through a throwaway profile folder, or, where Edge cannot render (the SYSTEM account), in the
+    Windows HTML renderer the Explorer preview pane uses. Rendering fetches the document's letterhead image, a
     per-document token on the beacon server, and that request in the server's access log is the document beacon
     rule's event. The decoy root is C:\Shares, or RASD_DECOY_ROOT; RASD_DECOY_UNC opens it over the share instead.
     The step refuses when the document is missing or carries no beacon URL. Lab use only.
@@ -39,3 +40,20 @@ $edgeArgs = @('--headless=new', '--disable-gpu', '--no-first-run', '--no-default
               '--virtual-time-budget=5000', '--dump-dom', $uri)
 $p = Start-Process -FilePath $edge -ArgumentList $edgeArgs -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $env:TEMP "rasd-edge-$Marker.dom")
 Write-Host "rendered by msedge.exe (exit $($p.ExitCode)) as $env:USERDOMAIN\$env:USERNAME"
+if ($p.ExitCode -ne 0) {
+    # Edge does not render in the SYSTEM account's session 0 (a VM run command, a scheduled job): on lab-fs01 it exited
+    # 1002 and wrote no page, so no beacon left the host (16 Dec 2026). The Windows HTML renderer is the reader the
+    # Explorer preview pane and Office use for a saved web page; it fetches the image the same way.
+    $render = Join-Path $env:TEMP "rasd-render-$Marker.ps1"
+    Set-Content -LiteralPath $render -Encoding UTF8 -Value @(
+        'param([string] $Uri)', 'Add-Type -AssemblyName System.Windows.Forms',
+        '$wb = New-Object System.Windows.Forms.WebBrowser', '$wb.ScriptErrorsSuppressed = $true', '$wb.Navigate($Uri)',
+        '$sw = [Diagnostics.Stopwatch]::StartNew()',
+        'while ($sw.Elapsed.TotalSeconds -lt 15) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 100; if ($wb.ReadyState -eq ''Complete'' -and $sw.Elapsed.TotalSeconds -gt 4) { break } }',
+        '"$($wb.ReadyState) $(if ($wb.Document) { $wb.Document.Images.Count }) image(s)"', '$wb.Dispose()')
+    $ErrorActionPreference = 'Continue'   # native stderr must not throw (Windows PowerShell 5.1)
+    $said = & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File $render -Uri $uri 2>&1 | Out-String
+    $ErrorActionPreference = 'Stop'
+    Remove-Item -LiteralPath $render -Force -ErrorAction SilentlyContinue
+    Write-Host "rendered by the Windows HTML renderer (WebBrowser control): $($said.Trim())"
+}

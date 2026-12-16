@@ -110,6 +110,12 @@ class KeptRuns(unittest.TestCase):
         self.assertEqual([p["name"] for p in doc["parts"]], ["lab-linux"])
         self.assertEqual(doc["note"], "made for the test", "a note is kept until another one replaces it")
 
+    def test_a_part_the_store_could_not_read_back_is_refused(self):
+        """16 Dec 2026: a campaign run named ransomware-20261216T114405Z.zip was kept, and then not read as a part."""
+        with self.assertRaises(evidence.RunError):
+            self.keep(self.zip_run(name="ransomware-20261216T114405Z"))
+        self.assertFalse((self.store / "hosted-1").exists())
+
     def test_a_name_that_could_leave_the_store_is_refused(self):
         for name in ("../outside", "Hosted", "", "a/b", ".hidden"):
             with self.assertRaises(evidence.RunError, msg=name):

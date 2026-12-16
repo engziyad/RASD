@@ -2947,6 +2947,23 @@ class Deceive(unittest.TestCase):
         self.assertIn("client address 10.0.0.21", hits[0][2])
         self.assertEqual(replay.route({"EventID": 4663, "ObjectName": "D:\\x"}), "windows/security")
 
+    def test_web_access_records_are_bound_through_the_client(self):
+        # the decoy document's beacon request, as the lab's web server logged it on 16 Dec 2026: a record that names
+        # no host, about the client that rendered the document. Before, it bound to no step and the beacon was MISSED
+        det = find_detection("T1039")
+        hit = {"TimeCreated": "2026-12-16T12:30:42Z", "c-ip": "192.168.56.132", "cs-method": "GET",
+               "cs-uri-stem": "/assets/t/d32544814766adc7.png", "sc-status": "200"}
+        self.assertTrue(replay.is_network(hit))
+        self.assertEqual(replay.entity(hit, {}), "192.168.56.132")
+        step = {"host": "FS01", "host_netbios": "FS01", "host_ips": ["fe80::2656:f8a6:db56:15e8", "192.168.56.132"],
+                "marker": "rasd_02f7a1d3", "detections": [det.id],
+                "utc_start": "2026-12-16T12:30:40.6905437Z", "utc_end": "2026-12-16T12:30:46.4315737Z"}
+        other = {**hit, "c-ip": "192.168.56.133"}                  # another machine opening a decoy in the same minute
+        hits = evidence.find_hits(det, step, [hit, other], grace=60)
+        self.assertEqual(len(hits), 1)
+        self.assertIn("logged by the server; client address 192.168.56.132 is the emulation host", hits[0][2])
+        self.assertFalse(replay.is_network({"c-ip": "192.168.56.132"}))   # an address alone is not a web record
+
     def test_rename_keeps_the_rule_its_tests_and_the_red_test_in_step(self):
         doc = deceive.load_inventory()
         with tempfile.TemporaryDirectory() as tmp:

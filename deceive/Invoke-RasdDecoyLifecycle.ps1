@@ -129,12 +129,19 @@ function New-WebToken([string] $Marker) {
     @([ordered]@{ kind = 'web_token'; path = $path; token = $token; sha256 = $sha; detection = 'T1595.003_decoy_web_path_request' })
 }
 
+function Test-DecoyCredential([string] $Target) {
+    # cmdkey /list:TARGET names the target in its header ("Currently stored credentials for TARGET:") even when it
+    # holds none ("* NONE *"): only a "Target:" line is a stored credential. Matching the bare name refused every
+    # Create on the first live run (lab-fs01, 16 Dec 2026).
+    [bool](& cmdkey.exe "/list:$Target" | Select-String -Pattern ('^\s*Target:.*' + [regex]::Escape($Target)))
+}
+
 function New-DecoyCredentials([string] $Marker) {
     $out = @()
     $wrong = 'Backup' + (Get-Random -Minimum 2019 -Maximum 2025) + '!'
     $target = 'nas01.lab.local'
     if ($PSCmdlet.ShouldProcess($target, 'save decoy Windows credential')) {
-        if (& cmdkey.exe "/list:$target" | Select-String -SimpleMatch $target) { throw "Refusing: a credential for $target already exists on this host." }
+        if (Test-DecoyCredential $target) { throw "Refusing: a credential for $target already exists on this host." }
         & cmdkey.exe "/generic:$target" '/user:LAB\svc_backup_adm' "/pass:$wrong" | Out-Null
         $out += [ordered]@{ kind = 'credential_manager'; target = $target; user = 'LAB\svc_backup_adm'; account = 'svc_backup_adm'
                             detection = 'T1078.002_honey_account_authentication' }
@@ -172,16 +179,27 @@ switch ($Action) {
         $marker = if ($RunMarker) { $RunMarker } else { 'rasd_' + [guid]::NewGuid().ToString('N').Substring(0, 8) }
         $manifest = Get-ManifestPath $marker
         if (Test-Path -LiteralPath $manifest) { throw "Refusing: $marker already has a manifest; a run marker plants once." }
+        # what can refuse is asked before anything is planted
+        if ($Kinds -contains 'Credentials' -and -not ($WhatIfPreference -or $DryRun) -and (Test-DecoyCredential 'nas01.lab.local')) {
+            throw 'Refusing: a credential for nas01.lab.local already exists on this host; nothing planted.'
+        }
         $objects = @()
-        if ($Kinds -contains 'CanaryDocuments') { $objects += @(New-CanaryDocuments $marker) }
-        if ($Kinds -contains 'WebTokens') { $objects += @(New-WebToken $marker) }
-        if ($Kinds -contains 'Credentials') { $objects += @(New-DecoyCredentials $marker) }
+        $created = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+        try {
+            if ($Kinds -contains 'CanaryDocuments') { $objects += @(New-CanaryDocuments $marker) }
+            if ($Kinds -contains 'WebTokens') { $objects += @(New-WebToken $marker) }
+            if ($Kinds -contains 'Credentials') { $objects += @(New-DecoyCredentials $marker) }
+        } finally {
+            # the manifest names whatever was planted, also when a later kind failed: without it nothing could be
+            # removed by the marker (the first live run left four planted files and no manifest)
+            if (-not ($WhatIfPreference -or $DryRun) -and $objects.Count) {
+                New-Item -ItemType Directory -Path $StateDir -Force | Out-Null
+                $doc = [ordered]@{ marker = $marker; host = [System.Net.Dns]::GetHostName(); user = "$env:USERDOMAIN\$env:USERNAME"
+                                   created = $created; decoy_root = $DecoyRoot; beacon_host = $BeaconHost; objects = $objects }
+                [System.IO.File]::WriteAllText($manifest, ($doc | ConvertTo-Json -Depth 6), $Utf8)
+            }
+        }
         if ($WhatIfPreference -or $DryRun) { Write-Host "dry run: $($objects.Count) object(s), nothing written"; return }
-        New-Item -ItemType Directory -Path $StateDir -Force | Out-Null
-        $doc = [ordered]@{ marker = $marker; host = [System.Net.Dns]::GetHostName(); user = "$env:USERDOMAIN\$env:USERNAME"
-                           created = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); decoy_root = $DecoyRoot
-                           beacon_host = $BeaconHost; objects = $objects }
-        [System.IO.File]::WriteAllText($manifest, ($doc | ConvertTo-Json -Depth 6), $Utf8)
         Write-Host "run marker $marker : $($objects.Count) object(s) planted; manifest $manifest"
     }
     'Monitor' {

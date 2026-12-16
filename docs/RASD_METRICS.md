@@ -36,11 +36,11 @@ Every number below is counted by `tools/chain.py` from the repository on each bu
 | DFIR playbooks | 23 |
 | Purple scenarios | 28 |
 | Public dataset replay | 20/32 detections fire on the pinned public attack data that records their behaviour · 138 in-sample files from 4 sources (243 with the held-out files) · 280 alerts on the recorded attacks, 558 on the labs' own activity (each explained), 1 labelled false positive on these lab captures · held-out: 25 of 26 expectations met, in 23 of 105 files labelled before their first replay ([public data](PUBLIC_DATA_VALIDATION.md)) |
-| Verified detections (lab evidence) | 23 |
-| Lab evidence recomputed | 22 of 23 evidence files are recomputed from the raw lab runs kept in the repository on every build (6 parts of 3 runs): a rule edited until it no longer fires on its run loses its evidence ([lab runs](../purple/lab_runs/README.md)) |
+| Verified detections (lab evidence) | 24 |
+| Lab evidence recomputed | 23 of 24 evidence files are recomputed from the raw lab runs kept in the repository on every build (10 parts of 3 runs): a rule edited until it no longer fires on its run loses its evidence ([lab runs](../purple/lab_runs/README.md)) |
 | Average Engineering Score | 100/100 |
-| Operational Score | 86/100 |
-| Chain completeness | 442/460 items |
+| Operational Score | 85/100 |
+| Chain completeness | 443/460 items |
 | Maturity levels | 10 SIEM-Ready, 5 Verified, 17 Reference |
 
 A detection cannot be marked as Reference-level until it has lab evidence.

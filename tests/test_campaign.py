@@ -6,14 +6,16 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 import campaign  # noqa: E402
-from common import load_detections  # noqa: E402
+from common import find_detection, load_detections  # noqa: E402
 from sigma_engine import matches  # noqa: E402
 
 PWSH = os.environ.get("RASD_PWSH") or shutil.which("pwsh")
@@ -131,6 +133,79 @@ class Campaigns(unittest.TestCase):
         self.assertEqual(len(doc["stages"]), 7)
         r = subprocess.run([sys.executable, str(ROOT / "tools" / "campaign.py"), "show", "nosuch"], capture_output=True, text=True)
         self.assertEqual(r.returncode, 2)
+
+
+class AttackProof(unittest.TestCase):
+    """docs/ATTACK_PROOF.md: each campaign's kept lab run read again, stage by stage."""
+
+    @staticmethod
+    def store(tmp: Path, steps: list[dict], events: list[dict]) -> Path:
+        part = tmp / "lab-x" / "camp-1" / "camp-1"
+        part.mkdir(parents=True)
+        (part / "emulation-results.json").write_text(json.dumps(steps), encoding="utf-8")
+        (part / "lab-export.jsonl").write_text("".join(json.dumps(e) + "\n" for e in events), encoding="utf-8")
+        (tmp / "lab-x" / "run.yml").write_text("rasd_lab_run: 1\nnote: a lab made for the test\nparts:\n"
+                                               "- name: camp-1\n  run: [camp-1]\n", encoding="utf-8")
+        return tmp
+
+    def test_a_rule_that_fired_on_the_stage_before_is_not_this_stage(self):
+        # 16 Dec 2026: the encoded command of stage 1 showed up again as "also fired" on stages 2 and 3, because the
+        # evidence window reaches 5 s back for clock skew. Only the stage's own seconds count for another rule
+        tp = next(e for e in find_detection("T1059.001_powershell_encoded_command").tests("true_positive"))
+        enc = {k: v for k, v in tp.items() if k != "_case"} | {"Computer": "FS01", "TimeCreated": "2026-12-16T11:44:06.300Z"}
+        base = {"campaign": "ransomware", "host": "FS01", "host_netbios": "FS01", "host_ips": ["192.168.56.132"],
+                "user": "LAB\\FS01$", "marker": "rasd_9e92b921", "status": "executed", "cleanup": "verified"}
+        steps = [base | {"stage": "execute", "technique": "T1059.001", "name": "encoded", "utc_start": "2026-12-16T11:44:06.100Z",
+                         "utc_end": "2026-12-16T11:44:06.500Z", "detections": ["T1059.001_powershell_encoded_command"]},
+                 base | {"stage": "inhibit_recovery", "technique": "T1490", "name": "shadow", "utc_start": "2026-12-16T11:44:09.000Z",
+                         "utc_end": "2026-12-16T11:44:10.000Z", "detections": []}]
+        with tempfile.TemporaryDirectory() as tmp:
+            runs = campaign.live_runs(self.store(Path(tmp), steps, [enc]))
+        self.assertEqual(len(runs), 1)
+        first, second = runs[0]["stages"]
+        self.assertEqual([f["detection"] for f in first["fired"]], ["T1059.001_powershell_encoded_command"])
+        self.assertEqual(second["other"], [])
+        page = campaign.render_proof(campaign.build()[0], runs)
+        self.assertIn("| Ransomware-style chain | `rasd_9e92b921` | FS01 | 2 of 2 | 1 | 1 | 0 | verified |", page)
+        self.assertIn("nothing fired in its window", page)
+        self.assertIn("a lab made for the test", page)
+
+    def test_a_stage_that_did_not_raise_says_why(self):
+        camps = campaign.build()[0]
+        honey = next(s for s in next(c for c in camps if c["id"] == "deception")["stages"] if s["id"] == "honey_file")
+        self.assertIn("leaves out machine accounts", honey["note"])
+        stage = {"stage": "honey_file", "technique": "T1552.001", "name": "read", "user": "LAB\\FS01$", "status": "executed",
+                 "error": None, "cleanup": "verified", "utc_start": "2026-12-16T12:30:38Z",
+                 "expected": ["T1552.001_honey_file_access"], "fired": [], "other": []}
+        blocked = {**stage, "stage": "credential_dump", "technique": "T1003.001", "status": "error", "expected": [],
+                   "error": "At C:\\lab\\emulate_lsass_minidump.ps1:1 char:1 + <# + ~~ This script contains malicious content "
+                            "and has been blocked by your antivirus software."}
+        run = {"campaign": "deception", "part": "lab-x/camp-1", "files": [], "note": "", "marker": "rasd_02f7a1d3",
+               "host": "FS01", "user": "LAB\\FS01$", "profile": "sysmon-native", "events": 1, "stages": [stage, blocked]}
+        page = campaign.render_proof(camps, [run])
+        self.assertIn("`T1552.001_honey_file_access` did not fire", page)
+        self.assertIn("ran as `LAB\\FS01$`, and the expected rule fired on none of the events bound to it. The rule leaves "
+                      "out machine accounts", page)
+        self.assertIn("not run: This script contains malicious content and has been blocked by your antivirus software.", page)
+        self.assertNotIn("char:1", page)
+        self.assertIn("| 1 of 2 | 0 | 0 | 1 | verified |", page)
+
+    def test_a_lifecycle_zip_that_differs_from_its_hash_is_refused(self):
+        import evidence
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "lab-x"
+            folder.mkdir()
+            with zipfile.ZipFile(folder / "life.zip", "w") as z:
+                z.writestr("manifest.json", json.dumps({"marker": "rasd_0badc0de", "objects": []}))
+            (folder / "life.zip.sha256").write_text("0" * 64 + "  life.zip\n", encoding="utf-8")
+            (folder / "run.yml").write_text("zip: life.zip\n", encoding="utf-8")
+            with self.assertRaises(evidence.RunError):
+                campaign.lifecycle_runs(Path(tmp))
+
+    def test_the_page_is_what_the_kept_runs_show(self):
+        r = subprocess.run([sys.executable, str(ROOT / "tools" / "campaign.py"), "proof", "--check"],
+                           cwd=ROOT, capture_output=True, text=True, timeout=900)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
 @unittest.skipUnless(PWSH, "pwsh not installed (set RASD_PWSH)")

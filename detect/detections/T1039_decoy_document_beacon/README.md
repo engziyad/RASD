@@ -6,7 +6,7 @@
 | **ATT&CK** | [T1039](https://attack.mitre.org/techniques/T1039/) Data from Network Shared Drive (collection) · related: [T1005](https://attack.mitre.org/techniques/T1005/) Data from Local System (collection) |
 | **Severity** | `high` |
 | **Maturity** | **SIEM-Ready** ([model](../../../docs/RASD_MATURITY_MODEL.md)) |
-| **Engineering Score** | 100/100 · operational pending - [run the lab](../../../docs/OPERATIONAL_VALIDATION.md) |
+| **Engineering Score** | 100/100 · operational 60/100 |
 | **Tests** | 5 true positive · 4 true negative · 9 technique mutations |
 | **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 30 variants (15 of them read by a shadow rule, not by the rule) |
 | **Behaviour proof** | 1 of 7 variants proven for every event · 5 known gaps, each with an engine-confirmed event · 1 exclusion proven quiet ([certificate](../../../docs/CERTIFICATES.md#t1039-deception---decoy-document-opened-beacon-requested)) |

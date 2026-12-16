@@ -4,7 +4,7 @@
 
 A detection is reproduced when a second lab, built on other machines, fires it again from its own telemetry. This page is what `rasd evidence --check` finds today in the 3 run(s) kept in this folder: each one is read again on every build, so a detection loses a witness here in the same build its rule stops firing on that run.
 
-**9 of 22 detection(s) fire in two independent labs.** The rest fire in one; their evidence is a single recording.
+**9 of 23 detection(s) fire in two independent labs.** The rest fire in one; their evidence is a single recording.
 
 | Detection | `azure-20261205` | `hosted-45453509158` | `hosted-49157217113` | Labs |
 |---|---|---|---|---:|
@@ -17,6 +17,7 @@ A detection is reproduced when a second lab, built on other machines, fires it a
 | [T1569.002_suspicious_service_installation](../../detect/detections/T1569.002_suspicious_service_installation/evidence.md) | fires | fires | - | 2 |
 | [T1685.005_event_log_clearing](../../detect/detections/T1685.005_event_log_clearing/evidence.md) | fires | fires | - | 2 |
 | [T1685.005_system_log_cleared](../../detect/detections/T1685.005_system_log_cleared/evidence.md) | fires | fires | - | 2 |
+| [T1039_decoy_document_beacon](../../detect/detections/T1039_decoy_document_beacon/evidence.md) | fires | - | - | 1 |
 | [T1046_decoy_service_interaction](../../detect/detections/T1046_decoy_service_interaction/evidence.md) | - | fires | - | 1 |
 | [T1053.003_crontab_noninteractive_install](../../detect/detections/T1053.003_crontab_noninteractive_install/evidence.md) | - | fires | - | 1 |
 | [T1059.004_linux_suspicious_shell_execution](../../detect/detections/T1059.004_linux_suspicious_shell_execution/evidence.md) | - | fires | - | 1 |
@@ -33,7 +34,7 @@ A detection is reproduced when a second lab, built on other machines, fires it a
 
 The labs, as each run's `run.yml` describes them:
 
-- `azure-20261205`: An Azure lab in the author's own subscription, with no production system in it: a Windows Server member FS01 and a domain controller LAB-DC01 in the lab domain lab.local (every account made for the lab), Sysmon and Microsoft Defender for Endpoint on both, and Splunk Enterprise in a container with the RASD apps and no vendor add-on. Run on 2026-12-05 with red/lab/Invoke-RasdLabRun.ps1 from commit 025d354 through the Azure VM run command, so as SYSTEM; Defender blocked the LSASS and rundll32 steps. The honey file step was run again as a temporary local administrator, rasd_lab_analyst, removed after it, because the rule leaves out the machine account.
+- `azure-20261205`: An Azure lab in the author's own subscription, with no production system in it: a Windows Server member FS01 and a domain controller LAB-DC01 in the lab domain lab.local (every account made for the lab), Sysmon and Microsoft Defender for Endpoint on both, and Splunk Enterprise in a container with the RASD apps and no vendor add-on. Run on 2026-12-05 with red/lab/Invoke-RasdLabRun.ps1 from commit 025d354 through the Azure VM run command, so as SYSTEM; Defender blocked the LSASS and rundll32 steps. The honey file step was run again as a temporary local administrator, rasd_lab_analyst, removed after it, because the rule leaves out the machine account. The same lab ran the four campaigns of purple/campaigns on 2026-12-16, the parts named after each campaign: red/Invoke-RasdCampaign.ps1 as committed beside them, one run marker per campaign, -LabConfirmed and the lab guard, through the run command as SYSTEM, every object removed by its marker afterwards; a web server, lab-web01, answered the decoy beacons and logged them. Defender's AMSI blocked the LSASS step, and the lab's Splunk refused every search from 2026-12-12 (its trial licence over the daily limit), so no SIEM alert was read for these parts.
 - `hosted-45453509158`: GitHub-hosted runners (windows-2022 and ubuntu-24.04), each marked as a RASD lab host for one run and discarded after it. No domain. A Splunk Enterprise stood beside each lab host for the run, started by a person who accepted its terms, with the RASD apps in it and no vendor add-on; the siem.json of each part says which Splunk it was. Workflow run https://github.com/engziyad/RASD/actions/runs/45453509158 at commit 84e404e0219b02e76cd947807f0f9d54acff705a.
 - `hosted-49157217113`: A GitHub-hosted runner (ubuntu-latest) marked as a RASD lab host for one run and discarded after it, with a kind v0.33.0 cluster (Kubernetes v1.37.0) made inside it for the run; the API server's audit log, at level Metadata (no request or response bodies), copied from the control-plane container. No SIEM stood beside it: the records were judged by the engine, and the CI job that ran it also judged them with red/linux/k8s_secret_read/kind/judge.py (PASS).
 

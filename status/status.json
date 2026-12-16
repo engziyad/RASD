@@ -1,12 +1,12 @@
 {
  "rasd_status": 1,
- "as_of": "2026-12-13",
+ "as_of": "2026-12-16",
  "fresh_days": 90,
  "production_health": null,
  "counts": {
   "Verified": 22,
-  "Partially Verified": 1,
-  "Unverified": 8,
+  "Partially Verified": 2,
+  "Unverified": 7,
   "Failed": 0,
   "Blocked": 1,
   "Degraded": 0,
@@ -270,14 +270,21 @@
    "title": "Deception - Decoy Document Opened (Beacon Requested)",
    "level": "high",
    "folder": "detect/detections/T1039_decoy_document_beacon",
-   "verdict": "Unverified",
-   "why": "Passes every code check; no lab run has fired it on its attack step yet.",
+   "verdict": "Partially Verified",
+   "why": "Fired on its step in the lab on 2026-12-16, but no live SIEM alert.",
    "critical": true,
    "blocker": null,
-   "next": "Run the lab: the `lab-run.yml` workflow (hosted runners, a live Splunk when its terms are accepted), or `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed` on a lab of your own, then `rasd evidence --run`",
-   "next_key": "lab",
+   "next": "Run the lab with its SIEM beside it and give the alert export (`red/lab/splunk_lab.py export`) to `rasd evidence --run`",
+   "next_key": "siem",
    "also": [],
-   "evidence": null,
+   "evidence": {
+    "file": "detect/detections/T1039_decoy_document_beacon/evidence.md",
+    "run_utc": "2026-12-16T12:30:40.690543Z",
+    "kept": "purple/lab_runs/azure-20261205/deception-20261216-123031",
+    "proof": "reproducible",
+    "fresh_until": "2027-03-16",
+    "operational_score": 60
+   },
    "foundation": {
     "rule": "detect/detections/T1039_decoy_document_beacon/rule.yml",
     "contract": [
@@ -339,16 +346,23 @@
     {
      "stage": "Lab run",
      "layer": "lab",
-     "state": "pending",
-     "detail": "no kept lab run has run its step yet",
-     "proof": "docs/EVIDENCE_PLAN.md"
+     "state": "passed",
+     "detail": "fired on FS01 at 2026-12-16 12:30 UTC, step decoy_document_open/open_decoy_document, bound by host and time window; client address",
+     "proof": "detect/detections/T1039_decoy_document_beacon/evidence.md"
     },
     {
      "stage": "Live SIEM",
      "layer": "siem",
-     "state": "pending",
-     "detail": "needs the lab step first",
-     "proof": null
+     "state": "missing",
+     "detail": "the run that fired it had no SIEM beside it",
+     "proof": "purple/lab_runs/azure-20261205/deception-20261216-123031"
+    },
+    {
+     "stage": "Cleanup",
+     "layer": "lab",
+     "state": "passed",
+     "detail": "the step undid what it did, and the run checked it",
+     "proof": "detect/detections/T1039_decoy_document_beacon/evidence.md"
     },
     {
      "stage": "Telemetry health",

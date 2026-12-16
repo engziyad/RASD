@@ -150,6 +150,13 @@ def final_rows(raw: bytes) -> bytes:
     return b"\n".join(kept)
 
 
+class SplunkRefused(RuntimeError):
+    """Splunk refused to run a search. Its export stream answers a refused search with HTTP 200 and an empty body,
+    the same answer it gives a search that found nothing: read as "no records", the refusal looks like a silent
+    hour. The lab pilot's SIEM went over its licence's daily volume for the fifth time in 30 days on 12 December
+    2026 and refused every search from then on, and the pilot recorded 97 empty hours as readings."""
+
+
 class Splunk:
     def __init__(self, url: str, user: str, password: str):
         host = urllib.parse.urlparse(url).hostname or ""
@@ -166,7 +173,34 @@ class Splunk:
         req = urllib.request.Request(self.url + path, data=body, headers={"Authorization": self.auth})  # noqa: S310
         with urllib.request.urlopen(req, context=self.ctx, timeout=300) as r:  # noqa: S310
             raw = r.read()
-        return final_rows(raw) if path == EXPORT else raw
+        if path != EXPORT:
+            return raw
+        kept = final_rows(raw)
+        if data and b'"result"' not in kept:
+            why = self.refusal(data)
+            if why:
+                raise SplunkRefused(why)
+        return kept
+
+    def refusal(self, data: dict) -> str | None:
+        """Why Splunk refuses this search, or None. An export with no row is run again as a oneshot job, which
+        names the reason in a FATAL or ERROR message where the export stream says nothing."""
+        probe = {k: v for k, v in data.items() if k in ("search", "earliest_time", "latest_time")}
+        probe.update({"exec_mode": "oneshot", "count": "1", "output_mode": "json"})
+        req = urllib.request.Request(self.url + "/services/search/jobs", data=urllib.parse.urlencode(probe).encode(),  # noqa: S310
+                                     headers={"Authorization": self.auth})
+        try:
+            with urllib.request.urlopen(req, context=self.ctx, timeout=300) as r:  # noqa: S310
+                raw = r.read()
+        except urllib.error.HTTPError as e:
+            raw = e.read()
+        try:
+            doc = json.loads(raw or b"{}")
+        except ValueError:
+            return None
+        messages = doc.get("messages") if isinstance(doc, dict) else None
+        texts = [str(m.get("text") or "") for m in messages or [] if isinstance(m, dict) and m.get("type") in ("FATAL", "ERROR")]
+        return "; ".join(dict.fromkeys(t for t in texts if t)) or None
 
     def about(self) -> dict:
         info = json.loads(self.call("/services/server/info?output_mode=json"))["entry"][0]["content"]

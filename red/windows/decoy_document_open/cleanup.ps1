@@ -12,6 +12,7 @@ $ErrorActionPreference = 'Continue'   # the runner's 'Stop' is inherited; native
 $profileDir = Join-Path $env:TEMP "rasd-edge-$Marker"
 Remove-Item -LiteralPath $profileDir -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item -LiteralPath (Join-Path $env:TEMP "rasd-edge-$Marker.dom") -Force -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath (Join-Path $env:TEMP "rasd-render-$Marker.ps1") -Force -ErrorAction SilentlyContinue
 if (Test-Path -LiteralPath $profileDir) { Write-Host "[cleanup] $profileDir is still present (Edge may still hold it); remove it"; exit 1 }
 Write-Host '[cleanup] verified: the Edge profile folder is removed, the document is in place'
 exit 0

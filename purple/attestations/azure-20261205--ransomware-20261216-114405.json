@@ -1,0 +1,61 @@
+{
+  "conclusions": {
+    "T1059.001_powershell_encoded_command": {
+      "bound_by": "run token",
+      "cleanup": "verified",
+      "evidence_sha256": "e6826d3c6a1e4e41e0c856520bf93cadcca46f3b52b55e4254d7c6ab4439b97c",
+      "host": "FS01",
+      "latency_seconds": 0.19,
+      "result": "fired",
+      "rule_sha256": "01acc2751b1ad4c602442e9a405ed8d0450b150ea9a2e4572e7c384e29892afd",
+      "run_utc": "2026-12-16T11:44:06.382124Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "encoded_command",
+      "test": "powershell_encoded_command"
+    },
+    "T1685.005_event_log_clearing": {
+      "bound_by": "run token",
+      "cleanup": "verified",
+      "evidence_sha256": "0064aa867185f63502134f11b1a3e12fe1616182562c500924bf378046edfbc6",
+      "host": "FS01",
+      "latency_seconds": 0.324,
+      "result": "fired",
+      "rule_sha256": "2ee05fdd4ed625c68466ec4f17d38dfe342bb3bbaf5394a18d04e6b9080c73bb",
+      "run_utc": "2026-12-16T11:44:15.765122Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "clear_test_log",
+      "test": "event_log_clearing"
+    },
+    "T1685.005_system_log_cleared": {
+      "bound_by": "run token",
+      "cleanup": "verified",
+      "evidence_sha256": "7be0ecb839bd790d9e7cdfd38d4fe9d692a61e92fd8b1221b55139ba0edf9923",
+      "host": "FS01",
+      "latency_seconds": 0.344,
+      "result": "fired",
+      "rule_sha256": "e6d35bd08ecde30777031638b515ecd9b3336e13537fed405b734af263fa4cfe",
+      "run_utc": "2026-12-16T11:44:15.765122Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "clear_test_log",
+      "test": "event_log_clearing"
+    }
+  },
+  "conclusions_sha256": "be0ecdef1933bd365bf8724b4a05e80d4dcc384fdad949f3887129df477edc00",
+  "environment": {
+    "rasd_version": "2.0.0",
+    "splunk_apps": "e1c58c3a64c55070229045c7fde6c72536aa3b13b5b1ed0791ae5a403a01e06e",
+    "sysmon_linux": "241bea907f49be61bcb0b92a44268812a67df501d067996e2bc0188983936361",
+    "sysmon_windows": "ea268b6df4f00b2fb48c015762c265a296bf5aa5d6e0c1a686ea9284e797e83e"
+  },
+  "files": {
+    "ransomware-20261216-114405/ransomware-20261216-114405.zip": "62d72ae99545c0cfab0f6f56d6df780bce609a1a71c78f7728bcd660c60b55f1"
+  },
+  "rasd_attest": 1,
+  "subject": "azure-20261205/ransomware-20261216-114405"
+}

@@ -370,7 +370,9 @@
         "fired": [
           "T1039_decoy_document_beacon"
         ],
-        "verified": [],
+        "verified": [
+          "T1039_decoy_document_beacon"
+        ],
         "gap": null,
         "folder": "red/windows/decoy_document_open",
         "script": "emulate_decoy_document_open.ps1",

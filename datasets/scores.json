@@ -53,7 +53,7 @@
    "false_positives": 0,
    "sources": [],
    "recall": null,
-   "lab": "none",
+   "lab": "fired",
    "false_negatives": 0
   },
   {

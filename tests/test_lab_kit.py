@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
@@ -723,6 +723,58 @@ class TheExportStream(unittest.TestCase):
         self.assertEqual((code, len(written)), (0, 1), said.getvalue())
 
 
+class RefusedSearches(unittest.TestCase):
+    """The lab SIEM over its licence: the export stream answers HTTP 200 with no body, a oneshot job names why."""
+
+    REFUSED = json.dumps({"messages": [{"type": "INFO", "text": "Your timerange was substituted"}, {"type": "FATAL", "text":
+        "Error in 'litsearch' command: Your Splunk license expired or you have exceeded your license limit too many times."}]}).encode()
+
+    def answers(self, *bodies):
+        it = iter(bodies)
+        return lambda req, **kw: TheExportStream.Answer(next(it))
+
+    def test_an_empty_export_the_siem_refused_raises_with_its_reason(self):
+        import livediff
+        client = livediff.Splunk("https://127.0.0.1:8089", "admin", "x")
+        with mock.patch.object(livediff.urllib.request, "urlopen", side_effect=self.answers(b"", self.REFUSED)), \
+                self.assertRaises(livediff.SplunkRefused) as said:
+            client.call(livediff.EXPORT, {"search": "search index=sysmon", "output_mode": "json"})
+        self.assertIn("license", str(said.exception))
+        self.assertNotIn("timerange", str(said.exception))
+
+    def test_an_empty_export_the_siem_ran_is_just_empty(self):
+        import livediff
+        client = livediff.Splunk("https://127.0.0.1:8089", "admin", "x")
+        with mock.patch.object(livediff.urllib.request, "urlopen", side_effect=self.answers(b"", b'{"results": []}')):
+            self.assertEqual(client.call(livediff.EXPORT, {"search": "search index=sysmon", "output_mode": "json"}), b"")
+
+    def test_an_export_with_rows_is_never_probed(self):
+        import livediff
+        client = livediff.Splunk("https://127.0.0.1:8089", "admin", "x")
+        with mock.patch.object(livediff.urllib.request, "urlopen", side_effect=self.answers(TheExportStream.STREAM)) as opened:
+            client.call(livediff.EXPORT, {"search": "search index=sysmon", "output_mode": "json"})
+        self.assertEqual(opened.call_count, 1)
+
+    def test_the_lab_kit_says_the_siem_refused_instead_of_no_rows(self):
+        splunk = splunk_lab.Splunk("https://127.0.0.1:8089", "admin", "x")
+        with mock.patch.object(splunk_lab.Splunk, "call", side_effect=[b"", self.REFUSED]), \
+                self.assertRaises(splunk_lab.LabError) as said:
+            splunk.search("index=sysmon", "-1h")
+        self.assertIn("refused", str(said.exception))
+        with mock.patch.object(splunk_lab.Splunk, "call", side_effect=[b"", b'{"results": []}']):
+            self.assertEqual(splunk.search("index=sysmon", "-1h"), [])
+
+    def test_the_pilot_writes_no_hour_when_the_siem_refuses(self):
+        import livediff
+        import pilot
+        with tempfile.TemporaryDirectory() as tmp, redirect_stderr(io.StringIO()) as said, \
+                mock.patch.object(livediff.urllib.request, "urlopen", side_effect=self.answers(b"", self.REFUSED)):
+            out = Path(tmp) / "hour.jsonl"
+            code = pilot.export(argparse.Namespace(url="https://127.0.0.1:8089", earliest="-65m@m", latest="-5m@m", arrived=False, out=str(out)))
+            self.assertEqual((code, out.exists()), (3, False))
+        self.assertIn("refused", said.getvalue())
+
+
 class WhatTheFirstRunsFound(unittest.TestCase):
     """Faults no synthetic test showed until the kit ran on a real host."""
 
@@ -750,6 +802,25 @@ class WhatTheFirstRunsFound(unittest.TestCase):
         missing = {eid: sorted(dets) for eid, dets in wanted.items() if eid not in exported}
         self.assertEqual(missing, {}, "the default export leaves out an event a detection reads: its lab run can never fire")
         self.assertEqual(exported - set(wanted), set(), "the default export reads an event no detection reads")
+
+    def test_no_script_collects_a_json_array_in_one_pipeline(self):
+        """Windows PowerShell 5.1 writes a JSON array to the pipeline as one object: @(Get-Content f | ConvertFrom-Json)
+        is then a list holding the whole array. The campaign runner did that with its catalog, and its first live run
+        (16 Dec 2026, lab-fs01) ran the 23 stages of all four campaigns under one marker."""
+        wrapped = re.compile(r"@\(\s*[^(\s][^()]*\|\s*ConvertFrom-Json\s*\)", re.IGNORECASE)   # @(... | ConvertFrom-Json), not @((...) | ...)
+        found = [f"{path.relative_to(ROOT)}:{n}" for path in sorted(ROOT.rglob("*.ps1")) if ".git" not in path.parts
+                 for n, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1)
+                 if not line.lstrip().startswith("#") and wrapped.search(line)]
+        self.assertTrue(wrapped.search("$c = @(Get-Content -LiteralPath $f -Raw | ConvertFrom-Json)"), "the old line is caught")
+        self.assertEqual(found, [])
+
+    def test_every_runner_records_the_host_addresses_evidence_binds_by(self):
+        """A DC logs a ticket and a web server a request by the client's address: the campaign runner's first live
+        results (16 Dec 2026) named no address, and every Kerberos and beacon stage was unbound."""
+        for name in ("Invoke-RasdEmulation.ps1", "Invoke-RasdCampaign.ps1"):
+            text = (ROOT / "red" / name).read_text(encoding="utf-8")
+            self.assertIn("host_ips = $HostIps", text, name)
+            self.assertIn("GetAllNetworkInterfaces()", text, name)
 
     def test_the_dc_export_the_lab_run_asks_for_covers_the_domain_detections(self):
         runner = (ROOT / "red" / "lab" / "Invoke-RasdLabRun.ps1").read_text(encoding="utf-8")
