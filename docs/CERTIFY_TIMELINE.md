@@ -2,7 +2,7 @@
 
 Every commit that changed a rule, certified again with today's engine and judged against today's behaviour specs (`rasd certify audit timeline --write`). A variant is *caught* when the automaton proves the rule fires on every spelling of it, and *missed* when certify builds an event of that variant the rule does not fire on. A rule that did not exist yet adds nothing, so the bars grow as the library does.
 
-36 detections have a behaviour spec today.
+37 detections have a behaviour spec today.
 
 | Commit | Date | Rules | Caught | Missed | Exclusions broken | |
 |---|---|---|---|---|---|---|
@@ -44,7 +44,7 @@ Every commit that changed a rule, certified again with today's engine and judged
 | c336305015 | 2026-12-10 | 24 | 70 | 54 | 0 | `███████░░░░░░` |
 | 01dd232bbd | 2026-12-10 | 24 | 70 | 54 | 0 | `███████░░░░░░` |
 | 1d6881d17b | 2026-12-10 | 24 | 70 | 54 | 0 | `███████░░░░░░` |
-| 821af2c4ba | 2026-12-10 | 25 | 71 | 59 | 0 | `████████░░░░░░` |
+| 821af2c4ba | 2026-12-10 | 25 | 71 | 59 | 0 | `███████░░░░░░` |
 | c211c81e80 | 2026-12-10 | 25 | 72 | 58 | 0 | `████████░░░░░░` |
 | 9ccc655eec | 2026-12-10 | 25 | 72 | 58 | 0 | `████████░░░░░░` |
 | e99daa1159 | 2026-12-10 | 25 | 73 | 57 | 0 | `████████░░░░░░` |
@@ -71,6 +71,7 @@ Every commit that changed a rule, certified again with today's engine and judged
 | c215a85814 | 2026-12-16 | 32 | 98 | 57 | 1 | `██████████░░░░░░` |
 | 023f5b12e4 | 2026-12-16 | 34 | 108 | 59 | 0 | `███████████░░░░░░` |
 | 3da0ef6430 | 2026-12-17 | 38 | 122 | 67 | 0 | `█████████████░░░░░░░` |
-| working tree | now | 38 | 122 | 67 | 0 | `█████████████░░░░░░░` |
+| 0dce602bd9 | 2026-12-17 | 39 | 123 | 68 | 0 | `█████████████░░░░░░░` |
+| working tree | now | 39 | 123 | 68 | 0 | `█████████████░░░░░░░` |
 
 The filled part of a bar is what was caught, the shaded part what was missed.
