@@ -72,6 +72,7 @@ Safety is part of each test, not an afterthought: `-LabConfirmed` is mandatory a
 | [Object-level authorization (IDOR / BOLA)](web/idor_testing/) | web | [T1190](https://attack.mitre.org/techniques/T1190/) | covered | python |
 | [JWT validation (unsigned and tampered tokens)](web/jwt_testing/) | web | [T1606](https://attack.mitre.org/techniques/T1606/) | gap | python |
 | [HTTP security headers and cookie flags](web/security_headers_testing/) | web | - | posture | python |
+| [Files staged and packed with the built-in tar.exe](windows/archive_staging/) | windows | [T1560.001](https://attack.mitre.org/techniques/T1560/001/) | covered | powershell |
 | [Decoy document open - render the beacon document from the file share](windows/decoy_document_open/) | windows | [T1039](https://attack.mitre.org/techniques/T1039/) | covered | powershell |
 | [Event log clearing (dedicated test log, optional Security log)](windows/event_log_clearing/) | windows | [T1685.005](https://attack.mitre.org/techniques/T1685/005/) | covered | powershell |
 | [Honey file access - read the decoy credentials spreadsheet](windows/honey_file_access/) | windows | [T1552.001](https://attack.mitre.org/techniques/T1552/001/) | covered | powershell |
@@ -81,6 +82,8 @@ Safety is part of each test, not an afterthought: `-LabConfirmed` is mandatory a
 | [rundll32 javascript: proxy execution](windows/rundll32_execution/) | windows | [T1218.011](https://attack.mitre.org/techniques/T1218/011/) | covered | powershell |
 | [Scheduled task with a suspicious action (schtasks and PowerShell)](windows/scheduled_task_creation/) | windows | [T1053.005](https://attack.mitre.org/techniques/T1053/005/) | covered | powershell |
 | [Service installed with a cmd.exe /c binary path](windows/service_creation/) | windows | [T1569.002](https://attack.mitre.org/techniques/T1569/002/) | covered | powershell |
+| [Shadow copy created by the run, then deleted with vssadmin](windows/shadow_copy_removal/) | windows | [T1490](https://attack.mitre.org/techniques/T1490/) | covered | powershell |
+| [A process started through WMI (Win32_Process.Create)](windows/wmi_process_create/) | windows | [T1047](https://attack.mitre.org/techniques/T1047/) | covered | powershell |
 <!-- rasd:red-catalog:end -->
 
 Templates for planning and reporting a run: [`templates/`](templates/).

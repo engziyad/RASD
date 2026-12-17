@@ -26,6 +26,15 @@ footprints:
       - {artifact: prefetch_file, shows: WSMPROVHOST.EXE and the child it started}
       - {artifact: bam_entry}
 
+  T1047_process_created_through_wmi:
+    reads: sysmon_1
+    writes:
+      - {artifact: security_4688}
+      - {artifact: security_4624, shows: The network logon that carried a remote call and its source address}
+      - {artifact: prefetch_file, shows: The program WMI started}
+      - {artifact: bam_entry}
+    note: WMI's own record of the call (Microsoft-Windows-WMI-Activity/Operational) is outside the model; the caller's side is on the source host
+
   T1053.005_powershell_scheduled_task_creation:
     reads: sysmon_1
     writes:
@@ -66,12 +75,38 @@ footprints:
       - {artifact: prefetch_file, shows: RUNDLL32.EXE and the libraries it loaded in its first seconds}
       - {artifact: bam_entry}
 
+  T1490_shadow_copy_deletion:
+    reads: sysmon_1
+    writes:
+      - {artifact: security_4688}
+      - {artifact: prefetch_file, shows: VSSADMIN.EXE, WMIC.EXE, WBADMIN.EXE or BCDEDIT.EXE}
+      - {artifact: bam_entry}
+    note: The Volume Shadow Copy service writes its own records to the Application log (VSS), which the model does not list; the deleted copies themselves are gone
+
   T1547.001_registry_run_key_persistence:
     reads: sysmon_13
     writes:
       - {artifact: sysmon_1, shows: The process that wrote the value}
       - {artifact: security_4688}
       - {artifact: run_value}
+
+  T1490_shadow_copy_removed_from_powershell:
+    reads: sysmon_1
+    writes:
+      - {artifact: security_4688}
+      - {artifact: powershell_4104, shows: The code that removed the copies}
+      - {artifact: prefetch_file, shows: POWERSHELL.EXE}
+      - {artifact: bam_entry}
+    note: The Volume Shadow Copy service writes its own records to the Application log (VSS), which the model does not list; the deleted copies themselves are gone
+
+  T1560.001_archive_staged_for_collection:
+    reads: sysmon_1
+    writes:
+      - {artifact: security_4688}
+      - {artifact: usn_record, shows: The archive written into the staging folder}
+      - {artifact: prefetch_file, shows: TAR.EXE, 7Z.EXE or RAR.EXE}
+      - {artifact: bam_entry}
+    note: The archive itself stays on disk until someone removes it, and is the best evidence of what was collected
 
   T1569.002_suspicious_service_installation:
     reads: system_7045

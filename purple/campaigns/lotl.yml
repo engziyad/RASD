@@ -11,7 +11,7 @@ stages:
     run: {test: powershell_encoded_command, step: encoded_command}
   - id: wmi
     phase: Execution
-    run: {stage: wmi_process_create}
+    run: {test: wmi_process_create, step: wmi_process_create}
   - id: task
     phase: Persistence
     run: {test: scheduled_task_creation, step: register_scheduledtask}

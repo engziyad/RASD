@@ -12,6 +12,7 @@ Every row below is backed by artifacts in this repository and re-verified by CI 
 | [Suspicious Child Process of a WinRM Session Host](../../detect/detections/T1021.006_wsmprovhost_suspicious_child/) | [T1021.006](https://attack.mitre.org/techniques/T1021/006/) | SIEM-Ready | detection-engineering | 18 / 7 | 7 | **medium** | [KQL](../../queries/kql/T1021.006_wsmprovhost_suspicious_child.kql) · [SPL](../../queries/spl/T1021.006_wsmprovhost_suspicious_child.spl) |
 | [Deception - Decoy Document Opened (Beacon Requested)](../../detect/detections/T1039_decoy_document_beacon/) | [T1039](https://attack.mitre.org/techniques/T1039/) | SIEM-Ready | detection-engineering | 5 / 4 | 9 | **medium** | [KQL](../../queries/kql/T1039_decoy_document_beacon.kql) · [SPL](../../queries/spl/T1039_decoy_document_beacon.spl) |
 | [Deception - Interaction With a Decoy Network Service](../../detect/detections/T1046_decoy_service_interaction/) | [T1046](https://attack.mitre.org/techniques/T1046/) | SIEM-Ready | detection-engineering | 27 / 12 | 11 | **medium** | [KQL](../../queries/kql/T1046_decoy_service_interaction.kql) · [SPL](../../queries/spl/T1046_decoy_service_interaction.spl) |
+| [Process Created Through WMI, by wmic or as a Shell Under the WMI Provider Host](../../detect/detections/T1047_process_created_through_wmi/) | [T1047](https://attack.mitre.org/techniques/T1047/) | SIEM-Ready | detection-engineering | 27 / 12 | 10 | **medium** | [KQL](../../queries/kql/T1047_process_created_through_wmi.kql) · [SPL](../../queries/spl/T1047_process_created_through_wmi.spl) |
 | [Crontab Installed From Standard Input or a File](../../detect/detections/T1053.003_crontab_noninteractive_install/) | [T1053.003](https://attack.mitre.org/techniques/T1053/003/) | SIEM-Ready | detection-engineering | 5 / 7 | 5 | **partial** | [KQL](../../queries/kql/T1053.003_crontab_noninteractive_install.kql) · [SPL](../../queries/spl/T1053.003_crontab_noninteractive_install.spl) |
 | [Scheduled Task Registered via PowerShell ScheduledTasks Cmdlets](../../detect/detections/T1053.005_powershell_scheduled_task_creation/) | [T1053.005](https://attack.mitre.org/techniques/T1053/005/) | SIEM-Ready | detection-engineering | 14 / 6 | 3 | **partial** | [KQL](../../queries/kql/T1053.005_powershell_scheduled_task_creation.kql) · [SPL](../../queries/spl/T1053.005_powershell_scheduled_task_creation.spl) |
 | [Scheduled Task Created With Suspicious Action](../../detect/detections/T1053.005_schtasks_suspicious_creation/) | [T1053.005](https://attack.mitre.org/techniques/T1053/005/) | SIEM-Ready | detection-engineering | 25 / 6 | 7 | **partial** | [KQL](../../queries/kql/T1053.005_schtasks_suspicious_creation.kql) · [SPL](../../queries/spl/T1053.005_schtasks_suspicious_creation.spl) |
@@ -25,11 +26,14 @@ Every row below is backed by artifacts in this repository and re-verified by CI 
 | [Kubernetes cluster-admin Granted Through a Role Binding](../../detect/detections/T1098.006_kubernetes_cluster_admin_binding/) | [T1098.006](https://attack.mitre.org/techniques/T1098/006/) | Tested | detection-engineering | 9 / 12 | 15 | **partial** | [KQL](../../queries/kql/T1098.006_kubernetes_cluster_admin_binding.kql) · [SPL](../../queries/spl/T1098.006_kubernetes_cluster_admin_binding.spl) |
 | [Deception - Correct Password Presented for the Crackable Decoy Account](../../detect/detections/T1110.002_crackable_decoy_correct_password/) | [T1110.002](https://attack.mitre.org/techniques/T1110/002/) | SIEM-Ready | detection-engineering | 9 / 14 | 16 | **partial** | [KQL](../../queries/kql/T1110.002_crackable_decoy_correct_password.kql) · [SPL](../../queries/spl/T1110.002_crackable_decoy_correct_password.spl) |
 | [Rundll32 Proxy Execution From Suspicious Context](../../detect/detections/T1218.011_rundll32_suspicious_execution/) | [T1218.011](https://attack.mitre.org/techniques/T1218/011/) | SIEM-Ready | detection-engineering | 24 / 9 | 7 | **medium** | [KQL](../../queries/kql/T1218.011_rundll32_suspicious_execution.kql) · [SPL](../../queries/spl/T1218.011_rundll32_suspicious_execution.spl) |
+| [Shadow Copies, Backup Catalog or Boot Recovery Removed](../../detect/detections/T1490_shadow_copy_deletion/) | [T1490](https://attack.mitre.org/techniques/T1490/) | SIEM-Ready | detection-engineering | 13 / 15 | 10 | **medium** | [KQL](../../queries/kql/T1490_shadow_copy_deletion.kql) · [SPL](../../queries/spl/T1490_shadow_copy_deletion.spl) |
+| [Shadow Copies Deleted From PowerShell](../../detect/detections/T1490_shadow_copy_removed_from_powershell/) | [T1490](https://attack.mitre.org/techniques/T1490/) | SIEM-Ready | detection-engineering | 7 / 5 | 4 | **partial** | [KQL](../../queries/kql/T1490_shadow_copy_removed_from_powershell.kql) · [SPL](../../queries/spl/T1490_shadow_copy_removed_from_powershell.spl) |
 | [Run Key Persistence Pointing to Suspicious Location](../../detect/detections/T1547.001_registry_run_key_persistence/) | [T1547.001](https://attack.mitre.org/techniques/T1547/001/) | SIEM-Ready | detection-engineering | 20 / 6 | 4 | **partial** | [KQL](../../queries/kql/T1547.001_registry_run_key_persistence.kql) · [SPL](../../queries/spl/T1547.001_registry_run_key_persistence.spl) |
 | [Deception - Honey Credentials File Opened](../../detect/detections/T1552.001_honey_file_access/) | [T1552.001](https://attack.mitre.org/techniques/T1552/001/) | SIEM-Ready | detection-engineering | 9 / 9 | 13 | **medium** | [KQL](../../queries/kql/T1552.001_honey_file_access.kql) · [SPL](../../queries/spl/T1552.001_honey_file_access.spl) |
 | [Kubernetes Secret Read Through the API Outside the Control Plane](../../detect/detections/T1552.007_kubernetes_secret_read/) | [T1552.007](https://attack.mitre.org/techniques/T1552/007/) | Tested | detection-engineering | 6 / 10 | 14 | **partial** | [KQL](../../queries/kql/T1552.007_kubernetes_secret_read.kql) · [SPL](../../queries/spl/T1552.007_kubernetes_secret_read.spl) |
 | [Deception - Service Ticket Requested for a Honey SPN Account](../../detect/detections/T1558.003_honey_spn_ticket_request/) | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | SIEM-Ready | detection-engineering | 10 / 7 | 12 | **high** | [KQL](../../queries/kql/T1558.003_honey_spn_ticket_request.kql) · [SPL](../../queries/spl/T1558.003_honey_spn_ticket_request.spl) |
 | [Kerberoasting - RC4 Service Ticket Requested for User Account](../../detect/detections/T1558.003_kerberoasting_rc4_tgs/) | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | SIEM-Ready | detection-engineering | 11 / 9 | 6 | **medium** | [KQL](../../queries/kql/T1558.003_kerberoasting_rc4_tgs.kql) · [SPL](../../queries/spl/T1558.003_kerberoasting_rc4_tgs.spl) |
+| [Files Packed by an Archive Tool Into a Staging Folder, With a Password or in Volumes](../../detect/detections/T1560.001_archive_staged_for_collection/) | [T1560.001](https://attack.mitre.org/techniques/T1560/001/) | SIEM-Ready | detection-engineering | 16 / 9 | 8 | **partial** | [KQL](../../queries/kql/T1560.001_archive_staged_for_collection.kql) · [SPL](../../queries/spl/T1560.001_archive_staged_for_collection.spl) |
 | [Suspicious Service Installation (PsExec-style / Command Services)](../../detect/detections/T1569.002_suspicious_service_installation/) | [T1569.002](https://attack.mitre.org/techniques/T1569/002/) | SIEM-Ready | detection-engineering | 26 / 8 | 7 | **medium** | [KQL](../../queries/kql/T1569.002_suspicious_service_installation.kql) · [SPL](../../queries/spl/T1569.002_suspicious_service_installation.spl) |
 | [Deception - Decoy Web Path Requested](../../detect/detections/T1595.003_decoy_web_path_request/) | [T1595.003](https://attack.mitre.org/techniques/T1595/003/) | SIEM-Ready | detection-engineering | 6 / 6 | 11 | **medium** | [KQL](../../queries/kql/T1595.003_decoy_web_path_request.kql) · [SPL](../../queries/spl/T1595.003_decoy_web_path_request.spl) |
 | [Kubernetes Command Run Inside a Pod Through the API](../../detect/detections/T1609_kubernetes_pod_exec/) | [T1609](https://attack.mitre.org/techniques/T1609/) | Tested | detection-engineering | 6 / 11 | 12 | **partial** | [KQL](../../queries/kql/T1609_kubernetes_pod_exec.kql) · [SPL](../../queries/spl/T1609_kubernetes_pod_exec.spl) |
@@ -100,6 +104,18 @@ Coverage claims are only as strong as the telemetry they depend on. These limita
 - An attacker who fingerprints the decoy (the OpenCanary SSH banner, a NAS login page on a host with no other role) and moves on; the inventory sets banners and skins that fit the network, and `rasd deceive --rename` adopts your host identity
 - Reconnaissance that never touches the network - reading a host list from a file share, a CMDB or DNS - produces no decoy record
 - The decoy host itself: if it is down or its log is not forwarded, nothing is recorded, and nothing says so until Test-RasdDecoys.ps1 or the SIEM's heartbeat check runs
+
+### Process Created Through WMI, by wmic or as a Shell Under the WMI Provider Host
+
+**Depth:** medium. Every command run through a shell, PowerShell, a script host or a proxy binary over WMI, local or remote, and every call wmic makes; a program started directly by another caller is left to a hunt over the provider host's children
+
+**Depends on:**
+- Sysmon Event ID 1 (ProcessCreate) - the generated KQL and SPL read Sysmon; Security 4688 works only after remapping NewProcessName and ParentProcessName in tools/mappings.yml, and has no OriginalFileName
+
+**Known blind spots:**
+- A program started directly through Win32_Process.Create (whoami.exe, net.exe, a tool copied to the host) rather than a shell
+- WMI event subscriptions run their consumers under scrcons.exe or WmiPrvSE.exe without Win32_Process.Create, and code that stays inside a WMI provider starts no process
+- A caller other than wmic (Invoke-CimMethod, Invoke-WmiMethod, Impacket, the intruder's own program) leaves no command line naming the call on its own host
 
 ### Crontab Installed From Standard Input or a File
 
@@ -274,6 +290,31 @@ Coverage claims are only as strong as the telemetry they depend on. These limita
 - rundll32 without arguments only matches if the command line is captured exactly
 - A writable folder reached through its 8.3 short name (C:\PROGRA~3\...) - the path branch reads long names only (public data, EVTX-ATTACK-SAMPLES rundll32_cmd_schtask)
 
+### Shadow Copies, Backup Catalog or Boot Recovery Removed
+
+**Depth:** medium. The command-line tools Windows ships for the job; the PowerShell one-liners are a second rule, and deletion through the API from the intruder's own program writes no command line this rule reads
+
+**Depends on:**
+- Sysmon Event ID 1 (ProcessCreate) - the generated KQL and SPL read Sysmon; Security 4688 works only after remapping NewProcessName in tools/mappings.yml, and has no OriginalFileName
+
+**Known blind spots:**
+- Shadow copies deleted through the VSS API or WMI from a program of the intruder's own (no command line names the deletion)
+- diskshadow running a script file (diskshadow /s file.txt), whose delete command is in the file, not on the command line
+- The shadow storage shrunk with vssadmin resize shadowstorage /maxsize=, which drops the oldest copies to fit
+- PowerShell removing Win32_ShadowCopy instances, read by T1490_shadow_copy_removed_from_powershell
+
+### Shadow Copies Deleted From PowerShell
+
+**Depth:** partial. The PowerShell one-liners that remove shadow copies through their WMI class; code run from a file or built at run time writes no command line that names them
+
+**Depends on:**
+- Sysmon Event ID 1 (ProcessCreate) - the generated KQL and SPL read Sysmon; Security 4688 works only after remapping NewProcessName in tools/mappings.yml, and has no OriginalFileName
+
+**Known blind spots:**
+- The same code run from a script file, or built at run time, so the class and the method are not on the command line (script block logging, event 4104, records it)
+- Shadow copies deleted through the VSS API or WMI from a program of the intruder's own
+- The class and the method inside an encoded command, read by the shadow class_and_removal_inside_encoded_command
+
 ### Run Key Persistence Pointing to Suspicious Location
 
 **Depth:** partial. Run and RunOnce keys only; other autostart extensibility points need their own rules
@@ -338,6 +379,19 @@ Coverage claims are only as strong as the telemetry they depend on. These limita
 - AES roasting of one to four accounts (below the volume correlation's threshold, and not RC4)
 - Roasting run on a domain controller - tickets requested from ::1 are filtered with the DC's own service traffic
 - Domains where RC4 is still common
+
+### Files Packed by an Archive Tool Into a Staging Folder, With a Password or in Volumes
+
+**Depth:** partial. The archive tools Windows ships or intruders bring most, when they write into a staging folder or encrypt or split the archive; an archive written elsewhere in the clear is not told apart from ordinary packing
+
+**Depends on:**
+- Sysmon Event ID 1 (ProcessCreate) - the generated KQL and SPL read Sysmon; Security 4688 works only after remapping NewProcessName in tools/mappings.yml, and has no OriginalFileName
+
+**Known blind spots:**
+- An archive written to a relative path from a working folder the command line does not name (the process record's working folder is not read)
+- Archives built inside PowerShell (Compress-Archive, System.IO.Compression) or the intruder's own program, starting no archive tool
+- Other archivers (WinZip, makecab, compact, an archiver the intruder brings under its own name)
+- An archive written to a folder of the intruder's choosing outside the staging folders, without a password or volumes
 
 ### Suspicious Service Installation (PsExec-style / Command Services)
 

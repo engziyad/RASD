@@ -138,3 +138,11 @@ closers:
       is in its definition (az role definition list --custom-role-only), not in the record. The closer is the list of
       the tenant's custom roles that allow roleAssignments/write or every action, kept in the SIEM and joined to the
       definition ID in the request body.
+  - detection: T1047_process_created_through_wmi
+    gap: Another program started directly under the provider host
+    kind: hunt
+    query: wmi_provider_host_children
+    filter:
+      provider_host:
+        ParentImage|endswith: '\WmiPrvSE.exe'
+      condition: provider_host

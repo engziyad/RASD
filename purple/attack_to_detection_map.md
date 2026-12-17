@@ -67,6 +67,21 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 **DFIR:** [decoy_service_interaction](../dfir/playbooks/decoy_service_interaction.md) · **Purple:** [T1046_decoy_service](scenarios/T1046_decoy_service.md) · **Intel:** OilRig, Lazarus Group, APT41, Rocke, Fox Kitten, APT39, Volt Typhoon
 
+## [T1047](https://attack.mitre.org/techniques/T1047/) Windows Management Instrumentation
+
+**Red:** [A process started through WMI (Win32_Process.Create)](../red/windows/wmi_process_create/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Sysmon | 1 · ProcessCreate | cmd.exe whose parent is WmiPrvSE.exe | `T1047_process_created_through_wmi` |
+| Microsoft-Windows-WMI-Activity/Operational | 5857 / 5861 · provider and consumer activity | WMI's own record of the provider that carried out the call, when the channel is collected | investigation |
+
+| Detection | Maturity | KQL | SPL | Triage | Response |
+|---|---|---|---|---|---|
+| [T1047_process_created_through_wmi](../detect/detections/T1047_process_created_through_wmi/) | SIEM-Ready | [kql](../queries/kql/T1047_process_created_through_wmi.kql) | [spl](../queries/spl/T1047_process_created_through_wmi.spl) | [triage](../detect/detections/T1047_process_created_through_wmi/triage.md) | [response](../detect/detections/T1047_process_created_through_wmi/response.md) |
+
+**DFIR:** [lateral_movement](../dfir/playbooks/lateral_movement.md) · **Purple:** [T1047_process_created_through_wmi](scenarios/T1047_process_created_through_wmi.md) · **Intel:** Wizard Spider
+
 ## [T1053.003](https://attack.mitre.org/techniques/T1053/003/) Scheduled Task/Job: Cron
 
 **Red:** [User crontab persistence](../red/linux/cron_persistence/)
@@ -278,6 +293,24 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 **DFIR:** [lsass_access](../dfir/playbooks/lsass_access.md) · **DFIR:** [rundll32_proxy_execution](../dfir/playbooks/rundll32_proxy_execution.md) · **Purple:** [T1218.011_rundll32](scenarios/T1218.011_rundll32.md) · **Intel:** APT28, Lazarus Group
 
+## [T1490](https://attack.mitre.org/techniques/T1490/) Inhibit System Recovery
+
+**Red:** [Shadow copy created by the run, then deleted with vssadmin](../red/windows/shadow_copy_removal/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Sysmon | 1 · ProcessCreate | vssadmin.exe with the delete shadows command line | `T1490_shadow_copy_deletion` |
+| Sysmon | 1 · ProcessCreate | powershell.exe whose command line reads Win32_ShadowCopy and removes the run's copy | `T1490_shadow_copy_removed_from_powershell` |
+| Security | 4688 · A new process has been created | The same process with its command line, when command-line auditing is on | investigation |
+| Application | 8224 · VSS service shut down after idle | The Volume Shadow Copy service records its own work after the deletion | investigation |
+
+| Detection | Maturity | KQL | SPL | Triage | Response |
+|---|---|---|---|---|---|
+| [T1490_shadow_copy_deletion](../detect/detections/T1490_shadow_copy_deletion/) | SIEM-Ready | [kql](../queries/kql/T1490_shadow_copy_deletion.kql) | [spl](../queries/spl/T1490_shadow_copy_deletion.spl) | [triage](../detect/detections/T1490_shadow_copy_deletion/triage.md) | [response](../detect/detections/T1490_shadow_copy_deletion/response.md) |
+| [T1490_shadow_copy_removed_from_powershell](../detect/detections/T1490_shadow_copy_removed_from_powershell/) | SIEM-Ready | [kql](../queries/kql/T1490_shadow_copy_removed_from_powershell.kql) | [spl](../queries/spl/T1490_shadow_copy_removed_from_powershell.spl) | [triage](../detect/detections/T1490_shadow_copy_removed_from_powershell/triage.md) | [response](../detect/detections/T1490_shadow_copy_removed_from_powershell/response.md) |
+
+**DFIR:** [recovery_inhibition](../dfir/playbooks/recovery_inhibition.md) · **Purple:** [T1490_shadow_copy_deletion](scenarios/T1490_shadow_copy_deletion.md) · **Intel:** Wizard Spider
+
 ## [T1547.001](https://attack.mitre.org/techniques/T1547/001/) Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder
 
 **Red:** [HKCU Run value pointing into a user-writable folder](../red/windows/run_key_persistence/)
@@ -340,6 +373,21 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 | [T1558.003_kerberoasting_volume](../detect/correlations/T1558.003_kerberoasting_volume/) (correlation) | Reference | [kql](../queries/kql/correlations/T1558.003_kerberoasting_volume.kql) | [spl](../queries/spl/correlations/T1558.003_kerberoasting_volume.spl) | [triage](../detect/correlations/T1558.003_kerberoasting_volume/triage.md) | [response](../detect/correlations/T1558.003_kerberoasting_volume/response.md) |
 
 **DFIR:** [crackable_decoy_use](../dfir/playbooks/crackable_decoy_use.md) · **DFIR:** [honey_account_use](../dfir/playbooks/honey_account_use.md) · **DFIR:** [kerberoasting](../dfir/playbooks/kerberoasting.md) · **Purple:** [T1558.003_honey_spn](scenarios/T1558.003_honey_spn.md) · **Purple:** [T1558.003_kerberoasting](scenarios/T1558.003_kerberoasting.md) · **Intel:** Wizard Spider
+
+## [T1560.001](https://attack.mitre.org/techniques/T1560/001/) Archive Collected Data: Archive via Utility
+
+**Red:** [Files staged and packed with the built-in tar.exe](../red/windows/archive_staging/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Sysmon | 1 · ProcessCreate | tar.exe with -a -c -f and the archive's path in ProgramData | `T1560.001_archive_staged_for_collection` |
+| Sysmon | 11 · FileCreate | The archive written by tar.exe | investigation |
+
+| Detection | Maturity | KQL | SPL | Triage | Response |
+|---|---|---|---|---|---|
+| [T1560.001_archive_staged_for_collection](../detect/detections/T1560.001_archive_staged_for_collection/) | SIEM-Ready | [kql](../queries/kql/T1560.001_archive_staged_for_collection.kql) | [spl](../queries/spl/T1560.001_archive_staged_for_collection.spl) | [triage](../detect/detections/T1560.001_archive_staged_for_collection/triage.md) | [response](../detect/detections/T1560.001_archive_staged_for_collection/response.md) |
+
+**DFIR:** [data_staging](../dfir/playbooks/data_staging.md) · **Purple:** [T1560.001_archive_staged_for_collection](scenarios/T1560.001_archive_staged_for_collection.md) · **Intel:** Wizard Spider
 
 ## [T1569.002](https://attack.mitre.org/techniques/T1569/002/) System Services: Service Execution
 

@@ -1,0 +1,30 @@
+# Shadow rules of T1560.001_archive_staged_for_collection: one for each known gap of behavior.yml that a second rule can
+# close. rasd shadow composes the deployed rule as (the widened condition) and not (the rule's own condition), and proves
+# it closes the gap, never repeats the rule's alert and stays quiet on the rule's exclusions (docs/SHADOWS.md).
+shadows:
+  - name: quote_inside_staged_archive_words
+    id: 76d4c48b-8e85-461b-ae3b-719ba223cd64
+    closes:
+      - tar writing an archive into a staging folder, quoted part inside an argument
+      - 7-Zip or RAR adding files into a staging folder, with a password or in volumes, quoted part inside an argument
+    kind: evasion
+    title: Evasion - Archive Staging Folder or Password Switch Broken by Quotes
+    description: >-
+      tar, 7-Zip or RAR writing an archive with quotes inside the staging folder's name, the add command or the
+      password or volume switch, as in C:\Pro""gramData\x.tar or -hp""secret. A program that takes its arguments
+      from the C runtime receives them without the quotes, so the archive is written where the rule looks, while a
+      rule that reads each word unbroken finds nothing. Nothing writes these words this way by accident.
+    date: 2026-12-17
+    level: medium
+    tags:
+      - attack.t1027.010
+    detection:
+      quoted_staging_folder:
+        CommandLine|re: '(?i)[\\/]"*(?:P"*r"*o"*g"*r"*a"*m"*D"*a"*t"*a|U"*s"*e"*r"*s"*[\\/]+"*P"*u"*b"*l"*i"*c|A"*p"*p"*D"*a"*t"*a"*[\\/]+"*L"*o"*c"*a"*l"*[\\/]+"*T"*e"*m"*p|W"*i"*n"*d"*o"*w"*s"*[\\/]+"*T"*e"*m"*p|P"*e"*r"*f"*L"*o"*g"*s|\$"*R"*e"*c"*y"*c"*l"*e"*\."*B"*i"*n)"*[\\/]'
+      quoted_add:
+        CommandLine|re: '(?i)\s"*[au]"*\s'
+      quoted_protected_or_split:
+        CommandLine|re: '(?i)\s"*-"*(?:h"*)?p"*[^\s"]|\s"*-"*v"*\d'
+      condition: (selection_tar_img and quoted_staging_folder and not filter_tar_read) or ((selection_7z_img or selection_rar_img) and quoted_add and (quoted_staging_folder or quoted_protected_or_split))
+    falsepositives:
+      - None known; a folder name or switch with quotes inside it was written to defeat text matching

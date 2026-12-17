@@ -74,6 +74,26 @@
    "false_negatives": 1
   },
   {
+   "detection": "T1047_process_created_through_wmi",
+   "score": 67,
+   "recordings": 2,
+   "fired_on": 2,
+   "in_sample": false,
+   "sigmahq": {
+    "fired": 3,
+    "samples": 19
+   },
+   "holdout": "-",
+   "false_positives": 0,
+   "sources": [
+    "evtx-attack-samples",
+    "splunk-attack-data"
+   ],
+   "recall": 1.0,
+   "lab": "fired",
+   "false_negatives": 0
+  },
+  {
    "detection": "T1053.003_crontab_noninteractive_install",
    "score": 33,
    "recordings": 4,
@@ -275,8 +295,8 @@
   {
    "detection": "T1218.011_rundll32_suspicious_execution",
    "score": 78,
-   "recordings": 19,
-   "fired_on": 17,
+   "recordings": 20,
+   "fired_on": 18,
    "in_sample": true,
    "sigmahq": {
     "fired": 1,
@@ -289,9 +309,48 @@
     "otrf-security-datasets",
     "splunk-attack-data"
    ],
-   "recall": 0.895,
+   "recall": 0.9,
    "lab": "fired",
    "false_negatives": 9
+  },
+  {
+   "detection": "T1490_shadow_copy_deletion",
+   "score": 67,
+   "recordings": 2,
+   "fired_on": 2,
+   "in_sample": false,
+   "sigmahq": {
+    "fired": 1,
+    "samples": 7
+   },
+   "holdout": "-",
+   "false_positives": 0,
+   "sources": [
+    "evtx-attack-samples",
+    "splunk-attack-data"
+   ],
+   "recall": 1.0,
+   "lab": "fired",
+   "false_negatives": 0
+  },
+  {
+   "detection": "T1490_shadow_copy_removed_from_powershell",
+   "score": 63,
+   "recordings": 1,
+   "fired_on": 1,
+   "in_sample": false,
+   "sigmahq": {
+    "fired": 0,
+    "samples": 7
+   },
+   "holdout": "-",
+   "false_positives": 0,
+   "sources": [
+    "splunk-attack-data"
+   ],
+   "recall": 1.0,
+   "lab": "none",
+   "false_negatives": 0
   },
   {
    "detection": "T1547.001_registry_run_key_persistence",
@@ -383,6 +442,25 @@
    "recall": 1.0,
    "lab": "fired",
    "false_negatives": 5
+  },
+  {
+   "detection": "T1560.001_archive_staged_for_collection",
+   "score": 63,
+   "recordings": 1,
+   "fired_on": 1,
+   "in_sample": false,
+   "sigmahq": {
+    "fired": 0,
+    "samples": 2
+   },
+   "holdout": "-",
+   "false_positives": 0,
+   "sources": [
+    "splunk-attack-data"
+   ],
+   "recall": 1.0,
+   "lab": "fired",
+   "false_negatives": 0
   },
   {
    "detection": "T1569.002_suspicious_service_installation",

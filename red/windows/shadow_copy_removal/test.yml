@@ -1,0 +1,96 @@
+id: shadow_copy_removal
+name: Shadow copy created by the run, then deleted with vssadmin
+platform: windows
+mitre:
+  technique: T1490
+  technique_name: Inhibit System Recovery
+  tactics: [impact]
+objective: >
+  Remove a host's recovery point the way ransomware does just before it encrypts, and prove the
+  recovery-removal detection fires on the process that did it. The test makes one shadow copy of its
+  own and deletes exactly that copy with vssadmin, the command ransomware runs on every copy, so no
+  restore point that existed before the run is touched.
+prerequisites:
+  - Windows Server lab VM (vssadmin create and Win32_ShadowCopy.Create need a server SKU), elevated PowerShell
+  - Sysmon (Event ID 1) installed with command lines; Application log collected for the VSS service's own records
+safety:
+  - Runs only with -LabConfirmed on a disposable lab VM you own; the lab guard checks the machine itself
+  - The shadow copy deleted is the one the run made, by its ID; /all is never given
+  - The copy's ID is written under C:\ProgramData\<marker>, so cleanup can only remove what this run made
+execution:
+  - "Invoke-CimMethod -ClassName Win32_ShadowCopy -MethodName Create -Arguments @{Volume='C:\\'; Context='ClientAccessible'}"
+  - "vssadmin.exe delete shadows /shadow={<id>} /quiet"
+  - "Second step: another copy made the same way, then powershell.exe -Command \"Get-CimInstance Win32_ShadowCopy -Filter \\\"ID='<id>'\\\" | Remove-CimInstance\""
+  - cleanup.ps1 deletes the run's copy by its ID if it is still there and removes the marker folder
+steps:
+  - id: shadow_copy_removal
+    name: Shadow copy created by the run, then deleted with vssadmin
+    script: emulate_shadow_copy_removal.ps1
+    needs_admin: true
+    detections: [T1490_shadow_copy_deletion]
+  - id: shadow_copy_removal_powershell
+    name: Shadow copy created by the run, then removed from a PowerShell command line through Win32_ShadowCopy
+    script: emulate_shadow_copy_removal_powershell.ps1
+    needs_admin: true
+    detections: [T1490_shadow_copy_removed_from_powershell]
+scripts:
+  cleanup: cleanup.ps1
+telemetry:
+  - source: Sysmon
+    event: "1 · ProcessCreate"
+    description: vssadmin.exe with the delete shadows command line
+    fields:
+      Image: 'C:\Windows\System32\vssadmin.exe'
+      OriginalFileName: VSSADMIN.EXE
+      CommandLine: '"C:\Windows\system32\vssadmin.exe" delete shadows /shadow={<id>} /quiet'
+    used_by: [T1490_shadow_copy_deletion]
+  - source: Sysmon
+    event: "1 · ProcessCreate"
+    description: powershell.exe whose command line reads Win32_ShadowCopy and removes the run's copy
+    fields:
+      Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+      CommandLine: 'powershell.exe -NoProfile -NonInteractive -Command Get-CimInstance Win32_ShadowCopy -Filter "ID=''<id>''" | Remove-CimInstance'
+    used_by: [T1490_shadow_copy_removed_from_powershell]
+  - source: Security
+    event: "4688 · A new process has been created"
+    description: The same process with its command line, when command-line auditing is on
+    fields:
+      NewProcessName: 'C:\Windows\System32\vssadmin.exe'
+  - source: Application
+    event: "8224 · VSS service shut down after idle"
+    description: The Volume Shadow Copy service records its own work after the deletion
+logging:
+  - "Sysmon with ProcessCreate (Event ID 1) and command lines"
+  - "Advanced Audit Policy: Detailed Tracking > Audit Process Creation = Success, with command line (Security 4688)"
+dfir_artifacts:
+  - artifact: Shadow copies left on the host
+    location: Volume Shadow Copy service
+    collect: "vssadmin list shadows; Get-CimInstance Win32_ShadowCopy | Select-Object ID, InstallDate, VolumeName"
+    purpose: Which restore points remain, and whether the deletion took every copy or one
+  - artifact: The deleting process and its parent
+    location: Sysmon 1 / Security 4688
+    collect: "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; Id=1} | Where-Object { $_.Message -match 'vssadmin|wbadmin|bcdedit|shadowcopy' }"
+    purpose: The command, the account and the parent chain that ran it
+  - artifact: Volume Shadow Copy service records
+    location: Application log, source VSS
+    collect: "Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='VSS'} -MaxEvents 50"
+    purpose: When the service last worked, beside the deletion
+cleanup:
+  actions:
+    - Deletes each of the run's shadow copies by the ID it recorded, if the copy is still there
+    - Removes C:\ProgramData\<marker>\shadow_copy_removal and the marker folder when it is empty
+  verify: No shadow copy with a recorded ID and no folder of the marker is left
+sample_output:
+  console: |
+    [T1490] shadow copy {4F1C2B3A-0D5E-4B7A-9C11-2A3B4C5D6E7F} created for this run
+    [T1490] vssadmin deleted shadow copy {4F1C2B3A-0D5E-4B7A-9C11-2A3B4C5D6E7F}
+    [T1490] shadow copy {7A2C9E41-5B3D-4F0A-8E61-0C9D2B7F4A13} created for this run
+    [T1490] PowerShell removed shadow copy {7A2C9E41-5B3D-4F0A-8E61-0C9D2B7F4A13} through Win32_ShadowCopy
+    [cleanup] verified: no shadow copy or folder of rasd_1a2b3c4d is left
+  events:
+    - detection: T1490_shadow_copy_deletion
+      case: "red: shadow_copy_removal emulation"
+    - detection: T1490_shadow_copy_removed_from_powershell
+      case: "red: shadow_copy_removal emulation (PowerShell)"
+dfir_playbook: dfir/playbooks/recovery_inhibition.md
+purple_scenario: purple/scenarios/T1490_shadow_copy_deletion.md

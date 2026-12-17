@@ -1,14 +1,14 @@
 ---
 playbook: lateral_movement
-techniques: [T1021.002, T1021.006, T1569.002, T1053.005]
-detections: [T1569.002_suspicious_service_installation, T1053.005_schtasks_suspicious_creation, T1021.006_wsmprovhost_suspicious_child]
-red_tests: [service_creation, scheduled_task_creation, winrm_access_validation]
+techniques: [T1021.002, T1021.006, T1569.002, T1053.005, T1047]
+detections: [T1569.002_suspicious_service_installation, T1053.005_schtasks_suspicious_creation, T1021.006_wsmprovhost_suspicious_child, T1047_process_created_through_wmi]
+red_tests: [service_creation, scheduled_task_creation, winrm_access_validation, wmi_process_create]
 ---
 
 # DFIR Playbook: Lateral Movement
 
 ## Trigger
-Signs that one host executed code on another: a service installed over SMB (7045 after a 4624 type 3), a task created remotely (`schtasks /s`), a WinRM shell (`wsmprovhost.exe`), or a storyline in `rasd replay` with a pivot to another host.
+Signs that one host executed code on another: a service installed over SMB (7045 after a 4624 type 3), a task created remotely (`schtasks /s`), a WinRM shell (`wsmprovhost.exe`), a shell started over WMI (`WmiPrvSE.exe` as its parent), or a storyline in `rasd replay` with a pivot to another host.
 
 ## Required Data
 - Network logons (4624 type 3) on the target, and explicit-credential logons (4648) on the source host, which names the target server
@@ -36,6 +36,7 @@ Signs that one host executed code on another: a service installed over SMB (7045
 | Execution mechanism | 7045 / 4698 / WinRM 91 | How code ran on the target |
 | Share access | Security 5140 / 5145 | Tool transfer to the target |
 | Remote process trees | Sysmon EID 1 on the target | What the attacker did after arriving |
+| WMI calls | Sysmon EID 1 children of `WmiPrvSE.exe`, joined to 4624 type 3 by logon id | The command sent over WMI and the host it came from |
 
 ## Escalate If
 - Any remote execution from a workstation to a server
@@ -204,5 +205,54 @@ Sysmon
 - **L1**: Identify the source host and the account used (4624 `IpAddress`, `TargetUserName`); Identify the mechanism: service, task, WinRM, WMI (`WmiPrvSE.exe` children); List what ran on the target through that mechanism; Check whether the same source reached other hosts in the same hour; Decide containment for the source host - it is the one with the attacker on it. Close only as its Closure Guidance says.
 - **L2** when: Any remote execution from a workstation to a server; Execution with an account that does not normally administer the target; The same source reaching several hosts; Remote execution followed by credential access on the target.
 - **L3** when: Always on a confirmed alert: the technique is lateral-movement; A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
+- **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
+
+### T1047_process_created_through_wmi
+
+DFIR readiness **90/100** (missing: siem timeline) · severity high · contract [`T1047_process_created_through_wmi/contract.yml`](../../detect/detections/T1047_process_created_through_wmi/contract.yml), fields the rule needs: `ParentImage`, `Image`, `OriginalFileName`, `CommandLine`
+
+**Evidence checklist**
+
+- [ ] Sysmon Event ID 1 (ProcessCreate) - the generated KQL and SPL read Sysmon; Security 4688 works only after remapping NewProcessName and ParentProcessName in tools/mappings.yml, and has no OriginalFileName · SIEM / host log · collect: the queries below
+- [ ] The child of the provider host · Sysmon 1 / Security 4688 · collect: `Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; Id=1} | Where-Object { $_.Message -match 'WmiPrvSE.exe' }`
+- [ ] The network logon that carried the call · Security 4624 (logon type 3) with the child's logon id · collect: `Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624} | Where-Object { $_.Properties[8].Value -eq 3 }`
+- [ ] WMI activity · Microsoft-Windows-WMI-Activity/Operational · collect: `Get-WinEvent -LogName 'Microsoft-Windows-WMI-Activity/Operational' -MaxEvents 200`
+
+**Expected timeline** (the kept lab run)
+
+- T+0 s: the emulation step started on FS01 (2026-12-16T11:46:11.772719Z, test `wmi_process_create`)
+- T+0.158 s: the matching event was written on the host (1 event(s))
+- cleanup: verified
+
+**Commands**
+
+```powershell
+Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; Id=1; StartTime=(Get-Date).AddHours(-24)} |
+    Select-Object TimeCreated, Id, MachineName, @{n='Data';e={$_.Properties.Value -join ' | '}} |
+    Export-Csv -NoTypeInformation "$env:TEMP\rasd-evidence-$env:COMPUTERNAME.csv"
+```
+
+```bash
+jq -c '.' export.jsonl | head  # the alert's records in an export
+rasd replay export.jsonl --filter T1047_process_created_through_wmi
+```
+
+```spl
+index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
+| where ((match('ParentImage', "(?i)\\\\WmiPrvSE\\.exe$") AND ((match('Image', "(?i)\\\\cmd\\.exe$") OR match('Image', "(?i)\\\\powershell\\.exe$") OR match('Image', "(?i)\\\\pwsh\\.exe$") OR match('Image', "(?i)\\\\wscript\\.exe$") OR match('Image', "(?i)\\\\cscript\\.exe$") OR match('Image', "(?i)\\\\mshta\\.exe$") OR match('Image', "(?i)\\\\rundll32\\.exe$") OR match('Image', "(?i)\\\\regsvr32\\.exe$") OR match('Image', "(?i)\\\\certutil\\.exe$") OR match('Image', "(?i)\\\\bitsadmin\\.exe$")) OR (lower('OriginalFileName')="cmd.exe" OR lower('OriginalFileName')="powershell.exe" OR lower('OriginalFileName')="pwsh.dll" OR lower('OriginalFileName')="wscript.exe" OR lower('OriginalFileName')="cscript.exe" OR lower('OriginalFileName')="mshta.exe" OR lower('OriginalFileName')="rundll32.exe" OR lower('OriginalFileName')="regsvr32.exe" OR lower('OriginalFileName')="certutil.exe" OR lower('OriginalFileName')="bitsadmin.exe"))) OR ((match('Image', "(?i)\\\\wmic\\.exe$") OR lower('OriginalFileName')="wmic.exe") AND (match('CommandLine', "(?i)process") AND match('CommandLine', "(?i)call") AND match('CommandLine', "(?i)create"))))
+```
+
+```kql
+// Process Created Through WMI, by wmic or as a Shell Under the WMI Provider Host | ef15281b-068c-4914-9823-180b7441111d
+Sysmon
+| where EventID == 1
+| where ((ParentImage endswith @"\WmiPrvSE.exe" and ((Image endswith @"\cmd.exe" or Image endswith @"\powershell.exe" or Image endswith @"\pwsh.exe" or Image endswith @"\wscript.exe" or Image endswith @"\cscript.exe" or Image endswith @"\mshta.exe" or Image endswith @"\rundll32.exe" or Image endswith @"\regsvr32.exe" or Image endswith @"\certutil.exe" or Image endswith @"\bitsadmin.exe") or (OriginalFileName =~ @"Cmd.Exe" or OriginalFileName =~ @"PowerShell.EXE" or OriginalFileName =~ @"pwsh.dll" or OriginalFileName =~ @"wscript.exe" or OriginalFileName =~ @"cscript.exe" or OriginalFileName =~ @"MSHTA.EXE" or OriginalFileName =~ @"RUNDLL32.EXE" or OriginalFileName =~ @"REGSVR32.EXE" or OriginalFileName =~ @"CertUtil.exe" or OriginalFileName =~ @"bitsadmin.exe"))) or ((Image endswith @"\wmic.exe" or OriginalFileName =~ @"wmic.exe") and (CommandLine contains @"process" and CommandLine contains @"call" and CommandLine contains @"create")))
+```
+
+**Escalation**
+
+- **L1**: Identify the source host and the account used (4624 `IpAddress`, `TargetUserName`); Identify the mechanism: service, task, WinRM, WMI (`WmiPrvSE.exe` children); List what ran on the target through that mechanism; Check whether the same source reached other hosts in the same hour; Decide containment for the source host - it is the one with the attacker on it. Close only as its Closure Guidance says.
+- **L2** when: Any remote execution from a workstation to a server; Execution with an account that does not normally administer the target; The same source reaching several hosts; Remote execution followed by credential access on the target.
+- **L3** when: A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
 - **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
 <!-- rasd:operational:end -->

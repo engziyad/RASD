@@ -4,7 +4,7 @@
 
 A detection is reproduced when a second lab, built on other machines, fires it again from its own telemetry. This page is what `rasd evidence --check` finds today in the 4 run(s) kept in this folder: each one is read again on every build, so a detection loses a witness here in the same build its rule stops firing on that run.
 
-**10 of 25 detection(s) fire in two independent labs.** The rest fire in one; their evidence is a single recording.
+**10 of 28 detection(s) fire in two independent labs.** The rest fire in one; their evidence is a single recording.
 
 | Detection | `azure-20261205` | `cloudvm-20261216` | `hosted-45453509158` | `hosted-49157217113` | Labs |
 |---|---|---|---|---|---:|
@@ -20,6 +20,7 @@ A detection is reproduced when a second lab, built on other machines, fires it a
 | [T1685.005_system_log_cleared](../../detect/detections/T1685.005_system_log_cleared/evidence.md) | fires | - | fires | - | 2 |
 | [T1039_decoy_document_beacon](../../detect/detections/T1039_decoy_document_beacon/evidence.md) | fires | - | - | - | 1 |
 | [T1046_decoy_service_interaction](../../detect/detections/T1046_decoy_service_interaction/evidence.md) | - | - | fires | - | 1 |
+| [T1047_process_created_through_wmi](../../detect/detections/T1047_process_created_through_wmi/evidence.md) | fires | - | - | - | 1 |
 | [T1053.003_crontab_noninteractive_install](../../detect/detections/T1053.003_crontab_noninteractive_install/evidence.md) | - | - | fires | - | 1 |
 | [T1059.004_linux_suspicious_shell_execution](../../detect/detections/T1059.004_linux_suspicious_shell_execution/evidence.md) | - | - | fires | - | 1 |
 | [T1078.002_honey_account_authentication](../../detect/detections/T1078.002_honey_account_authentication/evidence.md) | fires | - | - | - | 1 |
@@ -27,9 +28,11 @@ A detection is reproduced when a second lab, built on other machines, fires it a
 | [T1110.003_password_spray_burst](../../detect/correlations/T1110.003_password_spray_burst/evidence.md) | fires | - | - | - | 1 |
 | [T1190_object_id_enumeration](../../detect/correlations/T1190_object_id_enumeration/evidence.md) | - | - | fires | - | 1 |
 | [T1218.011_rundll32_suspicious_execution](../../detect/detections/T1218.011_rundll32_suspicious_execution/evidence.md) | - | - | fires | - | 1 |
+| [T1490_shadow_copy_deletion](../../detect/detections/T1490_shadow_copy_deletion/evidence.md) | fires | - | - | - | 1 |
 | [T1558.003_honey_spn_ticket_request](../../detect/detections/T1558.003_honey_spn_ticket_request/evidence.md) | fires | - | - | - | 1 |
 | [T1558.003_kerberoasting_rc4_tgs](../../detect/detections/T1558.003_kerberoasting_rc4_tgs/evidence.md) | fires | - | - | - | 1 |
 | [T1558.003_kerberoasting_volume](../../detect/correlations/T1558.003_kerberoasting_volume/evidence.md) | fires | - | - | - | 1 |
+| [T1560.001_archive_staged_for_collection](../../detect/detections/T1560.001_archive_staged_for_collection/evidence.md) | fires | - | - | - | 1 |
 | [T1595.003_api_auth_probing](../../detect/correlations/T1595.003_api_auth_probing/evidence.md) | - | - | fires | - | 1 |
 | [T1609_kubernetes_pod_exec](../../detect/detections/T1609_kubernetes_pod_exec/evidence.md) | - | fires | - | - | 1 |
 | [T1685.005_security_log_cleared](../../detect/detections/T1685.005_security_log_cleared/evidence.md) | fires | - | - | - | 1 |

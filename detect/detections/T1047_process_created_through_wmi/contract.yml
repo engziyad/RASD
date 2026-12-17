@@ -1,0 +1,93 @@
+# yaml-language-server: $schema=../../../schemas/contract.schema.json
+detection_id: T1047_process_created_through_wmi
+name: Process Created Through WMI, by wmic or as a Shell Under the WMI Provider Host
+maturity: siem-ready
+owner: detection-engineering
+primary_technique: attack.t1047
+related_techniques:
+- attack.t1021.003
+data_contract:
+  required_logsource:
+    product: windows
+    category: process_creation
+  required_events:
+  - Sysmon Event ID 1 (ProcessCreate) - the generated KQL and SPL read Sysmon; Security 4688 works only after remapping NewProcessName
+    and ParentProcessName in tools/mappings.yml, and has no OriginalFileName
+  required_fields:
+  - ParentImage
+  - Image
+  - OriginalFileName
+  - CommandLine
+  optional_fields:
+  - ParentCommandLine
+  - User
+  - LogonId
+  telemetry_risk:
+    missing_parentimage: critical
+    missing_commandline: high
+    missing_originalfilename: medium
+detection_logic:
+  type: single-event
+  confidence: high
+  severity: high
+  expected_noise: low
+  blind_spots:
+  - A program started directly through Win32_Process.Create (whoami.exe, net.exe, a tool copied to the host) rather than a
+    shell
+  - WMI event subscriptions run their consumers under scrcons.exe or WmiPrvSE.exe without Win32_Process.Create, and code that
+    stays inside a WMI provider starts no process
+  - A caller other than wmic (Invoke-CimMethod, Invoke-WmiMethod, Impacket, the intruder's own program) leaves no command line
+    naming the call on its own host
+coverage_depth:
+  level: medium
+  reason: Every command run through a shell, PowerShell, a script host or a proxy binary over WMI, local or remote, and every
+    call wmic makes; a program started directly by another caller is left to a hunt over the provider host's children
+risk_model:
+  base_score: 65
+  increase_if:
+  - condition: host_is_critical
+    add: 20
+  - condition: outside_business_hours
+    add: 10
+  - condition: user_is_privileged
+    add: 5
+  decrease_if:
+  - condition: approved_change_window
+    subtract: 20
+validation:
+  mutation_tests_required: true
+  lab_emulation_available: true
+  siem_backends:
+  - splunk
+  - kql
+triage:
+  first_checks:
+  - Identify the account, the host and the child's command line
+  - Find the network logon (Security 4624 type 3) on the host at that moment, and the source address it came from
+  - Check whether the source is a management server that runs commands this way by design
+  escalate_if:
+  - The command line writes its output to a share or a temporary file (the wmiexec pattern), or reads credentials or the
+    domain
+  - The source host is a workstation, or the account is not one that manages servers
+response:
+  l1_action: Identify account, host, source address and command line; check for a management product that sends commands over
+    WMI at that time
+  l2_action: Pivot to the source host for wmic, PowerShell or Impacket activity, and to every other host the same account reached
+    over WMI or SMB in the hour
+  ir_action: Treat as lateral movement; isolate the source and the target if the source is not a known management server, reset
+    the account
+  evidence:
+  - Process creation event with parent, command line and logon id
+  - Network logon on the target that carried the call (4624 type 3, same logon id)
+  - WMI-Activity operational records on the target (5857, 5861) when collected
+  containment:
+  - Isolate the source host if it is not a management server
+  - Disable or reset the account until the activity is explained
+  - Block WMI (DCOM, TCP 135 and the dynamic range) from workstations to servers
+governance:
+  evidence_type:
+  - detection rule
+  - test results
+  - generated SIEM query
+  - ATT&CK mapping
+  - response playbook

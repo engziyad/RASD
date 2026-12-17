@@ -1,0 +1,72 @@
+id: archive_staging
+name: Files staged and packed with the built-in tar.exe
+platform: windows
+mitre:
+  technique: T1560.001
+  technique_name: "Archive Collected Data: Archive via Utility"
+  tactics: [collection]
+objective: >
+  Pack collected files the way an intruder prepares them to leave a host, with the tar.exe Windows
+  ships, into a folder every account can write, and prove the archive-staging detection fires. The
+  files are five documents the run writes itself; nothing leaves the host.
+prerequisites:
+  - Windows 10 1803 or later, or Windows Server 2019 or later (tar.exe), PowerShell 5.1 or later
+  - Sysmon (Event ID 1) installed with command lines
+safety:
+  - Runs only with -LabConfirmed on a disposable lab VM you own; the lab guard checks the machine itself
+  - Packs only the five files it writes under C:\ProgramData\<marker>\archive_staging\data
+  - Cleanup removes only the marker's folder; no file is sent anywhere
+execution:
+  - "Five documents written under C:\\ProgramData\\<marker>\\archive_staging\\data"
+  - "tar.exe -a -c -f C:\\ProgramData\\<marker>\\archive_staging\\stage-<marker>.zip -C ...\\data ."
+  - cleanup.ps1 removes the marker's folder
+steps:
+  - id: archive_staging
+    name: Files staged and packed with the built-in tar.exe
+    script: emulate_archive_staging.ps1
+    needs_admin: false
+    detections: [T1560.001_archive_staged_for_collection]
+    bind:
+      T1560.001_archive_staged_for_collection: '{marker}'
+scripts:
+  cleanup: cleanup.ps1
+telemetry:
+  - source: Sysmon
+    event: "1 · ProcessCreate"
+    description: tar.exe with -a -c -f and the archive's path in ProgramData
+    fields:
+      Image: 'C:\Windows\System32\tar.exe'
+      OriginalFileName: bsdtar
+      CommandLine: 'tar.exe -a -c -f C:\ProgramData\<marker>\archive_staging\stage-<marker>.zip -C ... .'
+    used_by: [T1560.001_archive_staged_for_collection]
+  - source: Sysmon
+    event: "11 · FileCreate"
+    description: The archive written by tar.exe
+logging:
+  - "Sysmon with ProcessCreate (Event ID 1) and command lines; FileCreate (Event ID 11) for the archive"
+dfir_artifacts:
+  - artifact: The archive
+    location: The path on the tar, 7-Zip or RAR command line
+    collect: "Get-Item <archive path> | Select-Object FullName, Length, CreationTimeUtc; tar.exe -tvf <archive path>"
+    purpose: What was packed, how much, and when
+  - artifact: The packing process and its parent
+    location: Sysmon 1 / Security 4688
+    collect: "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; Id=1} | Where-Object { $_.Message -match 'tar.exe|7z|rar.exe' }"
+    purpose: The command, the account and the chain that ran it
+  - artifact: What left the host afterwards
+    location: Sysmon 3 (network connections), proxy and firewall logs
+    collect: "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; Id=3} -MaxEvents 500"
+    purpose: Whether the archive was sent out, and where
+cleanup:
+  actions:
+    - Removes C:\ProgramData\<marker>\archive_staging (the documents and the archive) and the marker folder when it is empty
+  verify: The marker's archive_staging folder no longer exists
+sample_output:
+  console: |
+    [T1560.001] staged archive C:\ProgramData\rasd_1a2b3c4d\archive_staging\stage-rasd_1a2b3c4d.zip
+    [cleanup] verified: staged archive of rasd_1a2b3c4d removed
+  events:
+    - detection: T1560.001_archive_staged_for_collection
+      case: "red: archive_staging emulation"
+dfir_playbook: dfir/playbooks/data_staging.md
+purple_scenario: purple/scenarios/T1560.001_archive_staged_for_collection.md

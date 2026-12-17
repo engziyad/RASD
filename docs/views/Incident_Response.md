@@ -91,6 +91,27 @@ Preserve evidence **before** containment actions that destroy it (deleting tasks
 
 ---
 
+## Process Created Through WMI, by wmic or as a Shell Under the WMI Provider Host
+
+**Technique:** [T1047](https://attack.mitre.org/techniques/T1047/) · **Rule:** [`T1047_process_created_through_wmi`](../../detect/detections/T1047_process_created_through_wmi/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | Pivot to the source host for wmic, PowerShell or Impacket activity, and to every other host the same account reached over WMI or SMB in the hour |
+| Incident response | Treat as lateral movement; isolate the source and the target if the source is not a known management server, reset the account |
+
+### Evidence to collect
+- Process creation event with parent, command line and logon id
+- Network logon on the target that carried the call (4624 type 3, same logon id)
+- WMI-Activity operational records on the target (5857, 5861) when collected
+
+### Containment
+1. Isolate the source host if it is not a management server
+2. Disable or reset the account until the activity is explained
+3. Block WMI (DCOM, TCP 135 and the dynamic range) from workstations to servers
+
+---
+
 ## Crontab Installed From Standard Input or a File
 
 **Technique:** [T1053.003](https://attack.mitre.org/techniques/T1053/003/) · **Rule:** [`T1053.003_crontab_noninteractive_install`](../../detect/detections/T1053.003_crontab_noninteractive_install/)
@@ -367,6 +388,48 @@ Preserve evidence **before** containment actions that destroy it (deleting tasks
 
 ---
 
+## Shadow Copies, Backup Catalog or Boot Recovery Removed
+
+**Technique:** [T1490](https://attack.mitre.org/techniques/T1490/) · **Rule:** [`T1490_shadow_copy_deletion`](../../detect/detections/T1490_shadow_copy_deletion/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | Look for encryption activity (mass file writes, ransom notes) and lateral movement from the same account across the estate within the hour |
+| Incident response | Treat as ransomware in progress; isolate the host and its file shares from the network, preserve memory, protect backups that are still reachable |
+
+### Evidence to collect
+- Process creation event with command line and parent
+- The VSS service's own records in the Application log
+- Files created or renamed on the host in the following minutes
+
+### Containment
+1. Isolate the host from the network and disconnect its shares
+2. Take offline or immutable copies of backups that are still reachable
+3. Disable the account that ran the command until it is explained
+
+---
+
+## Shadow Copies Deleted From PowerShell
+
+**Technique:** [T1490](https://attack.mitre.org/techniques/T1490/) · **Rule:** [`T1490_shadow_copy_removed_from_powershell`](../../detect/detections/T1490_shadow_copy_removed_from_powershell/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | Look for encryption activity (mass file writes, ransom notes) and lateral movement from the same account across the estate within the hour |
+| Incident response | Treat as ransomware in progress; isolate the host and its file shares from the network, preserve memory, protect backups that are still reachable |
+
+### Evidence to collect
+- Process creation event with command line and parent
+- PowerShell script block records (4104) of the same process
+- Files created or renamed on the host in the following minutes
+
+### Containment
+1. Isolate the host from the network and disconnect its shares
+2. Take offline or immutable copies of backups that are still reachable
+3. Disable the account that ran the command until it is explained
+
+---
+
 ## Run Key Persistence Pointing to Suspicious Location
 
 **Technique:** [T1547.001](https://attack.mitre.org/techniques/T1547/001/) · **Rule:** [`T1547.001_registry_run_key_persistence`](../../detect/detections/T1547.001_registry_run_key_persistence/)
@@ -470,6 +533,27 @@ Preserve evidence **before** containment actions that destroy it (deleting tasks
 1. Rotate passwords of targeted service accounts
 2. Move service accounts to gMSA or 25+ character passwords
 3. Disable RC4 where possible
+
+---
+
+## Files Packed by an Archive Tool Into a Staging Folder, With a Password or in Volumes
+
+**Technique:** [T1560.001](https://attack.mitre.org/techniques/T1560/001/) · **Rule:** [`T1560.001_archive_staged_for_collection`](../../detect/detections/T1560.001_archive_staged_for_collection/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | Look at what the archive holds and what left the host afterwards (network connections, cloud storage clients, uploads) from the same process tree and account |
+| Incident response | Treat as collection before exfiltration; keep the archive, isolate the host if data left it, and scope the account |
+
+### Evidence to collect
+- Process creation event with command line and parent
+- The archive itself and its size, from the host
+- Network connections and file copies after the archive was written
+
+### Containment
+1. Keep the archive as evidence before removing it
+2. Block the destination if data left the host
+3. Reset the account if the activity is not explained
 
 ---
 

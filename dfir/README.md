@@ -25,6 +25,7 @@ Each playbook starts with a small front matter block (`techniques`, `detections`
 | [container_credential_access](playbooks/container_credential_access.md) | T1552.007 | `T1552.007_kubernetes_secret_read` | k8s_secret_read |
 | [container_execution](playbooks/container_execution.md) | T1609 | `T1609_kubernetes_pod_exec` | k8s_pod_exec |
 | [crackable_decoy_use](playbooks/crackable_decoy_use.md) | T1110.002, T1558.003 | `T1110.002_crackable_decoy_correct_password`, `T1558.003_honey_spn_ticket_request` | crackable_decoy_use, kerberoasting |
+| [data_staging](playbooks/data_staging.md) | T1560.001 | `T1560.001_archive_staged_for_collection` | archive_staging |
 | [decoy_document_beacon](playbooks/decoy_document_beacon.md) | T1039, T1005 | `T1039_decoy_document_beacon` | decoy_document_open |
 | [decoy_service_interaction](playbooks/decoy_service_interaction.md) | T1046, T1110.001, T1021.004 | `T1046_decoy_service_interaction` | decoy_service_probe |
 | [decoy_web_path_request](playbooks/decoy_web_path_request.md) | T1595.003, T1594 | `T1595.003_decoy_web_path_request` | decoy_web_path_probe |
@@ -32,11 +33,12 @@ Each playbook starts with a small front matter block (`techniques`, `detections`
 | [honey_account_use](playbooks/honey_account_use.md) | T1078.002, T1558.003, T1558.004, T1110.003 | `T1078.002_honey_account_authentication`, `T1558.003_honey_spn_ticket_request` | honey_account_use, kerberoasting, password_spray_simulation |
 | [honey_file_access](playbooks/honey_file_access.md) | T1552.001, T1083, T1039 | `T1552.001_honey_file_access`, `T1078.002_honey_account_authentication` | honey_file_access, honey_account_use |
 | [kerberoasting](playbooks/kerberoasting.md) | T1558.003, T1110.002 | `T1558.003_kerberoasting_rc4_tgs`, `T1558.003_kerberoasting_volume` | kerberoasting, ldap_enumeration |
-| [lateral_movement](playbooks/lateral_movement.md) | T1021.002, T1021.006, T1569.002, T1053.005 | `T1569.002_suspicious_service_installation`, `T1053.005_schtasks_suspicious_creation`, `T1021.006_wsmprovhost_suspicious_child` | service_creation, scheduled_task_creation, winrm_access_validation |
+| [lateral_movement](playbooks/lateral_movement.md) | T1021.002, T1021.006, T1569.002, T1053.005, T1047 | `T1569.002_suspicious_service_installation`, `T1053.005_schtasks_suspicious_creation`, `T1021.006_wsmprovhost_suspicious_child`, `T1047_process_created_through_wmi` | service_creation, scheduled_task_creation, winrm_access_validation, wmi_process_create |
 | [linux_persistence](playbooks/linux_persistence.md) | T1053.003, T1059.004, T1083, T1548.001 | `T1053.003_crontab_noninteractive_install`, `T1059.004_linux_suspicious_shell_execution` | cron_persistence, suspicious_shell_execution, privilege_escalation_checks |
 | [lsass_access](playbooks/lsass_access.md) | T1003.001 | `T1003.001_lsass_memory_access`, `T1218.011_rundll32_suspicious_execution` | lsass_memory_access |
 | [password_spray](playbooks/password_spray.md) | T1110.003 | `T1110.003_password_spray_burst` | password_spray_simulation |
 | [phishing_triage](playbooks/phishing_triage.md) | T1566.001, T1204.002, T1059.001 | `T1059.001_powershell_encoded_command` | powershell_encoded_command |
+| [recovery_inhibition](playbooks/recovery_inhibition.md) | T1490 | `T1490_shadow_copy_deletion`, `T1490_shadow_copy_removed_from_powershell` | shadow_copy_removal |
 | [run_key_persistence](playbooks/run_key_persistence.md) | T1547.001, T1112 | `T1547.001_registry_run_key_persistence` | run_key_persistence |
 | [rundll32_proxy_execution](playbooks/rundll32_proxy_execution.md) | T1218.011 | `T1218.011_rundll32_suspicious_execution` | rundll32_execution |
 | [scheduled_task_persistence](playbooks/scheduled_task_persistence.md) | T1053.005 | `T1053.005_schtasks_suspicious_creation`, `T1053.005_powershell_scheduled_task_creation` | scheduled_task_creation |

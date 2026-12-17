@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=../../../../schemas/mutation.schema.json
+mutations:
+- name: tar_create_bundled_last
+  description: The create flag at the end of a bundle
+  base: 2
+  set:
+    CommandLine: tar.exe -zvc -f C:\Users\Public\d.tgz \\fs01\finance
+  should_match: true
+- name: tar_upper_c_is_change_folder
+  description: Upper-case -C changes folder and creates nothing
+  base: 2
+  set:
+    CommandLine: tar.exe -x -f C:\Downloads\a.tar -C C:\Users\Public\a
+  should_match: false
+- name: staging_path_in_capitals
+  description: A path in another letter case is the same folder on Windows
+  base: 1
+  set:
+    CommandLine: tar.exe -a -c -f C:\PROGRAMDATA\x\stage.zip -C C:\PROGRAMDATA\x\data .
+  should_match: true
+- name: seven_zip_add_in_capitals
+  description: 7-Zip reads its command letter in either case
+  base: 5
+  set:
+    CommandLine: c:\temp\not7z.exe A archive.7z *txt -pblue
+  should_match: true
+- name: seven_zip_volume_in_gigabytes
+  description: A volume size with the g suffix
+  base: 4
+  set:
+    CommandLine: 7z.exe a -v1g out.7z C:\data
+  should_match: true
+- name: seven_zip_extract_with_password_is_benign
+  description: Extracting with a password builds no archive
+  base: 5
+  set:
+    CommandLine: 7z.exe x archive.7z -pblue
+  should_match: false
+- name: rar_password_in_quotes
+  description: The switch wrapped whole in quotes
+  base: 6
+  set:
+    CommandLine: rar.exe a "-hpblue" hello.rar
+  should_match: true
+- name: staging_path_with_forward_slashes
+  description: Windows takes a forward slash in a path as a backslash
+  base: 2
+  set:
+    CommandLine: tar.exe -czf C:/Users/Public/d.tgz //fs01/finance
+  should_match: true

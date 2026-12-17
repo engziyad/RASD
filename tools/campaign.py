@@ -244,6 +244,17 @@ def render(camps: list[dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def named_today() -> dict[tuple[str, str], list[str]]:
+    """(campaign, stage) -> the detections each stage of each campaign names today."""
+    tests, stages, dets = load_tests(), load_stages(), {d.id: d for d in load_detections()}
+    out: dict[tuple[str, str], list[str]] = {}
+    for camp in load_campaigns():
+        recs, _errs = resolve(camp, tests, stages, dets)
+        for rec in recs:
+            out[(camp["id"], rec["id"])] = list(rec.get("expected") or [])
+    return out
+
+
 def live_runs(store: Path | None = None) -> list[dict]:
     """Every kept lab run (purple/lab_runs) made by the campaign runner, read again with today's rules: for each stage
     the detections whose events the stage left (bound to it as `rasd evidence` binds them), and anything else that
@@ -256,6 +267,7 @@ def live_runs(store: Path | None = None) -> list[dict]:
 
     dets, corrs = load_detections(), load_correlations()
     parts, notes, _problems = ev.kept_parts(store or ev.STORE)
+    today = named_today()
     out = []
     for part in parts:
         steps = [s for s in ev.part_results(part) if s.get("campaign")]
@@ -271,11 +283,16 @@ def live_runs(store: Path | None = None) -> list[dict]:
         for i, step in enumerate(steps):
             start, end = starts[i], ev.step_time(step, "utc_end")
             expected: list[str] = list(step.get("detections") or [])
+            # a stage the run recorded as a gap is read with the detections the campaign names for it today: a rule
+            # written since the run is judged on the run's own records, and the page says so
+            later: list[str] = [] if expected else [d for d in today.get((str(step.get("campaign")), str(step.get("stage"))), [])
+                                                     if any(x.id == d for x in dets)]
+            expected = expected or later
             fired: list[dict] = []
             other: list[dict] = []
             row = {"stage": step.get("stage"), "technique": step.get("technique"), "name": step.get("name"), "user": step.get("user"),
                    "status": step.get("status"), "error": step.get("error") or step.get("reason"),
-                   "cleanup": step.get("cleanup"), "utc_start": step.get("utc_start"), "expected": expected,
+                   "cleanup": step.get("cleanup"), "utc_start": step.get("utc_start"), "expected": expected, "later": later,
                    "fired": fired, "other": other}
             if start and step.get("status") == "executed":
                 nxt = next((t for t in starts[i + 1:] if t), None)
@@ -346,8 +363,10 @@ def render_proof(camps: list[dict], runs: list[dict], decoys: list[dict] | None 
              "every stage carries one run marker, and every cleanup is given that marker alone, last stage first. A stage "
              "is **raised** when the detection the campaign names fired on the events that stage left (bound to it the way "
              "`rasd evidence` binds them); a **gap** stage is one no rule in the library reads yet, and it is shown quiet "
-             "only when nothing fired in its window. These are engine verdicts on the hosts' exported logs; whether a SIEM "
-             "raised the alert is in each detection's `evidence.md`.", ""]
+             "only when nothing fired in its window. A stage the run recorded as a gap that a rule written since reads is shown "
+             "with that rule, marked as written after the run: the verdict is today's rule on the run's own records. These "
+             "are engine verdicts on the hosts' exported logs; whether a SIEM raised the alert is in each detection's "
+             "`evidence.md`.", ""]
     if not runs:
         lines += ["No campaign has a kept lab run yet.", ""]
     else:
@@ -378,7 +397,8 @@ def render_proof(camps: list[dict], runs: list[dict], decoys: list[dict] | None 
             if s["status"] != "executed":
                 what = f"not run: {_why(s)}"
             else:
-                got = [f"`{f['detection']}` ({f['events']} event(s), {f['seconds']}s)" for f in s["fired"]]
+                got = [f"`{f['detection']}` ({f['events']} event(s), {f['seconds']}s"
+                       + (", rule written after the run" if f["detection"] in s.get("later", []) else "") + ")" for f in s["fired"]]
                 miss = [f"`{d}` did not fire" for d in s["expected"] if d not in {f['detection'] for f in s['fired']}]
                 other = [f"also `{f['detection']}`" for f in s["other"]]
                 what = "; ".join(got + miss + other) or "nothing (gap)"

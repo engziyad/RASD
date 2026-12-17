@@ -1,0 +1,250 @@
+{
+ "automaton": {
+  "atoms": 4,
+  "classes": 27,
+  "fields": 3,
+  "states": 91,
+  "tests": 8
+ },
+ "automaton_sha256": "6e8fc8c1c73dd1dab0e9401d05a686a9f2ce0c73c1fb7214c630c00dd6564500",
+ "digest": "8666639ce158b941f869092cd273bc9d534752b9cdd2d34e2a930f1d8a173765",
+ "format": 1,
+ "kind": "rule",
+ "rule": "T1490_shadow_copy_removed_from_powershell",
+ "rule_file": "detect/detections/T1490_shadow_copy_removed_from_powershell/rule.yml",
+ "rule_sha256": "03b0b0b1d77f5b21140ede3d166399ecb56d53df6e145278964991dfcf784380",
+ "unicode": "15.1.0",
+ "witnesses": [
+  {
+   "event": {
+    "CommandLine": "win32_shadowcopy.delete(",
+    "Image": "\\pwsh.exe"
+   },
+   "fires": true,
+   "name": "shortest event that fires"
+  },
+  {
+   "event": {
+    "CommandLine": "win32_shadowcop.delete(",
+    "Image": "\\pwsh.exe"
+   },
+   "fires": false,
+   "name": "nearest event that stays quiet"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -nop -c \"Get-WmiObject Win32_Shadowcopy | ForEach-Object {$_.Delete();}\"",
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+   },
+   "fires": true,
+   "name": "behaviour PowerShell deleting Win32_ShadowCopy instances on its command line #1"
+  },
+  {
+   "event": {
+    "CommandLine": "pwsh -c \"Get-CimInstance -ClassName Win32_ShadowCopy | Remove-CimInstance\"",
+    "Image": "C:\\Program Files\\PowerShell\\7\\pwsh.exe"
+   },
+   "fires": true,
+   "name": "behaviour PowerShell deleting Win32_ShadowCopy instances on its command line #2"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -c \"Get-CimInstance Win32_ShadowCopy | Remove-Cim`Instance\"",
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+   },
+   "fires": false,
+   "name": "behaviour Backtick inside the cmdlet name #1"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -nop -EncodedCommand RwBlAHQALQBXAG0AaQBPAGIAagBlAGMAdAAgAFcAaQBuADMAMgBfAFMAaABhAGQAbwB3AEMAbwBwAHkAIAB8ACAARgBvAHIARQBhAGMAaAAtAE8AYgBqAGUAYwB0ACAAewAkAF8ALgBEAGUAbABlAHQAZQAoACkAOwB9AA==",
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+   },
+   "fires": false,
+   "name": "behaviour Shadow copy class and its removal inside an encoded command #1"
+  },
+  {
+   "event": {
+    "CommandLine": "pwsh -e ZwBjAGkAbQAgAHcAaQBuADMAMgBfAHMAaABhAGQAbwB3AGMAbwBwAHkAIAB8ACAAUgBlAG0AbwB2AGUALQBDAGkAbQBJAG4AcwB0AGEAbgBjAGUA",
+    "Image": "C:\\Program Files\\PowerShell\\7\\pwsh.exe"
+   },
+   "fires": false,
+   "name": "behaviour Shadow copy class and its removal inside an encoded command #2"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -c \"Get-CimInstance Win32_ShadowCopy | Select-Object ID,InstallDate\"",
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "OriginalFileName": "PowerShell.EXE"
+   },
+   "fires": false,
+   "name": "behaviour PowerShell listing shadow copies #1"
+  },
+  {
+   "event": {
+    "CommandLine": "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -NonInteractive -Command \"Get-CimInstance Win32_ShadowCopy -Filter \\\"ID='{7A2C9E41-5B3D-4F0A-8E61-0C9D2B7F4A13}'\\\" | Remove-CimInstance\"",
+    "Computer": "LAB-WS01.lab.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "OriginalFileName": "PowerShell.EXE",
+    "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "User": "LAB\\labadmin",
+    "_case": "red: shadow_copy_removal emulation (PowerShell)"
+   },
+   "fires": true,
+   "name": "true_positive #1"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -nop -c \"Get-WmiObject Win32_Shadowcopy | ForEach-Object {$_.Delete();}\"",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "OriginalFileName": "PowerShell.EXE",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "PowerShell deleting each Win32_ShadowCopy object"
+   },
+   "fires": true,
+   "name": "true_positive #2"
+  },
+  {
+   "event": {
+    "CommandLine": "pwsh -c \"Get-CimInstance -ClassName Win32_ShadowCopy | Remove-CimInstance\"",
+    "Computer": "WS17.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+    "OriginalFileName": "pwsh.dll",
+    "ParentImage": "C:\\Windows\\explorer.exe",
+    "User": "CORP\\it-admin",
+    "_case": "PowerShell removing the CIM instances of Win32_ShadowCopy"
+   },
+   "fires": true,
+   "name": "true_positive #3"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell  -c \"Get-WmiObject Win32_ShadowCopy | % { $_.Delete() }\"",
+    "Computer": "FS02.corp.local",
+    "EventID": 4688,
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "Security 4688 of Windows PowerShell deleting shadow copies"
+   },
+   "fires": true,
+   "name": "true_positive #4"
+  },
+  {
+   "event": {
+    "CommandLine": "pwsh  -c \"Get-CimInstance Win32_ShadowCopy | Remove-CimInstance\"",
+    "Computer": "FS02.corp.local",
+    "EventID": 4688,
+    "Image": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "Security 4688 of PowerShell 7 removing shadow copies"
+   },
+   "fires": true,
+   "name": "true_positive #5"
+  },
+  {
+   "event": {
+    "CommandLine": "pwsh -c \"Get-WmiObject -Class Win32_ShadowCopy | Remove-WmiObject\"",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+    "OriginalFileName": "pwsh.dll",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "PowerShell 7 removing WMI objects of the class"
+   },
+   "fires": true,
+   "name": "true_positive #6"
+  },
+  {
+   "event": {
+    "CommandLine": "svc.exe -c \"(gwmi Win32_ShadowCopy).Delete()\"",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\ProgramData\\svc.exe",
+    "OriginalFileName": "PowerShell.EXE",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "Windows PowerShell copied and renamed, read by its PE name"
+   },
+   "fires": true,
+   "name": "true_positive #7"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -c \"Get-CimInstance Win32_ShadowCopy | Select-Object ID,InstallDate\"",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "OriginalFileName": "PowerShell.EXE",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "PowerShell listing shadow copies"
+   },
+   "fires": false,
+   "name": "true_negative #1"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -c \"Get-CimInstance Win32_UserProfile -Filter \\\"LocalPath like '%temp%'\\\" | Remove-CimInstance\"",
+    "Computer": "WS17.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "OriginalFileName": "PowerShell.EXE",
+    "ParentImage": "C:\\Windows\\System32\\svchost.exe",
+    "User": "NT AUTHORITY\\SYSTEM",
+    "_case": "PowerShell removing a CIM instance of another class"
+   },
+   "fires": false,
+   "name": "true_negative #2"
+  },
+  {
+   "event": {
+    "CommandLine": "notepad.exe C:\\Runbooks\\Win32_ShadowCopy-Remove-CimInstance.txt",
+    "Computer": "WS17.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\notepad.exe",
+    "OriginalFileName": "NOTEPAD.EXE",
+    "ParentImage": "C:\\Windows\\explorer.exe",
+    "User": "CORP\\it-admin",
+    "_case": "An editor opening a runbook about removing Win32_ShadowCopy objects"
+   },
+   "fires": false,
+   "name": "true_negative #3"
+  },
+  {
+   "event": {
+    "CommandLine": "findstr /i \"Win32_ShadowCopy .Delete(\" C:\\Scripts\\cleanup.ps1",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\findstr.exe",
+    "OriginalFileName": "FINDSTR.EXE",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "findstr searching a script for the class and its Delete method"
+   },
+   "fires": false,
+   "name": "true_negative #4"
+  },
+  {
+   "event": {
+    "CommandLine": "powershell.exe -c \"(Get-Item C:\\Windows\\Temp\\a.log).Delete()\"",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "OriginalFileName": "PowerShell.EXE",
+    "ParentImage": "C:\\Windows\\System32\\svchost.exe",
+    "User": "NT AUTHORITY\\SYSTEM",
+    "_case": "PowerShell deleting a temporary file with .Delete()"
+   },
+   "fires": false,
+   "name": "true_negative #5"
+  }
+ ]
+}

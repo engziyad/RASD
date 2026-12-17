@@ -19,7 +19,7 @@ The entries of the model are documented behaviour, each with its basis; none is 
 <!-- rasd:silence:start -->
 **Sample fleet:** `samples/silence/fleet.jsonl`, 2221 records from 8 hosts over 23 h 59 min (2026-11-02 06:00:05 to 2026-11-03 05:59:15 UTC).
 
-111 detection-host pairs: 80 attested (76 by record sequence, 4 by rhythm), 5 fired, 26 unattested · 86.6% of the watched time attested · 3 breaks in the record (3 high).
+143 detection-host pairs: 108 attested (104 by record sequence, 4 by rhythm), 5 fired, 30 unattested · 86.0% of the watched time attested · 3 breaks in the record (3 high).
 
 | Detection | Reads | Hosts | Attested | Fired | Unattested | Watched time attested |
 |---|---|---|---|---|---|---|
@@ -27,6 +27,7 @@ The entries of the model are documented behaviour, each with its basis; none is 
 | `T1021.006_wsmprovhost_suspicious_child` | Sysmon 1 (ProcessCreate) | 8 | 7 | 0 | 1 | 84.2% |
 | `T1039_decoy_document_beacon` | webserver records | 0 | 0 | 0 | 1 |  |
 | `T1046_decoy_service_interaction` | OpenCanary record of the decoy host | 0 | 0 | 0 | 1 |  |
+| `T1047_process_created_through_wmi` | Sysmon 1 (ProcessCreate) | 8 | 7 | 0 | 1 | 84.2% |
 | `T1053.003_crontab_noninteractive_install` | linux/process_creation records | 0 | 0 | 0 | 1 |  |
 | `T1053.005_powershell_scheduled_task_creation` | Sysmon 1 (ProcessCreate) | 8 | 7 | 0 | 1 | 84.2% |
 | `T1053.005_schtasks_suspicious_creation` | Sysmon 1 (ProcessCreate) | 8 | 7 | 0 | 1 | 84.2% |
@@ -40,11 +41,14 @@ The entries of the model are documented behaviour, each with its basis; none is 
 | `T1098.006_kubernetes_cluster_admin_binding` | kubernetes/audit records | 0 | 0 | 0 | 1 |  |
 | `T1110.002_crackable_decoy_correct_password` | Security 4768, 4771 and 4776 on the domain controller (authentication) | 1 | 0 | 0 | 1 | 0.0% |
 | `T1218.011_rundll32_suspicious_execution` | Sysmon 1 (ProcessCreate) | 8 | 6 | 1 | 1 | 84.2% |
+| `T1490_shadow_copy_deletion` | Sysmon 1 (ProcessCreate) | 8 | 7 | 0 | 1 | 84.2% |
+| `T1490_shadow_copy_removed_from_powershell` | Sysmon 1 (ProcessCreate) | 8 | 7 | 0 | 1 | 84.2% |
 | `T1547.001_registry_run_key_persistence` | Sysmon 13 (registry value set) | 8 | 6 | 1 | 1 | 84.2% |
 | `T1552.001_honey_file_access` | Security 4663 on the file server (object access) | 1 | 1 | 0 | 0 | 100% |
 | `T1552.007_kubernetes_secret_read` | kubernetes/audit records | 0 | 0 | 0 | 1 |  |
 | `T1558.003_honey_spn_ticket_request` | Security 4769 on the domain controller (service ticket requested) | 1 | 1 | 0 | 0 | 100% |
 | `T1558.003_kerberoasting_rc4_tgs` | Security 4769 on the domain controller (service ticket requested) | 1 | 1 | 0 | 0 | 100% |
+| `T1560.001_archive_staged_for_collection` | Sysmon 1 (ProcessCreate) | 8 | 7 | 0 | 1 | 84.2% |
 | `T1569.002_suspicious_service_installation` | System 7045 (service installed) | 8 | 8 | 0 | 0 | 98.0% |
 | `T1595.003_decoy_web_path_request` | webserver records | 0 | 0 | 0 | 1 |  |
 | `T1609_kubernetes_pod_exec` | kubernetes/audit records | 0 | 0 | 0 | 1 |  |
@@ -81,6 +85,7 @@ Not counted for or against any detection: WS01.corp.lab shut down for 11 h 53 mi
 | `T1021.006_wsmprovhost_suspicious_child` | SRV-FS01.corp.lab | no Sysmon 1 (ProcessCreate) from this host is in the export | Install Sysmon with a configuration that records process creation, and forward its channel |
 | `T1039_decoy_document_beacon` | none | no host in the export writes what this rule reads: webserver records | Export the webserver records |
 | `T1046_decoy_service_interaction` | none | no host in the export writes what this rule reads: OpenCanary record of the decoy host | Ship the decoy host's log, and touch the decoy on a schedule from a known address so its quiet can be told from its absence |
+| `T1047_process_created_through_wmi` | SRV-FS01.corp.lab | no Sysmon 1 (ProcessCreate) from this host is in the export | Install Sysmon with a configuration that records process creation, and forward its channel |
 | `T1053.003_crontab_noninteractive_install` | none | no host in the export writes what this rule reads: linux/process_creation records | Export the linux/process_creation records |
 | `T1053.005_powershell_scheduled_task_creation` | SRV-FS01.corp.lab | no Sysmon 1 (ProcessCreate) from this host is in the export | Install Sysmon with a configuration that records process creation, and forward its channel |
 | `T1053.005_schtasks_suspicious_creation` | SRV-FS01.corp.lab | no Sysmon 1 (ProcessCreate) from this host is in the export | Install Sysmon with a configuration that records process creation, and forward its channel |
@@ -93,8 +98,11 @@ Not counted for or against any detection: WS01.corp.lab shut down for 11 h 53 mi
 | `T1098.006_kubernetes_cluster_admin_binding` | none | no host in the export writes what this rule reads: kubernetes/audit records | Export the kubernetes/audit records |
 | `T1110.002_crackable_decoy_correct_password` | DC01.corp.lab | the sensor writes the record and the rule cannot read it: required field 'AuthenticationPackageName' missing | Turn on Audit Kerberos Authentication Service and Audit Credential Validation (success and failure) on the domain controllers |
 | `T1218.011_rundll32_suspicious_execution` | SRV-FS01.corp.lab | no Sysmon 1 (ProcessCreate) from this host is in the export | Install Sysmon with a configuration that records process creation, and forward its channel |
+| `T1490_shadow_copy_deletion` | SRV-FS01.corp.lab | no Sysmon 1 (ProcessCreate) from this host is in the export | Install Sysmon with a configuration that records process creation, and forward its channel |
+| `T1490_shadow_copy_removed_from_powershell` | SRV-FS01.corp.lab | no Sysmon 1 (ProcessCreate) from this host is in the export | Install Sysmon with a configuration that records process creation, and forward its channel |
 | `T1547.001_registry_run_key_persistence` | SRV-FS01.corp.lab | no Sysmon 13 (registry value set) from this host is in the export | Add a RegistryEvent rule for the Run keys to the Sysmon configuration |
 | `T1552.007_kubernetes_secret_read` | none | no host in the export writes what this rule reads: kubernetes/audit records | Export the kubernetes/audit records |
+| `T1560.001_archive_staged_for_collection` | SRV-FS01.corp.lab | no Sysmon 1 (ProcessCreate) from this host is in the export | Install Sysmon with a configuration that records process creation, and forward its channel |
 | `T1595.003_decoy_web_path_request` | none | no host in the export writes what this rule reads: webserver records | Export the webserver records |
 | `T1609_kubernetes_pod_exec` | none | no host in the export writes what this rule reads: kubernetes/audit records | Export the kubernetes/audit records |
 | `T1685.002_aws_cloudtrail_logging_stopped` | none | no host in the export writes what this rule reads: aws/cloudtrail records | Export the aws/cloudtrail records |

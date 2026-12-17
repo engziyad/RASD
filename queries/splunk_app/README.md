@@ -25,6 +25,7 @@ Each alert runs every 5 minutes over one 5-minute slice that closed 5 minutes ea
 | `RASD - T1021.006_wsmprovhost_suspicious_child` | Suspicious Child Process of a WinRM Session Host | 4 |
 | `RASD - T1039_decoy_document_beacon` | Deception - Decoy Document Opened (Beacon Requested) | 5 |
 | `RASD - T1046_decoy_service_interaction` | Deception - Interaction With a Decoy Network Service | 5 |
+| `RASD - T1047_process_created_through_wmi` | Process Created Through WMI, by wmic or as a Shell Under the WMI Provider Host | 5 |
 | `RASD - T1053.003_crontab_noninteractive_install` | Crontab Installed From Standard Input or a File | 4 |
 | `RASD - T1053.005_powershell_scheduled_task_creation` | Scheduled Task Registered via PowerShell ScheduledTasks Cmdlets | 4 |
 | `RASD - T1053.005_schtasks_suspicious_creation` | Scheduled Task Created With Suspicious Action | 4 |
@@ -38,11 +39,14 @@ Each alert runs every 5 minutes over one 5-minute slice that closed 5 minutes ea
 | `RASD - T1098.006_kubernetes_cluster_admin_binding` | Kubernetes cluster-admin Granted Through a Role Binding | 5 |
 | `RASD - T1110.002_crackable_decoy_correct_password` | Deception - Correct Password Presented for the Crackable Decoy Account | 6 |
 | `RASD - T1218.011_rundll32_suspicious_execution` | Rundll32 Proxy Execution From Suspicious Context | 5 |
+| `RASD - T1490_shadow_copy_deletion` | Shadow Copies, Backup Catalog or Boot Recovery Removed | 5 |
+| `RASD - T1490_shadow_copy_removed_from_powershell` | Shadow Copies Deleted From PowerShell | 5 |
 | `RASD - T1547.001_registry_run_key_persistence` | Run Key Persistence Pointing to Suspicious Location | 4 |
 | `RASD - T1552.001_honey_file_access` | Deception - Honey Credentials File Opened | 5 |
 | `RASD - T1552.007_kubernetes_secret_read` | Kubernetes Secret Read Through the API Outside the Control Plane | 4 |
 | `RASD - T1558.003_honey_spn_ticket_request` | Deception - Service Ticket Requested for a Honey SPN Account | 5 |
 | `RASD - T1558.003_kerberoasting_rc4_tgs` | Kerberoasting - RC4 Service Ticket Requested for User Account | 4 |
+| `RASD - T1560.001_archive_staged_for_collection` | Files Packed by an Archive Tool Into a Staging Folder, With a Password or in Volumes | 4 |
 | `RASD - T1569.002_suspicious_service_installation` | Suspicious Service Installation (PsExec-style / Command Services) | 5 |
 | `RASD - T1595.003_decoy_web_path_request` | Deception - Decoy Web Path Requested | 5 |
 | `RASD - T1609_kubernetes_pod_exec` | Kubernetes Command Run Inside a Pod Through the API | 4 |

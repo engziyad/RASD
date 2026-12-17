@@ -1,0 +1,545 @@
+{
+ "automaton": {
+  "atoms": 12,
+  "classes": 28,
+  "fields": 3,
+  "states": 248,
+  "tests": 13
+ },
+ "automaton_sha256": "260df3c9e166a97408d770adb8ab28e5c6ac41b7470b0151e0c0fc2ddd956677",
+ "digest": "a3594e6f5031c77d52f47ba328a0a77b5cf0ed98ac76ae173fd50ce4232a2312",
+ "format": 1,
+ "kind": "rule",
+ "rule": "T1490_shadow_copy_deletion",
+ "rule_file": "detect/detections/T1490_shadow_copy_deletion/rule.yml",
+ "rule_sha256": "cae9739b00e707eabc25a7ecb9f465cc0cf646f1b6fc028f72434809a0e2a8da",
+ "unicode": "15.1.0",
+ "witnesses": [
+  {
+   "event": {
+    "CommandLine": " delete shadows",
+    "Image": "\\vssadmin.exe"
+   },
+   "fires": true,
+   "name": "shortest event that fires"
+  },
+  {
+   "event": {
+    "CommandLine": " delede shadows",
+    "Image": "\\vssadmin.exe"
+   },
+   "fires": false,
+   "name": "nearest event that stays quiet"
+  },
+  {
+   "event": {
+    "CommandLine": "vssadmin.exe Delete Shadows /All /Quiet",
+    "Image": "C:\\Windows\\System32\\vssadmin.exe"
+   },
+   "fires": true,
+   "name": "behaviour vssadmin delete shadows or shadowstorage, plain arguments after the program #1"
+  },
+  {
+   "event": {
+    "CommandLine": "\"C:\\Windows\\system32\\vssadmin.exe\" delete shadows /shadow={4f1c2b3a-0d5e-4b7a-9c11-2a3b4c5d6e7f} /quiet",
+    "Image": "C:\\Windows\\System32\\vssadmin.exe"
+   },
+   "fires": true,
+   "name": "behaviour vssadmin delete shadows or shadowstorage, plain arguments after the program #2"
+  },
+  {
+   "event": {
+    "CommandLine": "vssadmin delete shadowstorage /for=C: /on=D: /quiet",
+    "Image": "C:\\Windows\\System32\\vssadmin.exe"
+   },
+   "fires": true,
+   "name": "behaviour vssadmin delete shadows or shadowstorage, plain arguments after the program #3"
+  },
+  {
+   "event": {
+    "CommandLine": "vssadmin.exe \"delete\" \"shadows\" \"/all\" \"/quiet\"",
+    "Image": "C:\\Windows\\System32\\vssadmin.exe"
+   },
+   "fires": true,
+   "name": "behaviour vssadmin delete shadows, whole arguments in quotes #1"
+  },
+  {
+   "event": {
+    "CommandLine": "wmic.exe shadowcopy delete /nointeractive",
+    "Image": "C:\\Windows\\System32\\wbem\\WMIC.exe"
+   },
+   "fires": true,
+   "name": "behaviour wmic deleting shadow copy objects #1"
+  },
+  {
+   "event": {
+    "CommandLine": "wmic shadowcopy where \"ID='{4f1c2b3a-0d5e-4b7a-9c11-2a3b4c5d6e7f}'\" delete",
+    "Image": "C:\\Windows\\System32\\wbem\\WMIC.exe"
+   },
+   "fires": true,
+   "name": "behaviour wmic deleting shadow copy objects #2"
+  },
+  {
+   "event": {
+    "CommandLine": "wbadmin delete catalog -quiet",
+    "Image": "C:\\Windows\\System32\\wbadmin.exe"
+   },
+   "fires": true,
+   "name": "behaviour wbadmin deleting the catalog or backups #1"
+  },
+  {
+   "event": {
+    "CommandLine": "wbadmin DELETE SYSTEMSTATEBACKUP -keepVersions:0 -quiet",
+    "Image": "C:\\Windows\\System32\\wbadmin.exe"
+   },
+   "fires": true,
+   "name": "behaviour wbadmin deleting the catalog or backups #2"
+  },
+  {
+   "event": {
+    "CommandLine": "bcdedit.exe /set {default} recoveryenabled No",
+    "Image": "C:\\Windows\\System32\\bcdedit.exe"
+   },
+   "fires": true,
+   "name": "behaviour bcdedit turning boot recovery off or ignoring boot failures #1"
+  },
+  {
+   "event": {
+    "CommandLine": "bcdedit -set {default} bootstatuspolicy ignoreallfailures",
+    "Image": "C:\\Windows\\System32\\bcdedit.exe"
+   },
+   "fires": true,
+   "name": "behaviour bcdedit turning boot recovery off or ignoring boot failures #2"
+  },
+  {
+   "event": {
+    "CommandLine": "vssadmin.exe del\"\"ete sha\"dows\" /all /quiet",
+    "Image": "C:\\Windows\\System32\\vssadmin.exe"
+   },
+   "fires": false,
+   "name": "behaviour vssadmin delete shadows, quoted part inside a command word #1"
+  },
+  {
+   "event": {
+    "CommandLine": "wbadmin del\"\"ete cata\"log\" -quiet",
+    "Image": "C:\\Windows\\System32\\wbadmin.exe"
+   },
+   "fires": false,
+   "name": "behaviour wbadmin deleting the catalog or backups, quoted part inside a command word #1"
+  },
+  {
+   "event": {
+    "CommandLine": "bcdedit /set {default} recovery\"\"enabled No",
+    "Image": "C:\\Windows\\System32\\bcdedit.exe"
+   },
+   "fires": false,
+   "name": "behaviour bcdedit turning boot recovery off, quoted part inside the option or its value #1"
+  },
+  {
+   "event": {
+    "CommandLine": "vssadmin list shadows /for=C:",
+    "Image": "C:\\Windows\\System32\\vssadmin.exe",
+    "OriginalFileName": "VSSADMIN.EXE"
+   },
+   "fires": false,
+   "name": "behaviour vssadmin listing shadow copies #1"
+  },
+  {
+   "event": {
+    "CommandLine": "bcdedit /set {default} recoveryenabled Yes",
+    "Image": "C:\\Windows\\System32\\bcdedit.exe",
+    "OriginalFileName": "bcdedit.exe"
+   },
+   "fires": false,
+   "name": "behaviour bcdedit turning boot recovery on #1"
+  },
+  {
+   "event": {
+    "CommandLine": "\"C:\\Windows\\system32\\vssadmin.exe\" delete shadows /shadow={4f1c2b3a-0d5e-4b7a-9c11-2a3b4c5d6e7f} /quiet",
+    "Computer": "LAB-WS01.lab.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\vssadmin.exe",
+    "OriginalFileName": "VSSADMIN.EXE",
+    "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "User": "LAB\\labadmin",
+    "_case": "red: shadow_copy_removal emulation"
+   },
+   "fires": true,
+   "name": "true_positive #1"
+  },
+  {
+   "event": {
+    "CommandLine": "vssadmin.exe Delete Shadows /All /Quiet",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\vssadmin.exe",
+    "OriginalFileName": "VSSADMIN.EXE",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "vssadmin deleting every shadow copy, as ransomware runs it"
+   },
+   "fires": true,
+   "name": "true_positive #2"
+  },
+  {
+   "event": {
+    "CommandLine": "svc.exe delete shadows /for=C: /oldest /quiet",
+    "Computer": "DB01.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Users\\Public\\svc.exe",
+    "OriginalFileName": "VSSADMIN.EXE",
+    "ParentImage": "C:\\Users\\Public\\loader.exe",
+    "User": "CORP\\svc_sql",
+    "_case": "vssadmin copied and renamed, read by its PE name"
+   },
+   "fires": true,
+   "name": "true_positive #3"
+  },
+  {
+   "event": {
+    "CommandLine": "vssadmin delete shadowstorage /for=C: /on=D: /quiet",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\vssadmin.exe",
+    "OriginalFileName": "VSSADMIN.EXE",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "vssadmin deleting the shadow storage association"
+   },
+   "fires": true,
+   "name": "true_positive #4"
+  },
+  {
+   "event": {
+    "CommandLine": "wmic.exe shadowcopy delete /nointeractive",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\wbem\\WMIC.exe",
+    "OriginalFileName": "wmic.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "wmic deleting every shadow copy"
+   },
+   "fires": true,
+   "name": "true_positive #5"
+  },
+  {
+   "event": {
+    "CommandLine": "wbadmin delete catalog -quiet",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\wbadmin.exe",
+    "OriginalFileName": "WBADMIN.EXE",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "wbadmin deleting the backup catalog"
+   },
+   "fires": true,
+   "name": "true_positive #6"
+  },
+  {
+   "event": {
+    "CommandLine": "wbadmin DELETE SYSTEMSTATEBACKUP -keepVersions:0 -quiet",
+    "Computer": "DC02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\wbadmin.exe",
+    "OriginalFileName": "WBADMIN.EXE",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "wbadmin deleting every system state backup"
+   },
+   "fires": true,
+   "name": "true_positive #7"
+  },
+  {
+   "event": {
+    "CommandLine": "bcdedit.exe /set {default} recoveryenabled No",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\bcdedit.exe",
+    "OriginalFileName": "bcdedit.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "bcdedit turning boot recovery off"
+   },
+   "fires": true,
+   "name": "true_positive #8"
+  },
+  {
+   "event": {
+    "CommandLine": "bcdedit /set {default} bootstatuspolicy ignoreallfailures",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\bcdedit.exe",
+    "OriginalFileName": "bcdedit.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "bcdedit telling the boot manager to ignore every failure"
+   },
+   "fires": true,
+   "name": "true_positive #9"
+  },
+  {
+   "event": {
+    "CommandLine": "vssadmin  delete shadows /all /quiet",
+    "Computer": "FS02.corp.local",
+    "EventID": 4688,
+    "Image": "C:\\Windows\\System32\\vssadmin.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "Security 4688 of vssadmin deleting every copy (no PE name in that event)"
+   },
+   "fires": true,
+   "name": "true_positive #10"
+  },
+  {
+   "event": {
+    "CommandLine": "wmic  shadowcopy delete",
+    "Computer": "FS02.corp.local",
+    "EventID": 4688,
+    "Image": "C:\\Windows\\System32\\wbem\\WMIC.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "Security 4688 of wmic deleting shadow copies"
+   },
+   "fires": true,
+   "name": "true_positive #11"
+  },
+  {
+   "event": {
+    "CommandLine": "wbadmin  delete catalog -quiet",
+    "Computer": "FS02.corp.local",
+    "EventID": 4688,
+    "Image": "C:\\Windows\\System32\\wbadmin.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "Security 4688 of wbadmin deleting the catalog"
+   },
+   "fires": true,
+   "name": "true_positive #12"
+  },
+  {
+   "event": {
+    "CommandLine": "bcdedit  /set {default} recoveryenabled no",
+    "Computer": "FS02.corp.local",
+    "EventID": 4688,
+    "Image": "C:\\Windows\\System32\\bcdedit.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "Security 4688 of bcdedit turning recovery off"
+   },
+   "fires": true,
+   "name": "true_positive #13"
+  },
+  {
+   "event": {
+    "CommandLine": "vssadmin list shadows /for=C:",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\vssadmin.exe",
+    "OriginalFileName": "VSSADMIN.EXE",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "vssadmin listing shadow copies"
+   },
+   "fires": false,
+   "name": "true_negative #1"
+  },
+  {
+   "event": {
+    "CommandLine": "vssadmin create shadow /for=C:",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\vssadmin.exe",
+    "OriginalFileName": "VSSADMIN.EXE",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "vssadmin creating a shadow copy on a server"
+   },
+   "fires": false,
+   "name": "true_negative #2"
+  },
+  {
+   "event": {
+    "CommandLine": "vssadmin list shadowstorage",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\vssadmin.exe",
+    "OriginalFileName": "VSSADMIN.EXE",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "vssadmin listing the shadow storage"
+   },
+   "fires": false,
+   "name": "true_negative #3"
+  },
+  {
+   "event": {
+    "CommandLine": "wmic shadowcopy call create Volume='C:\\'",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\wbem\\WMIC.exe",
+    "OriginalFileName": "wmic.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "wmic creating a shadow copy"
+   },
+   "fires": false,
+   "name": "true_negative #4"
+  },
+  {
+   "event": {
+    "CommandLine": "wmic process where name='notepad.exe' delete",
+    "Computer": "WS17.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\wbem\\WMIC.exe",
+    "OriginalFileName": "wmic.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "wmic deleting a process, not a shadow copy"
+   },
+   "fires": false,
+   "name": "true_negative #5"
+  },
+  {
+   "event": {
+    "CommandLine": "cmd.exe /c del C:\\Temp\\vssadmin-delete-shadows.log",
+    "Computer": "WS17.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\cmd.exe",
+    "OriginalFileName": "Cmd.Exe",
+    "ParentImage": "C:\\Windows\\explorer.exe",
+    "User": "CORP\\it-admin",
+    "_case": "cmd deleting a file named after shadow copies"
+   },
+   "fires": false,
+   "name": "true_negative #6"
+  },
+  {
+   "event": {
+    "CommandLine": "wbadmin start backup -backupTarget:E: -include:C: -allCritical -quiet",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\wbadmin.exe",
+    "OriginalFileName": "WBADMIN.EXE",
+    "ParentImage": "C:\\Windows\\System32\\svchost.exe",
+    "User": "NT AUTHORITY\\SYSTEM",
+    "_case": "wbadmin starting a backup"
+   },
+   "fires": false,
+   "name": "true_negative #7"
+  },
+  {
+   "event": {
+    "CommandLine": "wbadmin get versions",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\wbadmin.exe",
+    "OriginalFileName": "WBADMIN.EXE",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "wbadmin listing backup versions"
+   },
+   "fires": false,
+   "name": "true_negative #8"
+  },
+  {
+   "event": {
+    "CommandLine": "bcdedit /set {default} recoveryenabled Yes",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\bcdedit.exe",
+    "OriginalFileName": "bcdedit.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "bcdedit turning boot recovery on"
+   },
+   "fires": false,
+   "name": "true_negative #9"
+  },
+  {
+   "event": {
+    "CommandLine": "bcdedit /enum all",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\bcdedit.exe",
+    "OriginalFileName": "bcdedit.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "bcdedit listing the boot entries"
+   },
+   "fires": false,
+   "name": "true_negative #10"
+  },
+  {
+   "event": {
+    "CommandLine": "bcdedit /set {current} bootstatuspolicy displayallfailures",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\bcdedit.exe",
+    "OriginalFileName": "bcdedit.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "bcdedit setting the boot status policy to display all failures"
+   },
+   "fires": false,
+   "name": "true_negative #11"
+  },
+  {
+   "event": {
+    "CommandLine": "findstr /i \"delete shadows\" C:\\Logs\\vss.log",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\findstr.exe",
+    "OriginalFileName": "FINDSTR.EXE",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "findstr searching a log for the vssadmin delete command"
+   },
+   "fires": false,
+   "name": "true_negative #12"
+  },
+  {
+   "event": {
+    "CommandLine": "findstr /i \"shadowcopy delete\" C:\\Logs\\audit.log",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\findstr.exe",
+    "OriginalFileName": "FINDSTR.EXE",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "findstr searching a log for the wmic shadowcopy delete command"
+   },
+   "fires": false,
+   "name": "true_negative #13"
+  },
+  {
+   "event": {
+    "CommandLine": "findstr /i /c:\"wbadmin delete catalog\" C:\\Logs\\backup.log",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\findstr.exe",
+    "OriginalFileName": "FINDSTR.EXE",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "findstr searching a log for the wbadmin delete catalog command"
+   },
+   "fires": false,
+   "name": "true_negative #14"
+  },
+  {
+   "event": {
+    "CommandLine": "findstr /i \"recoveryenabled no\" C:\\Logs\\bcd.txt",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\findstr.exe",
+    "OriginalFileName": "FINDSTR.EXE",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\it-admin",
+    "_case": "findstr searching the boot configuration for recovery turned off"
+   },
+   "fires": false,
+   "name": "true_negative #15"
+  }
+ ]
+}

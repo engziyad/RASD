@@ -12,7 +12,7 @@ stages:
     run: {test: powershell_encoded_command, step: encoded_command}
   - id: inhibit_recovery
     phase: Impact
-    run: {stage: shadow_copy_removal}
+    run: {test: shadow_copy_removal, step: shadow_copy_removal}
   - id: encrypt
     phase: Impact
     run: {stage: file_encryption}

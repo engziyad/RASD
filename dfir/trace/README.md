@@ -16,17 +16,21 @@ The entries are documented behaviour, each with its source and its basis; none i
 <!-- rasd:trace:start -->
 **Position:** An administrator on the host where the technique ran, with no reach to the domain controller, the file server, the decoy host or the SIEM.
 
-19 detections modelled (15 not yet), 31 artifacts, 16 anti-forensic actions. Of 99 detection-question pairs: **43 out of reach**, **0 evident**, **56 exposed**.
+23 detections modelled (15 not yet), 31 artifacts, 16 anti-forensic actions. Of 120 detection-question pairs: **43 out of reach**, **0 evident**, **77 exposed**.
 
 | Detection | Alert | Ran | When | Who | How | Origin |
 |---|---|---|---|---|---|---|
 | `T1003.001_lsass_memory_access` | exposed (1) | exposed (1) | exposed (1) | exposed (1) | exposed (1) |  |
 | `T1021.006_wsmprovhost_suspicious_child` | exposed (1) | exposed (3) | exposed (3) | exposed (2) | exposed (1) | exposed (1) |
+| `T1047_process_created_through_wmi` | exposed (1) | exposed (3) | exposed (3) | exposed (2) | exposed (1) | exposed (1) |
 | `T1053.005_powershell_scheduled_task_creation` | exposed (1) | exposed (5) | exposed (5) | exposed (3) | exposed (2) |  |
 | `T1053.005_schtasks_suspicious_creation` | exposed (1) | exposed (5) | exposed (5) | exposed (3) | exposed (2) |  |
 | `T1059.001_powershell_encoded_command` | exposed (1) | exposed (3) | exposed (3) | exposed (2) | exposed (1) |  |
 | `T1218.011_rundll32_suspicious_execution` | exposed (1) | exposed (3) | exposed (3) | exposed (2) | exposed (1) |  |
+| `T1490_shadow_copy_deletion` | exposed (1) | exposed (3) | exposed (3) | exposed (2) | exposed (1) |  |
 | `T1547.001_registry_run_key_persistence` | exposed (1) | exposed (2) | exposed (2) | exposed (1) | exposed (2) |  |
+| `T1490_shadow_copy_removed_from_powershell` | exposed (1) | exposed (3) | exposed (3) | exposed (2) | exposed (1) |  |
+| `T1560.001_archive_staged_for_collection` | exposed (1) | exposed (4) | exposed (4) | exposed (2) | exposed (1) |  |
 | `T1569.002_suspicious_service_installation` | exposed (1) | exposed (3) | exposed (3) | exposed (1) | exposed (2) |  |
 | `T1685.005_event_log_clearing` | exposed (1) | exposed (2) | exposed (2) | exposed (1) | exposed (1) |  |
 | `T1685.005_security_log_cleared` | exposed (1) | exposed (2) | exposed (2) | exposed (1) | exposed (1) |  |
@@ -48,9 +52,9 @@ Every exposed answer is silenced by a sequence that first blinds the telemetry, 
 
 | Before the technique | Answers it silences | Clean-up actions after | What reaches the SIEM unread |
 |---|---|---|---|
-| Suspend the threads of the Event Log service | 28 | up to 4 | Sysmon 1 (ProcessCreate); The host's channels go quiet in the SIEM |
-| Stop the Sysmon service | 17 | up to 4 | Sysmon 1 (ProcessCreate); Sysmon 4 (service state changed) |
-| Stop the log forwarder, or block its connection | 11 | up to 0 | The host's channels go quiet in the SIEM |
+| Suspend the threads of the Event Log service | 35 | up to 4 | Sysmon 1 (ProcessCreate); The host's channels go quiet in the SIEM |
+| Stop the Sysmon service | 27 | up to 4 | Sysmon 1 (ProcessCreate); Sysmon 4 (service state changed) |
+| Stop the log forwarder, or block its connection | 15 | up to 0 | The host's channels go quiet in the SIEM |
 
 ### The rules that close them
 
@@ -58,8 +62,8 @@ Traces of anti-forensic actions that reach the SIEM and that no rule reads yet, 
 
 | Order | A rule that reads | Left by | Exposed pairs after |
 |---|---|---|---|
-| 1 | The host's channels go quiet in the SIEM | Suspend the threads of the Event Log service, Stop the log forwarder, or block its connection | 26 |
-| 2 | Sysmon 4 (service state changed) | Stop the Sysmon service | 26 |
+| 1 | The host's channels go quiet in the SIEM | Suspend the threads of the Event Log service, Stop the log forwarder, or block its connection | 43 |
+| 2 | Sysmon 4 (service state changed) | Stop the Sysmon service | 43 |
 | 3 | Sysmon 1 (ProcessCreate) of `fltmc unload SysmonDrv` | Unload the Sysmon driver | 0 |
 
 With these 3 rules every modelled answer is out of reach or evident.
@@ -72,11 +76,15 @@ The same search on a host that forwards nothing: how many actions remove every w
 |---|---|---|---|---|---|
 | `T1003.001_lsass_memory_access` | 1 | 1 | 1 | 1 |  |
 | `T1021.006_wsmprovhost_suspicious_child` | 3 | 3 | 2 | 1 | 1 |
+| `T1047_process_created_through_wmi` | 3 | 3 | 2 | 1 | 1 |
 | `T1053.005_powershell_scheduled_task_creation` | 5 | 5 | 3 | 2 |  |
 | `T1053.005_schtasks_suspicious_creation` | 5 | 5 | 3 | 2 |  |
 | `T1059.001_powershell_encoded_command` | 3 | 3 | 2 | 1 |  |
 | `T1218.011_rundll32_suspicious_execution` | 3 | 3 | 2 | 1 |  |
+| `T1490_shadow_copy_deletion` | 3 | 3 | 2 | 1 |  |
 | `T1547.001_registry_run_key_persistence` | 2 | 2 | 1 | 2 |  |
+| `T1490_shadow_copy_removed_from_powershell` | 3 | 3 | 2 | 1 |  |
+| `T1560.001_archive_staged_for_collection` | 4 | 4 | 2 | 1 |  |
 | `T1569.002_suspicious_service_installation` | 3 | 3 | 1 | 2 |  |
 | `T1685.005_event_log_clearing` | 2 | 2 | 1 | 1 |  |
 | `T1685.005_security_log_cleared` | 2 | 2 | 1 | 1 |  |

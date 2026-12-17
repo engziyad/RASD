@@ -73,9 +73,9 @@
     },
     {
       "techniqueID": "T1047",
-      "color": "#c62828",
-      "score": 77,
-      "comment": "Gap; priority 77; SigmaHQ r2026-07-01: 50 rule(s)",
+      "color": "#2e7d32",
+      "score": 14,
+      "comment": "Verified; priority 14; SigmaHQ r2026-07-01: 50 rule(s)",
       "enabled": true
     },
     {
@@ -255,9 +255,9 @@
     },
     {
       "techniqueID": "T1490",
-      "color": "#c62828",
-      "score": 58,
-      "comment": "Gap; priority 58; SigmaHQ r2026-07-01: 26 rule(s)",
+      "color": "#2e7d32",
+      "score": 11,
+      "comment": "Verified; priority 11; SigmaHQ r2026-07-01: 26 rule(s)",
       "enabled": true
     },
     {
@@ -304,9 +304,9 @@
     },
     {
       "techniqueID": "T1560.001",
-      "color": "#c62828",
-      "score": 76,
-      "comment": "Gap; priority 76; SigmaHQ r2026-07-01: 10 rule(s)",
+      "color": "#2e7d32",
+      "score": 14,
+      "comment": "Verified; priority 14; SigmaHQ r2026-07-01: 10 rule(s)",
       "enabled": true
     },
     {

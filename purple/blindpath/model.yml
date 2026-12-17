@@ -130,6 +130,11 @@ steps:
     title: Run a command on the target through WinRM
     technique: T1021.006
     observers: [T1021.006_wsmprovhost_suspicious_child]
+  - id: wmi_command
+    stage: movement
+    title: Run a command on the target through WMI (Win32_Process.Create)
+    technique: T1047
+    observers: [T1047_process_created_through_wmi]
   - id: clear_security_log
     stage: cover
     title: Clear the Security log
@@ -155,6 +160,9 @@ ways:
     - variant: MsMpEng.exe directly in the Platform folder
       by: intruder
       needs: Defender's tamper protection off on the host
+  T1047_process_created_through_wmi:
+    - variant: Another program started directly under the provider host
+      by: intruder
   T1053.005_powershell_scheduled_task_creation:
     - variant: Environment variable in braces
       by: intruder
@@ -300,6 +308,9 @@ apart:
   T1098.003_azure_privileged_role_assigned: The act is on an Azure subscription's control plane, not on a host of the route this walk models; its record is the subscription's activity log, which no host sensor carries
   T1098.003_entra_directory_role_assigned: The act is in a Microsoft Entra ID tenant, not on a host of the route this walk models; its record is the tenant's audit log, which no host sensor carries
   T1098.001_entra_application_credential_added: The act is in a Microsoft Entra ID tenant, not on a host of the route this walk models; its record is the tenant's audit log, which no host sensor carries
+  T1490_shadow_copy_deletion: The act is the impact an intruder brings once on the target, after the route this walk models; removing recovery points does not help it reach a host
+  T1490_shadow_copy_removed_from_powershell: The act is the impact an intruder brings once on the target, after the route this walk models; removing recovery points does not help it reach a host
+  T1560.001_archive_staged_for_collection: The act is the collection an intruder does once on a host, after the route this walk models; packing files does not help it reach a host
 
 limits:
   - The walk stays on the behaviours this rule set claims to detect. A technique no rule covers is unseen with no proof needed; the measured gaps are in purple/validation_matrix.md.

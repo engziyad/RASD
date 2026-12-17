@@ -368,7 +368,7 @@ These queries have changed since the board ran, so for them it speaks of the ear
 
 ## Every shadow
 
-25 of 26 shadows have fired on a board.
+25 of 30 shadows have fired on a board.
 
 | Shadow | Board |
 |---|---|
@@ -389,7 +389,11 @@ These queries have changed since the board ran, so for them it speaks of the ear
 | `T1218.011_rundll32_suspicious_execution.dll_in_a_writable_windows_folder` | azure-20261211-rundll32 |
 | `T1218.011_rundll32_suspicious_execution.inf_section_through_a_setup_export` | azure-20261211-rundll32 |
 | `T1218.011_rundll32_suspicious_execution.short_name_in_the_path` | azure-20261211-short-name |
+| `T1490_shadow_copy_deletion.quote_inside_recovery_words` | not run: written on 17 December 2026, after the lab's last board: no board has run its spellings on a lab host yet, and the lab's Splunk refuses every search since 12 December (its trial licence over the daily limit) |
+| `T1490_shadow_copy_removed_from_powershell.backtick_inside_cmdlet_name` | not run: written on 17 December 2026, after the lab's last board: no board has run its spellings on a lab host yet, and the lab's Splunk refuses every search since 12 December (its trial licence over the daily limit) |
+| `T1490_shadow_copy_removed_from_powershell.class_and_removal_inside_encoded_command` | not run: written on 17 December 2026, after the lab's last board: no board has run its spellings on a lab host yet, and the lab's Splunk refuses every search since 12 December (its trial licence over the daily limit) |
 | `T1547.001_registry_run_key_persistence.short_name_in_the_path` | azure-20261211-short-paths |
+| `T1560.001_archive_staged_for_collection.quote_inside_staged_archive_words` | not run: written on 17 December 2026, after the lab's last board: no board has run its spellings on a lab host yet, and the lab's Splunk refuses every search since 12 December (its trial licence over the daily limit) |
 | `T1569.002_suspicious_service_installation.program_in_the_windows_folder` | azure-20261210-service |
 | `T1569.002_suspicious_service_installation.short_name_in_the_path` | azure-20261211-short-paths |
 | `T1595.003_decoy_web_path_request.path_spelled_another_way` | azure-20261210-decoy-web-path |

@@ -1,0 +1,102 @@
+# Behaviour spec: PowerShell deleting shadow copies through their WMI class. rasd certify proves the rule fires on
+# every event of each variant, or prints one that slips past (docs/CERTIFY.md). Patterns are Python regular expressions
+# matched in full. {i:text} is text with each ASCII letter in either case. An encoded pattern is matched against the
+# arguments the program receives, each replaced by the text PowerShell would decode from it as the value of
+# -EncodedCommand; {decoded} is such a text that decoded whole.
+behaviour: >-
+  PowerShell deletes Volume Shadow Copy snapshots through the Win32_ShadowCopy class: it reads the class and
+  removes its instances, with their own Delete method or with Remove-CimInstance or Remove-WmiObject.
+
+sources:
+  - id: attack-t1490
+    title: MITRE ATT&CK T1490, Inhibit System Recovery (shadow copies deleted through WMI)
+    url: https://attack.mitre.org/techniques/T1490/
+  - id: win32-shadowcopy
+    title: Microsoft Learn, Win32_ShadowCopy class (an instance is one shadow copy; deleting the instance deletes the copy)
+    url: https://learn.microsoft.com/previous-versions/windows/desktop/vsswmi/win32-shadowcopy
+  - id: crt-args
+    title: Microsoft Learn, Parsing C command-line arguments (how wmain's argv is split; a quoted string can sit inside an argument)
+    url: https://learn.microsoft.com/cpp/c-language/parsing-c-command-line-arguments
+  - id: special-characters
+    title: Microsoft Learn, about_Special_Characters (the backtick is the escape character; the sequences it begins are listed)
+    url: https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_special_characters?view=powershell-5.1
+  - id: encoded-command
+    title: Microsoft Learn, about_PowerShell_exe (-EncodedCommand accepts a Base64-encoded string version of a command, UTF-16LE)
+    url: https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_powershell_exe?view=powershell-5.1
+  - id: frombase64
+    title: .NET Convert.FromBase64String (tab, line feed, carriage return and space are ignored anywhere; up to two trailing '=')
+    url: https://learn.microsoft.com/dotnet/api/system.convert.frombase64string
+
+define:
+  any: '[\s\S]*'
+  powershell: '.*\\(?:{i:powershell.exe}|{i:pwsh.exe})'
+  removal: '(?:{i:.Delete(}|{i:Remove-CimInstance}|{i:Remove-WmiObject})'
+
+variants:
+  - name: PowerShell deleting Win32_ShadowCopy instances on its command line
+    why: >-
+      Deleting a Win32_ShadowCopy instance deletes the copy [win32-shadowcopy]: its own Delete method, or the
+      cmdlets that remove a WMI or CIM instance, after the class is read [attack-t1490].
+    sources: [win32-shadowcopy, attack-t1490]
+    event:
+      Image: '{powershell}'
+      CommandLine: '{any}{i:Win32_ShadowCopy}{any}{removal}{any}'
+    examples:
+      - Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        CommandLine: 'powershell.exe -nop -c "Get-WmiObject Win32_Shadowcopy | ForEach-Object {$_.Delete();}"'
+      - Image: 'C:\Program Files\PowerShell\7\pwsh.exe'
+        CommandLine: 'pwsh -c "Get-CimInstance -ClassName Win32_ShadowCopy | Remove-CimInstance"'
+
+  - name: Backtick inside the cmdlet name
+    expect: bypass
+    why: >-
+      PowerShell reads a backtick before a character that begins no escape sequence as that character alone, so
+      Remove-Cim`Instance runs Remove-CimInstance [special-characters] and the logged command line keeps the
+      backtick; Windows PowerShell 5.1 on a lab host took one inside a command name (detect/evasion/programs.yml).
+    reason: The rule looks for the cmdlet names as unbroken text in the raw command line.
+    fix: Allow a backtick between the letters of the cmdlet names, the shadow backtick_inside_cmdlet_name.
+    sources: [special-characters, win32-shadowcopy]
+    event:
+      Image: '{powershell}'
+      CommandLine: '{any}{i:Win32_ShadowCopy}{any}(?:{tick:Remove-CimInstance}|{tick:Remove-WmiObject}){any}'
+    examples:
+      - Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        CommandLine: 'powershell.exe -c "Get-CimInstance Win32_ShadowCopy | Remove-Cim`Instance"'
+
+  - name: Shadow copy class and its removal inside an encoded command
+    expect: bypass
+    why: >-
+      PowerShell runs the text that the value of -EncodedCommand decodes to, Base64 of UTF-16LE text
+      [encoded-command], and decodes it with Convert.FromBase64String, which skips white space wherever it
+      stands [frombase64]; quotes inside the value are dropped before PowerShell reads it [crt-args]. The
+      command line then holds Base64 text and neither the class nor the method, while the copies are deleted
+      [win32-shadowcopy].
+    reason: The rule looks for the class and the method in the raw command line, where Base64 spells them another way.
+    fix: >-
+      Search the command line for each name as it stands inside Base64 of UTF-16LE text, at the three places its
+      first byte can take in a group of three (rasd shadow encoded prints the patterns): the shadow
+      class_and_removal_inside_encoded_command.
+    sources: [encoded-command, frombase64, crt-args, win32-shadowcopy]
+    event:
+      Image: '{powershell}'
+      CommandLine:
+        encoded: '(?:{token}\x00)+{decoded}{i:Win32_ShadowCopy}{decoded}{removal}{decoded}(?:\x00{token})*'
+    examples:
+      - Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        CommandLine: 'powershell.exe -nop -EncodedCommand RwBlAHQALQBXAG0AaQBPAGIAagBlAGMAdAAgAFcAaQBuADMAMgBfAFMAaABhAGQAbwB3AEMAbwBwAHkAIAB8ACAARgBvAHIARQBhAGMAaAAtAE8AYgBqAGUAYwB0ACAAewAkAF8ALgBEAGUAbABlAHQAZQAoACkAOwB9AA=='
+      - Image: 'C:\Program Files\PowerShell\7\pwsh.exe'
+        CommandLine: 'pwsh -e ZwBjAGkAbQAgAHcAaQBuADMAMgBfAHMAaABhAGQAbwB3AGMAbwBwAHkAIAB8ACAAUgBlAG0AbwB2AGUALQBDAGkAbQBJAG4AcwB0AGEAbgBjAGUA'
+
+  - name: PowerShell listing shadow copies
+    expect: quiet
+    why: Reading the class to list the copies changes nothing [win32-shadowcopy].
+    reason: Nothing is removed; the rule needs a removal on the same command line.
+    sources: [win32-shadowcopy]
+    event:
+      Image: '{powershell}'
+      OriginalFileName: '(?:{i:PowerShell.EXE}|{i:pwsh.dll})'
+      CommandLine: '{i:powershell.exe} -c "(?:{i:Get-WmiObject}|{i:Get-CimInstance}) {i:Win32_ShadowCopy} \| (?:{i:Format-List}|{i:Select-Object}) (?:{i:ID}|{i:InstallDate}|{i:VolumeName}|{i:DeviceObject})(?:,(?:{i:ID}|{i:InstallDate}|{i:VolumeName}|{i:DeviceObject}))*"'
+    examples:
+      - Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        OriginalFileName: 'PowerShell.EXE'
+        CommandLine: 'powershell.exe -c "Get-CimInstance Win32_ShadowCopy | Select-Object ID,InstallDate"'

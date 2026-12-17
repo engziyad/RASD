@@ -79,12 +79,28 @@ shadows:
     second_order_missed: 0
     promoted_part:
       evidence: purple/evasion_board/azure-20261211-short-name
+  T1490_shadow_copy_deletion.quote_inside_recovery_words:
+    state: observe
+    rule_sha256: eaecdfd288ebc7c8ad11e79ae4cd0bc894141feb667b0f0894f200527f71ae05
+    second_order_missed: 0
+  T1490_shadow_copy_removed_from_powershell.backtick_inside_cmdlet_name:
+    state: observe
+    rule_sha256: 30af27e37b4d12450da6dd83f2e05cf8ecffbfff4448714e48f104a9c362d38d
+    second_order_missed: 0
+  T1490_shadow_copy_removed_from_powershell.class_and_removal_inside_encoded_command:
+    state: observe
+    rule_sha256: 30af27e37b4d12450da6dd83f2e05cf8ecffbfff4448714e48f104a9c362d38d
+    second_order_missed: 0
   T1547.001_registry_run_key_persistence.short_name_in_the_path:
     state: observe
     rule_sha256: 3b442c3e0b0e67bbdf172fe4d5a93979232b524b827f9f1e7a4fe9a666ec2e7a
     second_order_missed: 0
     promoted_part:
       evidence: purple/evasion_board/azure-20261211-short-paths
+  T1560.001_archive_staged_for_collection.quote_inside_staged_archive_words:
+    state: observe
+    rule_sha256: dabfb210d93235624c5d1cf6306620a62f873ad920da2f7fa74d5a9f3361939d
+    second_order_missed: 0
   T1569.002_suspicious_service_installation.program_in_the_windows_folder:
     state: observe
     rule_sha256: ba395358389518c1a046b99026ec6f47e5f738021d5c603c84b3f712c05ae5d5

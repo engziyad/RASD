@@ -11,6 +11,8 @@
   "tuning:T1039_decoy_document_beacon": "7783475362c68eaf424f95d45c3da0aec48822547ff9f3eb8d3fc4b9436f0764",
   "rule:T1046_decoy_service_interaction": "57b69b18b7380fa0058ba15d2d8dd799dea6bfffbf384d5bbd04b732705416a7",
   "tuning:T1046_decoy_service_interaction": "c47f1005aa8dafb736d7c2c26136c80f6e71de18b50e393fcf7a5ac89a841515",
+  "rule:T1047_process_created_through_wmi": "c5ce0fba7fc9e3e562e44f9abe7e376c0f916b9e63491a44111ed2535145cda8",
+  "tuning:T1047_process_created_through_wmi": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1053.003_crontab_noninteractive_install": "cdc9f5cfd2854329f5402a413c501238a03adf4e4fbdce2bae6f18d9f6e54244",
   "tuning:T1053.003_crontab_noninteractive_install": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1053.005_powershell_scheduled_task_creation": "686089b85558480ce2448584d49f6e4df68b61f27a6f644b3dafef58f5cc59a8",
@@ -37,6 +39,10 @@
   "tuning:T1110.002_crackable_decoy_correct_password": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1218.011_rundll32_suspicious_execution": "c4a872d9f698438f0baf340ed0c9dbf2c131610c02c60b77d01902084c1147ad",
   "tuning:T1218.011_rundll32_suspicious_execution": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "rule:T1490_shadow_copy_deletion": "43e0964d942048372904699d6150546befa7b88190652e1c352f3b529ed6f8b0",
+  "tuning:T1490_shadow_copy_deletion": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "rule:T1490_shadow_copy_removed_from_powershell": "d4092b6a0fc73f1592dd9b5924b2a4292b632007addd0ccd9d7d742c8a78a08a",
+  "tuning:T1490_shadow_copy_removed_from_powershell": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1547.001_registry_run_key_persistence": "161177fec45957b1f12d556313771096eac6cc77dade6ec421c0c8b9193d4dda",
   "tuning:T1547.001_registry_run_key_persistence": "8a1fb5e854f1dbe257b0209c073054a34eb2cfc7bc8e289065651a50c2281502",
   "rule:T1552.001_honey_file_access": "21743b201e7b608a6b687680aab90ed30dce8ed5a3ae3db56b5e711d96aa7578",
@@ -47,6 +53,8 @@
   "tuning:T1558.003_honey_spn_ticket_request": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1558.003_kerberoasting_rc4_tgs": "e84198e2ed8241e2d7559b9e07636369810b6f4bf81bcdecec449c8da16cbe53",
   "tuning:T1558.003_kerberoasting_rc4_tgs": "15eb68c6b42f9b7ac945d8d0312ffebf762aef2572ebe3ce55090c9628a3bc43",
+  "rule:T1560.001_archive_staged_for_collection": "96eb0520901d5ea95bc1fc2548801fc037a3eb66767ac8357a06116019287c59",
+  "tuning:T1560.001_archive_staged_for_collection": "0f8bf71fbe4a4e47084e25f2eb7919d10da9629bb24d40325ef2c5947f5eeec2",
   "rule:T1569.002_suspicious_service_installation": "80b229603122f77215ebd0a295184c9b4bcb0b5d3b1b7c9a2345d5f8cbd8d8ef",
   "tuning:T1569.002_suspicious_service_installation": "cffee4cf478ca2c105eae8763a94bbce54181f2cb0dccae512dc1da1c00a359a",
   "rule:T1595.003_decoy_web_path_request": "6e7e92e8e45c33e15ba30dc3f33f85badf763270d27ae677b415bcf1982bf765",
@@ -99,7 +107,7 @@
   "dataset:splunk/T1059.001/encoded_powershell/windows-sysmon": "d02e179715b44e9a295e1d78287adc9ae6aeda38027e41e6004536641f79f661",
   "dataset:splunk/T1059.001/hidden_powershell/windows-sysmon": "4205f907b18a10c485fe228afe99b361687f773a4069937f1372be8dd8f4eac8",
   "dataset:splunk/T1059.001/malicious_cmd_line_samples/windows-sysmon": "a2df8fb7083935bbe7c90bb11129dca3187daa441bb1a55f2004d43e6778299a",
-  "dataset:splunk/T1059.001/powershell_testing/windows-sysmon": "be5d446d2cd4d7bf1174f7f22dc0921400bb0ecea0cd060047424544efea2418",
+  "dataset:splunk/T1059.001/powershell_testing/windows-sysmon": "bc2079d1beeb55bbb763cd6dab7e8386b6d1c90154fa5618cd56cd3cc94a5f5d",
   "dataset:splunk/T1059.004/linux_discovery_tools/sysmon_linux": "84f5be68af1364065cfc9e66c417224e8ecaf1d93df84190d403db51e511ba6d",
   "dataset:splunk/T1059.004/snapattack/snapattack_linux": "a29ed08e6e3afc7335bb3aa0c29779fbd98db2a527e8b87ccf77d692b4339da5",
   "dataset:splunk/T1110.003/purplesharp_disabled_users_kerberos_xml/windows-security": "a759cef3264f30ccd13a83ac97b68babc906e3ed151cad7a5c7ff8cf43d3f6c3",
@@ -162,7 +170,7 @@
   "dataset:evtx/privilege-escalation/sysmon_1_11_exec_as_system_via_schedtask": "4e8f56e21df7dd90848774d920e99811ae83eb95524fcf609ce4ee52bf165ac8",
   "dataset:evtx/other/emotet/exec_emotet_sysmon_1": "e98b61c36123244c52e39b9001e8dbcc663c7d5026bd6cc66dca6931ac695081",
   "dataset:evtx/credential-access/kerberos_pwd_spray_4771": "0186fec6da145f75a1babdbd2d5815462d7efc002ac00a04c1d24d8dd7980437",
-  "dataset:evtx/credential-access/sysmon_10_1_memdump_comsvcs_minidump": "dd5ad3f076f36da490d6ef5a06519db3b43f1dc123167af99cf4da7199a9b810",
+  "dataset:evtx/credential-access/sysmon_10_1_memdump_comsvcs_minidump": "91c7ef4b1c865187cfaddfc4636815d75c7c83d2f5671b401c67e720c34db3a7",
   "dataset:evtx/execution/exec_persist_rundll32_mshta_scheduledtask_sysmon_1_3_11": "c9e9a7025e0f1bf01147e27e578c4d286be5e3d7cc5b73aca49fda70256a6238",
   "dataset:evtx/execution/exec_sysmon_1_11_lolbin_rundll32_openurl_FileProtocolHandler": "5ee07185a203533930239fb41569b135db034dbc8f50758209a455a5f8be4d12",
   "dataset:evtx/execution/exec_sysmon_1_11_lolbin_rundll32_shdocvw_openurl": "afcf467baaf05e171540938858a2b5bf343ce5df680183f8fe66e874af345d13",
@@ -180,7 +188,7 @@
   "dataset:evtx/privilege-escalation/System_7045_namedpipe_privesc": "2f3452f4b76940b8620811d3a48250996807248a064c4d0ed7e4058c6a407725",
   "dataset:evtx/defense-evasion/DE_104_system_log_cleared": "9915da7cf09c8c46703bfa0ae7d199e6b876e5cbd6ff426daee892f5065d7047",
   "dataset:evtx/defense-evasion/DE_1102_security_log_cleared": "c10f6d2aaa5fb550154cc7e7126cda1a1c87959ba387a544197b24989d89b684",
-  "dataset:evtx/automatedtestingtools/PanacheSysmon_vs_AtomicRedTeam01": "a9be62b184ee805900e86e56b8fd715548314b4976889854e4e891dbe85bf762",
+  "dataset:evtx/automatedtestingtools/PanacheSysmon_vs_AtomicRedTeam01": "5ae6bf3e8f083a90986653fe5b2e127fe11aa11db707c64968bf28b6c4d93c0a",
   "dataset:evtx/automatedtestingtools/panache_sysmon_vs_EDRTestingScript": "fd6ffb0633185e026f3b21676ff2b4f30e77c50e9f03cbb7cd3d6b1cab452b9f",
   "dataset:splunk/T1110.003/purplesharp_disabled_users_kerberos/windows-security": "ec6f9979d0feabb3bb3cd529dd8cb535d5b18cb9ef625c0a76796361e0779e58",
   "dataset:splunk/T1110.003/purplesharp_explicit_credential_spray/windows-security": "8eb73d77be01808a51ef768bef39cbf0a1fa0b71c2153e56bfacacd1502f039e",
@@ -210,7 +218,7 @@
   "dataset:splunk/T1059.001/atomic_red_team/captcha_windows-sysmon": "a7336a78ebbfe6a26e05dfed54cee2e567e587865d33e212893527ec2ff7c1c2",
   "dataset:splunk/T1059.001/atomic_red_team/windows-security-2": "bd0d5ba25b1b8d3f2d62a00db5f75dfc3d45552dd535a07f65673b9d68afad53",
   "dataset:splunk/T1059.001/atomic_red_team/enableat_windows-sysmon": "1a7e0b7f33d95540791d8d683cd9b3a18cce6cbd48b0b678deb94bbf6dec9b7e",
-  "dataset:splunk/T1059.001/atomic_red_team/windows-sysmon": "48e319ceadc8f1748ba36d675ea5202f402b5e2332a37832424f0a6db782ac72",
+  "dataset:splunk/T1059.001/atomic_red_team/windows-sysmon": "6714d50f80ff1578630438097475a03eff19179016023c201ea6d0f5854020b7",
   "dataset:splunk/T1059.001/msix_powershell/windows-sysmon": "5b537d5e31e86d38dbeafdde54463a987f14694de997ad94045c27c8050ef8ad",
   "dataset:splunk/T1059.001/obfuscated_powershell/windows-sysmon": "ac645d5a73b760839b00d56f4334b21203867d261363f9371ab36bfbf7758d30",
   "dataset:splunk/T1059.001/powershell_execution_policy/windows-sysmon": "cc31a01dd1c8febb47631a7db5526ecae8684b9db3dff8c1f8e4c48ff36e95da",
@@ -232,7 +240,7 @@
   "dataset:splunk/T1558.003/atomic_red_team/windows-sysmon": "bc3e8b7a7da0b754101c3a05765178049f7222698c1077bdbc2e4dbb57b20f1d",
   "dataset:splunk/T1558.003/atomic_red_team/windows-sysmon_setspn": "77d1f69f4277d9e7b693ab024d181442a8e84b5bc93f0ff987ca19011ab21f7e",
   "dataset:splunk/T1558.003/rubeus/windows-sysmon": "672ab34891ecba8ab5f0980f53705c88d8b5df9ea4ca2a52d7d48ba3d2d5e907",
-  "dataset:splunk/T1569.002/atomic_red_team/windows-sysmon": "33b28bbb1a8907f45eaee50f067dc503271aae58091f88f820acd998b9e4f7b7",
+  "dataset:splunk/T1569.002/atomic_red_team/windows-sysmon": "814d91faaee17c9b3c6f371117f149b33a872e32c9e207d521a2c6671d21d1e2",
   "dataset:splunk/T1569.002/remcom/4688_remcom_windows-security": "93752ba00d594438de5c131ba185f9b8b666fcc526b48252703f2bdf6f7bc4b7",
   "dataset:splunk/T1569.002/remcom/remcom_windows-sysmon": "18bd6cfe5988262311db8c5ac55f727bc7f296bc5aa347a3fcd97ac702a67826",
   "dataset:splunk/T1569.002/scmanager_sddl_tamper/scmanager_sddl_tamper_sysmon": "b44118a47133be0730524f5acfad6d8855680bf62203a771e51c0a27c016ee63",
@@ -252,14 +260,14 @@
   "dataset:splunk/T1053.005/taskschedule/windows-security-publicpath.log": "08a64516e0838a53d30be61935a781cf1fd50c27ede9aa724c0b208b3e91992c",
   "dataset:splunk/T1053.005/taskschedule/windows-security.log": "31fc86b6d2835076acea5d6701c80b5f3b22211f68a85193ac3ccdac7237e77e",
   "dataset:splunk/T1059.001/atomic_red_team/downloadfile_windows-security.log": "e4ecfdd214d062032ab920992fb65f1029f98c9cdad0d3196c35f428abdac182",
-  "dataset:splunk/T1059.001/atomic_red_team/windows-security.log": "461cec4c46faac76b03a9f9c1a7b96fd12c5a656c494a67aa7d82eb45939fca0",
+  "dataset:splunk/T1059.001/atomic_red_team/windows-security.log": "aba39416c229c939bad1fa3b65eac4fe60f849ad0fbb659cb4b9c522fe2c0541",
   "dataset:splunk/T1059.001/hidden_powershell/hidden_windows-security.log": "2567f544fa4e314145651b1a9ba6fda15759f6f03784a237594e2d905812e1d6",
   "dataset:splunk/T1059.001/hidden_powershell/windows-security.log": "bdad9c117b5ce62aeaaf2f7a7c3c3b12ce4e2adddd7c2d0431d0f8c5d9aebbba",
   "dataset:splunk/T1059.001/hidden_powershell/windows-system.log": "19209fb81ce8dac3c82c81edd1dfa0d79f6955cf5da631b385b443b13211d4fa",
   "dataset:splunk/T1059.001/powershell_execution_policy/windows-security.log": "bbb1a613aad9788ae970a79c6f52dc4c4c4869c03fd75e39fa384f015689b3d4",
   "dataset:splunk/T1059.001/powershell_execution_policy/windows-system.log": "361833489145e03732e79c2b23866df23d16b687a5acefba21629e85fa79df0c",
   "dataset:splunk/T1059.001/powershell_remotesigned/remotesigned_security.log": "3a57b288138c0549e052176c3ce300d3727a9419a3fb6b155aa1259750ff9dab",
-  "dataset:splunk/T1059.001/powershell_testing/windows-security.log": "8c82156bf06376caf1ef00cc2743d720135fc03c153dcacbd2cb5290fa033009",
+  "dataset:splunk/T1059.001/powershell_testing/windows-security.log": "15e48d0fa23024aaac43f727cb342d824a0c11c5832a948ba0d464b2a37d63e4",
   "dataset:splunk/T1059.001/powershell_xml_requests/windows-security.log": "0b80f02c563e92727c658c3a139ddd6459be4ada869709885f1392033da0c357",
   "dataset:splunk/T1059.001/powershell_xml_requests/windows-system.log": "3c9593ffc79b72f5615b05e7b239a645f40071c538f44e6c4ede3cc901a4b20c",
   "dataset:splunk/T1070.001/atomic_red_team/windows-security.log": "a2ddb5c18863a78cdbd523533b37538f232a7c8b5507a97ac3b66408a8b87bb4",
@@ -321,7 +329,10 @@
   "dataset:splunk/T1098.003/azure_ad_assign_global_administrator": "a3ed429c17f3da2d3142cae1754388311d9d312c5de5b439309c0cf92a89554a",
   "dataset:splunk/T1098.003/azure_ad_privileged_role_serviceprincipal": "4573ed8dc9ba9cf87e4e353f93075d4d5feaad09f5ef371de0cd5f7fcdc836c6",
   "dataset:splunk/T1098.003/azure_ad_pim_role_activated": "1e88e69c4a5371a2820ba37bb5030ea15a4d1730ddeafb0935e40c805b07aa24",
-  "dataset:splunk/T1556.006/azure_ad_temporary_access_pass": "8120eebd5e1d3036e37a1c7d941fb1ca236f2f7ef2ac4b50087cf75a8d041621"
+  "dataset:splunk/T1556.006/azure_ad_temporary_access_pass": "8120eebd5e1d3036e37a1c7d941fb1ca236f2f7ef2ac4b50087cf75a8d041621",
+  "dataset:splunk/T1490/atomic_red_team/windows-sysmon": "db73bec8de97b423cce54e856d8cab0c8cb6eeddd7e33d9a3f689517b6705fbf",
+  "dataset:splunk/T1047/atomic_red_team/windows-sysmon": "558f065558288b663a77086fe73b7775ceb41285355b48944aabd4623aed151c",
+  "dataset:splunk/T1560.001/archive_utility/windows-sysmon": "8ed5e05a77ba7b0093c266e9756fc62dd2c6274b9b8ba4f8f95a7c7047a68aed"
  },
  "datasets": {
   "splunk/T1003.001/atomic_red_team/createdump_windows-sysmon": {
@@ -1481,6 +1492,18 @@
       3313
      ]
     },
+    "T1047_process_created_through_wmi": {
+     "count": 1,
+     "unique": 1,
+     "first": "2021-08-19T19:37:47.810Z",
+     "last": "2021-08-19T19:37:47.810Z",
+     "hosts": [
+      "win-dc-704.attackrange.local"
+     ],
+     "records": [
+      7169
+     ]
+    },
     "T1059.001_powershell_encoded_command": {
      "count": 3,
      "unique": 3,
@@ -1515,7 +1538,7 @@
    },
    "extract": {
     "file": "datasets/extracts/splunk/T1059.001/powershell_testing/windows-sysmon.jsonl",
-    "events": 4
+    "events": 5
    },
    "assessment": {
     "missed": [],
@@ -5079,6 +5102,16 @@
    "start": "2019-08-30T12:54:07.873Z",
    "end": "2019-08-30T12:54:08.439Z",
    "alerts": {
+    "T1047_process_created_through_wmi": {
+     "count": 1,
+     "unique": 1,
+     "first": "2019-08-30T12:54:08.354Z",
+     "last": "2019-08-30T12:54:08.354Z",
+     "hosts": [],
+     "records": [
+      4
+     ]
+    },
     "T1218.011_rundll32_suspicious_execution": {
      "count": 1,
      "unique": 1,
@@ -5785,6 +5818,19 @@
      "hosts": [],
      "records": [
       541
+     ]
+    },
+    "T1490_shadow_copy_deletion": {
+     "count": 4,
+     "unique": 4,
+     "first": "2019-07-19T14:47:40.706Z",
+     "last": "2019-07-19T14:47:52.010Z",
+     "hosts": [],
+     "records": [
+      68,
+      71,
+      77,
+      79
      ]
     },
     "T1547.001_registry_run_key_persistence": {
@@ -7019,6 +7065,22 @@
       21902
      ]
     },
+    "T1047_process_created_through_wmi": {
+     "count": 57,
+     "unique": 57,
+     "first": "2021-03-01T22:55:47.038Z",
+     "last": "2021-03-02T16:54:43.676Z",
+     "hosts": [
+      "win-dc-974.attackrange.local"
+     ],
+     "records": [
+      3302,
+      3473,
+      3482,
+      3651,
+      5570
+     ]
+    },
     "T1059.001_powershell_encoded_command": {
      "count": 62,
      "unique": 62,
@@ -7055,7 +7117,7 @@
    },
    "extract": {
     "file": "datasets/extracts/splunk/T1059.001/atomic_red_team/windows-sysmon.jsonl",
-    "events": 63
+    "events": 73
    },
    "assessment": {
     "missed": [],
@@ -8154,6 +8216,18 @@
       780
      ]
     },
+    "T1047_process_created_through_wmi": {
+     "count": 1,
+     "unique": 1,
+     "first": "2021-06-03T15:12:34.020Z",
+     "last": "2021-06-03T15:12:34.020Z",
+     "hosts": [
+      "win-dc-233.attackrange.local"
+     ],
+     "records": [
+      8211
+     ]
+    },
     "T1059.001_powershell_encoded_command": {
      "count": 37,
      "unique": 37,
@@ -8218,7 +8292,7 @@
    },
    "extract": {
     "file": "datasets/extracts/splunk/T1569.002/atomic_red_team/windows-sysmon.jsonl",
-    "events": 55
+    "events": 56
    },
    "assessment": {
     "missed": [],
@@ -9015,6 +9089,21 @@
    "start": "2021-03-01T22:52:47.000Z",
    "end": "2021-03-01T22:55:56.000Z",
    "alerts": {
+    "T1047_process_created_through_wmi": {
+     "count": 4,
+     "unique": 4,
+     "first": "2021-03-01T22:55:47.000Z",
+     "last": "2021-03-01T22:55:49.000Z",
+     "hosts": [
+      "win-dc-974.attackrange.local"
+     ],
+     "records": [
+      551,
+      566,
+      569,
+      587
+     ]
+    },
     "T1059.001_powershell_encoded_command": {
      "count": 2,
      "unique": 2,
@@ -9033,7 +9122,7 @@
    "tuning": {},
    "extract": {
     "file": "datasets/extracts/splunk/T1059.001/atomic_red_team/windows-security.log.jsonl",
-    "events": 2
+    "events": 4
    },
    "assessment": {
     "missed": [],
@@ -9308,6 +9397,18 @@
    "start": "2021-08-19T19:24:44.000Z",
    "end": "2021-08-19T19:39:41.000Z",
    "alerts": {
+    "T1047_process_created_through_wmi": {
+     "count": 1,
+     "unique": 1,
+     "first": "2021-08-19T19:37:47.000Z",
+     "last": "2021-08-19T19:37:47.000Z",
+     "hosts": [
+      "win-dc-704.attackrange.local"
+     ],
+     "records": [
+      2229
+     ]
+    },
     "T1059.001_powershell_encoded_command": {
      "count": 3,
      "unique": 3,
@@ -9327,7 +9428,7 @@
    "tuning": {},
    "extract": {
     "file": "datasets/extracts/splunk/T1059.001/powershell_testing/windows-security.log.jsonl",
-    "events": 3
+    "events": 4
    },
    "assessment": {
     "missed": [],
@@ -11737,6 +11838,268 @@
    "extract": {
     "file": "datasets/extracts/splunk/T1556.006/azure_ad_temporary_access_pass.jsonl",
     "events": 0
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1490/atomic_red_team/windows-sysmon": {
+   "sha256": "b2d2d3e6a15185fa73e7ace39dd57a3d499f65a462f7101b215161e1ccbb8e96",
+   "events": 285,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "process_access": 245,
+    "process_creation": 25
+   },
+   "start": "2021-01-22T20:43:29.073Z",
+   "end": "2021-01-22T20:44:00.362Z",
+   "alerts": {
+    "T1490_shadow_copy_deletion": {
+     "count": 6,
+     "unique": 6,
+     "first": "2021-01-22T20:43:31.984Z",
+     "last": "2021-01-22T20:44:00.347Z",
+     "hosts": [
+      "win-dc-770.attackrange.local"
+     ],
+     "records": [
+      15,
+      79,
+      87,
+      130,
+      161
+     ]
+    },
+    "T1490_shadow_copy_removed_from_powershell": {
+     "count": 1,
+     "unique": 1,
+     "first": "2021-01-22T20:43:32.471Z",
+     "last": "2021-01-22T20:43:32.471Z",
+     "hosts": [
+      "win-dc-770.attackrange.local"
+     ],
+     "records": [
+      69
+     ]
+    }
+   },
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1490/atomic_red_team/windows-sysmon.jsonl",
+    "events": 7
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1047/atomic_red_team/windows-sysmon": {
+   "sha256": "64651720e10813aa57d0f25ce149005ab06039b1974dbc09818b1fb45fbbc196",
+   "events": 6571,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "process_access": 5698,
+    "process_creation": 348,
+    "registry_set": 39
+   },
+   "start": "2020-11-30T13:42:16.560Z",
+   "end": "2020-11-30T13:47:46.010Z",
+   "alerts": {
+    "T1021.006_wsmprovhost_suspicious_child": {
+     "count": 18,
+     "unique": 18,
+     "first": "2020-11-30T13:42:17.849Z",
+     "last": "2020-11-30T13:44:25.607Z",
+     "hosts": [
+      "win-dc-11.attackrange.local"
+     ],
+     "records": [
+      80,
+      255,
+      349,
+      411,
+      453
+     ]
+    },
+    "T1047_process_created_through_wmi": {
+     "count": 2,
+     "unique": 2,
+     "first": "2020-11-30T13:44:25.015Z",
+     "last": "2020-11-30T13:44:25.104Z",
+     "hosts": [
+      "win-dc-11.attackrange.local"
+     ],
+     "records": [
+      4801,
+      4843
+     ]
+    },
+    "T1059.001_powershell_encoded_command": {
+     "count": 37,
+     "unique": 37,
+     "first": "2020-11-30T13:42:17.862Z",
+     "last": "2020-11-30T13:44:26.617Z",
+     "hosts": [
+      "win-dc-11.attackrange.local"
+     ],
+     "records": [
+      47,
+      64,
+      222,
+      241,
+      316
+     ]
+    }
+   },
+   "correlations": {},
+   "tuning": {
+    "T1003.001_lsass_memory_access": {
+     "powershell_process_listing": {
+      "kind": "filter",
+      "events": 1,
+      "values": {
+       "SourceImage": [
+        [
+         "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+         1
+        ]
+       ],
+       "GrantedAccess": [
+        [
+         "0x1410",
+         1
+        ]
+       ],
+       "CallTrace": [
+        [
+         "C:\\Windows\\SYSTEM32\\ntdll.dll+a5a94|C:\\Windows\\System32\\KERNELBASE.dll+221bd|C:\\Windows\\assembly\\NativeImages_v4.0.30319_64\\System\\7e90080f26800b0f94f23eecd5dba",
+         1
+        ]
+       ]
+      }
+     },
+     "windows_components": {
+      "kind": "filter",
+      "events": 4,
+      "values": {
+       "SourceImage": [
+        [
+         "C:\\Windows\\system32\\wbem\\wmiprvse.exe",
+         2
+        ],
+        [
+         "C:\\Windows\\system32\\csrss.exe",
+         1
+        ],
+        [
+         "C:\\Windows\\system32\\wininit.exe",
+         1
+        ]
+       ]
+      }
+     }
+    }
+   },
+   "extract": {
+    "file": "datasets/extracts/splunk/T1047/atomic_red_team/windows-sysmon.jsonl",
+    "events": 57
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1560.001/archive_utility/windows-sysmon": {
+   "sha256": "38048475c0ec9937dde51d05dda90005fa86616779acc966daaf932c2bbd181e",
+   "events": 17325,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "process_access": 5111,
+    "process_creation": 357,
+    "registry_set": 2485
+   },
+   "start": "2021-04-22T18:33:14.014Z",
+   "end": "2021-06-03T15:32:03.069Z",
+   "alerts": {
+    "T1218.011_rundll32_suspicious_execution": {
+     "count": 1,
+     "unique": 1,
+     "first": "2021-04-22T19:59:30.142Z",
+     "last": "2021-04-22T19:59:30.142Z",
+     "hosts": [
+      "win-host-5.attackrange.local"
+     ],
+     "records": [
+      5873
+     ]
+    },
+    "T1560.001_archive_staged_for_collection": {
+     "count": 5,
+     "unique": 5,
+     "first": "2021-04-22T18:35:57.982Z",
+     "last": "2021-06-03T15:31:48.389Z",
+     "hosts": [
+      "win-host-5.attackrange.local",
+      "win-dc-233.attackrange.local"
+     ],
+     "records": [
+      2782,
+      7202,
+      8057,
+      11981,
+      17161
+     ]
+    }
+   },
+   "correlations": {},
+   "tuning": {
+    "T1003.001_lsass_memory_access": {
+     "windows_components": {
+      "kind": "filter",
+      "events": 1,
+      "values": {
+       "SourceImage": [
+        [
+         "C:\\Windows\\system32\\wbem\\wmiprvse.exe",
+         1
+        ]
+       ]
+      }
+     }
+    }
+   },
+   "extract": {
+    "file": "datasets/extracts/splunk/T1560.001/archive_utility/windows-sysmon.jsonl",
+    "events": 6
    },
    "assessment": {
     "missed": [],

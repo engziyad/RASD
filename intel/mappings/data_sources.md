@@ -35,6 +35,13 @@ The telemetry each technique leaves, from the offensive tests' expected telemetr
 | OpenCanary (decoy host) | 4000 · SSH new connection | The TCP connection to the decoy's SSH service, with the client address | yes |
 | OpenCanary (decoy host) | 3001 · HTTP POST login attempt | The credential guess on the portal; logdata.USERNAME carries the run marker, which binds the record to this run | yes |
 
+## [T1047](https://attack.mitre.org/techniques/T1047/)
+
+| Source | Event | What it shows | Rule uses it |
+|---|---|---|---|
+| Sysmon | 1 · ProcessCreate | cmd.exe whose parent is WmiPrvSE.exe | yes |
+| Microsoft-Windows-WMI-Activity/Operational | 5857 / 5861 · provider and consumer activity | WMI's own record of the provider that carried out the call, when the channel is collected | no |
+
 ## [T1053.003](https://attack.mitre.org/techniques/T1053/003/)
 
 | Source | Event | What it shows | Rule uses it |
@@ -153,6 +160,15 @@ The telemetry each technique leaves, from the offensive tests' expected telemetr
 | Sysmon | 1 · ProcessCreate | rundll32.exe started with a javascript: argument | yes |
 | Sysmon | 7 · ImageLoad | mshtml.dll and jscript9.dll loaded into rundll32 (if image-load logging is enabled) | no |
 
+## [T1490](https://attack.mitre.org/techniques/T1490/)
+
+| Source | Event | What it shows | Rule uses it |
+|---|---|---|---|
+| Sysmon | 1 · ProcessCreate | vssadmin.exe with the delete shadows command line | yes |
+| Sysmon | 1 · ProcessCreate | powershell.exe whose command line reads Win32_ShadowCopy and removes the run's copy | yes |
+| Security | 4688 · A new process has been created | The same process with its command line, when command-line auditing is on | no |
+| Application | 8224 · VSS service shut down after idle | The Volume Shadow Copy service records its own work after the deletion | no |
+
 ## [T1505.003](https://attack.mitre.org/techniques/T1505/003/)
 
 | Source | Event | What it shows | Rule uses it |
@@ -188,6 +204,13 @@ The telemetry each technique leaves, from the offensive tests' expected telemetr
 |---|---|---|---|
 | Security (domain controller) | 4769 · A Kerberos service ticket was requested | Service ticket issued for the SPN's account, logged on the DC | yes |
 | Security (domain controller) | 4769 · A Kerberos service ticket was requested | One per service account of the list, seconds apart, all with this host as the client; any encryption type counts | yes |
+
+## [T1560.001](https://attack.mitre.org/techniques/T1560/001/)
+
+| Source | Event | What it shows | Rule uses it |
+|---|---|---|---|
+| Sysmon | 1 · ProcessCreate | tar.exe with -a -c -f and the archive's path in ProgramData | yes |
+| Sysmon | 11 · FileCreate | The archive written by tar.exe | no |
 
 ## [T1569.002](https://attack.mitre.org/techniques/T1569/002/)
 

@@ -9,7 +9,7 @@ Each detection with a behaviour spec (`behavior.yml` beside its rule) lists the 
 
 CI fails when a gap appears that the spec does not list, when a listed gap closes (the spec must then say `fires`), and when an exclusion fires.
 
-**224 variants over 32 detections: 108 proven for every event, 59 known gaps, 57 exclusions proven quiet.**
+**250 variants over 36 detections: 122 proven for every event, 67 known gaps, 61 exclusions proven quiet.**
 
 | Detection | Variants | Proven | Known gaps | Exclusions proven quiet |
 |---|---:|---:|---:|---:|
@@ -17,6 +17,7 @@ CI fails when a gap appears that the spec does not list, when a listed gap close
 | [T1021.006_wsmprovhost_suspicious_child](#t1021006-suspicious-child-process-of-a-winrm-session-host) | 5 | 3 | 2 | 0 |
 | [T1039_decoy_document_beacon](#t1039-deception---decoy-document-opened-beacon-requested) | 7 | 1 | 5 | 1 |
 | [T1046_decoy_service_interaction](#t1046-deception---interaction-with-a-decoy-network-service) | 7 | 3 | 0 | 4 |
+| [T1047_process_created_through_wmi](#t1047-process-created-through-wmi-by-wmic-or-as-a-shell-under-the-wmi-provider-host) | 5 | 4 | 1 | 0 |
 | [T1053.005_powershell_scheduled_task_creation](#t1053005-scheduled-task-registered-via-powershell-scheduledtasks-cmdlets) | 12 | 2 | 10 | 0 |
 | [T1053.005_schtasks_suspicious_creation](#t1053005-scheduled-task-created-with-suspicious-action) | 4 | 1 | 3 | 0 |
 | [T1059.001_powershell_encoded_command](#t1059001-powershell-execution-with-encoded-command) | 7 | 2 | 4 | 1 |
@@ -28,11 +29,14 @@ CI fails when a gap appears that the spec does not list, when a listed gap close
 | [T1098.006_kubernetes_cluster_admin_binding](#t1098006-kubernetes-cluster-admin-granted-through-a-role-binding) | 11 | 6 | 2 | 3 |
 | [T1110.002_crackable_decoy_correct_password](#t1110002-deception---correct-password-presented-for-the-crackable-decoy-account) | 12 | 5 | 2 | 5 |
 | [T1218.011_rundll32_suspicious_execution](#t1218011-rundll32-proxy-execution-from-suspicious-context) | 15 | 10 | 5 | 0 |
+| [T1490_shadow_copy_deletion](#t1490-shadow-copies-backup-catalog-or-boot-recovery-removed) | 10 | 5 | 3 | 2 |
+| [T1490_shadow_copy_removed_from_powershell](#t1490-shadow-copies-deleted-from-powershell) | 4 | 1 | 2 | 1 |
 | [T1547.001_registry_run_key_persistence](#t1547001-run-key-persistence-pointing-to-suspicious-location) | 5 | 2 | 1 | 2 |
 | [T1552.001_honey_file_access](#t1552001-deception---honey-credentials-file-opened) | 5 | 1 | 0 | 4 |
 | [T1552.007_kubernetes_secret_read](#t1552007-kubernetes-secret-read-through-the-api-outside-the-control-plane) | 6 | 2 | 1 | 3 |
 | [T1558.003_honey_spn_ticket_request](#t1558003-deception---service-ticket-requested-for-a-honey-spn-account) | 4 | 2 | 0 | 2 |
 | [T1558.003_kerberoasting_rc4_tgs](#t1558003-kerberoasting---rc4-service-ticket-requested-for-user-account) | 5 | 2 | 0 | 3 |
+| [T1560.001_archive_staged_for_collection](#t1560001-files-packed-by-an-archive-tool-into-a-staging-folder-with-a-password-or-in-volumes) | 7 | 4 | 2 | 1 |
 | [T1569.002_suspicious_service_installation](#t1569002-suspicious-service-installation-psexec-style--command-services) | 9 | 5 | 3 | 1 |
 | [T1595.003_decoy_web_path_request](#t1595003-deception---decoy-web-path-requested) | 7 | 1 | 5 | 1 |
 | [T1609_kubernetes_pod_exec](#t1609-kubernetes-command-run-inside-a-pod-through-the-api) | 7 | 4 | 0 | 3 |
@@ -292,6 +296,48 @@ Sources:
 - [opencanary-logger](https://github.com/thinkst/opencanary/blob/main/opencanary/logger.py): thinkst/opencanary, opencanary/logger.py (the LOG_* event codes; sanitizeLog writes node_id, src_host, dst_port and logtype into every record)
 - [opencanary-docs](https://opencanary.readthedocs.io/en/latest/): OpenCanary documentation (modules and their alerts)
 - [attack-network-service-discovery](https://attack.mitre.org/techniques/T1046/): MITRE ATT&CK, T1046 Network Service Discovery
+
+## T1047 Process Created Through WMI, by wmic or as a Shell Under the WMI Provider Host
+
+**Behaviour.** A WMI method call starts a program: Win32_Process.Create, called on the host itself or from another host, starts its program under WmiPrvSE.exe, the process that carries out the call; wmic asks for the call on the caller.
+
+[`T1047_process_created_through_wmi`](../detect/detections/T1047_process_created_through_wmi/) · [spec](../detect/detections/T1047_process_created_through_wmi/behavior.yml) · [rule](../detect/detections/T1047_process_created_through_wmi/rule.yml)
+
+| Variant | Expected | Result |
+|---|---|---|
+| The command interpreter under the provider host | fires | **proven** for every event |
+| PowerShell under the provider host | fires | **proven** for every event |
+| A script host or a signed proxy binary under the provider host | fires | **proven** for every event |
+| wmic asking WMI to create a process, locally or on another host | fires | **proven** for every event |
+| Another program started directly under the provider host | known gap | slips past (event below) |
+
+Events found, each replayed through the engine and checked against its variant:
+
+*Another program started directly under the provider host*
+
+```text
+CommandLine: whoami.exe /all
+Image:       C:\Windows\System32\whoami.exe
+ParentImage: C:\Windows\System32\wbem\WmiPrvSE.exe
+```
+
+<details><summary>Why each variant, the gaps and the planned fixes</summary>
+
+- **The command interpreter under the provider host.** A command line sent through Win32_Process.Create is carried out by cmd under the provider host [[win32-process-create](https://learn.microsoft.com/windows/win32/cimwin32prov/create-method-in-class-win32-process), [wmiprvse](https://learn.microsoft.com/windows/win32/wmisdk/provider-hosting-and-security)]; wmiexec runs every command of its shell that way [[impacket-wmiexec](https://github.com/fortra/impacket/blob/master/examples/wmiexec.py)].
+- **PowerShell under the provider host.** wmic /node, Invoke-WmiMethod and Invoke-CimMethod start PowerShell on the target through the same method [[win32-process-create](https://learn.microsoft.com/windows/win32/cimwin32prov/create-method-in-class-win32-process), [attack-t1047](https://attack.mitre.org/techniques/T1047/)].
+- **A script host or a signed proxy binary under the provider host.** wscript, cscript, mshta, rundll32, regsvr32, certutil and bitsadmin run or fetch code for whoever starts them, and the method starts any of them [[win32-process-create](https://learn.microsoft.com/windows/win32/cimwin32prov/create-method-in-class-win32-process), [attack-t1047](https://attack.mitre.org/techniques/T1047/)].
+- **wmic asking WMI to create a process, locally or on another host.** wmic's process alias, or the class path win32_process, with call create calls Win32_Process.Create, on the local host or with /node on another [[wmic](https://learn.microsoft.com/windows/win32/wmisdk/wmic), [win32-process-create](https://learn.microsoft.com/windows/win32/cimwin32prov/create-method-in-class-win32-process), [attack-t1047](https://attack.mitre.org/techniques/T1047/)].
+- **Another program started directly under the provider host.** The method starts any executable it is given, with no shell between: one of Windows' own or a tool copied to the target first [[win32-process-create](https://learn.microsoft.com/windows/win32/cimwin32prov/create-method-in-class-win32-process)]. *Gap:* On the target the rule names the command interpreter, PowerShell, two script hosts and five proxy binaries. Every other child of the provider host is also what management products start on purpose; a caller that used wmic is read on its own host. *Fix:* Nothing in one process record tells the two apart. The call's source does: the network logon on the target at that moment (Security 4624, type 3) and whether its address is a management server. queries/hunts/wmi_provider_host_children lists every program started under the provider host with the account and the address of that logon, ranked by the host's own history.
+
+</details>
+
+Sources:
+
+- [attack-t1047](https://attack.mitre.org/techniques/T1047/): MITRE ATT&CK T1047, Windows Management Instrumentation (remote execution through Win32_Process.Create)
+- [win32-process-create](https://learn.microsoft.com/windows/win32/cimwin32prov/create-method-in-class-win32-process): Microsoft Learn, Create method of the Win32_Process class (creates a new process)
+- [wmiprvse](https://learn.microsoft.com/windows/win32/wmisdk/provider-hosting-and-security): Microsoft Learn, Provider hosting and security (WMI providers run in WmiPrvSE.exe, the provider host)
+- [wmic](https://learn.microsoft.com/windows/win32/wmisdk/wmic): Microsoft Learn, wmic (process call create, /node for a remote computer; the class path form path win32_process)
+- [impacket-wmiexec](https://github.com/fortra/impacket/blob/master/examples/wmiexec.py): Impacket, wmiexec.py (a semi-interactive shell through Win32_Process.Create, cmd.exe /Q /c with output to ADMIN$)
 
 ## T1053.005 Scheduled Task Registered via PowerShell ScheduledTasks Cmdlets
 
@@ -973,6 +1019,122 @@ Sources:
 - [comsvcs-renamed](https://www.elastic.co/guide/en/security/current/potential-credential-access-via-renamed-com-services-dll.html): Elastic Security, Potential Credential Access via Renamed COM+ Services DLL (a renamed COMSVCS.DLL gets past detections that read the command line; the image-load record keeps its original name)
 - [short-names](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file): Microsoft Learn, Naming Files, Paths, and Namespaces - Short vs. Long Names (a long name also has an 8.3 alias with a tilde and a digit, and either opens the file)
 
+## T1490 Shadow Copies, Backup Catalog or Boot Recovery Removed
+
+**Behaviour.** A process removes what the host would be restored from: shadow copies (vssadmin, wmic), the Windows Server Backup catalog or its backups (wbadmin), or the boot manager's recovery (bcdedit). PowerShell removing Win32_ShadowCopy instances is T1490_shadow_copy_removed_from_powershell.
+
+[`T1490_shadow_copy_deletion`](../detect/detections/T1490_shadow_copy_deletion/) · [spec](../detect/detections/T1490_shadow_copy_deletion/behavior.yml) · [rule](../detect/detections/T1490_shadow_copy_deletion/rule.yml)
+
+| Variant | Expected | Result |
+|---|---|---|
+| vssadmin delete shadows or shadowstorage, plain arguments after the program | fires | **proven** for every event |
+| vssadmin delete shadows, whole arguments in quotes | fires | **proven** for every event |
+| wmic deleting shadow copy objects | fires | **proven** for every event |
+| wbadmin deleting the catalog or backups | fires | **proven** for every event |
+| bcdedit turning boot recovery off or ignoring boot failures | fires | **proven** for every event |
+| vssadmin delete shadows, quoted part inside a command word | known gap | slips past (event below) |
+| wbadmin deleting the catalog or backups, quoted part inside a command word | known gap | slips past (event below) |
+| bcdedit turning boot recovery off, quoted part inside the option or its value | known gap | slips past (event below) |
+| vssadmin listing shadow copies | stays quiet | **proven** for every event |
+| bcdedit turning boot recovery on | stays quiet | **proven** for every event |
+
+Events found, each replayed through the engine and checked against its variant:
+
+*vssadmin delete shadows, quoted part inside a command word*
+
+```text
+CommandLine: vssadmin.exe del""ete sha"dows" /all /quiet
+Image:       C:\Windows\System32\vssadmin.exe
+```
+
+*wbadmin deleting the catalog or backups, quoted part inside a command word*
+
+```text
+CommandLine: wbadmin del""ete cata"log" -quiet
+Image:       C:\Windows\System32\wbadmin.exe
+```
+
+*bcdedit turning boot recovery off, quoted part inside the option or its value*
+
+```text
+CommandLine: bcdedit /set {default} recovery""enabled No
+Image:       C:\Windows\System32\bcdedit.exe
+```
+
+<details><summary>Why each variant, the gaps and the planned fixes</summary>
+
+- **vssadmin delete shadows or shadowstorage, plain arguments after the program.** The documented command words, in any letter case, then the copies to delete [[vssadmin-delete](https://learn.microsoft.com/windows-server/administration/windows-commands/vssadmin-delete-shadows)]; delete shadowstorage removes the storage association and every copy on it [[vssadmin-storage](https://learn.microsoft.com/windows-server/administration/windows-commands/vssadmin)].
+- **vssadmin delete shadows, whole arguments in quotes.** Each argument plain or wrapped whole in double quotes, as scripts write them [[crt-args](https://learn.microsoft.com/cpp/c-language/parsing-c-command-line-arguments)].
+- **wmic deleting shadow copy objects.** wmic's shadowcopy alias reads Win32_ShadowCopy, and its delete verb deletes every instance the alias, or a where clause on it, selects [[win32-shadowcopy](https://learn.microsoft.com/previous-versions/windows/desktop/vsswmi/win32-shadowcopy), [attack-t1490](https://attack.mitre.org/techniques/T1490/)].
+- **wbadmin deleting the catalog or backups.** wbadmin delete catalog removes the catalog that lists the local backups [[wbadmin-catalog](https://learn.microsoft.com/windows-server/administration/windows-commands/wbadmin-delete-catalog)]; delete systemstatebackup and delete backup remove the backups themselves [[wbadmin-systemstate](https://learn.microsoft.com/windows-server/administration/windows-commands/wbadmin-delete-systemstatebackup)].
+- **bcdedit turning boot recovery off or ignoring boot failures.** recoveryenabled set to any of the boolean spellings bcdedit takes for false keeps Windows from starting its recovery environment, and bootstatuspolicy ignoreallfailures keeps the boot manager from offering it [[bcdedit](https://learn.microsoft.com/windows-hardware/drivers/devtest/bcdedit--set), [attack-t1490](https://attack.mitre.org/techniques/T1490/)].
+- **vssadmin delete shadows, quoted part inside a command word.** The C runtime lets a quoted part sit anywhere inside an argument and drops the quotes, so de"le"te reaches a program that takes its arguments from it as delete [[crt-args](https://learn.microsoft.com/cpp/c-language/parsing-c-command-line-arguments)]; such quotes change nothing at run time [[dosfuscation](https://www.exploit-db.com/docs/44347)]. Whether vssadmin takes its arguments this way has not been run on a lab host. *Gap:* The rule allows a quote only before and after each whole command word. *Fix:* Remove the quotes from the command line before matching (a normalized field), or allow a quote between the letters of the command words.
+- **wbadmin deleting the catalog or backups, quoted part inside a command word.** The same quoted parts inside delete, catalog, systemstatebackup or backup [[crt-args](https://learn.microsoft.com/cpp/c-language/parsing-c-command-line-arguments), [dosfuscation](https://www.exploit-db.com/docs/44347)]. Whether wbadmin takes its arguments this way has not been run on a lab host. *Gap:* The rule allows a quote only before and after each whole command word. *Fix:* Remove the quotes from the command line before matching, or allow a quote between the letters of the command words.
+- **bcdedit turning boot recovery off, quoted part inside the option or its value.** The same quoted parts inside recoveryenabled, bootstatuspolicy or their values [[crt-args](https://learn.microsoft.com/cpp/c-language/parsing-c-command-line-arguments), [dosfuscation](https://www.exploit-db.com/docs/44347)]. Whether bcdedit takes its arguments this way has not been run on a lab host. *Gap:* The rule allows a quote only before and after the whole option and the whole value. *Fix:* Remove the quotes from the command line before matching, or allow a quote between the letters of the option and its value.
+- **vssadmin listing shadow copies.** Listing copies or their storage changes nothing [[vssadmin-delete](https://learn.microsoft.com/windows-server/administration/windows-commands/vssadmin-delete-shadows)]. *Why quiet:* Nothing is removed; the rule reads only the delete command.
+- **bcdedit turning boot recovery on.** The same option set to true restores what the rule looks for the removal of [[bcdedit](https://learn.microsoft.com/windows-hardware/drivers/devtest/bcdedit--set)]. *Why quiet:* Turning recovery on is the opposite change.
+
+</details>
+
+Sources:
+
+- [attack-t1490](https://attack.mitre.org/techniques/T1490/): MITRE ATT&CK T1490, Inhibit System Recovery (vssadmin, wmic shadowcopy, wbadmin and bcdedit as procedures)
+- [vssadmin-delete](https://learn.microsoft.com/windows-server/administration/windows-commands/vssadmin-delete-shadows): Microsoft Learn, vssadmin delete shadows ([/for=<ForVolumeSpec>] [/oldest | /all | /shadow=<ShadowID>] [/quiet])
+- [vssadmin-storage](https://learn.microsoft.com/windows-server/administration/windows-commands/vssadmin): Microsoft Learn, vssadmin delete shadowstorage (deletes the storage association and every shadow copy on it)
+- [win32-shadowcopy](https://learn.microsoft.com/previous-versions/windows/desktop/vsswmi/win32-shadowcopy): Microsoft Learn, Win32_ShadowCopy class (an instance is one shadow copy; deleting the instance deletes the copy)
+- [wbadmin-catalog](https://learn.microsoft.com/windows-server/administration/windows-commands/wbadmin-delete-catalog): Microsoft Learn, wbadmin delete catalog (deletes the backup catalog on the local computer)
+- [wbadmin-systemstate](https://learn.microsoft.com/windows-server/administration/windows-commands/wbadmin-delete-systemstatebackup): Microsoft Learn, wbadmin delete systemstatebackup (deletes system state backups, -keepVersions:0 deletes all)
+- [bcdedit](https://learn.microsoft.com/windows-hardware/drivers/devtest/bcdedit--set): Microsoft Learn, bcdedit /set (boot entry options; boolean values on, off, yes, no, true, false, 1, 0)
+- [crt-args](https://learn.microsoft.com/cpp/c-language/parsing-c-command-line-arguments): Microsoft Learn, Parsing C command-line arguments (how wmain's argv is split; a quoted string can sit inside an argument)
+- [dosfuscation](https://www.exploit-db.com/docs/44347): D. Bohannon, DOSfuscation (2018) - double quotes inside arguments change nothing at run time and stay in the logged command line
+
+## T1490 Shadow Copies Deleted From PowerShell
+
+**Behaviour.** PowerShell deletes Volume Shadow Copy snapshots through the Win32_ShadowCopy class: it reads the class and removes its instances, with their own Delete method or with Remove-CimInstance or Remove-WmiObject.
+
+[`T1490_shadow_copy_removed_from_powershell`](../detect/detections/T1490_shadow_copy_removed_from_powershell/) · [spec](../detect/detections/T1490_shadow_copy_removed_from_powershell/behavior.yml) · [rule](../detect/detections/T1490_shadow_copy_removed_from_powershell/rule.yml)
+
+| Variant | Expected | Result |
+|---|---|---|
+| PowerShell deleting Win32_ShadowCopy instances on its command line | fires | **proven** for every event |
+| Backtick inside the cmdlet name | known gap | slips past (event below) |
+| Shadow copy class and its removal inside an encoded command | known gap | slips past (event below) |
+| PowerShell listing shadow copies | stays quiet | **proven** for every event |
+
+Events found, each replayed through the engine and checked against its variant:
+
+*Backtick inside the cmdlet name*
+
+```text
+CommandLine: powershell.exe -c "Get-CimInstance Win32_ShadowCopy | Remove-Cim`Instance"
+Image:       C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+```
+
+*Shadow copy class and its removal inside an encoded command*
+
+```text
+CommandLine: powershell.exe -nop -EncodedCommand RwBlAHQALQBXAG0AaQBPAGIAagBlAGMAdAAgAFcAaQBuADMAMgBfAFMAaABhAGQAbwB3AEMAbwBwAHkAIAB8ACAARgBvAHIARQBhAGMAaAAtAE8AYgBqAGUAYwB0ACAAewAkAF8ALgBEAGUAbABlAHQAZQAoACkAOwB9AA==
+Image:       C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+```
+
+<details><summary>Why each variant, the gaps and the planned fixes</summary>
+
+- **PowerShell deleting Win32_ShadowCopy instances on its command line.** Deleting a Win32_ShadowCopy instance deletes the copy [[win32-shadowcopy](https://learn.microsoft.com/previous-versions/windows/desktop/vsswmi/win32-shadowcopy)]: its own Delete method, or the cmdlets that remove a WMI or CIM instance, after the class is read [[attack-t1490](https://attack.mitre.org/techniques/T1490/)].
+- **Backtick inside the cmdlet name.** PowerShell reads a backtick before a character that begins no escape sequence as that character alone, so Remove-Cim`Instance runs Remove-CimInstance [[special-characters](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_special_characters?view=powershell-5.1)] and the logged command line keeps the backtick; Windows PowerShell 5.1 on a lab host took one inside a command name (detect/evasion/programs.yml). *Gap:* The rule looks for the cmdlet names as unbroken text in the raw command line. *Fix:* Allow a backtick between the letters of the cmdlet names, the shadow backtick_inside_cmdlet_name.
+- **Shadow copy class and its removal inside an encoded command.** PowerShell runs the text that the value of -EncodedCommand decodes to, Base64 of UTF-16LE text [[encoded-command](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_powershell_exe?view=powershell-5.1)], and decodes it with Convert.FromBase64String, which skips white space wherever it stands [[frombase64](https://learn.microsoft.com/dotnet/api/system.convert.frombase64string)]; quotes inside the value are dropped before PowerShell reads it [[crt-args](https://learn.microsoft.com/cpp/c-language/parsing-c-command-line-arguments)]. The command line then holds Base64 text and neither the class nor the method, while the copies are deleted [[win32-shadowcopy](https://learn.microsoft.com/previous-versions/windows/desktop/vsswmi/win32-shadowcopy)]. *Gap:* The rule looks for the class and the method in the raw command line, where Base64 spells them another way. *Fix:* Search the command line for each name as it stands inside Base64 of UTF-16LE text, at the three places its first byte can take in a group of three (rasd shadow encoded prints the patterns): the shadow class_and_removal_inside_encoded_command.
+- **PowerShell listing shadow copies.** Reading the class to list the copies changes nothing [[win32-shadowcopy](https://learn.microsoft.com/previous-versions/windows/desktop/vsswmi/win32-shadowcopy)]. *Why quiet:* Nothing is removed; the rule needs a removal on the same command line.
+
+</details>
+
+Sources:
+
+- [attack-t1490](https://attack.mitre.org/techniques/T1490/): MITRE ATT&CK T1490, Inhibit System Recovery (shadow copies deleted through WMI)
+- [win32-shadowcopy](https://learn.microsoft.com/previous-versions/windows/desktop/vsswmi/win32-shadowcopy): Microsoft Learn, Win32_ShadowCopy class (an instance is one shadow copy; deleting the instance deletes the copy)
+- [crt-args](https://learn.microsoft.com/cpp/c-language/parsing-c-command-line-arguments): Microsoft Learn, Parsing C command-line arguments (how wmain's argv is split; a quoted string can sit inside an argument)
+- [special-characters](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_special_characters?view=powershell-5.1): Microsoft Learn, about_Special_Characters (the backtick is the escape character; the sequences it begins are listed)
+- [encoded-command](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_powershell_exe?view=powershell-5.1): Microsoft Learn, about_PowerShell_exe (-EncodedCommand accepts a Base64-encoded string version of a command, UTF-16LE)
+- [frombase64](https://learn.microsoft.com/dotnet/api/system.convert.frombase64string): .NET Convert.FromBase64String (tab, line feed, carriage return and space are ignored anywhere; up to two trailing '=')
+
 ## T1547.001 Run Key Persistence Pointing to Suspicious Location
 
 **Behaviour.** A value is written under a Run or RunOnce key (Sysmon event 13) whose data starts a script interpreter, or points into a user-writable folder, or drops a binary straight into a user profile; the two signed-vendor autostarts the rule knows are left alone.
@@ -1144,6 +1306,59 @@ Sources:
 
 - [event-4769](https://learn.microsoft.com/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4769): Microsoft Learn, 4769(S, F) A Kerberos service ticket was requested (encryption types 0x1, 0x3, 0x11, 0x12, 0x17, 0x18; status 0x0)
 - [attack-kerberoasting](https://attack.mitre.org/techniques/T1558/003/): MITRE ATT&CK, T1558.003 Kerberoasting
+
+## T1560.001 Files Packed by an Archive Tool Into a Staging Folder, With a Password or in Volumes
+
+**Behaviour.** An archive tool builds an archive the way collected data is prepared to leave a host: into a folder every account can write and nobody browses, or encrypted with a password, or split into volumes.
+
+[`T1560.001_archive_staged_for_collection`](../detect/detections/T1560.001_archive_staged_for_collection/) · [spec](../detect/detections/T1560.001_archive_staged_for_collection/behavior.yml) · [rule](../detect/detections/T1560.001_archive_staged_for_collection/rule.yml)
+
+| Variant | Expected | Result |
+|---|---|---|
+| tar writing an archive into a staging folder | fires | **proven** for every event |
+| 7-Zip or RAR adding files with a password or in volumes | fires | **proven** for every event |
+| A copied and renamed 7-Zip or RAR, read by its PE name, adding files with a password or in volumes | fires | **proven** for every event |
+| 7-Zip or RAR adding files into a staging folder | fires | **proven** for every event |
+| tar writing an archive into a staging folder, quoted part inside an argument | known gap | slips past (event below) |
+| 7-Zip or RAR adding files into a staging folder, with a password or in volumes, quoted part inside an argument | known gap | slips past (event below) |
+| tar extracting into a staging folder | stays quiet | **proven** for every event |
+
+Events found, each replayed through the engine and checked against its variant:
+
+*tar writing an archive into a staging folder, quoted part inside an argument*
+
+```text
+CommandLine: tar.exe -czf C:\Users\Pu""blic\d.tgz \\fs01\finance
+Image:       C:\Windows\System32\tar.exe
+```
+
+*7-Zip or RAR adding files into a staging folder, with a password or in volumes, quoted part inside an argument*
+
+```text
+CommandLine: Rar.exe a C:\Perf""Logs\p.rar C:\Users\jdoe\Documents
+Image:       C:\Program Files\WinRAR\Rar.exe
+```
+
+<details><summary>Why each variant, the gaps and the planned fixes</summary>
+
+- **tar writing an archive into a staging folder.** Windows ships bsdtar as tar.exe; in any mode but extract and list it writes the archive -f names [[tar](https://learn.microsoft.com/windows-server/administration/windows-commands/tar)], and intruders write it where every account can [[attack-t1560-001](https://attack.mitre.org/techniques/T1560/001/)].
+- **7-Zip or RAR adding files with a password or in volumes.** The add and update commands with -p (or RAR's -hp, which hides the file names too) encrypt the archive, and -v splits it into volumes that pass size limits [[7zip](https://7-zip.opensource.jp/chm/cmdline/index.htm), [rar](https://www.win-rar.com/), [attack-t1560-001](https://attack.mitre.org/techniques/T1560/001/)].
+- **A copied and renamed 7-Zip or RAR, read by its PE name, adding files with a password or in volumes.** A copy keeps its PE name whatever the file is called [[attack-t1560-001](https://attack.mitre.org/techniques/T1560/001/)]; the public T1560.001 recording runs 7-Zip as not7z.exe and RAR as notrar.exe [[7zip](https://7-zip.opensource.jp/chm/cmdline/index.htm), [rar](https://www.win-rar.com/)].
+- **7-Zip or RAR adding files into a staging folder.** The add and update commands write wherever the archive's path points [[7zip](https://7-zip.opensource.jp/chm/cmdline/index.htm), [rar](https://www.win-rar.com/), [attack-t1560-001](https://attack.mitre.org/techniques/T1560/001/)].
+- **tar writing an archive into a staging folder, quoted part inside an argument.** The C runtime lets a quoted part sit anywhere inside an argument and drops the quotes, so C:\Pro""gramData\x.tar reaches a program that takes its arguments from it as C:\ProgramData\x.tar [[crt-args](https://learn.microsoft.com/cpp/c-language/parsing-c-command-line-arguments)]; such quotes change nothing at run time [[dosfuscation](https://www.exploit-db.com/docs/44347)]. Whether tar takes its arguments this way has not been run on a lab host. *Gap:* The rule reads the folder name as unbroken text. *Fix:* Remove the quotes from the command line before matching (a normalized field), or allow a quote between the letters of the folder names.
+- **7-Zip or RAR adding files into a staging folder, with a password or in volumes, quoted part inside an argument.** The same quoted parts inside the command, the folder name or the switch [[crt-args](https://learn.microsoft.com/cpp/c-language/parsing-c-command-line-arguments), [dosfuscation](https://www.exploit-db.com/docs/44347)]. How 7-Zip and RAR split their command line has not been run on a lab host; the proof splits it as the C runtime does, and reads passwords with no quote in them. *Gap:* The rule reads the command, the folder name and the switch as unbroken text. *Fix:* Remove the quotes from the command line before matching, or allow a quote between the letters of the words it reads.
+- **tar extracting into a staging folder.** Extracting writes the archive's files, not an archive [[tar](https://learn.microsoft.com/windows-server/administration/windows-commands/tar)]. *Why quiet:* Nothing is packed; tools are unpacked into ProgramData every day.
+
+</details>
+
+Sources:
+
+- [attack-t1560-001](https://attack.mitre.org/techniques/T1560/001/): MITRE ATT&CK T1560.001, Archive Collected Data - Archive via Utility (7-Zip, WinRAR, tar and others used to compress, encrypt and split collected data)
+- [tar](https://learn.microsoft.com/windows-server/administration/windows-commands/tar): Microsoft Learn, tar (Windows ships bsdtar; -c creates, -x extracts, -t lists, -f names the archive, -C changes folder)
+- [7zip](https://7-zip.opensource.jp/chm/cmdline/index.htm): 7-Zip command line (a adds and u updates; -p sets a password, -v splits into volumes)
+- [rar](https://www.win-rar.com/): RAR command line (a adds; -p encrypts the data, -hp the data and the file names; -v splits into volumes)
+- [crt-args](https://learn.microsoft.com/cpp/c-language/parsing-c-command-line-arguments): Microsoft Learn, Parsing C command-line arguments (how wmain's argv is split; a quoted string can sit inside an argument)
+- [dosfuscation](https://www.exploit-db.com/docs/44347): D. Bohannon, DOSfuscation (2018) - double quotes inside arguments change nothing at run time and stay in the logged command line
 
 ## T1569.002 Suspicious Service Installation (PsExec-style / Command Services)
 

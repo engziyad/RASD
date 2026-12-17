@@ -18,6 +18,10 @@
     "score": null,
     "misses": []
   },
+  "T1047_process_created_through_wmi": {
+    "score": 100,
+    "misses": []
+  },
   "T1053.003_crontab_noninteractive_install": {
     "score": 100,
     "misses": []
@@ -87,6 +91,14 @@
       "tp7:lolbin_mshta"
     ]
   },
+  "T1490_shadow_copy_deletion": {
+    "score": 100,
+    "misses": []
+  },
+  "T1490_shadow_copy_removed_from_powershell": {
+    "score": 100,
+    "misses": []
+  },
   "T1547.001_registry_run_key_persistence": {
     "score": 100,
     "misses": []
@@ -106,6 +118,18 @@
   "T1558.003_kerberoasting_rc4_tgs": {
     "score": 100,
     "misses": []
+  },
+  "T1560.001_archive_staged_for_collection": {
+    "score": 96,
+    "misses": [
+      "tp12:switch_dash_to_slash",
+      "tp13:switch_dash_to_slash",
+      "tp15:switch_dash_to_slash",
+      "tp16:switch_dash_to_slash",
+      "tp4:switch_dash_to_slash",
+      "tp5:switch_dash_to_slash",
+      "tp6:switch_dash_to_slash"
+    ]
   },
   "T1569.002_suspicious_service_installation": {
     "score": 100,

@@ -8,7 +8,7 @@ Which telemetry each detection depends on, and what goes blind without it. Gener
 
 | Data Source | Used By | Criticality | Risk if Missing |
 |---|---|---|---|
-| Sysmon EID 1 | [T1021.006_wsmprovhost_suspicious_child](../detect/detections/T1021.006_wsmprovhost_suspicious_child/), [T1053.005_powershell_scheduled_task_creation](../detect/detections/T1053.005_powershell_scheduled_task_creation/), [T1053.005_schtasks_suspicious_creation](../detect/detections/T1053.005_schtasks_suspicious_creation/), [T1059.001_powershell_encoded_command](../detect/detections/T1059.001_powershell_encoded_command/), [T1218.011_rundll32_suspicious_execution](../detect/detections/T1218.011_rundll32_suspicious_execution/), [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | Critical | 6 detection(s) go blind |
+| Sysmon EID 1 | [T1021.006_wsmprovhost_suspicious_child](../detect/detections/T1021.006_wsmprovhost_suspicious_child/), [T1047_process_created_through_wmi](../detect/detections/T1047_process_created_through_wmi/), [T1053.005_powershell_scheduled_task_creation](../detect/detections/T1053.005_powershell_scheduled_task_creation/), [T1053.005_schtasks_suspicious_creation](../detect/detections/T1053.005_schtasks_suspicious_creation/), [T1059.001_powershell_encoded_command](../detect/detections/T1059.001_powershell_encoded_command/), [T1218.011_rundll32_suspicious_execution](../detect/detections/T1218.011_rundll32_suspicious_execution/), [T1490_shadow_copy_deletion](../detect/detections/T1490_shadow_copy_deletion/), [T1490_shadow_copy_removed_from_powershell](../detect/detections/T1490_shadow_copy_removed_from_powershell/), [T1560.001_archive_staged_for_collection](../detect/detections/T1560.001_archive_staged_for_collection/), [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | Critical | 10 detection(s) go blind |
 | Web access log | [T1039_decoy_document_beacon](../detect/detections/T1039_decoy_document_beacon/), [T1595.003_decoy_web_path_request](../detect/detections/T1595.003_decoy_web_path_request/), [T1190_object_id_enumeration](../detect/correlations/T1190_object_id_enumeration/), [T1595.003_api_auth_probing](../detect/correlations/T1595.003_api_auth_probing/) | Critical | 4 detection(s) go blind |
 | Kubernetes API server audit record | [T1098.006_kubernetes_cluster_admin_binding](../detect/detections/T1098.006_kubernetes_cluster_admin_binding/), [T1552.007_kubernetes_secret_read](../detect/detections/T1552.007_kubernetes_secret_read/), [T1609_kubernetes_pod_exec](../detect/detections/T1609_kubernetes_pod_exec/) | Critical | 3 detection(s) go blind |
 | Security EID 4769 | [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/), [T1558.003_kerberoasting_rc4_tgs](../detect/detections/T1558.003_kerberoasting_rc4_tgs/), [T1558.003_kerberoasting_volume](../detect/correlations/T1558.003_kerberoasting_volume/) | Critical | 3 detection(s) go blind |
@@ -41,6 +41,7 @@ Not used by a rule today, but the DFIR playbooks and the offensive tests rely on
 | AWS CloudTrail · iam.amazonaws.com DeleteLoginProfile and DeleteUser | aws_iam_login_profile | Investigation and hunting lose this view |
 | Application log · authentication failure | api_auth_testing | Investigation and hunting lose this view |
 | Application log · token validation failure | jwt_testing | Investigation and hunting lose this view |
+| Application · 8224 · VSS service shut down after idle | shadow_copy_removal | Investigation and hunting lose this view |
 | Azure activity log · MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/DELETE, MICROSOFT.MANAGEDIDENTITY/USERASSIGNEDIDENTITIES/DELETE | azure_role_assignment | Investigation and hunting lose this view |
 | Azure activity log · MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/WRITE · Start and Success | azure_diagnostic_setting_removal | Investigation and hunting lose this view |
 | Azure activity log · MICROSOFT.MANAGEDIDENTITY/USERASSIGNEDIDENTITIES/WRITE | azure_role_assignment | Investigation and hunting lose this view |
@@ -57,11 +58,13 @@ Not used by a rule today, but the DFIR playbooks and the offensive tests rely on
 | Microsoft Entra ID audit log · Remove member from role, Delete application, Hard delete application | entra_directory_role | Investigation and hunting lose this view |
 | Microsoft-Windows-PowerShell/Operational · 4104 · Script block logged | powershell_encoded_command | Investigation and hunting lose this view |
 | Microsoft-Windows-TaskScheduler/Operational · 106 · Task registered | scheduled_task_creation | Investigation and hunting lose this view |
+| Microsoft-Windows-WMI-Activity/Operational · 5857 / 5861 · provider and consumer activity | wmi_process_create | Investigation and hunting lose this view |
 | Microsoft-Windows-WinRM/Operational (target) · 91 · Creating WSMan shell on server | winrm_access_validation | Investigation and hunting lose this view |
 | Security (domain controller) · 4662 · An operation was performed on an object | ldap_enumeration | Investigation and hunting lose this view |
 | Security (domain controller) · 4776 · The computer attempted to validate the credentials | password_spray_simulation | Investigation and hunting lose this view |
 | Security (target) · 4624 · An account was successfully logged on | winrm_access_validation | Investigation and hunting lose this view |
 | Security · 4656 · A handle to an object was requested | honey_file_access | Investigation and hunting lose this view |
+| Security · 4688 · A new process has been created | shadow_copy_removal | Investigation and hunting lose this view |
 | Security · 4688 · Process created | powershell_encoded_command | Investigation and hunting lose this view |
 | Security · 4697 · A service was installed in the system | service_creation | Investigation and hunting lose this view |
 | Security · 4698 · A scheduled task was created | scheduled_task_creation | Investigation and hunting lose this view |
@@ -70,7 +73,7 @@ Not used by a rule today, but the DFIR playbooks and the offensive tests rely on
 | Sysmon (target) · 1 · ProcessCreate | winrm_access_validation | Investigation and hunting lose this view |
 | Sysmon (workstation) · 3 · NetworkConnect | ldap_enumeration | Investigation and hunting lose this view |
 | Sysmon · 1 · ProcessCreate | service_creation | Investigation and hunting lose this view |
-| Sysmon · 11 · FileCreate | lsass_memory_access | Investigation and hunting lose this view |
+| Sysmon · 11 · FileCreate | archive_staging, lsass_memory_access | Investigation and hunting lose this view |
 | Sysmon · 13 · RegistryEvent (value set) | service_creation | Investigation and hunting lose this view |
 | Sysmon · 4 · Sysmon service state changed | event_log_clearing | Investigation and hunting lose this view |
 | Sysmon · 7 · ImageLoad | rundll32_execution | Investigation and hunting lose this view |

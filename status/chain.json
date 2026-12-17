@@ -3,14 +3,14 @@
  "as_of": "2026-12-16",
  "question": "When a detection is quiet, is that evidence that nothing happened?",
  "summary": {
-  "detections": 34,
-  "links": 170,
+  "detections": 38,
+  "links": 190,
   "cells": {
    "broken": 0,
-   "open": 24,
-   "claimed": 8,
-   "modelled": 20,
-   "witnessed": 118,
+   "open": 32,
+   "claimed": 9,
+   "modelled": 25,
+   "witnessed": 124,
    "standing": 0
   },
   "witnessed_end_to_end": 22,
@@ -155,6 +155,41 @@
    "weakest": null,
    "weakest_grade": "witnessed",
    "quiet": "In the lab every link was witnessed: quiet from it there is evidence. Where it runs, Seen and Delivered can only be witnessed there (`rasd doctor`, `rasd health`).",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1047_process_created_through_wmi",
+   "verdict": "Partially Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-16 11:46 UTC, step wmi_process_create/wmi_process_create, bound by host and time window",
+     "proof": "detect/detections/T1047_process_created_through_wmi/evidence.md"
+    },
+    "delivered": {
+     "grade": "open",
+     "why": "no pipe has been watched carrying its record",
+     "proof": null
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/detections/T1047_process_created_through_wmi/evidence.md"
+    },
+    "carried": {
+     "grade": "modelled",
+     "why": "the generated KQL and SPL return the rule's verdict on 2270 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/T1047_process_created_through_wmi.spl"
+    },
+    "raised": {
+     "grade": "open",
+     "why": "fired on FS01 at 2026-12-16 11:46 UTC, step wmi_process_create/wmi_process_create, bound by host and time window",
+     "proof": "detect/detections/T1047_process_created_through_wmi/evidence.md"
+    }
+   },
+   "weakest": "raised",
+   "weakest_grade": "open",
+   "quiet": "Not evidence yet: Raised is open. Fired on FS01 at 2026-12-16 11:46 UTC, step wmi_process_create/wmi_process_create, bound by host and time window.",
    "unmapped_stages": []
   },
   {
@@ -613,6 +648,76 @@
    "unmapped_stages": []
   },
   {
+   "id": "T1490_shadow_copy_deletion",
+   "verdict": "Partially Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-16 11:44 UTC, step shadow_copy_removal/shadow_copy_removal, bound by host and time window",
+     "proof": "detect/detections/T1490_shadow_copy_deletion/evidence.md"
+    },
+    "delivered": {
+     "grade": "open",
+     "why": "no pipe has been watched carrying its record",
+     "proof": null
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/detections/T1490_shadow_copy_deletion/evidence.md"
+    },
+    "carried": {
+     "grade": "modelled",
+     "why": "the generated KQL and SPL return the rule's verdict on 1976 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/T1490_shadow_copy_deletion.spl"
+    },
+    "raised": {
+     "grade": "open",
+     "why": "fired on FS01 at 2026-12-16 11:44 UTC, step shadow_copy_removal/shadow_copy_removal, bound by host and time window",
+     "proof": "detect/detections/T1490_shadow_copy_deletion/evidence.md"
+    }
+   },
+   "weakest": "raised",
+   "weakest_grade": "open",
+   "quiet": "Not evidence yet: Raised is open. Fired on FS01 at 2026-12-16 11:44 UTC, step shadow_copy_removal/shadow_copy_removal, bound by host and time window.",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1490_shadow_copy_removed_from_powershell",
+   "verdict": "Unverified",
+   "links": {
+    "seen": {
+     "grade": "claimed",
+     "why": "its telemetry contract names the record; no lab host has recorded its step yet",
+     "proof": "detect/detections/T1490_shadow_copy_removed_from_powershell/contract.yml"
+    },
+    "delivered": {
+     "grade": "open",
+     "why": "no pipe has been watched carrying its record",
+     "proof": null
+    },
+    "matched": {
+     "grade": "modelled",
+     "why": "survived tests, mutations, evasion fuzzer, exact automaton; no real attack step has met it",
+     "proof": "detect/detections/T1490_shadow_copy_removed_from_powershell/tests/"
+    },
+    "carried": {
+     "grade": "modelled",
+     "why": "the generated KQL and SPL return the rule's verdict on 1844 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/T1490_shadow_copy_removed_from_powershell.spl"
+    },
+    "raised": {
+     "grade": "open",
+     "why": "no kept lab run has run its step yet",
+     "proof": "docs/EVIDENCE_PLAN.md"
+    }
+   },
+   "weakest": "raised",
+   "weakest_grade": "open",
+   "quiet": "Not evidence yet: Raised is open. No kept lab run has run its step yet.",
+   "unmapped_stages": []
+  },
+  {
    "id": "T1547.001_registry_run_key_persistence",
    "verdict": "Verified",
    "links": {
@@ -785,6 +890,41 @@
    "weakest": null,
    "weakest_grade": "witnessed",
    "quiet": "In the lab every link was witnessed: quiet from it there is evidence. Where it runs, Seen and Delivered can only be witnessed there (`rasd doctor`, `rasd health`).",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1560.001_archive_staged_for_collection",
+   "verdict": "Partially Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-16 12:28 UTC, step archive_staging/archive_staging, bound by host and time window",
+     "proof": "detect/detections/T1560.001_archive_staged_for_collection/evidence.md"
+    },
+    "delivered": {
+     "grade": "open",
+     "why": "no pipe has been watched carrying its record",
+     "proof": null
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/detections/T1560.001_archive_staged_for_collection/evidence.md"
+    },
+    "carried": {
+     "grade": "modelled",
+     "why": "the generated KQL and SPL return the rule's verdict on 1989 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/T1560.001_archive_staged_for_collection.spl"
+    },
+    "raised": {
+     "grade": "open",
+     "why": "fired on FS01 at 2026-12-16 12:28 UTC, step archive_staging/archive_staging, bound by host and time window",
+     "proof": "detect/detections/T1560.001_archive_staged_for_collection/evidence.md"
+    }
+   },
+   "weakest": "raised",
+   "weakest_grade": "open",
+   "quiet": "Not evidence yet: Raised is open. Fired on FS01 at 2026-12-16 12:28 UTC, step archive_staging/archive_staging, bound by host and time window.",
    "unmapped_stages": []
   },
   {

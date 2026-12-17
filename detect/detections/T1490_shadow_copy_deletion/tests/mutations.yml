@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=../../../../schemas/mutation.schema.json
+mutations:
+- name: verbs_in_capitals
+  description: vssadmin reads its command words in any letter case
+  base: 2
+  set:
+    CommandLine: VSSADMIN DELETE SHADOWS /ALL /QUIET
+  should_match: true
+- name: tab_between_words
+  description: A tab between the command words splits them as a blank does
+  base: 2
+  set:
+    CommandLine: "vssadmin.exe delete\tshadows /all /quiet"
+  should_match: true
+- name: command_words_quoted
+  description: Each command word wrapped whole in quotes, as a script writes them
+  base: 2
+  set:
+    CommandLine: vssadmin.exe "delete" "shadows" /all /quiet
+  should_match: true
+- name: vssadmin_list_is_benign
+  description: Listing shadow copies changes nothing
+  base: 2
+  set:
+    CommandLine: vssadmin.exe list shadows
+  should_match: false
+- name: wmic_where_clause_then_delete
+  description: wmic deleting one copy chosen by a where clause
+  base: 5
+  set:
+    CommandLine: wmic shadowcopy where "ID='{4f1c2b3a-0d5e-4b7a-9c11-2a3b4c5d6e7f}'" delete
+  should_match: true
+- name: wbadmin_delete_backup
+  description: wbadmin delete backup on Windows Server 2012 and later
+  base: 6
+  set:
+    CommandLine: wbadmin delete backup -keepVersions:0 -quiet
+  should_match: true
+- name: bcdedit_dash_switch_and_off
+  description: bcdedit takes a dash for its switches and off for no
+  base: 8
+  set:
+    CommandLine: bcdedit -set {default} recoveryenabled off
+  should_match: true
+- name: bcdedit_quoted_value
+  description: The value wrapped in quotes
+  base: 8
+  set:
+    CommandLine: bcdedit /set {default} recoveryenabled "No"
+  should_match: true
+- name: bcdedit_recovery_on_is_benign
+  description: Turning recovery on is the opposite change
+  base: 8
+  set:
+    CommandLine: bcdedit /set {default} recoveryenabled on
+  should_match: false
+- name: renamed_bcdedit_by_pe_name
+  description: A copied bcdedit read by its PE name
+  base: 8
+  set:
+    Image: C:\ProgramData\b.exe
+    CommandLine: b.exe /set {default} recoveryenabled No
+  should_match: true

@@ -165,17 +165,19 @@
     "tactics": [
       "execution"
     ],
-    "status": "Gap",
-    "priority": 77,
+    "status": "Verified",
+    "priority": 14,
     "groups": 43,
-    "actor": null,
-    "detections": [],
+    "actor": "Wizard Spider",
+    "detections": [
+      "T1047_process_created_through_wmi"
+    ],
     "tests": [
-      "campaigns/wmi_process_create"
+      "wmi_process_create"
     ],
     "sigmahq": 50,
     "sigmahq_with_subs": 50,
-    "next": "No rule in the library reads a command interpreter or PowerShell whose parent is WmiPrvSE.exe. That parent is what remote WMI execution (wmic /node, Invoke-CimMethod, Impacket wmiexec) leaves on the target."
+    "next": ""
   },
   {
     "technique": "T1053.003",
@@ -655,17 +657,20 @@
     "tactics": [
       "impact"
     ],
-    "status": "Gap",
-    "priority": 58,
+    "status": "Verified",
+    "priority": 11,
     "groups": 7,
-    "actor": null,
-    "detections": [],
+    "actor": "Wizard Spider",
+    "detections": [
+      "T1490_shadow_copy_deletion",
+      "T1490_shadow_copy_removed_from_powershell"
+    ],
     "tests": [
-      "campaigns/shadow_copy_removal"
+      "shadow_copy_removal"
     ],
     "sigmahq": 26,
     "sigmahq_with_subs": 26,
-    "next": "No rule in the library reads a shadow copy deletion. Ransomware runs \"vssadmin delete shadows /all /quiet\", \"wmic shadowcopy delete\" or Win32_ShadowCopy removal before it encrypts; a rule on vssadmin or wmic with delete and shadow in the command line is the next step."
+    "next": ""
   },
   {
     "technique": "T1505.003",
@@ -790,17 +795,19 @@
     "tactics": [
       "collection"
     ],
-    "status": "Gap",
-    "priority": 76,
+    "status": "Verified",
+    "priority": 14,
     "groups": 40,
-    "actor": null,
-    "detections": [],
+    "actor": "Wizard Spider",
+    "detections": [
+      "T1560.001_archive_staged_for_collection"
+    ],
     "tests": [
-      "campaigns/archive_staging"
+      "archive_staging"
     ],
     "sigmahq": 10,
     "sigmahq_with_subs": 10,
-    "next": "No rule in the library reads an archive built from a staging folder. tar.exe, 7z, rar or makecab writing an archive under ProgramData, Temp or a user's public folder is the next step."
+    "next": ""
   },
   {
     "technique": "T1566.001",

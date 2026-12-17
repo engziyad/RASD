@@ -8,10 +8,10 @@ A stage is Verified only when a detection that fires on it also fired in a kept 
 
 | Campaign | Stages | Raised | Verified in the lab | Gaps | Noisy |
 |---|---|---|---|---|---|
-| [APT-style chain](#apt-style-chain) | 7 | 6 | 6 | 1 | yes |
+| [APT-style chain](#apt-style-chain) | 7 | 7 | 7 | 0 | yes |
 | [Deception-focused chain](#deception-focused-chain) | 7 | 7 | 7 | 0 | no |
-| [Living-off-the-land chain](#living-off-the-land-chain) | 5 | 4 | 4 | 1 | no |
-| [Ransomware-style chain](#ransomware-style-chain) | 4 | 2 | 2 | 2 | yes |
+| [Living-off-the-land chain](#living-off-the-land-chain) | 5 | 5 | 5 | 0 | no |
+| [Ransomware-style chain](#ransomware-style-chain) | 4 | 3 | 3 | 1 | yes |
 
 ## APT-style chain
 
@@ -27,11 +27,7 @@ Host: A domain-joined Windows lab host, with a second lab host as -Target. Run: 
 | 4 | Credential access | Request a service ticket for the lab SPN (no export, no cracking) (`kerberoasting/request_tgs`) | T1558.003 Steal or Forge Kerberos Tickets: Kerberoasting | Security (domain controller) 4769 · A Kerberos service ticket was requested | `T1558.003_kerberoasting_rc4_tgs` (Verified) | -Spn |
 | 5 | Credential access | rundll32 comsvcs.dll MiniDump of lsass.exe (dump deleted by cleanup) (`lsass_memory_access/comsvcs_minidump`) | T1003.001 OS Credential Dumping: LSASS Memory | Sysmon 10 · ProcessAccess; Sysmon 1 · ProcessCreate; Sysmon 11 · FileCreate | `T1003.001_lsass_memory_access`, `T1218.011_rundll32_suspicious_execution` (Verified) | admin, -IncludeCredentialAccess |
 | 6 | Lateral movement | Invoke-Command on the target over WinRM (cmd.exe echoes hostname and marker) (`winrm_access_validation/invoke_command`) | T1021.006 Remote Services: Windows Remote Management | Security (target) 4624 · An account was successfully logged on; Microsoft-Windows-WinRM/Operational (target) 91 · Creating WSMan shell on server; Sysmon (target) 1 · ProcessCreate; Sysmon (target) 1 · ProcessCreate; Sysmon (source) 3 · NetworkConnect | `T1021.006_wsmprovhost_suspicious_child` (Verified) | -Target |
-| 7 | Collection | Files staged and packed with the built-in tar.exe (`campaigns/archive_staging`) | T1560.001 Archive Collected Data: Archive via Utility | Sysmon 1 · ProcessCreate; Sysmon 11 · FileCreate | **gap**: nothing fires | - |
-
-Gaps, proven quiet:
-
-- **T1560.001 Files staged and packed with the built-in tar.exe**: No rule in the library reads an archive built from a staging folder. tar.exe, 7z, rar or makecab writing an archive under ProgramData, Temp or a user's public folder is the next step.
+| 7 | Collection | Files staged and packed with the built-in tar.exe (`archive_staging/archive_staging`) | T1560.001 Archive Collected Data: Archive via Utility | Sysmon 1 · ProcessCreate; Sysmon 11 · FileCreate | `T1560.001_archive_staged_for_collection` (Verified) | - |
 
 ## Deception-focused chain
 
@@ -58,14 +54,10 @@ Host: One Windows lab host, elevated session. Run: `.\red\Invoke-RasdCampaign.ps
 | # | Phase | Stage | ATT&CK | Expected telemetry | Detection chain | Needs |
 |---|---|---|---|---|---|---|
 | 1 | Execution | powershell.exe -enc with a benign Write-Output payload (`powershell_encoded_command/encoded_command`) | T1059.001 Command and Scripting Interpreter: PowerShell | Sysmon 1 · ProcessCreate; Microsoft-Windows-PowerShell/Operational 4104 · Script block logged; Security 4688 · Process created | `T1059.001_powershell_encoded_command` (Verified) | - |
-| 2 | Execution | A process started through WMI (Win32_Process.Create) (`campaigns/wmi_process_create`) | T1047 Windows Management Instrumentation | Sysmon 1 · ProcessCreate; Microsoft-Windows-WMI-Activity/Operational 5857 / 5861 · provider and consumer activity | **gap**: nothing fires | - |
+| 2 | Execution | A process started through WMI (Win32_Process.Create) (`wmi_process_create/wmi_process_create`) | T1047 Windows Management Instrumentation | Sysmon 1 · ProcessCreate; Microsoft-Windows-WMI-Activity/Operational 5857 / 5861 · provider and consumer activity | `T1047_process_created_through_wmi` (Verified) | - |
 | 3 | Persistence | Register-ScheduledTask with an inline action in $env:TEMP (`scheduled_task_creation/register_scheduledtask`) | T1053.005 Scheduled Task/Job: Scheduled Task | Sysmon 1 · ProcessCreate; Security 4698 · A scheduled task was created; Microsoft-Windows-TaskScheduler/Operational 106 · Task registered | `T1053.005_powershell_scheduled_task_creation` (Verified) | - |
 | 4 | Persistence | HKCU Run value pointing to %LOCALAPPDATA%\Temp (file does not exist) (`run_key_persistence/run_value`) | T1547.001 Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder | Sysmon 13 · RegistryEvent (value set) | `T1547.001_registry_run_key_persistence` (Verified) | - |
 | 5 | Execution | sc.exe create with a cmd.exe /c binary path (never started) (`service_creation/create_service`) | T1569.002 System Services: Service Execution | System 7045 · A service was installed in the system; Security 4697 · A service was installed in the system; Sysmon 1 · ProcessCreate; Sysmon 13 · RegistryEvent (value set) | `T1569.002_suspicious_service_installation` (Verified) | admin |
-
-Gaps, proven quiet:
-
-- **T1047 A process started through WMI (Win32_Process.Create)**: No rule in the library reads a command interpreter or PowerShell whose parent is WmiPrvSE.exe. That parent is what remote WMI execution (wmic /node, Invoke-CimMethod, Impacket wmiexec) leaves on the target.
 
 ## Ransomware-style chain
 
@@ -76,11 +68,10 @@ Host: One Windows lab server, elevated session. Run: `.\red\Invoke-RasdCampaign.
 | # | Phase | Stage | ATT&CK | Expected telemetry | Detection chain | Needs |
 |---|---|---|---|---|---|---|
 | 1 | Execution | powershell.exe -enc with a benign Write-Output payload (`powershell_encoded_command/encoded_command`) | T1059.001 Command and Scripting Interpreter: PowerShell | Sysmon 1 · ProcessCreate; Microsoft-Windows-PowerShell/Operational 4104 · Script block logged; Security 4688 · Process created | `T1059.001_powershell_encoded_command` (Verified) | - |
-| 2 | Impact | Shadow copy created by the run, then deleted with vssadmin (`campaigns/shadow_copy_removal`) | T1490 Inhibit System Recovery | Sysmon 1 · ProcessCreate; Application 8224 · VSS service shut down after idle | **gap**: nothing fires | admin |
+| 2 | Impact | Shadow copy created by the run, then deleted with vssadmin (`shadow_copy_removal/shadow_copy_removal`) | T1490 Inhibit System Recovery | Sysmon 1 · ProcessCreate; Security 4688 · A new process has been created; Application 8224 · VSS service shut down after idle | `T1490_shadow_copy_deletion` (Verified) | admin |
 | 3 | Impact | Files the run created encrypted with AES-256, key kept for recovery (`campaigns/file_encryption`) | T1486 Data Encrypted for Impact | Sysmon 11 · FileCreate; Sysmon 23 · FileDelete | **gap**: nothing fires | - |
 | 4 | Defense impairment | wevtutil cl on a dedicated test log (writes System 104) (`event_log_clearing/clear_test_log`) | T1685.005 Disable or Modify Tools: Clear Windows Event Logs | Sysmon 1 · ProcessCreate; System 104 · The log file was cleared | `T1685.005_event_log_clearing` (Verified), `T1685.005_system_log_cleared` (Verified) | admin |
 
 Gaps, proven quiet:
 
-- **T1490 Shadow copy created by the run, then deleted with vssadmin**: No rule in the library reads a shadow copy deletion. Ransomware runs "vssadmin delete shadows /all /quiet", "wmic shadowcopy delete" or Win32_ShadowCopy removal before it encrypts; a rule on vssadmin or wmic with delete and shadow in the command line is the next step.
 - **T1486 Files the run created encrypted with AES-256, key kept for recovery**: No rule in the library reads a burst of new files with one unknown extension, or a note dropped beside them. Sysmon 11 (FileCreate) carries both; a count of new files with one extension per process in a short window is the next step.

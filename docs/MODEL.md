@@ -67,7 +67,7 @@ A link carries one grade, and a chain is as strong as its weakest link.
 
 ## Where the library stands
 
-22 of 34 chains witnessed end to end in a lab; 0 of 34 watched where they run. Of 170 links: 24 open, 8 claimed, 20 modelled, 118 witnessed.
+22 of 38 chains witnessed end to end in a lab; 0 of 38 watched where they run. Of 190 links: 32 open, 9 claimed, 25 modelled, 124 witnessed.
 
 | Detection | Verdict | Seen | Delivered | Matched | Carried | Raised | Weakest link |
 |---|---|---|---|---|---|---|---|
@@ -75,6 +75,7 @@ A link carries one grade, and a chain is as strong as its weakest link.
 | `T1021.006_wsmprovhost_suspicious_child` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1039_decoy_document_beacon` | Partially Verified | witnessed | open | witnessed | modelled | open | Raised |
 | `T1046_decoy_service_interaction` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
+| `T1047_process_created_through_wmi` | Partially Verified | witnessed | open | witnessed | modelled | open | Raised |
 | `T1053.003_crontab_noninteractive_install` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1053.005_powershell_scheduled_task_creation` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1053.005_schtasks_suspicious_creation` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
@@ -88,11 +89,14 @@ A link carries one grade, and a chain is as strong as its weakest link.
 | `T1098.006_kubernetes_cluster_admin_binding` | Partially Verified | witnessed | open | witnessed | modelled | open | Raised |
 | `T1110.002_crackable_decoy_correct_password` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1218.011_rundll32_suspicious_execution` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
+| `T1490_shadow_copy_deletion` | Partially Verified | witnessed | open | witnessed | modelled | open | Raised |
+| `T1490_shadow_copy_removed_from_powershell` | Unverified | claimed | open | modelled | modelled | open | Raised |
 | `T1547.001_registry_run_key_persistence` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1552.001_honey_file_access` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1552.007_kubernetes_secret_read` | Partially Verified | witnessed | open | witnessed | modelled | open | Raised |
 | `T1558.003_honey_spn_ticket_request` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1558.003_kerberoasting_rc4_tgs` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
+| `T1560.001_archive_staged_for_collection` | Partially Verified | witnessed | open | witnessed | modelled | open | Raised |
 | `T1569.002_suspicious_service_installation` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1595.003_decoy_web_path_request` | Unverified | claimed | open | modelled | modelled | open | Raised |
 | `T1609_kubernetes_pod_exec` | Partially Verified | witnessed | open | witnessed | modelled | open | Raised |

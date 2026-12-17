@@ -28,4 +28,4 @@ stages:
     run: {test: winrm_access_validation, step: invoke_command}
   - id: collect
     phase: Collection
-    run: {stage: archive_staging}
+    run: {test: archive_staging, step: archive_staging}

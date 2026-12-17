@@ -1,0 +1,4 @@
+// Evasion - Shadow Copy Removal Cmdlet Name Broken by Backticks on a PowerShell Command Line | a73fb9c0-c7ba-4139-9a88-afd0ac7290df
+Sysmon
+| where EventID == 1
+| where ((((Image endswith @"\powershell.exe" or Image endswith @"\pwsh.exe") or (OriginalFileName =~ @"PowerShell.EXE" or OriginalFileName =~ @"pwsh.dll")) and CommandLine contains @"Win32_ShadowCopy" and CommandLine matches regex @"(?i)R[\x60]*e[\x60]*m[\x60]*o[\x60]*v[\x60]*e[\x60]*\-[\x60]*(?:C[\x60]*i[\x60]*m[\x60]*I[\x60]*n[\x60]*s[\x60]*t[\x60]*a[\x60]*n[\x60]*c[\x60]*e|W[\x60]*m[\x60]*i[\x60]*O[\x60]*b[\x60]*j[\x60]*e[\x60]*c[\x60]*t)") and not((((Image endswith @"\powershell.exe" or Image endswith @"\pwsh.exe") or (OriginalFileName =~ @"PowerShell.EXE" or OriginalFileName =~ @"pwsh.dll")) and CommandLine contains @"Win32_ShadowCopy" and (CommandLine contains @".Delete(" or CommandLine contains @"Remove-CimInstance" or CommandLine contains @"Remove-WmiObject"))))

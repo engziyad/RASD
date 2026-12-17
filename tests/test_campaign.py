@@ -68,7 +68,7 @@ class Campaigns(unittest.TestCase):
 
     def test_a_gap_stage_that_starts_to_fire_fails_the_check(self):
         dets = {d.id: d for d in load_detections()}
-        stage = dict(self.by_id["ransomware"]["stages"][1])
+        stage = dict(self.by_id["ransomware"]["stages"][2])
         stage["events"] = list(stage["events"]) + [self.by_id["ransomware"]["stages"][0]["events"][0]]
         errs = campaign.chain([stage], dets)
         self.assertTrue(any("written down as a gap" in e for e in errs), errs)
@@ -80,9 +80,10 @@ class Campaigns(unittest.TestCase):
         errs = campaign.chain([stage], dets)
         self.assertTrue(any("expected T1059.001_powershell_encoded_command" in e for e in errs), errs)
 
-    def test_the_gaps_are_the_four_stages_no_rule_reads(self):
+    def test_the_gaps_are_the_stages_no_rule_reads(self):
+        # 17 Dec 2026: T1490, T1047 and T1560.001 got rules of their own; their stages became offensive tests
         gaps = sorted({s["technique"] for c in self.camps for s in c["stages"] if s["gap"]})
-        self.assertEqual(gaps, ["T1047", "T1486", "T1490", "T1560.001"])
+        self.assertEqual(gaps, ["T1486"])
         for c in self.camps:
             for s in c["stages"]:
                 if s["gap"]:
@@ -97,25 +98,34 @@ class Campaigns(unittest.TestCase):
 
     def test_every_stage_script_is_fenced(self):
         """Each campaign stage refuses without -LabConfirmed, calls the lab guard, takes only a rasd_ marker, and
-        writes only under C:\\ProgramData\\<marker>; its cleanup takes the marker alone and exits 0 only when clean."""
-        for stage in sorted((ROOT / "red" / "campaigns").glob("*/stage.yml")):
-            emulate = (stage.parent / "emulate.ps1").read_text(encoding="utf-8")
-            cleanup = (stage.parent / "cleanup.ps1").read_text(encoding="utf-8")
-            self.assertIn("if (-not $LabConfirmed) { throw 'Refusing to run without -LabConfirmed.' }", emulate)
-            self.assertIn("Assert-RasdLab", emulate)
-            for text in (emulate, cleanup):
-                self.assertIn("ValidatePattern('^rasd_[0-9a-f]{8}$')", text)
-            self.assertIn('Join-Path $env:ProgramData "$Marker\\', emulate)
+        writes only under C:\\ProgramData\\<marker>; its cleanup takes the marker alone and exits 0 only when clean.
+        The stages that became offensive tests keep the same fence."""
+        folders = [p.parent for p in sorted((ROOT / "red" / "campaigns").glob("*/stage.yml"))]
+        folders += [ROOT / "red" / "windows" / t for t in ("shadow_copy_removal", "wmi_process_create", "archive_staging")]
+        for folder in folders:
+            for script in sorted(folder.glob("emulate*.ps1")):
+                emulate = script.read_text(encoding="utf-8")
+                self.assertIn("if (-not $LabConfirmed) { throw 'Refusing to run without -LabConfirmed.' }", emulate, script)
+                self.assertIn("Assert-RasdLab", emulate, script)
+                self.assertIn("ValidatePattern('^rasd_[0-9a-f]{8}$')", emulate, script)
+                self.assertIn('Join-Path $env:ProgramData "$Marker\\', emulate, script)
+            cleanup = (folder / "cleanup.ps1").read_text(encoding="utf-8")
+            emulate = ""
+            self.assertIn("ValidatePattern('^rasd_[0-9a-f]{8}$')", cleanup)
             self.assertNotRegex(cleanup, r"LabConfirmed")
             self.assertIn("exit 0", cleanup)
             self.assertIn("exit 1", cleanup)
 
     def test_shadow_copies_and_files_are_only_the_runs_own(self):
-        shadow = (ROOT / "red" / "campaigns" / "shadow_copy_removal" / "emulate.ps1").read_text(encoding="utf-8")
+        shadow = (ROOT / "red" / "windows" / "shadow_copy_removal" / "emulate_shadow_copy_removal.ps1").read_text(encoding="utf-8")
         self.assertIn('"/shadow=$id"', shadow)
         self.assertNotRegex(shadow, r"(?i)/all\b|/oldest|resize")
-        undo = (ROOT / "red" / "campaigns" / "shadow_copy_removal" / "cleanup.ps1").read_text(encoding="utf-8")
+        ps = (ROOT / "red" / "windows" / "shadow_copy_removal" / "emulate_shadow_copy_removal_powershell.ps1").read_text(encoding="utf-8")
+        self.assertIn("-Filter `\"ID='$id'`\"", ps)
+        self.assertNotRegex(ps, r"(?i)ForEach-Object|/all\b")
+        undo = (ROOT / "red" / "windows" / "shadow_copy_removal" / "cleanup.ps1").read_text(encoding="utf-8")
         self.assertIn("$_.ID -eq $id", undo)
+        self.assertIn("'shadow.txt', 'shadow-ps.txt'", undo)
         enc = (ROOT / "red" / "campaigns" / "file_encryption" / "emulate.ps1").read_text(encoding="utf-8")
         self.assertIn("key.json", enc)
         self.assertNotRegex(enc, r"Get-ChildItem")
@@ -157,7 +167,7 @@ class AttackProof(unittest.TestCase):
                 "user": "LAB\\FS01$", "marker": "rasd_9e92b921", "status": "executed", "cleanup": "verified"}
         steps = [base | {"stage": "execute", "technique": "T1059.001", "name": "encoded", "utc_start": "2026-12-16T11:44:06.100Z",
                          "utc_end": "2026-12-16T11:44:06.500Z", "detections": ["T1059.001_powershell_encoded_command"]},
-                 base | {"stage": "inhibit_recovery", "technique": "T1490", "name": "shadow", "utc_start": "2026-12-16T11:44:09.000Z",
+                 base | {"stage": "encrypt", "technique": "T1486", "name": "encrypt", "utc_start": "2026-12-16T11:44:09.000Z",
                          "utc_end": "2026-12-16T11:44:10.000Z", "detections": []}]
         with tempfile.TemporaryDirectory() as tmp:
             runs = campaign.live_runs(self.store(Path(tmp), steps, [enc]))
@@ -169,6 +179,25 @@ class AttackProof(unittest.TestCase):
         self.assertIn("| Ransomware-style chain | `rasd_9e92b921` | FS01 | 2 of 2 | 1 | 1 | 0 | verified |", page)
         self.assertIn("nothing fired in its window", page)
         self.assertIn("a lab made for the test", page)
+
+    def test_a_gap_stage_is_read_with_the_rule_written_since_the_run(self):
+        # 17 Dec 2026: the kept runs of 16 Dec recorded the shadow copy stage as a gap; T1490_shadow_copy_deletion,
+        # written after them, is read on the run's own records and marked as written after the run
+        tp = next(e for e in find_detection("T1490_shadow_copy_deletion").tests("true_positive"))
+        vss = {k: v for k, v in tp.items() if k != "_case"} | {"Computer": "FS01", "TimeCreated": "2026-12-16T11:44:09.500Z"}
+        base = {"campaign": "ransomware", "host": "FS01", "host_netbios": "FS01", "host_ips": ["192.168.56.132"],
+                "user": "LAB\\FS01$", "marker": "rasd_9e92b921", "status": "executed", "cleanup": "verified"}
+        steps = [base | {"stage": "inhibit_recovery", "technique": "T1490", "test": "shadow_copy_removal", "step": "shadow_copy_removal",
+                         "name": "shadow", "utc_start": "2026-12-16T11:44:09.000Z", "utc_end": "2026-12-16T11:44:10.000Z",
+                         "detections": []}]
+        with tempfile.TemporaryDirectory() as tmp:
+            runs = campaign.live_runs(self.store(Path(tmp), steps, [vss]))
+        stage = runs[0]["stages"][0]
+        self.assertEqual(stage["later"], ["T1490_shadow_copy_deletion"])
+        self.assertEqual([f["detection"] for f in stage["fired"]], ["T1490_shadow_copy_deletion"])
+        page = campaign.render_proof(campaign.build()[0], runs)
+        self.assertIn("`T1490_shadow_copy_deletion` (1 event(s), 0.5s, rule written after the run)", page)
+        self.assertIn("| 1 of 1 | 1 | 0 | 0 | verified |", page)
 
     def test_a_stage_that_did_not_raise_says_why(self):
         camps = campaign.build()[0]

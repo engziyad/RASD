@@ -1,5 +1,20 @@
 {
   "conclusions": {
+    "T1047_process_created_through_wmi": {
+      "bound_by": "host and time window",
+      "cleanup": "verified",
+      "evidence_sha256": "7aa0960e31cccfcf3db2fd0cecab0c57ca076801cb0039b980cb9ff9f9559dea",
+      "host": "FS01",
+      "latency_seconds": 0.158,
+      "result": "fired",
+      "rule_sha256": "49692d1e0aafba3a15372b386ff623458048595578d0dbda6032cddc019bcdc8",
+      "run_utc": "2026-12-16T11:46:11.772719Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "wmi_process_create",
+      "test": "wmi_process_create"
+    },
     "T1053.005_powershell_scheduled_task_creation": {
       "bound_by": "run token",
       "cleanup": "verified",
@@ -61,7 +76,7 @@
       "test": "service_creation"
     }
   },
-  "conclusions_sha256": "2000047b5c0013a159607d04da878eaf56540aa0a576c820bfa055e9b53272e9",
+  "conclusions_sha256": "c829653be256063bc92bba9a625a2872303bfdd1137155710fdd1fc87d196c34",
   "environment": {
     "rasd_version": "2.0.0",
     "splunk_apps": "e1c58c3a64c55070229045c7fde6c72536aa3b13b5b1ed0791ae5a403a01e06e",

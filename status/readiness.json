@@ -74,7 +74,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 1914
+      "events": 2103
     },
     "red_tests": [
       "winrm_access_validation"
@@ -196,6 +196,53 @@
     }
   },
   {
+    "detection": "T1047_process_created_through_wmi",
+    "kind": "detection",
+    "strength": 88,
+    "resistance": 100,
+    "dfir": 90,
+    "public": 67,
+    "not_applicable": [],
+    "lab": "fired",
+    "recommendation": "Production Candidate",
+    "short_of": [],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "Defender",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 2270
+    },
+    "red_tests": [
+      "wmi_process_create"
+    ],
+    "telemetry": {
+      "log_source": {
+        "product": "windows",
+        "category": "process_creation"
+      },
+      "events": [
+        "Sysmon Event ID 1 (ProcessCreate) - the generated KQL and SPL read Sysmon; Security 4688 works only after remapping NewProcessName and ParentProcessName in tools/mappings.yml, and has no OriginalFileName"
+      ],
+      "fields": [
+        "ParentImage",
+        "Image",
+        "OriginalFileName",
+        "CommandLine"
+      ],
+      "risks": [
+        "missing_commandline",
+        "missing_originalfilename",
+        "missing_parentimage"
+      ]
+    }
+  },
+  {
     "detection": "T1053.003_crontab_noninteractive_install",
     "kind": "detection",
     "strength": null,
@@ -264,7 +311,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 1795
+      "events": 1984
     },
     "red_tests": [
       "scheduled_task_creation"
@@ -314,7 +361,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 1894
+      "events": 2083
     },
     "red_tests": [
       "scheduled_task_creation"
@@ -364,7 +411,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 1899
+      "events": 2088
     },
     "red_tests": [
       "powershell_encoded_command"
@@ -801,7 +848,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 1957
+      "events": 2146
     },
     "red_tests": [
       "lsass_memory_access",
@@ -814,6 +861,100 @@
       },
       "events": [
         "Sysmon Event ID 1 (ProcessCreate) - the generated KQL and SPL read Sysmon; Security 4688 works only after remapping NewProcessName and ParentProcessName in tools/mappings.yml, and has no OriginalFileName"
+      ],
+      "fields": [
+        "Image",
+        "OriginalFileName",
+        "CommandLine"
+      ],
+      "risks": [
+        "missing_commandline",
+        "missing_originalfilename"
+      ]
+    }
+  },
+  {
+    "detection": "T1490_shadow_copy_deletion",
+    "kind": "detection",
+    "strength": 82,
+    "resistance": 100,
+    "dfir": 90,
+    "public": 67,
+    "not_applicable": [],
+    "lab": "fired",
+    "recommendation": "Production Candidate",
+    "short_of": [],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "Defender",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 1976
+    },
+    "red_tests": [
+      "shadow_copy_removal"
+    ],
+    "telemetry": {
+      "log_source": {
+        "product": "windows",
+        "category": "process_creation"
+      },
+      "events": [
+        "Sysmon Event ID 1 (ProcessCreate) - the generated KQL and SPL read Sysmon; Security 4688 works only after remapping NewProcessName in tools/mappings.yml, and has no OriginalFileName"
+      ],
+      "fields": [
+        "Image",
+        "OriginalFileName",
+        "CommandLine"
+      ],
+      "risks": [
+        "missing_commandline",
+        "missing_originalfilename"
+      ]
+    }
+  },
+  {
+    "detection": "T1490_shadow_copy_removed_from_powershell",
+    "kind": "detection",
+    "strength": 48,
+    "resistance": 100,
+    "dfir": 70,
+    "public": 63,
+    "not_applicable": [],
+    "lab": "none",
+    "recommendation": "Lab Only",
+    "short_of": [
+      "no kept lab run has fired it",
+      "strength 48 < 70",
+      "dfir 70 < 80"
+    ],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "Defender",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 1844
+    },
+    "red_tests": [
+      "shadow_copy_removal"
+    ],
+    "telemetry": {
+      "log_source": {
+        "product": "windows",
+        "category": "process_creation"
+      },
+      "events": [
+        "Sysmon Event ID 1 (ProcessCreate) - the generated KQL and SPL read Sysmon; Security 4688 works only after remapping NewProcessName in tools/mappings.yml, and has no OriginalFileName"
       ],
       "fields": [
         "Image",
@@ -1057,6 +1198,51 @@
       "risks": [
         "dc_security_log_not_forwarded",
         "kerberos_ticket_auditing_disabled"
+      ]
+    }
+  },
+  {
+    "detection": "T1560.001_archive_staged_for_collection",
+    "kind": "detection",
+    "strength": 77,
+    "resistance": 96,
+    "dfir": 90,
+    "public": 63,
+    "not_applicable": [],
+    "lab": "fired",
+    "recommendation": "Production Candidate",
+    "short_of": [],
+    "query_forms": {
+      "identical": [
+        "SPL",
+        "KQL",
+        "Defender",
+        "EQL",
+        "EQL-ECS"
+      ],
+      "diverging": [],
+      "none": {},
+      "events": 1989
+    },
+    "red_tests": [
+      "archive_staging"
+    ],
+    "telemetry": {
+      "log_source": {
+        "product": "windows",
+        "category": "process_creation"
+      },
+      "events": [
+        "Sysmon Event ID 1 (ProcessCreate) - the generated KQL and SPL read Sysmon; Security 4688 works only after remapping NewProcessName in tools/mappings.yml, and has no OriginalFileName"
+      ],
+      "fields": [
+        "Image",
+        "OriginalFileName",
+        "CommandLine"
+      ],
+      "risks": [
+        "missing_commandline",
+        "missing_originalfilename"
       ]
     }
   },
@@ -1323,7 +1509,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 1763
+      "events": 1952
     },
     "red_tests": [
       "event_log_clearing"

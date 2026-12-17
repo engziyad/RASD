@@ -5,8 +5,8 @@
  "production_health": null,
  "counts": {
   "Verified": 22,
-  "Partially Verified": 4,
-  "Unverified": 7,
+  "Partially Verified": 7,
+  "Unverified": 8,
   "Failed": 0,
   "Blocked": 1,
   "Degraded": 0,
@@ -18,10 +18,10 @@
   "attested": 1
  },
  "library": {
-  "detections": 34,
-  "rules": 30,
+  "detections": 38,
+  "rules": 34,
   "correlations": 4,
-  "techniques": 25
+  "techniques": 28
  },
  "detections": [
   {
@@ -204,7 +204,7 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 1914 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 2103 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1021.006_wsmprovhost_suspicious_child.spl"
     },
     {
@@ -504,6 +504,132 @@
    "conflicts": []
   },
   {
+   "id": "T1047_process_created_through_wmi",
+   "kind": "rule",
+   "technique": "T1047",
+   "title": "Process Created Through WMI, by wmic or as a Shell Under the WMI Provider Host",
+   "level": "high",
+   "folder": "detect/detections/T1047_process_created_through_wmi",
+   "verdict": "Partially Verified",
+   "why": "Fired on its step in the lab on 2026-12-16, but no live SIEM alert.",
+   "critical": true,
+   "blocker": null,
+   "next": "Run the lab with its SIEM beside it and give the alert export (`red/lab/splunk_lab.py export`) to `rasd evidence --run`",
+   "next_key": "siem",
+   "also": [
+    {
+     "key": "dfir",
+     "text": "Collect the artifacts its closure note names at the next lab run: the evidence holds none for the investigation"
+    }
+   ],
+   "evidence": {
+    "file": "detect/detections/T1047_process_created_through_wmi/evidence.md",
+    "run_utc": "2026-12-16T11:46:11.772719Z",
+    "kept": "purple/lab_runs/azure-20261205/lotl-20261216-114607",
+    "proof": "reproducible",
+    "fresh_until": "2027-03-16",
+    "operational_score": 45
+   },
+   "foundation": {
+    "rule": "detect/detections/T1047_process_created_through_wmi/rule.yml",
+    "contract": [
+     "Sysmon Event ID 1 (ProcessCreate) - the generated KQL and SPL read Sysmon; Security 4688 works only after remapping NewProcessName and ParentProcessName in tools/mappings.yml, and has no OriginalFileName"
+    ],
+    "tests": 39,
+    "response": [
+     "triage.md",
+     "response.md",
+     "closure.md"
+    ],
+    "steps": [
+     "wmi_process_create/wmi_process_create"
+    ]
+   },
+   "checks": [
+    {
+     "stage": "Tests",
+     "layer": "code",
+     "state": "passed",
+     "detail": "27 true positives and 12 true negatives, all pass",
+     "proof": "detect/detections/T1047_process_created_through_wmi/tests/"
+    },
+    {
+     "stage": "Mutations",
+     "layer": "code",
+     "state": "passed",
+     "detail": "10 evasion mutations caught; every value, field and branch of the rule proven by a test (100%)",
+     "proof": "detect/detections/T1047_process_created_through_wmi/tests/mutations.yml"
+    },
+    {
+     "stage": "Evasion fuzzer",
+     "layer": "code",
+     "state": "passed",
+     "detail": "239 generated evasions, resistance 100%",
+     "proof": "docs/PROOFS.md"
+    },
+    {
+     "stage": "Query parity",
+     "layer": "code",
+     "state": "passed",
+     "detail": "the generated KQL and SPL return the rule's verdict on 2270 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/T1047_process_created_through_wmi.spl"
+    },
+    {
+     "stage": "Exact automaton",
+     "layer": "code",
+     "state": "passed",
+     "detail": "compiled to 208 states over 4 fields; a firing event and its nearest quiet event built and replayed",
+     "proof": "docs/CERTIFICATES.md"
+    },
+    {
+     "stage": "Public attack data",
+     "layer": "replay",
+     "state": "passed",
+     "detail": "fires on 2 of 2 public recordings",
+     "proof": "detect/detections/T1047_process_created_through_wmi/public_evidence.md"
+    },
+    {
+     "stage": "Lab run",
+     "layer": "lab",
+     "state": "passed",
+     "detail": "fired on FS01 at 2026-12-16 11:46 UTC, step wmi_process_create/wmi_process_create, bound by host and time window",
+     "proof": "detect/detections/T1047_process_created_through_wmi/evidence.md"
+    },
+    {
+     "stage": "Live SIEM",
+     "layer": "siem",
+     "state": "missing",
+     "detail": "the run that fired it had no SIEM beside it",
+     "proof": "purple/lab_runs/azure-20261205/lotl-20261216-114607"
+    },
+    {
+     "stage": "Cleanup",
+     "layer": "lab",
+     "state": "passed",
+     "detail": "the step undid what it did, and the run checked it",
+     "proof": "detect/detections/T1047_process_created_through_wmi/evidence.md"
+    },
+    {
+     "stage": "Telemetry health",
+     "layer": "health",
+     "state": "unknown",
+     "detail": "production: unknown until its SIEM's numbers are read (`rasd health --json`, then `rasd status --health`)",
+     "proof": "docs/HEALTH.md"
+    },
+    {
+     "stage": "False positives",
+     "layer": "noise",
+     "state": "unknown",
+     "detail": "12 true-negative tests quiet; 0 labelled false positives in the public lab captures; no benign baseline of a real environment yet",
+     "proof": "detect/detections/T1047_process_created_through_wmi/tuning.yml"
+    }
+   ],
+   "gaps": [
+    "DFIR evidence: the lab run collected no artifact for the investigation (its closure note names what to collect)"
+   ],
+   "conflicts": []
+  },
+  {
    "id": "T1053.003_crontab_noninteractive_install",
    "kind": "rule",
    "technique": "T1053.003",
@@ -687,7 +813,7 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 1795 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 1984 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1053.005_powershell_scheduled_task_creation.spl"
     },
     {
@@ -809,7 +935,7 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 1894 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 2083 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1053.005_schtasks_suspicious_creation.spl"
     },
     {
@@ -931,7 +1057,7 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 1899 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 2088 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1059.001_powershell_encoded_command.spl"
     },
     {
@@ -1956,7 +2082,7 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 1957 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 2146 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1218.011_rundll32_suspicious_execution.spl"
     },
     {
@@ -1970,7 +2096,7 @@
      "stage": "Public attack data",
      "layer": "replay",
      "state": "passed",
-     "detail": "fires on 17 of 19 public recordings; held-out files: 2 of 2 expectations met",
+     "detail": "fires on 18 of 20 public recordings; held-out files: 2 of 2 expectations met",
      "proof": "detect/detections/T1218.011_rundll32_suspicious_execution/public_evidence.md"
     },
     {
@@ -2012,6 +2138,237 @@
    "gaps": [
     "DFIR evidence: the lab run collected no artifact for the investigation (its closure note names what to collect)"
    ],
+   "conflicts": []
+  },
+  {
+   "id": "T1490_shadow_copy_deletion",
+   "kind": "rule",
+   "technique": "T1490",
+   "title": "Shadow Copies, Backup Catalog or Boot Recovery Removed",
+   "level": "high",
+   "folder": "detect/detections/T1490_shadow_copy_deletion",
+   "verdict": "Partially Verified",
+   "why": "Fired on its step in the lab on 2026-12-16, but no live SIEM alert.",
+   "critical": true,
+   "blocker": null,
+   "next": "Run the lab with its SIEM beside it and give the alert export (`red/lab/splunk_lab.py export`) to `rasd evidence --run`",
+   "next_key": "siem",
+   "also": [
+    {
+     "key": "dfir",
+     "text": "Collect the artifacts its closure note names at the next lab run: the evidence holds none for the investigation"
+    }
+   ],
+   "evidence": {
+    "file": "detect/detections/T1490_shadow_copy_deletion/evidence.md",
+    "run_utc": "2026-12-16T11:44:09.044525Z",
+    "kept": "purple/lab_runs/azure-20261205/ransomware-20261216-114405",
+    "proof": "reproducible",
+    "fresh_until": "2027-03-16",
+    "operational_score": 45
+   },
+   "foundation": {
+    "rule": "detect/detections/T1490_shadow_copy_deletion/rule.yml",
+    "contract": [
+     "Sysmon Event ID 1 (ProcessCreate) - the generated KQL and SPL read Sysmon; Security 4688 works only after remapping NewProcessName in tools/mappings.yml, and has no OriginalFileName"
+    ],
+    "tests": 28,
+    "response": [
+     "triage.md",
+     "response.md",
+     "closure.md"
+    ],
+    "steps": [
+     "shadow_copy_removal/shadow_copy_removal"
+    ]
+   },
+   "checks": [
+    {
+     "stage": "Tests",
+     "layer": "code",
+     "state": "passed",
+     "detail": "13 true positives and 15 true negatives, all pass",
+     "proof": "detect/detections/T1490_shadow_copy_deletion/tests/"
+    },
+    {
+     "stage": "Mutations",
+     "layer": "code",
+     "state": "passed",
+     "detail": "10 evasion mutations caught; every value, field and branch of the rule proven by a test (100%)",
+     "proof": "detect/detections/T1490_shadow_copy_deletion/tests/mutations.yml"
+    },
+    {
+     "stage": "Evasion fuzzer",
+     "layer": "code",
+     "state": "passed",
+     "detail": "89 generated evasions, resistance 100%",
+     "proof": "docs/PROOFS.md"
+    },
+    {
+     "stage": "Query parity",
+     "layer": "code",
+     "state": "passed",
+     "detail": "the generated KQL and SPL return the rule's verdict on 1976 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/T1490_shadow_copy_deletion.spl"
+    },
+    {
+     "stage": "Exact automaton",
+     "layer": "code",
+     "state": "passed",
+     "detail": "compiled to 248 states over 3 fields; a firing event and its nearest quiet event built and replayed",
+     "proof": "docs/CERTIFICATES.md"
+    },
+    {
+     "stage": "Public attack data",
+     "layer": "replay",
+     "state": "passed",
+     "detail": "fires on 2 of 2 public recordings",
+     "proof": "detect/detections/T1490_shadow_copy_deletion/public_evidence.md"
+    },
+    {
+     "stage": "Lab run",
+     "layer": "lab",
+     "state": "passed",
+     "detail": "fired on FS01 at 2026-12-16 11:44 UTC, step shadow_copy_removal/shadow_copy_removal, bound by host and time window",
+     "proof": "detect/detections/T1490_shadow_copy_deletion/evidence.md"
+    },
+    {
+     "stage": "Live SIEM",
+     "layer": "siem",
+     "state": "missing",
+     "detail": "the run that fired it had no SIEM beside it",
+     "proof": "purple/lab_runs/azure-20261205/ransomware-20261216-114405"
+    },
+    {
+     "stage": "Cleanup",
+     "layer": "lab",
+     "state": "passed",
+     "detail": "the step undid what it did, and the run checked it",
+     "proof": "detect/detections/T1490_shadow_copy_deletion/evidence.md"
+    },
+    {
+     "stage": "Telemetry health",
+     "layer": "health",
+     "state": "unknown",
+     "detail": "production: unknown until its SIEM's numbers are read (`rasd health --json`, then `rasd status --health`)",
+     "proof": "docs/HEALTH.md"
+    },
+    {
+     "stage": "False positives",
+     "layer": "noise",
+     "state": "unknown",
+     "detail": "15 true-negative tests quiet; 0 labelled false positives in the public lab captures; no benign baseline of a real environment yet",
+     "proof": "detect/detections/T1490_shadow_copy_deletion/tuning.yml"
+    }
+   ],
+   "gaps": [
+    "DFIR evidence: the lab run collected no artifact for the investigation (its closure note names what to collect)"
+   ],
+   "conflicts": []
+  },
+  {
+   "id": "T1490_shadow_copy_removed_from_powershell",
+   "kind": "rule",
+   "technique": "T1490",
+   "title": "Shadow Copies Deleted From PowerShell",
+   "level": "high",
+   "folder": "detect/detections/T1490_shadow_copy_removed_from_powershell",
+   "verdict": "Unverified",
+   "why": "Passes every code check; no lab run has fired it on its attack step yet.",
+   "critical": true,
+   "blocker": null,
+   "next": "Run the lab: the `lab-run.yml` workflow (hosted runners, a live Splunk when its terms are accepted), or `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed` on a lab of your own, then `rasd evidence --run`",
+   "next_key": "lab",
+   "also": [],
+   "evidence": null,
+   "foundation": {
+    "rule": "detect/detections/T1490_shadow_copy_removed_from_powershell/rule.yml",
+    "contract": [
+     "Sysmon Event ID 1 (ProcessCreate) - the generated KQL and SPL read Sysmon; Security 4688 works only after remapping NewProcessName in tools/mappings.yml, and has no OriginalFileName"
+    ],
+    "tests": 12,
+    "response": [
+     "triage.md",
+     "response.md",
+     "closure.md"
+    ],
+    "steps": [
+     "shadow_copy_removal/shadow_copy_removal_powershell"
+    ]
+   },
+   "checks": [
+    {
+     "stage": "Tests",
+     "layer": "code",
+     "state": "passed",
+     "detail": "7 true positives and 5 true negatives, all pass",
+     "proof": "detect/detections/T1490_shadow_copy_removed_from_powershell/tests/"
+    },
+    {
+     "stage": "Mutations",
+     "layer": "code",
+     "state": "passed",
+     "detail": "4 evasion mutations caught; every value, field and branch of the rule proven by a test (100%)",
+     "proof": "detect/detections/T1490_shadow_copy_removed_from_powershell/tests/mutations.yml"
+    },
+    {
+     "stage": "Evasion fuzzer",
+     "layer": "code",
+     "state": "passed",
+     "detail": "91 generated evasions, resistance 100% (11 of them read by a shadow rule, not by the rule)",
+     "proof": "docs/PROOFS.md"
+    },
+    {
+     "stage": "Query parity",
+     "layer": "code",
+     "state": "passed",
+     "detail": "the generated KQL and SPL return the rule's verdict on 1844 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/T1490_shadow_copy_removed_from_powershell.spl"
+    },
+    {
+     "stage": "Exact automaton",
+     "layer": "code",
+     "state": "passed",
+     "detail": "compiled to 91 states over 3 fields; a firing event and its nearest quiet event built and replayed",
+     "proof": "docs/CERTIFICATES.md"
+    },
+    {
+     "stage": "Public attack data",
+     "layer": "replay",
+     "state": "passed",
+     "detail": "fires on 1 of 1 public recordings",
+     "proof": "detect/detections/T1490_shadow_copy_removed_from_powershell/public_evidence.md"
+    },
+    {
+     "stage": "Lab run",
+     "layer": "lab",
+     "state": "pending",
+     "detail": "no kept lab run has run its step yet",
+     "proof": "docs/EVIDENCE_PLAN.md"
+    },
+    {
+     "stage": "Live SIEM",
+     "layer": "siem",
+     "state": "pending",
+     "detail": "needs the lab step first",
+     "proof": null
+    },
+    {
+     "stage": "Telemetry health",
+     "layer": "health",
+     "state": "unknown",
+     "detail": "production: unknown until its SIEM's numbers are read (`rasd health --json`, then `rasd status --health`)",
+     "proof": "docs/HEALTH.md"
+    },
+    {
+     "stage": "False positives",
+     "layer": "noise",
+     "state": "unknown",
+     "detail": "5 true-negative tests quiet; 0 labelled false positives in the public lab captures; no benign baseline of a real environment yet",
+     "proof": "detect/detections/T1490_shadow_copy_removed_from_powershell/tuning.yml"
+    }
+   ],
+   "gaps": [],
    "conflicts": []
   },
   {
@@ -2616,6 +2973,132 @@
    "gaps": [
     "Public attack data: fires on 3 of 3 public recordings; held-out files: 0 of 1 expectations met; missed: splunk/T1558.003/rubeus/windows-security.log (a documented limit, see the public data page)",
     "False positives: 9 true-negative tests quiet; 0 labelled false positives in the public lab captures; 1 alert in the lab with no step asking for it; tuning proposed, not applied: legacy_rc4_scanner"
+   ],
+   "conflicts": []
+  },
+  {
+   "id": "T1560.001_archive_staged_for_collection",
+   "kind": "rule",
+   "technique": "T1560.001",
+   "title": "Files Packed by an Archive Tool Into a Staging Folder, With a Password or in Volumes",
+   "level": "medium",
+   "folder": "detect/detections/T1560.001_archive_staged_for_collection",
+   "verdict": "Partially Verified",
+   "why": "Fired on its step in the lab on 2026-12-16, but no live SIEM alert.",
+   "critical": false,
+   "blocker": null,
+   "next": "Run the lab with its SIEM beside it and give the alert export (`red/lab/splunk_lab.py export`) to `rasd evidence --run`",
+   "next_key": "siem",
+   "also": [
+    {
+     "key": "dfir",
+     "text": "Collect the artifacts its closure note names at the next lab run: the evidence holds none for the investigation"
+    }
+   ],
+   "evidence": {
+    "file": "detect/detections/T1560.001_archive_staged_for_collection/evidence.md",
+    "run_utc": "2026-12-16T12:28:41.445409Z",
+    "kept": "purple/lab_runs/azure-20261205/apt-20261216-122826",
+    "proof": "reproducible",
+    "fresh_until": "2027-03-16",
+    "operational_score": 45
+   },
+   "foundation": {
+    "rule": "detect/detections/T1560.001_archive_staged_for_collection/rule.yml",
+    "contract": [
+     "Sysmon Event ID 1 (ProcessCreate) - the generated KQL and SPL read Sysmon; Security 4688 works only after remapping NewProcessName in tools/mappings.yml, and has no OriginalFileName"
+    ],
+    "tests": 25,
+    "response": [
+     "triage.md",
+     "response.md",
+     "closure.md"
+    ],
+    "steps": [
+     "archive_staging/archive_staging"
+    ]
+   },
+   "checks": [
+    {
+     "stage": "Tests",
+     "layer": "code",
+     "state": "passed",
+     "detail": "16 true positives and 9 true negatives, all pass",
+     "proof": "detect/detections/T1560.001_archive_staged_for_collection/tests/"
+    },
+    {
+     "stage": "Mutations",
+     "layer": "code",
+     "state": "passed",
+     "detail": "8 evasion mutations caught; every value, field and branch of the rule proven by a test (100%)",
+     "proof": "detect/detections/T1560.001_archive_staged_for_collection/tests/mutations.yml"
+    },
+    {
+     "stage": "Evasion fuzzer",
+     "layer": "code",
+     "state": "passed",
+     "detail": "124 generated evasions, resistance 100%",
+     "proof": "docs/PROOFS.md"
+    },
+    {
+     "stage": "Query parity",
+     "layer": "code",
+     "state": "passed",
+     "detail": "the generated KQL and SPL return the rule's verdict on 1989 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/T1560.001_archive_staged_for_collection.spl"
+    },
+    {
+     "stage": "Exact automaton",
+     "layer": "code",
+     "state": "passed",
+     "detail": "compiled to 154 states over 3 fields; a firing event and its nearest quiet event built and replayed",
+     "proof": "docs/CERTIFICATES.md"
+    },
+    {
+     "stage": "Public attack data",
+     "layer": "replay",
+     "state": "passed",
+     "detail": "fires on 1 of 1 public recordings",
+     "proof": "detect/detections/T1560.001_archive_staged_for_collection/public_evidence.md"
+    },
+    {
+     "stage": "Lab run",
+     "layer": "lab",
+     "state": "passed",
+     "detail": "fired on FS01 at 2026-12-16 12:28 UTC, step archive_staging/archive_staging, bound by host and time window",
+     "proof": "detect/detections/T1560.001_archive_staged_for_collection/evidence.md"
+    },
+    {
+     "stage": "Live SIEM",
+     "layer": "siem",
+     "state": "missing",
+     "detail": "the run that fired it had no SIEM beside it",
+     "proof": "purple/lab_runs/azure-20261205/apt-20261216-122826"
+    },
+    {
+     "stage": "Cleanup",
+     "layer": "lab",
+     "state": "passed",
+     "detail": "the step undid what it did, and the run checked it",
+     "proof": "detect/detections/T1560.001_archive_staged_for_collection/evidence.md"
+    },
+    {
+     "stage": "Telemetry health",
+     "layer": "health",
+     "state": "unknown",
+     "detail": "production: unknown until its SIEM's numbers are read (`rasd health --json`, then `rasd status --health`)",
+     "proof": "docs/HEALTH.md"
+    },
+    {
+     "stage": "False positives",
+     "layer": "noise",
+     "state": "unknown",
+     "detail": "9 true-negative tests quiet; 0 labelled false positives in the public lab captures; no benign baseline of a real environment yet",
+     "proof": "detect/detections/T1560.001_archive_staged_for_collection/tuning.yml"
+    }
+   ],
+   "gaps": [
+    "DFIR evidence: the lab run collected no artifact for the investigation (its closure note names what to collect)"
    ],
    "conflicts": []
   },
@@ -3243,7 +3726,7 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 1763 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 1952 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1685.005_event_log_clearing.spl"
     },
     {

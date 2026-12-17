@@ -521,6 +521,22 @@
    }
   },
   {
+   "path": "regression_data/rules/windows/powershell/powershell_script/posh_ps_susp_win32_shadowcopy_deletion/c1337eb8-921a-4b59-855b-4ba188ddcc42.json",
+   "sha256": "748379b90e444144584cfd8d8bff5113459389ae99d3be1b56564235085d240a",
+   "size": 1317,
+   "sigma_rule": "Deletion of Volume Shadow Copies via WMI with PowerShell - PS Script",
+   "sigma_id": "c1337eb8-921a-4b59-855b-4ba188ddcc42",
+   "rule_path": "rules/windows/powershell/powershell_script/posh_ps_susp_win32_shadowcopy_deletion.yml",
+   "techniques": [
+    "T1490"
+   ],
+   "match_count": 1,
+   "logsource": {
+    "category": "ps_script",
+    "product": "windows"
+   }
+  },
+  {
    "path": "regression_data/rules/windows/powershell/powershell_script/posh_ps_web_request_cmd_and_cmdlets/1139d2e2-84b1-4226-b445-354492eba8ba.json",
    "sha256": "f8a727b6168d1dbf4c80e3043eb2b70e7fdc580248ac208b6a4f11819c047aaa",
    "size": 1818,
@@ -570,6 +586,22 @@
    "match_count": null,
    "logsource": {
     "category": "process_access",
+    "product": "windows"
+   }
+  },
+  {
+   "path": "regression_data/rules/windows/process_creation/proc_creation_win_cmd_shadowcopy_access/c73124a7-3e89-44a3-bdc1-25fe4df754b1.json",
+   "sha256": "c42fcfa35c4e88f8f9dd875db0a6d6d5ac83ffa7fdb02b9ed93d95862f71bc13",
+   "size": 2605,
+   "sigma_rule": "Copy From VolumeShadowCopy Via Cmd.EXE",
+   "sigma_id": "c73124a7-3e89-44a3-bdc1-25fe4df754b1",
+   "rule_path": "rules/windows/process_creation/proc_creation_win_cmd_shadowcopy_access.yml",
+   "techniques": [
+    "T1490"
+   ],
+   "match_count": 1,
+   "logsource": {
+    "category": "process_creation",
     "product": "windows"
    }
   },
@@ -768,6 +800,22 @@
    "techniques": [
     "T1003.001",
     "T1036"
+   ],
+   "match_count": 1,
+   "logsource": {
+    "category": "process_creation",
+    "product": "windows"
+   }
+  },
+  {
+   "path": "regression_data/rules/windows/process_creation/proc_creation_win_net_user_default_accounts_manipulation/5b768e71-86f2-4879-b448-81061cbae951.json",
+   "sha256": "2dc866bc9043bb0900e033f1f0f42f59299c8535a31bb1f75bf10bd27d499973",
+   "size": 2746,
+   "sigma_rule": "Suspicious Manipulation Of Default Accounts Via Net.EXE",
+   "sigma_id": "5b768e71-86f2-4879-b448-81061cbae951",
+   "rule_path": "rules/windows/process_creation/proc_creation_win_net_user_default_accounts_manipulation.yml",
+   "techniques": [
+    "T1560.001"
    ],
    "match_count": 1,
    "logsource": {
@@ -1181,6 +1229,22 @@
    }
   },
   {
+   "path": "regression_data/rules/windows/process_creation/proc_creation_win_reg_system_restore_modification/7c06ab9b-b1d2-4ba9-b06e-09491ded20d9.json",
+   "sha256": "2154e15f9019934e20dc0fcb91cfc4a3ce1e09d532f8c373dc37fb18e8492b03",
+   "size": 8769,
+   "sigma_rule": "System Restore Registry Modification via CommandLine",
+   "sigma_id": "7c06ab9b-b1d2-4ba9-b06e-09491ded20d9",
+   "rule_path": "rules/windows/process_creation/proc_creation_win_reg_system_restore_modification.yml",
+   "techniques": [
+    "T1490"
+   ],
+   "match_count": 4,
+   "logsource": {
+    "category": "process_creation",
+    "product": "windows"
+   }
+  },
+  {
    "path": "regression_data/rules/windows/process_creation/proc_creation_win_renamed_createdump/1a1ed54a-2ba4-4221-94d5-01dee560d71e.json",
    "sha256": "4d0fe782a16638c286429e19fd615c7cb82652e21300f55413916d981000a762",
    "size": 2547,
@@ -1395,6 +1459,22 @@
    }
   },
   {
+   "path": "regression_data/rules/windows/process_creation/proc_creation_win_susp_sensitive_file_access_shadowcopy/f57f8d16-1f39-4dcb-a604-6c73d9b54b3d.json",
+   "sha256": "63f6bce835ac9144fa48ec649c2ea797fce595f8b471b8b21ac184a0452a7012",
+   "size": 2517,
+   "sigma_rule": "Sensitive File Access Via Volume Shadow Copy Backup",
+   "sigma_id": "f57f8d16-1f39-4dcb-a604-6c73d9b54b3d",
+   "rule_path": "rules/windows/process_creation/proc_creation_win_susp_sensitive_file_access_shadowcopy.yml",
+   "techniques": [
+    "T1490"
+   ],
+   "match_count": 1,
+   "logsource": {
+    "category": "process_creation",
+    "product": "windows"
+   }
+  },
+  {
    "path": "regression_data/rules/windows/process_creation/proc_creation_win_susp_shell_spawn_susp_program/3a6586ad-127a-4d3b-a677-1e6eacdf8fde.json",
    "sha256": "4235eedb3f15278749840c0e6a694c71558f4f3dba11482c52354ae1a660c349",
    "size": 2694,
@@ -1480,6 +1560,22 @@
    }
   },
   {
+   "path": "regression_data/rules/windows/process_creation/proc_creation_win_wbadmin_delete_all_backups/639c9081-f482-47d3-a0bd-ddee3d4ecd76.json",
+   "sha256": "e30a0443dc62f77d307b05711a6f4e6fdfacfd83d1b634acd43098453ca2916c",
+   "size": 2340,
+   "sigma_rule": "All Backups Deleted Via Wbadmin.EXE",
+   "sigma_id": "639c9081-f482-47d3-a0bd-ddee3d4ecd76",
+   "rule_path": "rules/windows/process_creation/proc_creation_win_wbadmin_delete_all_backups.yml",
+   "techniques": [
+    "T1490"
+   ],
+   "match_count": 1,
+   "logsource": {
+    "category": "process_creation",
+    "product": "windows"
+   }
+  },
+  {
    "path": "regression_data/rules/windows/process_creation/proc_creation_win_werfaultsecure_abuse/1f0b4cac-9c81-41f4-95d0-8475ff46b3e2.json",
    "sha256": "564e8ece6a9d48742931e9b7df2ec610b191c942f1af2a1da2c73aae01dbb5e7",
    "size": 2268,
@@ -1497,6 +1593,22 @@
    }
   },
   {
+   "path": "regression_data/rules/windows/process_creation/proc_creation_win_winrar_uncommon_folder_execution/4ede543c-e098-43d9-a28f-dd784a13132f.json",
+   "sha256": "dad21003940a7102645331b4a219136c1db2b6b51001f3f2365cb0acd26435b3",
+   "size": 2426,
+   "sigma_rule": "WinRAR Execution in Non-Standard Folder",
+   "sigma_id": "4ede543c-e098-43d9-a28f-dd784a13132f",
+   "rule_path": "rules/windows/process_creation/proc_creation_win_winrar_uncommon_folder_execution.yml",
+   "techniques": [
+    "T1560.001"
+   ],
+   "match_count": 1,
+   "logsource": {
+    "category": "process_creation",
+    "product": "windows"
+   }
+  },
+  {
    "path": "regression_data/rules/windows/process_creation/proc_creation_win_winrshost_command_execution/79df3f68-dccb-48e9-9171-b75cbc37c51d.json",
    "sha256": "eac14e4e87ca343d233748b5287b31668665aacc66d3f703df32e8d6226e13f6",
    "size": 2730,
@@ -1505,6 +1617,300 @@
    "rule_path": "rules/windows/process_creation/proc_creation_win_winrshost_command_execution.yml",
    "techniques": [
     "T1021.006"
+   ],
+   "match_count": 1,
+   "logsource": {
+    "category": "process_creation",
+    "product": "windows"
+   }
+  },
+  {
+   "path": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_namespace_defender/51cbac1e-eee3-4a90-b1b7-358efb81fa0a.json",
+   "sha256": "9fe1134efd9d6191d941a5960e2c02169e810efd988ce1281250548c3cb5056f",
+   "size": 2338,
+   "sigma_rule": "Potential Windows Defender Tampering Via Wmic.EXE",
+   "sigma_id": "51cbac1e-eee3-4a90-b1b7-358efb81fa0a",
+   "rule_path": "rules/windows/process_creation/proc_creation_win_wmic_namespace_defender.yml",
+   "techniques": [
+    "T1047",
+    "T1685"
+   ],
+   "match_count": 1,
+   "logsource": {
+    "product": "windows",
+    "category": "process_creation"
+   }
+  },
+  {
+   "path": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_process_creation/526be59f-a573-4eea-b5f7-f0973207634d.json",
+   "sha256": "7c0ce207306f625b30f085170753cffaf6b4d44f8896b731626d900aac5af79f",
+   "size": 2178,
+   "sigma_rule": "Process Creation Attempt via Wmic.EXE",
+   "sigma_id": "526be59f-a573-4eea-b5f7-f0973207634d",
+   "rule_path": "rules/windows/process_creation/proc_creation_win_wmic_process_creation.yml",
+   "techniques": [
+    "T1047"
+   ],
+   "match_count": 1,
+   "logsource": {
+    "category": "process_creation",
+    "product": "windows"
+   }
+  },
+  {
+   "path": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_computersystem/9d7ca793-f6bd-471c-8d0f-11e68b2f0d2f.json",
+   "sha256": "72e12a3b3bbe72bea409f59fc96496855fd5d3e7138d5004ba064e8e1013d94a",
+   "size": 2260,
+   "sigma_rule": "Computer System Reconnaissance Via Wmic.EXE",
+   "sigma_id": "9d7ca793-f6bd-471c-8d0f-11e68b2f0d2f",
+   "rule_path": "rules/windows/process_creation/proc_creation_win_wmic_recon_computersystem.yml",
+   "techniques": [
+    "T1047"
+   ],
+   "match_count": 1,
+   "logsource": {
+    "product": "windows",
+    "category": "process_creation"
+   }
+  },
+  {
+   "path": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_csproduct/3e3ceccd-6c06-48b8-b5ff-ab1d25db8c1d.json",
+   "sha256": "bd1c9cbbcee71acf3c572bb13044810699627b2e7bf48a7c59735e2e60a1d876",
+   "size": 2249,
+   "sigma_rule": "Hardware Model Reconnaissance Via Wmic.EXE",
+   "sigma_id": "3e3ceccd-6c06-48b8-b5ff-ab1d25db8c1d",
+   "rule_path": "rules/windows/process_creation/proc_creation_win_wmic_recon_csproduct.yml",
+   "techniques": [
+    "T1047"
+   ],
+   "match_count": 1,
+   "logsource": {
+    "category": "process_creation",
+    "product": "windows"
+   }
+  },
+  {
+   "path": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_hotfix/dfd2fcb7-8bd5-4daa-b132-5adb61d6ad45.json",
+   "sha256": "2efb4e7eecee26079234498665f0842066201b19de2df353176bde2dad0ffe91",
+   "size": 2202,
+   "sigma_rule": "Windows Hotfix Updates Reconnaissance Via Wmic.EXE",
+   "sigma_id": "dfd2fcb7-8bd5-4daa-b132-5adb61d6ad45",
+   "rule_path": "rules/windows/process_creation/proc_creation_win_wmic_recon_hotfix.yml",
+   "techniques": [
+    "T1047"
+   ],
+   "match_count": 1,
+   "logsource": {
+    "category": "process_creation",
+    "product": "windows"
+   }
+  },
+  {
+   "path": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_process/221b251a-357a-49a9-920a-271802777cc0.json",
+   "sha256": "6839f0ad5fbed1517ba93dc1ee896b1c4f82539900381b37d3d9b7bc1924bad0",
+   "size": 2232,
+   "sigma_rule": "Potential Process Reconnaissance via Wmic.EXE",
+   "sigma_id": "221b251a-357a-49a9-920a-271802777cc0",
+   "rule_path": "rules/windows/process_creation/proc_creation_win_wmic_recon_process.yml",
+   "techniques": [
+    "T1047",
+    "T1057"
+   ],
+   "match_count": 1,
+   "logsource": {
+    "category": "process_creation",
+    "product": "windows"
+   }
+  },
+  {
+   "path": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_product/15434e33-5027-4914-88d5-3d4145ec25a9.json",
+   "sha256": "e714b5a3a7ca5126a91fd393ea412a2d3f117e38a27f130119459a94754a3ccd",
+   "size": 2260,
+   "sigma_rule": "Potential Product Reconnaissance Via Wmic.EXE",
+   "sigma_id": "15434e33-5027-4914-88d5-3d4145ec25a9",
+   "rule_path": "rules/windows/process_creation/proc_creation_win_wmic_recon_product.yml",
+   "techniques": [
+    "T1047"
+   ],
+   "match_count": 1,
+   "logsource": {
+    "category": "process_creation",
+    "product": "windows"
+   }
+  },
+  {
+   "path": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_product_class/e568650b-5dcd-4658-8f34-ded0b1e13992.json",
+   "sha256": "2727cf6386aeade9df2d32ad8ea881a5056e41c058202e3d82ec1be321dd4467",
+   "size": 2311,
+   "sigma_rule": "Potential Product Class Reconnaissance Via Wmic.EXE",
+   "sigma_id": "e568650b-5dcd-4658-8f34-ded0b1e13992",
+   "rule_path": "rules/windows/process_creation/proc_creation_win_wmic_recon_product_class.yml",
+   "techniques": [
+    "T1047",
+    "T1082"
+   ],
+   "match_count": 1,
+   "logsource": {
+    "category": "process_creation",
+    "product": "windows"
+   }
+  },
+  {
+   "path": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_service/76f55eaa-d27f-4213-9d45-7b0e4b60bbae.json",
+   "sha256": "3b7f78906df5d0c454801235c3e3f10bd88e51d8978b9e8df0b3d71127d4b42a",
+   "size": 2241,
+   "sigma_rule": "Service Reconnaissance Via Wmic.EXE",
+   "sigma_id": "76f55eaa-d27f-4213-9d45-7b0e4b60bbae",
+   "rule_path": "rules/windows/process_creation/proc_creation_win_wmic_recon_service.yml",
+   "techniques": [
+    "T1047"
+   ],
+   "match_count": 1,
+   "logsource": {
+    "category": "process_creation",
+    "product": "windows"
+   }
+  },
+  {
+   "path": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_unquoted_service_search/68bcd73b-37ef-49cb-95fc-edc809730be6.json",
+   "sha256": "a5823daa6b5af73636b2fe99d2ac0e72012a9703c772609baa818d63a11b1d1d",
+   "size": 2271,
+   "sigma_rule": "Potential Unquoted Service Path Reconnaissance Via Wmic.EXE",
+   "sigma_id": "68bcd73b-37ef-49cb-95fc-edc809730be6",
+   "rule_path": "rules/windows/process_creation/proc_creation_win_wmic_recon_unquoted_service_search.yml",
+   "techniques": [
+    "T1047"
+   ],
+   "match_count": 1,
+   "logsource": {
+    "category": "process_creation",
+    "product": "windows"
+   }
+  },
+  {
+   "path": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_volume/c79da740-5030-45ec-a2e0-479e824a562c.json",
+   "sha256": "000bff87c58ac5e4714487935f614ab56be33becba3276ebb041d64b5683219f",
+   "size": 2257,
+   "sigma_rule": "System Disk And Volume Reconnaissance Via Wmic.EXE",
+   "sigma_id": "c79da740-5030-45ec-a2e0-479e824a562c",
+   "rule_path": "rules/windows/process_creation/proc_creation_win_wmic_recon_volume.yml",
+   "techniques": [
+    "T1047",
+    "T1082"
+   ],
+   "match_count": 1,
+   "logsource": {
+    "category": "process_creation",
+    "product": "windows"
+   }
+  },
+  {
+   "path": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_remote_execution/7773b877-5abb-4a3e-b9c9-fd0369b59b00.json",
+   "sha256": "ab7d9b521c985e1cf8677bcc20f640136d8c2e69c035b7c1d744b4f4071e5be0",
+   "size": 2318,
+   "sigma_rule": "WMIC Remote Command Execution",
+   "sigma_id": "7773b877-5abb-4a3e-b9c9-fd0369b59b00",
+   "rule_path": "rules/windows/process_creation/proc_creation_win_wmic_remote_execution.yml",
+   "techniques": [
+    "T1047"
+   ],
+   "match_count": 1,
+   "logsource": {
+    "category": "process_creation",
+    "product": "windows"
+   }
+  },
+  {
+   "path": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_service_manipulation/0b7163dc-7eee-4960-af17-c0cd517f92da.json",
+   "sha256": "5743123b1b393e70e800a96b0bf78c9fb6eb95211b73a72b4cb3e8a1e66b49ed",
+   "size": 2284,
+   "sigma_rule": "Service Started/Stopped Via Wmic.EXE",
+   "sigma_id": "0b7163dc-7eee-4960-af17-c0cd517f92da",
+   "rule_path": "rules/windows/process_creation/proc_creation_win_wmic_service_manipulation.yml",
+   "techniques": [
+    "T1047"
+   ],
+   "match_count": 1,
+   "logsource": {
+    "category": "process_creation",
+    "product": "windows"
+   }
+  },
+  {
+   "path": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_service_startup_change/c0514f28-fdae-42df-b886-06e2b2bc5b37.json",
+   "sha256": "20926629c77d26d2eb0fec56d99cfb792f67cbc9e93a735e0f352eb930ea21d3",
+   "size": 2119,
+   "sigma_rule": "Service Startup Type Change Via Wmic.EXE",
+   "sigma_id": "c0514f28-fdae-42df-b886-06e2b2bc5b37",
+   "rule_path": "rules/windows/process_creation/proc_creation_win_wmic_service_startup_change.yml",
+   "techniques": [
+    "T1047",
+    "T1685"
+   ],
+   "match_count": 1,
+   "logsource": {
+    "category": "process_creation",
+    "product": "windows"
+   }
+  },
+  {
+   "path": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_stdregprov_reg_modification/c453ab7a-1f5c-4716-a3b4-dea8135fb43a.json",
+   "sha256": "c2c90b7a839db6b288d98e303499ddff612c8abd70d640f2b42bbdedac591f69",
+   "size": 2325,
+   "sigma_rule": "Registry Manipulation via WMI Stdregprov",
+   "sigma_id": "c453ab7a-1f5c-4716-a3b4-dea8135fb43a",
+   "rule_path": "rules/windows/process_creation/proc_creation_win_wmic_stdregprov_reg_modification.yml",
+   "techniques": [
+    "T1047",
+    "T1112"
+   ],
+   "match_count": 1,
+   "logsource": {
+    "category": "process_creation",
+    "product": "windows"
+   }
+  },
+  {
+   "path": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_susp_process_creation/3c89a1e8-0fba-449e-8f1b-8409d6267ec8.json",
+   "sha256": "356dab2f0fe560b50a127ea5cb8403da800354f53b181d8fbd9cbf65ed7a6bb0",
+   "size": 2366,
+   "sigma_rule": "Suspicious Process Created Via Wmic.EXE",
+   "sigma_id": "3c89a1e8-0fba-449e-8f1b-8409d6267ec8",
+   "rule_path": "rules/windows/process_creation/proc_creation_win_wmic_susp_process_creation.yml",
+   "techniques": [
+    "T1047"
+   ],
+   "match_count": 1,
+   "logsource": {
+    "category": "process_creation",
+    "product": "windows"
+   }
+  },
+  {
+   "path": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_terminate_application/49d9671b-0a0a-4c09-8280-d215bfd30662.json",
+   "sha256": "e233b85b752449375b4095d99550415d13f60eec15eb3646ad7902442da09345",
+   "size": 2305,
+   "sigma_rule": "Application Termination Attempt via Wmic.EXE",
+   "sigma_id": "49d9671b-0a0a-4c09-8280-d215bfd30662",
+   "rule_path": "rules/windows/process_creation/proc_creation_win_wmic_terminate_application.yml",
+   "techniques": [
+    "T1047"
+   ],
+   "match_count": 1,
+   "logsource": {
+    "category": "process_creation",
+    "product": "windows"
+   }
+  },
+  {
+   "path": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_uninstall_application/b53317a0-8acf-4fd1-8de8-a5401e776b96.json",
+   "sha256": "6a970f32a9621d8e145cd0d602c1c04e1de92d3a2494ccc186fcb558a9bab549",
+   "size": 2267,
+   "sigma_rule": "Application Removed Via Wmic.EXE",
+   "sigma_id": "b53317a0-8acf-4fd1-8de8-a5401e776b96",
+   "rule_path": "rules/windows/process_creation/proc_creation_win_wmic_uninstall_application.yml",
+   "techniques": [
+    "T1047"
    ],
    "match_count": 1,
    "logsource": {
@@ -1553,6 +1959,38 @@
    "rule_path": "rules/windows/registry/registry_set/registry_set_asep_reg_keys_modification_wow6432node_currentversion.yml",
    "techniques": [
     "T1547.001"
+   ],
+   "match_count": 1,
+   "logsource": {
+    "category": "registry_set",
+    "product": "windows"
+   }
+  },
+  {
+   "path": "regression_data/rules/windows/registry/registry_set/registry_set_disable_system_restore/5de03871-5d46-4539-a82d-3aa992a69a83.json",
+   "sha256": "5251d9881309c0e056cc05be328e4585aa2f60a8fe8cba0a440652d8cbb0f002",
+   "size": 5468,
+   "sigma_rule": "Registry Disable System Restore",
+   "sigma_id": "5de03871-5d46-4539-a82d-3aa992a69a83",
+   "rule_path": "rules/windows/registry/registry_set/registry_set_disable_system_restore.yml",
+   "techniques": [
+    "T1490"
+   ],
+   "match_count": 4,
+   "logsource": {
+    "category": "registry_set",
+    "product": "windows"
+   }
+  },
+  {
+   "path": "regression_data/rules/windows/registry/registry_set/registry_set_install_root_or_ca_certificat/d223b46b-5621-4037-88fe-fda32eead684.json",
+   "sha256": "34bba1192140c8cff055e27c6d3cb9aaded5a747bacb2ac4790e3fa9ef193a5b",
+   "size": 1539,
+   "sigma_rule": "New Root or CA or AuthRoot Certificate to Store",
+   "sigma_id": "d223b46b-5621-4037-88fe-fda32eead684",
+   "rule_path": "rules/windows/registry/registry_set/registry_set_install_root_or_ca_certificat.yml",
+   "techniques": [
+    "T1490"
    ],
    "match_count": 1,
    "logsource": {

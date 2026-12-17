@@ -1,0 +1,28 @@
+{
+  "id": "wmi_process_create",
+  "name": "A process started through WMI (Win32_Process.Create)",
+  "platform": "windows",
+  "technique": "T1047",
+  "runner": "powershell",
+  "steps": [
+    {
+      "id": "wmi_process_create",
+      "name": "A process started through WMI (Win32_Process.Create)",
+      "script": "emulate_wmi_process_create.ps1",
+      "detections": [
+        "T1047_process_created_through_wmi"
+      ],
+      "needs_admin": false,
+      "opt_in": null,
+      "parameters": null,
+      "correlations": [],
+      "bind": {
+        "T1047_process_created_through_wmi": "{marker}"
+      }
+    }
+  ],
+  "scripts": {
+    "cleanup": "cleanup.ps1",
+    "collect": null
+  }
+}

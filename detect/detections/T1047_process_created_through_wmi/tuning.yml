@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/tuning.schema.json
+detection_id: T1047_process_created_through_wmi
+expected_noise: low
+noise_sources:
+- Management agents that start commands through Win32_Process.Create
+- PowerShell DSC configurations whose resources start a shell inside the Local Configuration Manager's provider host
+tunings:
+- id: management_server_commands
+  status: rejected
+  scope: environment
+  residual_risk: high
+  reason: A management product that runs its scripts through Win32_Process.Create looks like an easy exclusion by the command
+    it starts.
+  filter:
+    CommandLine|contains: \ProgramData\ManagementAgent\
+  alternative: Suppress in the SIEM by the network logon that carried the call (Security 4624 type 3 from the management server
+    at the same moment) with its change record; a path in the command line is chosen by whoever sends it.
+never_tune:
+- 'Never filter by parent or by user alone: every command sent over WMI runs under WmiPrvSE.exe, as the account that
+  sent it.'
+review:
+  owner: detection-engineering
+  cadence_days: 90

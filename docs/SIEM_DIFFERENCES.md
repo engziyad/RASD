@@ -44,13 +44,13 @@ Log source `process_creation` · fields `ParentImage`, `Image`, `OriginalFileNam
 
 | SIEM | Form | Modelled verdicts | Live | What differs here |
 |---|---|---|---|---|
-| Splunk SPL | written | 1914 of 1914 identical | Splunk 10.6.2.5 2026-12-05 | 1 case-insensitive pattern(s) under PCRE's folding |
-| Microsoft Sentinel KQL | written | 1914 of 1914 identical | Log Analytics (Kusto) 2026-12-06 | 1 pattern(s) run by RE2 |
-| Microsoft Defender XDR | written | 3810 of 3810 identical | not run live | nothing beyond the table above |
+| Splunk SPL | written | 2103 of 2103 identical | Splunk 10.6.2.5 2026-12-05 | 1 case-insensitive pattern(s) under PCRE's folding |
+| Microsoft Sentinel KQL | written | 2103 of 2103 identical | Log Analytics (Kusto) 2026-12-06 | 1 pattern(s) run by RE2 |
+| Microsoft Defender XDR | written | 4188 of 4188 identical | not run live | nothing beyond the table above |
 | Elastic ES\|QL | written | not held by `rasd parity` (proven live only) | Elasticsearch 8.17.0 2026-12-08; Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 1 pattern(s) as Lucene over the whole value |
 | Elastic ES\|QL on ECS | written | not held by `rasd parity` (proven live only) | Elasticsearch 8.17.0 2026-12-08; Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 1 pattern(s) as Lucene over the whole value |
-| Elastic EQL | written | 1914 of 1914 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 1 case-insensitive pattern(s) with the folding written into the classes; 1 pattern(s) as Lucene over the whole value |
-| Elastic EQL on ECS | written | 1914 of 1914 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 1 case-insensitive pattern(s) with the folding written into the classes; 1 pattern(s) as Lucene over the whole value |
+| Elastic EQL | written | 2103 of 2103 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 1 case-insensitive pattern(s) with the folding written into the classes; 1 pattern(s) as Lucene over the whole value |
+| Elastic EQL on ECS | written | 2103 of 2103 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 1 case-insensitive pattern(s) with the folding written into the classes; 1 pattern(s) as Lucene over the whole value |
 
 ## T1039_decoy_document_beacon
 
@@ -80,6 +80,20 @@ Log source `opencanary/honeypot` · fields `node_id`, `logtype`, `src_host` · 0
 | Elastic EQL | written | 311 of 311 identical | Elasticsearch 8.17.0 (CI) 2026-12-12 (on an earlier text of the rule); Elasticsearch 8.17.0 (CI) 2026-12-12 | negated predicates hold through their F != null guard |
 | Elastic EQL on ECS | none: No ECS mapping for logsource 'opencanary/honeypot': it has no Elastic integration, use --backend eql | No ECS mapping for logsource 'opencanary/honeypot': it has no Elastic integration, use --backend eql | Elasticsearch 8.17.0 (CI) 2026-12-12 (on an earlier text of the rule); Elasticsearch 8.17.0 (CI) 2026-12-12 | negated predicates hold through their F != null guard; compared as text on ECS: logtype |
 
+## T1047_process_created_through_wmi
+
+Log source `process_creation` · fields `ParentImage`, `Image`, `OriginalFileName`, `CommandLine` · 0 regular expression(s), 0 with a word boundary · no negation
+
+| SIEM | Form | Modelled verdicts | Live | What differs here |
+|---|---|---|---|---|
+| Splunk SPL | written | 2270 of 2270 identical | not run live | nothing beyond the table above |
+| Microsoft Sentinel KQL | written | 2270 of 2270 identical | not run live | nothing beyond the table above |
+| Microsoft Defender XDR | written | 4518 of 4518 identical | not run live | nothing beyond the table above |
+| Elastic ES\|QL | written | not held by `rasd parity` (proven live only) | not run live | nothing beyond the table above |
+| Elastic ES\|QL on ECS | written | not held by `rasd parity` (proven live only) | not run live | nothing beyond the table above |
+| Elastic EQL | written | 2270 of 2270 identical | not run live | nothing beyond the table above |
+| Elastic EQL on ECS | written | 2270 of 2270 identical | not run live | nothing beyond the table above |
+
 ## T1053.003_crontab_noninteractive_install
 
 Log source `linux/process_creation` · fields `Image`, `CommandLine` · 2 regular expression(s), 0 with a word boundary · no negation
@@ -100,13 +114,13 @@ Log source `process_creation` · fields `Image`, `OriginalFileName`, `CommandLin
 
 | SIEM | Form | Modelled verdicts | Live | What differs here |
 |---|---|---|---|---|
-| Splunk SPL | written | 1795 of 1795 identical | Splunk 10.6.2.5 2026-12-05 | 1 case-insensitive pattern(s) under PCRE's folding |
-| Microsoft Sentinel KQL | written | 1795 of 1795 identical | Log Analytics (Kusto) 2026-12-06 | 1 pattern(s) run by RE2 |
-| Microsoft Defender XDR | written | 3554 of 3554 identical | not run live | nothing beyond the table above |
+| Splunk SPL | written | 1984 of 1984 identical | Splunk 10.6.2.5 2026-12-05 | 1 case-insensitive pattern(s) under PCRE's folding |
+| Microsoft Sentinel KQL | written | 1984 of 1984 identical | Log Analytics (Kusto) 2026-12-06 | 1 pattern(s) run by RE2 |
+| Microsoft Defender XDR | written | 3932 of 3932 identical | not run live | nothing beyond the table above |
 | Elastic ES\|QL | written | not held by `rasd parity` (proven live only) | Elasticsearch 8.17.0 2026-12-08; Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 1 pattern(s) as Lucene over the whole value |
 | Elastic ES\|QL on ECS | written | not held by `rasd parity` (proven live only) | Elasticsearch 8.17.0 2026-12-08; Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 1 pattern(s) as Lucene over the whole value |
-| Elastic EQL | written | 1795 of 1795 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 1 case-insensitive pattern(s) with the folding written into the classes; 1 pattern(s) as Lucene over the whole value |
-| Elastic EQL on ECS | written | 1795 of 1795 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 1 case-insensitive pattern(s) with the folding written into the classes; 1 pattern(s) as Lucene over the whole value |
+| Elastic EQL | written | 1984 of 1984 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 1 case-insensitive pattern(s) with the folding written into the classes; 1 pattern(s) as Lucene over the whole value |
+| Elastic EQL on ECS | written | 1984 of 1984 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 1 case-insensitive pattern(s) with the folding written into the classes; 1 pattern(s) as Lucene over the whole value |
 
 ## T1053.005_schtasks_suspicious_creation
 
@@ -114,13 +128,13 @@ Log source `process_creation` · fields `Image`, `OriginalFileName`, `CommandLin
 
 | SIEM | Form | Modelled verdicts | Live | What differs here |
 |---|---|---|---|---|
-| Splunk SPL | written | 1894 of 1894 identical | Splunk 10.6.2.5 2026-12-05 (on an earlier text of the rule) | 4 case-insensitive pattern(s) under PCRE's folding |
-| Microsoft Sentinel KQL | written | 1894 of 1894 identical | Log Analytics (Kusto) 2026-12-06 (on an earlier text of the rule) | 4 pattern(s) run by RE2 |
-| Microsoft Defender XDR | written | 3770 of 3770 identical | not run live | nothing beyond the table above |
+| Splunk SPL | written | 2083 of 2083 identical | Splunk 10.6.2.5 2026-12-05 (on an earlier text of the rule) | 4 case-insensitive pattern(s) under PCRE's folding |
+| Microsoft Sentinel KQL | written | 2083 of 2083 identical | Log Analytics (Kusto) 2026-12-06 (on an earlier text of the rule) | 4 pattern(s) run by RE2 |
+| Microsoft Defender XDR | written | 4148 of 4148 identical | not run live | nothing beyond the table above |
 | Elastic ES\|QL | written | not held by `rasd parity` (proven live only) | Elasticsearch 8.17.0 2026-12-08 (on an earlier text of the rule); Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 4 pattern(s) as Lucene over the whole value |
 | Elastic ES\|QL on ECS | written | not held by `rasd parity` (proven live only) | Elasticsearch 8.17.0 2026-12-08 (on an earlier text of the rule); Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 4 pattern(s) as Lucene over the whole value |
-| Elastic EQL | written | 1894 of 1894 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 4 case-insensitive pattern(s) with the folding written into the classes; 4 pattern(s) as Lucene over the whole value |
-| Elastic EQL on ECS | written | 1894 of 1894 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 4 case-insensitive pattern(s) with the folding written into the classes; 4 pattern(s) as Lucene over the whole value |
+| Elastic EQL | written | 2083 of 2083 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 4 case-insensitive pattern(s) with the folding written into the classes; 4 pattern(s) as Lucene over the whole value |
+| Elastic EQL on ECS | written | 2083 of 2083 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 4 case-insensitive pattern(s) with the folding written into the classes; 4 pattern(s) as Lucene over the whole value |
 
 ## T1059.001_powershell_encoded_command
 
@@ -128,13 +142,13 @@ Log source `process_creation` · fields `Image`, `OriginalFileName`, `CommandLin
 
 | SIEM | Form | Modelled verdicts | Live | What differs here |
 |---|---|---|---|---|
-| Splunk SPL | written | 1899 of 1899 identical | Splunk 10.6.2.5 2026-12-05 | 1 case-insensitive pattern(s) under PCRE's folding; negated fields read through coalesce(F, "") |
-| Microsoft Sentinel KQL | written | 1899 of 1899 identical | Log Analytics (Kusto) 2026-12-06 | 1 pattern(s) run by RE2 |
-| Microsoft Defender XDR | written | 3782 of 3782 identical | not run live | nothing beyond the table above |
+| Splunk SPL | written | 2088 of 2088 identical | Splunk 10.6.2.5 2026-12-05 | 1 case-insensitive pattern(s) under PCRE's folding; negated fields read through coalesce(F, "") |
+| Microsoft Sentinel KQL | written | 2088 of 2088 identical | Log Analytics (Kusto) 2026-12-06 | 1 pattern(s) run by RE2 |
+| Microsoft Defender XDR | written | 4160 of 4160 identical | not run live | nothing beyond the table above |
 | Elastic ES\|QL | written | not held by `rasd parity` (proven live only) | Elasticsearch 8.17.0 2026-12-08; Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 1 pattern(s) as Lucene over the whole value; negated predicates hold through COALESCE(..., false) |
 | Elastic ES\|QL on ECS | written | not held by `rasd parity` (proven live only) | Elasticsearch 8.17.0 2026-12-08; Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 1 pattern(s) as Lucene over the whole value; negated predicates hold through COALESCE(..., false) |
-| Elastic EQL | written | 1899 of 1899 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 1 case-insensitive pattern(s) with the folding written into the classes; 1 pattern(s) as Lucene over the whole value; negated predicates hold through their F != null guard |
-| Elastic EQL on ECS | written | 1899 of 1899 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 1 case-insensitive pattern(s) with the folding written into the classes; 1 pattern(s) as Lucene over the whole value; negated predicates hold through their F != null guard |
+| Elastic EQL | written | 2088 of 2088 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 1 case-insensitive pattern(s) with the folding written into the classes; 1 pattern(s) as Lucene over the whole value; negated predicates hold through their F != null guard |
+| Elastic EQL on ECS | written | 2088 of 2088 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 1 case-insensitive pattern(s) with the folding written into the classes; 1 pattern(s) as Lucene over the whole value; negated predicates hold through their F != null guard |
 
 ## T1059.004_linux_suspicious_shell_execution
 
@@ -254,13 +268,41 @@ Log source `process_creation` · fields `Image`, `OriginalFileName`, `CommandLin
 
 | SIEM | Form | Modelled verdicts | Live | What differs here |
 |---|---|---|---|---|
-| Splunk SPL | written | 1957 of 1957 identical | Splunk 10.6.2.5 2026-12-05 (on an earlier text of the rule) | 7 case-insensitive pattern(s) under PCRE's folding |
-| Microsoft Sentinel KQL | written | 1957 of 1957 identical | Log Analytics (Kusto) 2026-12-06 (on an earlier text of the rule) | 7 pattern(s) run by RE2 |
-| Microsoft Defender XDR | written | 3842 of 3842 identical | not run live | nothing beyond the table above |
+| Splunk SPL | written | 2146 of 2146 identical | Splunk 10.6.2.5 2026-12-05 (on an earlier text of the rule) | 7 case-insensitive pattern(s) under PCRE's folding |
+| Microsoft Sentinel KQL | written | 2146 of 2146 identical | Log Analytics (Kusto) 2026-12-06 (on an earlier text of the rule) | 7 pattern(s) run by RE2 |
+| Microsoft Defender XDR | written | 4220 of 4220 identical | not run live | nothing beyond the table above |
 | Elastic ES\|QL | written | not held by `rasd parity` (proven live only) | Elasticsearch 8.17.0 2026-12-08 (on an earlier text of the rule); Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 7 pattern(s) as Lucene over the whole value; 3 word boundary(ies) rewritten under ASCII word characters: a non-ASCII letter beside one can read differently from the engine's Unicode \b |
 | Elastic ES\|QL on ECS | written | not held by `rasd parity` (proven live only) | Elasticsearch 8.17.0 2026-12-08 (on an earlier text of the rule); Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 7 pattern(s) as Lucene over the whole value; 3 word boundary(ies) rewritten under ASCII word characters: a non-ASCII letter beside one can read differently from the engine's Unicode \b |
-| Elastic EQL | written | 1957 of 1957 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 7 case-insensitive pattern(s) with the folding written into the classes; 7 pattern(s) as Lucene over the whole value; 3 word boundary(ies) rewritten under ASCII word characters: a non-ASCII letter beside one can read differently from the engine's Unicode \b |
-| Elastic EQL on ECS | written | 1957 of 1957 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 7 case-insensitive pattern(s) with the folding written into the classes; 7 pattern(s) as Lucene over the whole value; 3 word boundary(ies) rewritten under ASCII word characters: a non-ASCII letter beside one can read differently from the engine's Unicode \b |
+| Elastic EQL | written | 2146 of 2146 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 7 case-insensitive pattern(s) with the folding written into the classes; 7 pattern(s) as Lucene over the whole value; 3 word boundary(ies) rewritten under ASCII word characters: a non-ASCII letter beside one can read differently from the engine's Unicode \b |
+| Elastic EQL on ECS | written | 2146 of 2146 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 7 case-insensitive pattern(s) with the folding written into the classes; 7 pattern(s) as Lucene over the whole value; 3 word boundary(ies) rewritten under ASCII word characters: a non-ASCII letter beside one can read differently from the engine's Unicode \b |
+
+## T1490_shadow_copy_deletion
+
+Log source `process_creation` · fields `Image`, `OriginalFileName`, `CommandLine` · 3 regular expression(s), 0 with a word boundary · no negation
+
+| SIEM | Form | Modelled verdicts | Live | What differs here |
+|---|---|---|---|---|
+| Splunk SPL | written | 1976 of 1976 identical | not run live | 3 case-insensitive pattern(s) under PCRE's folding |
+| Microsoft Sentinel KQL | written | 1976 of 1976 identical | not run live | 3 pattern(s) run by RE2 |
+| Microsoft Defender XDR | written | 3918 of 3918 identical | not run live | nothing beyond the table above |
+| Elastic ES\|QL | written | not held by `rasd parity` (proven live only) | not run live | 3 pattern(s) as Lucene over the whole value |
+| Elastic ES\|QL on ECS | written | not held by `rasd parity` (proven live only) | not run live | 3 pattern(s) as Lucene over the whole value |
+| Elastic EQL | written | 1976 of 1976 identical | not run live | 3 case-insensitive pattern(s) with the folding written into the classes; 3 pattern(s) as Lucene over the whole value |
+| Elastic EQL on ECS | written | 1976 of 1976 identical | not run live | 3 case-insensitive pattern(s) with the folding written into the classes; 3 pattern(s) as Lucene over the whole value |
+
+## T1490_shadow_copy_removed_from_powershell
+
+Log source `process_creation` · fields `Image`, `OriginalFileName`, `CommandLine` · 0 regular expression(s), 0 with a word boundary · no negation
+
+| SIEM | Form | Modelled verdicts | Live | What differs here |
+|---|---|---|---|---|
+| Splunk SPL | written | 1844 of 1844 identical | not run live | nothing beyond the table above |
+| Microsoft Sentinel KQL | written | 1844 of 1844 identical | not run live | nothing beyond the table above |
+| Microsoft Defender XDR | written | 3672 of 3672 identical | not run live | nothing beyond the table above |
+| Elastic ES\|QL | written | not held by `rasd parity` (proven live only) | not run live | nothing beyond the table above |
+| Elastic ES\|QL on ECS | written | not held by `rasd parity` (proven live only) | not run live | nothing beyond the table above |
+| Elastic EQL | written | 1844 of 1844 identical | not run live | nothing beyond the table above |
+| Elastic EQL on ECS | written | 1844 of 1844 identical | not run live | nothing beyond the table above |
 
 ## T1547.001_registry_run_key_persistence
 
@@ -331,6 +373,20 @@ Log source `windows/security` · fields `EventID`, `TicketEncryptionType`, `Stat
 | Elastic ES\|QL on ECS | written | not held by `rasd parity` (proven live only) | Elasticsearch 8.17.0 2026-12-08; Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | negated predicates hold through COALESCE(..., false); compared as text on ECS: EventID |
 | Elastic EQL | written | 772 of 772 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | negated predicates hold through their F != null guard |
 | Elastic EQL on ECS | written | 772 of 772 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | negated predicates hold through their F != null guard; compared as text on ECS: EventID |
+
+## T1560.001_archive_staged_for_collection
+
+Log source `process_creation` · fields `Image`, `OriginalFileName`, `CommandLine` · 4 regular expression(s), 0 with a word boundary · a negated selection
+
+| SIEM | Form | Modelled verdicts | Live | What differs here |
+|---|---|---|---|---|
+| Splunk SPL | written | 1989 of 1989 identical | not run live | 4 case-insensitive pattern(s) under PCRE's folding; negated fields read through coalesce(F, "") |
+| Microsoft Sentinel KQL | written | 1989 of 1989 identical | not run live | 4 pattern(s) run by RE2 |
+| Microsoft Defender XDR | written | 3952 of 3952 identical | not run live | nothing beyond the table above |
+| Elastic ES\|QL | written | not held by `rasd parity` (proven live only) | not run live | 4 pattern(s) as Lucene over the whole value; \d read as ASCII (the engine's are Unicode); negated predicates hold through COALESCE(..., false) |
+| Elastic ES\|QL on ECS | written | not held by `rasd parity` (proven live only) | not run live | 4 pattern(s) as Lucene over the whole value; \d read as ASCII (the engine's are Unicode); negated predicates hold through COALESCE(..., false) |
+| Elastic EQL | written | 1989 of 1989 identical | not run live | 4 case-insensitive pattern(s) with the folding written into the classes; 4 pattern(s) as Lucene over the whole value; \d read as ASCII (the engine's are Unicode); negated predicates hold through their F != null guard |
+| Elastic EQL on ECS | written | 1989 of 1989 identical | not run live | 4 case-insensitive pattern(s) with the folding written into the classes; 4 pattern(s) as Lucene over the whole value; \d read as ASCII (the engine's are Unicode); negated predicates hold through their F != null guard |
 
 ## T1569.002_suspicious_service_installation
 
@@ -408,13 +464,13 @@ Log source `process_creation` · fields `Image`, `OriginalFileName`, `CommandLin
 
 | SIEM | Form | Modelled verdicts | Live | What differs here |
 |---|---|---|---|---|
-| Splunk SPL | written | 1763 of 1763 identical | Splunk 10.6.2.5 2026-12-05 | 1 case-insensitive pattern(s) under PCRE's folding |
-| Microsoft Sentinel KQL | written | 1763 of 1763 identical | Log Analytics (Kusto) 2026-12-06 | 1 pattern(s) run by RE2 |
-| Microsoft Defender XDR | written | 3492 of 3492 identical | not run live | nothing beyond the table above |
+| Splunk SPL | written | 1952 of 1952 identical | Splunk 10.6.2.5 2026-12-05 | 1 case-insensitive pattern(s) under PCRE's folding |
+| Microsoft Sentinel KQL | written | 1952 of 1952 identical | Log Analytics (Kusto) 2026-12-06 | 1 pattern(s) run by RE2 |
+| Microsoft Defender XDR | written | 3870 of 3870 identical | not run live | nothing beyond the table above |
 | Elastic ES\|QL | written | not held by `rasd parity` (proven live only) | Elasticsearch 8.17.0 2026-12-08; Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 1 pattern(s) as Lucene over the whole value |
 | Elastic ES\|QL on ECS | written | not held by `rasd parity` (proven live only) | Elasticsearch 8.17.0 2026-12-08; Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 1 pattern(s) as Lucene over the whole value |
-| Elastic EQL | written | 1763 of 1763 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 1 case-insensitive pattern(s) with the folding written into the classes; 1 pattern(s) as Lucene over the whole value |
-| Elastic EQL on ECS | written | 1763 of 1763 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 1 case-insensitive pattern(s) with the folding written into the classes; 1 pattern(s) as Lucene over the whole value |
+| Elastic EQL | written | 1952 of 1952 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 1 case-insensitive pattern(s) with the folding written into the classes; 1 pattern(s) as Lucene over the whole value |
+| Elastic EQL on ECS | written | 1952 of 1952 identical | Elasticsearch 8.17.0 (CI) 2026-12-12; Elasticsearch 8.17.0 (CI) 2026-12-12 | 1 case-insensitive pattern(s) with the folding written into the classes; 1 pattern(s) as Lucene over the whole value |
 
 ## T1685.005_security_log_cleared
 

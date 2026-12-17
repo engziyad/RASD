@@ -86,6 +86,12 @@ actors:
         note: net group "Domain admins" /DOMAIN, and Get-ADComputer to collect account names
       - id: T1078.002
         note: Administrative accounts, including Domain Admin, to move laterally within a victim network
+      - id: T1490
+        note: WMIC and vssadmin to manually delete volume shadow copies
+      - id: T1047
+        note: WMI and LDAP queries for network discovery and to move laterally
+      - id: T1560.001
+        note: Archived data into ZIP files on compromised machines
   - group: APT28
     id: G0007
     source: https://attack.mitre.org/groups/G0007/

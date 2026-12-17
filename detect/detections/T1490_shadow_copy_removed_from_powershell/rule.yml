@@ -1,0 +1,38 @@
+title: Shadow Copies Deleted From PowerShell
+id: 81b7df9e-9f60-4176-984f-c8ee445e7f17
+status: test
+description: |
+  Detects PowerShell deleting Volume Shadow Copy snapshots through their WMI class: Win32_ShadowCopy
+  read on the command line and its instances removed with their own Delete method or with
+  Remove-CimInstance or Remove-WmiObject. Ransomware ships this one-liner to remove what a host would
+  be restored from right before it encrypts, without starting vssadmin or wmic.
+references:
+  - https://attack.mitre.org/techniques/T1490/
+  - https://learn.microsoft.com/previous-versions/windows/desktop/vsswmi/win32-shadowcopy
+author: Ziyad (github.com/engziyad)
+date: 2026-12-17
+tags:
+  - attack.impact
+  - attack.t1490
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:            # path, or the PE name when the binary was copied and renamed
+    - Image|endswith:
+        - '\powershell.exe'
+        - '\pwsh.exe'
+    - OriginalFileName:
+        - 'PowerShell.EXE'
+        - 'pwsh.dll'
+  selection_class:
+    CommandLine|contains: 'Win32_ShadowCopy'
+  selection_removal:        # the object's own method, or the cmdlets that remove a WMI or CIM instance
+    CommandLine|contains:
+      - '.Delete('
+      - 'Remove-CimInstance'
+      - 'Remove-WmiObject'
+  condition: all of selection_*
+falsepositives:
+  - Backup scripts that remove the shadow copies they made themselves through WMI
+level: high

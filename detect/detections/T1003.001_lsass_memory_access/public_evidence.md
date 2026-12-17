@@ -108,8 +108,8 @@ What each applied filter kept quiet on every dataset in the catalog, and what ea
 
 | Tuning | Kind | Events | Most frequent values of the fields it reads |
 |---|---|---:|---|
-| powershell_process_listing | filter | 22 | SourceImage: `C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe` ×14, `C:\windows\system32\wsmprovhost.exe` ×8<br>GrantedAccess: `0x1410` ×22<br>CallTrace: 22 traces through 6 distinct stacks |
-| windows_components | filter | 149 | SourceImage: `C:\Windows\system32\wbem\wmiprvse.exe` ×119, `C:\Windows\system32\csrss.exe` ×15, `C:\Windows\system32\wininit.exe` ×15 |
+| powershell_process_listing | filter | 23 | SourceImage: `C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe` ×15, `C:\windows\system32\wsmprovhost.exe` ×8<br>GrantedAccess: `0x1410` ×23<br>CallTrace: 23 traces through 6 distinct stacks |
+| windows_components | filter | 154 | SourceImage: `C:\Windows\system32\wbem\wmiprvse.exe` ×122, `C:\Windows\system32\csrss.exe` ×16, `C:\Windows\system32\wininit.exe` ×16 |
 
 ## Other alerts on public data
 

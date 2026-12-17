@@ -40,6 +40,7 @@ Acceptance criteria: [docs/DETECTION_ACCEPTANCE_CRITERIA.md](../docs/DETECTION_A
 |---|---|---|
 | [Deception - Decoy Web Path Requested](detections/T1595.003_decoy_web_path_request/) | [T1595.003](https://attack.mitre.org/techniques/T1595/003/) | Web access log |
 | [Deception - Authentication Attempt With a Honey Account](detections/T1078.002_honey_account_authentication/) | [T1078.002](https://attack.mitre.org/techniques/T1078/002/) | Windows |
+| [Process Created Through WMI, by wmic or as a Shell Under the WMI Provider Host](detections/T1047_process_created_through_wmi/) | [T1047](https://attack.mitre.org/techniques/T1047/) | Windows |
 | [Crontab Installed From Standard Input or a File](detections/T1053.003_crontab_noninteractive_install/) | [T1053.003](https://attack.mitre.org/techniques/T1053/003/) | Linux |
 | [Scheduled Task Registered via PowerShell ScheduledTasks Cmdlets](detections/T1053.005_powershell_scheduled_task_creation/) | [T1053.005](https://attack.mitre.org/techniques/T1053/005/) | Windows |
 | [Scheduled Task Created With Suspicious Action](detections/T1053.005_schtasks_suspicious_creation/) | [T1053.005](https://attack.mitre.org/techniques/T1053/005/) | Windows |
@@ -68,6 +69,9 @@ Acceptance criteria: [docs/DETECTION_ACCEPTANCE_CRITERIA.md](../docs/DETECTION_A
 | [Deception - Interaction With a Decoy Network Service](detections/T1046_decoy_service_interaction/) | [T1046](https://attack.mitre.org/techniques/T1046/) | opencanary |
 | [Suspicious Child Process of a WinRM Session Host](detections/T1021.006_wsmprovhost_suspicious_child/) | [T1021.006](https://attack.mitre.org/techniques/T1021/006/) | Windows |
 | [Deception - Decoy Document Opened (Beacon Requested)](detections/T1039_decoy_document_beacon/) | [T1039](https://attack.mitre.org/techniques/T1039/) | Web access log |
+| [Files Packed by an Archive Tool Into a Staging Folder, With a Password or in Volumes](detections/T1560.001_archive_staged_for_collection/) | [T1560.001](https://attack.mitre.org/techniques/T1560/001/) | Windows |
+| [Shadow Copies, Backup Catalog or Boot Recovery Removed](detections/T1490_shadow_copy_deletion/) | [T1490](https://attack.mitre.org/techniques/T1490/) | Windows |
+| [Shadow Copies Deleted From PowerShell](detections/T1490_shadow_copy_removed_from_powershell/) | [T1490](https://attack.mitre.org/techniques/T1490/) | Windows |
 
 ## Correlation detections
 

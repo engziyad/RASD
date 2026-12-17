@@ -10,6 +10,7 @@ Operational evidence per detection, read from `detect/detections/<id>/evidence.m
 | [T1021.006_wsmprovhost_suspicious_child](../detect/detections/T1021.006_wsmprovhost_suspicious_child/evidence.md) | 2026-12-05T05:36:17.110457Z | FS01 | verified | RASD - T1021.006_wsmprovhost_suspicious_child | 35 | 25 | 5 | 0 | 10 | **75** |
 | [T1039_decoy_document_beacon](../detect/detections/T1039_decoy_document_beacon/evidence.md) | 2026-12-16T12:30:40.690543Z | FS01 | verified | - | 35 | 0 | 0 | 15 | 10 | **60** |
 | [T1046_decoy_service_interaction](../detect/detections/T1046_decoy_service_interaction/evidence.md) | 2026-11-24T17:56:54.395000Z | runnervmeozm8 | verified | RASD - T1046_decoy_service_interaction | 35 | 25 | 5 | 0 | 10 | **75** |
+| [T1047_process_created_through_wmi](../detect/detections/T1047_process_created_through_wmi/evidence.md) | 2026-12-16T11:46:11.772719Z | FS01 | verified | - | 35 | 0 | 0 | 0 | 10 | **45** |
 | [T1053.003_crontab_noninteractive_install](../detect/detections/T1053.003_crontab_noninteractive_install/evidence.md) | 2026-11-24T17:56:54.354000Z | runnervmeozm8 | verified | RASD - T1053.003_crontab_noninteractive_install | 35 | 25 | 5 | 15 | 10 | **90** |
 | [T1053.005_powershell_scheduled_task_creation](../detect/detections/T1053.005_powershell_scheduled_task_creation/evidence.md) | 2026-12-05T05:36:42.317608Z | FS01 | verified | RASD - T1053.005_powershell_scheduled_task_creation | 35 | 25 | 5 | 15 | 10 | **90** |
 | [T1053.005_schtasks_suspicious_creation](../detect/detections/T1053.005_schtasks_suspicious_creation/evidence.md) | 2026-12-05T05:36:39.801969Z | FS01 | verified | RASD - T1053.005_schtasks_suspicious_creation | 35 | 25 | 5 | 15 | 10 | **90** |
@@ -23,11 +24,14 @@ Operational evidence per detection, read from `detect/detections/<id>/evidence.m
 | [T1098.006_kubernetes_cluster_admin_binding](../detect/detections/T1098.006_kubernetes_cluster_admin_binding/evidence.md) | 2026-12-16T19:40:36.853000Z | vm | verified | - | 35 | 0 | 0 | 15 | 10 | **60** |
 | [T1110.002_crackable_decoy_correct_password](../detect/detections/T1110.002_crackable_decoy_correct_password/evidence.md) | 2026-12-01T22:40:48.857648Z | FS01 | verified | RASD - T1110.002_crackable_decoy_correct_password | 35 | 25 | 5 | 15 | 10 | **90** |
 | [T1218.011_rundll32_suspicious_execution](../detect/detections/T1218.011_rundll32_suspicious_execution/evidence.md) | 2026-11-24T18:04:13.110369Z | runnervmhh3zg | verified | RASD - T1218.011_rundll32_suspicious_execution | 35 | 25 | 5 | 0 | 10 | **75** |
+| [T1490_shadow_copy_deletion](../detect/detections/T1490_shadow_copy_deletion/evidence.md) | 2026-12-16T11:44:09.044525Z | FS01 | verified | - | 35 | 0 | 0 | 0 | 10 | **45** |
+| [T1490_shadow_copy_removed_from_powershell](../detect/detections/T1490_shadow_copy_removed_from_powershell/) | pending | - | - | - | - | - | - | - | - | pending |
 | [T1547.001_registry_run_key_persistence](../detect/detections/T1547.001_registry_run_key_persistence/evidence.md) | 2026-12-05T05:36:35.098814Z | FS01 | verified | RASD - T1547.001_registry_run_key_persistence | 35 | 25 | 5 | 15 | 10 | **90** |
 | [T1552.001_honey_file_access](../detect/detections/T1552.001_honey_file_access/evidence.md) | 2026-12-05T05:50:16.908755Z | FS01 | verified | RASD - T1552.001_honey_file_access | 35 | 25 | 5 | 15 | 10 | **90** |
 | [T1552.007_kubernetes_secret_read](../detect/detections/T1552.007_kubernetes_secret_read/evidence.md) | 2026-12-16T19:39:42.948000Z | vm | verified | - | 35 | 0 | 0 | 15 | 10 | **60** |
 | [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/evidence.md) | 2026-12-05T05:35:56.850282Z | FS01 | verified | RASD - T1558.003_honey_spn_ticket_request | 35 | 25 | 5 | 15 | 10 | **90** |
 | [T1558.003_kerberoasting_rc4_tgs](../detect/detections/T1558.003_kerberoasting_rc4_tgs/evidence.md) | 2026-12-05T05:36:05.230683Z | FS01 | verified | RASD - T1558.003_kerberoasting_rc4_tgs | 35 | 25 | 5 | 15 | 10 | **90** |
+| [T1560.001_archive_staged_for_collection](../detect/detections/T1560.001_archive_staged_for_collection/evidence.md) | 2026-12-16T12:28:41.445409Z | FS01 | verified | - | 35 | 0 | 0 | 0 | 10 | **45** |
 | [T1569.002_suspicious_service_installation](../detect/detections/T1569.002_suspicious_service_installation/evidence.md) | 2026-12-05T05:36:54.989595Z | FS01 | verified | RASD - T1569.002_suspicious_service_installation | 35 | 25 | 5 | 15 | 10 | **90** |
 | [T1595.003_decoy_web_path_request](../detect/detections/T1595.003_decoy_web_path_request/) | pending | - | - | - | - | - | - | - | - | pending |
 | [T1609_kubernetes_pod_exec](../detect/detections/T1609_kubernetes_pod_exec/evidence.md) | 2026-12-16T19:39:51.097000Z | vm | verified | - | 35 | 0 | 0 | 15 | 10 | **60** |
@@ -41,6 +45,6 @@ Operational evidence per detection, read from `detect/detections/<id>/evidence.m
 | [T1558.003_kerberoasting_volume](../detect/correlations/T1558.003_kerberoasting_volume/evidence.md) | 2026-12-05T05:36:07.332437Z | FS01 | verified | RASD - T1558.003_kerberoasting_volume | 35 | 25 | 5 | 15 | 10 | **90** |
 | [T1595.003_api_auth_probing](../detect/correlations/T1595.003_api_auth_probing/evidence.md) | 2026-11-24T17:55:46.148000Z | ip-10-0-135-98 | verified | RASD - T1595.003_api_auth_probing | 35 | 25 | 5 | 15 | 10 | **90** |
 
-26/34 detections have lab evidence.
+29/38 detections have lab evidence.
 
 <sub>Generated by tools/chain.py · RASD · Continuous Detection Assurance Framework</sub>

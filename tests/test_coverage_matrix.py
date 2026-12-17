@@ -34,15 +34,17 @@ class Matrix(unittest.TestCase):
                 self.assertEqual(mine, [])
         self.assertEqual(self.by["T1569.002"]["status"], "Verified")
         self.assertEqual(self.by["T1003.001"]["status"], "Partial")
-        for t in ("T1490", "T1486", "T1560.001", "T1047"):
-            self.assertEqual(self.by[t]["status"], "Gap")
+        # 17 Dec 2026: the campaign stages of T1490, T1560.001 and T1047 got rules, read on the kept runs of 16 Dec
+        for t in ("T1490", "T1560.001", "T1047"):
+            self.assertEqual(self.by[t]["status"], "Verified")
+        self.assertEqual(self.by["T1486"]["status"], "Gap")
 
     def test_priority_is_its_parts(self):
         attack = json.loads(cm.ATTACK.read_text(encoding="utf-8"))["techniques"]
         most = max(v["groups"] for v in attack.values())
         for r in self.rows:
             raw = 50 * math.log1p(r["groups"]) / math.log1p(most) + (15 if r["actor"] else 0) + (15 if r["tests"] else 0)
-            raw += 20 if r["technique"] in ("T1490", "T1486", "T1560.001", "T1047") else 0
+            raw += 20 if r["technique"] in ("T1486",) else 0
             self.assertEqual(r["priority"], round(raw * cm.KEEP[r["status"]]), r["technique"])
             self.assertTrue(0 <= r["priority"] <= 100)
 

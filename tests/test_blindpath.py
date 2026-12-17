@@ -169,10 +169,12 @@ class ModelFile(unittest.TestCase):
                                                        "T1098.001_entra_application_credential_added",
                                                        "T1098.003_azure_privileged_role_assigned",
                                                        "T1098.003_entra_directory_role_assigned",
-                                                       "T1098.006_kubernetes_cluster_admin_binding", "T1552.007_kubernetes_secret_read",
+                                                       "T1098.006_kubernetes_cluster_admin_binding",
+                                                       "T1490_shadow_copy_deletion", "T1490_shadow_copy_removed_from_powershell",
+                                                       "T1552.007_kubernetes_secret_read", "T1560.001_archive_staged_for_collection",
                                                        "T1609_kubernetes_pod_exec", "T1685.002_aws_cloudtrail_logging_stopped",
                                                      "T1685.002_azure_diagnostic_setting_deleted"],
-                         "the cloud rules are off the host route")
+                         "the cloud rules are off the host route, and collection and impact come after it")
 
     def test_a_detection_with_no_place_fails_the_check(self):
         m = copy.deepcopy(self.s.model)
@@ -375,9 +377,9 @@ class SampleFleet(unittest.TestCase):
 
     def test_the_map(self):
         expect = {(WS1, "entry"): "-", (WS1, "execution"): "open 2/2", (WS1, "persistence"): "open 3/3",
-                  (WS1, "credentials"): "open 3/3", (WS1, "movement"): "open 2/2", (WS1, "cover"): "held",
-                  (FS, "execution"): "open 2/2", (FS, "persistence"): "open 3/3", (FS, "movement"): "open 2/2", (FS, "cover"): "held",
-                  (DC, "movement"): "open 2/2"}
+                  (WS1, "credentials"): "open 3/3", (WS1, "movement"): "open 3/3", (WS1, "cover"): "held",
+                  (FS, "execution"): "open 2/2", (FS, "persistence"): "open 3/3", (FS, "movement"): "open 3/3", (FS, "cover"): "held",
+                  (DC, "movement"): "open 3/3"}
         for (host, stage), text in expect.items():
             self.assertEqual(bp.cell_text(cell(self.res, host, stage)), text, (host, stage))
         beside = walked().res
@@ -385,17 +387,20 @@ class SampleFleet(unittest.TestCase):
                          "with the shadows the stage holds where Sysmon records")
         self.assertEqual([bp.cell_text(cell(before_the_spec(), host, "execution")) for host in (WS1, DC, FS)],
                          ["held*", "held*", "open 2/2"], "and a hold on a rule with no behaviour spec is marked")
-        self.assertEqual(bp.cell_text(cell(beside, WS1, "movement")), "open 2/2", "no shadow closes the move into a host")
+        self.assertEqual(bp.cell_text(cell(beside, WS1, "movement")), "open 3/3", "no shadow closes the move into a host")
 
     def test_no_rule_holds_the_move_into_a_host(self):
-        """Both move-in rules have a behaviour spec, and each lists a way the intruder chooses: a tool told which
-        names to use, a program of its own under the session host. The stage is open wherever its sensors record."""
+        """Every move-in rule has a behaviour spec, and each lists a way the intruder chooses: a tool told which
+        names to use, a program of its own under the session host or under the WMI provider host. The stage is open
+        wherever its sensors record."""
         for host in (WS1, DC):
             got = cell(self.res, host, "movement")
             self.assertEqual([(st["step"], st["verdict"], st["by"]) for st in got["steps"]],
-                             [("remote_service", "unseen", "witness"), ("winrm_command", "unseen", "witness")], host)
+                             [("remote_service", "unseen", "witness"), ("winrm_command", "unseen", "witness"),
+                              ("wmi_command", "unseen", "witness")], host)
         self.assertEqual([(st["step"], st["by"]) for st in cell(self.res, FS, "movement")["steps"]],
-                         [("remote_service", "witness"), ("winrm_command", "dark")], "the file server sends no process record")
+                         [("remote_service", "witness"), ("winrm_command", "dark"), ("wmi_command", "dark")],
+                         "the file server sends no process record")
 
     def test_a_host_with_no_sysmon_is_dark_and_one_with_it_needs_a_witness(self):
         self.assertEqual((step(self.res, FS, "encoded_powershell")["by"], step(self.res, WS1, "encoded_powershell")["by"]),
@@ -429,13 +434,15 @@ class SampleFleet(unittest.TestCase):
     def test_the_plan(self):
         rungs = self.res["ladder"]
         self.assertEqual([(r["count"], r["side"], r["same_as"], r["exact"]) for r in rungs],
-                         [(8, "every origin", None, True), (8, "every origin", 1, True), (6, "every target", None, True),
-                          (6, "every target", 3, True)])
+                         [(8, "every origin", None, True), (8, "every origin", 1, True), (7, "every target", None, True),
+                          (7, "every target", 3, True)])
         self.assertEqual({(c["kind"], c["rule"]) for c in rungs[0]["changes"]}, {("rule", ENCODED), ("rule", RUNDLL)},
                          "four variants of each rule that watches code run on a host")
         self.assertEqual({(c["kind"], c.get("rule")) for c in rungs[2]["changes"]},
-                         {("rule", WINRM), ("rule", "T1569.002_suspicious_service_installation"), ("sensor", None)},
-                         "the move into a target is the cheaper leg: two variants of one rule, three of the other and one sensor")
+                         {("rule", WINRM), ("rule", "T1047_process_created_through_wmi"),
+                          ("rule", "T1569.002_suspicious_service_installation"), ("sensor", None)},
+                         "the move into a target is the cheaper leg: two variants of the WinRM rule, one of the WMI rule, "
+                         "three of the service rule and one sensor")
         self.assertEqual([len(r["cannot"]) for r in rungs], [0, 2, 0, 0])
         with_one = beside_rundll().res["ladder"]
         self.assertEqual([(r["count"], r["side"], r["same_as"]) for r in with_one],
@@ -454,7 +461,7 @@ class SampleFleet(unittest.TestCase):
     def test_the_summary_for_the_metrics_pages(self):
         s = bp.sample_summary()
         self.assertEqual((s["steps"], s["stages"], s["legs"], s["hosts"], s["routes"], s["routes_unseen"], s["plan"], s["plan_leg"]),
-                         (16, 6, 4, 8, 12, 12, 6, 3))
+                         (17, 6, 4, 8, 12, 12, 7, 3))
 
 
 class Proofs(unittest.TestCase):
@@ -489,7 +496,7 @@ class Proofs(unittest.TestCase):
 
     def test_every_unseen_behaviour_of_the_sample_fleet_has_its_proof(self):
         self.assertEqual(self.proven(self.s.quiet, self.s.res), self.s.res["counts"]["unseen"])
-        self.assertEqual(self.s.res["counts"]["unseen"], 80)
+        self.assertEqual(self.s.res["counts"]["unseen"], 88)
 
     def test_the_same_on_fleets_changed_at_random(self):
         rng = random.Random(20261115)
@@ -521,8 +528,8 @@ class ChangedFleets(unittest.TestCase):
         sysmon = [t.id for t in self.s.book.targets.values() if t.artifact == "sysmon_1"]
         res = self.assess({(rule, FS): "live" for rule in sysmon})
         self.assertEqual(res["counts"]["routes_unseen"], 12)
-        self.assertEqual((res["counts"]["unseen"], self.s.res["counts"]["unseen"]), (80, 80))
-        self.assertEqual(bp.cell_text(cell(res, FS, "movement")), "open 2/2")
+        self.assertEqual((res["counts"]["unseen"], self.s.res["counts"]["unseen"]), (88, 88))
+        self.assertEqual(bp.cell_text(cell(res, FS, "movement")), "open 3/3")
         self.assertEqual(step(res, FS, "winrm_command")["by"], "witness")
         self.assertEqual(step(res, FS, "encoded_powershell")["by"], "witness", "a sensor turned on meets the same four variants")
         self.assertEqual((step(self.s.res, FS, "rundll32_proxy")["by"], step(res, FS, "rundll32_proxy")["by"]), ("dark", "witness"))
@@ -749,7 +756,7 @@ class Plan(unittest.TestCase):
             big["pairs"] += [{**r, "host": f"PC{i:04d}.corp.lab"} for r in rows]
         res = bp.assess(big, s.model)
         self.assertEqual((len(res["origins"]), res["counts"]["routes"]), (606, 1212))
-        self.assertEqual([r["count"] for r in res["ladder"]], [8, 8, 6, 6])
+        self.assertEqual([r["count"] for r in res["ladder"]], [8, 8, 7, 7])
         self.assertLessEqual(len(res["routes"]), 8, "routes whose legs read the same are one group")
 
 
@@ -952,7 +959,7 @@ class Reports(unittest.TestCase):
 
     def test_the_result_is_json(self):
         doc = json.loads(json.dumps(self.res))
-        self.assertEqual((doc["format"], doc["rules"], doc["correlations"]), (1, 30, 4))
+        self.assertEqual((doc["format"], doc["rules"], doc["correlations"]), (1, 34, 4))
         self.assertEqual([w["id"] for w in doc["ways"]], list(range(1, len(doc["ways"]) + 1)))
 
 

@@ -10,7 +10,11 @@
   "2026-12-09: the shadows of the event-log and PowerShell scheduled-task rules changed (they now read a backtick inside the words they read). Their 5 new searches, with the 11 that did not change, were run on the lab's Splunk over the same events of this board; every step came out as it had, and those digests are the ones of the new text."
  ],
  "not_run": {
-  "T1003.001_lsass_memory_access.engine_in_platform_root": "needs a program planted in the Defender platform folder that opens LSASS; Defender blocked the plain LSASS step of the same lab, and planting into its folder means tampering with the sensor, which the lab runs leave out"
+  "T1003.001_lsass_memory_access.engine_in_platform_root": "needs a program planted in the Defender platform folder that opens LSASS; Defender blocked the plain LSASS step of the same lab, and planting into its folder means tampering with the sensor, which the lab runs leave out",
+  "T1490_shadow_copy_removed_from_powershell.class_and_removal_inside_encoded_command": "written on 17 December 2026, after the lab's last board: no board has run its spellings on a lab host yet, and the lab's Splunk refuses every search since 12 December (its trial licence over the daily limit)",
+  "T1490_shadow_copy_removed_from_powershell.backtick_inside_cmdlet_name": "written on 17 December 2026, after the lab's last board: no board has run its spellings on a lab host yet, and the lab's Splunk refuses every search since 12 December (its trial licence over the daily limit)",
+  "T1490_shadow_copy_deletion.quote_inside_recovery_words": "written on 17 December 2026, after the lab's last board: no board has run its spellings on a lab host yet, and the lab's Splunk refuses every search since 12 December (its trial licence over the daily limit)",
+  "T1560.001_archive_staged_for_collection.quote_inside_staged_archive_words": "written on 17 December 2026, after the lab's last board: no board has run its spellings on a lab host yet, and the lab's Splunk refuses every search since 12 December (its trial licence over the daily limit)"
  },
  "queries": {
   "queries/shadows/spl/T1053.005_powershell_scheduled_task_creation.env_variable_in_braces.spl": "5cd57a6bf752bfd521d452890699956f89d1ce47b5c9ddadd30e10ec50d677fb",

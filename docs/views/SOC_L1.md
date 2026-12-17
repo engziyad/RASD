@@ -195,6 +195,48 @@ Base score **75**.
 
 ---
 
+## Process Created Through WMI, by wmic or as a Shell Under the WMI Provider Host
+
+| | |
+|---|---|
+| **Technique** | [T1047](https://attack.mitre.org/techniques/T1047/) |
+| **Severity** | `high` · confidence `high` · expected noise `low` |
+| **Rule** | [`T1047_process_created_through_wmi`](../../detect/detections/T1047_process_created_through_wmi/) |
+
+### What triggered
+Detects a process created through WMI's Win32_Process.Create at either end of the call.
+
+### L1 action
+Identify account, host, source address and command line; check for a management product that sends commands over WMI at that time
+
+### First checks
+1. Identify the account, the host and the child's command line
+2. Find the network logon (Security 4624 type 3) on the host at that moment, and the source address it came from
+3. Check whether the source is a management server that runs commands this way by design
+
+### Escalate if
+- The command line writes its output to a share or a temporary file (the wmiexec pattern), or reads credentials or the domain
+- The source host is a workstation, or the account is not one that manages servers
+
+### Risk
+Base score **65**.
+- +20 if host is critical *(auto: The host's role in the assets file is domain-controller, server or critical)*
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- +5 if user is privileged *(auto: The user is marked privileged in the users file, or is a built-in administrator account (or root))*
+- -20 if approved change window *(ask: A change ticket covers this host and time)*
+
+### Known benign sources
+- Management agents that start commands through Win32_Process.Create
+- PowerShell DSC configurations whose resources start a shell inside the Local Configuration Manager's provider host
+
+### Never tune
+- Never filter by parent or by user alone: every command sent over WMI runs under WmiPrvSE.exe, as the account that sent it.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1047_process_created_through_wmi/closure.md) for this detection.
+
+---
+
 ## Crontab Installed From Standard Input or a File
 
 | | |
@@ -764,6 +806,90 @@ Base score **60**.
 
 ---
 
+## Shadow Copies, Backup Catalog or Boot Recovery Removed
+
+| | |
+|---|---|
+| **Technique** | [T1490](https://attack.mitre.org/techniques/T1490/) |
+| **Severity** | `high` · confidence `high` · expected noise `low` |
+| **Rule** | [`T1490_shadow_copy_deletion`](../../detect/detections/T1490_shadow_copy_deletion/) |
+
+### What triggered
+Detects the commands that remove what a Windows host would be restored from: vssadmin deleting shadow copies or their storage, wmic deleting Win32_ShadowCopy objects, wbadmin deleting the backup catalog or backups, and bcdedit turning boot recovery off or telling the boot manager to ignore failures.
+
+### L1 action
+Identify user, host and parent process; confirm whether a documented backup or imaging job runs on the host at that time
+
+### First checks
+1. Identify the user, the host and the parent process that ran the command
+2. Check for other recovery removal on the same host within minutes (vssadmin, wmic, wbadmin, bcdedit)
+3. Look for mass file creation or renames on the host and its shares right after
+
+### Escalate if
+- Any deletion of all shadow copies (/all, a wmic delete over every copy) outside a documented change
+- The command ran from a script host, a service, a scheduled task or a remote session
+
+### Risk
+Base score **70**.
+- +20 if host is critical *(auto: The host's role in the assets file is domain-controller, server or critical)*
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- +5 if user is privileged *(auto: The user is marked privileged in the users file, or is a built-in administrator account (or root))*
+- -20 if approved change window *(ask: A change ticket covers this host and time)*
+
+### Known benign sources
+- Backup or imaging software that deletes its own shadow copies through vssadmin rather than the VSS API
+- Administrators freeing disk space by deleting old shadow copies
+- Kiosk and VDI images built with boot recovery turned off
+
+### Never tune
+- Never filter by user or by parent alone: ransomware runs these commands from a borrowed administrator session, a script or a service it installed.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1490_shadow_copy_deletion/closure.md) for this detection.
+
+---
+
+## Shadow Copies Deleted From PowerShell
+
+| | |
+|---|---|
+| **Technique** | [T1490](https://attack.mitre.org/techniques/T1490/) |
+| **Severity** | `high` · confidence `high` · expected noise `low` |
+| **Rule** | [`T1490_shadow_copy_removed_from_powershell`](../../detect/detections/T1490_shadow_copy_removed_from_powershell/) |
+
+### What triggered
+Detects PowerShell deleting Volume Shadow Copy snapshots through their WMI class: Win32_ShadowCopy read on the command line and its instances removed with their own Delete method or with Remove-CimInstance or Remove-WmiObject.
+
+### L1 action
+Identify user, host and parent process; confirm whether a documented backup job removes its own copies through WMI at that time
+
+### First checks
+1. Identify the user, the host and the parent process that ran the command
+2. Check for other recovery removal on the same host within minutes (vssadmin, wmic, wbadmin, bcdedit)
+3. Look for mass file creation or renames on the host and its shares right after
+
+### Escalate if
+- Every shadow copy was removed, outside a documented change
+- The command ran from a script host, a service, a scheduled task, a remote session or an encoded command
+
+### Risk
+Base score **70**.
+- +20 if host is critical *(auto: The host's role in the assets file is domain-controller, server or critical)*
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- +5 if user is privileged *(auto: The user is marked privileged in the users file, or is a built-in administrator account (or root))*
+- -20 if approved change window *(ask: A change ticket covers this host and time)*
+
+### Known benign sources
+- Backup scripts that remove the shadow copies they made themselves through WMI
+
+### Never tune
+- Never filter by user or by parent alone: ransomware runs this from a borrowed administrator session or a script it dropped.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1490_shadow_copy_removed_from_powershell/closure.md) for this detection.
+
+---
+
 ## Run Key Persistence Pointing to Suspicious Location
 
 | | |
@@ -975,6 +1101,48 @@ Base score **40**.
 
 ### Close or escalate
 [Closure and escalation notes](../../detect/detections/T1558.003_kerberoasting_rc4_tgs/closure.md) for this detection.
+
+---
+
+## Files Packed by an Archive Tool Into a Staging Folder, With a Password or in Volumes
+
+| | |
+|---|---|
+| **Technique** | [T1560.001](https://attack.mitre.org/techniques/T1560/001/) |
+| **Severity** | `medium` · confidence `medium` · expected noise `medium` |
+| **Rule** | [`T1560.001_archive_staged_for_collection`](../../detect/detections/T1560.001_archive_staged_for_collection/) |
+
+### What triggered
+Detects an archive being built the way collected data is prepared to leave a host: the built-in tar.exe in any mode that writes an archive (create, append, update), or 7-Zip or RAR adding files, writing into a folder every account can write and nobody browses (ProgramData, the public profile, a temporary folder, PerfLogs, the recycle bin), or 7-Zip and RAR encrypting the archive with a password or splitting it into volumes.
+
+### L1 action
+Identify account, host, parent and the archive's path; check whether a documented backup or log collection job writes there
+
+### First checks
+1. Identify the account, the host, the parent process and the archive's path
+2. Check what was packed (the command line's input folder, file reads in the minutes before) and the archive's size
+3. Look for a connection out of the host or a copy to a share after the archive was written
+
+### Escalate if
+- The archive holds documents, mail, databases or credential stores, or is protected with a password
+- The parent is a script host, a remote session, rundll32 or another proxy binary
+
+### Risk
+Base score **45**.
+- +20 if host is critical *(auto: The host's role in the assets file is domain-controller, server or critical)*
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- +5 if user is privileged *(auto: The user is marked privileged in the users file, or is a built-in administrator account (or root))*
+- -20 if approved admin activity *(ask: The action is documented, expected administration by a known administrator)*
+
+### Known benign sources
+- Administrators or scripts that pack logs into a temporary folder before collecting them
+- Software that ships or backs up its own data as password-protected 7-Zip or RAR archives
+
+### Never tune
+- Never filter by folder alone: the staging folders are chosen because every account can write to them.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1560.001_archive_staged_for_collection/closure.md) for this detection.
 
 ---
 

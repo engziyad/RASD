@@ -1,0 +1,32 @@
+# Shadow rules of T1490_shadow_copy_deletion: one for each known gap of behavior.yml that a second rule can close.
+# rasd shadow composes the deployed rule as (the widened condition) and not (the rule's own condition), and proves it
+# closes the gap, never repeats the rule's alert and stays quiet on the rule's exclusions (docs/SHADOWS.md).
+shadows:
+  - name: quote_inside_recovery_words
+    id: 753261cd-7e70-4dae-beb9-d053241541ee
+    closes:
+      - vssadmin delete shadows, quoted part inside a command word
+      - wbadmin deleting the catalog or backups, quoted part inside a command word
+      - bcdedit turning boot recovery off, quoted part inside the option or its value
+    kind: evasion
+    title: Evasion - Recovery Removal Command Words Broken by Quotes
+    description: >-
+      vssadmin, wbadmin or bcdedit started with the words that remove recovery points or turn recovery off written
+      with quotes inside them, as in del""ete sha"dows" or recovery""enabled No. A program that takes its arguments
+      from the C runtime receives them without the quotes, so the copies, backups or recovery are removed, while a
+      rule that expects each word unbroken, at most wrapped in quotes, finds nothing. Nothing writes these words
+      this way by accident.
+    date: 2026-12-17
+    level: high
+    tags:
+      - attack.t1027.010
+    detection:
+      quoted_vssadmin_words:
+        CommandLine|re: '(?i)\s"*d"*e"*l"*e"*t"*e"*\s+"*s"*h"*a"*d"*o"*w"*s'
+      quoted_wbadmin_words:
+        CommandLine|re: '(?i)\s"*d"*e"*l"*e"*t"*e"*\s+"*(?:c"*a"*t"*a"*l"*o"*g|s"*y"*s"*t"*e"*m"*s"*t"*a"*t"*e"*b"*a"*c"*k"*u"*p|b"*a"*c"*k"*u"*p)'
+      quoted_bcdedit_words:
+        CommandLine|re: '(?i)(?:r"*e"*c"*o"*v"*e"*r"*y"*e"*n"*a"*b"*l"*e"*d"*\s+"*(?:n"*o|o"*f"*f|f"*a"*l"*s"*e|0)|b"*o"*o"*t"*s"*t"*a"*t"*u"*s"*p"*o"*l"*i"*c"*y"*\s+"*i"*g"*n"*o"*r"*e"*a"*l"*l"*f"*a"*i"*l"*u"*r"*e"*s)'
+      condition: (selection_vssadmin_img and quoted_vssadmin_words) or (selection_wbadmin_img and quoted_wbadmin_words) or (selection_bcdedit_img and quoted_bcdedit_words)
+    falsepositives:
+      - None known; a command word with quotes inside it was written to defeat text matching

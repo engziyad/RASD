@@ -1,0 +1,54 @@
+title: Files Packed by an Archive Tool Into a Staging Folder, With a Password or in Volumes
+id: 5969240e-a4d8-40c8-983f-9b37c410f60e
+status: test
+description: |
+  Detects an archive being built the way collected data is prepared to leave a host: the built-in
+  tar.exe in any mode that writes an archive (create, append, update), or 7-Zip or RAR adding files,
+  writing into a folder every account can write and nobody browses (ProgramData, the public profile, a temporary
+  folder, PerfLogs, the recycle bin), or 7-Zip and RAR encrypting the archive with a password or
+  splitting it into volumes. Intruders pack what they collected before they send it out, and a
+  password keeps the content from whatever inspects the traffic.
+references:
+  - https://attack.mitre.org/techniques/T1560/001/
+  - https://learn.microsoft.com/windows-server/administration/windows-commands/tar
+author: Ziyad (github.com/engziyad)
+date: 2026-12-17
+tags:
+  - attack.collection
+  - attack.t1560.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_tar_img:        # path, or the PE name when the binary was copied and renamed
+    - Image|endswith: '\tar.exe'
+    - OriginalFileName: 'bsdtar'
+  filter_tar_read:          # extract or list mode (-x, -t alone or in a bundle, or their long names): tar then writes no archive
+    CommandLine|re: '(?i)\s"?(-[a-z]*[xt]|--(extract|list|get))'
+  selection_7z_img:
+    - Image|endswith:
+        - '\7z.exe'
+        - '\7za.exe'
+        - '\7zr.exe'
+    - OriginalFileName:
+        - '7z.exe'
+        - '7za.exe'
+        - '7zr.exe'
+  selection_rar_img:
+    - Image|endswith:
+        - '\rar.exe'
+        - '\WinRAR.exe'
+    - OriginalFileName:
+        - 'rar.exe'
+        - 'WinRAR.exe'
+  selection_add:            # the add and update commands of 7-Zip and RAR, as a word of their own
+    CommandLine|re: '(?i)\s"?[au]"?\s'
+  staging_folder:           # a folder every account can write and nobody browses, with either slash
+    CommandLine|re: '(?i)[\\/](?:ProgramData|Users[\\/]+Public|AppData[\\/]+Local[\\/]+Temp|Windows[\\/]+Temp|PerfLogs|\$Recycle\.Bin)[\\/]'
+  protected_or_split:       # -p<password>, -hp<password> (headers too), or -v<size> volumes
+    CommandLine|re: '(?i)\s"?(-h?p[^\s"]|-v\d)'
+  condition: (selection_tar_img and staging_folder and not filter_tar_read) or ((selection_7z_img or selection_rar_img) and selection_add and (staging_folder or protected_or_split))
+falsepositives:
+  - Administrators or scripts packing logs into a temporary folder before collecting them
+  - Software that ships or backs up its own data as password-protected 7-Zip or RAR archives
+level: medium

@@ -106,6 +106,19 @@
       ]
     },
     {
+      "techniqueID": "T1047",
+      "score": 64,
+      "comment": "Process Created Through WMI, by wmic or as a Shell Under the WMI Provider Host (T1047_process_created_through_wmi) - depth medium - tests pass",
+      "enabled": true,
+      "showSubtechniques": true,
+      "metadata": [
+        {
+          "name": "rules",
+          "value": "1"
+        }
+      ]
+    },
+    {
       "techniqueID": "T1053.003",
       "score": 36,
       "comment": "Crontab Installed From Standard Input or a File (T1053.003_crontab_noninteractive_install) - depth partial - tests pass",
@@ -288,6 +301,19 @@
       ]
     },
     {
+      "techniqueID": "T1490",
+      "score": 64,
+      "comment": "Shadow Copies, Backup Catalog or Boot Recovery Removed (T1490_shadow_copy_deletion) - depth medium - tests pass\nShadow Copies Deleted From PowerShell (T1490_shadow_copy_removed_from_powershell) - depth partial - tests pass",
+      "enabled": true,
+      "showSubtechniques": true,
+      "metadata": [
+        {
+          "name": "rules",
+          "value": "2"
+        }
+      ]
+    },
+    {
       "techniqueID": "T1547.001",
       "score": 36,
       "comment": "Run Key Persistence Pointing to Suspicious Location (T1547.001_registry_run_key_persistence) - depth partial - tests pass",
@@ -343,6 +369,19 @@
       "techniqueID": "T1558.004",
       "score": 40,
       "comment": "Deception - Authentication Attempt With a Honey Account (T1078.002_honey_account_authentication) - depth high (related) - tests pass",
+      "enabled": true,
+      "showSubtechniques": true,
+      "metadata": [
+        {
+          "name": "rules",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T1560.001",
+      "score": 36,
+      "comment": "Files Packed by an Archive Tool Into a Staging Folder, With a Password or in Volumes (T1560.001_archive_staged_for_collection) - depth partial - tests pass",
       "enabled": true,
       "showSubtechniques": true,
       "metadata": [

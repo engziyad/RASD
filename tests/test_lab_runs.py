@@ -533,3 +533,22 @@ class RepositoryStore(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StepExpectations(unittest.TestCase):
+    """What a kept step is read against: its own list, else what its offensive test's step names today, else its technique."""
+
+    def test_a_step_recorded_as_a_gap_is_read_with_its_tests_step_today(self):
+        # 17 Dec 2026: the shadow copy stage of the kept ransomware run (16 Dec) recorded no detection. Its offensive test's
+        # step now names T1490_shadow_copy_deletion alone, so the PowerShell rule of the same technique is not expected there
+        from common import load_detections
+        dets = load_detections()
+        step = {"technique": "T1490", "test": "shadow_copy_removal", "step": "shadow_copy_removal", "detections": []}
+        self.assertEqual([d.id for d in evidence.expected_detections(step, dets)], ["T1490_shadow_copy_deletion"])
+        step["detections"] = ["T1490_shadow_copy_removed_from_powershell"]
+        self.assertEqual([d.id for d in evidence.expected_detections(step, dets)], ["T1490_shadow_copy_removed_from_powershell"])
+        stage = {"technique": "T1486", "test": "file_encryption", "step": "file_encryption", "detections": []}
+        self.assertEqual(evidence.expected_detections(stage, dets), [])
+        legacy = {"technique": "T1490"}
+        self.assertEqual(sorted(d.id for d in evidence.expected_detections(legacy, dets)),
+                         ["T1490_shadow_copy_deletion", "T1490_shadow_copy_removed_from_powershell"])

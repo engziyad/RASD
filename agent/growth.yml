@@ -17,9 +17,11 @@ techniques:
     candidate: T1036.003_system_utility_renamed
     date: '2026-11-17'
   T1047:
-    status: accepted
-    candidate: T1047_wmic_process_call_create
-    date: '2026-11-17'
+    status: refused
+    reason: 'retired: every true positive is already caught by T1047_process_created_through_wmi'
+    attempts: 0
+    date: '2026-12-17'
+    rasd: 2.0.0
   T1069.002:
     status: accepted
     candidate: T1069.002_net_group_domain_listing
@@ -85,9 +87,11 @@ techniques:
     candidate: T1489_recovery_service_stopped_or_disabled
     date: '2026-12-01'
   T1490:
-    status: accepted
-    candidate: T1490_shadow_copy_or_recovery_removed
-    date: '2026-11-17'
+    status: refused
+    reason: 'retired: every true positive is already caught by T1490_shadow_copy_deletion'
+    attempts: 0
+    date: '2026-12-17'
+    rasd: 2.0.0
   T1505.003:
     status: accepted
     candidate: T1505.003_web_server_starts_shell
@@ -101,9 +105,11 @@ techniques:
     candidate: T1548.002_uac_bypass_shell_open_command
     date: '2026-11-17'
   T1560.001:
-    status: accepted
-    candidate: T1560.001_archive_created_with_password
-    date: '2026-12-01'
+    status: refused
+    reason: 'retired: every true positive is already caught by T1560.001_archive_staged_for_collection'
+    attempts: 0
+    date: '2026-12-17'
+    rasd: 2.0.0
   T1567.002:
     status: accepted
     candidate: T1567.002_rclone_file_transfer

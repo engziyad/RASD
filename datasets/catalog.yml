@@ -455,6 +455,13 @@ datasets:
   expect:
   - T1059.001_powershell_encoded_command
   - T1003.001_lsass_memory_access
+  also:
+    T1047_process_created_through_wmi:
+      kind: harness
+      reason: 'the lab''s test harness: AtomicTestHarnesses starts each PowerShell command-line variation through Win32_Process.Create,
+        so every one runs under WmiPrvSE.exe. That is WMI execution, done by the harness to launch the recorded technique, not the
+        technique itself. An estate whose tooling starts PowerShell over WMI sees the same alert; tune by the tool''s source host and
+        exact command line, never by the parent'
 - id: splunk/T1059.004/linux_discovery_tools/sysmon_linux
   source: splunk-attack-data
   path: datasets/attack_techniques/T1059.004/linux_discovery_tools/sysmon_linux.log
@@ -1449,6 +1456,7 @@ datasets:
   title: comsvcs.dll MiniDump run by rundll32 from a VBScript
   expect:
   - T1218.011_rundll32_suspicious_execution
+  - T1047_process_created_through_wmi
   quiet:
     T1003.001_lsass_memory_access:
       kind: negative
@@ -1657,6 +1665,7 @@ datasets:
   expect:
   - T1547.001_registry_run_key_persistence
   - T1003.001_lsass_memory_access
+  - T1490_shadow_copy_deletion
 - id: evtx/automatedtestingtools/panache_sysmon_vs_EDRTestingScript
   source: evtx-attack-samples
   path: AutomatedTestingTools/panache_sysmon_vs_EDRTestingScript.evtx
@@ -2218,6 +2227,13 @@ datasets:
       reason: A PowerShell remoting session was opened but started no process. The README lists 'Cmdlet-only sessions - commands that
         stay inside PowerShell start no child process' as a gap. The ATH children launched through WmiPrvSE.exe are local WMI execution,
         which the README also leaves to other rules.
+  also:
+    T1047_process_created_through_wmi:
+      kind: harness
+      reason: 'the lab''s test harness: AtomicTestHarnesses starts each PowerShell command-line variation through Win32_Process.Create,
+        so every one runs under WmiPrvSE.exe. That is WMI execution, done by the harness to launch the recorded technique, not the
+        technique itself. An estate whose tooling starts PowerShell over WMI sees the same alert; tune by the tool''s source host and
+        exact command line, never by the parent'
 - id: splunk/T1059.001/msix_powershell/windows-sysmon
   source: splunk-attack-data
   path: datasets/attack_techniques/T1059.001/msix_powershell/windows-sysmon.log
@@ -2669,6 +2685,10 @@ datasets:
       reason: The ARTService ImagePath contains "cmd.exe /c" and PowerShell (susp_path), so its 7045 would be in scope, but the file
         has no 7045/4697.
   also:
+    T1047_process_created_through_wmi:
+      kind: harness
+      reason: 'the lab''s test harness: a renamed PowerShell (C:\Temp\notps.exe) asks wmic to create notepad.exe, an Atomic Red Team
+        WMI test run on the same host around the recorded service installation, not part of it'
     T1021.006_wsmprovhost_suspicious_child:
       kind: harness
       reason: 'the lab''s test harness: Ansible''s WinRM connection starts every task as cmd /C PowerShell ... -EncodedCommand under
@@ -3068,6 +3088,13 @@ datasets:
       kind: blind-spot
       reason: 'A PowerShell remoting session was opened but started no child process: documented gap "Cmdlet-only sessions". (The rule
         also reads Sysmon EID 1 only; this file has 4688.)'
+  also:
+    T1047_process_created_through_wmi:
+      kind: harness
+      reason: 'the lab''s test harness: AtomicTestHarnesses starts each PowerShell command-line variation through Win32_Process.Create,
+        so every one runs under WmiPrvSE.exe. That is WMI execution, done by the harness to launch the recorded technique, not the
+        technique itself. An estate whose tooling starts PowerShell over WMI sees the same alert; tune by the tool''s source host and
+        exact command line, never by the parent'
 - id: splunk/T1059.001/hidden_powershell/hidden_windows-security.log
   source: splunk-attack-data
   path: datasets/attack_techniques/T1059.001/hidden_powershell/hidden_windows-security.log
@@ -3204,6 +3231,13 @@ datasets:
       kind: blind-spot
       reason: 'The remoting session started no child process: documented gap "Cmdlet-only sessions". (The rule also reads Sysmon EID
         1 only; this file has 4688.)'
+  also:
+    T1047_process_created_through_wmi:
+      kind: harness
+      reason: 'the lab''s test harness: AtomicTestHarnesses starts each PowerShell command-line variation through Win32_Process.Create,
+        so every one runs under WmiPrvSE.exe. That is WMI execution, done by the harness to launch the recorded technique, not the
+        technique itself. An estate whose tooling starts PowerShell over WMI sees the same alert; tune by the tool''s source host and
+        exact command line, never by the parent'
 - id: splunk/T1059.001/powershell_xml_requests/windows-security.log
   source: splunk-attack-data
   path: datasets/attack_techniques/T1059.001/powershell_xml_requests/windows-security.log
@@ -4308,6 +4342,67 @@ datasets:
   profile: sysmon-native
   technique: T1556.006
   title: 'Entra ID audit record: a Temporary Access Pass created for a user (Create Temporary Access Pass method for user)'
+- id: splunk/T1490/atomic_red_team/windows-sysmon
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1490/atomic_red_team/windows-sysmon.log
+  sha256: b2d2d3e6a15185fa73e7ace39dd57a3d499f65a462f7101b215161e1ccbb8e96
+  size: 510708
+  format: windows-xml
+  profile: sysmon-native
+  technique: T1490
+  title: 'Recovery removed with Atomic Red Team: vssadmin, wmic and PowerShell deleting shadow copies, wbadmin deleting the catalog
+    and system state backups, bcdedit turning recovery off and ignoring boot failures'
+  splunk:
+    sourcetype: XmlWinEventLog
+    source: XmlWinEventLog:Microsoft-Windows-Sysmon/Operational
+  expect:
+  - T1490_shadow_copy_deletion
+  - T1490_shadow_copy_removed_from_powershell
+- id: splunk/T1047/atomic_red_team/windows-sysmon
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1047/atomic_red_team/windows-sysmon.log
+  sha256: 64651720e10813aa57d0f25ce149005ab06039b1974dbc09818b1fb45fbbc196
+  size: 11815541
+  format: windows-xml
+  profile: sysmon-native
+  technique: T1047
+  title: 'WMI with Atomic Red Team: wmic reading users, patches, processes and services, and notepad.exe started through process
+    call create, locally and with /node (the target''s notepad.exe under WmiPrvSE.exe is the rule''s known gap; the wmic calls are read)'
+  splunk:
+    sourcetype: XmlWinEventLog
+    source: XmlWinEventLog:Microsoft-Windows-Sysmon/Operational
+  expect:
+  - T1047_process_created_through_wmi
+  also:
+    T1059.001_powershell_encoded_command:
+      kind: harness
+      reason: 'the lab''s test harness: Ansible runs every task over WinRM as encoded PowerShell - the WinRM launcher (cmd /C PowerShell
+        ... -EncodedCommand), its module bootstrap, host setup tasks, and Invoke-AtomicTest three times: the prerequisites, the recorded
+        attack and the cleanup. The alert on the second is how the recorded attack was started; the others are the harness. An estate
+        managed with Ansible sees the same alerts (benign positives). Tuning by the automation account would hide the attack too, because
+        the harness ran it as the same administrator: tune by the bootstrap''s exact command line and keep alerting on what it runs'
+    T1021.006_wsmprovhost_suspicious_child:
+      kind: harness
+      reason: 'the lab''s test harness: Ansible''s WinRM connection starts every task as cmd /C PowerShell ... -EncodedCommand under
+        winrshost.exe, the task that launched the recorded attack included. An estate managed with Ansible over WinRM sees the same
+        alerts (benign positives); scope a tuning to the automation host and the launcher''s exact command line, never to the account
+        the attack also ran as'
+- id: splunk/T1560.001/archive_utility/windows-sysmon
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1560.001/archive_utility/windows-sysmon.log
+  sha256: 38048475c0ec9937dde51d05dda90005fa86616779acc966daaf932c2bbd181e
+  size: 24954216
+  format: windows-xml
+  profile: sysmon-native
+  technique: T1560.001
+  title: 'Archives built for removal: 7-Zip splitting into volumes from a rundll32 process with no arguments, a renamed 7-Zip and a
+    renamed RAR encrypting with passwords'
+  splunk:
+    sourcetype: XmlWinEventLog
+    source: XmlWinEventLog:Microsoft-Windows-Sysmon/Operational
+  expect:
+  - T1560.001_archive_staged_for_collection
+  - T1218.011_rundll32_suspicious_execution
 gaps:
   T1098.003_azure_privileged_role_assigned: No public dataset holds an Azure activity log record of a role assignment (the Azure
     files in the public sources are Entra ID audit and sign-in records); the lab run (red/linux/azure_role_assignment, in the lab

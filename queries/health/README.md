@@ -26,7 +26,7 @@ The Splunk app schedules the five SPL searches as `RASD Health - <name>` and wri
 
 ## What is watched
 
-20 kinds of event, read by 34 detections. A watchdog row for one of them means the detections beside it cannot be trusted until it clears.
+20 kinds of event, read by 38 detections. A watchdog row for one of them means the detections beside it cannot be trusted until it clears.
 
 | Events | Fields the rules read on them | Detections they feed |
 |---|---|---|
@@ -37,7 +37,7 @@ The Splunk app schedules the five SPL searches as `RASD Health - <name>` and wri
 | `linux/process_creation` | `Image`, `CommandLine` | `T1053.003_crontab_noninteractive_install`, `T1059.004_linux_suspicious_shell_execution` |
 | `opencanary/honeypot` | `logtype`, `node_id`, `src_host` | `T1046_decoy_service_interaction` |
 | `process_access` | `TargetImage`, `SourceImage`, `GrantedAccess` | `T1003.001_lsass_memory_access` |
-| `process_creation` | `ParentImage`, `Image`, `OriginalFileName`, `CommandLine` | `T1021.006_wsmprovhost_suspicious_child`, `T1053.005_powershell_scheduled_task_creation`, `T1053.005_schtasks_suspicious_creation`, `T1059.001_powershell_encoded_command`, `T1218.011_rundll32_suspicious_execution`, `T1685.005_event_log_clearing` |
+| `process_creation` | `ParentImage`, `Image`, `OriginalFileName`, `CommandLine` | `T1021.006_wsmprovhost_suspicious_child`, `T1047_process_created_through_wmi`, `T1053.005_powershell_scheduled_task_creation`, `T1053.005_schtasks_suspicious_creation`, `T1059.001_powershell_encoded_command`, `T1218.011_rundll32_suspicious_execution`, `T1490_shadow_copy_deletion`, `T1490_shadow_copy_removed_from_powershell`, `T1560.001_archive_staged_for_collection`, `T1685.005_event_log_clearing` |
 | `registry_set` | `TargetObject`, `Details` | `T1547.001_registry_run_key_persistence` |
 | `webserver` | `cs-uri-stem`, `c-ip`, `cs-method`, `sc-status` | `T1039_decoy_document_beacon`, `T1190_object_id_enumeration`, `T1595.003_api_auth_probing`, `T1595.003_decoy_web_path_request` |
 | `windows/security#1102` | `EventID` | `T1685.005_security_log_cleared` |
@@ -61,16 +61,16 @@ rasd health last-week.jsonl --save-baseline health-baseline.json
 rasd health today.jsonl --baseline health-baseline.json --scheduler scheduler.jsonl
 ```
 
-On the bundled sample (`samples/health`: a baseline of 3.0 d from 8 hosts, then a day in which the pipeline breaks in several places without a sound), **4 detections are blind and 14 degraded**, 6 healthy, 10 with nothing to compare:
+On the bundled sample (`samples/health`: a baseline of 3.0 d from 8 hosts, then a day in which the pipeline breaks in several places without a sound), **4 detections are blind and 18 degraded**, 6 healthy, 10 with nothing to compare:
 
 | Check | What broke | Blind | Degraded |
 |---|---|---|---|
 | **silent** | process_access: every host that sent it is silent (ws01, ws02, ws03, ws04 still send other events, and none of this kind); the baseline saw about 99 events over the same hours | `T1003.001_lsass_memory_access` | - |
 | **fields** | field CommandLine is in none of 91 events (the baseline filled it in 100%): the same events now carry command_line | `T1053.003_crontab_noninteractive_install`<br>`T1059.004_linux_suspicious_shell_execution` | - |
 | **schedule** | no run of 'RASD - T1190_object_id_enumeration' in the scheduler's record | `T1190_object_id_enumeration` | - |
-| **silent** | process_creation: 1 of 4 hosts silent (ws03 still sends other events, and none of this kind since 2026-11-06 10:11); the baseline saw about 32 events over the same hours | - | `T1021.006_wsmprovhost_suspicious_child`<br>`T1053.005_powershell_scheduled_task_creation`<br>`T1053.005_schtasks_suspicious_creation`<br>`T1059.001_powershell_encoded_command`<br>`T1218.011_rundll32_suspicious_execution`<br>`T1685.005_event_log_clearing` |
+| **silent** | process_creation: 1 of 4 hosts silent (ws03 still sends other events, and none of this kind since 2026-11-06 10:11); the baseline saw about 32 events over the same hours | - | `T1021.006_wsmprovhost_suspicious_child`<br>`T1047_process_created_through_wmi`<br>`T1053.005_powershell_scheduled_task_creation`<br>`T1053.005_schtasks_suspicious_creation`<br>`T1059.001_powershell_encoded_command`<br>`T1218.011_rundll32_suspicious_execution`<br>`T1490_shadow_copy_deletion`<br>`T1490_shadow_copy_removed_from_powershell`<br>`T1560.001_archive_staged_for_collection`<br>`T1685.005_event_log_clearing` |
 | **silent** | registry_set: 1 of 4 hosts silent (ws03 still sends other events, and none of this kind since 2026-11-06 10:11); the baseline saw about 57 events over the same hours | - | `T1547.001_registry_run_key_persistence` |
-| **truncation** | process_creation: command lines are cut at 1024 characters, which the baseline's were not: whatever the rule matches after that length is gone | - | `T1021.006_wsmprovhost_suspicious_child`<br>`T1053.005_powershell_scheduled_task_creation`<br>`T1053.005_schtasks_suspicious_creation`<br>`T1059.001_powershell_encoded_command`<br>`T1218.011_rundll32_suspicious_execution`<br>`T1685.005_event_log_clearing` |
+| **truncation** | process_creation: command lines are cut at 1024 characters, which the baseline's were not: whatever the rule matches after that length is gone | - | `T1021.006_wsmprovhost_suspicious_child`<br>`T1047_process_created_through_wmi`<br>`T1053.005_powershell_scheduled_task_creation`<br>`T1053.005_schtasks_suspicious_creation`<br>`T1059.001_powershell_encoded_command`<br>`T1218.011_rundll32_suspicious_execution`<br>`T1490_shadow_copy_deletion`<br>`T1490_shadow_copy_removed_from_powershell`<br>`T1560.001_archive_staged_for_collection`<br>`T1685.005_event_log_clearing` |
 | **delay** | security from dc01: 15% of its events reach the index more than 3 min after they happen (95% within 31 min; the baseline: 19 s): the scheduled search reads each slice 3 min after it closes and never sees them | - | `T1110.003_password_spray_burst`<br>`T1558.003_kerberoasting_volume` |
 | **delay** | security from dc01: 15% of its events reach the index more than 5 min after they happen (95% within 31 min; the baseline: 19 s): the scheduled search reads each slice 5 min after it closes and never sees them | - | `T1078.002_honey_account_authentication`<br>`T1110.002_crackable_decoy_correct_password`<br>`T1558.003_honey_spn_ticket_request`<br>`T1558.003_kerberoasting_rc4_tgs` |
 | **schedule** | 10 of 24 scheduled runs did not complete (The maximum number of concurrent historical scheduled searches on this instance has been reached): the slices they were to read were never searched | - | `T1552.001_honey_file_access` |

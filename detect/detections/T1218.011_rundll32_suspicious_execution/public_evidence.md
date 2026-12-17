@@ -1,9 +1,9 @@
 ---
 rasd_public_evidence: 2
 detection: T1218.011_rundll32_suspicious_execution
-recordings: 19
-fired_on: 17
-alerts: 32
+recordings: 20
+fired_on: 18
+alerts: 33
 false_positives: 0
 in_sample: true
 holdout_expected: 2
@@ -13,7 +13,7 @@ holdout_fired_on: 2
 
 # Public dataset evidence · Rundll32 Proxy Execution From Suspicious Context
 
-**Public dataset replay: fires on 17 of the 19 public recordings of its behaviour (quiet on the other 2: 1 outside the rule's scope, 1 a documented blind spot)** · **held-out: fires on 2 of 2 files labelled before their first replay** · 32 alerts · sources: EVTX-ATTACK-SAMPLES, OTRF Security-Datasets, Splunk Attack Data · in the in-sample files, no alert beyond the recorded attacks.
+**Public dataset replay: fires on 18 of the 20 public recordings of its behaviour (quiet on the other 2: 1 outside the rule's scope, 1 a documented blind spot)** · **held-out: fires on 2 of 2 files labelled before their first replay** · 33 alerts · sources: EVTX-ATTACK-SAMPLES, OTRF Security-Datasets, Splunk Attack Data · in the in-sample files, no alert beyond the recorded attacks.
 
 Public data replayed through the tested rule, not lab evidence: the maturity level does not change ([what public data proves and what it does not](../../../datasets/README.md#what-public-data-proves)). Alerts are counted once per record: a record a file repeats, or that an earlier file of the catalog already holds, is not new evidence.
 
@@ -21,7 +21,7 @@ Public data replayed through the tested rule, not lab evidence: the maturity lev
 
 | Validation | Status |
 |---|---|
-| Public datasets | fires on 17 of 19 recordings |
+| Public datasets | fires on 18 of 20 recordings |
 | Held-out public files | fires on 2 of 2 |
 | Query parity on these events | `rasd parity` evaluates the generated KQL, SPL and Defender queries on every committed extract event of this log source, with RASD's model of each language's semantics (not on a SIEM) |
 | Verified (lab evidence) | fired on its attack step in a lab on 2026-11-24, and Splunk Enterprise 10.4.5 raised its alert ([evidence](evidence.md)) |
@@ -49,6 +49,7 @@ Public data replayed through the tested rule, not lab evidence: the maturity lev
 | [execution/sysmon_lolbas_rundll32_zipfldr_routethecall_shell](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/Execution/sysmon_lolbas_rundll32_zipfldr_routethecall_shell.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-08-14 12:17:14 | 2 | 1 | 1 | 2019-08-14 12:17:14 | - |
 | [other/maldoc_mshta_via_shellbrowserwind_rundll32](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/Other/maldoc_mshta_via_shellbrowserwind_rundll32.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2021-08-07 23:32:57 | 11 | 1 | 1 | 2021-08-07 23:33:08 | - |
 | [automatedtestingtools/panache_sysmon_vs_EDRTestingScript](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/AutomatedTestingTools/panache_sysmon_vs_EDRTestingScript.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-07-29 21:32:55 | 100 | 2 | 2 | 2019-07-29 21:34:10 | - |
+| [T1560.001/archive_utility/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1560.001/archive_utility/windows-sysmon.log) | Splunk Attack Data (Apache-2.0) | 2021-04-22 18:33:14 | 7,953 | 1 | 1 | 2021-04-22 19:59:30 | win-host-5.attackrange.local |
 
 metasploit_comsvcs_lsass_memory_dump repeats records: 1,647 repeats are read once; the alerts above are on distinct records.
 

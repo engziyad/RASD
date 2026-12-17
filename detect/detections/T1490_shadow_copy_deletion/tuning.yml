@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/tuning.schema.json
+detection_id: T1490_shadow_copy_deletion
+expected_noise: low
+noise_sources:
+- Backup or imaging software that deletes its own shadow copies through vssadmin rather than the VSS API
+- Administrators freeing disk space by deleting old shadow copies
+- Kiosk and VDI images built with boot recovery turned off
+tunings:
+- id: backup_product_process
+  status: rejected
+  scope: environment
+  residual_risk: high
+  reason: A backup product that cleans up its own shadow copies through vssadmin looks like an easy exclusion by parent process.
+  filter:
+    ParentImage|endswith: \BackupAgent.exe
+  alternative: Suppress in the SIEM by host, parent and the shadow copy ID the product created, with its change record; ransomware
+    started from any parent deletes every copy with /all.
+never_tune:
+- 'Never filter by user or by parent alone: ransomware runs these commands from a borrowed administrator session, a script
+  or a service it installed.'
+review:
+  owner: detection-engineering
+  cadence_days: 90

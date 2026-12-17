@@ -15,6 +15,21 @@
       "step": "encoded_command",
       "test": "powershell_encoded_command"
     },
+    "T1490_shadow_copy_deletion": {
+      "bound_by": "host and time window",
+      "cleanup": "verified",
+      "evidence_sha256": "a17e8f58fd11a5f1510f9ec212dc84a87478f17a2af0ea37e97e0b9f3d0ed00a",
+      "host": "FS01",
+      "latency_seconds": 1.479,
+      "result": "fired",
+      "rule_sha256": "eaecdfd288ebc7c8ad11e79ae4cd0bc894141feb667b0f0894f200527f71ae05",
+      "run_utc": "2026-12-16T11:44:09.044525Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "shadow_copy_removal",
+      "test": "shadow_copy_removal"
+    },
     "T1685.005_event_log_clearing": {
       "bound_by": "run token",
       "cleanup": "verified",
@@ -46,7 +61,7 @@
       "test": "event_log_clearing"
     }
   },
-  "conclusions_sha256": "be0ecdef1933bd365bf8724b4a05e80d4dcc384fdad949f3887129df477edc00",
+  "conclusions_sha256": "b7b4b0544106c305f1dc10400ae23a28a39bfcde87e89012d956e5491d250477",
   "environment": {
     "rasd_version": "2.0.0",
     "splunk_apps": "e1c58c3a64c55070229045c7fde6c72536aa3b13b5b1ed0791ae5a403a01e06e",

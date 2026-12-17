@@ -204,25 +204,33 @@
         "n": 7,
         "id": "collect",
         "phase": "Collection",
-        "kind": "stage",
-        "ref": "campaigns/archive_staging",
+        "kind": "test",
+        "ref": "archive_staging/archive_staging",
         "test": "archive_staging",
         "step": "archive_staging",
         "name": "Files staged and packed with the built-in tar.exe",
         "technique": "T1560.001",
-        "expected": [],
+        "expected": [
+          "T1560.001_archive_staged_for_collection"
+        ],
         "correlations": [],
-        "fired": [],
-        "verified": [],
-        "gap": "No rule in the library reads an archive built from a staging folder. tar.exe, 7z, rar or makecab writing an archive under ProgramData, Temp or a user's public folder is the next step.",
-        "folder": "red/campaigns/archive_staging",
-        "script": "emulate.ps1",
+        "fired": [
+          "T1560.001_archive_staged_for_collection"
+        ],
+        "verified": [
+          "T1560.001_archive_staged_for_collection"
+        ],
+        "gap": null,
+        "folder": "red/windows/archive_staging",
+        "script": "emulate_archive_staging.ps1",
         "cleanup": "cleanup.ps1",
         "collect": null,
         "needs_admin": false,
         "opt_in": null,
         "parameters": [],
-        "bind": null
+        "bind": {
+          "T1560.001_archive_staged_for_collection": "{marker}"
+        }
       }
     ]
   },
@@ -490,25 +498,33 @@
         "n": 2,
         "id": "wmi",
         "phase": "Execution",
-        "kind": "stage",
-        "ref": "campaigns/wmi_process_create",
+        "kind": "test",
+        "ref": "wmi_process_create/wmi_process_create",
         "test": "wmi_process_create",
         "step": "wmi_process_create",
         "name": "A process started through WMI (Win32_Process.Create)",
         "technique": "T1047",
-        "expected": [],
+        "expected": [
+          "T1047_process_created_through_wmi"
+        ],
         "correlations": [],
-        "fired": [],
-        "verified": [],
-        "gap": "No rule in the library reads a command interpreter or PowerShell whose parent is WmiPrvSE.exe. That parent is what remote WMI execution (wmic /node, Invoke-CimMethod, Impacket wmiexec) leaves on the target.",
-        "folder": "red/campaigns/wmi_process_create",
-        "script": "emulate.ps1",
+        "fired": [
+          "T1047_process_created_through_wmi"
+        ],
+        "verified": [
+          "T1047_process_created_through_wmi"
+        ],
+        "gap": null,
+        "folder": "red/windows/wmi_process_create",
+        "script": "emulate_wmi_process_create.ps1",
         "cleanup": "cleanup.ps1",
         "collect": null,
         "needs_admin": false,
         "opt_in": null,
         "parameters": [],
-        "bind": null
+        "bind": {
+          "T1047_process_created_through_wmi": "{marker}"
+        }
       },
       {
         "n": 3,
@@ -649,19 +665,25 @@
         "n": 2,
         "id": "inhibit_recovery",
         "phase": "Impact",
-        "kind": "stage",
-        "ref": "campaigns/shadow_copy_removal",
+        "kind": "test",
+        "ref": "shadow_copy_removal/shadow_copy_removal",
         "test": "shadow_copy_removal",
         "step": "shadow_copy_removal",
         "name": "Shadow copy created by the run, then deleted with vssadmin",
         "technique": "T1490",
-        "expected": [],
+        "expected": [
+          "T1490_shadow_copy_deletion"
+        ],
         "correlations": [],
-        "fired": [],
-        "verified": [],
-        "gap": "No rule in the library reads a shadow copy deletion. Ransomware runs \"vssadmin delete shadows /all /quiet\", \"wmic shadowcopy delete\" or Win32_ShadowCopy removal before it encrypts; a rule on vssadmin or wmic with delete and shadow in the command line is the next step.",
-        "folder": "red/campaigns/shadow_copy_removal",
-        "script": "emulate.ps1",
+        "fired": [
+          "T1490_shadow_copy_deletion"
+        ],
+        "verified": [
+          "T1490_shadow_copy_deletion"
+        ],
+        "gap": null,
+        "folder": "red/windows/shadow_copy_removal",
+        "script": "emulate_shadow_copy_removal.ps1",
         "cleanup": "cleanup.ps1",
         "collect": null,
         "needs_admin": true,

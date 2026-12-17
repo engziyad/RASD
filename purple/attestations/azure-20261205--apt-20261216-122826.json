@@ -74,9 +74,24 @@
       "siem_platform": null,
       "step": "request_tgs",
       "test": "kerberoasting"
+    },
+    "T1560.001_archive_staged_for_collection": {
+      "bound_by": "host and time window",
+      "cleanup": "verified",
+      "evidence_sha256": "a200ed4d6fed1d82d3d890fabc604bd4c599a57f92b8d4a8716f24c10fd7e28e",
+      "host": "FS01",
+      "latency_seconds": 0.117,
+      "result": "fired",
+      "rule_sha256": "dabfb210d93235624c5d1cf6306620a62f873ad920da2f7fa74d5a9f3361939d",
+      "run_utc": "2026-12-16T12:28:41.445409Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "archive_staging",
+      "test": "archive_staging"
     }
   },
-  "conclusions_sha256": "617e91decfb85533251b43b30d78e15690a6a2871a8d9555570fb32e47ec1cdd",
+  "conclusions_sha256": "da5d40b6e12b44b8290bf496f4b95c34f0caddc6e1d26549d3cb5dbe6e3d9cad",
   "environment": {
     "rasd_version": "2.0.0",
     "splunk_apps": "e1c58c3a64c55070229045c7fde6c72536aa3b13b5b1ed0791ae5a403a01e06e",

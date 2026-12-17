@@ -177,10 +177,27 @@ def step_time(step: dict, key: str) -> datetime | None:
     return parse_time({"TimeCreated": step.get(key)}) if step.get(key) else None
 
 
+_STEP_DETECTIONS: dict[tuple[str, str], list[str]] | None = None
+
+
+def step_detections_today(test: str | None, step: str | None) -> list[str]:
+    """The detections an offensive test's step names today (red/<platform>/<test>/test.yml), or none."""
+    global _STEP_DETECTIONS
+    if _STEP_DETECTIONS is None:
+        import red
+        _STEP_DETECTIONS = {(str(t.get("id")), str(s.get("id"))): list(s.get("detections") or [])
+                            for t in red.load_tests() for s in t.get("steps") or [] if isinstance(s, dict)}
+    return list(_STEP_DETECTIONS.get((str(test), str(step)), [])) if test and step else []
+
+
 def expected_detections(step: dict, dets) -> list:
     wanted = step.get("detections") or []
     if isinstance(wanted, str):
         wanted = [wanted]
+    if not wanted:
+        # a step the run recorded with no detection (a campaign stage that was a gap then) is read with what its
+        # offensive test's step names today, when it names one
+        wanted = step_detections_today(step.get("test"), step.get("step"))
     if wanted:
         return [d for d in dets if d.id in wanted]
     return [d for d in dets if d.technique == step.get("technique")]   # results without a detections list
