@@ -7,7 +7,7 @@ name: nxlog-windows
 description: NXLog im_msvistalog JSON export of Sysmon, Security and System events; also the format of the OTRF Security-Datasets.
 source: NXLog im_msvistalog with to_json(), Windows Event Collector exports, OTRF Security-Datasets
 docs: https://docs.nxlog.co/refman/current/im/msvistalog.html
-covers: [process_creation, process_access, registry_set, windows/security, windows/system]
+covers: [process_creation, process_access, registry_set, file_event, windows/security, windows/system]
 event:
   Channel: [Channel]
   EventID: [EventID]

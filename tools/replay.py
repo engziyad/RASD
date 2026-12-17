@@ -123,8 +123,8 @@ def route(ev: dict) -> str | None:
         return {"1": "linux/process_creation"}.get(eid)
     if not ch and str(ev.get("Image") or "").startswith("/"):
         return "linux/process_creation" if eid in ("", "1") else None
-    if "sysmon" in ch or (not ch and ("Image" in ev or "TargetImage" in ev or "TargetObject" in ev)):
-        return {"1": "process_creation", "10": "process_access", "13": "registry_set"}.get(eid)
+    if "sysmon" in ch or (not ch and ("Image" in ev or "TargetImage" in ev or "TargetObject" in ev or "TargetFilename" in ev)):
+        return {"1": "process_creation", "10": "process_access", "11": "file_event", "13": "registry_set"}.get(eid)
     if ch.endswith("security") or (not ch and eid in {"4769", "4768", "4771", "4776", "4624", "4625", "4648", "4663",
                                                       "1102", "4698", "4688"}):
         return "process_creation" if eid == "4688" else "windows/security"

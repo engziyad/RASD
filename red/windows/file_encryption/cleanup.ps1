@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    RASD-Red campaign cleanup · file_encryption. Exit code 0 only when verified clean.
+    RASD-Red cleanup · file_encryption. Exit code 0 only when verified clean.
 .DESCRIPTION
     Decrypts every .rasdlock file with the run's key.json and checks each file's SHA-256 against
     the hash recorded before encryption. Only when every file recovers exactly is the run's

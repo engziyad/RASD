@@ -1,0 +1,26 @@
+{
+  "id": "file_encryption",
+  "name": "Files the run created encrypted with AES-256, key kept for recovery",
+  "platform": "windows",
+  "technique": "T1486",
+  "runner": "powershell",
+  "steps": [
+    {
+      "id": "encrypt_run_files",
+      "name": "Files the run created encrypted with AES-256, key kept for recovery",
+      "script": "emulate_file_encryption.ps1",
+      "detections": [],
+      "needs_admin": null,
+      "opt_in": null,
+      "parameters": null,
+      "correlations": [
+        "T1486_file_encryption_burst"
+      ],
+      "bind": {}
+    }
+  ],
+  "scripts": {
+    "cleanup": "cleanup.ps1",
+    "collect": null
+  }
+}

@@ -129,7 +129,8 @@ LIVE_LIMIT = 400_000                         # records read per channel from thi
 ID_FIELDS = ("EventID", "EventCode", "event_id", "code")
 # the channel of a record whose export dropped it, from the log source the rules read it as
 CHANNEL_OF_SOURCE = {"process_creation": "Microsoft-Windows-Sysmon/Operational", "process_access": "Microsoft-Windows-Sysmon/Operational",
-                     "registry_set": "Microsoft-Windows-Sysmon/Operational", "windows/security": "Security", "windows/system": "System"}
+                     "registry_set": "Microsoft-Windows-Sysmon/Operational", "file_event": "Microsoft-Windows-Sysmon/Operational",
+                     "windows/security": "Security", "windows/system": "System"}
 Span = tuple[datetime, datetime]
 
 

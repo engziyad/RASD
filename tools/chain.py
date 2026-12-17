@@ -99,7 +99,7 @@ CHECKLIST = ["Red emulation", "Expected telemetry", "Detection rule", "SPL query
              "Coverage depth", "Known blind spots", "Data source requirements"]
 PENDING_ITEMS = {"Evidence file", "Operational Score"}           # can only come from a real lab run
 LOGSOURCE_LABEL = {"process_creation": "Sysmon EID 1", "process_access": "Sysmon EID 10",
-                   "registry_set": "Sysmon EID 13", "linux/process_creation": "Sysmon for Linux EID 1",
+                   "registry_set": "Sysmon EID 13", "file_event": "Sysmon EID 11", "linux/process_creation": "Sysmon for Linux EID 1",
                    "webserver": "Web access log", "opencanary/honeypot": "OpenCanary decoy service record",
                    "azure/activitylogs": "Azure activity log", "aws/cloudtrail": "AWS CloudTrail record",
                    "kubernetes/audit": "Kubernetes API server audit record", "azure/auditlogs": "Microsoft Entra ID audit record"}

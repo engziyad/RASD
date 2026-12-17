@@ -7,6 +7,7 @@ process_creation: [EventID, UtcTime, ProcessGuid, ProcessId, Image, FileVersion,
 process_access: [EventID, UtcTime, SourceProcessGUID, SourceProcessId, SourceThreadId, SourceImage, TargetProcessGUID,
   TargetProcessId, TargetImage, GrantedAccess, CallTrace, SourceUser, TargetUser, Computer]
 registry_set: [EventID, EventType, UtcTime, ProcessGuid, ProcessId, Image, TargetObject, Details, User, Computer]
+file_event: [EventID, RuleName, UtcTime, ProcessGuid, ProcessId, Image, TargetFilename, CreationUtcTime, User, Computer]
 windows/security: [EventID, Channel, Computer, SubjectUserSid, SubjectUserName, SubjectDomainName, SubjectLogonId,
   TargetUserName, TargetDomainName, ServiceName, ServiceSid, TicketOptions, TicketEncryptionType, IpAddress, IpPort,
   Status, SubStatus, FailureReason, LogonGuid, TransmittedServices, LogonType, ProcessName, WorkstationName,

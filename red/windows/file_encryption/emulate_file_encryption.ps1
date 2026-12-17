@@ -1,12 +1,13 @@
 <#
 .SYNOPSIS
-    RASD-Red campaign stage · T1486 · encrypt files this run created, keeping the key to recover them.
+    RASD-Red · T1486 · encrypt files this run created, keeping the key to recover them.
 .DESCRIPTION
     Writes 20 small documents under C:\ProgramData\<marker>\file_encryption\data, records the
     SHA-256 of each, encrypts each with AES-256 into <name>.rasdlock, removes the plain copy and
     leaves a note. The key, IV and hashes are kept in that folder's key.json, so cleanup.ps1
     decrypts every file and proves each hash before it removes anything. No file outside the
-    run's own folder is read or written.
+    run's own folder is read or written. Each encrypted copy is a new file named after its document
+    with .rasdlock appended, which is what T1486_file_encryption_burst counts.
 #>
 [CmdletBinding()]
 param(

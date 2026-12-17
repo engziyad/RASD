@@ -15,7 +15,7 @@ stages:
     run: {test: shadow_copy_removal, step: shadow_copy_removal}
   - id: encrypt
     phase: Impact
-    run: {stage: file_encryption}
+    run: {test: file_encryption, step: encrypt_run_files}
   - id: clear_traces
     phase: Defense impairment
     run: {test: event_log_clearing, step: clear_test_log}

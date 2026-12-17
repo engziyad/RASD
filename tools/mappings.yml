@@ -89,6 +89,9 @@ kql:
     registry_set: |
       Sysmon
       | where EventID == 13
+    file_event: |
+      Sysmon
+      | where EventID == 11
     windows/security: |
       SecurityEvent
     windows/system: |
@@ -128,6 +131,8 @@ spl:
       index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=10
     registry_set: |
       index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=13
+    file_event: |
+      index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=11
     windows/security: |
       index=wineventlog source="XmlWinEventLog:Security"
     windows/system: |
@@ -149,7 +154,7 @@ spl:
   # The log sources whose records Splunk holds as event XML. The Splunk add-ons for Windows, Sysmon
   # and Sysmon for Linux read the fields out of it; where they are not installed, the generated
   # rasd_fields app does, under the same names.
-  event_xml: [process_creation, process_access, registry_set, windows/security, windows/system, linux/process_creation]
+  event_xml: [process_creation, process_access, registry_set, file_event, windows/security, windows/system, linux/process_creation]
 
 # --------------------------------------------------------------------------- #
 # Microsoft Defender XDR advanced hunting (queries/mde). Optional: only the log sources a
@@ -173,6 +178,9 @@ mde:
     registry_set: |
       DeviceRegistryEvents
       | where ActionType == "RegistryValueSet"
+    file_event: |
+      DeviceFileEvents
+      | where ActionType == "FileCreated"
   extend:
     process_creation:
       Image: {path: [FolderPath, FileName]}
@@ -184,6 +192,10 @@ mde:
     registry_set:
       TargetObject: {registry: [RegistryKey, RegistryValueName]}
       Details: RegistryValueData
+      Image: {path: [InitiatingProcessFolderPath, InitiatingProcessFileName]}
+      User: {account: [InitiatingProcessAccountDomain, InitiatingProcessAccountName]}
+    file_event:
+      TargetFilename: {path: [FolderPath, FileName]}
       Image: {path: [InitiatingProcessFolderPath, InitiatingProcessFileName]}
       User: {account: [InitiatingProcessAccountDomain, InitiatingProcessAccountName]}
 
@@ -205,6 +217,9 @@ esql:
     registry_set: |
       FROM rasd-sysmon
       | WHERE EventID == 13
+    file_event: |
+      FROM rasd-sysmon
+      | WHERE EventID == 11
     windows/security: |
       FROM rasd-windows-security
     windows/system: |
@@ -300,6 +315,9 @@ esql_ecs:
     registry_set: |
       FROM logs-windows.sysmon_operational-*, winlogbeat-*
       | WHERE event.code == "13"
+    file_event: |
+      FROM logs-windows.sysmon_operational-*, winlogbeat-*
+      | WHERE event.code == "11"
     windows/security: |
       FROM logs-system.security-*, winlogbeat-*
       | WHERE winlog.channel == "Security"
@@ -334,6 +352,7 @@ eql:
     process_creation: {index: rasd-sysmon, filter: "EventID == 1"}
     process_access: {index: rasd-sysmon, filter: "EventID == 10"}
     registry_set: {index: rasd-sysmon, filter: "EventID == 13"}
+    file_event: {index: rasd-sysmon, filter: "EventID == 11"}
     windows/security: {index: rasd-windows-security}
     windows/system: {index: rasd-windows-system}
     linux/process_creation: {index: rasd-linux, filter: "EventID == 1"}
@@ -349,6 +368,7 @@ eql_ecs:
     process_creation: {index: "logs-windows.sysmon_operational-*,winlogbeat-*", filter: 'event.code == "1"'}
     process_access: {index: "logs-windows.sysmon_operational-*,winlogbeat-*", filter: 'event.code == "10"'}
     registry_set: {index: "logs-windows.sysmon_operational-*,winlogbeat-*", filter: 'event.code == "13"'}
+    file_event: {index: "logs-windows.sysmon_operational-*,winlogbeat-*", filter: 'event.code == "11"'}
     windows/security: {index: "logs-system.security-*,winlogbeat-*", filter: 'winlog.channel == "Security"'}
     windows/system: {index: "logs-system.system-*,winlogbeat-*", filter: 'winlog.channel == "System"'}
     linux/process_creation: {index: "logs-endpoint.events.process-*,logs-sysmon_linux.log-*", filter: 'host.os.type == "linux" and event.category == "process" and event.type == "start"'}
@@ -385,6 +405,7 @@ health:
     process_creation: Sysmon
     process_access: Sysmon
     registry_set: Sysmon
+    file_event: Sysmon
     windows/security: Security log
     windows/system: System log
     linux/process_creation: Sysmon for Linux
@@ -397,7 +418,7 @@ health:
   kql_carriers:
     Sysmon:
       table: Event | where Source == "Microsoft-Windows-Sysmon"
-      logsources: [process_creation, process_access, registry_set]
+      logsources: [process_creation, process_access, registry_set, file_event]
     Security log:
       table: SecurityEvent
       logsources: [windows/security]

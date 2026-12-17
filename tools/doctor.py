@@ -160,7 +160,7 @@ def carried(v) -> bool:
 # none of the kind a rule reads, because the kind exists only when the thing it records happens: a cleared
 # log, a new service, a decoy file opened. That is QUIET, not BLIND: the pipe is seen delivering, and listening
 # cannot tell "nothing happened" from "the sensor does not record it". Only making it happen once can.
-CARRIER = {"process_creation": "sysmon", "process_access": "sysmon", "registry_set": "sysmon",
+CARRIER = {"process_creation": "sysmon", "process_access": "sysmon", "registry_set": "sysmon", "file_event": "sysmon",
            "windows/security": "security", "windows/system": "system"}
 # What a live host writes all day. Its absence from a log that is otherwise arriving is not quiet: it is off.
 ROUTINE_SOURCES = {"process_creation"}

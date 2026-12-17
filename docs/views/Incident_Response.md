@@ -766,6 +766,27 @@ Preserve evidence **before** containment actions that destroy it (deleting tasks
 
 ---
 
+## File Encryption Burst - One Process Writing Many Documents Under an Appended Extension
+
+**Technique:** [T1486](https://attack.mitre.org/techniques/T1486/) · **Rule:** [`T1486_file_encryption_burst`](../../detect/correlations/T1486_file_encryption_burst/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | Find the process tree and the logon behind it; on a file server, find the client session whose writes these are (Security 5145, SMB session records) and look at that client |
+| Incident response | Treat as ransomware encryption in progress; isolate the host (and the client behind an SMB session), preserve memory, protect backups that are still reachable |
+
+### Evidence to collect
+- The file creation records of the window, with the writing process and account
+- The process creation record of the writing process and its parent chain
+- A sample of the written files and any note left beside them
+
+### Containment
+1. Isolate the host from the network and disconnect its shares
+2. Disable the account that ran the process until it is explained
+3. Take offline or immutable copies of backups that are still reachable
+
+---
+
 ## Kerberoasting - One Client Requesting Tickets for Many Service Accounts
 
 **Technique:** [T1558.003](https://attack.mitre.org/techniques/T1558/003/) · **Rule:** [`T1558.003_kerberoasting_volume`](../../detect/correlations/T1558.003_kerberoasting_volume/)

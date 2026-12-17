@@ -74,7 +74,7 @@ Run marker `rasd_9e92b921` on FS01 as `LAB\FS01$`, 2026-12-16; 37 exported event
 
 Gaps, as the run left them:
 
-- **T1486 Files the run created encrypted with AES-256, key kept for recovery**: nothing fired in its window. No rule in the library reads a burst of new files with one unknown extension, or a note dropped beside them. Sysmon 11 (FileCreate) carries both; a count of new files with one extension per process in a short window is the next step.
+- **T1486 Files the run created encrypted with AES-256, key kept for recovery**: nothing fired in its window. no rule in the library reads this stage
 
 ## Per-run decoys, planted, touched and removed
 

@@ -634,6 +634,20 @@
    "false_negatives": 12
   },
   {
+   "detection": "T1486_file_encryption_burst",
+   "score": null,
+   "recordings": 0,
+   "fired_on": 0,
+   "in_sample": false,
+   "sigmahq": null,
+   "holdout": "-",
+   "false_positives": 0,
+   "sources": [],
+   "recall": null,
+   "lab": "none",
+   "false_negatives": 0
+  },
+  {
    "detection": "T1558.003_kerberoasting_volume",
    "score": 63,
    "recordings": 1,

@@ -6,7 +6,7 @@
  "counts": {
   "Verified": 22,
   "Partially Verified": 7,
-  "Unverified": 8,
+  "Unverified": 9,
   "Failed": 0,
   "Blocked": 1,
   "Degraded": 0,
@@ -18,10 +18,10 @@
   "attested": 1
  },
  "library": {
-  "detections": 38,
+  "detections": 39,
   "rules": 34,
-  "correlations": 4,
-  "techniques": 28
+  "correlations": 5,
+  "techniques": 29
  },
  "detections": [
   {
@@ -4273,6 +4273,111 @@
      "state": "unknown",
      "detail": "11 true-negative tests quiet; tuning proposed, not applied: support_console; no benign baseline of a real environment yet",
      "proof": "detect/correlations/T1190_object_id_enumeration/tuning.yml"
+    }
+   ],
+   "gaps": [],
+   "conflicts": []
+  },
+  {
+   "id": "T1486_file_encryption_burst",
+   "kind": "correlation",
+   "technique": "T1486",
+   "title": "File Encryption Burst - One Process Writing Many Documents Under an Appended Extension",
+   "level": "high",
+   "folder": "detect/correlations/T1486_file_encryption_burst",
+   "verdict": "Unverified",
+   "why": "Passes every code check; no lab run has fired it on its attack step yet.",
+   "critical": true,
+   "blocker": null,
+   "next": "Run the lab: the `lab-run.yml` workflow (hosted runners, a live Splunk when its terms are accepted), or `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed` on a lab of your own, then `rasd evidence --run`",
+   "next_key": "lab",
+   "also": [],
+   "evidence": null,
+   "foundation": {
+    "rule": "detect/correlations/T1486_file_encryption_burst/correlation.yml",
+    "contract": [
+     "Sysmon Event ID 11 (FileCreate) for a file whose name carries a document's extension followed by another; the lab's configuration (red/lab/sysmon-rasd.xml) logs exactly those, common public configurations log FileCreate for a few folders and extensions only. Defender for Endpoint's DeviceFileEvents (ActionType FileCreated) carries the same record without a Sysmon configuration"
+    ],
+    "tests": 35,
+    "response": [
+     "triage.md",
+     "response.md",
+     "closure.md"
+    ],
+    "steps": [
+     "file_encryption/encrypt_run_files"
+    ]
+   },
+   "checks": [
+    {
+     "stage": "Tests",
+     "layer": "code",
+     "state": "passed",
+     "detail": "10 true positives and 25 true negatives, all pass",
+     "proof": "detect/correlations/T1486_file_encryption_burst/tests/"
+    },
+    {
+     "stage": "Mutations",
+     "layer": "code",
+     "state": "passed",
+     "detail": "9 evasion mutations and 6 parameter mutants; 0 survive",
+     "proof": "detect/correlations/T1486_file_encryption_burst/tests/mutations.yml"
+    },
+    {
+     "stage": "Scenarios",
+     "layer": "code",
+     "state": "passed",
+     "detail": "10 scenarios (4 that must fire, 1 documented limit); burst guarantee: 19",
+     "proof": "detect/correlations/T1486_file_encryption_burst/tests/scenarios.yml"
+    },
+    {
+     "stage": "Evasion fuzzer",
+     "layer": "code",
+     "state": "passed",
+     "detail": "30 generated evasions, resistance 100%",
+     "proof": "docs/PROOFS.md"
+    },
+    {
+     "stage": "Query parity",
+     "layer": "code",
+     "state": "passed",
+     "detail": "the generated KQL and SPL return the rule's verdict on 164 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/correlations/T1486_file_encryption_burst.spl"
+    },
+    {
+     "stage": "Public attack data",
+     "layer": "replay",
+     "state": "n/a",
+     "detail": "no public recording of this behaviour",
+     "proof": "detect/correlations/T1486_file_encryption_burst/public_evidence.md"
+    },
+    {
+     "stage": "Lab run",
+     "layer": "lab",
+     "state": "pending",
+     "detail": "no kept lab run has run its step yet",
+     "proof": "docs/EVIDENCE_PLAN.md"
+    },
+    {
+     "stage": "Live SIEM",
+     "layer": "siem",
+     "state": "pending",
+     "detail": "needs the lab step first",
+     "proof": null
+    },
+    {
+     "stage": "Telemetry health",
+     "layer": "health",
+     "state": "unknown",
+     "detail": "production: unknown until its SIEM's numbers are read (`rasd health --json`, then `rasd status --health`)",
+     "proof": "docs/HEALTH.md"
+    },
+    {
+     "stage": "False positives",
+     "layer": "noise",
+     "state": "unknown",
+     "detail": "25 true-negative tests quiet; tuning proposed, not applied: sanctioned_encryption_tool; no benign baseline of a real environment yet",
+     "proof": "detect/correlations/T1486_file_encryption_burst/tuning.yml"
     }
    ],
    "gaps": [],

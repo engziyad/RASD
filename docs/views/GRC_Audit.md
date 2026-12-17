@@ -44,6 +44,7 @@ Every row below is backed by artifacts in this repository and re-verified by CI 
 | [Windows Event Log Cleared (System Event 104)](../../detect/detections/T1685.005_system_log_cleared/) | [T1685.005](https://attack.mitre.org/techniques/T1685/005/) | SIEM-Ready | detection-engineering | 5 / 5 | 3 | **high** | [KQL](../../queries/kql/T1685.005_system_log_cleared.kql) · [SPL](../../queries/spl/T1685.005_system_log_cleared.spl) |
 | [Password Spray - One Source Failing Authentication for Many Accounts](../../detect/correlations/T1110.003_password_spray_burst/) | [T1110.003](https://attack.mitre.org/techniques/T1110/003/) | SIEM-Ready | detection-engineering | 11 / 8 | 8 | **medium** | [KQL](../../queries/kql/correlations/T1110.003_password_spray_burst.kql) · [SPL](../../queries/spl/correlations/T1110.003_password_spray_burst.spl) |
 | [Object ID Enumeration - One Client Walking Single-Owner Objects](../../detect/correlations/T1190_object_id_enumeration/) | [T1190](https://attack.mitre.org/techniques/T1190/) | SIEM-Ready | detection-engineering | 10 / 11 | 16 | **partial** | [KQL](../../queries/kql/correlations/T1190_object_id_enumeration.kql) · [SPL](../../queries/spl/correlations/T1190_object_id_enumeration.spl) |
+| [File Encryption Burst - One Process Writing Many Documents Under an Appended Extension](../../detect/correlations/T1486_file_encryption_burst/) | [T1486](https://attack.mitre.org/techniques/T1486/) | Tested | detection-engineering | 10 / 25 | 9 | **partial** | [KQL](../../queries/kql/correlations/T1486_file_encryption_burst.kql) · [SPL](../../queries/spl/correlations/T1486_file_encryption_burst.spl) |
 | [Kerberoasting - One Client Requesting Tickets for Many Service Accounts](../../detect/correlations/T1558.003_kerberoasting_volume/) | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | SIEM-Ready | detection-engineering | 4 / 7 | 6 | **high** | [KQL](../../queries/kql/correlations/T1558.003_kerberoasting_volume.kql) · [SPL](../../queries/spl/correlations/T1558.003_kerberoasting_volume.spl) |
 | [API Probing - One Client Rejected on Many Distinct Paths](../../detect/correlations/T1595.003_api_auth_probing/) | [T1595.003](https://attack.mitre.org/techniques/T1595/003/) | SIEM-Ready | detection-engineering | 5 / 5 | 5 | **partial** | [KQL](../../queries/kql/correlations/T1595.003_api_auth_probing.kql) · [SPL](../../queries/spl/correlations/T1595.003_api_auth_probing.spl) |
 
@@ -527,6 +528,20 @@ Coverage claims are only as strong as the telemetry they depend on. These limita
 - Object types outside the base rule's list - edit it to your application's single-owner objects
 - A walk of 3 or 4 objects can be split by a window boundary; 5 or more within a minute always alert
 - A number reached through a detour two segments deep (/basket/a/b/../../7) on a server that resolves it before routing; a log field with the routed path closes it
+
+### File Encryption Burst - One Process Writing Many Documents Under an Appended Extension
+
+**Depth:** partial. Reads the copy-then-delete encryption that writes each document's encrypted copy under an appended extension; in-place encryption followed by a rename, and encryption that keeps the name, leave no record this correlation reads
+
+**Depends on:**
+- Sysmon Event ID 11 (FileCreate) for a file whose name carries a document's extension followed by another; the lab's configuration (red/lab/sysmon-rasd.xml) logs exactly those, common public configurations log FileCreate for a few folders and extensions only. Defender for Endpoint's DeviceFileEvents (ActionType FileCreated) carries the same record without a Sysmon configuration
+
+**Known blind spots:**
+- Encryption in place, then a rename to the new name - Sysmon records no rename (Defender writes a FileRenamed record, which this correlation does not read)
+- Encryption that keeps each file's name, or writes it under a random name with no trace of the document's extension
+- Intermittent or throttled encryption under ten documents per process in 5 minutes, or a burst of 10 to 18 split by a window boundary; 19 or more within 5 minutes always alert
+- Encryption run from many process images or many hosts, each below the threshold
+- An appended extension that matches one of the working-copy, backup, archive or signature suffixes the base rule leaves out (.tmp, .bak, .zip, .sig, a number)
 
 ### Kerberoasting - One Client Requesting Tickets for Many Service Accounts
 

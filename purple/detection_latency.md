@@ -42,6 +42,7 @@ Measured from the start of the emulation step. *Telemetry* is the time until the
 | T1685.005_system_log_cleared | 0.297 s | 526.672 s | 526.375 s | 5/15 |
 | T1110.003_password_spray_burst | 0.777 s | 834.794 s | 834.017 s | 5/15 |
 | T1190_object_id_enumeration | 0.253 s | 190.253 s | 190.0 s | 10/15 |
+| T1486_file_encryption_burst | pending | pending | - | - |
 | T1558.003_kerberoasting_volume | 1.835 s | 839.668 s | 837.833 s | 5/15 |
 | T1595.003_api_auth_probing | 1.852 s | 557.852 s | 556.0 s | 5/15 |
 

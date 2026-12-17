@@ -75,6 +75,7 @@ Safety is part of each test, not an afterthought: `-LabConfirmed` is mandatory a
 | [Files staged and packed with the built-in tar.exe](windows/archive_staging/) | windows | [T1560.001](https://attack.mitre.org/techniques/T1560/001/) | covered | powershell |
 | [Decoy document open - render the beacon document from the file share](windows/decoy_document_open/) | windows | [T1039](https://attack.mitre.org/techniques/T1039/) | covered | powershell |
 | [Event log clearing (dedicated test log, optional Security log)](windows/event_log_clearing/) | windows | [T1685.005](https://attack.mitre.org/techniques/T1685/005/) | covered | powershell |
+| [Files the run created encrypted with AES-256, key kept for recovery](windows/file_encryption/) | windows | [T1486](https://attack.mitre.org/techniques/T1486/) | covered | powershell |
 | [Honey file access - read the decoy credentials spreadsheet](windows/honey_file_access/) | windows | [T1552.001](https://attack.mitre.org/techniques/T1552/001/) | covered | powershell |
 | [LSASS memory dump with comsvcs.dll MiniDump](windows/lsass_memory_access/) | windows | [T1003.001](https://attack.mitre.org/techniques/T1003/001/) | covered | powershell |
 | [PowerShell -EncodedCommand with a benign payload](windows/powershell_encoded_command/) | windows | [T1059.001](https://attack.mitre.org/techniques/T1059/001/) | covered | powershell |

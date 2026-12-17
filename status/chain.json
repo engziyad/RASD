@@ -3,13 +3,13 @@
  "as_of": "2026-12-16",
  "question": "When a detection is quiet, is that evidence that nothing happened?",
  "summary": {
-  "detections": 38,
-  "links": 190,
+  "detections": 39,
+  "links": 195,
   "cells": {
    "broken": 0,
-   "open": 32,
-   "claimed": 9,
-   "modelled": 25,
+   "open": 34,
+   "claimed": 10,
+   "modelled": 27,
    "witnessed": 124,
    "standing": 0
   },
@@ -1275,6 +1275,41 @@
    "weakest": null,
    "weakest_grade": "witnessed",
    "quiet": "In the lab every link was witnessed: quiet from it there is evidence. Where it runs, Seen and Delivered can only be witnessed there (`rasd doctor`, `rasd health`).",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1486_file_encryption_burst",
+   "verdict": "Unverified",
+   "links": {
+    "seen": {
+     "grade": "claimed",
+     "why": "its telemetry contract names the record; no lab host has recorded its step yet",
+     "proof": "detect/correlations/T1486_file_encryption_burst/contract.yml"
+    },
+    "delivered": {
+     "grade": "open",
+     "why": "no pipe has been watched carrying its record",
+     "proof": null
+    },
+    "matched": {
+     "grade": "modelled",
+     "why": "survived tests, mutations, evasion fuzzer, scenarios; no real attack step has met it",
+     "proof": "detect/correlations/T1486_file_encryption_burst/tests/"
+    },
+    "carried": {
+     "grade": "modelled",
+     "why": "the generated KQL and SPL return the rule's verdict on 164 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/correlations/T1486_file_encryption_burst.spl"
+    },
+    "raised": {
+     "grade": "open",
+     "why": "no kept lab run has run its step yet",
+     "proof": "docs/EVIDENCE_PLAN.md"
+    }
+   },
+   "weakest": "raised",
+   "weakest_grade": "open",
+   "quiet": "Not evidence yet: Raised is open. No kept lab run has run its step yet.",
    "unmapped_stages": []
   },
   {

@@ -19,7 +19,7 @@ The entries of the model are documented behaviour, each with its basis; none is 
 <!-- rasd:silence:start -->
 **Sample fleet:** `samples/silence/fleet.jsonl`, 2221 records from 8 hosts over 23 h 59 min (2026-11-02 06:00:05 to 2026-11-03 05:59:15 UTC).
 
-143 detection-host pairs: 108 attested (104 by record sequence, 4 by rhythm), 5 fired, 30 unattested · 86.0% of the watched time attested · 3 breaks in the record (3 high).
+151 detection-host pairs: 108 attested (104 by record sequence, 4 by rhythm), 5 fired, 38 unattested · 80.6% of the watched time attested · 3 breaks in the record (3 high).
 
 | Detection | Reads | Hosts | Attested | Fired | Unattested | Watched time attested |
 |---|---|---|---|---|---|---|
@@ -59,6 +59,7 @@ The entries of the model are documented behaviour, each with its basis; none is 
 | `T1685.005_system_log_cleared` | System 104 (event log cleared) | 8 | 7 | 1 | 0 | 98.0% |
 | `T1110.003_password_spray_burst` | Security 4768, 4771 and 4776 on the domain controller (authentication) | 1 | 1 | 0 | 0 | 100% |
 | `T1190_object_id_enumeration` | webserver records | 0 | 0 | 0 | 1 |  |
+| `T1486_file_encryption_burst` | Sysmon 11 (FileCreate) | 8 | 0 | 0 | 8 | 0.0% |
 | `T1558.003_kerberoasting_volume` | Security 4769 on the domain controller (service ticket requested) | 1 | 1 | 0 | 0 | 100% |
 | `T1595.003_api_auth_probing` | webserver records | 0 | 0 | 0 | 1 |  |
 
@@ -109,6 +110,14 @@ Not counted for or against any detection: WS01.corp.lab shut down for 11 h 53 mi
 | `T1685.002_azure_diagnostic_setting_deleted` | none | no host in the export writes what this rule reads: azure/activitylogs records | Export the azure/activitylogs records |
 | `T1685.005_event_log_clearing` | SRV-FS01.corp.lab | no Sysmon 1 (ProcessCreate) from this host is in the export | Install Sysmon with a configuration that records process creation, and forward its channel |
 | `T1190_object_id_enumeration` | none | no host in the export writes what this rule reads: webserver records | Export the webserver records |
+| `T1486_file_encryption_burst` | DC01.corp.lab | the sensor writes the record and the rule cannot read it: required field 'TargetFilename' missing | Add a FileCreate rule for document names followed by another extension to the Sysmon configuration (red/lab/sysmon-rasd.xml) |
+| `T1486_file_encryption_burst` | SRV-FS01.corp.lab | no Sysmon 11 (FileCreate) from this host is in the export | Add a FileCreate rule for document names followed by another extension to the Sysmon configuration (red/lab/sysmon-rasd.xml) |
+| `T1486_file_encryption_burst` | WS01.corp.lab | the sensor writes the record and the rule cannot read it: required field 'TargetFilename' missing | Add a FileCreate rule for document names followed by another extension to the Sysmon configuration (red/lab/sysmon-rasd.xml) |
+| `T1486_file_encryption_burst` | WS02.corp.lab | the sensor writes the record and the rule cannot read it: required field 'TargetFilename' missing | Add a FileCreate rule for document names followed by another extension to the Sysmon configuration (red/lab/sysmon-rasd.xml) |
+| `T1486_file_encryption_burst` | WS03.corp.lab | the sensor writes the record and the rule cannot read it: required field 'TargetFilename' missing | Add a FileCreate rule for document names followed by another extension to the Sysmon configuration (red/lab/sysmon-rasd.xml) |
+| `T1486_file_encryption_burst` | WS04.corp.lab | the sensor writes the record and the rule cannot read it: required field 'TargetFilename' missing | Add a FileCreate rule for document names followed by another extension to the Sysmon configuration (red/lab/sysmon-rasd.xml) |
+| `T1486_file_encryption_burst` | WS05.corp.lab | the sensor writes the record and the rule cannot read it: required field 'TargetFilename' missing | Add a FileCreate rule for document names followed by another extension to the Sysmon configuration (red/lab/sysmon-rasd.xml) |
+| `T1486_file_encryption_burst` | WS06.corp.lab | the sensor writes the record and the rule cannot read it: required field 'TargetFilename' missing | Add a FileCreate rule for document names followed by another extension to the Sysmon configuration (red/lab/sysmon-rasd.xml) |
 | `T1595.003_api_auth_probing` | none | no host in the export writes what this rule reads: webserver records | Export the webserver records |
 
 ### Sensors

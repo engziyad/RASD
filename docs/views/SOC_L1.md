@@ -1571,6 +1571,49 @@ Base score **55**.
 
 ---
 
+## File Encryption Burst - One Process Writing Many Documents Under an Appended Extension
+
+| | |
+|---|---|
+| **Technique** | [T1486](https://attack.mitre.org/techniques/T1486/) |
+| **Severity** | `high` · confidence `medium` · expected noise `low` |
+| **Rule** | [`T1486_file_encryption_burst`](../../detect/correlations/T1486_file_encryption_burst/) · Sigma correlation |
+
+### What triggered
+One process image on one host writing 10 or more distinct files in one 5-minute window whose names are a document's full name with one more extension appended: the trail file-encrypting ransomware leaves when it writes each encrypted copy as a new file (doc01.txt.rasdlock, budget.xlsx.locked).
+
+### L1 action
+Record the host, the process image, the account, the appended extension and the folders; confirm whether a documented bulk encryption or archiving job runs on the host
+
+### First checks
+1. Identify the host, the process image and the account that wrote the files, and the folders the files are in
+2. Open one written file's folder - is the original document gone, and is there a note beside the files
+3. Check the same host for recovery removal (vssadmin, wbadmin, bcdedit) and log clearing in the minutes before
+
+### Escalate if
+- The writing process is not a documented encryption, signing or archiving tool of the organisation
+- The originals of the written files are gone or unreadable
+- The host is a file server and the writing process is System (encryption over SMB from another host)
+
+### Risk
+Base score **75**.
+- +15 if host is critical *(auto: The host's role in the assets file is domain-controller, server or critical)*
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- -20 if approved change window *(ask: A change ticket covers this host and time)*
+
+### Known benign sources
+- A sanctioned tool that encrypts or signs documents in bulk under an extension of its own (.gpg, .pgp, .axx, .aes)
+- A migration or archiving job that writes each document again under a suffix of its own
+
+### Never tune
+- Never filter by appended extension one family at a time: every family picks its own, and a new one appears each month.
+- Never filter by process name alone: ransomware runs as a renamed binary, as PowerShell, or as the file server's System process over SMB.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/correlations/T1486_file_encryption_burst/closure.md) for this detection.
+
+---
+
 ## Kerberoasting - One Client Requesting Tickets for Many Service Accounts
 
 | | |

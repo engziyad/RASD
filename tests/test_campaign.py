@@ -68,8 +68,9 @@ class Campaigns(unittest.TestCase):
 
     def test_a_gap_stage_that_starts_to_fire_fails_the_check(self):
         dets = {d.id: d for d in load_detections()}
-        stage = dict(self.by_id["ransomware"]["stages"][2])
-        stage["events"] = list(stage["events"]) + [self.by_id["ransomware"]["stages"][0]["events"][0]]
+        # no campaign stage is a gap since 17 Dec 2026: one written down as a gap, with an event a rule fires on
+        stage = dict(self.by_id["ransomware"]["stages"][2], expected=[], correlations=[], gap="no rule reads it")
+        stage["events"] = [self.by_id["ransomware"]["stages"][0]["events"][0]]
         errs = campaign.chain([stage], dets)
         self.assertTrue(any("written down as a gap" in e for e in errs), errs)
 
@@ -81,13 +82,15 @@ class Campaigns(unittest.TestCase):
         self.assertTrue(any("expected T1059.001_powershell_encoded_command" in e for e in errs), errs)
 
     def test_the_gaps_are_the_stages_no_rule_reads(self):
-        # 17 Dec 2026: T1490, T1047 and T1560.001 got rules of their own; their stages became offensive tests
+        # 17 Dec 2026: T1490, T1047 and T1560.001 got rules of their own, then T1486 the file encryption burst
+        # correlation; every campaign stage became an offensive test, and each names what it must raise
         gaps = sorted({s["technique"] for c in self.camps for s in c["stages"] if s["gap"]})
-        self.assertEqual(gaps, ["T1486"])
+        self.assertEqual(gaps, [])
         for c in self.camps:
             for s in c["stages"]:
-                if s["gap"]:
-                    self.assertEqual(s["fired"], [], f"{c['id']}/{s['id']}")
+                self.assertTrue(s["expected"] or s["correlations"], f"{c['id']}/{s['id']}")
+        encrypt = self.by_id["ransomware"]["stages"][2]
+        self.assertEqual((encrypt["technique"], encrypt["correlations"]), ("T1486", ["T1486_file_encryption_burst"]))
 
     def test_generated_files_are_current_and_the_runner_reads_every_key(self):
         self.assertEqual((ROOT / "purple" / "campaigns" / "campaigns.json").read_text(encoding="utf-8"), campaign.machine(self.camps))
@@ -101,7 +104,7 @@ class Campaigns(unittest.TestCase):
         writes only under C:\\ProgramData\\<marker>; its cleanup takes the marker alone and exits 0 only when clean.
         The stages that became offensive tests keep the same fence."""
         folders = [p.parent for p in sorted((ROOT / "red" / "campaigns").glob("*/stage.yml"))]
-        folders += [ROOT / "red" / "windows" / t for t in ("shadow_copy_removal", "wmi_process_create", "archive_staging")]
+        folders += [ROOT / "red" / "windows" / t for t in ("shadow_copy_removal", "wmi_process_create", "archive_staging", "file_encryption")]
         for folder in folders:
             for script in sorted(folder.glob("emulate*.ps1")):
                 emulate = script.read_text(encoding="utf-8")
@@ -126,10 +129,10 @@ class Campaigns(unittest.TestCase):
         undo = (ROOT / "red" / "windows" / "shadow_copy_removal" / "cleanup.ps1").read_text(encoding="utf-8")
         self.assertIn("$_.ID -eq $id", undo)
         self.assertIn("'shadow.txt', 'shadow-ps.txt'", undo)
-        enc = (ROOT / "red" / "campaigns" / "file_encryption" / "emulate.ps1").read_text(encoding="utf-8")
+        enc = (ROOT / "red" / "windows" / "file_encryption" / "emulate_file_encryption.ps1").read_text(encoding="utf-8")
         self.assertIn("key.json", enc)
         self.assertNotRegex(enc, r"Get-ChildItem")
-        dec = (ROOT / "red" / "campaigns" / "file_encryption" / "cleanup.ps1").read_text(encoding="utf-8")
+        dec = (ROOT / "red" / "windows" / "file_encryption" / "cleanup.ps1").read_text(encoding="utf-8")
         self.assertIn("Get-FileHash", dec)
         self.assertLess(dec.index("if ($bad) { exit 1 }"), dec.index("Remove-Item -LiteralPath $dir"))
 

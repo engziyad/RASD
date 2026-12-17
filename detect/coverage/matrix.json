@@ -639,17 +639,19 @@
     "tactics": [
       "impact"
     ],
-    "status": "Gap",
-    "priority": 69,
+    "status": "Partial",
+    "priority": 32,
     "groups": 20,
-    "actor": null,
-    "detections": [],
+    "actor": "Medusa Group",
+    "detections": [
+      "T1486_file_encryption_burst"
+    ],
     "tests": [
-      "campaigns/file_encryption"
+      "file_encryption"
     ],
     "sigmahq": 14,
     "sigmahq_with_subs": 14,
-    "next": "No rule in the library reads a burst of new files with one unknown extension, or a note dropped beside them. Sysmon 11 (FileCreate) carries both; a count of new files with one extension per process in a short window is the next step."
+    "next": "Run its offensive test in the lab and keep the run (`rasd evidence --keep`), so the rule is proven on a real host"
   },
   {
     "technique": "T1490",

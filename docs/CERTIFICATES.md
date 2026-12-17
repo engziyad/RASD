@@ -9,7 +9,7 @@ Each detection with a behaviour spec (`behavior.yml` beside its rule) lists the 
 
 CI fails when a gap appears that the spec does not list, when a listed gap closes (the spec must then say `fires`), and when an exclusion fires.
 
-**250 variants over 36 detections: 122 proven for every event, 67 known gaps, 61 exclusions proven quiet.**
+**256 variants over 37 detections: 123 proven for every event, 68 known gaps, 65 exclusions proven quiet.**
 
 | Detection | Variants | Proven | Known gaps | Exclusions proven quiet |
 |---|---:|---:|---:|---:|
@@ -47,6 +47,7 @@ CI fails when a gap appears that the spec does not list, when a listed gap close
 | [T1685.005_system_log_cleared](#t1685005-windows-event-log-cleared-system-event-104) | 2 | 2 | 0 | 0 |
 | [T1110.003_password_spray_burst](#t1110003-authentication-failure-for-an-account---wrong-password-unknown-or-disabled) | 6 | 3 | 1 | 2 |
 | [T1190_object_id_enumeration](#t1190-web-request-for-a-single-owner-object-by-numeric-id) | 5 | 3 | 2 | 0 |
+| [T1486_file_encryption_burst](#t1486-document-written-under-an-appended-extension) | 6 | 1 | 1 | 4 |
 | [T1558.003_kerberoasting_volume](#t1558003-service-ticket-issued-for-a-user-based-service-account) | 3 | 1 | 0 | 2 |
 | [T1595.003_api_auth_probing](#t1595003-web-request-rejected-with-401-or-403) | 3 | 1 | 1 | 1 |
 
@@ -1843,6 +1844,47 @@ Sources:
 - [nginx-location](https://nginx.org/en/docs/http/ngx_http_core_module.html#location): nginx documentation, location (matching is done against the URI after decoding %XX, resolving . and .. and merging slashes)
 - [apache-core](https://httpd.apache.org/docs/2.4/mod/core.html): Apache HTTP Server documentation, core features (MergeSlashes, AllowEncodedSlashes)
 - [nikto-evasion](https://cirt.net/nikto2-docs/options.html): Nikto documentation, command line options (-evasion 1 random URI encoding, 2 directory self-reference, 4 prepend long random string)
+
+## T1486 Document Written Under an Appended Extension
+
+**Behaviour.** A process writes the encrypted copy of a document as a new file whose name is the document's full name with one more extension after it, and Sysmon records the new file (event 11).
+
+[`T1486_file_encryption_burst`](../detect/correlations/T1486_file_encryption_burst/) · [spec](../detect/correlations/T1486_file_encryption_burst/behavior.yml) · [rule](../detect/correlations/T1486_file_encryption_burst/base.yml)
+
+| Variant | Expected | Result |
+|---|---|---|
+| A document's encrypted copy written under one more extension | fires | **proven** for every event |
+| An appended extension that is one of the suffixes the base rule leaves out | known gap | slips past (event below) |
+| Working copies, unfinished downloads and recent-item shortcuts | stays quiet | **proven** for every event |
+| Previous versions kept beside the document | stays quiet | **proven** for every event |
+| Documents packed alone, signed or checksummed | stays quiet | **proven** for every event |
+| Numbered volumes of a split archive | stays quiet | **proven** for every event |
+
+Events found, each replayed through the engine and checked against its variant:
+
+*An appended extension that is one of the suffixes the base rule leaves out*
+
+```text
+EventID:        11
+Image:          C:\Users\bob\AppData\Local\Temp\enc.exe
+TargetFilename: C:\Users\bob\Documents\budget.xlsx.bak
+```
+
+<details><summary>Why each variant, the gaps and the planned fixes</summary>
+
+- **A document's encrypted copy written under one more extension.** Ransomware encrypts users' documents, spreadsheets, images and databases and often renames or tags each file with a marker of its own, such as the .medusa Medusa Group appends; ATT&CK's detection strategy reads frequent file writes under uncommon extensions [[attack-t1486](https://attack.mitre.org/techniques/T1486/)]. A family that writes each encrypted copy as a new file leaves one file creation record per document, with the process that wrote it [[sysmon-filecreate](https://learn.microsoft.com/sysinternals/downloads/sysmon)]. The appended part is any name the family chooses, an id, a contact address and its own name included.
+- **An appended extension that is one of the suffixes the base rule leaves out.** The marker is the family's choice [[attack-t1486](https://attack.mitre.org/techniques/T1486/)]: an encryptor that appends .bak, .zip, .old or a number writes records that look exactly like a backup copy, a packed document or an archive volume. *Gap:* filter_working_copy, filter_backup_copy, filter_packed_or_signed and filter_numbered_volume leave these suffixes out. *Fix:* No field of the record says whether the new file is a real backup or archive. Count the left-out suffixes in a second correlation with a higher threshold, or read the folder: an encryptor leaves the originals gone and a note beside the files.
+- **Working copies, unfinished downloads and recent-item shortcuts.** Editors and sync clients write a document's working copy as .tmp or .temp, browsers an unfinished download as .crdownload, .part, .partial or .download, and Explorer a shortcut to each recent document as .lnk; each is a file creation like any other [[sysmon-filecreate](https://learn.microsoft.com/sysinternals/downloads/sysmon)]. *Why quiet:* filter_working_copy.
+- **Previous versions kept beside the document.** Applications and administrators keep the previous version of a file as .bak, .old, .orig or .backup [[sysmon-filecreate](https://learn.microsoft.com/sysinternals/downloads/sysmon)]. *Why quiet:* filter_backup_copy.
+- **Documents packed alone, signed or checksummed.** Compression tools write a document packed alone as .gz, .bz2, .xz, .zip or .7z, and signing tools a detached signature or a checksum beside it (.sig, .asc, .p7s, .sha256) [[sysmon-filecreate](https://learn.microsoft.com/sysinternals/downloads/sysmon)]. *Why quiet:* filter_packed_or_signed.
+- **Numbered volumes of a split archive.** Archivers split a large archive into numbered volumes, archive.7z.001, .002 and on [[sysmon-filecreate](https://learn.microsoft.com/sysinternals/downloads/sysmon)]. *Why quiet:* filter_numbered_volume.
+
+</details>
+
+Sources:
+
+- [attack-t1486](https://attack.mitre.org/techniques/T1486/): MITRE ATT&CK, T1486 Data Encrypted for Impact (user documents encrypted and often renamed or tagged with file markers; Medusa Group appends .medusa; detection strategy DET0215, frequent file writes under uncommon extensions)
+- [sysmon-filecreate](https://learn.microsoft.com/sysinternals/downloads/sysmon): Microsoft Learn, Sysmon event ID 11 FileCreate (written when a file is created or overwritten, with the creating process)
 
 ## T1558.003 Service Ticket Issued for a User-Based Service Account
 

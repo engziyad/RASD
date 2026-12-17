@@ -293,6 +293,22 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 **DFIR:** [lsass_access](../dfir/playbooks/lsass_access.md) · **DFIR:** [rundll32_proxy_execution](../dfir/playbooks/rundll32_proxy_execution.md) · **Purple:** [T1218.011_rundll32](scenarios/T1218.011_rundll32.md) · **Intel:** APT28, Lazarus Group
 
+## [T1486](https://attack.mitre.org/techniques/T1486/) Data Encrypted for Impact
+
+**Red:** [Files the run created encrypted with AES-256, key kept for recovery](../red/windows/file_encryption/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Sysmon | 11 · FileCreate | One file per document, named after it with .rasdlock appended, written by the encrypting process | `T1486_file_encryption_burst` |
+| Sysmon | 11 · FileCreate | The note beside the files (its own name, not counted by the correlation) | investigation |
+| Sysmon | 23 · FileDelete | The plain copy removed after encryption, when the configuration archives deletions | investigation |
+
+| Detection | Maturity | KQL | SPL | Triage | Response |
+|---|---|---|---|---|---|
+| [T1486_file_encryption_burst](../detect/correlations/T1486_file_encryption_burst/) (correlation) | SIEM-Ready | [kql](../queries/kql/correlations/T1486_file_encryption_burst.kql) | [spl](../queries/spl/correlations/T1486_file_encryption_burst.spl) | [triage](../detect/correlations/T1486_file_encryption_burst/triage.md) | [response](../detect/correlations/T1486_file_encryption_burst/response.md) |
+
+**DFIR:** [file_encryption](../dfir/playbooks/file_encryption.md) · **Purple:** [T1486_file_encryption_burst](scenarios/T1486_file_encryption_burst.md) · **Intel:** Scattered Spider, Medusa Group
+
 ## [T1490](https://attack.mitre.org/techniques/T1490/) Inhibit System Recovery
 
 **Red:** [Shadow copy created by the run, then deleted with vssadmin](../red/windows/shadow_copy_removal/)

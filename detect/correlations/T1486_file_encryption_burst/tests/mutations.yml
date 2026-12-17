@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../../../schemas/mutation.schema.json
+# Variants of true_positive.jsonl line 1 (the lab emulation's doc01.txt.rasdlock written by PowerShell).
+mutations:
+  - name: upper_case_names
+    base: 1
+    set: {TargetFilename: 'C:\PROGRAMDATA\RASD_1A2B3C4D\FILE_ENCRYPTION\DATA\DOC01.TXT.RASDLOCK'}
+    should_match: true
+  - name: forward_slashes
+    base: 1
+    set: {TargetFilename: 'C:/ProgramData/rasd_1a2b3c4d/file_encryption/data/doc01.txt.rasdlock'}
+    should_match: true
+  - name: appended_extension_with_dots
+    description: Families that write an id, a contact address and their own name after the document's extension
+    base: 1
+    set: {TargetFilename: 'C:\ProgramData\rasd_1a2b3c4d\file_encryption\data\doc01.txt.id-5E6F.[help@mail.example].rasdlock'}
+    should_match: true
+  - name: any_writing_process
+    base: 1
+    set: {Image: 'C:\Users\Public\Music\enc.exe'}
+    should_match: true
+  - name: long_path_prefix
+    base: 1
+    set: {TargetFilename: '\\?\C:\ProgramData\rasd_1a2b3c4d\file_encryption\data\doc01.txt.rasdlock'}
+    should_match: true
+  - name: no_extension_appended
+    base: 1
+    set: {TargetFilename: 'C:\ProgramData\rasd_1a2b3c4d\file_encryption\data\doc01.txt'}
+    should_match: false
+  - name: temporary_copy_still_filtered
+    base: 1
+    set: {TargetFilename: 'C:\ProgramData\rasd_1a2b3c4d\file_encryption\data\doc01.txt.TMP'}
+    should_match: false
+  - name: numbered_volume_still_filtered
+    base: 1
+    set: {TargetFilename: 'C:\ProgramData\rasd_1a2b3c4d\file_encryption\data\doc01.txt.002'}
+    should_match: false
+  - name: extension_on_the_folder_not_the_file
+    base: 1
+    set: {TargetFilename: 'C:\ProgramData\rasd_1a2b3c4d\file_encryption\doc01.txt.rasdlock\notes'}
+    should_match: false

@@ -16,6 +16,8 @@
 # procedure examples of the technique page.
 # The T1609 rows (TeamTNT, Peirates) were confirmed on 2026-12-16 against the procedure examples of the technique page;
 # the T1098.006 page lists no procedure example.
+# The T1486 rows (Medusa Group, Scattered Spider) were confirmed on 2026-12-17 against the procedure examples of the
+# technique page.
 # Technique IDs follow ATT&CK v19.2, like the rules; the v18 aliases are in attack_v18_aliases.yml.
 last_checked: 2026-10-13
 # Techniques RASD detects whose ATT&CK page lists no procedure example: the chain's CTI item is answered by the page
@@ -241,6 +243,15 @@ actors:
     techniques:
       - id: T1098.003
         note: Assigned user access admin roles to gain Tenant Root Group management permissions in Azure
+      - id: T1486
+        note: Used BlackCat and DragonForce ransomware to encrypt files, including on VMware ESXi servers
+  - group: Medusa Group
+    id: G1051
+    source: https://attack.mitre.org/groups/G1051/
+    context: Ransomware-as-a-service operators behind the Medusa ransomware
+    techniques:
+      - id: T1486
+        note: Encrypts files with AES-256 and appends the .medusa extension to each encrypted file
   - group: Storm-0501
     id: G1053
     source: https://attack.mitre.org/groups/G1053/

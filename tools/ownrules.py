@@ -32,7 +32,7 @@ from common import DETECTIONS
 from convert import logsource_key
 from sigma_engine import SigmaError, compile_rule
 
-ROUTED = ("process_creation", "process_access", "registry_set", "windows/security", "windows/system", "linux/process_creation",
+ROUTED = ("process_creation", "process_access", "registry_set", "file_event", "windows/security", "windows/system", "linux/process_creation",
           "webserver", "opencanary/honeypot", "azure/activitylogs", "aws/cloudtrail", "kubernetes/audit",
           "azure/auditlogs")
 KINDS = ("needed", "branch", "exclusion")

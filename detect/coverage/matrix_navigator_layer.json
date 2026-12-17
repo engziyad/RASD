@@ -248,9 +248,9 @@
     },
     {
       "techniqueID": "T1486",
-      "color": "#c62828",
-      "score": 69,
-      "comment": "Gap; priority 69; SigmaHQ r2026-07-01: 14 rule(s)",
+      "color": "#f9a825",
+      "score": 32,
+      "comment": "Partial; priority 32; SigmaHQ r2026-07-01: 14 rule(s)",
       "enabled": true
     },
     {

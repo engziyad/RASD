@@ -301,6 +301,19 @@
       ]
     },
     {
+      "techniqueID": "T1486",
+      "score": 48,
+      "comment": "File Encryption Burst - One Process Writing Many Documents Under an Appended Extension (T1486_file_encryption_burst, correlation) - depth partial - tests pass",
+      "enabled": true,
+      "showSubtechniques": true,
+      "metadata": [
+        {
+          "name": "rules",
+          "value": "1"
+        }
+      ]
+    },
+    {
       "techniqueID": "T1490",
       "score": 64,
       "comment": "Shadow Copies, Backup Catalog or Boot Recovery Removed (T1490_shadow_copy_deletion) - depth medium - tests pass\nShadow Copies Deleted From PowerShell (T1490_shadow_copy_removed_from_powershell) - depth partial - tests pass",

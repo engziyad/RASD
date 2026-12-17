@@ -243,12 +243,12 @@
   "detect/detections/T1685.005_event_log_clearing/public_evidence.md": "d51d2944d7db046811a8ea8a959691eb7fd40d6e2ae5bec693d46de7306cdb4f",
   "detect/detections/T1685.005_security_log_cleared/public_evidence.md": "875b479ce5961eddf9c177f34282cff9f18c23c6a226d81e275fc21bf4d6e400",
   "detect/detections/T1685.005_system_log_cleared/public_evidence.md": "1dd617fc91fbc055ac1927cb58eeeb69b043c39de00b975535f740e051791c91",
-  "docs/PUBLIC_DATA_VALIDATION.md": "4c42353aaaebe1cf81657838d31b11144b3142a2a83ebc8da836bb9eb364dfff"
+  "docs/PUBLIC_DATA_VALIDATION.md": "c7a6b6f8e90c7e8a0f96cbbe01550ef0ffe273e4b58f0de2d88893163e99347c"
  },
  "datasets": 246,
  "datasets_with_alerts": 137,
  "events_read": 1050783,
  "files": 244,
- "fingerprint": "96ffb7791fb57e857579c4f9e1214781fc429c567e4435a8e9f15c9e18288939",
+ "fingerprint": "222925d0f0143c6b7c93f376bfd03f40307e8ded267a6e1e31161fbe812a2e9c",
  "rasd_expected": 1
 }

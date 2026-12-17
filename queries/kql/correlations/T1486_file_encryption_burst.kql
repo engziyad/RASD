@@ -1,0 +1,8 @@
+// File Encryption Burst - One Process Writing Many Documents Under an Appended Extension | 2ccdef8b-7108-4c5c-81e2-ff2b33105ca9
+// counts: Document Written Under an Appended Extension | ba207a24-cbd9-4a01-85cf-809f711b77d5
+Sysmon
+| where EventID == 11
+| where (TargetFilename matches regex @"(?i)\.(?:docx?|docm|dotx|xlsx?|xlsm|xlsb|pptx?|pptm|pdf|rtf|odt|ods|odp|txt|csv|jpe?g|png|gif|bmp|tiff?|psd|dwg|zip|rar|7z|sql|mdb|accdb|sqlite|bak|pst|ost|vhdx?|vmdk|eml|msg)\.[^\\/]+$" and not(((TargetFilename endswith @".tmp" or TargetFilename endswith @".temp" or TargetFilename endswith @".crdownload" or TargetFilename endswith @".part" or TargetFilename endswith @".partial" or TargetFilename endswith @".download" or TargetFilename endswith @".lnk") or (TargetFilename endswith @".bak" or TargetFilename endswith @".old" or TargetFilename endswith @".orig" or TargetFilename endswith @".backup") or (TargetFilename endswith @".gz" or TargetFilename endswith @".bz2" or TargetFilename endswith @".xz" or TargetFilename endswith @".zip" or TargetFilename endswith @".7z" or TargetFilename endswith @".sig" or TargetFilename endswith @".asc" or TargetFilename endswith @".p7s" or TargetFilename endswith @".sha256") or TargetFilename matches regex @"\.[0-9]+$")))
+| where isnotempty(Computer) and isnotempty(Image) and isnotempty(TargetFilename)
+| summarize value_count = array_length(make_set(TargetFilename)), event_count = count(), distinct_values = make_set(TargetFilename, 50), first_event = min(TimeGenerated), last_event = max(TimeGenerated) by window_start = bin(TimeGenerated, 300s), Computer, Image
+| where value_count >= 10

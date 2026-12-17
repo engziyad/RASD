@@ -1,0 +1,102 @@
+# Behaviour spec: one document encrypted by ransomware, as the host's file creation record holds it (the base
+# rule's events; the correlation counts distinct files per host and process image). rasd certify proves the base
+# rule matches every event of each variant (docs/CERTIFY.md). {i:text} is text with each ASCII letter in either
+# case; {l:text} is every spelling the rule's case-insensitive comparison treats as text.
+behaviour: >-
+  A process writes the encrypted copy of a document as a new file whose name is the document's full name with one
+  more extension after it, and Sysmon records the new file (event 11).
+
+sources:
+  - id: attack-t1486
+    title: MITRE ATT&CK, T1486 Data Encrypted for Impact (user documents encrypted and often renamed or tagged with file markers; Medusa Group appends .medusa; detection strategy DET0215, frequent file writes under uncommon extensions)
+    url: https://attack.mitre.org/techniques/T1486/
+  - id: sysmon-filecreate
+    title: Microsoft Learn, Sysmon event ID 11 FileCreate (written when a file is created or overwritten, with the creating process)
+    url: https://learn.microsoft.com/sysinternals/downloads/sysmon
+
+define:
+  any: '[\s\S]*'
+  document: '(?:{i:doc}|{i:docx}|{i:docm}|{i:dotx}|{i:xls}|{i:xlsx}|{i:xlsm}|{i:xlsb}|{i:ppt}|{i:pptx}|{i:pptm}|{i:pdf}|{i:rtf}|{i:odt}|{i:ods}|{i:odp}|{i:txt}|{i:csv}|{i:jpg}|{i:jpeg}|{i:png}|{i:gif}|{i:bmp}|{i:tif}|{i:tiff}|{i:psd}|{i:dwg}|{i:zip}|{i:rar}|{i:7z}|{i:sql}|{i:mdb}|{i:accdb}|{i:sqlite}|{i:bak}|{i:pst}|{i:ost}|{i:vhd}|{i:vhdx}|{i:vmdk}|{i:eml}|{i:msg})'
+  working: '(?:{l:.tmp}|{l:.temp}|{l:.crdownload}|{l:.part}|{l:.partial}|{l:.download}|{l:.lnk})'
+  backup: '(?:{l:.bak}|{l:.old}|{l:.orig}|{l:.backup})'
+  packed: '(?:{l:.gz}|{l:.bz2}|{l:.xz}|{l:.zip}|{l:.7z}|{l:.sig}|{l:.asc}|{l:.p7s}|{l:.sha256})'
+  numbered: '\.[0-9]+\n?'      # $ in the rule's pattern also matches before a final line break
+
+variants:
+  - name: A document's encrypted copy written under one more extension
+    why: >-
+      Ransomware encrypts users' documents, spreadsheets, images and databases and often renames or tags each
+      file with a marker of its own, such as the .medusa Medusa Group appends; ATT&CK's detection strategy reads
+      frequent file writes under uncommon extensions [attack-t1486]. A family that writes each encrypted copy as a
+      new file leaves one file creation record per document, with the process that wrote it [sysmon-filecreate].
+      The appended part is any name the family chooses, an id, a contact address and its own name included.
+    sources: [attack-t1486, sysmon-filecreate]
+    event:
+      EventID: '11'
+      TargetFilename: {match: '{any}\.{document}\.[^\\/]+', not: ['{any}{working}', '{any}{backup}', '{any}{packed}', '{any}{numbered}']}
+    examples:
+      - EventID: 11
+        Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        TargetFilename: 'C:\ProgramData\rasd_1a2b3c4d\file_encryption\data\doc01.txt.rasdlock'
+      - EventID: 11
+        Image: 'C:\Users\bob\AppData\Local\Temp\enc.exe'
+        TargetFilename: 'C:\Users\bob\Documents\invoice.pdf.id-1A2B3C4D.[restore@mail.example].dharma'
+      - EventID: 11
+        Image: 'System'
+        TargetFilename: 'D:\Shares\Finance\ledger.xlsx.medusa'
+
+  - name: An appended extension that is one of the suffixes the base rule leaves out
+    expect: bypass
+    why: >-
+      The marker is the family's choice [attack-t1486]: an encryptor that appends .bak, .zip, .old or a number
+      writes records that look exactly like a backup copy, a packed document or an archive volume.
+    reason: filter_working_copy, filter_backup_copy, filter_packed_or_signed and filter_numbered_volume leave these suffixes out.
+    fix: >-
+      No field of the record says whether the new file is a real backup or archive. Count the left-out suffixes in a
+      second correlation with a higher threshold, or read the folder: an encryptor leaves the originals gone and a
+      note beside the files.
+    sources: [attack-t1486]
+    event:
+      EventID: '11'
+      TargetFilename: '{any}\.{document}(?:{backup}|{packed}|{numbered})'
+    examples:
+      - EventID: 11
+        Image: 'C:\Users\bob\AppData\Local\Temp\enc.exe'
+        TargetFilename: 'C:\Users\bob\Documents\budget.xlsx.bak'
+
+  - name: Working copies, unfinished downloads and recent-item shortcuts
+    expect: quiet
+    why: >-
+      Editors and sync clients write a document's working copy as .tmp or .temp, browsers an unfinished download as
+      .crdownload, .part, .partial or .download, and Explorer a shortcut to each recent document as .lnk; each is a
+      file creation like any other [sysmon-filecreate].
+    reason: filter_working_copy.
+    sources: [sysmon-filecreate]
+    event:
+      TargetFilename: '{any}\.{document}{working}'
+
+  - name: Previous versions kept beside the document
+    expect: quiet
+    why: Applications and administrators keep the previous version of a file as .bak, .old, .orig or .backup [sysmon-filecreate].
+    reason: filter_backup_copy.
+    sources: [sysmon-filecreate]
+    event:
+      TargetFilename: '{any}\.{document}{backup}'
+
+  - name: Documents packed alone, signed or checksummed
+    expect: quiet
+    why: >-
+      Compression tools write a document packed alone as .gz, .bz2, .xz, .zip or .7z, and signing tools a detached
+      signature or a checksum beside it (.sig, .asc, .p7s, .sha256) [sysmon-filecreate].
+    reason: filter_packed_or_signed.
+    sources: [sysmon-filecreate]
+    event:
+      TargetFilename: '{any}\.{document}{packed}'
+
+  - name: Numbered volumes of a split archive
+    expect: quiet
+    why: Archivers split a large archive into numbered volumes, archive.7z.001, .002 and on [sysmon-filecreate].
+    reason: filter_numbered_volume.
+    sources: [sysmon-filecreate]
+    event:
+      TargetFilename: '{any}\.{document}{numbered}'

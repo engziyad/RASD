@@ -144,6 +144,13 @@ footprints:
     reads: dc_4769
     writes: []
 
+  T1486_file_encryption_burst:
+    reads: sysmon_11
+    writes:
+      - {artifact: usn_record, shows: each encrypted copy created and each original deleted}
+      - {artifact: sysmon_1, shows: the encrypting process}
+    note: The encrypted files and the note stay on disk until they are restored; a file server encrypted over SMB records the writes under its own System process, and the client that sent them keeps the process records
+
   T1558.003_honey_spn_ticket_request:
     reads: dc_4769
     writes: []

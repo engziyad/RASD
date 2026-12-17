@@ -1,0 +1,83 @@
+# Event sequences for the file encryption burst: 10 or more distinct files written under an appended
+# extension by one process image on one host in a 5-minute window (windows start at :00, :05 ...).
+#
+# Every event is `defaults` + its own fields, `at` seconds after the scenario's `start`.
+# `count` and `every` repeat an entry; `set` fills {n} with 1, 2, 3 ...; `Field: null` removes
+# a default.
+defaults:
+  Channel: Microsoft-Windows-Sysmon/Operational
+  Computer: LAB-WS01.lab.local
+  EventID: 11
+  Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+  User: LAB\labadmin
+
+scenarios:
+  - name: lab emulation - twenty documents encrypted in one second
+    expect: fire
+    groups: ['LAB-WS01.lab.local|C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe']
+    alerts: 1
+    start: '2026-12-17T10:02:00Z'
+    events:
+      - {at: 0, every: 0.05, count: 20, set: {TargetFilename: 'C:\ProgramData\rasd_1a2b3c4d\file_encryption\data\doc{n:02d}.txt.rasdlock'}}
+
+  - name: exactly the threshold - ten documents in four minutes
+    expect: fire
+    groups: ['LAB-WS01.lab.local|C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe']
+    alerts: 1
+    start: '2026-12-17T10:00:30Z'
+    events:
+      - {at: 0, every: 25, count: 10, set: {TargetFilename: 'C:\Users\bob\Documents\report{n:02d}.docx.locked'}}
+
+  - name: one below the threshold - nine documents
+    expect: silent
+    start: '2026-12-17T10:00:30Z'
+    events:
+      - {at: 0, every: 25, count: 9, set: {TargetFilename: 'C:\Users\bob\Documents\report{n:02d}.docx.locked'}}
+
+  - name: slow encryption - ten documents in four and a half minutes, one every thirty seconds
+    expect: fire
+    groups: ['LAB-WS01.lab.local|C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe']
+    start: '2026-12-17T10:00:00Z'
+    events:
+      - {at: 0, every: 30, count: 10, set: {TargetFilename: 'D:\Shares\Projects\plan{n:02d}.xlsx.crypt'}}
+
+  - name: one document written again twelve times under the same name
+    expect: silent
+    start: '2026-12-17T10:01:00Z'
+    events:
+      - {at: 0, every: 5, count: 12, TargetFilename: 'C:\Users\bob\Documents\draft.docx.lock'}
+
+  - name: two processes on one host, six documents each
+    expect: silent
+    start: '2026-12-17T10:01:00Z'
+    events:
+      - {at: 0, every: 2, count: 6, Image: 'C:\Program Files\Reporter\rep.exe', set: {TargetFilename: 'D:\Reports\r{n:02d}.csv.done'}}
+      - {at: 1, every: 2, count: 6, Image: 'C:\Program Files\Mailer\mail.exe', set: {TargetFilename: 'D:\Outbox\m{n:02d}.pdf.sent'}}
+
+  - name: one program on two hosts, six documents each
+    expect: silent
+    start: '2026-12-17T10:01:00Z'
+    events:
+      - {at: 0, every: 2, count: 6, Computer: 'WS-0142.corp.local', set: {TargetFilename: 'C:\Users\bob\Documents\a{n:02d}.docx.locked'}}
+      - {at: 1, every: 2, count: 6, Computer: 'WS-0177.corp.local', set: {TargetFilename: 'C:\Users\amy\Documents\b{n:02d}.docx.locked'}}
+
+  - name: a file server encrypted over SMB - fifteen documents written by the server's System process
+    expect: fire
+    groups: ['FS02.corp.local|System']
+    start: '2026-12-17T10:01:00Z'
+    events:
+      - {at: 0, every: 1, count: 15, Computer: 'FS02.corp.local', Image: 'System', User: 'NT AUTHORITY\SYSTEM', set: {TargetFilename: 'D:\Shares\Finance\ledger{n:02d}.xlsx.encrypted'}}
+
+  - name: twelve downloads in progress in one minute (.crdownload, left out by the base rule)
+    expect: silent
+    start: '2026-12-17T10:01:00Z'
+    events:
+      - {at: 0, every: 4, count: 12, Image: 'C:\Program Files\Google\Chrome\Application\chrome.exe', set: {TargetFilename: 'C:\Users\bob\Downloads\statement{n:02d}.pdf.crdownload'}}
+
+  - name: ten documents in seven minutes, five on each side of a window boundary
+    expect: silent
+    known_limit: Tumbling windows cut a burst at the boundary; 19 or more distinct documents within 5 minutes always alert
+    start: '2026-12-17T10:03:00Z'
+    events:
+      - {at: 0, every: 20, count: 5, set: {TargetFilename: 'C:\Users\bob\Documents\early{n:02d}.docx.locked'}}
+      - {at: 180, every: 20, count: 5, set: {TargetFilename: 'C:\Users\bob\Documents\late{n:02d}.docx.locked'}}

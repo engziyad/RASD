@@ -1694,6 +1694,43 @@
     }
   },
   {
+    "detection": "T1486_file_encryption_burst",
+    "kind": "correlation",
+    "strength": null,
+    "resistance": null,
+    "dfir": 70,
+    "public": null,
+    "not_applicable": [],
+    "lab": "none",
+    "recommendation": "Lab Only",
+    "short_of": [
+      "no kept lab run has fired it",
+      "dfir 70 < 80"
+    ],
+    "query_forms": null,
+    "red_tests": [
+      "file_encryption"
+    ],
+    "telemetry": {
+      "log_source": {
+        "product": "windows",
+        "category": "file_event"
+      },
+      "events": [
+        "Sysmon Event ID 11 (FileCreate) for a file whose name carries a document's extension followed by another; the lab's configuration (red/lab/sysmon-rasd.xml) logs exactly those, common public configurations log FileCreate for a few folders and extensions only. Defender for Endpoint's DeviceFileEvents (ActionType FileCreated) carries the same record without a Sysmon configuration"
+      ],
+      "fields": [
+        "TargetFilename",
+        "Computer",
+        "Image"
+      ],
+      "risks": [
+        "file_server_without_sensor",
+        "filecreate_not_logged_for_documents"
+      ]
+    }
+  },
+  {
     "detection": "T1558.003_kerberoasting_volume",
     "kind": "correlation",
     "strength": null,

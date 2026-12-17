@@ -11,7 +11,7 @@ A stage is Verified only when a detection that fires on it also fired in a kept 
 | [APT-style chain](#apt-style-chain) | 7 | 7 | 7 | 0 | yes |
 | [Deception-focused chain](#deception-focused-chain) | 7 | 7 | 7 | 0 | no |
 | [Living-off-the-land chain](#living-off-the-land-chain) | 5 | 5 | 5 | 0 | no |
-| [Ransomware-style chain](#ransomware-style-chain) | 4 | 3 | 3 | 1 | yes |
+| [Ransomware-style chain](#ransomware-style-chain) | 4 | 3 | 3 | 0 | yes |
 
 ## APT-style chain
 
@@ -69,9 +69,5 @@ Host: One Windows lab server, elevated session. Run: `.\red\Invoke-RasdCampaign.
 |---|---|---|---|---|---|---|
 | 1 | Execution | powershell.exe -enc with a benign Write-Output payload (`powershell_encoded_command/encoded_command`) | T1059.001 Command and Scripting Interpreter: PowerShell | Sysmon 1 · ProcessCreate; Microsoft-Windows-PowerShell/Operational 4104 · Script block logged; Security 4688 · Process created | `T1059.001_powershell_encoded_command` (Verified) | - |
 | 2 | Impact | Shadow copy created by the run, then deleted with vssadmin (`shadow_copy_removal/shadow_copy_removal`) | T1490 Inhibit System Recovery | Sysmon 1 · ProcessCreate; Security 4688 · A new process has been created; Application 8224 · VSS service shut down after idle | `T1490_shadow_copy_deletion` (Verified) | admin |
-| 3 | Impact | Files the run created encrypted with AES-256, key kept for recovery (`campaigns/file_encryption`) | T1486 Data Encrypted for Impact | Sysmon 11 · FileCreate; Sysmon 23 · FileDelete | **gap**: nothing fires | - |
+| 3 | Impact | Files the run created encrypted with AES-256, key kept for recovery (`file_encryption/encrypt_run_files`) | T1486 Data Encrypted for Impact | Sysmon 11 · FileCreate; Sysmon 11 · FileCreate; Sysmon 23 · FileDelete | correlation `T1486_file_encryption_burst` | - |
 | 4 | Defense impairment | wevtutil cl on a dedicated test log (writes System 104) (`event_log_clearing/clear_test_log`) | T1685.005 Disable or Modify Tools: Clear Windows Event Logs | Sysmon 1 · ProcessCreate; System 104 · The log file was cleared | `T1685.005_event_log_clearing` (Verified), `T1685.005_system_log_cleared` (Verified) | admin |
-
-Gaps, proven quiet:
-
-- **T1486 Files the run created encrypted with AES-256, key kept for recovery**: No rule in the library reads a burst of new files with one unknown extension, or a note dropped beside them. Sysmon 11 (FileCreate) carries both; a count of new files with one extension per process in a short window is the next step.

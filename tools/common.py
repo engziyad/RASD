@@ -56,6 +56,7 @@ TECHNIQUES = {       # ID: (name, the tactics ATT&CK lists for it, in matrix ord
     "T1110.003": ("Brute Force: Password Spraying", ("credential-access",)),
     "T1190": ("Exploit Public-Facing Application", ("initial-access",)),
     "T1218.011": ("System Binary Proxy Execution: Rundll32", ("stealth",)),
+    "T1486": ("Data Encrypted for Impact", ("impact",)),
     "T1490": ("Inhibit System Recovery", ("impact",)),
     "T1505.003": ("Server Software Component: Web Shell", ("persistence",)),
     "T1547.001": ("Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder",

@@ -26,6 +26,7 @@ Which telemetry each detection depends on, and what goes blind without it. Gener
 | Security EID 4776 | [T1110.002_crackable_decoy_correct_password](../detect/detections/T1110.002_crackable_decoy_correct_password/) | High | 1 detection(s) go blind |
 | Security EID [4624, 4625, 4768, 4771, 4776] | [T1078.002_honey_account_authentication](../detect/detections/T1078.002_honey_account_authentication/) | High | 1 detection(s) go blind |
 | Sysmon EID 10 | [T1003.001_lsass_memory_access](../detect/detections/T1003.001_lsass_memory_access/) | High | 1 detection(s) go blind |
+| Sysmon EID 11 | [T1486_file_encryption_burst](../detect/correlations/T1486_file_encryption_burst/) | High | 1 detection(s) go blind |
 | Sysmon EID 13 | [T1547.001_registry_run_key_persistence](../detect/detections/T1547.001_registry_run_key_persistence/) | Medium | 1 detection(s) go blind |
 | System EID 104 | [T1685.005_system_log_cleared](../detect/detections/T1685.005_system_log_cleared/) | High | 1 detection(s) go blind |
 | System EID 7045 | [T1569.002_suspicious_service_installation](../detect/detections/T1569.002_suspicious_service_installation/) | High | 1 detection(s) go blind |
@@ -73,8 +74,9 @@ Not used by a rule today, but the DFIR playbooks and the offensive tests rely on
 | Sysmon (target) · 1 · ProcessCreate | winrm_access_validation | Investigation and hunting lose this view |
 | Sysmon (workstation) · 3 · NetworkConnect | ldap_enumeration | Investigation and hunting lose this view |
 | Sysmon · 1 · ProcessCreate | service_creation | Investigation and hunting lose this view |
-| Sysmon · 11 · FileCreate | archive_staging, lsass_memory_access | Investigation and hunting lose this view |
+| Sysmon · 11 · FileCreate | archive_staging, file_encryption, lsass_memory_access | Investigation and hunting lose this view |
 | Sysmon · 13 · RegistryEvent (value set) | service_creation | Investigation and hunting lose this view |
+| Sysmon · 23 · FileDelete | file_encryption | Investigation and hunting lose this view |
 | Sysmon · 4 · Sysmon service state changed | event_log_clearing | Investigation and hunting lose this view |
 | Sysmon · 7 · ImageLoad | rundll32_execution | Investigation and hunting lose this view |
 | WAF · file-type or size block | file_upload_testing | Investigation and hunting lose this view |

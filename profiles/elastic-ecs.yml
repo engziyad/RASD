@@ -5,7 +5,7 @@ name: elastic-ecs
 description: Elastic Common Schema from Winlogbeat, the Elastic Agent Windows integration or Elastic Defend.
 source: Elasticsearch / Kibana export (JSON) of logs-windows.*, winlogbeat-* or logs-endpoint.events.*
 docs: https://www.elastic.co/guide/en/ecs/current/ecs-field-reference.html
-covers: [process_creation, process_access, registry_set, windows/security, windows/system]
+covers: [process_creation, process_access, registry_set, file_event, windows/security, windows/system]
 event:
   Channel: [winlog.channel]
   EventID: [winlog.event_id, event.code]
@@ -14,6 +14,8 @@ event:
       set: {Channel: Microsoft-Windows-Sysmon/Operational, EventID: 13}
     - when: {event.category: process, event.type: start}
       set: {Channel: Microsoft-Windows-Sysmon/Operational, EventID: 1}
+    - when: {event.category: file, event.type: creation}
+      set: {Channel: Microsoft-Windows-Sysmon/Operational, EventID: 11}
 fields:
   common:
     Computer: [winlog.computer_name, host.name]
@@ -31,6 +33,9 @@ fields:
   registry_set:
     TargetObject: [winlog.event_data.TargetObject, registry.path]
     Details: [winlog.event_data.Details, registry.data.strings]
+  file_event:
+    TargetFilename: [winlog.event_data.TargetFilename, file.path]
+    Image: [process.executable]
   windows/security:
     IpAddress: [winlog.event_data.IpAddress, source.ip]
 fallback_prefix: winlog.event_data.
