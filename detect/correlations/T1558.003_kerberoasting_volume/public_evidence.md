@@ -29,7 +29,7 @@ Public data replayed through the tested rule, not lab evidence: the maturity lev
 
 | Dataset | Source | Recorded (UTC) | Events routed | Alerts | New evidence | First alert (UTC) | Client (group) |
 |---|---|---|---:|---:|---|---|---|
-| [purplesharp_ad_playbook_I](https://github.com/OTRF/Security-Datasets/blob/d9d40ef123d2c87d5d3df28c96bcab4f0faccc87/datasets/atomic/windows/lateral_movement/host/purplesharp_ad_playbook_I.zip) | OTRF Security-Datasets (MIT) | 2020-10-22 08:29:48 | 4,349 | 1 | 1 | 2020-10-22 08:29:55 | 172.18.39.5 |
+| [purplesharp_ad_playbook_I](https://github.com/OTRF/Security-Datasets/blob/d9d40ef123d2c87d5d3df28c96bcab4f0faccc87/datasets/atomic/windows/lateral_movement/host/purplesharp_ad_playbook_I.zip) | OTRF Security-Datasets (MIT) | 2020-10-22 08:29:48 | 4,977 | 1 | 1 | 2020-10-22 08:29:55 | 172.18.39.5 |
 
 ## Where it stays quiet
 

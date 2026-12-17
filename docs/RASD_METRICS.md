@@ -11,9 +11,9 @@ Every number below is counted by `tools/chain.py` from the repository on each bu
 | Offensive tests (red) | 38 (33 mapped to current detections, 5 gap or posture tests reserved for future coverage) |
 | Test cases | 761 (456 true positive, 305 true negative) + 96 for correlation base rules |
 | Mutation cases | 1188 + 44 technique mutations for correlation base rules |
-| Evasion fuzzer variants | 2561 (0 bypasses, 186 read by a shadow rule) + 169 for correlation base rules |
+| Evasion fuzzer variants | 2564 (0 bypasses, 189 read by a shadow rule) + 169 for correlation base rules |
 | Rule mutants (proof) | 542 (539 killed, 3 accepted as equivalent, 0 surviving) |
-| Query parity verdicts | 28606 per backend (0 divergences) · Defender advanced hunting: 11 rules on 20729 events, each in both FolderPath forms (0 divergences) |
+| Query parity verdicts | 28607 per backend (0 divergences) · Defender advanced hunting: 11 rules on 20729 events, each in both FolderPath forms (0 divergences) |
 | Correlation scenarios | 60 event sequences (27 must fire, 7 pinned known limits) |
 | Correlation mutants | 30 parameter mutants (30 killed) · 73 base-rule mutants |
 | Aggregation parity | 5666 SPL and KQL sequence runs identical to the engine |
@@ -24,7 +24,7 @@ Every number below is counted by `tools/chain.py` from the repository on each bu
 | Evidence survivability (trace) | 125 detection-question pairs over 24 detections: 43 out of reach, 0 evident, 82 exposed to a sequence that raises no alert · 3 rules on anti-forensic traces would leave 0 exposed · 32 artifacts, 16 anti-forensic actions, documented behaviour pending lab runs ([TRACE](../docs/TRACE.md), [results](../dfir/trace/)) |
 | Evidence of absence (silence) | 11 sensor proofs, 12 records that end one and 2 kinds of time off modelled · on the sample fleet (8 hosts, 2221 records): 151 detection-host pairs, 108 attested (104 by record sequence, 4 by rhythm), 5 fired, 38 unattested · 3 breaks in the record found · documented behaviour pending lab runs ([SILENCE](../docs/SILENCE.md), [results](../dfir/silence/)) |
 | The unseen route (blindpath) | 17 behaviours over 6 stages, 48 ways around replayed through the engine (44 raise no alert) · on the sample fleet (8 hosts): 12 routes from an origin to a target, 12 unseen end to end and 0 seen on the way · 7 changes are the fewest after which every route is seen (by leg 3) · documented behaviour pending lab runs ([BLINDPATH](../docs/BLINDPATH.md), [results](../purple/blindpath/)) |
-| Detection health (health) | 5 watchdog searches in SPL and KQL over the 21 kinds of event the rules read, each row naming the detections it blinds; generated, and the SPL ones ran to the end on Splunk Enterprise 10.4.5 and Splunk Enterprise 10.6.2.5 beside 4 lab hosts in the kept lab run · on the sample (8 hosts, a baseline of 2794 events, then a day of 795): 5 detections blind, 18 degraded, 6 healthy, 10 with nothing to compare ([HEALTH](../docs/HEALTH.md), [watchdogs](../queries/health/README.md)) |
+| Detection health (health) | 5 watchdog searches in SPL and KQL over the 21 kinds of event the rules read, each row naming the detections it blinds; generated, and the SPL ones ran to the end on Splunk Enterprise 10.4.5 and Splunk Enterprise 10.6.2.5 beside 4 lab hosts in the kept lab run · on the sample (8 hosts, a baseline of 2794 events, then a day of 795): 4 detections blind, 18 degraded, 6 healthy, 11 with nothing to compare ([HEALTH](../docs/HEALTH.md), [watchdogs](../queries/health/README.md)) |
 | RASD-Agent's lane (grow) | 25 candidate detections drafted by a language model and kept by the gates of `rasd grow`, reviewed by no person, and counted in no number of this page but this one; none reaches the core without a person's approval of its exact text ([GOVERNANCE](../docs/GOVERNANCE.md)) · of the 604 techniques and sub-techniques of ATT&CK v20.1 that are drafted on their own, 29 have a core detection, 385 are in the agent's queue and 165 are out of reach of the logs RASD reads ([GROW](../docs/GROW.md), [candidates](../detect/candidates/README.md)) |
 | Near misses (replay corpus) | 247 events one field edit away from an alert, on 12 boundaries (12 pinned by a true negative) · correlation headroom T1110.003_password_spray_burst 4, T1558.003_kerberoasting_volume 1 · not measured, no events of their log source in the replay corpus: T1039_decoy_document_beacon, T1046_decoy_service_interaction, T1053.003_crontab_noninteractive_install, T1059.004_linux_suspicious_shell_execution, T1098.001_aws_login_profile_created, T1098.001_entra_application_credential_added, T1098.003_azure_privileged_role_assigned, T1098.003_entra_directory_role_assigned, T1098.006_kubernetes_cluster_admin_binding, T1190_object_id_enumeration, T1190_object_id_enumeration (base), T1486_file_encryption_burst, T1486_file_encryption_burst (base), T1552.007_kubernetes_secret_read, T1595.003_api_auth_probing, T1595.003_api_auth_probing (base), T1595.003_decoy_web_path_request, T1609_kubernetes_pod_exec, T1685.002_aws_cloudtrail_logging_stopped, T1685.002_azure_diagnostic_setting_deleted |
 | SIEM backends | SPL / KQL |
@@ -35,12 +35,12 @@ Every number below is counted by `tools/chain.py` from the repository on each bu
 | Response guides | 39 |
 | DFIR playbooks | 28 |
 | Purple scenarios | 34 |
-| Public dataset replay | 24/39 detections fire on the pinned public attack data that records their behaviour · 141 in-sample files from 4 sources (246 with the held-out files) · 300 alerts on the recorded attacks, 614 on the labs' own activity (each explained), 1 labelled false positive on these lab captures · held-out: 25 of 26 expectations met, in 23 of 105 files labelled before their first replay ([public data](PUBLIC_DATA_VALIDATION.md)) |
-| Verified detections (lab evidence) | 29 |
-| Lab evidence recomputed | 28 of 29 evidence files are recomputed from the raw lab runs kept in the repository on every build (11 parts of 4 runs): a rule edited until it no longer fires on its run loses its evidence ([lab runs](../purple/lab_runs/README.md)) |
+| Public dataset replay | 24/39 detections fire on the pinned public attack data that records their behaviour · 142 in-sample files from 4 sources (247 with the held-out files) · 301 alerts on the recorded attacks, 614 on the labs' own activity (each explained), 1 labelled false positive on these lab captures · held-out: 25 of 26 expectations met, in 23 of 105 files labelled before their first replay ([public data](PUBLIC_DATA_VALIDATION.md)) |
+| Verified detections (lab evidence) | 31 |
+| Lab evidence recomputed | 30 of 31 evidence files are recomputed from the raw lab runs kept in the repository on every build (13 parts of 4 runs): a rule edited until it no longer fires on its run loses its evidence ([lab runs](../purple/lab_runs/README.md)) |
 | Average Engineering Score | 100/100 |
-| Operational Score | 79/100 |
-| Chain completeness | 555/580 items |
+| Operational Score | 77/100 |
+| Chain completeness | 557/580 items |
 | Maturity levels | 17 SIEM-Ready, 5 Verified, 17 Reference |
 
 A detection cannot be marked as Reference-level until it has lab evidence.

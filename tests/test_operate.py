@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
+import campaign  # noqa: E402
 import operate  # noqa: E402
 
 
@@ -60,7 +61,10 @@ class GapsReportExport(unittest.TestCase):
         gs = operate.gaps()
         self.assertEqual([g["weight"] for g in gs], sorted((g["weight"] for g in gs), reverse=True))
         kinds = {g["kind"] for g in gs}
-        self.assertTrue({"technique", "campaign stage", "evasion", "readiness"} <= kinds, kinds)
+        # no campaign stage is quiet since 17 Dec 2026 (T1486 got its correlation): a quiet stage would be a gap of its own
+        self.assertTrue({"technique", "evasion", "readiness"} <= kinds, kinds)
+        quiet = [s for c in campaign.build()[0] for s in c["stages"] if s["gap"]]
+        self.assertEqual("campaign stage" in kinds, bool(quiet))
         self.assertTrue(all(g["next"] for g in gs))
 
     def test_export_writes_clean_json_and_markdown(self):

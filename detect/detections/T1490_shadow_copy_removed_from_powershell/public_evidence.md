@@ -21,7 +21,7 @@ Public data replayed through the tested rule, not lab evidence: the maturity lev
 |---|---|
 | Public datasets | fires on 1 of 1 recordings |
 | Query parity on these events | `rasd parity` evaluates the generated KQL, SPL and Defender queries on every committed extract event of this log source, with RASD's model of each language's semantics (not on a SIEM) |
-| Verified (lab evidence) | pending ([evidence plan](../../../docs/EVIDENCE_PLAN.md)) |
+| Verified (lab evidence) | fired on its attack step in a lab on 2026-12-17 ([evidence](evidence.md)) |
 | SIEM replay | pending ([replay checklist](../../../docs/PUBLIC_DATA_VALIDATION.md#siem-replay-checklist)) |
 | Production | pending |
 
@@ -29,7 +29,7 @@ Public data replayed through the tested rule, not lab evidence: the maturity lev
 
 | Dataset | Source | Recorded (UTC) | Events routed | Alerts | New evidence | First alert (UTC) | Host |
 |---|---|---|---:|---:|---|---|---|
-| [T1490/atomic_red_team/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1490/atomic_red_team/windows-sysmon.log) | Splunk Attack Data (Apache-2.0) | 2021-01-22 20:43:29 | 270 | 1 | 1 | 2021-01-22 20:43:32 | win-dc-770.attackrange.local |
+| [T1490/atomic_red_team/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1490/atomic_red_team/windows-sysmon.log) | Splunk Attack Data (Apache-2.0) | 2021-01-22 20:43:29 | 285 | 1 | 1 | 2021-01-22 20:43:32 | win-dc-770.attackrange.local |
 
 ## First match
 

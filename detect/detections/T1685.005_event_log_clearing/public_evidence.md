@@ -32,7 +32,7 @@ Names from outside the mapping are kept as published, in ATT&CK v18 terms: `T107
 
 | Dataset | Source | Recorded (UTC) | Events routed | Alerts | New evidence | First alert (UTC) | Host |
 |---|---|---|---:|---:|---|---|---|
-| [T1070.001/atomic_red_team/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1070.001/atomic_red_team/windows-sysmon.log) | Splunk Attack Data (Apache-2.0) | 2020-10-09 09:08:38 | 5,879 | 2 | 2 | 2020-10-09 09:10:56 | win-dc-1796611.attackrange.local |
+| [T1070.001/atomic_red_team/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1070.001/atomic_red_team/windows-sysmon.log) | Splunk Attack Data (Apache-2.0) | 2020-10-09 09:08:38 | 6,101 | 2 | 2 | 2020-10-09 09:10:56 | win-dc-1796611.attackrange.local |
 
 ## Held-out files
 

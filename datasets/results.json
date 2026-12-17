@@ -75,12 +75,14 @@
   "tuning:T1110.003_password_spray_burst": "690c5d66be2864489e3fccb07eb405cd7b29a01f725729e37b80493dc5727d61",
   "rule:T1190_object_id_enumeration": "59de36443fbcf97bccfe18b21d60a349ae03d51a5b003fafb836ee5d4b6a6305",
   "tuning:T1190_object_id_enumeration": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "rule:T1486_file_encryption_burst": "e5da908a45dd8f676f815cae6be1e4caa3e10582563c7b5c382c5b352f7c6b4e",
+  "tuning:T1486_file_encryption_burst": "cbf745bf1886844bb709ece8fe786f234a607bf0e0c30a1362f35cee51addeca",
   "rule:T1558.003_kerberoasting_volume": "ecdfe17891e0ab897f4f79ca8dcc87d61d6442a0caec64d609273bf53220c3b9",
   "tuning:T1558.003_kerberoasting_volume": "15eb68c6b42f9b7ac945d8d0312ffebf762aef2572ebe3ce55090c9628a3bc43",
   "rule:T1595.003_api_auth_probing": "7dd76f5d0cdd93b4adb0f4405bb07c4341ba9a34889a141cee8c664985536bc1",
   "tuning:T1595.003_api_auth_probing": "71fab040580b24608814ca7dc7b2dc444c29f3b751f3d99a481c615b34fca3f7",
-  "profile:nxlog-windows": "0590c8ef3f290641480ee3bbf9da67de45b9650831af00f81c3f4d2ef054b0ff",
-  "profile:sysmon-native": "5cc513e146b3b46f1d42ccb5abb619f25fb3a8ecc6cfe4779789042ed163ea48",
+  "profile:nxlog-windows": "c4120735867b3752d0d78e7ade6b31f3bcbca02ab324caba6bbdb5c4de5b6ea4",
+  "profile:sysmon-native": "c4efb5a02c0584420cd5e78c87913e1e59b7d6eb78bfac77ff297faceb6c30a3",
   "profile:windows-security-4688": "91c9975551aee1cb8d7b4730dfbcd6aebd9369faacd97fb0377dcca2470feb67",
   "holdout_labels": "c5bf092c37302ddd22b0ce3fa3f3a6758875c626b3fd4f63059339f2a7134bd2",
   "source:evtx-attack-samples": "0bec901bf560672da730d0607fbdf54439dbf03c1d6d04a9724f085a6ae1996f",
@@ -332,7 +334,8 @@
   "dataset:splunk/T1556.006/azure_ad_temporary_access_pass": "8120eebd5e1d3036e37a1c7d941fb1ca236f2f7ef2ac4b50087cf75a8d041621",
   "dataset:splunk/T1490/atomic_red_team/windows-sysmon": "db73bec8de97b423cce54e856d8cab0c8cb6eeddd7e33d9a3f689517b6705fbf",
   "dataset:splunk/T1047/atomic_red_team/windows-sysmon": "558f065558288b663a77086fe73b7775ceb41285355b48944aabd4623aed151c",
-  "dataset:splunk/T1560.001/archive_utility/windows-sysmon": "8ed5e05a77ba7b0093c266e9756fc62dd2c6274b9b8ba4f8f95a7c7047a68aed"
+  "dataset:splunk/T1560.001/archive_utility/windows-sysmon": "8ed5e05a77ba7b0093c266e9756fc62dd2c6274b9b8ba4f8f95a7c7047a68aed",
+  "dataset:splunk/malware/lockbit_ransomware/sysmon": "04a18d541d56a4b7083bd7c663b8b2f30b587d8300495850cc7879cc3ffb89d9"
  },
  "datasets": {
   "splunk/T1003.001/atomic_red_team/createdump_windows-sysmon": {
@@ -373,6 +376,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 382,
     "process_access": 6909,
     "process_creation": 421,
     "registry_set": 59
@@ -618,6 +622,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 1,
     "process_access": 1265,
     "process_creation": 81,
     "registry_set": 73
@@ -665,6 +670,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 2,
     "process_access": 1134,
     "process_creation": 75,
     "registry_set": 13
@@ -930,6 +936,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 240,
     "process_access": 5535,
     "process_creation": 345,
     "registry_set": 31
@@ -1063,6 +1070,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 1,
     "process_access": 1166,
     "process_creation": 75,
     "registry_set": 52
@@ -1108,6 +1116,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 2,
     "process_access": 179,
     "process_creation": 16,
     "registry_set": 10
@@ -1277,6 +1286,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 3,
     "process_access": 1015,
     "process_creation": 64,
     "registry_set": 51
@@ -1322,6 +1332,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 590,
     "process_access": 16209,
     "process_creation": 694,
     "registry_set": 69
@@ -1473,6 +1484,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 183,
     "process_access": 4040,
     "process_creation": 299,
     "registry_set": 98
@@ -2150,6 +2162,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 412,
     "process_access": 11453,
     "process_creation": 491,
     "registry_set": 55
@@ -2335,6 +2348,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 240,
     "process_access": 5514,
     "process_creation": 342,
     "registry_set": 34
@@ -2692,6 +2706,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 222,
     "process_access": 5508,
     "process_creation": 340,
     "registry_set": 31
@@ -2899,6 +2914,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 14,
     "process_access": 272,
     "process_creation": 2,
     "registry_set": 45,
@@ -2945,6 +2961,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 207,
     "process_access": 29272,
     "process_creation": 182,
     "registry_set": 476,
@@ -3063,6 +3080,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 264,
     "process_access": 29598,
     "process_creation": 322,
     "registry_set": 3261,
@@ -3164,6 +3182,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 1621,
     "process_access": 29417,
     "process_creation": 111,
     "registry_set": 3546,
@@ -3223,6 +3242,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 646,
     "process_access": 22228,
     "process_creation": 207,
     "registry_set": 1061,
@@ -3286,6 +3306,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 2130,
     "process_access": 30506,
     "process_creation": 77,
     "registry_set": 2124,
@@ -3346,6 +3367,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 408,
     "process_access": 25856,
     "process_creation": 204,
     "registry_set": 1120,
@@ -3422,6 +3444,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 2618,
     "process_access": 29379,
     "process_creation": 122,
     "registry_set": 1578,
@@ -3482,6 +3505,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 2,
     "process_access": 62,
     "process_creation": 2,
     "registry_set": 15,
@@ -3554,6 +3578,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 23,
     "process_access": 1922,
     "process_creation": 16,
     "registry_set": 296,
@@ -3642,6 +3667,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 16,
     "process_access": 239,
     "process_creation": 10,
     "registry_set": 148,
@@ -3718,6 +3744,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 636,
     "process_access": 4362,
     "process_creation": 555,
     "registry_set": 9240,
@@ -3833,6 +3860,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 6,
     "process_access": 584,
     "process_creation": 3,
     "registry_set": 24,
@@ -3881,6 +3909,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 10,
     "process_access": 399,
     "process_creation": 20,
     "registry_set": 39,
@@ -3928,6 +3957,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 22,
     "process_access": 324,
     "process_creation": 10,
     "registry_set": 63,
@@ -3975,6 +4005,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 2,
     "process_access": 30,
     "registry_set": 13,
     "windows/security": 393
@@ -4020,6 +4051,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 101,
     "process_access": 1931,
     "process_creation": 666,
     "registry_set": 5376,
@@ -4132,6 +4164,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 628,
     "process_access": 344,
     "process_creation": 48,
     "registry_set": 1135,
@@ -4249,6 +4282,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 13,
     "process_access": 1687,
     "process_creation": 12,
     "registry_set": 117,
@@ -4283,6 +4317,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 23,
     "process_access": 1491,
     "process_creation": 13,
     "registry_set": 287,
@@ -4358,6 +4393,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 16,
     "process_access": 4380,
     "process_creation": 20,
     "registry_set": 460,
@@ -4468,6 +4504,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 3,
     "process_access": 2,
     "process_creation": 7
    },
@@ -4508,6 +4545,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 1,
     "process_access": 11,
     "process_creation": 3,
     "windows/security": 2
@@ -4549,6 +4587,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 2,
     "process_access": 2
    },
    "start": "2019-03-17T19:09:41.328Z",
@@ -4588,6 +4627,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 4,
     "process_access": 8,
     "process_creation": 3
    },
@@ -4747,6 +4787,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 1,
     "process_creation": 2
    },
    "start": "2020-09-28T12:47:36.197Z",
@@ -4918,6 +4959,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 5,
     "process_access": 3,
     "process_creation": 8,
     "registry_set": 24
@@ -4983,6 +5025,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 1,
     "process_creation": 5
    },
    "start": "2019-05-12T00:32:24.461Z",
@@ -5096,6 +5139,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 1,
     "process_access": 1,
     "process_creation": 2
    },
@@ -5145,6 +5189,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 1,
     "process_creation": 4
    },
    "start": "2019-05-21T15:32:57.286Z",
@@ -5193,6 +5238,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 2,
     "process_creation": 9
    },
    "start": "2019-05-12T13:30:32.931Z",
@@ -5235,6 +5281,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 4,
     "process_creation": 2
    },
    "start": "2019-05-12T13:55:56.626Z",
@@ -5387,6 +5434,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 1,
     "process_creation": 4
    },
    "start": "2019-07-29T21:11:11.156Z",
@@ -5503,6 +5551,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 4,
     "process_access": 1,
     "process_creation": 4,
     "registry_set": 1
@@ -5803,6 +5852,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 4,
     "process_access": 1,
     "process_creation": 511,
     "registry_set": 30
@@ -5866,6 +5916,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 5,
     "process_creation": 96,
     "registry_set": 4
    },
@@ -6408,6 +6459,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 2,
     "process_creation": 4,
     "registry_set": 2
    },
@@ -6497,6 +6549,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 7,
     "process_access": 7387,
     "process_creation": 218,
     "registry_set": 44
@@ -6645,6 +6698,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 2,
     "process_access": 916,
     "process_creation": 73,
     "registry_set": 26
@@ -6690,6 +6744,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 114,
     "process_access": 7466,
     "process_creation": 278,
     "registry_set": 405
@@ -7046,6 +7101,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 243,
     "process_access": 16150,
     "process_creation": 406,
     "registry_set": 124
@@ -7168,6 +7224,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 621,
     "process_access": 26597,
     "process_creation": 1261,
     "registry_set": 967
@@ -7276,6 +7333,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 116,
     "process_access": 7029,
     "process_creation": 268,
     "registry_set": 408
@@ -7414,6 +7472,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 197,
     "process_access": 5926,
     "process_creation": 369,
     "registry_set": 160
@@ -7461,6 +7520,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 226,
     "process_access": 5289,
     "process_creation": 323
    },
@@ -7568,6 +7628,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 123,
     "process_access": 3695,
     "process_creation": 330,
     "registry_set": 121
@@ -7600,6 +7661,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 3,
     "process_creation": 29,
     "registry_set": 10
    },
@@ -7884,6 +7946,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 1,
     "process_creation": 2
    },
    "start": "2024-02-16T05:33:07.356Z",
@@ -8002,6 +8065,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 131,
     "process_access": 9188,
     "process_creation": 502,
     "registry_set": 46
@@ -8143,6 +8207,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 132,
     "process_access": 12323,
     "process_creation": 17,
     "registry_set": 22
@@ -8193,6 +8258,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 397,
     "process_access": 5417,
     "process_creation": 341,
     "registry_set": 254
@@ -10421,6 +10487,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 1,
     "process_access": 1520,
     "process_creation": 78,
     "registry_set": 58
@@ -10650,7 +10717,9 @@
    "duplicates": 0,
    "duplicates_edited": 0,
    "overlap": {},
-   "routed": {},
+   "routed": {
+    "file_event": 2
+   },
    "start": "2024-02-21T14:08:33.335Z",
    "end": "2024-02-21T14:08:33.454Z",
    "alerts": {},
@@ -10679,6 +10748,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 3,
     "process_creation": 7
    },
    "start": "2022-05-03T18:39:20.082Z",
@@ -10778,6 +10848,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 364,
     "process_access": 7622,
     "process_creation": 329,
     "registry_set": 34,
@@ -10897,6 +10968,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 1,
     "process_access": 20,
     "process_creation": 8,
     "registry_set": 3
@@ -11858,6 +11930,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 15,
     "process_access": 245,
     "process_creation": 25
    },
@@ -11918,6 +11991,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 347,
     "process_access": 5698,
     "process_creation": 348,
     "registry_set": 39
@@ -12043,6 +12117,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 776,
     "process_access": 5111,
     "process_creation": 357,
     "registry_set": 2485
@@ -12095,11 +12170,71 @@
        ]
       }
      }
+    },
+    "T1486_file_encryption_burst": {
+     "numbered_volumes": {
+      "kind": "filter",
+      "events": 1,
+      "values": {
+       "TargetFilename": [
+        [
+         "C:\\Users\\Administrator\\file2.txt.001",
+         1
+        ]
+       ]
+      }
+     }
     }
    },
    "extract": {
     "file": "datasets/extracts/splunk/T1560.001/archive_utility/windows-sysmon.jsonl",
     "events": 6
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/malware/lockbit_ransomware/sysmon": {
+   "sha256": "7b8265b968d100892fa3ed597c099dd772425e7f16d4ffe66a0cfed12f2d40bd",
+   "events": 10920,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "file_event": 1096,
+    "process_access": 6287,
+    "process_creation": 202,
+    "registry_set": 709
+   },
+   "start": "2023-01-16T11:36:06.092Z",
+   "end": "2023-01-16T11:51:04.979Z",
+   "alerts": {
+    "T1003.001_lsass_memory_access": {
+     "count": 1,
+     "unique": 1,
+     "first": "2023-01-16T11:47:23.543Z",
+     "last": "2023-01-16T11:47:23.543Z",
+     "hosts": [
+      "win-dc-ctus-attack-range-221.attackrange.local"
+     ],
+     "records": [
+      8024
+     ]
+    }
+   },
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/malware/lockbit_ransomware/sysmon.jsonl",
+    "events": 1
    },
    "assessment": {
     "missed": [],

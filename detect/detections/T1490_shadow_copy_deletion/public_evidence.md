@@ -21,7 +21,7 @@ Public data replayed through the tested rule, not lab evidence: the maturity lev
 |---|---|
 | Public datasets | fires on 2 of 2 recordings |
 | Query parity on these events | `rasd parity` evaluates the generated KQL, SPL and Defender queries on every committed extract event of this log source, with RASD's model of each language's semantics (not on a SIEM) |
-| Verified (lab evidence) | fired on its attack step in a lab on 2026-12-16 ([evidence](evidence.md)) |
+| Verified (lab evidence) | fired on its attack step in a lab on 2026-12-17 ([evidence](evidence.md)) |
 | SIEM replay | pending ([replay checklist](../../../docs/PUBLIC_DATA_VALIDATION.md#siem-replay-checklist)) |
 | Production | pending |
 
@@ -29,8 +29,8 @@ Public data replayed through the tested rule, not lab evidence: the maturity lev
 
 | Dataset | Source | Recorded (UTC) | Events routed | Alerts | New evidence | First alert (UTC) | Host |
 |---|---|---|---:|---:|---|---|---|
-| [automatedtestingtools/PanacheSysmon_vs_AtomicRedTeam01](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/AutomatedTestingTools/PanacheSysmon_vs_AtomicRedTeam01.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-07-19 14:42:51 | 542 | 4 | 4 | 2019-07-19 14:47:40 | - |
-| [T1490/atomic_red_team/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1490/atomic_red_team/windows-sysmon.log) | Splunk Attack Data (Apache-2.0) | 2021-01-22 20:43:29 | 270 | 6 | 6 | 2021-01-22 20:43:31 | win-dc-770.attackrange.local |
+| [automatedtestingtools/PanacheSysmon_vs_AtomicRedTeam01](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/AutomatedTestingTools/PanacheSysmon_vs_AtomicRedTeam01.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-07-19 14:42:51 | 546 | 4 | 4 | 2019-07-19 14:47:40 | - |
+| [T1490/atomic_red_team/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1490/atomic_red_team/windows-sysmon.log) | Splunk Attack Data (Apache-2.0) | 2021-01-22 20:43:29 | 285 | 6 | 6 | 2021-01-22 20:43:31 | win-dc-770.attackrange.local |
 
 ## First match
 

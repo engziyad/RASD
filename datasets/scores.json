@@ -3,8 +3,8 @@
   {
    "detection": "T1003.001_lsass_memory_access",
    "score": 59,
-   "recordings": 27,
-   "fired_on": 25,
+   "recordings": 28,
+   "fired_on": 26,
    "in_sample": true,
    "sigmahq": {
     "fired": 1,
@@ -17,7 +17,7 @@
     "otrf-security-datasets",
     "splunk-attack-data"
    ],
-   "recall": 0.926,
+   "recall": 0.929,
    "lab": "none",
    "false_negatives": 9
   },
@@ -349,7 +349,7 @@
     "splunk-attack-data"
    ],
    "recall": 1.0,
-   "lab": "none",
+   "lab": "fired",
    "false_negatives": 0
   },
   {
@@ -635,17 +635,17 @@
   },
   {
    "detection": "T1486_file_encryption_burst",
-   "score": null,
-   "recordings": 0,
+   "score": 20,
+   "recordings": 1,
    "fired_on": 0,
    "in_sample": false,
    "sigmahq": null,
    "holdout": "-",
    "false_positives": 0,
    "sources": [],
-   "recall": null,
-   "lab": "none",
-   "false_negatives": 0
+   "recall": 0.0,
+   "lab": "fired",
+   "false_negatives": 1
   },
   {
    "detection": "T1558.003_kerberoasting_volume",
@@ -2644,6 +2644,18 @@
    "cause": "rule logic",
    "catalog": "blind-spot",
    "reason": "the credential is a federated identity credential, written as Update service principal with a FederatedIdentityCredentials entry among the changed properties, a blind spot the contract names; the hunt entra_federated_credential_added reads it",
+   "review": false,
+   "read": true
+  },
+  {
+   "detection": "T1486_file_encryption_burst",
+   "dataset": "splunk/malware/lockbit_ransomware/sysmon",
+   "source": "splunk-attack-data",
+   "log_source": "file_event",
+   "routed": 1096,
+   "cause": "rule logic",
+   "catalog": "gap",
+   "reason": "the recording holds the binary's 749 notes (cHpfiXA9s.README.txt, one per folder) in Sysmon 11 and no rule reads a note burst yet; it holds no file created under the family's extension (.cHpfiXA9s): the encrypted files were renamed in place, and Sysmon writes no record for a rename (a blind spot the correlation documents)",
    "review": false,
    "read": true
   }

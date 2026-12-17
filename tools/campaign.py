@@ -159,7 +159,8 @@ def resolve(camp: dict, tests: dict, stages: dict, dets: dict) -> tuple[list[dic
 
 def evidence_front_of(det_id: str) -> dict | None:
     from score import evidence_front
-    return evidence_front(DETECTIONS / det_id)
+    folder = DETECTIONS / det_id
+    return evidence_front(folder if folder.is_dir() else ROOT / "detect" / "correlations" / det_id)
 
 
 def verified(det_id: str) -> bool:
@@ -221,8 +222,8 @@ def render(camps: list[dict]) -> str:
              "run fired, stage by stage, is in [docs/ATTACK_PROOF.md](../../docs/ATTACK_PROOF.md) (`rasd campaign proof`).", "",
              "| Campaign | Stages | Raised | Verified in the lab | Gaps | Noisy |", "|---|---|---|---|---|---|"]
     for c in camps:
-        raised = sum(1 for s in c["stages"] if s["fired"])
-        proven = sum(1 for s in c["stages"] if s["verified"])
+        raised = sum(1 for s in c["stages"] if s["fired"] or s["correlations"])   # a correlation stage: its scenario fires it (red --check)
+        proven = sum(1 for s in c["stages"] if s["verified"] or any(verified(x) for x in s["correlations"]))
         gaps = sum(1 for s in c["stages"] if not s["fired"] and not s["correlations"])
         slug = re.sub(r"[^a-z0-9 -]", "", c["name"].lower()).replace(" ", "-")
         lines.append(f"| [{c['name']}](#{slug}) | {len(c['stages'])} | {raised} | {proven} | {gaps} | {'yes' if c.get('noisy') else 'no'} |")
@@ -235,7 +236,8 @@ def render(camps: list[dict]) -> str:
             needs = ((["admin"] if s["needs_admin"] else []) + ([f"-{s['opt_in']}"] if s["opt_in"] else [])
                      + [f"-{p}" for p in s["parameters"]])
             got = ", ".join(f"`{d}`" + (" (Verified)" if d in s["verified"] else "") for d in s["fired"]) or (
-                "correlation " + ", ".join(f"`{x}`" for x in s["correlations"]) if s["correlations"] else "**gap**: nothing fires")
+                "correlation " + ", ".join(f"`{x}`" + (" (Verified)" if verified(x) else "") for x in s["correlations"])
+                if s["correlations"] else "**gap**: nothing fires")
             lines.append(f"| {s['n']} | {_cell(s['phase'])} | {_cell(s['name'])} (`{s['ref']}`) | {s['technique']} "
                          f"{_cell(s['technique_name'])} | {_cell('; '.join(s['telemetry']))} | {got} | {', '.join(needs) or '-'} |")
         quiet = [s for s in c["stages"] if s["gap"]]
@@ -245,13 +247,13 @@ def render(camps: list[dict]) -> str:
 
 
 def named_today() -> dict[tuple[str, str], list[str]]:
-    """(campaign, stage) -> the detections each stage of each campaign names today."""
+    """(campaign, stage) -> the detections and correlations each stage of each campaign names today."""
     tests, stages, dets = load_tests(), load_stages(), {d.id: d for d in load_detections()}
     out: dict[tuple[str, str], list[str]] = {}
     for camp in load_campaigns():
         recs, _errs = resolve(camp, tests, stages, dets)
         for rec in recs:
-            out[(camp["id"], rec["id"])] = list(rec.get("expected") or [])
+            out[(camp["id"], rec["id"])] = list(rec.get("expected") or []) + list(rec.get("correlations") or [])
     return out
 
 
@@ -263,9 +265,12 @@ def live_runs(store: Path | None = None) -> list[dict]:
     import evidence as ev
     import profiles
     from common import load_jsonl
+    from convert import logsource_key
     from correlation_engine import load_correlations
+    from replay import route
 
     dets, corrs = load_detections(), load_correlations()
+    reads = {d.id: logsource_key(d.rule) for d in dets} | {c.id: logsource_key(c.base) for c in corrs}
     parts, notes, _problems = ev.kept_parts(store or ev.STORE)
     today = named_today()
     out = []
@@ -277,23 +282,28 @@ def live_runs(store: Path | None = None) -> list[dict]:
             run = ev.discover(part.paths, Path(tmp), strict=part.strict)
             events = [e for p in run.logs for e in load_jsonl(p)]
             events, profile = profiles.apply(events, part.options.get("profile"))
+        held = {route(e) for e in events}        # the log sources the run's exports hold a record of
         grace = int(part.options.get("grace", ev.DEFAULT_GRACE))
         starts = [ev.step_time(s, "utc_start") for s in steps]
         stages = []
         for i, step in enumerate(steps):
             start, end = starts[i], ev.step_time(step, "utc_end")
             expected: list[str] = list(step.get("detections") or [])
-            # a stage the run recorded as a gap is read with the detections the campaign names for it today: a rule
-            # written since the run is judged on the run's own records, and the page says so
-            later: list[str] = [] if expected else [d for d in today.get((str(step.get("campaign")), str(step.get("stage"))), [])
-                                                     if any(x.id == d for x in dets)]
-            expected = expected or later
+            counted: list[str] = list(step.get("correlations") or [])
+            # a stage the run recorded as a gap is read with the detections and correlations the campaign names for it
+            # today: a rule written since the run is judged on the run's own records, and the page says so
+            later: list[str] = [] if expected or counted else [
+                d for d in today.get((str(step.get("campaign")), str(step.get("stage"))), []) if d in reads]
+            expected = expected or [d for d in later if any(x.id == d for x in dets)]
+            counted = counted or [d for d in later if any(c.id == d for c in corrs)]
             fired: list[dict] = []
             other: list[dict] = []
             row = {"stage": step.get("stage"), "technique": step.get("technique"), "name": step.get("name"), "user": step.get("user"),
                    "status": step.get("status"), "error": step.get("error") or step.get("reason"),
-                   "cleanup": step.get("cleanup"), "utc_start": step.get("utc_start"), "expected": expected, "later": later,
-                   "fired": fired, "other": other}
+                   "cleanup": step.get("cleanup"), "utc_start": step.get("utc_start"), "expected": expected + counted, "later": later,
+                   "fired": fired, "other": other,
+                   # what the stage expects that the run's exports hold no record of the log source of: nothing to fire on
+                   "unrecorded": [d for d in expected + counted if reads.get(d) not in held]}
             if start and step.get("status") == "executed":
                 nxt = next((t for t in starts[i + 1:] if t), None)
                 stop = min(nxt, (end or start) + timedelta(seconds=grace)) if nxt else (end or start) + timedelta(seconds=TAIL)
@@ -309,7 +319,7 @@ def live_runs(store: Path | None = None) -> list[dict]:
                         (fired if det.id in expected else other).append(
                             {"detection": det.id, "events": len(hits), "seconds": round(took, 1), "first": hits[0][0].strftime("%H:%M:%S")})
                 for corr in corrs:
-                    if corr.id in (step.get("correlations") or []):
+                    if corr.id in counted:
                         _bound, crossed = ev.correlation_hits(corr, bound, events, 0)
                         if crossed:
                             fired.append({"detection": corr.id, "events": crossed[0]["event_count"], "seconds": round(max(
@@ -419,6 +429,12 @@ def render_proof(camps: list[dict], runs: list[dict], decoys: list[dict] | None 
                     lines.append(f"- **{s['technique']} {s['name']}**: not run. {_why(s)}"
                                  + (f" {note_text[s['stage']]}" if note_text.get(s["stage"]) else ""))
                     continue
+                if s.get("unrecorded"):
+                    lines.append(f"- **{s['technique']} {s['name']}**: ran as `{_cell(s.get('user') or r['user'])}`, and the run's "
+                                 "exports hold no record of the log source " + ", ".join(
+                                     f"`{d}` reads" + (" (rule written after the run)" if d in s.get("later", []) else "")
+                                     for d in s["unrecorded"]) + ": the rule had nothing to fire on, which says nothing of the rule.")
+                    continue
                 lines.append(f"- **{s['technique']} {s['name']}**: ran as `{_cell(s.get('user') or r['user'])}`, and the expected "
                              "rule fired on none of the events bound to it. "
                              + (note_text.get(s["stage"]) or "No note on this stage: read the step's events with `rasd evidence --run`."))
@@ -522,7 +538,7 @@ def main() -> int:
             show(c)
         return 1 if errs else 0
     for c in camps:
-        raised = sum(1 for s in c["stages"] if s["fired"])
+        raised = sum(1 for s in c["stages"] if s["fired"] or s["correlations"])
         print(f"{c['id']:<11} {len(c['stages'])} stages, {raised} raised, "
               f"{sum(1 for s in c['stages'] if s['gap'])} gap(s)  {DIM}{c['name']}{RESET}")
     for e in errs:

@@ -29,8 +29,8 @@ Public data replayed through the tested rule, not lab evidence: the maturity lev
 
 | Dataset | Source | Recorded (UTC) | Events routed | Alerts | New evidence | First alert (UTC) | Host |
 |---|---|---|---:|---:|---|---|---|
-| [credential-access/sysmon_10_1_memdump_comsvcs_minidump](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/Credential%20Access/sysmon_10_1_memdump_comsvcs_minidump.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-08-30 12:54:07 | 3 | 1 | 1 | 2019-08-30 12:54:08 | - |
-| [T1047/atomic_red_team/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1047/atomic_red_team/windows-sysmon.log) | Splunk Attack Data (Apache-2.0) | 2020-11-30 13:42:16 | 6,085 | 2 | 2 | 2020-11-30 13:44:25 | win-dc-11.attackrange.local |
+| [credential-access/sysmon_10_1_memdump_comsvcs_minidump](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/Credential%20Access/sysmon_10_1_memdump_comsvcs_minidump.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-08-30 12:54:07 | 4 | 1 | 1 | 2019-08-30 12:54:08 | - |
+| [T1047/atomic_red_team/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1047/atomic_red_team/windows-sysmon.log) | Splunk Attack Data (Apache-2.0) | 2020-11-30 13:42:16 | 6,432 | 2 | 2 | 2020-11-30 13:44:25 | win-dc-11.attackrange.local |
 
 ## Held-out files
 

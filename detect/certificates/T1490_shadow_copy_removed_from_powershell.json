@@ -7,7 +7,7 @@
   "tests": 8
  },
  "automaton_sha256": "6e8fc8c1c73dd1dab0e9401d05a686a9f2ce0c73c1fb7214c630c00dd6564500",
- "digest": "8666639ce158b941f869092cd273bc9d534752b9cdd2d34e2a930f1d8a173765",
+ "digest": "54f8466c0a3b55f1fe4b2504c485574079fdbcbd387282468b95998f71760fb0",
  "format": 1,
  "kind": "rule",
  "rule": "T1490_shadow_copy_removed_from_powershell",
@@ -82,7 +82,7 @@
   },
   {
    "event": {
-    "CommandLine": "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -NonInteractive -Command \"Get-CimInstance Win32_ShadowCopy -Filter \\\"ID='{7A2C9E41-5B3D-4F0A-8E61-0C9D2B7F4A13}'\\\" | Remove-CimInstance\"",
+    "CommandLine": "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -NonInteractive -Command \"Get-CimInstance Win32_ShadowCopy -Filter 'ID=''{7A2C9E41-5B3D-4F0A-8E61-0C9D2B7F4A13}''' | Remove-CimInstance\"",
     "Computer": "LAB-WS01.lab.local",
     "EventID": 1,
     "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",

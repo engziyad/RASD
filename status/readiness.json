@@ -24,7 +24,7 @@
       ],
       "diverging": [],
       "none": {},
-      "events": 1114
+      "events": 1115
     },
     "red_tests": [
       "lsass_memory_access"
@@ -923,15 +923,13 @@
     "kind": "detection",
     "strength": 48,
     "resistance": 100,
-    "dfir": 70,
+    "dfir": 90,
     "public": 63,
     "not_applicable": [],
-    "lab": "none",
-    "recommendation": "Lab Only",
+    "lab": "fired",
+    "recommendation": "Staging",
     "short_of": [
-      "no kept lab run has fired it",
-      "strength 48 < 70",
-      "dfir 70 < 80"
+      "strength 48 < 70"
     ],
     "query_forms": {
       "identical": [
@@ -1698,14 +1696,13 @@
     "kind": "correlation",
     "strength": null,
     "resistance": null,
-    "dfir": 70,
-    "public": null,
+    "dfir": 90,
+    "public": 20,
     "not_applicable": [],
-    "lab": "none",
-    "recommendation": "Lab Only",
+    "lab": "fired",
+    "recommendation": "Staging",
     "short_of": [
-      "no kept lab run has fired it",
-      "dfir 70 < 80"
+      "public 20 < 60"
     ],
     "query_forms": null,
     "red_tests": [

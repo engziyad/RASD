@@ -20,7 +20,7 @@ safety:
 execution:
   - "Invoke-CimMethod -ClassName Win32_ShadowCopy -MethodName Create -Arguments @{Volume='C:\\'; Context='ClientAccessible'}"
   - "vssadmin.exe delete shadows /shadow={<id>} /quiet"
-  - "Second step: another copy made the same way, then powershell.exe -Command \"Get-CimInstance Win32_ShadowCopy -Filter \\\"ID='<id>'\\\" | Remove-CimInstance\""
+  - "Second step: another copy made the same way, then powershell.exe -Command \"Get-CimInstance Win32_ShadowCopy -Filter 'ID=''<id>''' | Remove-CimInstance\" (no double quote inside the code: Windows PowerShell 5.1 passes a program its arguments without escaping inner double quotes)"
   - cleanup.ps1 deletes the run's copy by its ID if it is still there and removes the marker folder
 steps:
   - id: shadow_copy_removal
@@ -49,7 +49,7 @@ telemetry:
     description: powershell.exe whose command line reads Win32_ShadowCopy and removes the run's copy
     fields:
       Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
-      CommandLine: 'powershell.exe -NoProfile -NonInteractive -Command Get-CimInstance Win32_ShadowCopy -Filter "ID=''<id>''" | Remove-CimInstance'
+      CommandLine: '"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "Get-CimInstance Win32_ShadowCopy -Filter ''ID=''''<id>'''''' | Remove-CimInstance"'
     used_by: [T1490_shadow_copy_removed_from_powershell]
   - source: Security
     event: "4688 · A new process has been created"

@@ -7,7 +7,7 @@
 | **Severity** | `high` |
 | **Type** | Sigma correlation · >= 10 distinct TargetFilename per Computer, Image in 5m windows · base rule [`document_written_under_appended_extension`](base.yml) |
 | **Maturity** | **SIEM-Ready** ([model](../../../docs/RASD_MATURITY_MODEL.md)) |
-| **Engineering Score** | 100/100 · operational pending - [run the lab](../../../docs/OPERATIONAL_VALIDATION.md) |
+| **Engineering Score** | 100/100 · operational 45/100 |
 | **Tests** | base rule: 10 true positive · 25 true negative · 9 technique mutations · 10 scenarios (4 fire, 6 silent) |
 | **Proof** | base rule: 100% of 26 mutants killed · fuzzer resistance 100% over 30 variants · correlation: 6/6 parameter mutants killed |
 | **Behaviour proof** | base rule: 1 of 6 variants proven for every event · 1 known gap, each with an engine-confirmed event · 4 exclusions proven quiet ([certificate](../../../docs/CERTIFICATES.md#t1486-document-written-under-an-appended-extension)) |

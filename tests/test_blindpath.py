@@ -169,7 +169,7 @@ class ModelFile(unittest.TestCase):
                                                        "T1098.001_entra_application_credential_added",
                                                        "T1098.003_azure_privileged_role_assigned",
                                                        "T1098.003_entra_directory_role_assigned",
-                                                       "T1098.006_kubernetes_cluster_admin_binding",
+                                                       "T1098.006_kubernetes_cluster_admin_binding", "T1486_file_encryption_burst",
                                                        "T1490_shadow_copy_deletion", "T1490_shadow_copy_removed_from_powershell",
                                                        "T1552.007_kubernetes_secret_read", "T1560.001_archive_staged_for_collection",
                                                        "T1609_kubernetes_pod_exec", "T1685.002_aws_cloudtrail_logging_stopped",
@@ -959,7 +959,7 @@ class Reports(unittest.TestCase):
 
     def test_the_result_is_json(self):
         doc = json.loads(json.dumps(self.res))
-        self.assertEqual((doc["format"], doc["rules"], doc["correlations"]), (1, 34, 4))
+        self.assertEqual((doc["format"], doc["rules"], doc["correlations"]), (1, 34, 5))
         self.assertEqual([w["id"] for w in doc["ways"]], list(range(1, len(doc["ways"]) + 1)))
 
 

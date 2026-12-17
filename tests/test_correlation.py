@@ -25,6 +25,7 @@ SPRAY = "T1110.003_password_spray_burst"
 ROAST = "T1558.003_kerberoasting_volume"
 API = "T1595.003_api_auth_probing"
 IDOR = "T1190_object_id_enumeration"
+BURST = "T1486_file_encryption_burst"
 
 
 def spray():
@@ -108,7 +109,7 @@ class Proofs(unittest.TestCase):
         cls.report = correlate.check(queries=True)
 
     def test_every_correlation_is_proven(self):
-        self.assertEqual(set(self.report), {SPRAY, ROAST, API, IDOR})
+        self.assertEqual(set(self.report), {SPRAY, ROAST, API, IDOR, BURST})
         for cid, r in self.report.items():
             self.assertEqual(correlate.failures(r), [], cid)
 

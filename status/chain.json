@@ -1,6 +1,6 @@
 {
  "rasd_chain": 1,
- "as_of": "2026-12-16",
+ "as_of": "2026-12-17",
  "question": "When a detection is quiet, is that evidence that nothing happened?",
  "summary": {
   "detections": 39,
@@ -8,9 +8,9 @@
   "cells": {
    "broken": 0,
    "open": 34,
-   "claimed": 10,
-   "modelled": 27,
-   "witnessed": 124,
+   "claimed": 8,
+   "modelled": 25,
+   "witnessed": 128,
    "standing": 0
   },
   "witnessed_end_to_end": 22,
@@ -38,7 +38,7 @@
     },
     "carried": {
      "grade": "modelled",
-     "why": "the generated KQL and SPL return the rule's verdict on 1114 events (RASD's model of each language, not a SIEM)",
+     "why": "the generated KQL and SPL return the rule's verdict on 1115 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/T1003.001_lsass_memory_access.spl"
     },
     "raised": {
@@ -653,7 +653,7 @@
    "links": {
     "seen": {
      "grade": "witnessed",
-     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-16 11:44 UTC, step shadow_copy_removal/shadow_copy_removal, bound by host and time window",
+     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-17 20:02 UTC, step shadow_copy_removal/shadow_copy_removal, bound by host and time window",
      "proof": "detect/detections/T1490_shadow_copy_deletion/evidence.md"
     },
     "delivered": {
@@ -673,23 +673,23 @@
     },
     "raised": {
      "grade": "open",
-     "why": "fired on FS01 at 2026-12-16 11:44 UTC, step shadow_copy_removal/shadow_copy_removal, bound by host and time window",
+     "why": "fired on FS01 at 2026-12-17 20:02 UTC, step shadow_copy_removal/shadow_copy_removal, bound by host and time window",
      "proof": "detect/detections/T1490_shadow_copy_deletion/evidence.md"
     }
    },
    "weakest": "raised",
    "weakest_grade": "open",
-   "quiet": "Not evidence yet: Raised is open. Fired on FS01 at 2026-12-16 11:44 UTC, step shadow_copy_removal/shadow_copy_removal, bound by host and time window.",
+   "quiet": "Not evidence yet: Raised is open. Fired on FS01 at 2026-12-17 20:02 UTC, step shadow_copy_removal/shadow_copy_removal, bound by host and time window.",
    "unmapped_stages": []
   },
   {
    "id": "T1490_shadow_copy_removed_from_powershell",
-   "verdict": "Unverified",
+   "verdict": "Partially Verified",
    "links": {
     "seen": {
-     "grade": "claimed",
-     "why": "its telemetry contract names the record; no lab host has recorded its step yet",
-     "proof": "detect/detections/T1490_shadow_copy_removed_from_powershell/contract.yml"
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-17 20:02 UTC, step shadow_copy_removal/shadow_copy_removal_powershell, bound by host and time window",
+     "proof": "detect/detections/T1490_shadow_copy_removed_from_powershell/evidence.md"
     },
     "delivered": {
      "grade": "open",
@@ -697,9 +697,9 @@
      "proof": null
     },
     "matched": {
-     "grade": "modelled",
-     "why": "survived tests, mutations, evasion fuzzer, exact automaton; no real attack step has met it",
-     "proof": "detect/detections/T1490_shadow_copy_removed_from_powershell/tests/"
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/detections/T1490_shadow_copy_removed_from_powershell/evidence.md"
     },
     "carried": {
      "grade": "modelled",
@@ -708,13 +708,13 @@
     },
     "raised": {
      "grade": "open",
-     "why": "no kept lab run has run its step yet",
-     "proof": "docs/EVIDENCE_PLAN.md"
+     "why": "fired on FS01 at 2026-12-17 20:02 UTC, step shadow_copy_removal/shadow_copy_removal_powershell, bound by host and time window",
+     "proof": "detect/detections/T1490_shadow_copy_removed_from_powershell/evidence.md"
     }
    },
    "weakest": "raised",
    "weakest_grade": "open",
-   "quiet": "Not evidence yet: Raised is open. No kept lab run has run its step yet.",
+   "quiet": "Not evidence yet: Raised is open. Fired on FS01 at 2026-12-17 20:02 UTC, step shadow_copy_removal/shadow_copy_removal_powershell, bound by host and time window.",
    "unmapped_stages": []
   },
   {
@@ -1279,12 +1279,12 @@
   },
   {
    "id": "T1486_file_encryption_burst",
-   "verdict": "Unverified",
+   "verdict": "Partially Verified",
    "links": {
     "seen": {
-     "grade": "claimed",
-     "why": "its telemetry contract names the record; no lab host has recorded its step yet",
-     "proof": "detect/correlations/T1486_file_encryption_burst/contract.yml"
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-17 19:45 UTC, step file_encryption/encrypt_run_files, bound by host and time window; client address",
+     "proof": "detect/correlations/T1486_file_encryption_burst/evidence.md"
     },
     "delivered": {
      "grade": "open",
@@ -1292,9 +1292,9 @@
      "proof": null
     },
     "matched": {
-     "grade": "modelled",
-     "why": "survived tests, mutations, evasion fuzzer, scenarios; no real attack step has met it",
-     "proof": "detect/correlations/T1486_file_encryption_burst/tests/"
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/correlations/T1486_file_encryption_burst/evidence.md"
     },
     "carried": {
      "grade": "modelled",
@@ -1303,13 +1303,13 @@
     },
     "raised": {
      "grade": "open",
-     "why": "no kept lab run has run its step yet",
-     "proof": "docs/EVIDENCE_PLAN.md"
+     "why": "fired on FS01 at 2026-12-17 19:45 UTC, step file_encryption/encrypt_run_files, bound by host and time window; client address",
+     "proof": "detect/correlations/T1486_file_encryption_burst/evidence.md"
     }
    },
    "weakest": "raised",
    "weakest_grade": "open",
-   "quiet": "Not evidence yet: Raised is open. No kept lab run has run its step yet.",
+   "quiet": "Not evidence yet: Raised is open. Fired on FS01 at 2026-12-17 19:45 UTC, step file_encryption/encrypt_run_files, bound by host and time window; client address.",
    "unmapped_stages": []
   },
   {

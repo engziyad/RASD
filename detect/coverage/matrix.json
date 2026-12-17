@@ -639,8 +639,8 @@
     "tactics": [
       "impact"
     ],
-    "status": "Partial",
-    "priority": 32,
+    "status": "Verified",
+    "priority": 13,
     "groups": 20,
     "actor": "Medusa Group",
     "detections": [
@@ -651,7 +651,7 @@
     ],
     "sigmahq": 14,
     "sigmahq_with_subs": 14,
-    "next": "Run its offensive test in the lab and keep the run (`rasd evidence --keep`), so the rule is proven on a real host"
+    "next": ""
   },
   {
     "technique": "T1490",

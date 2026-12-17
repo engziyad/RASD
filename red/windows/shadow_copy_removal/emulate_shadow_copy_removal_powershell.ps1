@@ -28,7 +28,10 @@ $id = [string]$made.ShadowID
 if ($id -notmatch '^\{[0-9A-Fa-f-]{36}\}$') { throw "unexpected shadow copy ID $id" }
 [System.IO.File]::WriteAllText((Join-Path $dir 'shadow-ps.txt'), $id)
 Write-Host "[T1490] shadow copy $id created for this run"
-$code = "Get-CimInstance Win32_ShadowCopy -Filter `"ID='$id'`" | Remove-CimInstance"
+# no double quote inside the code: Windows PowerShell 5.1 passes an argument to a program without escaping the double
+# quotes in it, so -Filter "ID='{...}'" reached the child as ID='{...}', a bare word it read as ID={...}, an invalid WQL
+# query (the first lab run, 17 Dec 2026); the WQL value is quoted with single quotes, doubled inside a single-quoted string
+$code = "Get-CimInstance Win32_ShadowCopy -Filter 'ID=''$id''' | Remove-CimInstance"
 & powershell.exe -NoProfile -NonInteractive -Command $code
 if ($LASTEXITCODE -ne 0) { throw "powershell exited with $LASTEXITCODE" }
 Write-Host "[T1490] PowerShell removed shadow copy $id through Win32_ShadowCopy"

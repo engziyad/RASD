@@ -24,8 +24,8 @@ Measured from the start of the emulation step. *Telemetry* is the time until the
 | T1098.006_kubernetes_cluster_admin_binding | 0.452 s | not provided | - | 0/15 |
 | T1110.002_crackable_decoy_correct_password | 0.4 s | 553.142 s | 552.743 s | 5/15 |
 | T1218.011_rundll32_suspicious_execution | 0.027 s | 348.89 s | 348.863 s | 5/15 |
-| T1490_shadow_copy_deletion | 1.479 s | not provided | - | 0/15 |
-| T1490_shadow_copy_removed_from_powershell | pending | pending | - | - |
+| T1490_shadow_copy_deletion | 0.991 s | not provided | - | 0/15 |
+| T1490_shadow_copy_removed_from_powershell | 0.844 s | not provided | - | 0/15 |
 | T1547.001_registry_run_key_persistence | 0.054 s | 508.901 s | 508.847 s | 5/15 |
 | T1552.001_honey_file_access | 1.781 s | 590.091 s | 588.31 s | 5/15 |
 | T1552.007_kubernetes_secret_read | 0.622 s | not provided | - | 0/15 |
@@ -42,7 +42,7 @@ Measured from the start of the emulation step. *Telemetry* is the time until the
 | T1685.005_system_log_cleared | 0.297 s | 526.672 s | 526.375 s | 5/15 |
 | T1110.003_password_spray_burst | 0.777 s | 834.794 s | 834.017 s | 5/15 |
 | T1190_object_id_enumeration | 0.253 s | 190.253 s | 190.0 s | 10/15 |
-| T1486_file_encryption_burst | pending | pending | - | - |
+| T1486_file_encryption_burst | 0.864 s | not provided | - | 0/15 |
 | T1558.003_kerberoasting_volume | 1.835 s | 839.668 s | 837.833 s | 5/15 |
 | T1595.003_api_auth_probing | 1.852 s | 557.852 s | 556.0 s | 5/15 |
 

@@ -27,7 +27,7 @@ Remove a host's recovery point the way ransomware does just before it encrypts, 
 
 1. Invoke-CimMethod -ClassName Win32\_ShadowCopy -MethodName Create -Arguments @{Volume='C:\\'; Context='ClientAccessible'}
 2. vssadmin.exe delete shadows /shadow={&lt;id&gt;} /quiet
-3. Second step: another copy made the same way, then powershell.exe -Command "Get-CimInstance Win32\_ShadowCopy -Filter \\"ID='&lt;id&gt;'\\" | Remove-CimInstance"
+3. Second step: another copy made the same way, then powershell.exe -Command "Get-CimInstance Win32\_ShadowCopy -Filter 'ID=''&lt;id&gt;''' | Remove-CimInstance" (no double quote inside the code: Windows PowerShell 5.1 passes a program its arguments without escaping inner double quotes)
 4. cleanup.ps1 deletes the run's copy by its ID if it is still there and removes the marker folder
 
 ### Steps and the detections they must trigger

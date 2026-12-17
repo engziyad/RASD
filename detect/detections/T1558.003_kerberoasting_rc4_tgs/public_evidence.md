@@ -32,7 +32,7 @@ Public data replayed through the tested rule, not lab evidence: the maturity lev
 |---|---|---|---:|---:|---|---|---|
 | [T1558.003/kerberoasting_spn_request_with_rc4_encryption/windows-xml](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1558.003/kerberoasting_spn_request_with_rc4_encryption/windows-xml.log) | Splunk Attack Data (Apache-2.0) | 2024-04-08 23:56:13 | 1 | 1 | 1 | 2024-04-08 23:56:13 | ar-win-dc.attackrange.local |
 | [T1558.003/unusual_number_of_kerberos_service_tickets_requested/windows-xml](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1558.003/unusual_number_of_kerberos_service_tickets_requested/windows-xml.log) | Splunk Attack Data (Apache-2.0) | 2024-02-29 05:22:36 | 44 | 7 | 7 | 2024-03-02 23:54:04 | ar-win-dc.attackrange.local |
-| [purplesharp_ad_playbook_I](https://github.com/OTRF/Security-Datasets/blob/d9d40ef123d2c87d5d3df28c96bcab4f0faccc87/datasets/atomic/windows/lateral_movement/host/purplesharp_ad_playbook_I.zip) | OTRF Security-Datasets (MIT) | 2020-10-22 08:29:48 | 4,349 | 5 | 5 | 2020-10-22 08:29:55 | MORDORDC.theshire.local |
+| [purplesharp_ad_playbook_I](https://github.com/OTRF/Security-Datasets/blob/d9d40ef123d2c87d5d3df28c96bcab4f0faccc87/datasets/atomic/windows/lateral_movement/host/purplesharp_ad_playbook_I.zip) | OTRF Security-Datasets (MIT) | 2020-10-22 08:29:48 | 4,977 | 5 | 5 | 2020-10-22 08:29:55 | MORDORDC.theshire.local |
 
 T1558.003/unusual_number_of_kerberos_service_tickets_requested/windows-xml repeats records: 115 repeats are read once, 85 of them with a field edited; the alerts above are on distinct records.
 

@@ -29,7 +29,7 @@ Public data replayed through the tested rule, not lab evidence: the maturity lev
 
 | Dataset | Source | Recorded (UTC) | Events routed | Alerts | New evidence | First alert (UTC) | Host |
 |---|---|---|---:|---:|---|---|---|
-| [T1560.001/archive_utility/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1560.001/archive_utility/windows-sysmon.log) | Splunk Attack Data (Apache-2.0) | 2021-04-22 18:33:14 | 7,953 | 5 | 5 | 2021-04-22 18:35:57 | win-host-5.attackrange.local, win-dc-233.attackrange.local |
+| [T1560.001/archive_utility/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1560.001/archive_utility/windows-sysmon.log) | Splunk Attack Data (Apache-2.0) | 2021-04-22 18:33:14 | 8,729 | 5 | 5 | 2021-04-22 18:35:57 | win-host-5.attackrange.local, win-dc-233.attackrange.local |
 
 ## First match
 

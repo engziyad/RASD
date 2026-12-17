@@ -541,7 +541,13 @@ def random_sequences(corr: Correlation, params: Params, count: int = RANDOM_SEQU
                 for g, v in group.items():
                     setf(ev, g, v if rng.random() < 0.85 else rng.choice(choices[g]))
                 if params.counted:                         # mostly distinct, sometimes a repeat
-                    setf(ev, params.counted, f"acct{n if rng.random() < 0.8 else rng.randrange(size):02d}")
+                    tag = f"acct{n if rng.random() < 0.8 else rng.randrange(size):02d}"
+                    was = _get_field(ev, params.counted)
+                    setf(ev, params.counted, tag)
+                    if was not in (None, "") and not fn(ev):
+                        # the base rule reads the counted field itself (a file name it matches the shape of): a bare
+                        # tag would leave the burst with no event to count, so the tag goes in front of the value
+                        setf(ev, params.counted, tag + str(was))
                 seq.append(ev)
         for _ in range(rng.randint(0 if i % 2 else 1, 30)):  # noise
             ev = dict(rng.choice(pool))

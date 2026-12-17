@@ -124,7 +124,9 @@ class Campaigns(unittest.TestCase):
         self.assertIn('"/shadow=$id"', shadow)
         self.assertNotRegex(shadow, r"(?i)/all\b|/oldest|resize")
         ps = (ROOT / "red" / "windows" / "shadow_copy_removal" / "emulate_shadow_copy_removal_powershell.ps1").read_text(encoding="utf-8")
-        self.assertIn("-Filter `\"ID='$id'`\"", ps)
+        # the WQL value in single quotes: Windows PowerShell 5.1 drops the double quotes inside an argument it passes on
+        self.assertIn("-Filter 'ID=''$id'''", ps)
+        self.assertNotIn('`"', ps.split("$code = ", 1)[1].splitlines()[0])
         self.assertNotRegex(ps, r"(?i)ForEach-Object|/all\b")
         undo = (ROOT / "red" / "windows" / "shadow_copy_removal" / "cleanup.ps1").read_text(encoding="utf-8")
         self.assertIn("$_.ID -eq $id", undo)
@@ -170,8 +172,8 @@ class AttackProof(unittest.TestCase):
                 "user": "LAB\\FS01$", "marker": "rasd_9e92b921", "status": "executed", "cleanup": "verified"}
         steps = [base | {"stage": "execute", "technique": "T1059.001", "name": "encoded", "utc_start": "2026-12-16T11:44:06.100Z",
                          "utc_end": "2026-12-16T11:44:06.500Z", "detections": ["T1059.001_powershell_encoded_command"]},
-                 base | {"stage": "encrypt", "technique": "T1486", "name": "encrypt", "utc_start": "2026-12-16T11:44:09.000Z",
-                         "utc_end": "2026-12-16T11:44:10.000Z", "detections": []}]
+                 base | {"stage": "staging", "technique": "T1074.001", "name": "staging", "utc_start": "2026-12-16T11:44:09.000Z",
+                         "utc_end": "2026-12-16T11:44:10.000Z", "detections": []}]     # a stage the campaign names nothing for
         with tempfile.TemporaryDirectory() as tmp:
             runs = campaign.live_runs(self.store(Path(tmp), steps, [enc]))
         self.assertEqual(len(runs), 1)
@@ -182,6 +184,33 @@ class AttackProof(unittest.TestCase):
         self.assertIn("| Ransomware-style chain | `rasd_9e92b921` | FS01 | 2 of 2 | 1 | 1 | 0 | verified |", page)
         self.assertIn("nothing fired in its window", page)
         self.assertIn("a lab made for the test", page)
+
+    def test_a_correlation_written_since_the_run_reads_the_run_and_says_when_it_holds_nothing(self):
+        # 17 Dec 2026: the kept ransomware run of 16 Dec recorded the encryption stage as a gap and its export kept no
+        # Sysmon 11; T1486_file_encryption_burst, written after it, counts file creations. The page says the run holds
+        # no record of the log source the correlation reads, instead of calling the rule quiet
+        base = {"campaign": "ransomware", "host": "FS01", "host_netbios": "FS01", "host_ips": ["192.168.56.132"],
+                "user": "LAB\\FS01$", "marker": "rasd_9e92b921", "status": "executed", "cleanup": "verified"}
+        steps = [base | {"stage": "encrypt", "technique": "T1486", "name": "encrypt", "utc_start": "2026-12-16T11:44:09.000Z",
+                         "utc_end": "2026-12-16T11:44:10.000Z", "detections": []}]
+        proc = {"EventID": 1, "Channel": "Microsoft-Windows-Sysmon/Operational", "Computer": "FS01",
+                "Image": "C:\\Windows\\System32\\notepad.exe", "CommandLine": "notepad.exe", "TimeCreated": "2026-12-16T11:44:09.400Z"}
+        with tempfile.TemporaryDirectory() as tmp:
+            runs = campaign.live_runs(self.store(Path(tmp), steps, [proc]))
+        stage = runs[0]["stages"][0]
+        self.assertEqual((stage["expected"], stage["later"], stage["unrecorded"]), (["T1486_file_encryption_burst"],) * 3)
+        page = campaign.render_proof(campaign.build()[0], runs)
+        self.assertIn("hold no record of the log source `T1486_file_encryption_burst` reads (rule written after the run)", page)
+        # the same stage with the twenty file creations of the run raises the correlation
+        files = [{"EventID": 11, "Channel": "Microsoft-Windows-Sysmon/Operational", "Computer": "FS01",
+                  "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+                  "TargetFilename": f"C:\\ProgramData\\rasd_9e92b921\\file_encryption\\data\\doc{n:02d}.txt.rasdlock",
+                  "TimeCreated": f"2026-12-16T11:44:09.{n * 30:03d}Z"} for n in range(1, 21)]
+        with tempfile.TemporaryDirectory() as tmp:
+            runs = campaign.live_runs(self.store(Path(tmp), steps, files))
+        stage = runs[0]["stages"][0]
+        self.assertEqual([f["detection"] for f in stage["fired"]], ["T1486_file_encryption_burst"])
+        self.assertEqual(stage["unrecorded"], [])
 
     def test_a_gap_stage_is_read_with_the_rule_written_since_the_run(self):
         # 17 Dec 2026: the kept runs of 16 Dec recorded the shadow copy stage as a gap; T1490_shadow_copy_deletion,

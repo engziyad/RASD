@@ -30,7 +30,7 @@ Public data replayed through the tested rule, not lab evidence: the maturity lev
 
 | Dataset | Source | Recorded (UTC) | Events routed | Alerts | New evidence | First alert (UTC) | Host |
 |---|---|---|---:|---:|---|---|---|
-| [T1053.005/atomic_red_team/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1053.005/atomic_red_team/windows-sysmon.log) | Splunk Attack Data (Apache-2.0) | 2020-12-07 12:33:51 | 5,911 | 1 | 1 | 2020-12-07 12:36:14 | win-dc-893.attackrange.local |
+| [T1053.005/atomic_red_team/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1053.005/atomic_red_team/windows-sysmon.log) | Splunk Attack Data (Apache-2.0) | 2020-12-07 12:33:51 | 6,151 | 1 | 1 | 2020-12-07 12:36:14 | win-dc-893.attackrange.local |
 | [T1053.005/atomic_red_team/windows-security.log](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1053.005/atomic_red_team/windows-security.log) | Splunk Attack Data (Apache-2.0) | 2021-04-19 18:26:42 | 594 | 1 | 1 | 2021-04-19 18:27:53 | win-host-5.attackrange.local |
 
 ## Where it stays quiet

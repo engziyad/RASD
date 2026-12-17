@@ -6,9 +6,9 @@
 | **ATT&CK** | [T1490](https://attack.mitre.org/techniques/T1490/) Inhibit System Recovery (impact) |
 | **Severity** | `high` |
 | **Maturity** | **SIEM-Ready** ([model](../../../docs/RASD_MATURITY_MODEL.md)) |
-| **Engineering Score** | 100/100 · operational pending - [run the lab](../../../docs/OPERATIONAL_VALIDATION.md) |
+| **Engineering Score** | 100/100 · operational 45/100 |
 | **Tests** | 7 true positive · 5 true negative · 4 technique mutations |
-| **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 91 variants (11 of them read by a shadow rule, not by the rule) |
+| **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 94 variants (14 of them read by a shadow rule, not by the rule) |
 | **Behaviour proof** | 1 of 4 variants proven for every event · 2 known gaps, each with an engine-confirmed event · 1 exclusion proven quiet ([certificate](../../../docs/CERTIFICATES.md#t1490-shadow-copies-deleted-from-powershell)) |
 | **Parity** | KQL and SPL identical to the rule on 1844 events · Defender advanced hunting identical on the same events (RASD's offline KQL / SPL model, not yet a live SIEM) |
 | **Public data** | fires on 1 of 1 public recordings of its behaviour · 1 alert · 0 labelled false positives · [evidence](public_evidence.md) |

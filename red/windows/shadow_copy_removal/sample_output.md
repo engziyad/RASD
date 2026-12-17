@@ -37,7 +37,7 @@ This is true positive *red: shadow_copy_removal emulation (PowerShell)* in [`tes
   "EventID": 1,
   "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
   "OriginalFileName": "PowerShell.EXE",
-  "CommandLine": "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -NonInteractive -Command \"Get-CimInstance Win32_ShadowCopy -Filter \\\"ID='{7A2C9E41-5B3D-4F0A-8E61-0C9D2B7F4A13}'\\\" | Remove-CimInstance\"",
+  "CommandLine": "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -NonInteractive -Command \"Get-CimInstance Win32_ShadowCopy -Filter 'ID=''{7A2C9E41-5B3D-4F0A-8E61-0C9D2B7F4A13}''' | Remove-CimInstance\"",
   "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
   "User": "LAB\\labadmin",
   "Computer": "LAB-WS01.lab.local"

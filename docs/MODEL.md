@@ -67,7 +67,7 @@ A link carries one grade, and a chain is as strong as its weakest link.
 
 ## Where the library stands
 
-22 of 39 chains witnessed end to end in a lab; 0 of 39 watched where they run. Of 195 links: 34 open, 10 claimed, 27 modelled, 124 witnessed.
+22 of 39 chains witnessed end to end in a lab; 0 of 39 watched where they run. Of 195 links: 34 open, 8 claimed, 25 modelled, 128 witnessed.
 
 | Detection | Verdict | Seen | Delivered | Matched | Carried | Raised | Weakest link |
 |---|---|---|---|---|---|---|---|
@@ -90,7 +90,7 @@ A link carries one grade, and a chain is as strong as its weakest link.
 | `T1110.002_crackable_decoy_correct_password` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1218.011_rundll32_suspicious_execution` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1490_shadow_copy_deletion` | Partially Verified | witnessed | open | witnessed | modelled | open | Raised |
-| `T1490_shadow_copy_removed_from_powershell` | Unverified | claimed | open | modelled | modelled | open | Raised |
+| `T1490_shadow_copy_removed_from_powershell` | Partially Verified | witnessed | open | witnessed | modelled | open | Raised |
 | `T1547.001_registry_run_key_persistence` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1552.001_honey_file_access` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1552.007_kubernetes_secret_read` | Partially Verified | witnessed | open | witnessed | modelled | open | Raised |
@@ -107,7 +107,7 @@ A link carries one grade, and a chain is as strong as its weakest link.
 | `T1685.005_system_log_cleared` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1110.003_password_spray_burst` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1190_object_id_enumeration` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
-| `T1486_file_encryption_burst` | Unverified | claimed | open | modelled | modelled | open | Raised |
+| `T1486_file_encryption_burst` | Partially Verified | witnessed | open | witnessed | modelled | open | Raised |
 | `T1558.003_kerberoasting_volume` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1595.003_api_auth_probing` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 

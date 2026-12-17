@@ -68,8 +68,8 @@ DFIR readiness **90/100** (missing: siem timeline) · severity high · contract 
 
 **Expected timeline** (the kept lab run)
 
-- T+0 s: the emulation step started on FS01 (2026-12-16T11:44:09.044525Z, test `shadow_copy_removal`)
-- T+1.479 s: the matching event was written on the host (1 event(s))
+- T+0 s: the emulation step started on FS01 (2026-12-17T20:02:27.944728Z, test `shadow_copy_removal`)
+- T+0.991 s: the matching event was written on the host (1 event(s))
 - cleanup: verified
 
 **Commands**
@@ -106,7 +106,7 @@ Sysmon
 
 ### T1490_shadow_copy_removed_from_powershell
 
-DFIR readiness **70/100** (missing: timeline, siem timeline) · severity high · contract [`T1490_shadow_copy_removed_from_powershell/contract.yml`](../../detect/detections/T1490_shadow_copy_removed_from_powershell/contract.yml), fields the rule needs: `Image`, `OriginalFileName`, `CommandLine`
+DFIR readiness **90/100** (missing: siem timeline) · severity high · contract [`T1490_shadow_copy_removed_from_powershell/contract.yml`](../../detect/detections/T1490_shadow_copy_removed_from_powershell/contract.yml), fields the rule needs: `Image`, `OriginalFileName`, `CommandLine`
 
 **Evidence checklist**
 
@@ -117,7 +117,9 @@ DFIR readiness **70/100** (missing: timeline, siem timeline) · severity high ·
 
 **Expected timeline** (the kept lab run)
 
-- No lab run kept for this detection yet.
+- T+0 s: the emulation step started on FS01 (2026-12-17T20:02:31.038576Z, test `shadow_copy_removal`)
+- T+0.844 s: the matching event was written on the host (1 event(s))
+- cleanup: verified
 
 **Commands**
 
