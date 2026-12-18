@@ -151,6 +151,13 @@ footprints:
       - {artifact: sysmon_1, shows: the encrypting process}
     note: The encrypted files and the note stay on disk until they are restored; a file server encrypted over SMB records the writes under its own System process, and the client that sent them keeps the process records
 
+  T1486_ransom_note_burst:
+    reads: sysmon_11
+    writes:
+      - {artifact: usn_record, shows: each note created, and each file the family renamed in place}
+      - {artifact: sysmon_1, shows: the process that wrote the notes}
+    note: The notes stay in every folder the family reached until someone removes them, so the folders tell the reach of the encryption even where a rename in place left no file creation; a file server encrypted over SMB records the notes under its own System process
+
   T1558.003_honey_spn_ticket_request:
     reads: dc_4769
     writes: []

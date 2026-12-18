@@ -11,7 +11,7 @@
 | **Tests** | base rule: 10 true positive · 25 true negative · 9 technique mutations · 10 scenarios (4 fire, 6 silent) |
 | **Proof** | base rule: 100% of 26 mutants killed · fuzzer resistance 100% over 30 variants · correlation: 6/6 parameter mutants killed |
 | **Behaviour proof** | base rule: 1 of 6 variants proven for every event · 1 known gap, each with an engine-confirmed event · 4 exclusions proven quiet ([certificate](../../../docs/CERTIFICATES.md#t1486-document-written-under-an-appended-extension)) |
-| **Parity** | base filter identical on 164 events · aggregation identical in SPL and KQL on 1120 runs (160 sequences × 7 parameter sets) |
+| **Parity** | base filter identical on 196 events · aggregation identical in SPL and KQL on 1120 runs (160 sequences × 7 parameter sets) |
 | **Guarantee** | a burst of 19+ always alerts, whatever the window alignment (checked with the engine at 120 alignments × 3 spreads); 18 can be split by a boundary |
 | **Public data** | no public dataset records it yet · [why](public_evidence.md) |
 | **Rule** | [`correlation.yml`](correlation.yml) · [`base.yml`](base.yml) · [KQL](../../../queries/kql/correlations/T1486_file_encryption_burst.kql) · [SPL](../../../queries/spl/correlations/T1486_file_encryption_burst.spl) · [scenarios](tests/scenarios.yml) |

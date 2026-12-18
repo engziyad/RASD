@@ -50,7 +50,7 @@ witnesses:
   sysmon_11:
     proof: event
     why: Sysmon writes a file creation only for the files its configuration includes; a quiet host may simply write no file it names
-    enable: Add a FileCreate rule for document names followed by another extension to the Sysmon configuration (red/lab/sysmon-rasd.xml)
+    enable: Add FileCreate rules for document names followed by another extension and for text, HTML, HTA and RTF files named like a ransom note to the Sysmon configuration (red/lab/sysmon-rasd.xml)
     basis: vendor
   sysmon_13:
     proof: event

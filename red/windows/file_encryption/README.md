@@ -10,12 +10,12 @@
 
 ## Objective
 
-Encrypt files the way ransomware that writes each encrypted copy as a new file does, and prove the file encryption burst correlation counts them: twenty documents the run writes itself, each encrypted with AES-256 into &lt;name&gt;.rasdlock, the plain copy removed and a note left beside them. The key and every file's hash are kept, so cleanup recovers each file exactly before anything is removed, and no file that existed before the run is read or written.
+Encrypt files the way ransomware that writes each encrypted copy as a new file does, and prove the file encryption burst and the ransom note burst correlations count them: twenty documents the run writes itself, one in each of twenty folders, each encrypted with AES-256 into &lt;name&gt;.rasdlock, the plain copy removed and a note of one name left in each folder. The key and every file's hash are kept, so cleanup recovers each file exactly before anything is removed, and no file that existed before the run is read or written.
 
 ## Prerequisites
 
 - Windows lab VM, PowerShell 5.1 or 7 (no administrator rights needed)
-- Sysmon with FileCreate (Event ID 11) for files whose name carries a document's extension followed by another (red/lab/sysmon-rasd.xml); Defender for Endpoint records the same files as DeviceFileEvents
+- Sysmon with FileCreate (Event ID 11) for files whose name carries a document's extension followed by another, and for text, HTML, HTA and RTF files named like a ransom note (red/lab/sysmon-rasd.xml); Defender for Endpoint records the same files as DeviceFileEvents
 
 ## Safety notes
 
@@ -25,15 +25,15 @@ Encrypt files the way ransomware that writes each encrypted copy as a new file d
 
 ## Execution
 
-1. Twenty files doc01.txt ... doc20.txt written under C:\\ProgramData\\&lt;marker&gt;\\file\_encryption\\data, each one's SHA-256 recorded in key.json with the key and IV
-2. Each file encrypted with AES-256 into doc01.txt.rasdlock ..., the plain copy removed, README-&lt;marker&gt;.txt left beside them
+1. Twenty files doc01.txt ... doc20.txt written one per folder under C:\\ProgramData\\&lt;marker&gt;\\file\_encryption\\data\\share01 ... share20, each one's SHA-256 recorded in key.json with the key and IV
+2. Each file encrypted with AES-256 into doc01.txt.rasdlock ..., the plain copy removed, then README-&lt;marker&gt;.txt left in each of the twenty folders
 3. cleanup.ps1 decrypts every .rasdlock file with key.json, checks each SHA-256 and only then removes the run's folder
 
 ### Steps and the detections they must trigger
 
 | Step | Script | Needs | Expected detections |
 |---|---|---|---|
-| Files the run created encrypted with AES-256, key kept for recovery | [`emulate_file_encryption.ps1`](emulate_file_encryption.ps1) | - | [`T1486_file_encryption_burst`](../../../detect/correlations/T1486_file_encryption_burst/) (correlation) |
+| Files the run created encrypted with AES-256, key kept for recovery | [`emulate_file_encryption.ps1`](emulate_file_encryption.ps1) | - | [`T1486_file_encryption_burst`](../../../detect/correlations/T1486_file_encryption_burst/) (correlation)<br>[`T1486_ransom_note_burst`](../../../detect/correlations/T1486_ransom_note_burst/) (correlation) |
 
 ## Links
 

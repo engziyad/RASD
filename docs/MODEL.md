@@ -67,7 +67,7 @@ A link carries one grade, and a chain is as strong as its weakest link.
 
 ## Where the library stands
 
-22 of 39 chains witnessed end to end in a lab; 0 of 39 watched where they run. Of 195 links: 34 open, 8 claimed, 25 modelled, 128 witnessed.
+22 of 40 chains witnessed end to end in a lab; 0 of 40 watched where they run. Of 200 links: 36 open, 8 claimed, 26 modelled, 130 witnessed.
 
 | Detection | Verdict | Seen | Delivered | Matched | Carried | Raised | Weakest link |
 |---|---|---|---|---|---|---|---|
@@ -108,6 +108,7 @@ A link carries one grade, and a chain is as strong as its weakest link.
 | `T1110.003_password_spray_burst` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1190_object_id_enumeration` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1486_file_encryption_burst` | Partially Verified | witnessed | open | witnessed | modelled | open | Raised |
+| `T1486_ransom_note_burst` | Partially Verified | witnessed | open | witnessed | modelled | open | Raised |
 | `T1558.003_kerberoasting_volume` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1595.003_api_auth_probing` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 

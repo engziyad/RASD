@@ -83,14 +83,15 @@ class Campaigns(unittest.TestCase):
 
     def test_the_gaps_are_the_stages_no_rule_reads(self):
         # 17 Dec 2026: T1490, T1047 and T1560.001 got rules of their own, then T1486 the file encryption burst
-        # correlation; every campaign stage became an offensive test, and each names what it must raise
+        # correlation; every campaign stage became an offensive test, and each names what it must raise. 18 Dec 2026: the
+        # encryption stage also names the ransom note burst
         gaps = sorted({s["technique"] for c in self.camps for s in c["stages"] if s["gap"]})
         self.assertEqual(gaps, [])
         for c in self.camps:
             for s in c["stages"]:
                 self.assertTrue(s["expected"] or s["correlations"], f"{c['id']}/{s['id']}")
         encrypt = self.by_id["ransomware"]["stages"][2]
-        self.assertEqual((encrypt["technique"], encrypt["correlations"]), ("T1486", ["T1486_file_encryption_burst"]))
+        self.assertEqual((encrypt["technique"], encrypt["correlations"]), ("T1486", ["T1486_file_encryption_burst", "T1486_ransom_note_burst"]))
 
     def test_generated_files_are_current_and_the_runner_reads_every_key(self):
         self.assertEqual((ROOT / "purple" / "campaigns" / "campaigns.json").read_text(encoding="utf-8"), campaign.machine(self.camps))
@@ -198,7 +199,8 @@ class AttackProof(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             runs = campaign.live_runs(self.store(Path(tmp), steps, [proc]))
         stage = runs[0]["stages"][0]
-        self.assertEqual((stage["expected"], stage["later"], stage["unrecorded"]), (["T1486_file_encryption_burst"],) * 3)
+        both = ["T1486_file_encryption_burst", "T1486_ransom_note_burst"]          # the note burst since 18 Dec 2026
+        self.assertEqual((stage["expected"], stage["later"], stage["unrecorded"]), (both,) * 3)
         page = campaign.render_proof(campaign.build()[0], runs)
         self.assertIn("hold no record of the log source `T1486_file_encryption_burst` reads (rule written after the run)", page)
         # the same stage with the twenty file creations of the run raises the correlation
@@ -211,6 +213,34 @@ class AttackProof(unittest.TestCase):
         stage = runs[0]["stages"][0]
         self.assertEqual([f["detection"] for f in stage["fired"]], ["T1486_file_encryption_burst"])
         self.assertEqual(stage["unrecorded"], [])
+
+    def test_a_stage_is_read_with_every_rule_its_campaign_names_today(self):
+        # 18 Dec 2026: the host's campaign catalog was the one of 17 Dec, so the run recorded only the file encryption
+        # burst for the encryption stage; the stage names the ransom note burst today, and the note burst's own date
+        # is the run's day: the page reads it on the run's records and says the catalog lacked it, not that it is newer
+        base = {"campaign": "ransomware", "host": "FS01", "host_netbios": "FS01", "host_ips": ["192.168.56.132"],
+                "user": "LAB\\FS01$", "marker": "rasd_c94e560c", "status": "executed", "cleanup": "verified"}
+        step = base | {"stage": "encrypt", "technique": "T1486", "name": "encrypt", "utc_start": "2026-12-18T11:08:28.000Z",
+                       "utc_end": "2026-12-18T11:08:29.000Z", "detections": [], "correlations": ["T1486_file_encryption_burst"]}
+        notes = [{"EventID": 11, "Channel": "Microsoft-Windows-Sysmon/Operational", "Computer": "FS01",
+                  "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+                  "TargetFilename": f"C:\\ProgramData\\rasd_c94e560c\\file_encryption\\data\\share{n:02d}\\README-rasd_c94e560c.txt",
+                  "TimeCreated": f"2026-12-18T11:08:28.{n * 30:03d}Z"} for n in range(1, 21)]
+        with tempfile.TemporaryDirectory() as tmp:
+            runs = campaign.live_runs(self.store(Path(tmp), [step], notes))
+        stage = runs[0]["stages"][0]
+        self.assertEqual(stage["expected"], ["T1486_file_encryption_burst", "T1486_ransom_note_burst"])
+        self.assertEqual((stage["later"], stage["unlisted"]), ([], ["T1486_ransom_note_burst"]))
+        self.assertEqual([f["detection"] for f in stage["fired"]], ["T1486_ransom_note_burst"])
+        page = campaign.render_proof(campaign.build()[0], runs)
+        self.assertIn("`T1486_ransom_note_burst` (20 event(s), ", page)
+        self.assertIn("not in the catalog the run's host ran with)", page)
+        # the same records a day earlier: the rule is newer than the run
+        early = step | {"utc_start": "2026-12-17T11:08:28.000Z", "utc_end": "2026-12-17T11:08:29.000Z"}
+        moved = [e | {"TimeCreated": e["TimeCreated"].replace("2026-12-18", "2026-12-17")} for e in notes]
+        with tempfile.TemporaryDirectory() as tmp:
+            stage = campaign.live_runs(self.store(Path(tmp), [early], moved))[0]["stages"][0]
+        self.assertEqual((stage["later"], stage["unlisted"]), (["T1486_ransom_note_burst"], []))
 
     def test_a_gap_stage_is_read_with_the_rule_written_since_the_run(self):
         # 17 Dec 2026: the kept runs of 16 Dec recorded the shadow copy stage as a gap; T1490_shadow_copy_deletion,

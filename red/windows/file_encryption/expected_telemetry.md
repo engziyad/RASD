@@ -4,13 +4,13 @@ None of this test's events carries the run marker: they are bound to the run by 
 
 | Source | Event | What it shows | Key fields | Used by |
 |---|---|---|---|---|
-| Sysmon | 11 · FileCreate | One file per document, named after it with .rasdlock appended, written by the encrypting process | `Image`: `C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe`<br>`TargetFilename`: `C:\ProgramData\<marker>\file_encryption\data\doc01.txt.rasdlock` | [`T1486_file_encryption_burst`](../../../detect/correlations/T1486_file_encryption_burst/) |
-| Sysmon | 11 · FileCreate | The note beside the files (its own name, not counted by the correlation) | `TargetFilename`: `C:\ProgramData\<marker>\file_encryption\data\README-<marker>.txt` | investigation |
+| Sysmon | 11 · FileCreate | One file per document, named after it with .rasdlock appended, written by the encrypting process | `Image`: `C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe`<br>`TargetFilename`: `C:\ProgramData\<marker>\file_encryption\data\share01\doc01.txt.rasdlock` | [`T1486_file_encryption_burst`](../../../detect/correlations/T1486_file_encryption_burst/) |
+| Sysmon | 11 · FileCreate | The note of one name left in each of the twenty folders, written by the encrypting process | `Image`: `C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe`<br>`TargetFilename`: `C:\ProgramData\<marker>\file_encryption\data\share01\README-<marker>.txt` | [`T1486_ransom_note_burst`](../../../detect/correlations/T1486_ransom_note_burst/) |
 | Sysmon | 23 · FileDelete | The plain copy removed after encryption, when the configuration archives deletions | - | investigation |
 
 ## Logging that must be enabled
 
-- Sysmon with FileCreate (Event ID 11) for document names followed by another extension (red/lab/sysmon-rasd.xml)
+- Sysmon with FileCreate (Event ID 11) for document names followed by another extension and for note-like text, HTML, HTA and RTF names (red/lab/sysmon-rasd.xml)
 - Defender for Endpoint: DeviceFileEvents, ActionType FileCreated
 
 If an event is missing, check it in this order: the audit policy or Sysmon configuration that writes it, the collector that forwards it, and the parser that maps its fields (`rasd doctor <export>` checks the last two).

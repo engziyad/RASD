@@ -77,6 +77,8 @@
   "tuning:T1190_object_id_enumeration": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1486_file_encryption_burst": "e5da908a45dd8f676f815cae6be1e4caa3e10582563c7b5c382c5b352f7c6b4e",
   "tuning:T1486_file_encryption_burst": "cbf745bf1886844bb709ece8fe786f234a607bf0e0c30a1362f35cee51addeca",
+  "rule:T1486_ransom_note_burst": "7480574b9196ba438f882d62a62ed0f82ef45947d9cde8b5bd922a3d08340eef",
+  "tuning:T1486_ransom_note_burst": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1558.003_kerberoasting_volume": "ecdfe17891e0ab897f4f79ca8dcc87d61d6442a0caec64d609273bf53220c3b9",
   "tuning:T1558.003_kerberoasting_volume": "15eb68c6b42f9b7ac945d8d0312ffebf762aef2572ebe3ce55090c9628a3bc43",
   "rule:T1595.003_api_auth_probing": "7dd76f5d0cdd93b4adb0f4405bb07c4341ba9a34889a141cee8c664985536bc1",
@@ -335,7 +337,7 @@
   "dataset:splunk/T1490/atomic_red_team/windows-sysmon": "db73bec8de97b423cce54e856d8cab0c8cb6eeddd7e33d9a3f689517b6705fbf",
   "dataset:splunk/T1047/atomic_red_team/windows-sysmon": "558f065558288b663a77086fe73b7775ceb41285355b48944aabd4623aed151c",
   "dataset:splunk/T1560.001/archive_utility/windows-sysmon": "8ed5e05a77ba7b0093c266e9756fc62dd2c6274b9b8ba4f8f95a7c7047a68aed",
-  "dataset:splunk/malware/lockbit_ransomware/sysmon": "04a18d541d56a4b7083bd7c663b8b2f30b587d8300495850cc7879cc3ffb89d9"
+  "dataset:splunk/malware/lockbit_ransomware/sysmon": "d1e275e9dea41eeef8a9db786e1eb83bb30c371fc02b13786209686e3db329dc"
  },
  "datasets": {
   "splunk/T1003.001/atomic_red_team/createdump_windows-sysmon": {
@@ -12230,11 +12232,25 @@
      ]
     }
    },
-   "correlations": {},
+   "correlations": {
+    "T1486_ransom_note_burst": [
+     {
+      "window_start": "2023-01-16T11:45:00.000Z",
+      "group": {
+       "Computer": "win-dc-ctus-attack-range-221.attackrange.local",
+       "Image": "C:\\Temp\\ConfirmEmail.exe"
+      },
+      "metric": 749,
+      "events": 749,
+      "crossed_at": "2023-01-16T11:47:23.646Z",
+      "unique": true
+     }
+    ]
+   },
    "tuning": {},
    "extract": {
     "file": "datasets/extracts/splunk/malware/lockbit_ransomware/sysmon.jsonl",
-    "events": 1
+    "events": 750
    },
    "assessment": {
     "missed": [],

@@ -1,0 +1,91 @@
+{
+  "conclusions": {
+    "T1059.001_powershell_encoded_command": {
+      "bound_by": "run token",
+      "cleanup": "verified",
+      "evidence_sha256": "f7ff28f8789d952dea5ead86b5ebbd4696c1e7f1a9dc8841c683c2ce559fa1d7",
+      "host": "FS01",
+      "latency_seconds": 0.177,
+      "result": "fired",
+      "rule_sha256": "01acc2751b1ad4c602442e9a405ed8d0450b150ea9a2e4572e7c384e29892afd",
+      "run_utc": "2026-12-18T11:08:21.347520Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "encoded_command",
+      "test": "powershell_encoded_command"
+    },
+    "T1486_file_encryption_burst": {
+      "bound_by": "host and time window; client address",
+      "cleanup": "verified",
+      "evidence_sha256": "59b7ca895592215121063633f2fc68355f6d339ecc4e6248f81fd5fa953bdc2d",
+      "host": "FS01",
+      "latency_seconds": 0.904,
+      "result": "fired",
+      "rule_sha256": "7bc43e082698073fa041e81b6ce3bf85bc1f2718b72e1bb4bc2ffdc26f385abc",
+      "run_utc": "2026-12-18T11:08:28.144677Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "encrypt_run_files",
+      "test": "file_encryption"
+    },
+    "T1490_shadow_copy_deletion": {
+      "bound_by": "host and time window",
+      "cleanup": "verified",
+      "evidence_sha256": "d1921ef431b38b2975e68484b9724526ef89c67adc5ce549f9cbabbb538f3745",
+      "host": "FS01",
+      "latency_seconds": 1.723,
+      "result": "fired",
+      "rule_sha256": "eaecdfd288ebc7c8ad11e79ae4cd0bc894141feb667b0f0894f200527f71ae05",
+      "run_utc": "2026-12-18T11:08:23.988203Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "shadow_copy_removal",
+      "test": "shadow_copy_removal"
+    },
+    "T1685.005_event_log_clearing": {
+      "bound_by": "run token",
+      "cleanup": "verified",
+      "evidence_sha256": "e738e468a38494477a706eba120f3ff03226a0274e9864c38685d3c44e4b29e9",
+      "host": "FS01",
+      "latency_seconds": 0.255,
+      "result": "fired",
+      "rule_sha256": "2ee05fdd4ed625c68466ec4f17d38dfe342bb3bbaf5394a18d04e6b9080c73bb",
+      "run_utc": "2026-12-18T11:08:31.176021Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "clear_test_log",
+      "test": "event_log_clearing"
+    },
+    "T1685.005_system_log_cleared": {
+      "bound_by": "run token",
+      "cleanup": "verified",
+      "evidence_sha256": "d5d2d6d7699ca273f551301e769248d9fb08242fe57bb0131e488f17b752035b",
+      "host": "FS01",
+      "latency_seconds": 0.281,
+      "result": "fired",
+      "rule_sha256": "e6d35bd08ecde30777031638b515ecd9b3336e13537fed405b734af263fa4cfe",
+      "run_utc": "2026-12-18T11:08:31.176021Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "clear_test_log",
+      "test": "event_log_clearing"
+    }
+  },
+  "conclusions_sha256": "b7d643e56516811170976c4b7a48e4bf3cf8cf9a027d41aec009be89619d8fd9",
+  "environment": {
+    "rasd_version": "2.0.0",
+    "splunk_apps": "07725984f9c3b0a571e7984c685aa8df1e9eb4b19a71355e836ad6710cf463ed",
+    "sysmon_linux": "241bea907f49be61bcb0b92a44268812a67df501d067996e2bc0188983936361",
+    "sysmon_windows": "caf8bda95801d5a26ef0e85c03f39eac9042fcfbc20a26c90c348da72d3d008c"
+  },
+  "files": {
+    "ransomware-20261218-110820/ransomware-20261218-110820.zip": "f9d69672ced5fb41efefe423fcb509dbcad244835dfb07e0f08bbd61d31ab44d"
+  },
+  "rasd_attest": 1,
+  "subject": "azure-20261205/ransomware-20261218-110820"
+}

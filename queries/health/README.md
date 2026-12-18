@@ -26,14 +26,14 @@ The Splunk app schedules the five SPL searches as `RASD Health - <name>` and wri
 
 ## What is watched
 
-21 kinds of event, read by 39 detections. A watchdog row for one of them means the detections beside it cannot be trusted until it clears.
+21 kinds of event, read by 40 detections. A watchdog row for one of them means the detections beside it cannot be trusted until it clears.
 
 | Events | Fields the rules read on them | Detections they feed |
 |---|---|---|
 | `aws/cloudtrail` | `eventSource`, `eventName`, `errorCode` | `T1098.001_aws_login_profile_created`, `T1685.002_aws_cloudtrail_logging_stopped` |
 | `azure/activitylogs` | `operationName`, `resultType`, `properties.requestbody` | `T1098.003_azure_privileged_role_assigned`, `T1685.002_azure_diagnostic_setting_deleted` |
 | `azure/auditlogs` | `properties.activityDisplayName`, `properties.result`, `properties.loggedByService` | `T1098.001_entra_application_credential_added`, `T1098.003_entra_directory_role_assigned` |
-| `file_event` | `TargetFilename`, `Computer`, `Image` | `T1486_file_encryption_burst` |
+| `file_event` | `TargetFilename`, `Computer`, `Image` | `T1486_file_encryption_burst`, `T1486_ransom_note_burst` |
 | `kubernetes/audit` | `objectRef.resource`, `objectRef.name`, `verb`, `stage`, `requestObject.roleRef.name`, `responseStatus.status`, `user.username`, `objectRef.subresource` | `T1098.006_kubernetes_cluster_admin_binding`, `T1552.007_kubernetes_secret_read`, `T1609_kubernetes_pod_exec` |
 | `linux/process_creation` | `Image`, `CommandLine` | `T1053.003_crontab_noninteractive_install`, `T1059.004_linux_suspicious_shell_execution` |
 | `opencanary/honeypot` | `logtype`, `node_id`, `src_host` | `T1046_decoy_service_interaction` |
@@ -62,7 +62,7 @@ rasd health last-week.jsonl --save-baseline health-baseline.json
 rasd health today.jsonl --baseline health-baseline.json --scheduler scheduler.jsonl
 ```
 
-On the bundled sample (`samples/health`: a baseline of 3.0 d from 8 hosts, then a day in which the pipeline breaks in several places without a sound), **4 detections are blind and 18 degraded**, 6 healthy, 11 with nothing to compare:
+On the bundled sample (`samples/health`: a baseline of 3.0 d from 8 hosts, then a day in which the pipeline breaks in several places without a sound), **4 detections are blind and 18 degraded**, 6 healthy, 12 with nothing to compare:
 
 | Check | What broke | Blind | Degraded |
 |---|---|---|---|

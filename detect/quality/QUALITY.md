@@ -4,8 +4,8 @@
 
 | | |
 |---|---|
-| **Engineering Score** | **100/100** average across 39 detections (34 single-event rules, 5 correlations) |
-| **Operational Score** | **77/100** average across 31 Verified detections (lab evidence) |
+| **Engineering Score** | **100/100** average across 40 detections (34 single-event rules, 6 correlations) |
+| **Operational Score** | **76/100** average across 32 Verified detections (lab evidence) |
 
 ## Engineering Score
 
@@ -55,6 +55,7 @@ Scored on the same areas from what `rasd correlate` proves: scenarios and parame
 | [Password Spray - One Source Failing Authentication for Many Accounts](../correlations/T1110.003_password_spray_burst/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Object ID Enumeration - One Client Walking Single-Owner Objects](../correlations/T1190_object_id_enumeration/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [File Encryption Burst - One Process Writing Many Documents Under an Appended Extension](../correlations/T1486_file_encryption_burst/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
+| [Ransom Note Burst - One Process Leaving a Note in Many Folders](../correlations/T1486_ransom_note_burst/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Kerberoasting - One Client Requesting Tickets for Many Service Accounts](../correlations/T1558.003_kerberoasting_volume/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [API Probing - One Client Rejected on Many Distinct Paths](../correlations/T1595.003_api_auth_probing/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 
@@ -83,6 +84,7 @@ Scored on the same areas from what `rasd correlate` proves: scenarios and parame
 | [Object ID Enumeration - One Client Walking Single-Owner Objects](../correlations/T1190_object_id_enumeration/evidence.md) | **95** | 35 | 25 | 10 | 15 | 10 |
 | [Rundll32 Proxy Execution From Suspicious Context](../detections/T1218.011_rundll32_suspicious_execution/evidence.md) | **75** | 35 | 25 | 5 | 0 | 10 |
 | [File Encryption Burst - One Process Writing Many Documents Under an Appended Extension](../correlations/T1486_file_encryption_burst/evidence.md) | **45** | 35 | 0 | 0 | 0 | 10 |
+| [Ransom Note Burst - One Process Leaving a Note in Many Folders](../correlations/T1486_ransom_note_burst/evidence.md) | **45** | 35 | 0 | 0 | 0 | 10 |
 | [Shadow Copies, Backup Catalog or Boot Recovery Removed](../detections/T1490_shadow_copy_deletion/evidence.md) | **45** | 35 | 0 | 0 | 0 | 10 |
 | [Shadow Copies Deleted From PowerShell](../detections/T1490_shadow_copy_removed_from_powershell/evidence.md) | **45** | 35 | 0 | 0 | 0 | 10 |
 | [Run Key Persistence Pointing to Suspicious Location](../detections/T1547.001_registry_run_key_persistence/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |

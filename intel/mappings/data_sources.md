@@ -165,7 +165,7 @@ The telemetry each technique leaves, from the offensive tests' expected telemetr
 | Source | Event | What it shows | Rule uses it |
 |---|---|---|---|
 | Sysmon | 11 · FileCreate | One file per document, named after it with .rasdlock appended, written by the encrypting process | yes |
-| Sysmon | 11 · FileCreate | The note beside the files (its own name, not counted by the correlation) | no |
+| Sysmon | 11 · FileCreate | The note of one name left in each of the twenty folders, written by the encrypting process | yes |
 | Sysmon | 23 · FileDelete | The plain copy removed after encryption, when the configuration archives deletions | no |
 
 ## [T1490](https://attack.mitre.org/techniques/T1490/)

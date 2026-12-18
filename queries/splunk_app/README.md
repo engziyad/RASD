@@ -76,6 +76,7 @@ A correlation alert counts per window. It runs once per window length over the l
 | `RASD - T1110.003_password_spray_burst` | Password Spray - One Source Failing Authentication for Many Accounts | >= 5 distinct TargetUserName per IpAddress in 10m windows | `*/10 * * * *` | 5 |
 | `RASD - T1190_object_id_enumeration` | Object ID Enumeration - One Client Walking Single-Owner Objects | >= 3 distinct cs-uri-stem per c-ip in 1m windows | `*/1 * * * *` | 5 |
 | `RASD - T1486_file_encryption_burst` | File Encryption Burst - One Process Writing Many Documents Under an Appended Extension | >= 10 distinct TargetFilename per Computer, Image in 5m windows | `*/5 * * * *` | 5 |
+| `RASD - T1486_ransom_note_burst` | Ransom Note Burst - One Process Leaving a Note in Many Folders | >= 10 distinct TargetFilename per Computer, Image in 5m windows | `*/5 * * * *` | 5 |
 | `RASD - T1558.003_kerberoasting_volume` | Kerberoasting - One Client Requesting Tickets for Many Service Accounts | >= 5 distinct ServiceName per IpAddress in 10m windows | `*/10 * * * *` | 5 |
 | `RASD - T1595.003_api_auth_probing` | API Probing - One Client Rejected on Many Distinct Paths | >= 5 distinct cs-uri-stem per c-ip in 5m windows | `*/5 * * * *` | 4 |
 

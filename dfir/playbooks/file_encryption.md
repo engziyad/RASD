@@ -1,7 +1,7 @@
 ---
 playbook: file_encryption
 techniques: [T1486]
-detections: [T1486_file_encryption_burst]
+detections: [T1486_file_encryption_burst, T1486_ransom_note_burst]
 red_tests: [file_encryption]
 ---
 
@@ -10,17 +10,19 @@ red_tests: [file_encryption]
 ## Trigger
 One process on one host wrote ten or more documents in five minutes under an appended extension
 (`budget.xlsx.locked`, `doc01.txt.rasdlock`): the trail of ransomware that writes each encrypted copy as a new
-file. On a file server the writing process is `System`, and the encryptor runs on the client whose SMB session
-wrote the files.
+file. Or one process left ten or more files named like a ransom note in five minutes (`cHpfiXA9s.README.txt`,
+`HOW_TO_DECRYPT.txt`), one per folder: the trail of any family that leaves a note, also one that encrypts in
+place and renames, which writes no new document at all. On a file server the writing process is `System`, and
+the encryptor runs on the client whose SMB session wrote the files.
 
 ## Required Data
-- The file creation records of the burst (Sysmon 11 or Defender `DeviceFileEvents`), with the writing process and account
+- The file creation records of the burst and of the notes (Sysmon 11 or Defender `DeviceFileEvents`), with the writing process and account
 - The writing process's creation record and its parent chain (Sysmon 1 / Security 4688)
 - On a file server: the SMB sessions and share access records of the window (Security 5140 / 5145, SMB server logs)
 - Recovery removal and log clearing on the host in the hour before (the ransomware chain's earlier stages)
 
 ## First 15 Minutes
-1. Identify the host, the writing process image, the account and the appended extension; open one folder: are the originals gone, is there a note?
+1. Identify the host, the writing process image, the account and the appended extension or the note's name; open one folder: are the originals gone or unreadable, what does the note ask for?
 2. Isolate the host from the network and disconnect its shares; on a file server, find the client session that wrote the files and isolate that client.
 3. Protect the backups that are still reachable: take them offline or make them immutable before anything else touches them.
 4. Disable the account that ran the process until the activity is explained.
@@ -65,14 +67,14 @@ DFIR readiness **90/100** (missing: siem timeline) · severity high · contract 
 **Evidence checklist**
 
 - [ ] Sysmon Event ID 11 (FileCreate) for a file whose name carries a document's extension followed by another; the lab's configuration (red/lab/sysmon-rasd.xml) logs exactly those, common public configurations log FileCreate for a few folders and extensions only. Defender for Endpoint's DeviceFileEvents (ActionType FileCreated) carries the same record without a Sysmon configuration · SIEM / host log · collect: the queries below
-- [ ] The written files and the note · The folders the burst wrote to · collect: `Get-ChildItem -LiteralPath <folder> -File | Select-Object FullName, Length, CreationTimeUtc, LastWriteTimeUtc`
+- [ ] The written files and the notes · The folders the burst wrote to · collect: `Get-ChildItem -LiteralPath <folder> -File | Select-Object FullName, Length, CreationTimeUtc, LastWriteTimeUtc`
 - [ ] File creation records of the burst · Sysmon EID 11 / DeviceFileEvents · collect: `Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; Id=11} | Where-Object { $_.Message -match '\.rasdlock' }`
 - [ ] The writing process and its parent · Sysmon 1 / Security 4688 · collect: `Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; Id=1} | Where-Object { $_.Message -match '<ProcessGuid of the writer>' }`
 
 **Expected timeline** (the kept lab run)
 
-- T+0 s: the emulation step started on FS01 (2026-12-17T19:45:12.432215Z, test `file_encryption`)
-- T+0.864 s: the matching event was written on the host (20 event(s))
+- T+0 s: the emulation step started on FS01 (2026-12-18T11:37:14.946450Z, test `file_encryption`)
+- T+0.573 s: the matching event was written on the host (20 event(s))
 - cleanup: verified
 
 **Commands**
@@ -110,7 +112,64 @@ Sysmon
 
 **Escalation**
 
-- **L1**: Identify the host, the writing process image, the account and the appended extension; open one folder: are the originals gone, is there a note?; Isolate the host from the network and disconnect its shares; on a file server, find the client session that wrote the files and isolate that client; Protect the backups that are still reachable: take them offline or make them immutable before anything else touches them; Disable the account that ran the process until the activity is explained; Scope: the same extension on other hosts and shares, and recovery removal (vssadmin, wbadmin, bcdedit) anywhere in the last hour. Close only as its Closure Guidance says.
+- **L1**: Identify the host, the writing process image, the account and the appended extension or the note's name; open one folder: are the originals gone or unreadable, what does the note ask for?; Isolate the host from the network and disconnect its shares; on a file server, find the client session that wrote the files and isolate that client; Protect the backups that are still reachable: take them offline or make them immutable before anything else touches them; Disable the account that ran the process until the activity is explained; Scope: the same extension on other hosts and shares, and recovery removal (vssadmin, wbadmin, bcdedit) anywhere in the last hour. Close only as its Closure Guidance says.
+- **L2** when: The writing process is not a documented encryption, signing or archiving tool of the organisation; The originals of the written files are gone or unreadable, or a note sits beside them; The writing process is `System` on a file server, or the same extension appears on more than one host; Recovery removal or log clearing happened on the host in the hour before.
+- **L3** when: Always on a confirmed alert: the technique is impact; A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
+- **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.
+
+### T1486_ransom_note_burst
+
+DFIR readiness **90/100** (missing: siem timeline) · severity high · contract [`T1486_ransom_note_burst/contract.yml`](../../detect/correlations/T1486_ransom_note_burst/contract.yml), fields the rule needs: `TargetFilename`, `Computer`, `Image`
+
+**Evidence checklist**
+
+- [ ] Sysmon Event ID 11 (FileCreate) for a .txt, .hta, .html, .htm or .rtf file whose name reads like a ransom note; the lab's configuration (red/lab/sysmon-rasd.xml) logs exactly those, common public configurations log FileCreate for a few folders and extensions only. Defender for Endpoint's DeviceFileEvents (ActionType FileCreated) carries the same record without a Sysmon configuration · SIEM / host log · collect: the queries below
+- [ ] The written files and the notes · The folders the burst wrote to · collect: `Get-ChildItem -LiteralPath <folder> -File | Select-Object FullName, Length, CreationTimeUtc, LastWriteTimeUtc`
+- [ ] File creation records of the burst · Sysmon EID 11 / DeviceFileEvents · collect: `Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; Id=11} | Where-Object { $_.Message -match '\.rasdlock' }`
+- [ ] The writing process and its parent · Sysmon 1 / Security 4688 · collect: `Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; Id=1} | Where-Object { $_.Message -match '<ProcessGuid of the writer>' }`
+
+**Expected timeline** (the kept lab run)
+
+- T+0 s: the emulation step started on FS01 (2026-12-18T11:37:14.946450Z, test `file_encryption`)
+- T+0.699 s: the matching event was written on the host (20 event(s))
+- cleanup: verified
+
+**Commands**
+
+```powershell
+Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; Id=11; StartTime=(Get-Date).AddHours(-24)} |
+    Select-Object TimeCreated, Id, MachineName, @{n='Data';e={$_.Properties.Value -join ' | '}} |
+    Export-Csv -NoTypeInformation "$env:TEMP\rasd-evidence-$env:COMPUTERNAME.csv"
+```
+
+```bash
+jq -c '.' export.jsonl | head  # the alert's records in an export
+rasd replay export.jsonl --filter T1486_ransom_note_burst
+```
+
+```spl
+index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=11
+| where match('TargetFilename', "(?i)[\\\\/][^\\\\/]*(?:read[ _-]?me|crypt|restore|recover|ransom|how[ _-]?to|instruction|unlock)[^\\\\/]*\\.(?:txt|hta|html?|rtf)$")
+| where isnotnull('Computer') AND 'Computer'!="" AND isnotnull('Image') AND 'Image'!="" AND isnotnull('TargetFilename') AND 'TargetFilename'!=""
+| bin span=300s _time AS window_start
+| stats dc(TargetFilename) as value_count count as event_count values(TargetFilename) as distinct_values min(_time) as first_event max(_time) as last_event by window_start Computer Image
+| where value_count>=10
+```
+
+```kql
+// Ransom Note Burst - One Process Leaving a Note in Many Folders | 6814fd9d-0670-4456-b3ce-e6fdce753538
+// counts: File Named Like a Ransom Note Written | a2d1d6fe-73c8-4ba1-8051-7b77e6e0f92d
+Sysmon
+| where EventID == 11
+| where TargetFilename matches regex @"(?i)[\\/][^\\/]*(?:read[ _-]?me|crypt|restore|recover|ransom|how[ _-]?to|instruction|unlock)[^\\/]*\.(?:txt|hta|html?|rtf)$"
+| where isnotempty(Computer) and isnotempty(Image) and isnotempty(TargetFilename)
+| summarize value_count = array_length(make_set(TargetFilename)), event_count = count(), distinct_values = make_set(TargetFilename, 50), first_event = min(TimeGenerated), last_event = max(TimeGenerated) by window_start = bin(TimeGenerated, 300s), Computer, Image
+| where value_count >= 10
+```
+
+**Escalation**
+
+- **L1**: Identify the host, the writing process image, the account and the appended extension or the note's name; open one folder: are the originals gone or unreadable, what does the note ask for?; Isolate the host from the network and disconnect its shares; on a file server, find the client session that wrote the files and isolate that client; Protect the backups that are still reachable: take them offline or make them immutable before anything else touches them; Disable the account that ran the process until the activity is explained; Scope: the same extension on other hosts and shares, and recovery removal (vssadmin, wbadmin, bcdedit) anywhere in the last hour. Close only as its Closure Guidance says.
 - **L2** when: The writing process is not a documented encryption, signing or archiving tool of the organisation; The originals of the written files are gone or unreadable, or a note sits beside them; The writing process is `System` on a file server, or the same extension appears on more than one host; Recovery removal or log clearing happened on the host in the hour before.
 - **L3** when: Always on a confirmed alert: the technique is impact; A second detection on the same host or account within 24 hours (`rasd replay --case-dir` builds the storyline).
 - **A lab run?** A run marker (`rasd_` and 8 hex characters) in a command line, path, task, service, account or object name marks a sanctioned RASD run: close it only against the kept run that carries the same marker (`purple/lab_runs`); a marker that matches no kept run is escalated like any other alert, since anyone can type one.

@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/tuning.schema.json
+detection_id: T1486_ransom_note_burst
+expected_noise: low
+noise_sources:
+- An installer or an archive extraction writing a readme into each folder of the tree it lays down
+- A source checkout of a repository that keeps a README.txt in ten or more folders
+tunings:
+- id: source_checkouts_on_build_hosts
+  status: proposed
+  scope: environment
+  residual_risk: medium
+  reason: Build agents check out a repository that keeps a README.txt in every module folder, several times an hour.
+  filter:
+    Image|endswith: \git.exe
+  alternative: Suppress in the SIEM by host group (build agents, developer workstations), process path and the checkout folder;
+    an intruder's encryptor runs from any path.
+never_tune:
+- 'Never filter by the note''s name one family at a time: every family picks its own, and a new one appears each month.'
+- 'Never filter by process name alone: ransomware runs as a renamed binary, as PowerShell, or as the file server''s System process
+  over SMB.'
+review:
+  owner: detection-engineering
+  cadence_days: 90

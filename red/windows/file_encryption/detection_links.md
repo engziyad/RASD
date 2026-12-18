@@ -3,6 +3,7 @@
 | Step | Detection | Rule | KQL | SPL | Evidence bound by |
 |---|---|---|---|---|---|
 | Files the run created encrypted with AES-256, key kept for recovery | [`T1486_file_encryption_burst`](../../../detect/correlations/T1486_file_encryption_burst/) | [correlation.yml](../../../detect/correlations/T1486_file_encryption_burst/correlation.yml) · [base.yml](../../../detect/correlations/T1486_file_encryption_burst/base.yml) | [KQL](../../../queries/kql/correlations/T1486_file_encryption_burst.kql) | [SPL](../../../queries/spl/correlations/T1486_file_encryption_burst.spl) | host, time window |
+| Files the run created encrypted with AES-256, key kept for recovery | [`T1486_ransom_note_burst`](../../../detect/correlations/T1486_ransom_note_burst/) | [correlation.yml](../../../detect/correlations/T1486_ransom_note_burst/correlation.yml) · [base.yml](../../../detect/correlations/T1486_ransom_note_burst/base.yml) | [KQL](../../../queries/kql/correlations/T1486_ransom_note_burst.kql) | [SPL](../../../queries/spl/correlations/T1486_ransom_note_burst.spl) | host, time window |
 
 Turn a lab run into evidence (the exports this test's events are logged in):
 

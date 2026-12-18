@@ -82,6 +82,7 @@ Acceptance criteria: [docs/DETECTION_ACCEPTANCE_CRITERIA.md](../docs/DETECTION_A
 | [Password Spray - One Source Failing Authentication for Many Accounts](correlations/T1110.003_password_spray_burst/) | [T1110.003](https://attack.mitre.org/techniques/T1110/003/) | Windows | >= 5 distinct TargetUserName per IpAddress in 10m windows |
 | [Kerberoasting - One Client Requesting Tickets for Many Service Accounts](correlations/T1558.003_kerberoasting_volume/) | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | Windows | >= 5 distinct ServiceName per IpAddress in 10m windows |
 | [File Encryption Burst - One Process Writing Many Documents Under an Appended Extension](correlations/T1486_file_encryption_burst/) | [T1486](https://attack.mitre.org/techniques/T1486/) | Windows | >= 10 distinct TargetFilename per Computer, Image in 5m windows |
+| [Ransom Note Burst - One Process Leaving a Note in Many Folders](correlations/T1486_ransom_note_burst/) | [T1486](https://attack.mitre.org/techniques/T1486/) | Windows | >= 10 distinct TargetFilename per Computer, Image in 5m windows |
 <!-- rasd:detections:end -->
 
 Live maturity, scores and evidence: [quality/QUALITY.md](quality/QUALITY.md) and the [validation matrix](../purple/validation_matrix.md).

@@ -3375,8 +3375,8 @@ class Advise(unittest.TestCase):
         self.assertIn("replay.storylines", ids)
         self.assertEqual(summary["events"], 393)
         # quiet: the kinds whose sensor the corpus shows sending and that happened to occur in none of its events, the
-        # file encryption burst's file creations among them (17 Dec 2026)
-        self.assertEqual((summary["telemetry"]["blind"], summary["telemetry"]["quiet"]), (17, 3))
+        # file encryption burst's file creations among them (17 Dec 2026), and the ransom note burst's (18 Dec 2026)
+        self.assertEqual((summary["telemetry"]["blind"], summary["telemetry"]["quiet"]), (17, 4))
         self.assertIn("Azure activity log", next(f for f in findings if f.id == "telemetry.T1685.002_azure_diagnostic_setting_deleted").action)
         for det in ("T1685.002_aws_cloudtrail_logging_stopped", "T1098.001_aws_login_profile_created"):
             self.assertIn("AWS CloudTrail record", next(f for f in findings if f.id == f"telemetry.{det}").action)

@@ -1,0 +1,35 @@
+title: Ransom Note Burst - One Process Leaving a Note in Many Folders
+id: 6814fd9d-0670-4456-b3ce-e6fdce753538
+status: test
+description: |
+  One process image on one host writing 10 or more distinct files in one 5-minute window whose names
+  read like a ransom note (README, DECRYPT, RESTORE, RECOVER, HOW TO, INSTRUCTION ... as .txt, .hta,
+  .html or .rtf): ransomware leaves its note in every folder it reaches, whether it writes each encrypted
+  copy as a new file or encrypts in place and renames, which leaves no file creation of the documents
+  themselves. Counted per host and process image like the file encryption burst, so the many workers of
+  one encryptor are one group and a file server encrypted over SMB is counted under the server's own
+  System process.
+references:
+  - https://attack.mitre.org/techniques/T1486/
+  - https://learn.microsoft.com/sysinternals/downloads/sysmon
+  - https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md
+author: Ziyad (github.com/engziyad)
+date: 2026-12-18
+tags:
+  - attack.impact
+  - attack.t1486
+correlation:
+  type: value_count
+  rules:
+    - ransom_note_written
+  group-by:
+    - Computer
+    - Image
+  timespan: 5m
+  condition:
+    gte: 10
+    field: TargetFilename
+  generate: false
+falsepositives:
+  - An installer, an archive extraction or a source checkout writing a readme into ten or more folders of one tree
+level: high

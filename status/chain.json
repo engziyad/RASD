@@ -1,16 +1,16 @@
 {
  "rasd_chain": 1,
- "as_of": "2026-12-17",
+ "as_of": "2026-12-18",
  "question": "When a detection is quiet, is that evidence that nothing happened?",
  "summary": {
-  "detections": 39,
-  "links": 195,
+  "detections": 40,
+  "links": 200,
   "cells": {
    "broken": 0,
-   "open": 34,
+   "open": 36,
    "claimed": 8,
-   "modelled": 25,
-   "witnessed": 128,
+   "modelled": 26,
+   "witnessed": 130,
    "standing": 0
   },
   "witnessed_end_to_end": 22,
@@ -653,7 +653,7 @@
    "links": {
     "seen": {
      "grade": "witnessed",
-     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-17 20:02 UTC, step shadow_copy_removal/shadow_copy_removal, bound by host and time window",
+     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-18 11:08 UTC, step shadow_copy_removal/shadow_copy_removal, bound by host and time window",
      "proof": "detect/detections/T1490_shadow_copy_deletion/evidence.md"
     },
     "delivered": {
@@ -673,13 +673,13 @@
     },
     "raised": {
      "grade": "open",
-     "why": "fired on FS01 at 2026-12-17 20:02 UTC, step shadow_copy_removal/shadow_copy_removal, bound by host and time window",
+     "why": "fired on FS01 at 2026-12-18 11:08 UTC, step shadow_copy_removal/shadow_copy_removal, bound by host and time window",
      "proof": "detect/detections/T1490_shadow_copy_deletion/evidence.md"
     }
    },
    "weakest": "raised",
    "weakest_grade": "open",
-   "quiet": "Not evidence yet: Raised is open. Fired on FS01 at 2026-12-17 20:02 UTC, step shadow_copy_removal/shadow_copy_removal, bound by host and time window.",
+   "quiet": "Not evidence yet: Raised is open. Fired on FS01 at 2026-12-18 11:08 UTC, step shadow_copy_removal/shadow_copy_removal, bound by host and time window.",
    "unmapped_stages": []
   },
   {
@@ -1283,7 +1283,7 @@
    "links": {
     "seen": {
      "grade": "witnessed",
-     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-17 19:45 UTC, step file_encryption/encrypt_run_files, bound by host and time window; client address",
+     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-18 11:37 UTC, step file_encryption/encrypt_run_files, bound by host and time window; client address",
      "proof": "detect/correlations/T1486_file_encryption_burst/evidence.md"
     },
     "delivered": {
@@ -1298,18 +1298,53 @@
     },
     "carried": {
      "grade": "modelled",
-     "why": "the generated KQL and SPL return the rule's verdict on 164 events (RASD's model of each language, not a SIEM)",
+     "why": "the generated KQL and SPL return the rule's verdict on 196 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/correlations/T1486_file_encryption_burst.spl"
     },
     "raised": {
      "grade": "open",
-     "why": "fired on FS01 at 2026-12-17 19:45 UTC, step file_encryption/encrypt_run_files, bound by host and time window; client address",
+     "why": "fired on FS01 at 2026-12-18 11:37 UTC, step file_encryption/encrypt_run_files, bound by host and time window; client address",
      "proof": "detect/correlations/T1486_file_encryption_burst/evidence.md"
     }
    },
    "weakest": "raised",
    "weakest_grade": "open",
-   "quiet": "Not evidence yet: Raised is open. Fired on FS01 at 2026-12-17 19:45 UTC, step file_encryption/encrypt_run_files, bound by host and time window; client address.",
+   "quiet": "Not evidence yet: Raised is open. Fired on FS01 at 2026-12-18 11:37 UTC, step file_encryption/encrypt_run_files, bound by host and time window; client address.",
+   "unmapped_stages": []
+  },
+  {
+   "id": "T1486_ransom_note_burst",
+   "verdict": "Partially Verified",
+   "links": {
+    "seen": {
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-18 11:37 UTC, step file_encryption/encrypt_run_files, bound by host and time window; client address",
+     "proof": "detect/correlations/T1486_ransom_note_burst/evidence.md"
+    },
+    "delivered": {
+     "grade": "open",
+     "why": "no pipe has been watched carrying its record",
+     "proof": null
+    },
+    "matched": {
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/correlations/T1486_ransom_note_burst/evidence.md"
+    },
+    "carried": {
+     "grade": "modelled",
+     "why": "the generated KQL and SPL return the rule's verdict on 220 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/correlations/T1486_ransom_note_burst.spl"
+    },
+    "raised": {
+     "grade": "open",
+     "why": "fired on FS01 at 2026-12-18 11:37 UTC, step file_encryption/encrypt_run_files, bound by host and time window; client address",
+     "proof": "detect/correlations/T1486_ransom_note_burst/evidence.md"
+    }
+   },
+   "weakest": "raised",
+   "weakest_grade": "open",
+   "quiet": "Not evidence yet: Raised is open. Fired on FS01 at 2026-12-18 11:37 UTC, step file_encryption/encrypt_run_files, bound by host and time window; client address.",
    "unmapped_stages": []
   },
   {

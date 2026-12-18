@@ -1,0 +1,31 @@
+title: File Named Like a Ransom Note Written
+id: a2d1d6fe-73c8-4ba1-8051-7b77e6e0f92d
+name: ransom_note_written
+status: test
+description: |
+  A process writes a text, HTML, HTA or RTF file whose own name carries the words ransomware families put
+  in the note they leave in every folder they reach: readme (read me, read_me, read-me), crypt (decrypt,
+  encrypted), restore, recover, ransom, how to, instruction or unlock (cHpfiXA9s.README.txt,
+  HOW_TO_DECRYPT.txt, Restore-My-Files.txt, RECOVER-FILES.txt, @Please_Read_Me@.txt). Sysmon writes
+  event 11 (FileCreate) for the new file, Defender a FileCreated record. Only the file's own name is read,
+  never the names of its folders. This is the base rule of the ransom note burst correlation and never
+  alerts on its own: one readme is an installer.
+references:
+  - https://attack.mitre.org/techniques/T1486/
+  - https://learn.microsoft.com/sysinternals/downloads/sysmon
+  - https://learn.microsoft.com/defender-xdr/advanced-hunting-devicefileevents-table
+author: Ziyad (github.com/engziyad)
+date: 2026-12-18
+tags:
+  - attack.impact
+  - attack.t1486
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    TargetFilename|re: '(?i)[\\/][^\\/]*(?:read[ _-]?me|crypt|restore|recover|ransom|how[ _-]?to|instruction|unlock)[^\\/]*\.(?:txt|hta|html?|rtf)$'
+  condition: selection
+falsepositives:
+  - Installers, archive tools and source checkouts writing readme files - which is why this rule only feeds the correlation
+level: informational

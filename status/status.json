@@ -1,11 +1,11 @@
 {
  "rasd_status": 1,
- "as_of": "2026-12-17",
+ "as_of": "2026-12-18",
  "fresh_days": 90,
  "production_health": null,
  "counts": {
   "Verified": 22,
-  "Partially Verified": 9,
+  "Partially Verified": 10,
   "Unverified": 7,
   "Failed": 0,
   "Blocked": 1,
@@ -18,9 +18,9 @@
   "attested": 1
  },
  "library": {
-  "detections": 39,
+  "detections": 40,
   "rules": 34,
-  "correlations": 5,
+  "correlations": 6,
   "techniques": 29
  },
  "detections": [
@@ -2148,7 +2148,7 @@
    "level": "high",
    "folder": "detect/detections/T1490_shadow_copy_deletion",
    "verdict": "Partially Verified",
-   "why": "Fired on its step in the lab on 2026-12-17, but no live SIEM alert.",
+   "why": "Fired on its step in the lab on 2026-12-18, but no live SIEM alert.",
    "critical": true,
    "blocker": null,
    "next": "Run the lab with its SIEM beside it and give the alert export (`red/lab/splunk_lab.py export`) to `rasd evidence --run`",
@@ -2161,10 +2161,10 @@
    ],
    "evidence": {
     "file": "detect/detections/T1490_shadow_copy_deletion/evidence.md",
-    "run_utc": "2026-12-17T20:02:27.944728Z",
-    "kept": "purple/lab_runs/azure-20261205/lab-20261217-200227",
+    "run_utc": "2026-12-18T11:08:23.988203Z",
+    "kept": "purple/lab_runs/azure-20261205/ransomware-20261218-110820",
     "proof": "reproducible",
-    "fresh_until": "2027-03-17",
+    "fresh_until": "2027-03-18",
     "operational_score": 45
    },
    "foundation": {
@@ -2229,7 +2229,7 @@
      "stage": "Lab run",
      "layer": "lab",
      "state": "passed",
-     "detail": "fired on FS01 at 2026-12-17 20:02 UTC, step shadow_copy_removal/shadow_copy_removal, bound by host and time window",
+     "detail": "fired on FS01 at 2026-12-18 11:08 UTC, step shadow_copy_removal/shadow_copy_removal, bound by host and time window",
      "proof": "detect/detections/T1490_shadow_copy_deletion/evidence.md"
     },
     {
@@ -2237,7 +2237,7 @@
      "layer": "siem",
      "state": "missing",
      "detail": "the run that fired it had no SIEM beside it",
-     "proof": "purple/lab_runs/azure-20261205/lab-20261217-200227"
+     "proof": "purple/lab_runs/azure-20261205/ransomware-20261218-110820"
     },
     {
      "stage": "Cleanup",
@@ -4307,7 +4307,7 @@
    "level": "high",
    "folder": "detect/correlations/T1486_file_encryption_burst",
    "verdict": "Partially Verified",
-   "why": "Fired on its step in the lab on 2026-12-17, but no live SIEM alert.",
+   "why": "Fired on its step in the lab on 2026-12-18, but no live SIEM alert.",
    "critical": true,
    "blocker": null,
    "next": "Run the lab with its SIEM beside it and give the alert export (`red/lab/splunk_lab.py export`) to `rasd evidence --run`",
@@ -4320,10 +4320,10 @@
    ],
    "evidence": {
     "file": "detect/correlations/T1486_file_encryption_burst/evidence.md",
-    "run_utc": "2026-12-17T19:45:12.432215Z",
-    "kept": "purple/lab_runs/azure-20261205/ransomware-20261217-194504",
+    "run_utc": "2026-12-18T11:37:14.946450Z",
+    "kept": "purple/lab_runs/azure-20261205/lab-20261218-113713",
     "proof": "reproducible",
-    "fresh_until": "2027-03-17",
+    "fresh_until": "2027-03-18",
     "operational_score": 45
    },
    "foundation": {
@@ -4374,7 +4374,7 @@
      "stage": "Query parity",
      "layer": "code",
      "state": "passed",
-     "detail": "the generated KQL and SPL return the rule's verdict on 164 events (RASD's model of each language, not a SIEM)",
+     "detail": "the generated KQL and SPL return the rule's verdict on 196 events (RASD's model of each language, not a SIEM)",
      "proof": "queries/spl/correlations/T1486_file_encryption_burst.spl"
     },
     {
@@ -4388,7 +4388,7 @@
      "stage": "Lab run",
      "layer": "lab",
      "state": "passed",
-     "detail": "fired on FS01 at 2026-12-17 19:45 UTC, step file_encryption/encrypt_run_files, bound by host and time window; client address",
+     "detail": "fired on FS01 at 2026-12-18 11:37 UTC, step file_encryption/encrypt_run_files, bound by host and time window; client address",
      "proof": "detect/correlations/T1486_file_encryption_burst/evidence.md"
     },
     {
@@ -4396,7 +4396,7 @@
      "layer": "siem",
      "state": "missing",
      "detail": "the run that fired it had no SIEM beside it",
-     "proof": "purple/lab_runs/azure-20261205/ransomware-20261217-194504"
+     "proof": "purple/lab_runs/azure-20261205/lab-20261218-113713"
     },
     {
      "stage": "Cleanup",
@@ -4418,6 +4418,132 @@
      "state": "unknown",
      "detail": "25 true-negative tests quiet; tuning proposed, not applied: sanctioned_encryption_tool; no benign baseline of a real environment yet",
      "proof": "detect/correlations/T1486_file_encryption_burst/tuning.yml"
+    }
+   ],
+   "gaps": [
+    "DFIR evidence: the lab run collected no artifact for the investigation (its closure note names what to collect)"
+   ],
+   "conflicts": []
+  },
+  {
+   "id": "T1486_ransom_note_burst",
+   "kind": "correlation",
+   "technique": "T1486",
+   "title": "Ransom Note Burst - One Process Leaving a Note in Many Folders",
+   "level": "high",
+   "folder": "detect/correlations/T1486_ransom_note_burst",
+   "verdict": "Partially Verified",
+   "why": "Fired on its step in the lab on 2026-12-18, but no live SIEM alert.",
+   "critical": true,
+   "blocker": null,
+   "next": "Run the lab with its SIEM beside it and give the alert export (`red/lab/splunk_lab.py export`) to `rasd evidence --run`",
+   "next_key": "siem",
+   "also": [
+    {
+     "key": "dfir",
+     "text": "Collect the artifacts its closure note names at the next lab run: the evidence holds none for the investigation"
+    }
+   ],
+   "evidence": {
+    "file": "detect/correlations/T1486_ransom_note_burst/evidence.md",
+    "run_utc": "2026-12-18T11:37:14.946450Z",
+    "kept": "purple/lab_runs/azure-20261205/lab-20261218-113713",
+    "proof": "reproducible",
+    "fresh_until": "2027-03-18",
+    "operational_score": 45
+   },
+   "foundation": {
+    "rule": "detect/correlations/T1486_ransom_note_burst/correlation.yml",
+    "contract": [
+     "Sysmon Event ID 11 (FileCreate) for a .txt, .hta, .html, .htm or .rtf file whose name reads like a ransom note; the lab's configuration (red/lab/sysmon-rasd.xml) logs exactly those, common public configurations log FileCreate for a few folders and extensions only. Defender for Endpoint's DeviceFileEvents (ActionType FileCreated) carries the same record without a Sysmon configuration"
+    ],
+    "tests": 32,
+    "response": [
+     "triage.md",
+     "response.md",
+     "closure.md"
+    ],
+    "steps": [
+     "file_encryption/encrypt_run_files"
+    ]
+   },
+   "checks": [
+    {
+     "stage": "Tests",
+     "layer": "code",
+     "state": "passed",
+     "detail": "16 true positives and 16 true negatives, all pass",
+     "proof": "detect/correlations/T1486_ransom_note_burst/tests/"
+    },
+    {
+     "stage": "Mutations",
+     "layer": "code",
+     "state": "passed",
+     "detail": "9 evasion mutations and 6 parameter mutants; 0 survive",
+     "proof": "detect/correlations/T1486_ransom_note_burst/tests/mutations.yml"
+    },
+    {
+     "stage": "Scenarios",
+     "layer": "code",
+     "state": "passed",
+     "detail": "10 scenarios (4 that must fire, 1 documented limit); burst guarantee: 19",
+     "proof": "detect/correlations/T1486_ransom_note_burst/tests/scenarios.yml"
+    },
+    {
+     "stage": "Evasion fuzzer",
+     "layer": "code",
+     "state": "passed",
+     "detail": "48 generated evasions, resistance 100%",
+     "proof": "docs/PROOFS.md"
+    },
+    {
+     "stage": "Query parity",
+     "layer": "code",
+     "state": "passed",
+     "detail": "the generated KQL and SPL return the rule's verdict on 220 events (RASD's model of each language, not a SIEM)",
+     "proof": "queries/spl/correlations/T1486_ransom_note_burst.spl"
+    },
+    {
+     "stage": "Public attack data",
+     "layer": "replay",
+     "state": "passed",
+     "detail": "fires on 1 of 1 public recordings",
+     "proof": "detect/correlations/T1486_ransom_note_burst/public_evidence.md"
+    },
+    {
+     "stage": "Lab run",
+     "layer": "lab",
+     "state": "passed",
+     "detail": "fired on FS01 at 2026-12-18 11:37 UTC, step file_encryption/encrypt_run_files, bound by host and time window; client address",
+     "proof": "detect/correlations/T1486_ransom_note_burst/evidence.md"
+    },
+    {
+     "stage": "Live SIEM",
+     "layer": "siem",
+     "state": "missing",
+     "detail": "the run that fired it had no SIEM beside it",
+     "proof": "purple/lab_runs/azure-20261205/lab-20261218-113713"
+    },
+    {
+     "stage": "Cleanup",
+     "layer": "lab",
+     "state": "passed",
+     "detail": "the step undid what it did, and the run checked it",
+     "proof": "detect/correlations/T1486_ransom_note_burst/evidence.md"
+    },
+    {
+     "stage": "Telemetry health",
+     "layer": "health",
+     "state": "unknown",
+     "detail": "production: unknown until its SIEM's numbers are read (`rasd health --json`, then `rasd status --health`)",
+     "proof": "docs/HEALTH.md"
+    },
+    {
+     "stage": "False positives",
+     "layer": "noise",
+     "state": "unknown",
+     "detail": "16 true-negative tests quiet; 0 labelled false positives in the public lab captures; tuning proposed, not applied: source_checkouts_on_build_hosts; no benign baseline of a real environment yet",
+     "proof": "detect/correlations/T1486_ransom_note_burst/tuning.yml"
     }
    ],
    "gaps": [

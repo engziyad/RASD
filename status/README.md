@@ -2,24 +2,24 @@
 
 # RASD status
 
-Where every detection stands, what proves it, and what to do next. Made on every build from the evidence, as of **2026-12-17** (the newest lab evidence); lab evidence stays fresh for 90 days. The same record answers `rasd status`, and the front page reads it: they cannot disagree. [How a verdict is reached](#how-a-verdict-is-reached) · [the record](status.json)
+Where every detection stands, what proves it, and what to do next. Made on every build from the evidence, as of **2026-12-18** (the newest lab evidence); lab evidence stays fresh for 90 days. The same record answers `rasd status`, and the front page reads it: they cannot disagree. [How a verdict is reached](#how-a-verdict-is-reached) · [the record](status.json)
 
 ## The five questions
 
 | | Question | Answer | Proof |
 |:-:|---|---|---|
-| 1 | **What can we detect?** | 39 detections (34 single-event rules, 5 correlations) across 29 ATT&CK techniques, each with its telemetry contract, triage and response | [open](../detect/README.md) |
-| 2 | **What proves it?** | 22 Verified: each fired on a real attack step in a lab and Splunk Enterprise 10.4.5 and Splunk Enterprise 10.6.2.5 raised its alert; 21 of them are recomputed from the raw run kept in the repository on every build, 1 are taken as written from a run whose raw files stayed with its lab. The code checks (39 of 39 pass) can fail a detection, never verify one | [open](../purple/lab_runs/README.md) |
+| 1 | **What can we detect?** | 40 detections (34 single-event rules, 6 correlations) across 29 ATT&CK techniques, each with its telemetry contract, triage and response | [open](../detect/README.md) |
+| 2 | **What proves it?** | 22 Verified: each fired on a real attack step in a lab and Splunk Enterprise 10.4.5 and Splunk Enterprise 10.6.2.5 raised its alert; 21 of them are recomputed from the raw run kept in the repository on every build, 1 are taken as written from a run whose raw files stayed with its lab. The code checks (40 of 40 pass) can fail a detection, never verify one | [open](../purple/lab_runs/README.md) |
 | 3 | **Is it still working?** | In production: unknown until RASD reads its SIEM's numbers (`rasd health --json`, then `rasd status --health`). In the lab: the health watchdogs ran quiet beside the hosts of 20 Verified detections | [open](../docs/HEALTH.md) |
-| 4 | **Where are the gaps, and why?** | 1 Blocked: 1 needs an opt-in step on a lab VM of your own; 7 Unverified; 9 Partially Verified; 16 alerted in the lab with no step asking for it (T1003.001_lsass_memory_access, T1021.006_wsmprovhost_suspicious_child, T1053.005_powershell_scheduled_task_creation, T1053.005_schtasks_suspicious_creation, T1059.001_powershell_encoded_command, T1078.002_honey_account_authentication, T1547.001_registry_run_key_persistence, T1552.001_honey_file_access, T1558.003_honey_spn_ticket_request, T1558.003_kerberoasting_rc4_tgs, T1569.002_suspicious_service_installation, T1685.005_event_log_clearing, T1685.005_security_log_cleared, T1685.005_system_log_cleared, T1110.003_password_spray_burst, T1558.003_kerberoasting_volume); 1 with a documented miss on held-out public data (T1558.003_kerberoasting_rc4_tgs) | [open](#gaps-and-why) |
-| 5 | **What should be fixed now?** | Run the lab with its SIEM beside it and give the alert export (`red/lab/splunk_lab.py export`) to `rasd evidence --run`. It moves 9 detections on, 6 of them critical | [open](#next) |
+| 4 | **Where are the gaps, and why?** | 1 Blocked: 1 needs an opt-in step on a lab VM of your own; 7 Unverified; 10 Partially Verified; 16 alerted in the lab with no step asking for it (T1003.001_lsass_memory_access, T1021.006_wsmprovhost_suspicious_child, T1053.005_powershell_scheduled_task_creation, T1053.005_schtasks_suspicious_creation, T1059.001_powershell_encoded_command, T1078.002_honey_account_authentication, T1547.001_registry_run_key_persistence, T1552.001_honey_file_access, T1558.003_honey_spn_ticket_request, T1558.003_kerberoasting_rc4_tgs, T1569.002_suspicious_service_installation, T1685.005_event_log_clearing, T1685.005_security_log_cleared, T1685.005_system_log_cleared, T1110.003_password_spray_burst, T1558.003_kerberoasting_volume); 1 with a documented miss on held-out public data (T1558.003_kerberoasting_rc4_tgs) | [open](#gaps-and-why) |
+| 5 | **What should be fixed now?** | Run the lab with its SIEM beside it and give the alert export (`red/lab/splunk_lab.py export`) to `rasd evidence --run`. It moves 10 detections on, 7 of them critical | [open](#next) |
 
 ## Where the library stands
 
 | | Verdict | Detections | Meaning |
 |:-:|---|---:|---|
 | ✅ | **Verified** | 22 | fired on a real attack step in a lab, and a live SIEM raised its alert; the evidence is fresh |
-| 🟡 | **Partially Verified** | 9 | fired on its attack step in a lab, but the SIEM alert or the verified cleanup is missing |
+| 🟡 | **Partially Verified** | 10 | fired on its attack step in a lab, but the SIEM alert or the verified cleanup is missing |
 | ⚪ | **Unverified** | 7 | passes its code checks; no lab run has fired it on its attack step yet |
 | ❌ | **Failed** | 0 | a check it must pass did not: a test, a proof, its lab step or the SIEM |
 | ⛔ | **Blocked** | 1 | the lab could not run its attack step, for a reason the run recorded, or no step reaches it |
@@ -51,8 +51,9 @@ Code checks are what the build proves without a lab: tests, mutations, the fuzze
 | [T1039_decoy_document_beacon](../detect/detections/T1039_decoy_document_beacon/) | 🟡 Partially Verified · **critical** | 5 of 5 passed | no recording | fired 2026-12-16 | missing | production unknown | none seen · no baseline | run it with the SIEM |
 | [T1047_process_created_through_wmi](../detect/detections/T1047_process_created_through_wmi/) | 🟡 Partially Verified · **critical** | 5 of 5 passed | fires | fired 2026-12-16 | missing | production unknown | none seen · no baseline | run it with the SIEM |
 | [T1098.006_kubernetes_cluster_admin_binding](../detect/detections/T1098.006_kubernetes_cluster_admin_binding/) | 🟡 Partially Verified · **critical** | 5 of 5 passed | no recording | fired 2026-12-16 | missing | production unknown | none seen · no baseline | run it with the SIEM |
-| [T1486_file_encryption_burst](../detect/correlations/T1486_file_encryption_burst/) · correlation | 🟡 Partially Verified · **critical** | 5 of 5 passed | no recording | fired 2026-12-17 | missing | production unknown | none seen · no baseline | run it with the SIEM |
-| [T1490_shadow_copy_deletion](../detect/detections/T1490_shadow_copy_deletion/) | 🟡 Partially Verified · **critical** | 5 of 5 passed | fires | fired 2026-12-17 | missing | production unknown | none seen · no baseline | run it with the SIEM |
+| [T1486_file_encryption_burst](../detect/correlations/T1486_file_encryption_burst/) · correlation | 🟡 Partially Verified · **critical** | 5 of 5 passed | no recording | fired 2026-12-18 | missing | production unknown | none seen · no baseline | run it with the SIEM |
+| [T1486_ransom_note_burst](../detect/correlations/T1486_ransom_note_burst/) · correlation | 🟡 Partially Verified · **critical** | 5 of 5 passed | fires | fired 2026-12-18 | missing | production unknown | none seen · no baseline | run it with the SIEM |
+| [T1490_shadow_copy_deletion](../detect/detections/T1490_shadow_copy_deletion/) | 🟡 Partially Verified · **critical** | 5 of 5 passed | fires | fired 2026-12-18 | missing | production unknown | none seen · no baseline | run it with the SIEM |
 | [T1490_shadow_copy_removed_from_powershell](../detect/detections/T1490_shadow_copy_removed_from_powershell/) | 🟡 Partially Verified · **critical** | 5 of 5 passed | fires | fired 2026-12-17 | missing | production unknown | none seen · no baseline | run it with the SIEM |
 | [T1552.007_kubernetes_secret_read](../detect/detections/T1552.007_kubernetes_secret_read/) | 🟡 Partially Verified | 5 of 5 passed | fires | fired 2026-12-16 | missing | production unknown | none seen · no baseline | run it with the SIEM |
 | [T1560.001_archive_staged_for_collection](../detect/detections/T1560.001_archive_staged_for_collection/) | 🟡 Partially Verified | 5 of 5 passed | fires | fired 2026-12-16 | missing | production unknown | none seen · no baseline | run it with the SIEM |
@@ -95,9 +96,11 @@ Code checks are what the build proves without a lab: tests, mutations, the fuzze
 - 🟡 **T1047_process_created_through_wmi** (Partially Verified, critical): Fired on its step in the lab on 2026-12-16, but no live SIEM alert.
   - DFIR evidence: the lab run collected no artifact for the investigation (its closure note names what to collect)
 - 🟡 **T1098.006_kubernetes_cluster_admin_binding** (Partially Verified, critical): Fired on its step in the lab on 2026-12-16, but no live SIEM alert.
-- 🟡 **T1486_file_encryption_burst** (Partially Verified, critical): Fired on its step in the lab on 2026-12-17, but no live SIEM alert.
+- 🟡 **T1486_file_encryption_burst** (Partially Verified, critical): Fired on its step in the lab on 2026-12-18, but no live SIEM alert.
   - DFIR evidence: the lab run collected no artifact for the investigation (its closure note names what to collect)
-- 🟡 **T1490_shadow_copy_deletion** (Partially Verified, critical): Fired on its step in the lab on 2026-12-17, but no live SIEM alert.
+- 🟡 **T1486_ransom_note_burst** (Partially Verified, critical): Fired on its step in the lab on 2026-12-18, but no live SIEM alert.
+  - DFIR evidence: the lab run collected no artifact for the investigation (its closure note names what to collect)
+- 🟡 **T1490_shadow_copy_deletion** (Partially Verified, critical): Fired on its step in the lab on 2026-12-18, but no live SIEM alert.
   - DFIR evidence: the lab run collected no artifact for the investigation (its closure note names what to collect)
 - 🟡 **T1490_shadow_copy_removed_from_powershell** (Partially Verified, critical): Fired on its step in the lab on 2026-12-17, but no live SIEM alert.
   - DFIR evidence: the lab run collected no artifact for the investigation (its closure note names what to collect)
@@ -147,11 +150,11 @@ Code checks are what the build proves without a lab: tests, mutations, the fuzze
 
 ## Next
 
-1. Run the lab with its SIEM beside it and give the alert export (`red/lab/splunk_lab.py export`) to `rasd evidence --run`. Moves on: T1039_decoy_document_beacon, T1047_process_created_through_wmi, T1098.006_kubernetes_cluster_admin_binding, T1490_shadow_copy_deletion, T1490_shadow_copy_removed_from_powershell, T1552.007_kubernetes_secret_read, T1560.001_archive_staged_for_collection, T1609_kubernetes_pod_exec, T1486_file_encryption_burst.
+1. Run the lab with its SIEM beside it and give the alert export (`red/lab/splunk_lab.py export`) to `rasd evidence --run`. Moves on: T1039_decoy_document_beacon, T1047_process_created_through_wmi, T1098.006_kubernetes_cluster_admin_binding, T1490_shadow_copy_deletion, T1490_shadow_copy_removed_from_powershell, T1552.007_kubernetes_secret_read, T1560.001_archive_staged_for_collection, T1609_kubernetes_pod_exec, T1486_file_encryption_burst, T1486_ransom_note_burst.
 2. Run the lab: the `lab-run.yml` workflow (hosted runners, a live Splunk when its terms are accepted), or `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed` on a lab of your own, then `rasd evidence --run`. Moves on: T1098.001_aws_login_profile_created, T1098.001_entra_application_credential_added, T1098.003_azure_privileged_role_assigned, T1098.003_entra_directory_role_assigned, T1595.003_decoy_web_path_request, T1685.002_aws_cloudtrail_logging_stopped, T1685.002_azure_diagnostic_setting_deleted.
 3. On a lab VM of your own, from a snapshot: add `-IncludeCredentialAccess -IncludeSecurityLogClear` to `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed`, then give the run and its SIEM alert export to `rasd evidence --run`. Moves on: T1003.001_lsass_memory_access.
 4. Decide on the lab alerts no step asked for and on the tuning proposed (`rasd tune --filter` with the detection's id shows what each proposal would silence). Moves on: T1003.001_lsass_memory_access, T1021.006_wsmprovhost_suspicious_child, T1053.005_powershell_scheduled_task_creation, T1053.005_schtasks_suspicious_creation, T1059.001_powershell_encoded_command, T1078.002_honey_account_authentication, T1547.001_registry_run_key_persistence, T1552.001_honey_file_access, T1558.003_honey_spn_ticket_request, T1558.003_kerberoasting_rc4_tgs, T1569.002_suspicious_service_installation, T1685.005_event_log_clearing, T1685.005_security_log_cleared, T1685.005_system_log_cleared, T1110.003_password_spray_burst, T1558.003_kerberoasting_volume.
-5. Collect the artifacts its closure note names at the next lab run: the evidence holds none for the investigation. Moves on: T1021.006_wsmprovhost_suspicious_child, T1046_decoy_service_interaction, T1047_process_created_through_wmi, T1059.004_linux_suspicious_shell_execution, T1218.011_rundll32_suspicious_execution, T1490_shadow_copy_deletion, T1490_shadow_copy_removed_from_powershell, T1560.001_archive_staged_for_collection, T1110.003_password_spray_burst, T1486_file_encryption_burst.
+5. Collect the artifacts its closure note names at the next lab run: the evidence holds none for the investigation. Moves on: T1021.006_wsmprovhost_suspicious_child, T1046_decoy_service_interaction, T1047_process_created_through_wmi, T1059.004_linux_suspicious_shell_execution, T1218.011_rundll32_suspicious_execution, T1490_shadow_copy_deletion, T1490_shadow_copy_removed_from_powershell, T1560.001_archive_staged_for_collection, T1110.003_password_spray_burst, T1486_file_encryption_burst, T1486_ransom_note_burst.
 
 ## Conflicts between components
 

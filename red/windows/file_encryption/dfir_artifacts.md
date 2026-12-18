@@ -2,7 +2,7 @@
 
 | Artifact | Location | How to collect | Why it matters |
 |---|---|---|---|
-| The written files and the note | The folders the burst wrote to | `Get-ChildItem -LiteralPath <folder> -File \| Select-Object FullName, Length, CreationTimeUtc, LastWriteTimeUtc` | Which documents were written under the new extension, and whether their originals are gone |
+| The written files and the notes | The folders the burst wrote to | `Get-ChildItem -LiteralPath <folder> -File \| Select-Object FullName, Length, CreationTimeUtc, LastWriteTimeUtc` | Which documents were written under the new extension, and whether their originals are gone |
 | File creation records of the burst | Sysmon EID 11 / DeviceFileEvents | `Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; Id=11} \| Where-Object { $_.Message -match '\.rasdlock' }` | The writing process, its account and the time span of the burst |
 | The writing process and its parent | Sysmon 1 / Security 4688 | `Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; Id=1} \| Where-Object { $_.Message -match '<ProcessGuid of the writer>' }` | The command, the account and the chain that started the encryptor |
 

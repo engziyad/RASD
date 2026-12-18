@@ -104,6 +104,7 @@ Every technique RASD covers, across the whole chain. Ready means the repository 
 | [T1110.003_password_spray_burst](../detect/correlations/T1110.003_password_spray_burst/) · correlation | T1110.003 | **Verified** | 100/100 | 75/100 |
 | [T1190_object_id_enumeration](../detect/correlations/T1190_object_id_enumeration/) · correlation | T1190 | **Reference** | 100/100 | 95/100 |
 | [T1486_file_encryption_burst](../detect/correlations/T1486_file_encryption_burst/) · correlation | T1486 | **SIEM-Ready** | 100/100 | 45/100 |
+| [T1486_ransom_note_burst](../detect/correlations/T1486_ransom_note_burst/) · correlation | T1486 | **SIEM-Ready** | 100/100 | 45/100 |
 | [T1558.003_kerberoasting_volume](../detect/correlations/T1558.003_kerberoasting_volume/) · correlation | T1558.003 | **Reference** | 100/100 | 90/100 |
 | [T1595.003_api_auth_probing](../detect/correlations/T1595.003_api_auth_probing/) · correlation | T1595.003 | **Reference** | 100/100 | 90/100 |
 
@@ -116,6 +117,7 @@ Aggregate detections (Sigma correlation rules) proven by `rasd correlate`: event
 | [T1110.003_password_spray_burst](../detect/correlations/T1110.003_password_spray_burst/) | >= 5 distinct TargetUserName per IpAddress in 10m windows | 12 (6 fire) | 7/7 killed | 1296 runs, identical | 9+ always alert |
 | [T1190_object_id_enumeration](../detect/correlations/T1190_object_id_enumeration/) | >= 3 distinct cs-uri-stem per c-ip in 1m windows | 16 (8 fire) | 5/5 killed | 996 runs, identical | 5+ always alert |
 | [T1486_file_encryption_burst](../detect/correlations/T1486_file_encryption_burst/) | >= 10 distinct TargetFilename per Computer, Image in 5m windows | 10 (4 fire) | 6/6 killed | 1120 runs, identical | 19+ always alert |
+| [T1486_ransom_note_burst](../detect/correlations/T1486_ransom_note_burst/) | >= 10 distinct TargetFilename per Computer, Image in 5m windows | 10 (4 fire) | 6/6 killed | 1120 runs, identical | 19+ always alert |
 | [T1558.003_kerberoasting_volume](../detect/correlations/T1558.003_kerberoasting_volume/) | >= 5 distinct ServiceName per IpAddress in 10m windows | 11 (6 fire) | 7/7 killed | 1288 runs, identical | 9+ always alert |
 | [T1595.003_api_auth_probing](../detect/correlations/T1595.003_api_auth_probing/) | >= 5 distinct cs-uri-stem per c-ip in 5m windows | 11 (3 fire) | 5/5 killed | 966 runs, identical | 9+ always alert |
 

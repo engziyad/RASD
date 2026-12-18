@@ -303,13 +303,13 @@
     {
       "techniqueID": "T1486",
       "score": 48,
-      "comment": "File Encryption Burst - One Process Writing Many Documents Under an Appended Extension (T1486_file_encryption_burst, correlation) - depth partial - tests pass",
+      "comment": "File Encryption Burst - One Process Writing Many Documents Under an Appended Extension (T1486_file_encryption_burst, correlation) - depth partial - tests pass\nRansom Note Burst - One Process Leaving a Note in Many Folders (T1486_ransom_note_burst, correlation) - depth partial - tests pass",
       "enabled": true,
       "showSubtechniques": true,
       "metadata": [
         {
           "name": "rules",
-          "value": "1"
+          "value": "2"
         }
       ]
     },

@@ -1,0 +1,108 @@
+# Behaviour spec: one ransom note, as the host's file creation record holds it (the base rule's events; the
+# correlation counts distinct files per host and process image). rasd certify proves the base rule matches every
+# event of each variant (docs/CERTIFY.md). {i:text} is text with each ASCII letter in either case; a (?i:...) group
+# reads its words as the rule's own (?i) does, the long s and the Kelvin sign included.
+behaviour: >-
+  A process writes the note a ransomware family leaves in each folder it reaches, a text, HTML, HTA or RTF file
+  whose name tells the victim to read it and how to get the files back, and Sysmon records the new file (event 11).
+
+sources:
+  - id: attack-t1486
+    title: MITRE ATT&CK, T1486 Data Encrypted for Impact (files encrypted to extort a ransom for their recovery; detection strategy DET0215, many file writes in a short time)
+    url: https://attack.mitre.org/techniques/T1486/
+  - id: sysmon-filecreate
+    title: Microsoft Learn, Sysmon event ID 11 FileCreate (written when a file is created or overwritten, with the creating process)
+    url: https://learn.microsoft.com/sysinternals/downloads/sysmon
+  - id: splunk-lockbit
+    title: Splunk Attack Data, a LockBit ransomware run in the attack range (datasets/malware/lockbit_ransomware/sysmon.log, catalog entry splunk/malware/lockbit_ransomware/sysmon) - 749 notes named cHpfiXA9s.README.txt, one per folder, written by the binary in under three minutes
+    url: https://github.com/splunk/attack_data
+
+define:
+  any: '[\s\S]*'
+  sep: '[\\/]'
+  name: '[^\\/]*'
+  word: '(?i:read[ _-]?me|crypt|restore|recover|ransom|how[ _-]?to|instruction|unlock)'     # as the rule's (?i) reads them
+  note: '(?i:txt|hta|html?|rtf)'
+
+variants:
+  - name: A note named to be read, decrypted, restored or recovered from
+    why: >-
+      Ransomware encrypts the victim's files to extort a ransom for their recovery [attack-t1486] and leaves a note
+      in every folder it reaches, named so the victim opens it: LockBit's run in the Splunk attack range wrote
+      cHpfiXA9s.README.txt into 749 folders within three minutes [splunk-lockbit]. Each note is a file creation
+      record with the process that wrote it [sysmon-filecreate]. A family that encrypts in place and renames each
+      file leaves no record of its documents, and still one of every note.
+    sources: [attack-t1486, sysmon-filecreate, splunk-lockbit]
+    event:
+      EventID: '11'
+      TargetFilename: '{any}{sep}{name}{word}{name}\.{note}'
+    examples:
+      - EventID: 11
+        Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        TargetFilename: 'C:\ProgramData\rasd_1a2b3c4d\file_encryption\data\share01\README-rasd_1a2b3c4d.txt'
+      - EventID: 11
+        Image: 'C:\Temp\ConfirmEmail.exe'
+        TargetFilename: 'C:\Users\Public\Documents\cHpfiXA9s.README.txt'
+      - EventID: 11
+        Image: 'System'
+        TargetFilename: 'D:\Shares\Finance\HOW_TO_DECRYPT.hta'
+
+  - name: A note whose name carries none of those words
+    expect: bypass
+    why: >-
+      The family picks its note's name [attack-t1486]: a note called info.hta, a family tag and an id, or a sentence
+      about a security event reads like any other file to a rule that looks for words.
+    reason: the selection reads the words most families put in the note's name, and nothing else of the file.
+    fix: >-
+      Count files of one name written into many folders by one process, whatever the name, where every file creation
+      is logged: Defender's DeviceFileEvents holds each one, and a hunt that groups FileCreated records by device,
+      process and file name finds the burst without a word list.
+    sources: [attack-t1486]
+    event:
+      EventID: '11'
+      TargetFilename: {match: '{any}{sep}{name}\.{note}', not: ['{any}{sep}{name}{word}{name}\.{note}\n?']}
+    examples:
+      - EventID: 11
+        Image: 'C:\Users\Public\Music\enc.exe'
+        TargetFilename: 'C:\Users\bob\Documents\info.hta'
+      - EventID: 11
+        Image: 'C:\Users\Public\Music\enc.exe'
+        TargetFilename: 'C:\Users\bob\Documents\TAG_1A2B3C4D.txt'
+
+  - name: A note left as a PDF or a picture
+    expect: bypass
+    why: >-
+      A note is any file the victim will open [attack-t1486]: a PDF beside the files, or a picture of the note that
+      the family also sets as the desktop wallpaper.
+    reason: the selection reads text, HTML, HTA and RTF notes only.
+    fix: >-
+      Widen the extensions only where file creation of PDFs and pictures is logged and their volume is known; the
+      same count per process holds.
+    sources: [attack-t1486]
+    event:
+      EventID: '11'
+      TargetFilename: '{any}{sep}{name}\.(?:{i:pdf}|{i:bmp}|{i:jpg}|{i:png})'
+    examples:
+      - EventID: 11
+        Image: 'C:\Users\Public\Music\enc.exe'
+        TargetFilename: 'C:\Users\bob\Documents\RESTORE_FILES.pdf'
+
+  - name: The words in a folder's name, the file named plainly
+    expect: quiet
+    why: >-
+      Backup, recovery and installer folders are named Restore, Recovery, Readme or Crypto, and every file written
+      under them is a file creation like any other [sysmon-filecreate].
+    reason: only the file's own name is read; the pattern allows no folder separator after the word.
+    sources: [sysmon-filecreate]
+    event:
+      TargetFilename: {match: '{any}{word}{name}{sep}{name}\.{note}', not: ['{any}{sep}{name}{word}{name}\.{note}\n?']}
+
+  - name: Readme files written as Markdown or logs
+    expect: quiet
+    why: >-
+      Source trees and packages ship README.md in every folder, and recovery and restore tools write their own logs;
+      both are file creations like any other [sysmon-filecreate].
+    reason: the selection ends on .txt, .hta, .html, .htm or .rtf.
+    sources: [sysmon-filecreate]
+    event:
+      TargetFilename: '{any}{sep}{name}{word}{name}\.(?:{i:md}|{i:log})'

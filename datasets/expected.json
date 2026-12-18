@@ -208,8 +208,8 @@
   "datasets/extracts/splunk/T1569.002/remcom/remcom_windows-sysmon.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "datasets/extracts/splunk/T1569.002/scmanager_sddl_tamper/scmanager_sddl_tamper_sysmon.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "datasets/extracts/splunk/T1569.002/windows_service_created_with_suspicious_service_path/windows-xml.jsonl": "c492732be47953d62b26c0bf285f8a2d13978384c84d4b7308c78033d59c062e",
-  "datasets/extracts/splunk/malware/lockbit_ransomware/sysmon.jsonl": "c863a0b6bf76fd8bc0a268b94825be2b4b41a45b7da2c30a52ee8545c07c60df",
-  "datasets/results.json": "db4713dc152f5cf0fbbcc154acc61b6fd3abfa4a31b430e6c9895115842892c0",
+  "datasets/extracts/splunk/malware/lockbit_ransomware/sysmon.jsonl": "745601f24956ea144d340c42c4c9760167921d0079b98e59f912de54e7a8780f",
+  "datasets/results.json": "991a01acb76fb1c19ecab8d34ffddc6ed5d64681e555e185185bfd0c57f8e931",
   "detect/detections/T1003.001_lsass_memory_access/public_evidence.md": "9cb61385a7ebcb58de31ddc0bd110e2ef21e398654ad9f93e8e6612dabb8e788",
   "detect/detections/T1021.006_wsmprovhost_suspicious_child/public_evidence.md": "3ba59061313e9a1765fa8a6ab1e77cb85704e818ff375be21edc571006623a1d",
   "detect/detections/T1039_decoy_document_beacon/public_evidence.md": "d1d7574a6a9ce639090f17e0c73cc3e8808b6a88a3818991b1086560d234e398",
@@ -228,7 +228,7 @@
   "detect/detections/T1098.006_kubernetes_cluster_admin_binding/public_evidence.md": "d53c041a2b2815f69dd191c64c09817cbcee22cc641545304b06d2591857798b",
   "detect/detections/T1110.002_crackable_decoy_correct_password/public_evidence.md": "a57bd68bb3a3d20e52c4041fdfbde694765cc86ef661e7676701af01264cec53",
   "detect/detections/T1218.011_rundll32_suspicious_execution/public_evidence.md": "410122514a88aa4b45feb579e5e8ec31948f09a3a819590a67749de3ac71e027",
-  "detect/detections/T1490_shadow_copy_deletion/public_evidence.md": "2fa10b94e82af1658fd6e0b33a3c528c0381cdeb18babf6c27a792603943164c",
+  "detect/detections/T1490_shadow_copy_deletion/public_evidence.md": "3f6c50e3f1558a79c129cade714802401bf6181ebf0c3e09d3ef7263667f511a",
   "detect/detections/T1490_shadow_copy_removed_from_powershell/public_evidence.md": "c1fe8f0caf8b7385398c68df1c8dc88dbc9ac40f6cb0bea2dccb6943aded5713",
   "detect/detections/T1547.001_registry_run_key_persistence/public_evidence.md": "5ca801281e0a7030308a9069fdbd302e61516bf858d8ba6ceb0aafaa15e361c8",
   "detect/detections/T1552.001_honey_file_access/public_evidence.md": "8d07b891794e9baa247323ee602763d47776918630fe8655008cd0fa16be2a1a",
@@ -244,12 +244,12 @@
   "detect/detections/T1685.005_event_log_clearing/public_evidence.md": "530465d4912334adc8ecf391a593e9bad7436bc3a06103c3b74e5484890bcb2c",
   "detect/detections/T1685.005_security_log_cleared/public_evidence.md": "875b479ce5961eddf9c177f34282cff9f18c23c6a226d81e275fc21bf4d6e400",
   "detect/detections/T1685.005_system_log_cleared/public_evidence.md": "1dd617fc91fbc055ac1927cb58eeeb69b043c39de00b975535f740e051791c91",
-  "docs/PUBLIC_DATA_VALIDATION.md": "30cbd59dee84e547fcfa021ef6a00e6a295aa8c47dd683095d881c08b162b5c7"
+  "docs/PUBLIC_DATA_VALIDATION.md": "8f48487f887c05c820c181ab6ef99a67256c0513674766aaf5125f14cffed7c9"
  },
  "datasets": 247,
  "datasets_with_alerts": 138,
  "events_read": 1061703,
  "files": 245,
- "fingerprint": "8d3b9c944b5dd2d1caaedcf9e1658ac7b03199f0586dabd18b779471a0b0dd69",
+ "fingerprint": "855c78298d2c83311954f9377d7e2e780bf812cb9a6c66863639c42a334ad9a5",
  "rasd_expected": 1
 }

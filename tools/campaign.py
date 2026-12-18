@@ -35,7 +35,7 @@ import json
 import re
 import sys
 import tempfile
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 import yaml
@@ -246,6 +246,25 @@ def render(camps: list[dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _day(value) -> date | None:
+    """A rule's `date` as a day (YAML reads 2026-12-18 as a date, a quoted one as text)."""
+    if isinstance(value, date):
+        return value
+    try:
+        return date.fromisoformat(str(value)[:10])
+    except ValueError:
+        return None
+
+
+def _since(rule: str, stage: dict, before: str, after: str = "") -> str:
+    """How a rule came to be read on a stage the run's own catalog did not name it for."""
+    if rule in stage.get("later", []):
+        return f"{before}rule written after the run{after}"
+    if rule in stage.get("unlisted", []):
+        return f"{before}not in the catalog the run's host ran with{after}"
+    return ""
+
+
 def named_today() -> dict[tuple[str, str], list[str]]:
     """(campaign, stage) -> the detections and correlations each stage of each campaign names today."""
     tests, stages, dets = load_tests(), load_stages(), {d.id: d for d in load_detections()}
@@ -271,6 +290,7 @@ def live_runs(store: Path | None = None) -> list[dict]:
 
     dets, corrs = load_detections(), load_correlations()
     reads = {d.id: logsource_key(d.rule) for d in dets} | {c.id: logsource_key(c.base) for c in corrs}
+    written = {d.id: _day(d.rule.get("date")) for d in dets} | {c.id: _day(c.base.get("date")) for c in corrs}
     parts, notes, _problems = ev.kept_parts(store or ev.STORE)
     today = named_today()
     out = []
@@ -290,17 +310,22 @@ def live_runs(store: Path | None = None) -> list[dict]:
             start, end = starts[i], ev.step_time(step, "utc_end")
             expected: list[str] = list(step.get("detections") or [])
             counted: list[str] = list(step.get("correlations") or [])
-            # a stage the run recorded as a gap is read with the detections and correlations the campaign names for it
-            # today: a rule written since the run is judged on the run's own records, and the page says so
-            later: list[str] = [] if expected or counted else [
-                d for d in today.get((str(step.get("campaign")), str(step.get("stage"))), []) if d in reads]
-            expected = expected or [d for d in later if any(x.id == d for x in dets)]
-            counted = counted or [d for d in later if any(c.id == d for c in corrs)]
+            # every stage is read with the detections and correlations the campaign names for it today as well as the
+            # ones the run recorded: a rule its own catalog did not name is judged on the run's own records, and the page
+            # says whether the rule was written after the run or only missing from the catalog the host ran with
+            added = [d for d in today.get((str(step.get("campaign")), str(step.get("stage"))), [])
+                     if d in reads and d not in expected and d not in counted]
+            run_day = start.date() if start else None
+            later: list[str] = [d for d in added if run_day is None or (written.get(d) or date.max) > run_day]
+            unlisted: list[str] = [d for d in added if d not in later]
+            expected = expected + [d for d in added if any(x.id == d for x in dets)]
+            counted = counted + [d for d in added if any(c.id == d for c in corrs)]
             fired: list[dict] = []
             other: list[dict] = []
             row = {"stage": step.get("stage"), "technique": step.get("technique"), "name": step.get("name"), "user": step.get("user"),
                    "status": step.get("status"), "error": step.get("error") or step.get("reason"),
                    "cleanup": step.get("cleanup"), "utc_start": step.get("utc_start"), "expected": expected + counted, "later": later,
+                   "unlisted": unlisted,
                    "fired": fired, "other": other,
                    # what the stage expects that the run's exports hold no record of the log source of: nothing to fire on
                    "unrecorded": [d for d in expected + counted if reads.get(d) not in held]}
@@ -408,8 +433,9 @@ def render_proof(camps: list[dict], runs: list[dict], decoys: list[dict] | None 
                 what = f"not run: {_why(s)}"
             else:
                 got = [f"`{f['detection']}` ({f['events']} event(s), {f['seconds']}s"
-                       + (", rule written after the run" if f["detection"] in s.get("later", []) else "") + ")" for f in s["fired"]]
-                miss = [f"`{d}` did not fire" for d in s["expected"] if d not in {f['detection'] for f in s['fired']}]
+                       + _since(f["detection"], s, ", ") + ")" for f in s["fired"]]
+                miss = [f"`{d}` did not fire" + _since(d, s, " (", ")") for d in s["expected"]
+                        if d not in {f['detection'] for f in s['fired']}]
                 other = [f"also `{f['detection']}`" for f in s["other"]]
                 what = "; ".join(got + miss + other) or "nothing (gap)"
             lines.append(f"| {n} | {_cell(s['name'])} | {s['technique']} | {(s['utc_start'] or '')[11:19]} | {what} | {s['cleanup']} |")
@@ -432,8 +458,15 @@ def render_proof(camps: list[dict], runs: list[dict], decoys: list[dict] | None 
                 if s.get("unrecorded"):
                     lines.append(f"- **{s['technique']} {s['name']}**: ran as `{_cell(s.get('user') or r['user'])}`, and the run's "
                                  "exports hold no record of the log source " + ", ".join(
-                                     f"`{d}` reads" + (" (rule written after the run)" if d in s.get("later", []) else "")
+                                     f"`{d}` reads" + _since(d, s, " (", ")")
                                      for d in s["unrecorded"]) + ": the rule had nothing to fire on, which says nothing of the rule.")
+                    continue
+                missing = [d for d in s["expected"] if d not in {f["detection"] for f in s["fired"]}]
+                if all(_since(d, s, "x") for d in missing):
+                    lines.append(f"- **{s['technique']} {s['name']}**: ran as `{_cell(s.get('user') or r['user'])}`, and "
+                                 + ", ".join(f"`{d}`" + _since(d, s, " (", ")") for d in missing)
+                                 + " fired on none of the events bound to it: the stage, as this run performed it, was not "
+                                 "written for that rule, so its quiet here says nothing of the rule.")
                     continue
                 lines.append(f"- **{s['technique']} {s['name']}**: ran as `{_cell(s.get('user') or r['user'])}`, and the expected "
                              "rule fired on none of the events bound to it. "

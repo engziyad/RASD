@@ -1,0 +1,8 @@
+// Ransom Note Burst - One Process Leaving a Note in Many Folders | 6814fd9d-0670-4456-b3ce-e6fdce753538
+// counts: File Named Like a Ransom Note Written | a2d1d6fe-73c8-4ba1-8051-7b77e6e0f92d
+Sysmon
+| where EventID == 11
+| where TargetFilename matches regex @"(?i)[\\/][^\\/]*(?:read[ _-]?me|crypt|restore|recover|ransom|how[ _-]?to|instruction|unlock)[^\\/]*\.(?:txt|hta|html?|rtf)$"
+| where isnotempty(Computer) and isnotempty(Image) and isnotempty(TargetFilename)
+| summarize value_count = array_length(make_set(TargetFilename)), event_count = count(), distinct_values = make_set(TargetFilename, 50), first_event = min(TimeGenerated), last_event = max(TimeGenerated) by window_start = bin(TimeGenerated, 300s), Computer, Image
+| where value_count >= 10

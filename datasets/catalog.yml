@@ -4418,13 +4418,13 @@ datasets:
     source: XmlWinEventLog:Microsoft-Windows-Sysmon/Operational
   expect:
   - T1003.001_lsass_memory_access
+  - T1486_ransom_note_burst
   quiet:
     T1486_file_encryption_burst:
-      kind: gap
-      reason: 'the recording holds the binary''s 749 notes (cHpfiXA9s.README.txt, one per folder) in Sysmon 11 and no rule reads a note
-        burst yet; it holds no file created under the family''s extension (.cHpfiXA9s): the encrypted files were renamed in place, and
-        Sysmon writes no record for a rename (a blind spot the correlation documents)'
-      next: ransom_note_burst
+      kind: blind-spot
+      reason: 'the recording holds no file created under the family''s extension (.cHpfiXA9s): the encrypted files were renamed in place,
+        and Sysmon writes no record for a rename (a blind spot the correlation documents); the binary''s 749 notes (cHpfiXA9s.README.txt,
+        one per folder, in under three minutes) raise T1486_ransom_note_burst instead'
 gaps:
   T1486_file_encryption_burst: 'No catalogued public recording holds file-encrypting ransomware that writes each encrypted copy as
     a new file where FileCreate is logged: the LockBit recording of Splunk Attack Data renames its files in place and holds only its
@@ -4468,13 +4468,6 @@ gaps:
     on a kind cluster, role bindings audited at level Request, kept in purple/lab_runs/cloudvm-20261216 and run again by the kind
     job of every CI build) is the evidence path.'
 next:
-- id: ransom_note_burst
-  technique: T1486
-  detection: T1486_file_encryption_burst
-  rule: One process image writing a file of the same name into many folders of one host within minutes (the family's note, cHpfiXA9s.README.txt
-    in 749 folders), counted per host and process image like the burst
-  evidence:
-  - splunk/malware/lockbit_ransomware/sysmon
 - id: aws_access_key_for_another_user
   technique: T1098.001
   detection: T1098.001_aws_login_profile_created

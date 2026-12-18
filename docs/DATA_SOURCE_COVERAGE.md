@@ -16,6 +16,7 @@ Which telemetry each detection depends on, and what goes blind without it. Gener
 | Azure activity log | [T1098.003_azure_privileged_role_assigned](../detect/detections/T1098.003_azure_privileged_role_assigned/), [T1685.002_azure_diagnostic_setting_deleted](../detect/detections/T1685.002_azure_diagnostic_setting_deleted/) | Medium | 2 detection(s) go blind |
 | Microsoft Entra ID audit record | [T1098.001_entra_application_credential_added](../detect/detections/T1098.001_entra_application_credential_added/), [T1098.003_entra_directory_role_assigned](../detect/detections/T1098.003_entra_directory_role_assigned/) | Medium | 2 detection(s) go blind |
 | Security EID 4625 | [T1110.002_crackable_decoy_correct_password](../detect/detections/T1110.002_crackable_decoy_correct_password/), [T1110.003_password_spray_burst](../detect/correlations/T1110.003_password_spray_burst/) | High | 2 detection(s) go blind |
+| Sysmon EID 11 | [T1486_file_encryption_burst](../detect/correlations/T1486_file_encryption_burst/), [T1486_ransom_note_burst](../detect/correlations/T1486_ransom_note_burst/) | High | 2 detection(s) go blind |
 | Sysmon for Linux EID 1 | [T1053.003_crontab_noninteractive_install](../detect/detections/T1053.003_crontab_noninteractive_install/), [T1059.004_linux_suspicious_shell_execution](../detect/detections/T1059.004_linux_suspicious_shell_execution/) | High | 2 detection(s) go blind |
 | OpenCanary decoy service record | [T1046_decoy_service_interaction](../detect/detections/T1046_decoy_service_interaction/) | High | 1 detection(s) go blind |
 | Security EID 1102 | [T1685.005_security_log_cleared](../detect/detections/T1685.005_security_log_cleared/) | High | 1 detection(s) go blind |
@@ -26,7 +27,6 @@ Which telemetry each detection depends on, and what goes blind without it. Gener
 | Security EID 4776 | [T1110.002_crackable_decoy_correct_password](../detect/detections/T1110.002_crackable_decoy_correct_password/) | High | 1 detection(s) go blind |
 | Security EID [4624, 4625, 4768, 4771, 4776] | [T1078.002_honey_account_authentication](../detect/detections/T1078.002_honey_account_authentication/) | High | 1 detection(s) go blind |
 | Sysmon EID 10 | [T1003.001_lsass_memory_access](../detect/detections/T1003.001_lsass_memory_access/) | High | 1 detection(s) go blind |
-| Sysmon EID 11 | [T1486_file_encryption_burst](../detect/correlations/T1486_file_encryption_burst/) | High | 1 detection(s) go blind |
 | Sysmon EID 13 | [T1547.001_registry_run_key_persistence](../detect/detections/T1547.001_registry_run_key_persistence/) | Medium | 1 detection(s) go blind |
 | System EID 104 | [T1685.005_system_log_cleared](../detect/detections/T1685.005_system_log_cleared/) | High | 1 detection(s) go blind |
 | System EID 7045 | [T1569.002_suspicious_service_installation](../detect/detections/T1569.002_suspicious_service_installation/) | High | 1 detection(s) go blind |
@@ -74,7 +74,7 @@ Not used by a rule today, but the DFIR playbooks and the offensive tests rely on
 | Sysmon (target) · 1 · ProcessCreate | winrm_access_validation | Investigation and hunting lose this view |
 | Sysmon (workstation) · 3 · NetworkConnect | ldap_enumeration | Investigation and hunting lose this view |
 | Sysmon · 1 · ProcessCreate | service_creation | Investigation and hunting lose this view |
-| Sysmon · 11 · FileCreate | archive_staging, file_encryption, lsass_memory_access | Investigation and hunting lose this view |
+| Sysmon · 11 · FileCreate | archive_staging, lsass_memory_access | Investigation and hunting lose this view |
 | Sysmon · 13 · RegistryEvent (value set) | service_creation | Investigation and hunting lose this view |
 | Sysmon · 23 · FileDelete | file_encryption | Investigation and hunting lose this view |
 | Sysmon · 4 · Sysmon service state changed | event_log_clearing | Investigation and hunting lose this view |

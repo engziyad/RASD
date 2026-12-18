@@ -45,6 +45,7 @@ Every row below is backed by artifacts in this repository and re-verified by CI 
 | [Password Spray - One Source Failing Authentication for Many Accounts](../../detect/correlations/T1110.003_password_spray_burst/) | [T1110.003](https://attack.mitre.org/techniques/T1110/003/) | SIEM-Ready | detection-engineering | 11 / 8 | 8 | **medium** | [KQL](../../queries/kql/correlations/T1110.003_password_spray_burst.kql) · [SPL](../../queries/spl/correlations/T1110.003_password_spray_burst.spl) |
 | [Object ID Enumeration - One Client Walking Single-Owner Objects](../../detect/correlations/T1190_object_id_enumeration/) | [T1190](https://attack.mitre.org/techniques/T1190/) | SIEM-Ready | detection-engineering | 10 / 11 | 16 | **partial** | [KQL](../../queries/kql/correlations/T1190_object_id_enumeration.kql) · [SPL](../../queries/spl/correlations/T1190_object_id_enumeration.spl) |
 | [File Encryption Burst - One Process Writing Many Documents Under an Appended Extension](../../detect/correlations/T1486_file_encryption_burst/) | [T1486](https://attack.mitre.org/techniques/T1486/) | Tested | detection-engineering | 10 / 25 | 9 | **partial** | [KQL](../../queries/kql/correlations/T1486_file_encryption_burst.kql) · [SPL](../../queries/spl/correlations/T1486_file_encryption_burst.spl) |
+| [Ransom Note Burst - One Process Leaving a Note in Many Folders](../../detect/correlations/T1486_ransom_note_burst/) | [T1486](https://attack.mitre.org/techniques/T1486/) | Tested | detection-engineering | 16 / 16 | 9 | **partial** | [KQL](../../queries/kql/correlations/T1486_ransom_note_burst.kql) · [SPL](../../queries/spl/correlations/T1486_ransom_note_burst.spl) |
 | [Kerberoasting - One Client Requesting Tickets for Many Service Accounts](../../detect/correlations/T1558.003_kerberoasting_volume/) | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | SIEM-Ready | detection-engineering | 4 / 7 | 6 | **high** | [KQL](../../queries/kql/correlations/T1558.003_kerberoasting_volume.kql) · [SPL](../../queries/spl/correlations/T1558.003_kerberoasting_volume.spl) |
 | [API Probing - One Client Rejected on Many Distinct Paths](../../detect/correlations/T1595.003_api_auth_probing/) | [T1595.003](https://attack.mitre.org/techniques/T1595/003/) | SIEM-Ready | detection-engineering | 5 / 5 | 5 | **partial** | [KQL](../../queries/kql/correlations/T1595.003_api_auth_probing.kql) · [SPL](../../queries/spl/correlations/T1595.003_api_auth_probing.spl) |
 
@@ -542,6 +543,19 @@ Coverage claims are only as strong as the telemetry they depend on. These limita
 - Intermittent or throttled encryption under ten documents per process in 5 minutes, or a burst of 10 to 18 split by a window boundary; 19 or more within 5 minutes always alert
 - Encryption run from many process images or many hosts, each below the threshold
 - An appended extension that matches one of the working-copy, backup, archive or signature suffixes the base rule leaves out (.tmp, .bak, .zip, .sig, a number)
+
+### Ransom Note Burst - One Process Leaving a Note in Many Folders
+
+**Depth:** partial. Reads the note families leave in every folder they reach, also where the encryption itself leaves no file creation (in place, then a rename); a note named without the common words, or left as a PDF or a picture, is not read
+
+**Depends on:**
+- Sysmon Event ID 11 (FileCreate) for a .txt, .hta, .html, .htm or .rtf file whose name reads like a ransom note; the lab's configuration (red/lab/sysmon-rasd.xml) logs exactly those, common public configurations log FileCreate for a few folders and extensions only. Defender for Endpoint's DeviceFileEvents (ActionType FileCreated) carries the same record without a Sysmon configuration
+
+**Known blind spots:**
+- A note whose name carries none of the words the base rule reads (info.hta, a family tag and an id, a sentence about a security event)
+- A note left as a PDF or a picture, or no note at all
+- A family that leaves fewer than ten notes per process in 5 minutes (one on the desktop, one per share root), or a burst of 10 to 18 notes split by a window boundary; 19 or more within 5 minutes always alert
+- Notes written from many process images or many hosts, each below the threshold
 
 ### Kerberoasting - One Client Requesting Tickets for Many Service Accounts
 

@@ -5,7 +5,7 @@ Expected output, not a capture from a real host. The run marker is random on eve
 ## Console
 
 ```text
-[T1486] 20 files of rasd_1a2b3c4d encrypted to .rasdlock; key kept in C:\ProgramData\rasd_1a2b3c4d\file_encryption\key.json
+[T1486] 20 files of rasd_1a2b3c4d encrypted to .rasdlock in 20 folders, a note in each; key kept in C:\ProgramData\rasd_1a2b3c4d\file_encryption\key.json
 [cleanup] 20 of 20 files recovered with their recorded SHA-256
 [cleanup] verified: folder of rasd_1a2b3c4d removed
 ```
@@ -23,6 +23,22 @@ Scenario *lab emulation - twenty documents encrypted in one second* in [`tests/s
   "User": "LAB\\labadmin",
   "TargetFilename": "C:\\ProgramData\\rasd_1a2b3c4d\\file_encryption\\data\\doc01.txt.rasdlock",
   "TimeCreated": "2026-12-17T10:02:00.000Z"
+}
+```
+
+## Expected sequence → T1486_ransom_note_burst
+
+Scenario *lab emulation - a note in each of twenty folders in one second* in [`tests/scenarios.yml`](../../../detect/correlations/T1486_ransom_note_burst/tests/scenarios.yml): 20 events from one source. CI proves on every change that the correlation fires on it, and that the generated SPL and KQL return the same alert. First event of the sequence:
+
+```json
+{
+  "Channel": "Microsoft-Windows-Sysmon/Operational",
+  "Computer": "LAB-WS01.lab.local",
+  "EventID": 11,
+  "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+  "User": "LAB\\labadmin",
+  "TargetFilename": "C:\\ProgramData\\rasd_1a2b3c4d\\file_encryption\\data\\share01\\README-rasd_1a2b3c4d.txt",
+  "TimeCreated": "2026-12-18T10:02:00.000Z"
 }
 ```
 

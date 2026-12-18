@@ -10,9 +10,10 @@ Each campaign below was run end to end on lab machines that exist only for this 
 | Deception-focused chain | `rasd_02f7a1d3` | FS01 | 7 of 7 | 6 | 0 | 1 | verified |
 | Living-off-the-land chain | `rasd_878f8d51` | FS01 | 5 of 5 | 5 | 0 | 0 | verified |
 | Ransomware-style chain | `rasd_9e92b921` | FS01 | 4 of 4 | 3 | 0 | 1 | verified |
-| Ransomware-style chain | `rasd_cb711959` | FS01 | 4 of 4 | 4 | 0 | 0 | verified |
+| Ransomware-style chain | `rasd_cb711959` | FS01 | 4 of 4 | 3 | 0 | 1 | verified |
+| Ransomware-style chain | `rasd_c94e560c` | FS01 | 4 of 4 | 4 | 0 | 0 | verified |
 
-The lab, as `purple/lab_runs/azure-20261205/run.yml` describes it: An Azure lab in the author's own subscription, with no production system in it: a Windows Server member FS01 and a domain controller LAB-DC01 in the lab domain lab.local (every account made for the lab), Sysmon and Microsoft Defender for Endpoint on both, and Splunk Enterprise in a container with the RASD apps and no vendor add-on. Run on 2026-12-05 with red/lab/Invoke-RasdLabRun.ps1 from commit 025d354 through the Azure VM run command, so as SYSTEM; Defender blocked the LSASS and rundll32 steps. The honey file step was run again as a temporary local administrator, rasd_lab_analyst, removed after it, because the rule leaves out the machine account. The same lab ran the four campaigns of purple/campaigns on 2026-12-16, the parts named after each campaign: red/Invoke-RasdCampaign.ps1 as committed beside them, one run marker per campaign, -LabConfirmed and the lab guard, through the run command as SYSTEM, every object removed by its marker afterwards; a web server, lab-web01, answered the decoy beacons and logged them. Defender's AMSI blocked the LSASS step, and the lab's Splunk refused every search from 2026-12-12 (its trial licence over the daily limit), so no SIEM alert was read for these parts. The ransomware campaign was run again on 2026-12-17 (part ransomware-20261217-194504) with its encryption stage as the offensive test file_encryption, Sysmon configured with red/lab/sysmon-rasd.xml to log FileCreate for document names followed by another extension and the export keeping event 11, from commit 0dce602, through the run command as SYSTEM, -LabConfirmed and the lab guard, every object removed by its marker; no SIEM was read for it either. The offensive test shadow_copy_removal ran on its own the same day (part lab-20261217-200227, red/Invoke-RasdEmulation.ps1 -Test shadow_copy_removal -LabConfirmed): its first run that day failed at the PowerShell step (Windows PowerShell 5.1 dropped the double quotes inside the argument it passed, so the WQL filter reached the child unquoted) and was not kept; the step was fixed to quote the filter with single quotes and run again.
+The lab, as `purple/lab_runs/azure-20261205/run.yml` describes it: An Azure lab in the author's own subscription, with no production system in it: a Windows Server member FS01 and a domain controller LAB-DC01 in the lab domain lab.local (every account made for the lab), Sysmon and Microsoft Defender for Endpoint on both, and Splunk Enterprise in a container with the RASD apps and no vendor add-on. Run on 2026-12-05 with red/lab/Invoke-RasdLabRun.ps1 from commit 025d354 through the Azure VM run command, so as SYSTEM; Defender blocked the LSASS and rundll32 steps. The honey file step was run again as a temporary local administrator, rasd_lab_analyst, removed after it, because the rule leaves out the machine account. The same lab ran the four campaigns of purple/campaigns on 2026-12-16, the parts named after each campaign: red/Invoke-RasdCampaign.ps1 as committed beside them, one run marker per campaign, -LabConfirmed and the lab guard, through the run command as SYSTEM, every object removed by its marker afterwards; a web server, lab-web01, answered the decoy beacons and logged them. Defender's AMSI blocked the LSASS step, and the lab's Splunk refused every search from 2026-12-12 (its trial licence over the daily limit), so no SIEM alert was read for these parts. The ransomware campaign was run again on 2026-12-17 (part ransomware-20261217-194504) with its encryption stage as the offensive test file_encryption, Sysmon configured with red/lab/sysmon-rasd.xml to log FileCreate for document names followed by another extension and the export keeping event 11, from commit 0dce602, through the run command as SYSTEM, -LabConfirmed and the lab guard, every object removed by its marker; no SIEM was read for it either. The offensive test shadow_copy_removal ran on its own the same day (part lab-20261217-200227, red/Invoke-RasdEmulation.ps1 -Test shadow_copy_removal -LabConfirmed): its first run that day failed at the PowerShell step (Windows PowerShell 5.1 dropped the double quotes inside the argument it passed, so the WQL filter reached the child unquoted) and was not kept; the step was fixed to quote the filter with single quotes and run again. On 2026-12-18 the offensive test file_encryption wrote one document into each of twenty folders and left a note of one name in each, and Sysmon was configured with red/lab/sysmon-rasd.xml to also log FileCreate for text, HTML, HTA and RTF files named like a ransom note. The ransomware campaign ran again with it (part ransomware-20261218-110820; the campaign catalog on the host was still the one of 2026-12-17, so its results name only the file encryption burst for the encryption stage), and the test ran on its own after it with its test.json naming both T1486 correlations (part lab-20261218-113713, red/Invoke-RasdEmulation.ps1 -Test file_encryption -LabConfirmed); both through the run command as SYSTEM, the lab guard passing, every file recovered to its recorded hash and every object removed by its marker; no SIEM was read for them.
 
 ## APT-style chain
 
@@ -70,12 +71,12 @@ Run marker `rasd_9e92b921` on FS01 as `LAB\FS01$`, 2026-12-16; 37 exported event
 |---|---|---|---|---|---|
 | 1 | powershell.exe -enc with a benign Write-Output payload | T1059.001 | 11:44:06 | `T1059.001_powershell_encoded_command` (1 event(s), 0.2s) | verified |
 | 2 | Shadow copy created by the run, then deleted with vssadmin | T1490 | 11:44:09 | `T1490_shadow_copy_deletion` (1 event(s), 1.5s, rule written after the run) | verified |
-| 3 | Files the run created encrypted with AES-256, key kept for recovery | T1486 | 11:44:12 | `T1486_file_encryption_burst` did not fire | verified |
+| 3 | Files the run created encrypted with AES-256, key kept for recovery | T1486 | 11:44:12 | `T1486_file_encryption_burst` did not fire (rule written after the run); `T1486_ransom_note_burst` did not fire (rule written after the run) | verified |
 | 4 | wevtutil cl on a dedicated test log (writes System 104) | T1685.005 | 11:44:15 | `T1685.005_event_log_clearing` (1 event(s), 0.3s); `T1685.005_system_log_cleared` (2 event(s), 0.3s) | verified |
 
 Not raised, and why:
 
-- **T1486 Files the run created encrypted with AES-256, key kept for recovery**: ran as `LAB\FS01$`, and the run's exports hold no record of the log source `T1486_file_encryption_burst` reads (rule written after the run): the rule had nothing to fire on, which says nothing of the rule.
+- **T1486 Files the run created encrypted with AES-256, key kept for recovery**: ran as `LAB\FS01$`, and the run's exports hold no record of the log source `T1486_file_encryption_burst` reads (rule written after the run), `T1486_ransom_note_burst` reads (rule written after the run): the rule had nothing to fire on, which says nothing of the rule.
 
 ## Ransomware-style chain
 
@@ -85,8 +86,23 @@ Run marker `rasd_cb711959` on FS01 as `LAB\FS01$`, 2026-12-17; 62 exported event
 |---|---|---|---|---|---|
 | 1 | powershell.exe -enc with a benign Write-Output payload | T1059.001 | 19:45:05 | `T1059.001_powershell_encoded_command` (1 event(s), 0.2s) | verified |
 | 2 | Shadow copy created by the run, then deleted with vssadmin | T1490 | 19:45:08 | `T1490_shadow_copy_deletion` (1 event(s), 2.0s) | verified |
-| 3 | Files the run created encrypted with AES-256, key kept for recovery | T1486 | 19:45:12 | `T1486_file_encryption_burst` (20 event(s), 0.9s) | verified |
+| 3 | Files the run created encrypted with AES-256, key kept for recovery | T1486 | 19:45:12 | `T1486_file_encryption_burst` (20 event(s), 0.9s); `T1486_ransom_note_burst` did not fire (rule written after the run) | verified |
 | 4 | wevtutil cl on a dedicated test log (writes System 104) | T1685.005 | 19:45:15 | `T1685.005_event_log_clearing` (1 event(s), 0.2s); `T1685.005_system_log_cleared` (2 event(s), 0.2s) | verified |
+
+Not raised, and why:
+
+- **T1486 Files the run created encrypted with AES-256, key kept for recovery**: ran as `LAB\FS01$`, and `T1486_ransom_note_burst` (rule written after the run) fired on none of the events bound to it: the stage, as this run performed it, was not written for that rule, so its quiet here says nothing of the rule.
+
+## Ransomware-style chain
+
+Run marker `rasd_c94e560c` on FS01 as `LAB\FS01$`, 2026-12-18; 145 exported events (profile sysmon-native). Kept as `azure-20261205/ransomware-20261218-110820`: `purple/lab_runs/azure-20261205/ransomware-20261218-110820/ransomware-20261218-110820.zip`.
+
+| # | Stage | ATT&CK | Started (UTC) | What fired | Cleanup |
+|---|---|---|---|---|---|
+| 1 | powershell.exe -enc with a benign Write-Output payload | T1059.001 | 11:08:21 | `T1059.001_powershell_encoded_command` (1 event(s), 0.2s) | verified |
+| 2 | Shadow copy created by the run, then deleted with vssadmin | T1490 | 11:08:23 | `T1490_shadow_copy_deletion` (1 event(s), 1.7s) | verified |
+| 3 | Files the run created encrypted with AES-256, key kept for recovery | T1486 | 11:08:28 | `T1486_file_encryption_burst` (20 event(s), 0.9s); `T1486_ransom_note_burst` (20 event(s), 0.9s, not in the catalog the run's host ran with) | verified |
+| 4 | wevtutil cl on a dedicated test log (writes System 104) | T1685.005 | 11:08:31 | `T1685.005_event_log_clearing` (1 event(s), 0.3s); `T1685.005_system_log_cleared` (2 event(s), 0.3s) | verified |
 
 ## Per-run decoys, planted, touched and removed
 

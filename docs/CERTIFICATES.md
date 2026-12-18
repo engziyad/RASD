@@ -9,7 +9,7 @@ Each detection with a behaviour spec (`behavior.yml` beside its rule) lists the 
 
 CI fails when a gap appears that the spec does not list, when a listed gap closes (the spec must then say `fires`), and when an exclusion fires.
 
-**256 variants over 37 detections: 123 proven for every event, 68 known gaps, 65 exclusions proven quiet.**
+**261 variants over 38 detections: 124 proven for every event, 70 known gaps, 67 exclusions proven quiet.**
 
 | Detection | Variants | Proven | Known gaps | Exclusions proven quiet |
 |---|---:|---:|---:|---:|
@@ -48,6 +48,7 @@ CI fails when a gap appears that the spec does not list, when a listed gap close
 | [T1110.003_password_spray_burst](#t1110003-authentication-failure-for-an-account---wrong-password-unknown-or-disabled) | 6 | 3 | 1 | 2 |
 | [T1190_object_id_enumeration](#t1190-web-request-for-a-single-owner-object-by-numeric-id) | 5 | 3 | 2 | 0 |
 | [T1486_file_encryption_burst](#t1486-document-written-under-an-appended-extension) | 6 | 1 | 1 | 4 |
+| [T1486_ransom_note_burst](#t1486-file-named-like-a-ransom-note-written) | 5 | 1 | 2 | 2 |
 | [T1558.003_kerberoasting_volume](#t1558003-service-ticket-issued-for-a-user-based-service-account) | 3 | 1 | 0 | 2 |
 | [T1595.003_api_auth_probing](#t1595003-web-request-rejected-with-401-or-403) | 3 | 1 | 1 | 1 |
 
@@ -1885,6 +1886,54 @@ Sources:
 
 - [attack-t1486](https://attack.mitre.org/techniques/T1486/): MITRE ATT&CK, T1486 Data Encrypted for Impact (user documents encrypted and often renamed or tagged with file markers; Medusa Group appends .medusa; detection strategy DET0215, frequent file writes under uncommon extensions)
 - [sysmon-filecreate](https://learn.microsoft.com/sysinternals/downloads/sysmon): Microsoft Learn, Sysmon event ID 11 FileCreate (written when a file is created or overwritten, with the creating process)
+
+## T1486 File Named Like a Ransom Note Written
+
+**Behaviour.** A process writes the note a ransomware family leaves in each folder it reaches, a text, HTML, HTA or RTF file whose name tells the victim to read it and how to get the files back, and Sysmon records the new file (event 11).
+
+[`T1486_ransom_note_burst`](../detect/correlations/T1486_ransom_note_burst/) · [spec](../detect/correlations/T1486_ransom_note_burst/behavior.yml) · [rule](../detect/correlations/T1486_ransom_note_burst/base.yml)
+
+| Variant | Expected | Result |
+|---|---|---|
+| A note named to be read, decrypted, restored or recovered from | fires | **proven** for every event |
+| A note whose name carries none of those words | known gap | slips past (event below) |
+| A note left as a PDF or a picture | known gap | slips past (event below) |
+| The words in a folder's name, the file named plainly | stays quiet | **proven** for every event |
+| Readme files written as Markdown or logs | stays quiet | **proven** for every event |
+
+Events found, each replayed through the engine and checked against its variant:
+
+*A note whose name carries none of those words*
+
+```text
+EventID:        11
+Image:          C:\Users\Public\Music\enc.exe
+TargetFilename: C:\Users\bob\Documents\info.hta
+```
+
+*A note left as a PDF or a picture*
+
+```text
+EventID:        11
+Image:          C:\Users\Public\Music\enc.exe
+TargetFilename: C:\Users\bob\Documents\RESTORE_FILES.pdf
+```
+
+<details><summary>Why each variant, the gaps and the planned fixes</summary>
+
+- **A note named to be read, decrypted, restored or recovered from.** Ransomware encrypts the victim's files to extort a ransom for their recovery [[attack-t1486](https://attack.mitre.org/techniques/T1486/)] and leaves a note in every folder it reaches, named so the victim opens it: LockBit's run in the Splunk attack range wrote cHpfiXA9s.README.txt into 749 folders within three minutes [[splunk-lockbit](https://github.com/splunk/attack_data)]. Each note is a file creation record with the process that wrote it [[sysmon-filecreate](https://learn.microsoft.com/sysinternals/downloads/sysmon)]. A family that encrypts in place and renames each file leaves no record of its documents, and still one of every note.
+- **A note whose name carries none of those words.** The family picks its note's name [[attack-t1486](https://attack.mitre.org/techniques/T1486/)]: a note called info.hta, a family tag and an id, or a sentence about a security event reads like any other file to a rule that looks for words. *Gap:* the selection reads the words most families put in the note's name, and nothing else of the file. *Fix:* Count files of one name written into many folders by one process, whatever the name, where every file creation is logged: Defender's DeviceFileEvents holds each one, and a hunt that groups FileCreated records by device, process and file name finds the burst without a word list.
+- **A note left as a PDF or a picture.** A note is any file the victim will open [[attack-t1486](https://attack.mitre.org/techniques/T1486/)]: a PDF beside the files, or a picture of the note that the family also sets as the desktop wallpaper. *Gap:* the selection reads text, HTML, HTA and RTF notes only. *Fix:* Widen the extensions only where file creation of PDFs and pictures is logged and their volume is known; the same count per process holds.
+- **The words in a folder's name, the file named plainly.** Backup, recovery and installer folders are named Restore, Recovery, Readme or Crypto, and every file written under them is a file creation like any other [[sysmon-filecreate](https://learn.microsoft.com/sysinternals/downloads/sysmon)]. *Why quiet:* only the file's own name is read; the pattern allows no folder separator after the word.
+- **Readme files written as Markdown or logs.** Source trees and packages ship README.md in every folder, and recovery and restore tools write their own logs; both are file creations like any other [[sysmon-filecreate](https://learn.microsoft.com/sysinternals/downloads/sysmon)]. *Why quiet:* the selection ends on .txt, .hta, .html, .htm or .rtf.
+
+</details>
+
+Sources:
+
+- [attack-t1486](https://attack.mitre.org/techniques/T1486/): MITRE ATT&CK, T1486 Data Encrypted for Impact (files encrypted to extort a ransom for their recovery; detection strategy DET0215, many file writes in a short time)
+- [sysmon-filecreate](https://learn.microsoft.com/sysinternals/downloads/sysmon): Microsoft Learn, Sysmon event ID 11 FileCreate (written when a file is created or overwritten, with the creating process)
+- [splunk-lockbit](https://github.com/splunk/attack_data): Splunk Attack Data, a LockBit ransomware run in the attack range (datasets/malware/lockbit_ransomware/sysmon.log, catalog entry splunk/malware/lockbit_ransomware/sysmon) - 749 notes named cHpfiXA9s.README.txt, one per folder, written by the binary in under three minutes
 
 ## T1558.003 Service Ticket Issued for a User-Based Service Account
 

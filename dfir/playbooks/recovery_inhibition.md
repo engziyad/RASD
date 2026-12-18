@@ -68,8 +68,8 @@ DFIR readiness **90/100** (missing: siem timeline) · severity high · contract 
 
 **Expected timeline** (the kept lab run)
 
-- T+0 s: the emulation step started on FS01 (2026-12-17T20:02:27.944728Z, test `shadow_copy_removal`)
-- T+0.991 s: the matching event was written on the host (1 event(s))
+- T+0 s: the emulation step started on FS01 (2026-12-18T11:08:23.988203Z, test `shadow_copy_removal`)
+- T+1.723 s: the matching event was written on the host (1 event(s))
 - cleanup: verified
 
 **Commands**

@@ -312,6 +312,7 @@ apart:
   T1490_shadow_copy_removed_from_powershell: The act is the impact an intruder brings once on the target, after the route this walk models; removing recovery points does not help it reach a host
   T1560.001_archive_staged_for_collection: The act is the collection an intruder does once on a host, after the route this walk models; packing files does not help it reach a host
   T1486_file_encryption_burst: The act is the impact an intruder brings once on the target, after the route this walk models; encrypting files does not help it reach a host
+  T1486_ransom_note_burst: The notes are left with the impact, once on the target, after the route this walk models; leaving them does not help it reach a host
 
 limits:
   - The walk stays on the behaviours this rule set claims to detect. A technique no rule covers is unseen with no proof needed; the measured gaps are in purple/validation_matrix.md.

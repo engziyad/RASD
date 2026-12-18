@@ -1,14 +1,7 @@
 rasd_lab_run: 1
 note: 'An Azure lab in the author''s own subscription, with no production system in it: a Windows Server member FS01 and a domain controller LAB-DC01 in the lab domain lab.local (every account made for the lab), Sysmon and Microsoft Defender for Endpoint on both, and Splunk Enterprise in a container with the RASD apps and no vendor add-on. Run on 2026-12-05 with red/lab/Invoke-RasdLabRun.ps1 from commit 025d354 through the Azure VM run command, so as SYSTEM; Defender blocked the LSASS and rundll32 steps. The honey file step was run again as a temporary local administrator, rasd_lab_analyst, removed after it, because the rule leaves out the machine account. The same lab ran the four campaigns of purple/campaigns on 2026-12-16, the parts named after each campaign: red/Invoke-RasdCampaign.ps1 as committed beside them, one run marker per campaign, -LabConfirmed and the lab guard, through the run command as SYSTEM, every object removed by its marker afterwards; a web server, lab-web01, answered
-  the decoy beacons and logged them. Defender''s AMSI blocked the LSASS step, and the lab''s Splunk refused every search from 2026-12-12 (its trial licence over the daily limit), so no SIEM alert was read for these parts. The ransomware campaign was run again on 2026-12-17 (part
-  ransomware-20261217-194504) with its encryption stage as the offensive test file_encryption, Sysmon configured with
-  red/lab/sysmon-rasd.xml to log FileCreate for document names followed by another extension and the export keeping
-  event 11, from commit 0dce602, through the run command as SYSTEM, -LabConfirmed and the lab guard, every object removed
-  by its marker; no SIEM was read for it either. The offensive test shadow_copy_removal ran on its own the same day
-  (part lab-20261217-200227, red/Invoke-RasdEmulation.ps1 -Test shadow_copy_removal -LabConfirmed): its first run that day
-  failed at the PowerShell step (Windows PowerShell 5.1 dropped the double quotes inside the argument it passed, so the
-  WQL filter reached the child unquoted) and was not kept; the step was fixed to quote the filter with single quotes and
-  run again.'
+  the decoy beacons and logged them. Defender''s AMSI blocked the LSASS step, and the lab''s Splunk refused every search from 2026-12-12 (its trial licence over the daily limit), so no SIEM alert was read for these parts. The ransomware campaign was run again on 2026-12-17 (part ransomware-20261217-194504) with its encryption stage as the offensive test file_encryption, Sysmon configured with red/lab/sysmon-rasd.xml to log FileCreate for document names followed by another extension and the export keeping event 11, from commit 0dce602, through the run command as SYSTEM, -LabConfirmed and the lab guard, every object removed by its marker; no SIEM was read for it either. The offensive test shadow_copy_removal ran on its own the same day (part lab-20261217-200227, red/Invoke-RasdEmulation.ps1 -Test shadow_copy_removal -LabConfirmed): its first run that day failed at the PowerShell step (Windows PowerShell 5.1 dropped the double quotes inside the argument it passed, so the WQL filter reached
+  the child unquoted) and was not kept; the step was fixed to quote the filter with single quotes and run again. On 2026-12-18 the offensive test file_encryption wrote one document into each of twenty folders and left a note of one name in each, and Sysmon was configured with red/lab/sysmon-rasd.xml to also log FileCreate for text, HTML, HTA and RTF files named like a ransom note. The ransomware campaign ran again with it (part ransomware-20261218-110820; the campaign catalog on the host was still the one of 2026-12-17, so its results name only the file encryption burst for the encryption stage), and the test ran on its own after it with its test.json naming both T1486 correlations (part lab-20261218-113713, red/Invoke-RasdEmulation.ps1 -Test file_encryption -LabConfirmed); both through the run command as SYSTEM, the lab guard passing, every file recovered to its recorded hash and every object removed by its marker; no SIEM was read for them.'
 parts:
 - name: apt-20261216-122826
   run:
@@ -30,6 +23,9 @@ parts:
 - name: lab-20261217-200227
   run:
   - lab-20261217-200227.zip
+- name: lab-20261218-113713
+  run:
+  - lab-20261218-113713.zip
 - name: lab-honey-20261205
   run:
   - lab-honey-20261205
@@ -44,3 +40,6 @@ parts:
 - name: ransomware-20261217-194504
   run:
   - ransomware-20261217-194504.zip
+- name: ransomware-20261218-110820
+  run:
+  - ransomware-20261218-110820.zip

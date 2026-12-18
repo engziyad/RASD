@@ -1,0 +1,93 @@
+# yaml-language-server: $schema=../../../schemas/contract.schema.json
+detection_id: T1486_ransom_note_burst
+name: Ransom Note Burst - One Process Leaving a Note in Many Folders
+maturity: tested
+owner: detection-engineering
+primary_technique: attack.t1486
+related_techniques:
+- attack.t1490
+data_contract:
+  required_logsource:
+    product: windows
+    category: file_event
+  required_events:
+  - Sysmon Event ID 11 (FileCreate) for a .txt, .hta, .html, .htm or .rtf file whose name reads like a ransom note; the lab's
+    configuration (red/lab/sysmon-rasd.xml) logs exactly those, common public configurations log FileCreate for a few folders and
+    extensions only. Defender for Endpoint's DeviceFileEvents (ActionType FileCreated) carries the same record without a Sysmon
+    configuration
+  required_fields:
+  - TargetFilename
+  - Computer
+  - Image
+  optional_fields:
+  - User
+  - ProcessGuid
+  - ProcessId
+  telemetry_risk:
+    filecreate_not_logged_for_note_names: critical
+    file_server_without_sensor: high
+detection_logic:
+  type: correlation
+  confidence: medium
+  severity: high
+  expected_noise: low
+  blind_spots:
+  - A note whose name carries none of the words the base rule reads (info.hta, a family tag and an id, a sentence about a security
+    event)
+  - A note left as a PDF or a picture, or no note at all
+  - A family that leaves fewer than ten notes per process in 5 minutes (one on the desktop, one per share root), or a burst of 10 to 18
+    notes split by a window boundary; 19 or more within 5 minutes always alert
+  - Notes written from many process images or many hosts, each below the threshold
+coverage_depth:
+  level: partial
+  reason: Reads the note families leave in every folder they reach, also where the encryption itself leaves no file creation (in place,
+    then a rename); a note named without the common words, or left as a PDF or a picture, is not read
+risk_model:
+  base_score: 75
+  increase_if:
+  - condition: host_is_critical
+    add: 15
+  - condition: outside_business_hours
+    add: 10
+  decrease_if:
+  - condition: approved_change_window
+    subtract: 20
+validation:
+  mutation_tests_required: true
+  lab_emulation_available: true
+  siem_backends:
+  - splunk
+  - kql
+triage:
+  first_checks:
+  - Identify the host, the process image and the account that wrote the notes, and the folders they are in
+  - Open one note and the files beside it - does it ask for payment, and are the files beside it readable
+  - Check the same host for recovery removal (vssadmin, wbadmin, bcdedit), a file encryption burst and log clearing in the minutes
+    before
+  escalate_if:
+  - The writing process is not an installer, archive tool or source checkout of a documented job on that host
+  - The note asks for payment or names a contact, or the files beside it are unreadable
+  - The host is a file server and the writing process is System (notes written over SMB from another host)
+response:
+  l1_action: Record the host, the process image, the account, the note's name and the folders; read one note and confirm whether an
+    installer, extraction or checkout ran on the host at that time
+  l2_action: Find the process tree and the logon behind it; on a file server, find the client session whose writes these are
+    (Security 5145, SMB session records) and look at that client
+  ir_action: Treat as ransomware encryption in progress; isolate the host (and the client behind an SMB session), preserve memory,
+    protect backups that are still reachable
+  evidence:
+  - The file creation records of the window, with the writing process and account
+  - The process creation record of the writing process and its parent chain
+  - One note and a sample of the files beside it
+  containment:
+  - Isolate the host from the network and disconnect its shares
+  - Disable the account that ran the process until it is explained
+  - Take offline or immutable copies of backups that are still reachable
+governance:
+  evidence_type:
+  - correlation rule
+  - base rule and tests
+  - correlation scenarios and mutants
+  - generated SIEM queries
+  - ATT&CK mapping
+  - response playbook

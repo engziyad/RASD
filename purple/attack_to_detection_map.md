@@ -300,12 +300,13 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 | Telemetry | Event | What it shows | Used by |
 |---|---|---|---|
 | Sysmon | 11 · FileCreate | One file per document, named after it with .rasdlock appended, written by the encrypting process | `T1486_file_encryption_burst` |
-| Sysmon | 11 · FileCreate | The note beside the files (its own name, not counted by the correlation) | investigation |
+| Sysmon | 11 · FileCreate | The note of one name left in each of the twenty folders, written by the encrypting process | `T1486_ransom_note_burst` |
 | Sysmon | 23 · FileDelete | The plain copy removed after encryption, when the configuration archives deletions | investigation |
 
 | Detection | Maturity | KQL | SPL | Triage | Response |
 |---|---|---|---|---|---|
 | [T1486_file_encryption_burst](../detect/correlations/T1486_file_encryption_burst/) (correlation) | SIEM-Ready | [kql](../queries/kql/correlations/T1486_file_encryption_burst.kql) | [spl](../queries/spl/correlations/T1486_file_encryption_burst.spl) | [triage](../detect/correlations/T1486_file_encryption_burst/triage.md) | [response](../detect/correlations/T1486_file_encryption_burst/response.md) |
+| [T1486_ransom_note_burst](../detect/correlations/T1486_ransom_note_burst/) (correlation) | SIEM-Ready | [kql](../queries/kql/correlations/T1486_ransom_note_burst.kql) | [spl](../queries/spl/correlations/T1486_ransom_note_burst.spl) | [triage](../detect/correlations/T1486_ransom_note_burst/triage.md) | [response](../detect/correlations/T1486_ransom_note_burst/response.md) |
 
 **DFIR:** [file_encryption](../dfir/playbooks/file_encryption.md) · **Purple:** [T1486_file_encryption_burst](scenarios/T1486_file_encryption_burst.md) · **Intel:** Scattered Spider, Medusa Group
 

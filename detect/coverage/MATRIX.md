@@ -61,7 +61,7 @@ SigmaHQ: rules in the pinned release r2026-07-01 tagged with the technique (with
 | T1204.001 User Execution: Malicious Link | execution | Gap | 44 | 0 | 0 | 4 |
 | T1204.002 User Execution: Malicious File | execution | Gap | 50 | 0 | 0 | 32 |
 | T1218.011 System Binary Proxy Execution: Rundll32 | stealth | Verified | 13 | 1 | 1 | 42 |
-| T1486 Data Encrypted for Impact | impact | Verified | 13 | 1 | 1 | 14 |
+| T1486 Data Encrypted for Impact | impact | Verified | 13 | 2 | 1 | 14 |
 | T1490 Inhibit System Recovery | impact | Verified | 11 | 2 | 1 | 26 |
 | T1505.003 Server Software Component: Web Shell | persistence | Blocked | 68 | 0 | 1 | 33 |
 | T1547.001 Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder | persistence, privilege-escalation | Verified | 15 | 1 | 1 | 38 |

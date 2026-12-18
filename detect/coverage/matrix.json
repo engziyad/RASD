@@ -644,7 +644,8 @@
     "groups": 20,
     "actor": "Medusa Group",
     "detections": [
-      "T1486_file_encryption_burst"
+      "T1486_file_encryption_burst",
+      "T1486_ransom_note_burst"
     ],
     "tests": [
       "file_encryption"

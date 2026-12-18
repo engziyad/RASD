@@ -16,7 +16,7 @@ The entries are documented behaviour, each with its source and its basis; none i
 <!-- rasd:trace:start -->
 **Position:** An administrator on the host where the technique ran, with no reach to the domain controller, the file server, the decoy host or the SIEM.
 
-24 detections modelled (15 not yet), 32 artifacts, 16 anti-forensic actions. Of 125 detection-question pairs: **43 out of reach**, **0 evident**, **82 exposed**.
+25 detections modelled (15 not yet), 32 artifacts, 16 anti-forensic actions. Of 130 detection-question pairs: **43 out of reach**, **0 evident**, **87 exposed**.
 
 | Detection | Alert | Ran | When | Who | How | Origin |
 |---|---|---|---|---|---|---|
@@ -38,6 +38,7 @@ The entries are documented behaviour, each with its source and its basis; none i
 | `T1558.003_kerberoasting_rc4_tgs` | out of reach | out of reach | out of reach | out of reach | out of reach | out of reach |
 | `T1558.003_kerberoasting_volume` | out of reach | out of reach | out of reach | out of reach | out of reach | out of reach |
 | `T1486_file_encryption_burst` | exposed (1) | exposed (2) | exposed (2) | exposed (1) | exposed (1) |  |
+| `T1486_ransom_note_burst` | exposed (1) | exposed (2) | exposed (2) | exposed (1) | exposed (1) |  |
 | `T1558.003_honey_spn_ticket_request` | out of reach | out of reach | out of reach | out of reach | out of reach | out of reach |
 | `T1078.002_honey_account_authentication` | out of reach | out of reach | out of reach | out of reach |  | out of reach |
 | `T1110.002_crackable_decoy_correct_password` | out of reach | out of reach | out of reach | out of reach |  | out of reach |
@@ -54,8 +55,8 @@ Every exposed answer is silenced by a sequence that first blinds the telemetry, 
 | Before the technique | Answers it silences | Clean-up actions after | What reaches the SIEM unread |
 |---|---|---|---|
 | Suspend the threads of the Event Log service | 35 | up to 4 | Sysmon 1 (ProcessCreate); The host's channels go quiet in the SIEM |
-| Stop the Sysmon service | 31 | up to 4 | Sysmon 1 (ProcessCreate); Sysmon 4 (service state changed) |
-| Stop the log forwarder, or block its connection | 16 | up to 0 | The host's channels go quiet in the SIEM |
+| Stop the Sysmon service | 35 | up to 4 | Sysmon 1 (ProcessCreate); Sysmon 4 (service state changed) |
+| Stop the log forwarder, or block its connection | 17 | up to 0 | The host's channels go quiet in the SIEM |
 
 ### The rules that close them
 
@@ -63,8 +64,8 @@ Traces of anti-forensic actions that reach the SIEM and that no rule reads yet, 
 
 | Order | A rule that reads | Left by | Exposed pairs after |
 |---|---|---|---|
-| 1 | The host's channels go quiet in the SIEM | Suspend the threads of the Event Log service, Stop the log forwarder, or block its connection | 48 |
-| 2 | Sysmon 4 (service state changed) | Stop the Sysmon service | 48 |
+| 1 | The host's channels go quiet in the SIEM | Suspend the threads of the Event Log service, Stop the log forwarder, or block its connection | 53 |
+| 2 | Sysmon 4 (service state changed) | Stop the Sysmon service | 53 |
 | 3 | Sysmon 1 (ProcessCreate) of `fltmc unload SysmonDrv` | Unload the Sysmon driver | 0 |
 
 With these 3 rules every modelled answer is out of reach or evident.
@@ -91,6 +92,7 @@ The same search on a host that forwards nothing: how many actions remove every w
 | `T1685.005_security_log_cleared` | 2 | 2 | 1 | 1 |  |
 | `T1685.005_system_log_cleared` | 2 | 2 | 1 | 1 |  |
 | `T1486_file_encryption_burst` | 2 | 2 | 1 | 1 |  |
+| `T1486_ransom_note_burst` | 2 | 2 | 1 | 1 |  |
 
 ### Artifacts
 

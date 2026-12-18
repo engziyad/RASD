@@ -648,6 +648,22 @@
    "false_negatives": 1
   },
   {
+   "detection": "T1486_ransom_note_burst",
+   "score": 63,
+   "recordings": 1,
+   "fired_on": 1,
+   "in_sample": false,
+   "sigmahq": null,
+   "holdout": "-",
+   "false_positives": 0,
+   "sources": [
+    "splunk-attack-data"
+   ],
+   "recall": 1.0,
+   "lab": "fired",
+   "false_negatives": 0
+  },
+  {
    "detection": "T1558.003_kerberoasting_volume",
    "score": 63,
    "recordings": 1,
@@ -2654,8 +2670,8 @@
    "log_source": "file_event",
    "routed": 1096,
    "cause": "rule logic",
-   "catalog": "gap",
-   "reason": "the recording holds the binary's 749 notes (cHpfiXA9s.README.txt, one per folder) in Sysmon 11 and no rule reads a note burst yet; it holds no file created under the family's extension (.cHpfiXA9s): the encrypted files were renamed in place, and Sysmon writes no record for a rename (a blind spot the correlation documents)",
+   "catalog": "blind-spot",
+   "reason": "the recording holds no file created under the family's extension (.cHpfiXA9s): the encrypted files were renamed in place, and Sysmon writes no record for a rename (a blind spot the correlation documents); the binary's 749 notes (cHpfiXA9s.README.txt, one per folder, in under three minutes) raise T1486_ransom_note_burst instead",
    "review": false,
    "read": true
   }
