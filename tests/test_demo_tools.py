@@ -115,14 +115,26 @@ class Captions(unittest.TestCase):
         script = [{"scene": "a", "captions": [
             {"at": 1.0, "until": 9.0, "label": "Detection", "text": "Each stage's alert lands as its search runs"},
             {"at": 10.0, "until": 11.0, "label": "Detection", "text": "Too brief to be read on screen in one second"},
-            {"at": 12.0, "until": 30.0, "label": "Detection", "status": "PASS", "text": "W" * 90},
+            {"at": 12.0, "until": 40.0, "label": "Detection", "status": "PASS", "text": "W" * (qa.CAPTION_CHARS + 1)},
         ]}]
         found, sizes = qa.check_captions(script)
         whats = [f["where"] + " " + f["what"] for f in found]
         self.assertFalse(any(w.startswith("a@1.0") for w in whats))
         self.assertTrue(any(w.startswith("a@10.0") and "reading it takes" in w for w in whats))
-        self.assertTrue(any(w.startswith("a@12.0") and "past 1540" in w for w in whats))
+        # measured with the brand's font where Pillow and Inter are installed, by its length where not
+        self.assertTrue(any(w.startswith("a@12.0") and ("past 1540" in w or "overflows its strip" in w) for w in whats))
         self.assertGreaterEqual(sizes["caption text"], 12.0)
+
+    def test_without_the_font_a_caption_is_judged_by_its_length(self):
+        measured = qa.text_width
+        qa.text_width = lambda *a, **k: None
+        try:
+            long = [{"scene": "a", "captions": [{"at": 0.0, "until": 60.0, "label": "L", "text": "w " * 60}]}]
+            short = [{"scene": "a", "captions": [{"at": 0.0, "until": 60.0, "label": "L", "text": "a fine caption"}]}]
+            self.assertTrue(any("overflows its strip" in f["what"] for f in qa.check_captions(long)[0]))
+            self.assertEqual(qa.check_captions(short)[0], [])
+        finally:
+            qa.text_width = measured
 
 
 class Alerts(unittest.TestCase):
