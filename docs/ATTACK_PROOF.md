@@ -49,7 +49,7 @@ Run marker `rasd_02f7a1d3` on FS01 as `LAB\FS01$`, 2026-12-16; 82 exported event
 
 Not raised, and why:
 
-- **T1552.001 Read the decoy service-accounts spreadsheet**: ran as `LAB\FS01$`, and the expected rule fired on none of the events bound to it. The rule leaves out machine accounts: backup and antivirus read files as SYSTEM all day. Run through the VM run command the stage runs as SYSTEM, so the read is the machine account's and the rule stays quiet by design; run it as a lab user to see it raised, as the 2026-12-05 lab run did with a temporary local administrator.
+- **T1552.001 Read the decoy service-accounts spreadsheet**: ran as `LAB\FS01$`, and the expected rule fired on none of the events bound to it. The rule leaves out machine accounts: backup and antivirus read files as SYSTEM all day. Run through the VM run command a step runs as SYSTEM and the read would be the machine account's, so the runner runs this stage as a temporary local user named after the run marker (red/lab/RasdLabUser.ps1: a member of Administrators for the run, logged on by a one-shot scheduled task, removed with its task and profile by the marker as soon as the step ends). Runs kept before 2026-12-19 ran it as SYSTEM and stayed quiet by design.
 
 ## Living-off-the-land chain
 

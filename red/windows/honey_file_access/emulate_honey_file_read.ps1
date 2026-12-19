@@ -38,4 +38,5 @@ if (($policy | Out-String) -notmatch 'File System\s+Success') {
 }
 
 $content = [System.IO.File]::ReadAllBytes($path)        # one open for read: the access the SACL audits
-Write-Host "read $($content.Length) bytes of $path as $env:USERDOMAIN\$env:USERNAME"
+# the identity the read ran under: a lab user when the campaign runs this stage impersonated (red/lab/RasdLabUser.ps1)
+Write-Host "read $($content.Length) bytes of $path as $([System.Security.Principal.WindowsIdentity]::GetCurrent().Name)"

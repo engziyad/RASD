@@ -8,6 +8,8 @@
       1. refuses without -LabConfirmed, then the lab guard checks the machine itself;
       2. gives the whole chain ONE random run marker (rasd_xxxxxxxx) and runs the stages in order,
          each step script with -Marker and -LabConfirmed, honouring its opt-in, admin need and parameters;
+         a stage marked as_user lab_user runs as a temporary local user named after the marker
+         (red/lab/RasdLabUser.ps1), removed by that marker as soon as the step has ended;
       3. collects each offensive test's DFIR artifacts, then runs every cleanup once, LAST STAGE FIRST,
          each given only the marker, and records it as verified / manual / failed;
       4. writes emulation-results.json in the format `rasd evidence` reads, each record carrying the
@@ -55,6 +57,7 @@ if ($List) {
 if (-not $LabConfirmed) { throw 'Refusing to run without -LabConfirmed.' }
 . (Join-Path $PSScriptRoot 'lab\RasdLabGuard.ps1')
 Assert-RasdLab -DryRun:$DryRun
+. (Join-Path $PSScriptRoot 'lab\RasdLabUser.ps1')
 $camp = $catalog | Where-Object { $_.id -eq $Campaign } | Select-Object -First 1
 if (-not $camp) { throw "No campaign '$Campaign' (see -List)." }
 
@@ -82,9 +85,12 @@ $RunStart = Get-Date
 function Get-List($obj, [string] $name) {
     if ($obj.PSObject.Properties[$name] -and $obj.$name) { @($obj.$name) } else { @() }
 }
+function Get-AsUser($s) {
+    if ($s.PSObject.Properties['as_user'] -and $s.as_user) { [string]$s.as_user } else { $null }
+}
 function Get-SkipReason($s) {
     if ($s.opt_in -and -not $OptIn[$s.opt_in]) { return "opt-in: add -$($s.opt_in)" }
-    if ($s.needs_admin -and -not $IsAdmin -and $onWindows) { return 'requires an elevated session' }
+    if (($s.needs_admin -or (Get-AsUser $s)) -and -not $IsAdmin -and $onWindows) { return 'requires an elevated session' }
     $missing = @(Get-List $s 'parameters' | Where-Object { -not $Available[$_] })
     if ($missing.Count) { return 'missing parameter: -' + ($missing -join ', -') }
     return $null
@@ -101,7 +107,7 @@ Write-Host "campaign $($camp.id), run marker: $Marker" -ForegroundColor DarkGray
 foreach ($s in $camp.stages) {
     $reason = Get-SkipReason $s
     if ($DryRun) {
-        $state = if ($reason) { "skip ($reason)" } else { 'run' }
+        $state = if ($reason) { "skip ($reason)" } elseif (Get-AsUser $s) { 'run as a temporary lab user' } else { 'run' }
         '{0,2} {1,-22} {2,-11} {3}' -f $s.n, $s.id, $s.technique, $state
         continue
     }
@@ -110,6 +116,7 @@ foreach ($s in $camp.stages) {
         detections = @(Get-List $s 'expected'); correlations = @(Get-List $s 'correlations')
         status = 'skipped'; reason = $reason; host = $HostName; host_netbios = $env:COMPUTERNAME; host_ips = $HostIps; user = "$env:USERDOMAIN\$env:USERNAME"
         marker = $Marker; bind = $s.bind; utc_start = $null; utc_end = $null; error = $null; cleanup = 'not-run'; artifacts = @()
+        as_user = (Get-AsUser $s); lab_user_cleanup = $null
         targets = @(if ((Get-List $s 'parameters') -contains 'Target' -and $Target) { $Target })
     }
     if ($reason) {
@@ -123,7 +130,19 @@ foreach ($s in $camp.stages) {
     Write-Host "[$($s.n)] [$($s.technique)] $($s.name)" -ForegroundColor Cyan
     $rec.utc_start = (Get-Date).ToUniversalTime().ToString('o')
     try {
-        & (Join-Path $Root (Join-Path $s.folder $s.script)) @splat | Out-Host
+        $stepScript = Join-Path $Root (Join-Path $s.folder $s.script)
+        if ($rec.as_user -eq 'lab_user') {
+            # the record must name a user, not the machine account the run command runs as
+            $rec.user = "$env:COMPUTERNAME\$Marker"
+            $asUser = Invoke-RasdAsLabUser -Marker $Marker -Script $stepScript -Parameters $splat
+            $asUser.output | Out-Host
+            $rec.lab_user_cleanup = Remove-RasdLabUser -Marker $Marker
+            if ($asUser.exit -ne 0) { throw "the step as $($asUser.user) ended with $($asUser.exit)" }
+        } elseif ($rec.as_user) {
+            throw "unknown as_user '$($rec.as_user)'"
+        } else {
+            & $stepScript @splat | Out-Host
+        }
         $rec.status = 'executed'
     } catch {
         $rec.status = 'error'
@@ -170,10 +189,17 @@ for ($i = $camp.stages.Count - 1; $i -ge 0; $i--) {
     foreach ($r in $mine) { $r.cleanup = $state; $r.artifacts = $artifacts }
 }
 
+# a stage run as a lab user removed its user at once; checked again by the marker, recorded on every such stage
+$asUserRun = @($Results | Where-Object { $_.as_user -and $_.status -ne 'skipped' })
+if ($asUserRun.Count) {
+    $state = Remove-RasdLabUser -Marker $Marker
+    foreach ($r in $asUserRun) { if ($r.lab_user_cleanup -ne 'verified' -or $state -ne 'verified') { $r.lab_user_cleanup = $state } }
+}
+
 $resultsPath = Join-Path $OutDir 'emulation-results.json'
 [System.IO.File]::WriteAllText($resultsPath, (ConvertTo-Json -InputObject @($Results) -Depth 5))
 $executed = @($Results | Where-Object { $_.status -eq 'executed' }).Count
-$failed = @($Results | Where-Object { $_.cleanup -eq 'failed' }).Count
+$failed = @($Results | Where-Object { $_.cleanup -eq 'failed' -or $_.lab_user_cleanup -eq 'failed' }).Count
 Write-Host "`n[+] campaign $($camp.id): $executed/$($Results.Count) stage(s) executed, $failed cleanup failure(s) - results: $resultsPath" -ForegroundColor Green
 Write-Host ("  & '{0}' -Since '{1}' -OutFile .\lab-export.jsonl" -f (Join-Path $PSScriptRoot 'Export-LabTelemetry.ps1'), $RunStart.ToString('yyyy-MM-dd HH:mm:ss'))
 Write-Host "  rasd evidence --results `"$resultsPath`" --logs lab-export.jsonl"

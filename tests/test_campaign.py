@@ -59,6 +59,53 @@ class Campaigns(unittest.TestCase):
         last = self.by_id["deception"]["stages"][-2:]
         self.assertTrue(all(s["fired"] for s in last))
 
+    def test_the_honey_file_is_read_by_a_lab_user_and_nothing_else_changes_its_account(self):
+        """The honey file rule leaves machine accounts out, so a read by SYSTEM (the VM run command) can never raise it:
+        that stage alone runs as a temporary user named after the marker."""
+        as_user = {(c["id"], s["id"]): s["as_user"] for c in self.camps for s in c["stages"] if s["as_user"]}
+        self.assertEqual(as_user, {("deception", "honey_file"): "lab_user"})
+        rule = find_detection("T1552.001_honey_file_access").rule
+        stage = next(s for s in self.by_id["deception"]["stages"] if s["id"] == "honey_file")
+        machine = {**stage["events"][0], "SubjectUserName": "FS01$"}
+        self.assertFalse(matches(rule, machine))
+        self.assertTrue(matches(rule, {**stage["events"][0], "SubjectUserName": "rasd_0123abcd"}))
+        self.assertIn("runs as a temporary lab user", campaign.render(self.camps))
+        camp = {"id": "x", "stages": [{"id": "s", "as": "root", "run": {"test": "honey_file_access", "step": "read_honey_file"}}]}
+        _out, errs = campaign.resolve(camp, campaign.load_tests(), campaign.load_stages(), {d.id: d for d in load_detections()})
+        self.assertTrue(any("as 'root' is none of lab_user" in e for e in errs), errs)
+
+    def test_the_lab_user_is_the_marker_and_goes_with_it(self):
+        lab = (ROOT / "red" / "lab" / "RasdLabUser.ps1").read_text(encoding="utf-8")
+        for fn in ("Invoke-RasdAsLabUser", "Remove-RasdLabUser"):
+            body = lab.split(f"function {fn} {{", 1)[1].split("\nfunction ", 1)[0]
+            self.assertIn("[ValidatePattern('^rasd_[0-9a-f]{8}$')] [string] $Marker", body, fn)
+        invoke = lab.split("function Invoke-RasdAsLabUser {", 1)[1].split("\nfunction ", 1)[0]
+        self.assertIn("New-LocalUser -Name $Marker", invoke)
+        description = re.search(r'New-LocalUser [^\n]*-Description "([^"]*)"', invoke).group(1)
+        self.assertLessEqual(len(description.replace("$Marker", "rasd_0123abcd")), 48)   # Windows refuses a longer one
+        self.assertLess(invoke.index("try {"), invoke.index("New-LocalUser"))
+        self.assertIn("finally {\n        $left = Remove-RasdLabUser -Marker $Marker", invoke)
+        # a batch logon token, used in this process: no scheduled task, no profile loaded (a task's logon kept one loaded)
+        self.assertIn("[RasdLabLogon]::LogonUser($Marker, '.', $plain, 4, 0, [ref] $token)", invoke)
+        self.assertIn("WindowsIdentity]::RunImpersonated($handle, [Action] $step)", invoke)
+        self.assertNotIn("Register-ScheduledTask", lab)
+        # the account's random password goes to New-LocalUser and LogonUser alone, and is dropped right after
+        self.assertLess(invoke.index("LogonUser($Marker"), invoke.index("$plain = $null"))
+        self.assertLess(invoke.index("$plain = $null"), invoke.index("if (-not $ok)"))
+        self.assertEqual(len(re.findall(r"\$plain\b", invoke)), 4, "the password is used only where it is made and handed over")
+        self.assertNotRegex(lab, r"ConvertFrom-SecureString|(Write-Host|Write-Output|Out-File|Set-Content|Add-Content)[^\n]*\$(secret|plain)")
+        remove = lab.split("function Remove-RasdLabUser {", 1)[1]
+        self.assertIn("param([Parameter(Mandatory)] [ValidatePattern('^rasd_[0-9a-f]{8}$')] [string] $Marker)", remove)
+        self.assertNotRegex(remove, r"LabConfirmed|Get-LocalUser\s*\|")   # by the marker's own name, never a listing of users
+        self.assertIn("return 'verified'", remove)
+        self.assertIn("return 'failed'", remove)
+        step = (ROOT / "red" / "windows" / "honey_file_access" / "emulate_honey_file_read.ps1").read_text(encoding="utf-8")
+        self.assertIn("as $([System.Security.Principal.WindowsIdentity]::GetCurrent().Name)", step)   # the impersonated user, not $env:USERNAME
+        runner = (ROOT / "red" / "Invoke-RasdCampaign.ps1").read_text(encoding="utf-8")
+        self.assertIn(". (Join-Path $PSScriptRoot 'lab\\RasdLabUser.ps1')", runner)
+        self.assertLess(runner.index("Assert-RasdLab -DryRun:$DryRun"), runner.index("lab\\RasdLabUser.ps1')"))
+        self.assertIn("$rec.lab_user_cleanup = Remove-RasdLabUser -Marker $Marker", runner)
+
     def test_the_chain_is_what_the_rules_return(self):
         dets = load_detections()
         for c in self.camps:
@@ -97,7 +144,7 @@ class Campaigns(unittest.TestCase):
         self.assertEqual((ROOT / "purple" / "campaigns" / "campaigns.json").read_text(encoding="utf-8"), campaign.machine(self.camps))
         self.assertEqual((ROOT / "purple" / "campaigns" / "README.md").read_text(encoding="utf-8"), campaign.render(self.camps))
         runner = (ROOT / "red" / "Invoke-RasdCampaign.ps1").read_text(encoding="utf-8")
-        for key in ("folder", "script", "cleanup", "collect", "needs_admin", "opt_in", "test", "step", "technique"):
+        for key in ("folder", "script", "cleanup", "collect", "needs_admin", "opt_in", "test", "step", "technique", "as_user"):
             self.assertRegex(runner, rf"\$s\.{key}\b|'{key}'", key)
 
     def test_every_stage_script_is_fenced(self):
@@ -324,6 +371,19 @@ class CampaignRunner(unittest.TestCase):
         r = self.run_pwsh("-Campaign", "lotl")
         self.assertNotEqual(r.returncode, 0)
 
+    def test_plans_the_honey_file_as_a_lab_user(self):
+        r = self.run_pwsh("-Campaign", "deception", "-LabConfirmed", "-DryRun")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertRegex(r.stdout, r"honey_file\s+T1552\.001\s+run as a temporary lab user")
+
+    def test_only_a_text_or_a_switch_crosses_to_the_lab_user(self):
+        lab = ROOT / "red" / "lab" / "RasdLabUser.ps1"
+        code = (f". '{lab}'; Assert-RasdLabUserParameters @{{ Marker = 'rasd_0123abcd'; LabConfirmed = $true; Note = 'x' }}; 'ok'; "
+                "try { Assert-RasdLabUserParameters @{ Cred = (New-Object pscredential 'u', (ConvertTo-SecureString 'x' -AsPlainText -Force)) } } "
+                "catch { 'refused: ' + $_.Exception.Message }")
+        r = subprocess.run([PWSH, "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", code], capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.split(), ["ok", "refused:", "the", "parameter", "-Cred", "cannot", "be", "handed", "to", "a", "step", "run", "as", "a", "lab", "user"])
 
 if __name__ == "__main__":
     unittest.main()

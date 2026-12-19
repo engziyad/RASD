@@ -34,7 +34,8 @@
         "parameters": [],
         "bind": {
           "T1059.001_powershell_encoded_command": "base64-utf16le:Write-Output '{marker}'"
-        }
+        },
+        "as_user": null
       },
       {
         "n": 2,
@@ -66,7 +67,8 @@
         "parameters": [],
         "bind": {
           "T1547.001_registry_run_key_persistence": "{marker}"
-        }
+        },
+        "as_user": null
       },
       {
         "n": 3,
@@ -98,7 +100,8 @@
         "parameters": [],
         "bind": {
           "T1053.005_schtasks_suspicious_creation": "{marker}"
-        }
+        },
+        "as_user": null
       },
       {
         "n": 4,
@@ -130,7 +133,8 @@
         "parameters": [
           "Spn"
         ],
-        "bind": null
+        "bind": null,
+        "as_user": null
       },
       {
         "n": 5,
@@ -164,7 +168,8 @@
         "parameters": [],
         "bind": {
           "T1218.011_rundll32_suspicious_execution": "{marker}"
-        }
+        },
+        "as_user": null
       },
       {
         "n": 6,
@@ -198,7 +203,8 @@
         ],
         "bind": {
           "T1021.006_wsmprovhost_suspicious_child": "{marker}"
-        }
+        },
+        "as_user": null
       },
       {
         "n": 7,
@@ -230,7 +236,8 @@
         "parameters": [],
         "bind": {
           "T1560.001_archive_staged_for_collection": "{marker}"
-        }
+        },
+        "as_user": null
       }
     ]
   },
@@ -267,7 +274,8 @@
         "needs_admin": false,
         "opt_in": null,
         "parameters": [],
-        "bind": null
+        "bind": null,
+        "as_user": null
       },
       {
         "n": 2,
@@ -297,7 +305,8 @@
         "needs_admin": false,
         "opt_in": null,
         "parameters": [],
-        "bind": null
+        "bind": null,
+        "as_user": null
       },
       {
         "n": 3,
@@ -329,7 +338,8 @@
         "needs_admin": false,
         "opt_in": null,
         "parameters": [],
-        "bind": null
+        "bind": null,
+        "as_user": null
       },
       {
         "n": 4,
@@ -359,7 +369,8 @@
         "needs_admin": false,
         "opt_in": null,
         "parameters": [],
-        "bind": null
+        "bind": null,
+        "as_user": "lab_user"
       },
       {
         "n": 5,
@@ -389,7 +400,8 @@
         "needs_admin": false,
         "opt_in": null,
         "parameters": [],
-        "bind": null
+        "bind": null,
+        "as_user": null
       },
       {
         "n": 6,
@@ -421,7 +433,8 @@
         "parameters": [],
         "bind": {
           "T1059.001_powershell_encoded_command": "base64-utf16le:Write-Output '{marker}'"
-        }
+        },
+        "as_user": null
       },
       {
         "n": 7,
@@ -453,7 +466,8 @@
         "parameters": [],
         "bind": {
           "T1547.001_registry_run_key_persistence": "{marker}"
-        }
+        },
+        "as_user": null
       }
     ]
   },
@@ -492,7 +506,8 @@
         "parameters": [],
         "bind": {
           "T1059.001_powershell_encoded_command": "base64-utf16le:Write-Output '{marker}'"
-        }
+        },
+        "as_user": null
       },
       {
         "n": 2,
@@ -524,7 +539,8 @@
         "parameters": [],
         "bind": {
           "T1047_process_created_through_wmi": "{marker}"
-        }
+        },
+        "as_user": null
       },
       {
         "n": 3,
@@ -556,7 +572,8 @@
         "parameters": [],
         "bind": {
           "T1053.005_powershell_scheduled_task_creation": "{marker}"
-        }
+        },
+        "as_user": null
       },
       {
         "n": 4,
@@ -588,7 +605,8 @@
         "parameters": [],
         "bind": {
           "T1547.001_registry_run_key_persistence": "{marker}"
-        }
+        },
+        "as_user": null
       },
       {
         "n": 5,
@@ -620,7 +638,8 @@
         "parameters": [],
         "bind": {
           "T1569.002_suspicious_service_installation": "{marker}"
-        }
+        },
+        "as_user": null
       }
     ]
   },
@@ -659,7 +678,8 @@
         "parameters": [],
         "bind": {
           "T1059.001_powershell_encoded_command": "base64-utf16le:Write-Output '{marker}'"
-        }
+        },
+        "as_user": null
       },
       {
         "n": 2,
@@ -689,7 +709,8 @@
         "needs_admin": true,
         "opt_in": null,
         "parameters": [],
-        "bind": null
+        "bind": null,
+        "as_user": null
       },
       {
         "n": 3,
@@ -716,7 +737,8 @@
         "needs_admin": false,
         "opt_in": null,
         "parameters": [],
-        "bind": null
+        "bind": null,
+        "as_user": null
       },
       {
         "n": 4,
@@ -752,7 +774,8 @@
         "bind": {
           "T1685.005_event_log_clearing": "R{hex}",
           "T1685.005_system_log_cleared": "R{hex}"
-        }
+        },
+        "as_user": null
       }
     ]
   }

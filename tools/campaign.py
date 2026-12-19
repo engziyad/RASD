@@ -52,6 +52,7 @@ README = CAMPAIGNS / "README.md"
 PROOF = ROOT / "docs" / "ATTACK_PROOF.md"
 LIFECYCLE_RUNS = PURPLE / "lifecycle_runs"     # runs of red/lab/Invoke-RasdDecoyLifecycleRun.ps1: manifest, exports, console
 TAIL = 60      # seconds after a run's last stage in which an event can still be that run's: another run may follow
+AS_USERS = {None: "the account the runner runs as", "lab_user": "a temporary local user named after the run marker"}
 STAGE_TECHNIQUES = {"T1490": "Inhibit System Recovery", "T1486": "Data Encrypted for Impact",
                     "T1560.001": "Archive Collected Data: Archive via Utility",
                     "T1047": "Windows Management Instrumentation"}
@@ -96,7 +97,10 @@ def resolve(camp: dict, tests: dict, stages: dict, dets: dict) -> tuple[list[dic
     for n, st in enumerate(camp.get("stages") or [], 1):
         run = st.get("run") or {}
         rec: dict = {"n": n, "id": st.get("id"), "phase": st.get("phase", ""),
-                     "note": " ".join(str(st.get("note", "")).split()) or None}   # what a lab run must know of the stage
+                     "note": " ".join(str(st.get("note", "")).split()) or None,   # what a lab run must know of the stage
+                     "as_user": st.get("as")}   # lab_user: the runner runs the step as a temporary user named after the marker
+        if rec["as_user"] not in AS_USERS:
+            errs.append(f"{camp['id']}/{st.get('id')}: as '{rec['as_user']}' is none of {', '.join(sorted(k for k in AS_USERS if k))}")
         if "test" in run:
             test = tests.get(run["test"])
             step = next((s for s in (test or {}).get("steps", []) if s.get("id") == run.get("step")), None)
@@ -200,7 +204,7 @@ def build() -> tuple[list[dict], list[str]]:
 
 def machine(camps: list[dict]) -> str:
     keep = ("n", "id", "phase", "kind", "ref", "test", "step", "name", "technique", "expected", "correlations", "fired", "verified", "gap",
-            "folder", "script", "cleanup", "collect", "needs_admin", "opt_in", "parameters", "bind")
+            "folder", "script", "cleanup", "collect", "needs_admin", "opt_in", "parameters", "bind", "as_user")
     doc = [{"id": c["id"], "name": c["name"], "noisy": bool(c.get("noisy")),
             "stages": [{k: s.get(k) for k in keep} for s in c["stages"]]} for c in camps]
     return json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
@@ -233,8 +237,8 @@ def render(camps: list[dict]) -> str:
                   f" (plan only: add `-DryRun`).", "",
                   "| # | Phase | Stage | ATT&CK | Expected telemetry | Detection chain | Needs |", "|---|---|---|---|---|---|---|"]
         for s in c["stages"]:
-            needs = ((["admin"] if s["needs_admin"] else []) + ([f"-{s['opt_in']}"] if s["opt_in"] else [])
-                     + [f"-{p}" for p in s["parameters"]])
+            needs = ((["admin"] if s["needs_admin"] or s.get("as_user") else []) + ([f"-{s['opt_in']}"] if s["opt_in"] else [])
+                     + [f"-{p}" for p in s["parameters"]] + (["runs as a temporary lab user"] if s.get("as_user") else []))
             got = ", ".join(f"`{d}`" + (" (Verified)" if d in s["verified"] else "") for d in s["fired"]) or (
                 "correlation " + ", ".join(f"`{x}`" + (" (Verified)" if verified(x) else "") for x in s["correlations"])
                 if s["correlations"] else "**gap**: nothing fires")
@@ -517,6 +521,8 @@ def show(c: dict) -> None:
             print(f"     -> {d}")
         if s["gap"]:
             print(f"     gap: {s['gap']}")
+        if s.get("as_user"):
+            print(f"     runs as: {AS_USERS[s['as_user']]}, removed by the marker when the step ends")
         if s.get("note"):
             print(f"     note: {s['note']}")
 
