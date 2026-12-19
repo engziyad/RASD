@@ -67,13 +67,13 @@ A link carries one grade, and a chain is as strong as its weakest link.
 
 ## Where the library stands
 
-22 of 40 chains witnessed end to end in a lab; 0 of 40 watched where they run. Of 200 links: 36 open, 8 claimed, 26 modelled, 130 witnessed.
+23 of 40 chains witnessed end to end in a lab; 0 of 40 watched where they run. Of 200 links: 34 open, 8 claimed, 25 modelled, 133 witnessed.
 
 | Detection | Verdict | Seen | Delivered | Matched | Carried | Raised | Weakest link |
 |---|---|---|---|---|---|---|---|
 | `T1003.001_lsass_memory_access` | Blocked | claimed | open | modelled | modelled | open | Raised |
 | `T1021.006_wsmprovhost_suspicious_child` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
-| `T1039_decoy_document_beacon` | Partially Verified | witnessed | open | witnessed | modelled | open | Raised |
+| `T1039_decoy_document_beacon` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1046_decoy_service_interaction` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1047_process_created_through_wmi` | Partially Verified | witnessed | open | witnessed | modelled | open | Raised |
 | `T1053.003_crontab_noninteractive_install` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |

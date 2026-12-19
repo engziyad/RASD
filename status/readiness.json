@@ -105,7 +105,7 @@
     "kind": "detection",
     "strength": 43,
     "resistance": 100,
-    "dfir": 90,
+    "dfir": 100,
     "public": null,
     "not_applicable": [],
     "lab": "fired",

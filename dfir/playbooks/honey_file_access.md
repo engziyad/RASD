@@ -67,9 +67,9 @@ DFIR readiness **100/100** · severity high · contract [`T1552.001_honey_file_a
 
 **Expected timeline** (the kept lab run)
 
-- T+0 s: the emulation step started on FS01 (2026-12-05T05:50:16.908755Z, test `honey_file_access`)
-- T+1.781 s: the matching event was written on the host (1 event(s))
-- T+590.091 s: the SIEM raised `RASD - T1552.001_honey_file_access` (pipeline 588.31 s: forwarding, indexing and the scheduled search)
+- T+0 s: the emulation step started on FS01 (2026-12-19T12:09:05.826463Z, test `honey_file_access`)
+- T+1.918 s: the matching event was written on the host (1 event(s))
+- T+364.174 s: the SIEM raised `RASD - T1552.001_honey_file_access` (pipeline 362.256 s: forwarding, indexing and the scheduled search)
 - cleanup: verified
 
 **Commands**
@@ -124,9 +124,9 @@ DFIR readiness **100/100** · severity high · contract [`T1078.002_honey_accoun
 
 **Expected timeline** (the kept lab run)
 
-- T+0 s: the emulation step started on FS01 (2026-12-05T05:36:00.755500Z, test `honey_account_use`)
-- T+0.228 s: the matching event was written on the host (2 event(s))
-- T+543.245 s: the SIEM raised `RASD - T1078.002_honey_account_authentication` (pipeline 543.017 s: forwarding, indexing and the scheduled search)
+- T+0 s: the emulation step started on FS01 (2026-12-19T12:08:38.775757Z, test `honey_account_use`)
+- T+0.564 s: the matching event was written on the host (2 event(s))
+- T+385.224 s: the SIEM raised `RASD - T1078.002_honey_account_authentication` (pipeline 384.66 s: forwarding, indexing and the scheduled search)
 - cleanup: verified
 
 **Commands**

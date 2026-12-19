@@ -3,54 +3,50 @@ rasd_evidence: 1
 detection: T1558.003_honey_spn_ticket_request
 technique: T1558.003
 result: fired
-run_utc: '2026-12-05T05:35:56.850282Z'
+run_utc: '2026-12-19T12:08:41.373100Z'
 host: FS01
-test: crackable_decoy_use
-step: request_crackable_decoy_ticket
-marker: rasd_4019db16
+test: honey_account_use
+step: request_honey_spn_ticket
+marker: rasd_1424221f
 bound_by: host and time window; client address
-latency_seconds: 1.424
-matched_events: 4
+latency_seconds: 10.279
+matched_events: 2
 cleanup: verified
 artifacts:
 - file: klist.txt
-  sha256: 5ed270c857a61701fc47593afe96f2938fb8d1023d0c323ebb44c3fab355249e
-- file: crackable-decoy.json
-  sha256: fb9c5fc3ef7a3b4744bead228b9f933f57aec2f6e28ecfc3fb0abc10b977b4ba
+  sha256: 6f2619e33a036017457dd884542855b993928807a61a61e285a8c3e766038fc5
+- file: decoy-accounts.json
+  sha256: dfd41dc209a768964ebcdb49f1e151bcc547f1188fa41333f1680364e0c7fad3
 siem:
   alerts: 1
-  first_alert_utc: '2026-12-05T05:45:08Z'
+  first_alert_utc: '2026-12-19T12:15:07Z'
   alert_name: RASD - T1558.003_honey_spn_ticket_request
-  latency_seconds: 551.15
-  pipeline_seconds: 549.726
+  latency_seconds: 385.627
+  pipeline_seconds: 375.348
   platform: 'Splunk Enterprise 10.6.2.5 (build b07ce3b48d58), Trial licence; apps:
     rasd 2.0.0, rasd_fields 2.0.0, rasd_shadow_lab; vendor add-ons: none'
 inputs:
   results:
     file: emulation-results.json
-    sha256: f684e7fa54a2afd6552e23a095f2092b4d53c1fd933b2ca70c234c0ce5a85693
+    sha256: 21e840bd27df484db1e87a567dbc98c3b7148d9c744bfa5efaf941e742df03e7
   telemetry:
   - file: lab-export.jsonl
-    sha256: b1f79a3f39f34d4ea570a38265c3a59c04637a372479c411bc2ccd38523cbd9e
+    sha256: dc0bd746063b1d39ff62b9ff648041898cec538e24a3ddb5ddb5c6084069c87a
   - file: dc-export.jsonl
-    sha256: 7c8f608c5bb8cf218b0769f8444f8f7970b0bdcfab5dddcadf54fd001f815ac0
+    sha256: dbf3bc95cc7c9ac777b8c6baf257578beab953464d980a755c15ccd39a6a8e2b
+  - file: web-export.jsonl
+    sha256: 2bde52deb19e244f7eedca3e4754ca847de564ad3b4e220b3c3bec0421258bd0
   profile: sysmon-native
-  manifest:
-    file: lab-run-manifest.json
-    sha256: 0c7e9a7dece57239f694685029132e60ad9d93dcba52a06b96ce66f1a1a406c6
-    verified:
-    - emulation-results.json
-    - lab-export.jsonl
   run:
-    file: lab-20261205-053556.zip
-    sha256: c42f3b400f4ed8b47d76248d672354be8c65f060615940d960288816ca93cd68
+    file: deception-20261219-120837.zip
+    sha256: 70209cb05ce702042326a260fa9a46aeb2afefa2e2406e06016b087567743d0a
     sha256_file: matched
-  verification: strict
+  verification: standard
   siem:
   - file: siem-alerts.csv
-    sha256: ec23a998a318ec5670bac41ef868c81b33e62ff93fdcba16e871e0fcd0a8339e
+    sha256: 4dbead3189964ce3e19b36569eb28e99d1d146e2a4ab880fcb2b8d9e4331def9
   - file: siem.json
-    sha256: 17e8e4a8f6cf115fe83c4b33452060ffe4b4847e2d64501f9cb4c4fcd02b4e4d
+    sha256: 6b963206a6109bf5db664b2b7f94c3eb57fbe483e9cb9ee0a915a0339ff467df
 operational_score: 90
 ---
 
@@ -58,16 +54,16 @@ operational_score: 90
 
 | | |
 |---|---|
-| Emulation step | Request a service ticket for the crackable decoy (no export, no cracking) |
+| Emulation step | Request a service ticket for the honey SPN account (no export, no cracking) |
 | Host · user | FS01 · LAB\FS01$ |
-| Step window (UTC) | 2026-12-05T05:35:56.8502820Z → 2026-12-05T05:35:58.3659604Z |
-| First matching event (UTC) | 2026-12-05T05:35:58.274021 |
-| Matching events | 4 |
-| SIEM alert | RASD - T1558.003_honey_spn_ticket_request at 2026-12-05T05:45:08Z |
+| Step window (UTC) | 2026-12-19T12:08:41.3731006Z → 2026-12-19T12:08:51.6543970Z |
+| First matching event (UTC) | 2026-12-19T12:08:51.652423 |
+| Matching events | 2 |
+| SIEM alert | RASD - T1558.003_honey_spn_ticket_request at 2026-12-19T12:15:07Z |
 | SIEM | Splunk Enterprise 10.6.2.5 (build b07ce3b48d58), Trial licence; apps: rasd 2.0.0, rasd_fields 2.0.0, rasd_shadow_lab; vendor add-ons: none |
-| Telemetry latency | 1.4 s - step start → the event is logged on the host |
-| SIEM alert latency | 551 s - step start → the SIEM alert (scored) |
-| SIEM pipeline delay | 550 s - event → alert: forwarding, indexing and the wait for the scheduled search |
+| Telemetry latency | 10.3 s - step start → the event is logged on the host |
+| SIEM alert latency | 386 s - step start → the SIEM alert (scored) |
+| SIEM pipeline delay | 375 s - event → alert: forwarding, indexing and the wait for the scheduled search |
 | DFIR artifacts | 2 collected and hashed |
 | Cleanup | verified |
 | Alert user | FS01$@LAB.LOCAL |
@@ -91,9 +87,9 @@ operational_score: 90
   "Channel": "Security",
   "Provider_Name": "Microsoft-Windows-Security-Auditing",
   "EventID": 4769,
-  "TimeCreated": "2026-12-05T05:35:58.2740216Z",
+  "TimeCreated": "2026-12-19T12:08:51.6524234Z",
   "Computer": "LAB-DC01.lab.local",
-  "ServiceName": "svc_intranet_app"
+  "ServiceName": "svc_sqlreport"
 }
 ```
 
@@ -102,9 +98,9 @@ operational_score: 90
 Hash the raw files and compare them with `inputs` above, then re-run:
 
 ```bash
-rasd evidence --run lab-20261205-053556.zip dc-export.jsonl siem-alerts.csv siem.json siem-searches.json --strict --dry-run
-rasd evidence --results emulation-results.json --logs lab-export.jsonl dc-export.jsonl --siem-alerts siem-alerts.csv siem.json --dry-run
-rasd explain T1558.003_honey_spn_ticket_request --event '{"Channel": "Security", "Provider_Name": "Microsoft-Windows-Security-Auditing", "EventID": 4769, "TimeCreated": "2026-12-05T05:35:58.2740216Z", "Computer": "LAB-DC01.lab.local", "ServiceName": "svc_intranet_app"}'
+rasd evidence --run deception-20261219-120837.zip dc-export.jsonl web-export.jsonl siem-alerts.csv siem.json --dry-run
+rasd evidence --results emulation-results.json --logs lab-export.jsonl dc-export.jsonl web-export.jsonl --siem-alerts siem-alerts.csv siem.json --dry-run
+rasd explain T1558.003_honey_spn_ticket_request --event '{"Channel": "Security", "Provider_Name": "Microsoft-Windows-Security-Auditing", "EventID": 4769, "TimeCreated": "2026-12-19T12:08:51.6524234Z", "Computer": "LAB-DC01.lab.local", "ServiceName": "svc_sqlreport"}'
 ```
 
 <sub>Generated by RASD · Continuous Detection Assurance Framework</sub>

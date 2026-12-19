@@ -63,9 +63,9 @@ DFIR readiness **100/100** · severity medium · contract [`T1547.001_registry_r
 
 **Expected timeline** (the kept lab run)
 
-- T+0 s: the emulation step started on FS01 (2026-12-05T05:36:35.098814Z, test `run_key_persistence`)
-- T+0.054 s: the matching event was written on the host (1 event(s))
-- T+508.901 s: the SIEM raised `RASD - T1547.001_registry_run_key_persistence` (pipeline 508.847 s: forwarding, indexing and the scheduled search)
+- T+0 s: the emulation step started on FS01 (2026-12-19T12:09:20.801361Z, test `run_key_persistence`)
+- T+0.083 s: the matching event was written on the host (1 event(s))
+- T+343.199 s: the SIEM raised `RASD - T1547.001_registry_run_key_persistence` (pipeline 343.116 s: forwarding, indexing and the scheduled search)
 - cleanup: verified
 
 **Commands**

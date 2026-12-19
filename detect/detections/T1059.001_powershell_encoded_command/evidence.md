@@ -3,52 +3,48 @@ rasd_evidence: 1
 detection: T1059.001_powershell_encoded_command
 technique: T1059.001
 result: fired
-run_utc: '2026-12-05T05:36:29.331482Z'
+run_utc: '2026-12-19T12:09:18.379194Z'
 host: FS01
 test: powershell_encoded_command
 step: encoded_command
-marker: rasd_4019db16
+marker: rasd_1424221f
 bound_by: run token
-latency_seconds: 0.072
+latency_seconds: 0.109
 matched_events: 1
 cleanup: verified
 artifacts:
 - file: scriptblock-4104.json
-  sha256: f60ffbf6a50ed4b8f059d2dbe24426f78815fed2fc1ada573e72233079bf3e3c
+  sha256: 68d5261d7d1b1a19dc1802a7ed2f07a781bb739ba7e54306ef4925f80baadb67
 siem:
   alerts: 1
-  first_alert_utc: '2026-12-05T05:45:04Z'
+  first_alert_utc: '2026-12-19T12:15:08Z'
   alert_name: RASD - T1059.001_powershell_encoded_command
-  latency_seconds: 514.669
-  pipeline_seconds: 514.596
+  latency_seconds: 349.621
+  pipeline_seconds: 349.512
   platform: 'Splunk Enterprise 10.6.2.5 (build b07ce3b48d58), Trial licence; apps:
     rasd 2.0.0, rasd_fields 2.0.0, rasd_shadow_lab; vendor add-ons: none'
 inputs:
   results:
     file: emulation-results.json
-    sha256: f684e7fa54a2afd6552e23a095f2092b4d53c1fd933b2ca70c234c0ce5a85693
+    sha256: 21e840bd27df484db1e87a567dbc98c3b7148d9c744bfa5efaf941e742df03e7
   telemetry:
   - file: lab-export.jsonl
-    sha256: b1f79a3f39f34d4ea570a38265c3a59c04637a372479c411bc2ccd38523cbd9e
+    sha256: dc0bd746063b1d39ff62b9ff648041898cec538e24a3ddb5ddb5c6084069c87a
   - file: dc-export.jsonl
-    sha256: 7c8f608c5bb8cf218b0769f8444f8f7970b0bdcfab5dddcadf54fd001f815ac0
+    sha256: dbf3bc95cc7c9ac777b8c6baf257578beab953464d980a755c15ccd39a6a8e2b
+  - file: web-export.jsonl
+    sha256: 2bde52deb19e244f7eedca3e4754ca847de564ad3b4e220b3c3bec0421258bd0
   profile: sysmon-native
-  manifest:
-    file: lab-run-manifest.json
-    sha256: 0c7e9a7dece57239f694685029132e60ad9d93dcba52a06b96ce66f1a1a406c6
-    verified:
-    - emulation-results.json
-    - lab-export.jsonl
   run:
-    file: lab-20261205-053556.zip
-    sha256: c42f3b400f4ed8b47d76248d672354be8c65f060615940d960288816ca93cd68
+    file: deception-20261219-120837.zip
+    sha256: 70209cb05ce702042326a260fa9a46aeb2afefa2e2406e06016b087567743d0a
     sha256_file: matched
-  verification: strict
+  verification: standard
   siem:
   - file: siem-alerts.csv
-    sha256: ec23a998a318ec5670bac41ef868c81b33e62ff93fdcba16e871e0fcd0a8339e
+    sha256: 4dbead3189964ce3e19b36569eb28e99d1d146e2a4ab880fcb2b8d9e4331def9
   - file: siem.json
-    sha256: 17e8e4a8f6cf115fe83c4b33452060ffe4b4847e2d64501f9cb4c4fcd02b4e4d
+    sha256: 6b963206a6109bf5db664b2b7f94c3eb57fbe483e9cb9ee0a915a0339ff467df
 operational_score: 90
 ---
 
@@ -58,18 +54,18 @@ operational_score: 90
 |---|---|
 | Emulation step | powershell.exe -enc with a benign Write-Output payload |
 | Host · user | FS01 · LAB\FS01$ |
-| Step window (UTC) | 2026-12-05T05:36:29.3314825Z → 2026-12-05T05:36:29.8471117Z |
-| First matching event (UTC) | 2026-12-05T05:36:29.403846 |
+| Step window (UTC) | 2026-12-19T12:09:18.3791948Z → 2026-12-19T12:09:18.8009751Z |
+| First matching event (UTC) | 2026-12-19T12:09:18.488406 |
 | Matching events | 1 |
-| SIEM alert | RASD - T1059.001_powershell_encoded_command at 2026-12-05T05:45:04Z |
+| SIEM alert | RASD - T1059.001_powershell_encoded_command at 2026-12-19T12:15:08Z |
 | SIEM | Splunk Enterprise 10.6.2.5 (build b07ce3b48d58), Trial licence; apps: rasd 2.0.0, rasd_fields 2.0.0, rasd_shadow_lab; vendor add-ons: none |
 | Telemetry latency | 0.1 s - step start → the event is logged on the host |
-| SIEM alert latency | 515 s - step start → the SIEM alert (scored) |
-| SIEM pipeline delay | 515 s - event → alert: forwarding, indexing and the wait for the scheduled search |
+| SIEM alert latency | 350 s - step start → the SIEM alert (scored) |
+| SIEM pipeline delay | 350 s - event → alert: forwarding, indexing and the wait for the scheduled search |
 | DFIR artifacts | 1 collected and hashed |
 | Cleanup | verified |
 | Alert user | NT AUTHORITY\SYSTEM |
-| Note | carries this run's token VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwA0ADAAMQA5AGQAYgAxADYAJwA= |
+| Note | carries this run's token VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwAxADQAMgA0ADIAMgAxAGYAJwA= |
 
 ## Operational Score
 
@@ -89,12 +85,12 @@ operational_score: 90
   "Channel": "Microsoft-Windows-Sysmon/Operational",
   "Provider_Name": "Microsoft-Windows-Sysmon",
   "EventID": 1,
-  "TimeCreated": "2026-12-05T05:36:29.4038464Z",
+  "TimeCreated": "2026-12-19T12:09:18.4884060Z",
   "Computer": "FS01.lab.local",
-  "UtcTime": "2026-12-05 05:36:29.375",
+  "UtcTime": "2026-12-19 12:09:18.464",
   "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
   "OriginalFileName": "PowerShell.EXE",
-  "CommandLine": "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwA0ADAAMQA5AGQAYgAxADYAJwA=",
+  "CommandLine": "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwAxADQAMgA0ADIAMgAxAGYAJwA=",
   "User": "NT AUTHORITY\\SYSTEM",
   "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
 }
@@ -105,9 +101,9 @@ operational_score: 90
 Hash the raw files and compare them with `inputs` above, then re-run:
 
 ```bash
-rasd evidence --run lab-20261205-053556.zip dc-export.jsonl siem-alerts.csv siem.json siem-searches.json --strict --dry-run
-rasd evidence --results emulation-results.json --logs lab-export.jsonl dc-export.jsonl --siem-alerts siem-alerts.csv siem.json --dry-run
-rasd explain T1059.001_powershell_encoded_command --event '{"Channel": "Microsoft-Windows-Sysmon/Operational", "Provider_Name": "Microsoft-Windows-Sysmon", "EventID": 1, "TimeCreated": "2026-12-05T05:36:29.4038464Z", "Computer": "FS01.lab.local", "UtcTime": "2026-12-05 05:36:29.375", "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "OriginalFileName": "PowerShell.EXE", "CommandLine": "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwA0ADAAMQA5AGQAYgAxADYAJwA=", "User": "NT AUTHORITY\\SYSTEM", "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"}'
+rasd evidence --run deception-20261219-120837.zip dc-export.jsonl web-export.jsonl siem-alerts.csv siem.json --dry-run
+rasd evidence --results emulation-results.json --logs lab-export.jsonl dc-export.jsonl web-export.jsonl --siem-alerts siem-alerts.csv siem.json --dry-run
+rasd explain T1059.001_powershell_encoded_command --event '{"Channel": "Microsoft-Windows-Sysmon/Operational", "Provider_Name": "Microsoft-Windows-Sysmon", "EventID": 1, "TimeCreated": "2026-12-19T12:09:18.4884060Z", "Computer": "FS01.lab.local", "UtcTime": "2026-12-19 12:09:18.464", "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "OriginalFileName": "PowerShell.EXE", "CommandLine": "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAHIAYQBzAGQAXwAxADQAMgA0ADIAMgAxAGYAJwA=", "User": "NT AUTHORITY\\SYSTEM", "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"}'
 ```
 
 <sub>Generated by RASD · Continuous Detection Assurance Framework</sub>

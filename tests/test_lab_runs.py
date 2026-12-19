@@ -427,6 +427,8 @@ class KeptRuns(unittest.TestCase):
         part = evidence.kept_parts(self.store)[0][0]
         self.assertEqual(evidence.unasked_alerts(part, [DETECTION], [DETECTION, other]), {other: 2},
                          "a search that is not a detection of the library is nobody's false positive")
+        # a detection a step of the run asked for stays asked when its evidence cites another kept run (19 Dec 2026)
+        self.assertEqual(evidence.unasked_alerts(part, [], [DETECTION, other]), {other: 2})
         self.assertEqual(evidence.live_siem(self.store, entries)["unasked"], {other: 2})
         self.assertEqual(evidence.live_siem(self.store, entries)["alerted"], 1)
         row = next(line for line in evidence.page(self.store, entries).splitlines() if line.startswith("| `lab-linux`"))

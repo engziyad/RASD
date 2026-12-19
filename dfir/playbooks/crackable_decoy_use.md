@@ -126,9 +126,9 @@ DFIR readiness **100/100** · severity high · contract [`T1558.003_honey_spn_ti
 
 **Expected timeline** (the kept lab run)
 
-- T+0 s: the emulation step started on FS01 (2026-12-05T05:35:56.850282Z, test `crackable_decoy_use`)
-- T+1.424 s: the matching event was written on the host (4 event(s))
-- T+551.15 s: the SIEM raised `RASD - T1558.003_honey_spn_ticket_request` (pipeline 549.726 s: forwarding, indexing and the scheduled search)
+- T+0 s: the emulation step started on FS01 (2026-12-19T12:08:41.373100Z, test `honey_account_use`)
+- T+10.279 s: the matching event was written on the host (2 event(s))
+- T+385.627 s: the SIEM raised `RASD - T1558.003_honey_spn_ticket_request` (pipeline 375.348 s: forwarding, indexing and the scheduled search)
 - cleanup: verified
 
 **Commands**

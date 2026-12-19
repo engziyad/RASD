@@ -68,9 +68,9 @@ DFIR readiness **100/100** · severity medium · contract [`T1059.001_powershell
 
 **Expected timeline** (the kept lab run)
 
-- T+0 s: the emulation step started on FS01 (2026-12-05T05:36:29.331482Z, test `powershell_encoded_command`)
-- T+0.072 s: the matching event was written on the host (1 event(s))
-- T+514.669 s: the SIEM raised `RASD - T1059.001_powershell_encoded_command` (pipeline 514.596 s: forwarding, indexing and the scheduled search)
+- T+0 s: the emulation step started on FS01 (2026-12-19T12:09:18.379194Z, test `powershell_encoded_command`)
+- T+0.109 s: the matching event was written on the host (1 event(s))
+- T+349.621 s: the SIEM raised `RASD - T1059.001_powershell_encoded_command` (pipeline 349.512 s: forwarding, indexing and the scheduled search)
 - cleanup: verified
 
 **Commands**

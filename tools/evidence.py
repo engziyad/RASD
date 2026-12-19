@@ -1543,6 +1543,10 @@ def unasked_alerts(part: Part, asked: list[str], known: list[str]) -> dict[str, 
     positive to explain or a rule to tune, and the record of it stays with the run."""
     out: dict[str, int] = {}
     longest_first = sorted(known, key=len, reverse=True)
+    # a step of the part asked for its detections even when their evidence now cites a later kept run: a second run
+    # with a SIEM (19 Dec 2026) moved three detections' evidence and the first run's own alerts read as unasked
+    asked = list(asked) + [d for r in part_results(part) if r.get("status") == "executed"
+                           for d in list(r.get("detections") or []) + list(r.get("correlations") or [])]
     for path in part.paths:
         if not path.is_file() or path.suffix.lower() not in (".csv", ".json", ".jsonl") or export_kind(path) != "siem":
             continue

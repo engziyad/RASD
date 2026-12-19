@@ -8,15 +8,15 @@ Measured from the start of the emulation step. *Telemetry* is the time until the
 |---|---|---|---|---|
 | T1003.001_lsass_memory_access | pending | pending | - | - |
 | T1021.006_wsmprovhost_suspicious_child | 0.992 s | 527.89 s | 526.898 s | 5/15 |
-| T1039_decoy_document_beacon | 1.309 s | not provided | - | 0/15 |
+| T1039_decoy_document_beacon | 1.83 s | 358.83 s | 357.0 s | 5/15 |
 | T1046_decoy_service_interaction | 0.029 s | 487.605 s | 487.576 s | 5/15 |
 | T1047_process_created_through_wmi | 0.158 s | not provided | - | 0/15 |
 | T1053.003_crontab_noninteractive_install | 0.015 s | 486.646 s | 486.631 s | 5/15 |
 | T1053.005_powershell_scheduled_task_creation | 0.086 s | 503.682 s | 503.596 s | 5/15 |
 | T1053.005_schtasks_suspicious_creation | 0.089 s | 508.198 s | 508.109 s | 5/15 |
-| T1059.001_powershell_encoded_command | 0.072 s | 514.669 s | 514.596 s | 5/15 |
+| T1059.001_powershell_encoded_command | 0.109 s | 349.621 s | 349.512 s | 5/15 |
 | T1059.004_linux_suspicious_shell_execution | 0.015 s | 366.834 s | 366.819 s | 5/15 |
-| T1078.002_honey_account_authentication | 0.228 s | 543.245 s | 543.017 s | 5/15 |
+| T1078.002_honey_account_authentication | 0.564 s | 385.224 s | 384.66 s | 5/15 |
 | T1098.001_aws_login_profile_created | pending | pending | - | - |
 | T1098.001_entra_application_credential_added | pending | pending | - | - |
 | T1098.003_azure_privileged_role_assigned | pending | pending | - | - |
@@ -26,10 +26,10 @@ Measured from the start of the emulation step. *Telemetry* is the time until the
 | T1218.011_rundll32_suspicious_execution | 0.027 s | 348.89 s | 348.863 s | 5/15 |
 | T1490_shadow_copy_deletion | 1.723 s | not provided | - | 0/15 |
 | T1490_shadow_copy_removed_from_powershell | 0.844 s | not provided | - | 0/15 |
-| T1547.001_registry_run_key_persistence | 0.054 s | 508.901 s | 508.847 s | 5/15 |
-| T1552.001_honey_file_access | 1.781 s | 590.091 s | 588.31 s | 5/15 |
+| T1547.001_registry_run_key_persistence | 0.083 s | 343.199 s | 343.116 s | 5/15 |
+| T1552.001_honey_file_access | 1.918 s | 364.174 s | 362.256 s | 5/15 |
 | T1552.007_kubernetes_secret_read | 0.622 s | not provided | - | 0/15 |
-| T1558.003_honey_spn_ticket_request | 1.424 s | 551.15 s | 549.726 s | 5/15 |
+| T1558.003_honey_spn_ticket_request | 10.279 s | 385.627 s | 375.348 s | 5/15 |
 | T1558.003_kerberoasting_rc4_tgs | 0.104 s | 539.769 s | 539.665 s | 5/15 |
 | T1560.001_archive_staged_for_collection | 0.117 s | not provided | - | 0/15 |
 | T1569.002_suspicious_service_installation | 0.219 s | 491.01 s | 490.792 s | 5/15 |

@@ -3,13 +3,13 @@ rasd_evidence: 1
 detection: T1552.001_honey_file_access
 technique: T1552.001
 result: fired
-run_utc: '2026-12-05T05:50:16.908755Z'
+run_utc: '2026-12-19T12:09:05.826463Z'
 host: FS01
 test: honey_file_access
 step: read_honey_file
-marker: rasd_1640cbc0
+marker: rasd_1424221f
 bound_by: host and time window
-latency_seconds: 1.781
+latency_seconds: 1.918
 matched_events: 1
 cleanup: verified
 artifacts:
@@ -17,25 +17,34 @@ artifacts:
   sha256: d088d5c2d5dda0dac7e32ee26680bee1229e8ecb02f64b37d85194513d2a7915
 siem:
   alerts: 1
-  first_alert_utc: '2026-12-05T06:00:07Z'
+  first_alert_utc: '2026-12-19T12:15:10Z'
   alert_name: RASD - T1552.001_honey_file_access
-  latency_seconds: 590.091
-  pipeline_seconds: 588.31
+  latency_seconds: 364.174
+  pipeline_seconds: 362.256
   platform: 'Splunk Enterprise 10.6.2.5 (build b07ce3b48d58), Trial licence; apps:
     rasd 2.0.0, rasd_fields 2.0.0, rasd_shadow_lab; vendor add-ons: none'
 inputs:
   results:
     file: emulation-results.json
-    sha256: ac94fc88b60f4d0681e3717cfd2702492100d676be7dd6a3d55a48fae41ad11a
+    sha256: 21e840bd27df484db1e87a567dbc98c3b7148d9c744bfa5efaf941e742df03e7
   telemetry:
   - file: lab-export.jsonl
-    sha256: b58b2529983e4c8ccbae97e6a79d530133e5b2f1e357ccf7daca268feccfb635
+    sha256: dc0bd746063b1d39ff62b9ff648041898cec538e24a3ddb5ddb5c6084069c87a
+  - file: dc-export.jsonl
+    sha256: dbf3bc95cc7c9ac777b8c6baf257578beab953464d980a755c15ccd39a6a8e2b
+  - file: web-export.jsonl
+    sha256: 2bde52deb19e244f7eedca3e4754ca847de564ad3b4e220b3c3bec0421258bd0
   profile: sysmon-native
+  run:
+    file: deception-20261219-120837.zip
+    sha256: 70209cb05ce702042326a260fa9a46aeb2afefa2e2406e06016b087567743d0a
+    sha256_file: matched
+  verification: standard
   siem:
   - file: siem-alerts.csv
-    sha256: ec23a998a318ec5670bac41ef868c81b33e62ff93fdcba16e871e0fcd0a8339e
+    sha256: 4dbead3189964ce3e19b36569eb28e99d1d146e2a4ab880fcb2b8d9e4331def9
   - file: siem.json
-    sha256: 17e8e4a8f6cf115fe83c4b33452060ffe4b4847e2d64501f9cb4c4fcd02b4e4d
+    sha256: 6b963206a6109bf5db664b2b7f94c3eb57fbe483e9cb9ee0a915a0339ff467df
 operational_score: 90
 ---
 
@@ -44,18 +53,18 @@ operational_score: 90
 | | |
 |---|---|
 | Emulation step | Read the decoy service-accounts spreadsheet |
-| Host · user | FS01 · FS01\rasd_lab_analyst |
-| Step window (UTC) | 2026-12-05T05:50:16.9087558Z → 2026-12-05T05:50:18.6830541Z |
-| First matching event (UTC) | 2026-12-05T05:50:18.689975 |
+| Host · user | FS01 · FS01\rasd_1424221f |
+| Step window (UTC) | 2026-12-19T12:09:05.8264636Z → 2026-12-19T12:09:08.1700993Z |
+| First matching event (UTC) | 2026-12-19T12:09:07.743990 |
 | Matching events | 1 |
-| SIEM alert | RASD - T1552.001_honey_file_access at 2026-12-05T06:00:07Z |
+| SIEM alert | RASD - T1552.001_honey_file_access at 2026-12-19T12:15:10Z |
 | SIEM | Splunk Enterprise 10.6.2.5 (build b07ce3b48d58), Trial licence; apps: rasd 2.0.0, rasd_fields 2.0.0, rasd_shadow_lab; vendor add-ons: none |
-| Telemetry latency | 1.8 s - step start → the event is logged on the host |
-| SIEM alert latency | 590 s - step start → the SIEM alert (scored) |
-| SIEM pipeline delay | 588 s - event → alert: forwarding, indexing and the wait for the scheduled search |
+| Telemetry latency | 1.9 s - step start → the event is logged on the host |
+| SIEM alert latency | 364 s - step start → the SIEM alert (scored) |
+| SIEM pipeline delay | 362 s - event → alert: forwarding, indexing and the wait for the scheduled search |
 | DFIR artifacts | 1 collected and hashed |
 | Cleanup | verified |
-| Alert user | rasd_lab_analyst |
+| Alert user | rasd_1424221f |
 
 ## Operational Score
 
@@ -75,9 +84,9 @@ operational_score: 90
   "Channel": "Security",
   "Provider_Name": "Microsoft-Windows-Security-Auditing",
   "EventID": 4663,
-  "TimeCreated": "2026-12-05T05:50:18.6899759Z",
+  "TimeCreated": "2026-12-19T12:09:07.7439906Z",
   "Computer": "FS01.lab.local",
-  "SubjectUserName": "rasd_lab_analyst",
+  "SubjectUserName": "rasd_1424221f",
   "ObjectType": "File",
   "ObjectName": "C:\\Shares\\IT\\Passwords\\service_accounts.xlsx",
   "AccessList": "%%4416\n\t\t\t\t",
@@ -90,8 +99,9 @@ operational_score: 90
 Hash the raw files and compare them with `inputs` above, then re-run:
 
 ```bash
-rasd evidence --results emulation-results.json --logs lab-export.jsonl --siem-alerts siem-alerts.csv siem.json --dry-run
-rasd explain T1552.001_honey_file_access --event '{"Channel": "Security", "Provider_Name": "Microsoft-Windows-Security-Auditing", "EventID": 4663, "TimeCreated": "2026-12-05T05:50:18.6899759Z", "Computer": "FS01.lab.local", "SubjectUserName": "rasd_lab_analyst", "ObjectType": "File", "ObjectName": "C:\\Shares\\IT\\Passwords\\service_accounts.xlsx", "AccessList": "%%4416\n\t\t\t\t", "ProcessName": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"}'
+rasd evidence --run deception-20261219-120837.zip dc-export.jsonl web-export.jsonl siem-alerts.csv siem.json --dry-run
+rasd evidence --results emulation-results.json --logs lab-export.jsonl dc-export.jsonl web-export.jsonl --siem-alerts siem-alerts.csv siem.json --dry-run
+rasd explain T1552.001_honey_file_access --event '{"Channel": "Security", "Provider_Name": "Microsoft-Windows-Security-Auditing", "EventID": 4663, "TimeCreated": "2026-12-19T12:09:07.7439906Z", "Computer": "FS01.lab.local", "SubjectUserName": "rasd_1424221f", "ObjectType": "File", "ObjectName": "C:\\Shares\\IT\\Passwords\\service_accounts.xlsx", "AccessList": "%%4416\n\t\t\t\t", "ProcessName": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"}'
 ```
 
 <sub>Generated by RASD · Continuous Detection Assurance Framework</sub>

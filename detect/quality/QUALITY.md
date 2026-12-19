@@ -65,7 +65,7 @@ Scored on the same areas from what `rasd correlate` proves: scenarios and parame
 |---|---|---|---|---|---|---|
 | [Suspicious Process Access to LSASS Memory](../detections/T1003.001_lsass_memory_access/) | pending | - | - | - | - | - |
 | [Suspicious Child Process of a WinRM Session Host](../detections/T1021.006_wsmprovhost_suspicious_child/evidence.md) | **75** | 35 | 25 | 5 | 0 | 10 |
-| [Deception - Decoy Document Opened (Beacon Requested)](../detections/T1039_decoy_document_beacon/evidence.md) | **60** | 35 | 0 | 0 | 15 | 10 |
+| [Deception - Decoy Document Opened (Beacon Requested)](../detections/T1039_decoy_document_beacon/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Deception - Interaction With a Decoy Network Service](../detections/T1046_decoy_service_interaction/evidence.md) | **75** | 35 | 25 | 5 | 0 | 10 |
 | [Process Created Through WMI, by wmic or as a Shell Under the WMI Provider Host](../detections/T1047_process_created_through_wmi/evidence.md) | **45** | 35 | 0 | 0 | 0 | 10 |
 | [Crontab Installed From Standard Input or a File](../detections/T1053.003_crontab_noninteractive_install/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
@@ -73,7 +73,7 @@ Scored on the same areas from what `rasd correlate` proves: scenarios and parame
 | [Scheduled Task Created With Suspicious Action](../detections/T1053.005_schtasks_suspicious_creation/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [PowerShell Execution With Encoded Command](../detections/T1059.001_powershell_encoded_command/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Linux Shell Executing Decoded Base64 or Code From a Temporary Directory](../detections/T1059.004_linux_suspicious_shell_execution/evidence.md) | **75** | 35 | 25 | 5 | 0 | 10 |
-| [Deception - Authentication Attempt With a Honey Account](../detections/T1078.002_honey_account_authentication/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
+| [Deception - Authentication Attempt With a Honey Account](../detections/T1078.002_honey_account_authentication/evidence.md) | **75** | 35 | 25 | 5 | 0 | 10 |
 | [AWS IAM Console Password Created for a User](../detections/T1098.001_aws_login_profile_created/) | pending | - | - | - | - | - |
 | [Microsoft Entra ID Credential Added to an Application or Service Principal](../detections/T1098.001_entra_application_credential_added/) | pending | - | - | - | - | - |
 | [Azure Privileged Role Assignment Requested](../detections/T1098.003_azure_privileged_role_assigned/) | pending | - | - | - | - | - |

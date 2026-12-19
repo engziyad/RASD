@@ -3,37 +3,49 @@ rasd_evidence: 1
 detection: T1039_decoy_document_beacon
 technique: T1039
 result: fired
-run_utc: '2026-12-16T12:30:40.690543Z'
+run_utc: '2026-12-19T12:09:10.170162Z'
 host: FS01
 test: decoy_document_open
 step: open_decoy_document
-marker: rasd_02f7a1d3
+marker: rasd_1424221f
 bound_by: host and time window; client address
-latency_seconds: 1.309
+latency_seconds: 1.83
 matched_events: 1
 cleanup: verified
 artifacts:
 - file: decoy-document.txt
   sha256: 337caf23fc38dd59c8aff8961ecf9f6caa7353421552d9230931923603aaf616
-siem: null
+siem:
+  alerts: 1
+  first_alert_utc: '2026-12-19T12:15:09Z'
+  alert_name: RASD - T1039_decoy_document_beacon
+  latency_seconds: 358.83
+  pipeline_seconds: 357.0
+  platform: 'Splunk Enterprise 10.6.2.5 (build b07ce3b48d58), Trial licence; apps:
+    rasd 2.0.0, rasd_fields 2.0.0, rasd_shadow_lab; vendor add-ons: none'
 inputs:
   results:
     file: emulation-results.json
-    sha256: df47d2ff9ed349d6ddc69d6d7f0841739b2acb41d4254b4f189d46c9b1bb47ef
+    sha256: 21e840bd27df484db1e87a567dbc98c3b7148d9c744bfa5efaf941e742df03e7
   telemetry:
   - file: lab-export.jsonl
-    sha256: 243b0ea16a0b302daab49c02ab35df965c90ebeada62ccdb646ba328074c0a8c
+    sha256: dc0bd746063b1d39ff62b9ff648041898cec538e24a3ddb5ddb5c6084069c87a
   - file: dc-export.jsonl
-    sha256: 6ee92e787df482a9c713b091d0866cf0a014f5ea0c176232e9d46571b9a89244
+    sha256: dbf3bc95cc7c9ac777b8c6baf257578beab953464d980a755c15ccd39a6a8e2b
   - file: web-export.jsonl
-    sha256: 593f3b9f808f1600e901280ef6e12b89386b2df94dbcd5ecd7061eb1a737f750
+    sha256: 2bde52deb19e244f7eedca3e4754ca847de564ad3b4e220b3c3bec0421258bd0
   profile: sysmon-native
   run:
-    file: deception-20261216-123031.zip
-    sha256: 0ee69eeec10bf78116418b565bb13e3439bbfa62e0941dd2d0c37f393aef5fa1
+    file: deception-20261219-120837.zip
+    sha256: 70209cb05ce702042326a260fa9a46aeb2afefa2e2406e06016b087567743d0a
     sha256_file: matched
   verification: standard
-operational_score: 60
+  siem:
+  - file: siem-alerts.csv
+    sha256: 4dbead3189964ce3e19b36569eb28e99d1d146e2a4ab880fcb2b8d9e4331def9
+  - file: siem.json
+    sha256: 6b963206a6109bf5db664b2b7f94c3eb57fbe483e9cb9ee0a915a0339ff467df
+operational_score: 90
 ---
 
 # Lab evidence · Deception - Decoy Document Opened (Beacon Requested)
@@ -42,13 +54,14 @@ operational_score: 60
 |---|---|
 | Emulation step | Render the decoy document from the share |
 | Host · user | FS01 · LAB\FS01$ |
-| Step window (UTC) | 2026-12-16T12:30:40.6905437Z → 2026-12-16T12:30:46.4315737Z |
-| First matching event (UTC) | 2026-12-16T12:30:42 |
+| Step window (UTC) | 2026-12-19T12:09:10.1701623Z → 2026-12-19T12:09:16.3671581Z |
+| First matching event (UTC) | 2026-12-19T12:09:12 |
 | Matching events | 1 |
-| SIEM alert | not provided |
-| Telemetry latency | 1.3 s - step start → the event is logged by its source, which names no host |
-| SIEM alert latency | - |
-| SIEM pipeline delay | - |
+| SIEM alert | RASD - T1039_decoy_document_beacon at 2026-12-19T12:15:09Z |
+| SIEM | Splunk Enterprise 10.6.2.5 (build b07ce3b48d58), Trial licence; apps: rasd 2.0.0, rasd_fields 2.0.0, rasd_shadow_lab; vendor add-ons: none |
+| Telemetry latency | 1.8 s - step start → the event is logged by its source, which names no host |
+| SIEM alert latency | 359 s - step start → the SIEM alert (scored) |
+| SIEM pipeline delay | 357 s - event → alert: forwarding, indexing and the wait for the scheduled search |
 | DFIR artifacts | 1 collected and hashed |
 | Cleanup | verified |
 | Alert user | - |
@@ -59,17 +72,17 @@ operational_score: 60
 | Area | Points |
 |---|---:|
 | Lab evidence | 35 / 35 |
-| SIEM result | 0 / 25 |
-| Detection latency | 0 / 15 |
+| SIEM result | 25 / 25 |
+| Detection latency | 5 / 15 |
 | DFIR evidence | 15 / 15 |
 | Cleanup | 10 / 10 |
-| **Total** | **60 / 100** |
+| **Total** | **90 / 100** |
 
 ## Matching event (fields the rule reads)
 
 ```json
 {
-  "TimeCreated": "2026-12-16T12:30:42Z",
+  "TimeCreated": "2026-12-19T12:09:12Z",
   "c-ip": "192.168.56.132",
   "cs-uri-stem": "/assets/t/d32544814766adc7.png"
 }
@@ -80,9 +93,9 @@ operational_score: 60
 Hash the raw files and compare them with `inputs` above, then re-run:
 
 ```bash
-rasd evidence --run deception-20261216-123031.zip dc-export.jsonl web-export.jsonl --dry-run
-rasd evidence --results emulation-results.json --logs lab-export.jsonl dc-export.jsonl web-export.jsonl --dry-run
-rasd explain T1039_decoy_document_beacon --event '{"TimeCreated": "2026-12-16T12:30:42Z", "c-ip": "192.168.56.132", "cs-uri-stem": "/assets/t/d32544814766adc7.png"}'
+rasd evidence --run deception-20261219-120837.zip dc-export.jsonl web-export.jsonl siem-alerts.csv siem.json --dry-run
+rasd evidence --results emulation-results.json --logs lab-export.jsonl dc-export.jsonl web-export.jsonl --siem-alerts siem-alerts.csv siem.json --dry-run
+rasd explain T1039_decoy_document_beacon --event '{"TimeCreated": "2026-12-19T12:09:12Z", "c-ip": "192.168.56.132", "cs-uri-stem": "/assets/t/d32544814766adc7.png"}'
 ```
 
 <sub>Generated by RASD · Continuous Detection Assurance Framework</sub>

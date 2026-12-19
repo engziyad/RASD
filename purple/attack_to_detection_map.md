@@ -48,7 +48,7 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 | Detection | Maturity | KQL | SPL | Triage | Response |
 |---|---|---|---|---|---|
-| [T1039_decoy_document_beacon](../detect/detections/T1039_decoy_document_beacon/) | SIEM-Ready | [kql](../queries/kql/T1039_decoy_document_beacon.kql) | [spl](../queries/spl/T1039_decoy_document_beacon.spl) | [triage](../detect/detections/T1039_decoy_document_beacon/triage.md) | [response](../detect/detections/T1039_decoy_document_beacon/response.md) |
+| [T1039_decoy_document_beacon](../detect/detections/T1039_decoy_document_beacon/) | Reference | [kql](../queries/kql/T1039_decoy_document_beacon.kql) | [spl](../queries/spl/T1039_decoy_document_beacon.spl) | [triage](../detect/detections/T1039_decoy_document_beacon/triage.md) | [response](../detect/detections/T1039_decoy_document_beacon/response.md) |
 
 **DFIR:** [decoy_document_beacon](../dfir/playbooks/decoy_document_beacon.md) · **DFIR:** [honey_file_access](../dfir/playbooks/honey_file_access.md) · **Purple:** [T1039_decoy_document](scenarios/T1039_decoy_document.md) · **Intel:** APT28, Fox Kitten
 
@@ -160,7 +160,7 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 | Detection | Maturity | KQL | SPL | Triage | Response |
 |---|---|---|---|---|---|
-| [T1078.002_honey_account_authentication](../detect/detections/T1078.002_honey_account_authentication/) | Reference | [kql](../queries/kql/T1078.002_honey_account_authentication.kql) | [spl](../queries/spl/T1078.002_honey_account_authentication.spl) | [triage](../detect/detections/T1078.002_honey_account_authentication/triage.md) | [response](../detect/detections/T1078.002_honey_account_authentication/response.md) |
+| [T1078.002_honey_account_authentication](../detect/detections/T1078.002_honey_account_authentication/) | Verified | [kql](../queries/kql/T1078.002_honey_account_authentication.kql) | [spl](../queries/spl/T1078.002_honey_account_authentication.spl) | [triage](../detect/detections/T1078.002_honey_account_authentication/triage.md) | [response](../detect/detections/T1078.002_honey_account_authentication/response.md) |
 
 **DFIR:** [honey_account_use](../dfir/playbooks/honey_account_use.md) · **DFIR:** [honey_file_access](../dfir/playbooks/honey_file_access.md) · **Purple:** [T1078.002_honey_account](scenarios/T1078.002_honey_account.md) · **Intel:** OilRig, Wizard Spider, Volt Typhoon
 
