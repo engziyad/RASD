@@ -120,6 +120,7 @@ SIEM_TIME = ("_time", "TimeGenerated", "time", "timestamp", "StartTime", "trigge
 SIEM_NAME = ("search_name", "savedsearch_name", "ss_name", "AlertName", "alert_name", "rule", "rule_name",
              "title", "name", "DisplayName")
 SIEM_HOST = ("host", "alert_host", "dest", "Computer", "CompromisedEntity", "hostname", "DeviceName")
+SERVER_LOGGED = ("windows/security", "webserver")   # log sources a server writes for the client that acted
 SIEM_EVENT_SPAN = ("first_event", "last_event")    # time range of the events the alert summarised (RASD Splunk app)
 OPERATIONAL_WEIGHTS = {"Lab evidence": 35, "SIEM result": 25, "Detection latency": 15, "DFIR evidence": 15,
                        "Cleanup": 10}
@@ -421,8 +422,11 @@ def find_alerts(det, step: dict, alerts: list[dict], grace: int, event_grace: in
         if not t or not lo <= t <= hi:
             continue
         host = first(a, SIEM_HOST)
-        dc_logged = logsource_key(det.rule) == "windows/security"       # 4769 alerts name the DC, not the client
-        if host != "-" and host_names(step) and not dc_logged and short(host) not in host_names(step) | target_names(step):
+        # the record is logged by a server for the client that is the emulation host: a 4769 alert names the DC, a
+        # decoy beacon's alert the web server (found on the lab's live SIEM, 19 Dec 2026); the record itself was bound
+        # to the step by the client's address
+        server_logged = logsource_key(det.rule) in SERVER_LOGGED
+        if host != "-" and host_names(step) and not server_logged and short(host) not in host_names(step) | target_names(step):
             continue
         if other_events(a, step, event_grace):
             continue

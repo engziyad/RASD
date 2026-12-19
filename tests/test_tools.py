@@ -681,6 +681,18 @@ class EvidenceBinding(unittest.TestCase):
         self.assertEqual(len(evidence.find_alerts(det, step, [alert], grace=900)), 1)
         self.assertEqual(evidence.find_alerts(det, {**step, "targets": []}, [alert], grace=900), [])
 
+    def test_a_web_server_alert_is_the_clients_step(self):
+        """The decoy beacon is logged by the web server for the host that opened the document: its SIEM alert names
+        the web server (the lab's Splunk, 19 Dec 2026), as a 4769 alert names the DC, and still belongs to the step."""
+        det = find_detection("T1039_decoy_document_beacon")
+        step = {"host": "FS01.lab.local", "host_netbios": "FS01", "utc_start": "2026-12-19T12:09:10Z",
+                "utc_end": "2026-12-19T12:09:16Z", "host_ips": ["192.168.56.132"]}
+        alert = {"_time": "2026-12-19T12:15:09Z", "ss_name": f"RASD - {det.id}", "host": "lab-web01"}
+        self.assertEqual(len(evidence.find_alerts(det, step, [alert], grace=900)), 1)
+        other = find_detection("T1059.001_powershell_encoded_command")
+        self.assertEqual(evidence.find_alerts(other, step, [{**alert, "ss_name": f"RASD - {other.id}"}], grace=900), [],
+                         "a host-logged rule's alert on another host is not the step's")
+
     def test_runner_records_the_address_a_target_sees(self):
         sys.path.insert(0, str(ROOT / "red"))
         import run_red
