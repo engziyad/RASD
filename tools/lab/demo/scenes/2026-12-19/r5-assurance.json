@@ -1,0 +1,16 @@
+{
+  "title": "Act V - ready for production? (on the station)",
+  "session": "soc",
+  "lead": 2.5,
+  "steps": [
+    {"mark": "one record per detection decides where it may run: strength, evasion resistance, DFIR readiness, public evidence"},
+    {"cmd": "rasd readiness | grep -E 'T1059.001|T1490|T1486|T1685.005'", "hold": 8.0, "timeout": 300, "label": "the chain's rules, and where each may be deployed"},
+    {"keys": "C-l", "hold": 0.8},
+    {"mark": "quiet is evidence only when the sensors were proven awake"},
+    {"cmd": "rasd silence ~/case/incident.jsonl --profile auto", "hold": 8.0, "timeout": 300, "label": "every sensor of the window, proven awake or named blind"},
+    {"keys": "C-l", "hold": 0.8},
+    {"mark": "the routes an intruder could still walk with no alert, and the fewest fixes that close them"},
+    {"cmd": "rasd blindpath ~/case/incident.jsonl --assets ~/case/assets.csv", "hold": 8.0, "timeout": 300, "label": "unseen legs from host to host, and what closes them"}
+  ],
+  "tail": 2.5
+}

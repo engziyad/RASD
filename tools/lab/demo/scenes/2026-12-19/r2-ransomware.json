@@ -1,0 +1,13 @@
+{
+  "title": "Act II - ransomware on the file server (lab-fs01, headless), read on the station",
+  "session": "soc",
+  "lead": 2.5,
+  "steps": [
+    {"mark": "the ransomware profile: execution, the recovery path removed, files encrypted, traces cleared - every object the run's own, one run marker, lab-guarded"},
+    {"cmd": "rasd campaign show ransomware | head -32", "hold": 7.0, "timeout": 120, "label": "the plan: each stage, the telemetry it writes, the rule it must raise"},
+    {"keys": "C-l", "hold": 0.8},
+    {"mark": "the run starts on lab-fs01 now, through the lab's VM agent; when it ends the server sends its run folder to the station"},
+    {"cmd": "python3 /opt/rasd/tools/lab/demo/arrive.py wait --inbox /var/lib/rasd-demo/inbox --into ~/case/run --timeout 900", "hold": 7.0, "timeout": 960, "label": "the run arrives: each stage, its status, its cleanup, the rules it expects"}
+  ],
+  "tail": 2.5
+}

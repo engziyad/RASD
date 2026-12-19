@@ -1,0 +1,13 @@
+{
+  "title": "Act III - the SIEM answers, stage by stage (the lab Splunk, on the station)",
+  "session": "soc",
+  "lead": 2.5,
+  "steps": [
+    {"mark": "every stage wrote real events; the SIEM's scheduled searches now raise their alerts, each in its own time"},
+    {"cmd": "python3 /opt/rasd/red/lab/splunk_lab.py wait --url \"$SPLUNK_URL\" --results ~/case/run/emulation-results.json", "hold": 7.0, "timeout": 1500, "label": "each expected alert, as the SIEM raises it"},
+    {"keys": "C-l", "hold": 0.8},
+    {"mark": "the alerts of this run, as the SIEM holds them"},
+    {"cmd": "python3 /opt/rasd/red/lab/splunk_lab.py export --url \"$SPLUNK_URL\" --results ~/case/run/emulation-results.json --out ~/case/run/siem-alerts.csv && column -s, -t < ~/case/run/siem-alerts.csv | cut -c1-150", "hold": 8.0, "timeout": 300, "label": "the SIEM's own record of every alert"}
+  ],
+  "tail": 2.5
+}

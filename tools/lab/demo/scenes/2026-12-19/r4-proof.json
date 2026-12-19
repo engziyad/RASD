@@ -1,0 +1,13 @@
+{
+  "title": "Act IV - proof, stage by stage (on the station)",
+  "session": "soc",
+  "lead": 2.5,
+  "steps": [
+    {"mark": "an alert is a claim; RASD joins the run, the server's own telemetry and the SIEM's alerts, and keeps only what fired"},
+    {"cmd": "rasd evidence --run ~/case/run --siem-alerts ~/case/run/siem-alerts.csv --dry-run", "hold": 9.0, "timeout": 600, "label": "per stage: fired on the server's events, the SIEM alert, the latency, the cleanup"},
+    {"keys": "C-l", "hold": 0.8},
+    {"mark": "the run's whole window, every record whole, for the analyst"},
+    {"cmd": "python3 /opt/rasd/tools/lab/demo/export-window.py --since=-60m --out ~/case/incident.jsonl", "hold": 5.0, "timeout": 300, "label": "the incident window as the JSONL RASD reads"}
+  ],
+  "tail": 2.5
+}
