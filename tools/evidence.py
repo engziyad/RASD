@@ -19,8 +19,9 @@ For every executed step it replays the exported events through each detection th
 is expected to trigger, inside the step's time window plus a grace period. An event counts
 only when it is bound to the run: logged on the emulation host (or, for a network event a
 DC logged, with the host's own IP or name as the client; or on the lab target a remote step
-named with -Target, when it carries the step's token) and - where the test declares a
-`bind` token - carrying this run's marker. Then it writes
+named with -Target, when it carries the step's token; or, for a record that names no host at
+all, such as an API server's audit log, when it carries the step's token) and - where the test
+declares a `bind` token - carrying this run's marker. Then it writes
 detect/detections/<id>/evidence.md ONLY when the rule really fired. The file's front
 matter carries everything the Operational Score is computed from:
 
@@ -65,7 +66,12 @@ a statement to be trusted but a result to be recomputed:
   --refresh   rewrites the evidence of every kept run (after a rule's title or fields changed)
   --page      writes purple/lab_runs/README.md: the kept runs, their files and what they carry
 
+A run you made yourself, with your own steps and not RASD's tests, is read with --steps (tools/ownrun.py): each
+step's records, every rule that fired on them (the library's, its shadows, your own with --rules), what you
+expected and what the SIEM raised. It writes a report of yours and nothing into the library.
+
 Usage
+  rasd evidence --steps my-run.yml --logs export.jsonl --rules my-rules/ --out my-run.md
   rasd evidence --run lab-20261012-101500.zip dc-export.jsonl siem-alerts.csv
   rasd evidence --run lab-20261012-101500.zip dc-export.jsonl siem-alerts.csv --strict
   rasd evidence --run red/results/lab-20261012-101500 --dry-run
@@ -114,6 +120,7 @@ SIEM_TIME = ("_time", "TimeGenerated", "time", "timestamp", "StartTime", "trigge
 SIEM_NAME = ("search_name", "savedsearch_name", "ss_name", "AlertName", "alert_name", "rule", "rule_name",
              "title", "name", "DisplayName")
 SIEM_HOST = ("host", "alert_host", "dest", "Computer", "CompromisedEntity", "hostname", "DeviceName")
+SERVER_LOGGED = ("windows/security", "webserver")   # log sources a server writes for the client that acted
 SIEM_EVENT_SPAN = ("first_event", "last_event")    # time range of the events the alert summarised (RASD Splunk app)
 OPERATIONAL_WEIGHTS = {"Lab evidence": 35, "SIEM result": 25, "Detection latency": 15, "DFIR evidence": 15,
                        "Cleanup": 10}
@@ -171,10 +178,27 @@ def step_time(step: dict, key: str) -> datetime | None:
     return parse_time({"TimeCreated": step.get(key)}) if step.get(key) else None
 
 
+_STEP_DETECTIONS: dict[tuple[str, str], list[str]] | None = None
+
+
+def step_detections_today(test: str | None, step: str | None) -> list[str]:
+    """The detections an offensive test's step names today (red/<platform>/<test>/test.yml), or none."""
+    global _STEP_DETECTIONS
+    if _STEP_DETECTIONS is None:
+        import red
+        _STEP_DETECTIONS = {(str(t.get("id")), str(s.get("id"))): list(s.get("detections") or [])
+                            for t in red.load_tests() for s in t.get("steps") or [] if isinstance(s, dict)}
+    return list(_STEP_DETECTIONS.get((str(test), str(step)), [])) if test and step else []
+
+
 def expected_detections(step: dict, dets) -> list:
     wanted = step.get("detections") or []
     if isinstance(wanted, str):
         wanted = [wanted]
+    if not wanted:
+        # a step the run recorded with no detection (a campaign stage that was a gap then) is read with what its
+        # offensive test's step names today, when it names one
+        wanted = step_detections_today(step.get("test"), step.get("step"))
     if wanted:
         return [d for d in dets if d.id in wanted]
     return [d for d in dets if d.technique == step.get("technique")]   # results without a detections list
@@ -212,12 +236,13 @@ def on_host(ev: dict, step: dict) -> tuple[bool, str]:
         return True, ""
     if not is_network(ev):
         return False, ""
+    where = f"logged on {logged_on}" if logged_on != "-" else "logged by the server"   # a web access log names no host
     client = norm_ip(first(ev, CLIENT_FIELDS))
     if client and client in {norm_ip(i) for i in step.get("host_ips") or []}:
-        return True, f"logged on {logged_on}; client address {client} is the emulation host"
+        return True, f"{where}; client address {client} is the emulation host"
     ws = first(ev, WORKSTATION_FIELDS)
     if ws != "-" and short(ws) in names:
-        return True, f"logged on {logged_on}; workstation {ws} is the emulation host"
+        return True, f"{where}; workstation {ws} is the emulation host"
     return False, ""
 
 
@@ -360,6 +385,10 @@ def find_hits(det, step: dict, events: list[dict], grace: int) -> list[tuple[dat
         if not t or not lo <= t <= hi or route(ev) != src:
             continue
         same, note = on_host(ev, step)
+        if not same and token and first(ev, HOST_FIELDS) == "-" and carries_token(ev, token, step.get("marker", "")):
+            # a control-plane record (an API server's audit log, a cloud's activity log) names no host: it is the
+            # run's only through the token the run gave the objects it made
+            same, note = True, "a control-plane record that names no host"
         if not same and token and short(first(ev, HOST_FIELDS)) in target_names(step):
             # a remote step (WinRM): the target logs what the session started. Only with a token,
             # so an unrelated process on the target in the same minute is not this run's evidence
@@ -393,8 +422,11 @@ def find_alerts(det, step: dict, alerts: list[dict], grace: int, event_grace: in
         if not t or not lo <= t <= hi:
             continue
         host = first(a, SIEM_HOST)
-        dc_logged = logsource_key(det.rule) == "windows/security"       # 4769 alerts name the DC, not the client
-        if host != "-" and host_names(step) and not dc_logged and short(host) not in host_names(step) | target_names(step):
+        # the record is logged by a server for the client that is the emulation host: a 4769 alert names the DC, a
+        # decoy beacon's alert the web server (found on the lab's live SIEM, 19 Dec 2026); the record itself was bound
+        # to the step by the client's address
+        server_logged = logsource_key(det.rule) in SERVER_LOGGED
+        if host != "-" and host_names(step) and not server_logged and short(host) not in host_names(step) | target_names(step):
             continue
         if other_events(a, step, event_grace):
             continue
@@ -520,7 +552,8 @@ def render(det, step: dict, hits, alerts, files: dict[str, str], results_name: s
              "| SIEM alert | " + (f"{front['siem']['alert_name']} at {front['siem']['first_alert_utc']}"
                                    if alerts else "not provided") + " |",
              *([f"| SIEM | {front['siem']['platform']} |"] if alerts and platform else []),
-             f"| Telemetry latency | {latency:.1f} s - step start → the event is logged on the host |",
+             f"| Telemetry latency | {latency:.1f} s - step start → the event is logged "
+             + ("by its source, which names no host |" if first(hits[0][1], HOST_FIELDS) == "-" else "on the host |"),
              "| SIEM alert latency | " + (f"{front['siem']['latency_seconds']:.0f} s - step start → the SIEM alert "
                                            "(scored)" if alerts else "-") + " |",
              "| SIEM pipeline delay | " + (f"{front['siem']['pipeline_seconds']:.0f} s - event → alert: forwarding, "
@@ -1125,6 +1158,10 @@ def keep(name: str, paths: list[Path], *, strict: bool, note: str | None, option
         raise RunError(f"--keep {name}: a name of lower-case letters, digits, dots, dashes and underscores")
     first_path = paths[0]
     part = first_path.name[:-4] if first_path.suffix.lower() == ".zip" else first_path.name
+    if not KEEP_NAME.fullmatch(part):
+        # the store reads back only names of this shape: a part kept under another name was written and then unread
+        raise RunError(f"--keep: the part takes its name from {first_path.name}; give the run a name of lower-case "
+                       "letters, digits, dots, dashes and underscores")
     folder = store / name
     dest = folder / part
     if dest.exists():
@@ -1293,7 +1330,10 @@ def standing(store: Path = STORE, entries: list[tuple[str, Path]] | None = None)
         options = sorted(derived.get(det_id, []))
         written = path.read_text(encoding="utf-8") if path.exists() else None
         if options:
-            _start, label, newest = options[-1]              # the latest run that fires it is the one that stands
+            # the latest run whose SIEM raised the alert stands, else the latest run: a later run with no SIEM beside
+            # it (the lab SIEM refused searches from 12 Dec 2026) is a witness, never a step back from a live alert
+            alerted = [o for o in options if ((front_of(o[2]).get("siem") or {}).get("alerts") or 0) > 0]
+            _start, label, newest = (alerted or options)[-1]
             used.add(label)
             if newest == written:
                 out.current[det_id] = label
@@ -1503,6 +1543,10 @@ def unasked_alerts(part: Part, asked: list[str], known: list[str]) -> dict[str, 
     positive to explain or a rule to tune, and the record of it stays with the run."""
     out: dict[str, int] = {}
     longest_first = sorted(known, key=len, reverse=True)
+    # a step of the part asked for its detections even when their evidence now cites a later kept run: a second run
+    # with a SIEM (19 Dec 2026) moved three detections' evidence and the first run's own alerts read as unasked
+    asked = list(asked) + [d for r in part_results(part) if r.get("status") == "executed"
+                           for d in list(r.get("detections") or []) + list(r.get("correlations") or [])]
     for path in part.paths:
         if not path.is_file() or path.suffix.lower() not in (".csv", ".json", ".jsonl") or export_kind(path) != "siem":
             continue
@@ -1635,7 +1679,35 @@ def main() -> int:
     ap.add_argument("--prune", action="store_true",
                     help="remove every kept part that fires no detection today (a part a later run superseded stays as a witness)")
     ap.add_argument("--page", action="store_true", help="write purple/lab_runs/README.md")
+    ap.add_argument("--steps", metavar="FILE",
+                    help="a run of your own: the steps you ran (host, start, command line or marker, what you expect), read "
+                         "against --logs; nothing is written into the library (tools/ownrun.py)")
+    ap.add_argument("--rules", nargs="+", default=[], metavar="PATH", help="with --steps: Sigma rules of your own, files or folders")
+    ap.add_argument("--out", metavar="REPORT.md", help="with --steps: write the report")
+    ap.add_argument("--json", metavar="FILE", help="with --steps: write the answer as JSON")
     args = ap.parse_args()
+    if args.steps:
+        if args.run or args.results or args.keep or args.check or args.refresh or args.prune or args.page:
+            ap.error("--steps reads a run of your own with --logs: give it without --run, --results, --keep or the kept-run options")
+        if not args.logs:
+            ap.error("--steps: give the export of the logs with --logs")
+        import ownrun
+        try:
+            doc = ownrun.run(args.steps, args.logs, rules=args.rules, siem_alerts=args.siem_alerts, profile=args.profile,
+                             grace=args.grace, siem_grace=args.siem_grace)
+        except ownrun.RunError as e:
+            print(f"  {RED}✗{RESET} {e}")
+            return 2
+        ownrun.show(doc)
+        if args.out:
+            write_output(args.out, ownrun.report(doc, args.logs))
+            print(f"[+] report: {args.out}")
+        if args.json:
+            write_output(args.json, json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+            print(f"[+] JSON: {args.json}")
+        return 1 if doc["counts"]["not as expected"] or doc["counts"]["not judged"] else 0
+    if args.rules or args.out or args.json:
+        ap.error("--rules, --out and --json belong to a run of your own: give them with --steps")
     if args.check or args.refresh or args.prune or args.page:
         if args.run or args.results or args.logs or args.keep:
             ap.error("--check, --refresh, --prune and --page read the kept runs: give them alone")

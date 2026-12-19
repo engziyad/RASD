@@ -1,0 +1,2 @@
+index=kubernetes sourcetype="kube:apiserver:audit"
+| where (((lower('objectRef.resource')="pods" AND (lower('objectRef.subresource')="exec" OR lower('objectRef.subresource')="attach") AND lower('stage')="responsestarted") OR (lower('objectRef.subresource')="ephemeralcontainers" AND (lower('verb')="patch" OR lower('verb')="update") AND lower('stage')="responsecomplete")) AND NOT (lower(coalesce('responseStatus.status', ""))="failure"))

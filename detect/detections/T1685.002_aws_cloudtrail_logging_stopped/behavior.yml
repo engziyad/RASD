@@ -1,0 +1,79 @@
+# Behaviour spec: the CloudTrail record of a trail stopped or deleted.
+# rasd certify proves the rule fires on every event of each variant (docs/CERTIFY.md).
+behaviour: >-
+  CloudTrail records every call to its own API as a management event of the event source cloudtrail.amazonaws.com.
+  Stopping a trail is the call StopLogging and removing it the call DeleteTrail; a call that succeeded carries no
+  errorCode, a refused one carries the error (AccessDenied, TrailNotFoundException), whichever client made it.
+
+sources:
+  - id: record-contents
+    title: AWS CloudTrail User Guide, CloudTrail record contents (eventSource, eventName, errorCode present only when the request failed)
+    url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-record-contents.html
+  - id: stop-logging
+    title: AWS CloudTrail API Reference, StopLogging (suspends the recording of API calls and log delivery for the trail)
+    url: https://docs.aws.amazon.com/awscloudtrail/latest/APIReference/API_StopLogging.html
+  - id: delete-trail
+    title: AWS CloudTrail API Reference, DeleteTrail
+    url: https://docs.aws.amazon.com/awscloudtrail/latest/APIReference/API_DeleteTrail.html
+  - id: splunk-escu
+    title: Splunk Security Content, AWS Defense Evasion Stop Logging Cloudtrail and Delete Cloudtrail (the cloudtrail sourcetype searched with errorCode = success for a call that succeeded)
+    url: https://github.com/splunk/security_content/blob/develop/detections/cloud/aws_defense_evasion_stop_logging_cloudtrail.yml
+  - id: invictus-dataset
+    title: Invictus Incident Response, aws_dataset (CloudTrail of a Stratus Red Team run, 2023-07-10; DeleteTrail by Terraform succeeded, StopLogging refused with TrailNotFoundException)
+    url: https://github.com/invictus-ir/aws_dataset
+
+variants:
+  - name: Trail stopped, the call succeeded
+    why: StopLogging suspends recording and delivery; its record has the event source and name and no errorCode [record-contents, stop-logging].
+    sources: [record-contents, stop-logging]
+    event:
+      eventSource: 'cloudtrail\.amazonaws\.com'
+      eventName: 'StopLogging'
+      errorCode: null              # CloudTrail writes no errorCode on a call that succeeded
+    examples:
+      - eventSource: cloudtrail.amazonaws.com
+        eventName: StopLogging
+
+  - name: Trail deleted, the call succeeded
+    why: DeleteTrail removes the trail and with it every later delivery [delete-trail]; the public recording holds two such records, written by Terraform [invictus-dataset].
+    sources: [record-contents, delete-trail, invictus-dataset]
+    event:
+      eventSource: 'cloudtrail\.amazonaws\.com'
+      eventName: 'DeleteTrail'
+      errorCode: null              # CloudTrail writes no errorCode on a call that succeeded
+    examples:
+      - eventSource: cloudtrail.amazonaws.com
+        eventName: DeleteTrail
+
+  - name: Event source and name in another letter case
+    why: CloudTrail writes the names as above; exports and SIEM pipelines that fold case do not keep it [record-contents].
+    sources: [record-contents]
+    event:
+      eventSource: '{i:cloudtrail.amazonaws.com}'
+      eventName: '{i:StopLogging}|{i:DeleteTrail}'
+      errorCode: null              # CloudTrail writes no errorCode on a call that succeeded
+    examples:
+      - eventSource: CloudTrail.amazonaws.com
+        eventName: deletetrail
+
+  - name: A successful call as the Splunk Add-on for AWS writes it
+    why: Splunk's published searches select the successful StopLogging and DeleteTrail on the aws:cloudtrail sourcetype by errorCode = success, the value the add-on writes where CloudTrail writes none [splunk-escu].
+    sources: [splunk-escu, record-contents]
+    event:
+      eventSource: 'cloudtrail\.amazonaws\.com'
+      eventName: 'StopLogging|DeleteTrail'
+      errorCode: '{i:success}'
+    examples:
+      - eventSource: cloudtrail.amazonaws.com
+        eventName: StopLogging
+        errorCode: success
+
+  - name: A refused call
+    expect: quiet
+    why: A call AWS refused carries errorCode (AccessDenied for a caller without the right, TrailNotFoundException for a trail that does not exist) and stopped nothing [record-contents]; the public recording's StopLogging calls were all refused [invictus-dataset].
+    reason: Only a call that succeeded is selected; a refused attempt is the caller's intent, read in triage, not a cut.
+    sources: [record-contents, invictus-dataset]
+    event:
+      eventSource: 'cloudtrail\.amazonaws\.com'
+      eventName: 'StopLogging|DeleteTrail'
+      errorCode: 'AccessDenied|TrailNotFoundException|InvalidTrailNameException'

@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../../../schemas/mutation.schema.json
+# Variants of true_positive.jsonl line 1 (the lab emulation's note README-rasd_1a2b3c4d.txt written by PowerShell).
+mutations:
+  - name: upper_case_names
+    base: 1
+    set: {TargetFilename: 'C:\PROGRAMDATA\RASD_1A2B3C4D\FILE_ENCRYPTION\DATA\SHARE01\README-RASD_1A2B3C4D.TXT'}
+    should_match: true
+  - name: forward_slashes
+    base: 1
+    set: {TargetFilename: 'C:/ProgramData/rasd_1a2b3c4d/file_encryption/data/share01/README-rasd_1a2b3c4d.txt'}
+    should_match: true
+  - name: id_in_front_of_the_word
+    description: The id-dot-README form LockBit's run in the Splunk attack range wrote into 749 folders
+    base: 1
+    set: {TargetFilename: 'C:\ProgramData\rasd_1a2b3c4d\file_encryption\data\share01\cHpfiXA9s.README.txt'}
+    should_match: true
+  - name: note_as_hta
+    base: 1
+    set: {TargetFilename: 'C:\ProgramData\rasd_1a2b3c4d\file_encryption\data\share01\README-rasd_1a2b3c4d.hta'}
+    should_match: true
+  - name: long_path_prefix
+    base: 1
+    set: {TargetFilename: '\\?\C:\ProgramData\rasd_1a2b3c4d\file_encryption\data\share01\README-rasd_1a2b3c4d.txt'}
+    should_match: true
+  - name: any_writing_process
+    base: 1
+    set: {Image: 'C:\Users\Public\Music\enc.exe'}
+    should_match: true
+  - name: word_only_in_the_folder
+    base: 1
+    set: {TargetFilename: 'C:\ProgramData\rasd_1a2b3c4d\file_encryption\README\share01\notes.txt'}
+    should_match: false
+  - name: markdown_readme
+    base: 1
+    set: {TargetFilename: 'C:\ProgramData\rasd_1a2b3c4d\file_encryption\data\share01\README-rasd_1a2b3c4d.md'}
+    should_match: false
+  - name: suffix_after_the_note
+    base: 1
+    set: {TargetFilename: 'C:\ProgramData\rasd_1a2b3c4d\file_encryption\data\share01\README-rasd_1a2b3c4d.txt.bak'}
+    should_match: false

@@ -1,9 +1,9 @@
 ---
 rasd_public_evidence: 2
 detection: T1218.011_rundll32_suspicious_execution
-recordings: 19
-fired_on: 17
-alerts: 32
+recordings: 20
+fired_on: 18
+alerts: 33
 false_positives: 0
 in_sample: true
 holdout_expected: 2
@@ -13,7 +13,7 @@ holdout_fired_on: 2
 
 # Public dataset evidence · Rundll32 Proxy Execution From Suspicious Context
 
-**Public dataset replay: fires on 17 of the 19 public recordings of its behaviour (quiet on the other 2: 1 outside the rule's scope, 1 a documented blind spot)** · **held-out: fires on 2 of 2 files labelled before their first replay** · 32 alerts · sources: EVTX-ATTACK-SAMPLES, OTRF Security-Datasets, Splunk Attack Data · in the in-sample files, no alert beyond the recorded attacks.
+**Public dataset replay: fires on 18 of the 20 public recordings of its behaviour (quiet on the other 2: 1 outside the rule's scope, 1 a documented blind spot)** · **held-out: fires on 2 of 2 files labelled before their first replay** · 33 alerts · sources: EVTX-ATTACK-SAMPLES, OTRF Security-Datasets, Splunk Attack Data · in the in-sample files, no alert beyond the recorded attacks.
 
 Public data replayed through the tested rule, not lab evidence: the maturity level does not change ([what public data proves and what it does not](../../../datasets/README.md#what-public-data-proves)). Alerts are counted once per record: a record a file repeats, or that an earlier file of the catalog already holds, is not new evidence.
 
@@ -21,10 +21,10 @@ Public data replayed through the tested rule, not lab evidence: the maturity lev
 
 | Validation | Status |
 |---|---|
-| Public datasets | fires on 17 of 19 recordings |
+| Public datasets | fires on 18 of 20 recordings |
 | Held-out public files | fires on 2 of 2 |
 | Query parity on these events | `rasd parity` evaluates the generated KQL, SPL and Defender queries on every committed extract event of this log source, with RASD's model of each language's semantics (not on a SIEM) |
-| Validated (lab evidence) | fired on its attack step in a lab on 2026-11-24, and Splunk Enterprise 10.4.5 raised its alert ([evidence](evidence.md)) |
+| Verified (lab evidence) | fired on its attack step in a lab on 2026-11-24, and Splunk Enterprise 10.4.5 raised its alert ([evidence](evidence.md)) |
 | SIEM replay | pending ([replay checklist](../../../docs/PUBLIC_DATA_VALIDATION.md#siem-replay-checklist)) |
 | Production | pending |
 
@@ -32,23 +32,24 @@ Public data replayed through the tested rule, not lab evidence: the maturity lev
 
 | Dataset | Source | Recorded (UTC) | Events routed | Alerts | New evidence | First alert (UTC) | Host |
 |---|---|---|---:|---:|---|---|---|
-| [T1003.001/atomic_red_team/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1003.001/atomic_red_team/windows-sysmon.log) | Splunk Attack Data (Apache-2.0) | 2020-11-03 15:50:18 | 7,389 | 1 | 1 | 2020-11-03 15:53:03 | win-dc-807.attackrange.local |
-| [T1218.011/atomic_red_team/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1218.011/atomic_red_team/windows-sysmon.log) | Splunk Attack Data (Apache-2.0) | 2020-11-30 14:39:25 | 11,999 | 4 | 4 | 2020-11-30 14:41:46 | win-dc-826.attackrange.local, win-dc-417.attackrange.local |
+| [T1003.001/atomic_red_team/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1003.001/atomic_red_team/windows-sysmon.log) | Splunk Attack Data (Apache-2.0) | 2020-11-03 15:50:18 | 7,771 | 1 | 1 | 2020-11-03 15:53:03 | win-dc-807.attackrange.local |
+| [T1218.011/atomic_red_team/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1218.011/atomic_red_team/windows-sysmon.log) | Splunk Attack Data (Apache-2.0) | 2020-11-30 14:39:25 | 12,411 | 4 | 4 | 2020-11-30 14:41:46 | win-dc-826.attackrange.local, win-dc-417.attackrange.local |
 | [T1218.011/rundll32_dll_in_temp/sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1218.011/rundll32_dll_in_temp/rundll32_tmp.log) (file rundll32_tmp.log) | Splunk Attack Data (Apache-2.0) | 2025-07-29 09:41:53 | 2 | 2 | 2 | 2025-07-29 09:41:53 | ar-win-dc.attackrange.local |
-| [metasploit_comsvcs_lsass_memory_dump](https://github.com/OTRF/Security-Datasets/blob/d9d40ef123d2c87d5d3df28c96bcab4f0faccc87/datasets/compound/LSASS_campaign_03/metasploit_comsvcs_lsass_memory_dump.zip) | OTRF Security-Datasets (MIT) | 2023-08-18 08:56:04 | 30,900 | 4 | 4 | 2023-08-18 08:58:11 | PRD01.pandalab.com |
-| [metasploit_logonpasswords_lsass_memory_dump](https://github.com/OTRF/Security-Datasets/blob/d9d40ef123d2c87d5d3df28c96bcab4f0faccc87/datasets/compound/LSASS_campaign_01/metasploit_logonpasswords_lsass_memory_dump.zip) | OTRF Security-Datasets (MIT) | 2023-08-15 09:53:46 | 35,030 | 2 | 2 | 2023-08-15 09:56:15 | MKT01.pandalab.com |
-| [psh_lsass_memory_dump_comsvcs](https://github.com/OTRF/Security-Datasets/blob/d9d40ef123d2c87d5d3df28c96bcab4f0faccc87/datasets/atomic/windows/credential_access/host/psh_lsass_memory_dump_comsvcs.zip) | OTRF Security-Datasets (MIT) | 2020-10-18 07:49:39 | 114 | 2 | 2 | 2020-10-18 07:50:05 | WORKSTATION5 |
-| [credential-access/sysmon_10_1_memdump_comsvcs_minidump](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/Credential%20Access/sysmon_10_1_memdump_comsvcs_minidump.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-08-30 12:54:07 | 3 | 1 | 1 | 2019-08-30 12:54:08 | - |
-| [execution/exec_persist_rundll32_mshta_scheduledtask_sysmon_1_3_11](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/Execution/exec_persist_rundll32_mshta_scheduledtask_sysmon_1_3_11.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-05-21 15:32:57 | 4 | 1 | 1 | 2019-05-21 15:32:57 | - |
-| [execution/exec_sysmon_1_11_lolbin_rundll32_openurl_FileProtocolHandler](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/Execution/exec_sysmon_1_11_lolbin_rundll32_openurl_FileProtocolHandler.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-05-12 13:30:32 | 9 | 5 | 5 | 2019-05-12 13:30:46 | - |
-| [execution/exec_sysmon_1_11_lolbin_rundll32_shdocvw_openurl](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/Execution/exec_sysmon_1_11_lolbin_rundll32_shdocvw_openurl.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-05-12 13:55:56 | 2 | 1 | 1 | 2019-05-12 13:56:12 | - |
+| [metasploit_comsvcs_lsass_memory_dump](https://github.com/OTRF/Security-Datasets/blob/d9d40ef123d2c87d5d3df28c96bcab4f0faccc87/datasets/compound/LSASS_campaign_03/metasploit_comsvcs_lsass_memory_dump.zip) | OTRF Security-Datasets (MIT) | 2023-08-18 08:56:04 | 31,107 | 4 | 4 | 2023-08-18 08:58:11 | PRD01.pandalab.com |
+| [metasploit_logonpasswords_lsass_memory_dump](https://github.com/OTRF/Security-Datasets/blob/d9d40ef123d2c87d5d3df28c96bcab4f0faccc87/datasets/compound/LSASS_campaign_01/metasploit_logonpasswords_lsass_memory_dump.zip) | OTRF Security-Datasets (MIT) | 2023-08-15 09:53:46 | 35,294 | 2 | 2 | 2023-08-15 09:56:15 | MKT01.pandalab.com |
+| [psh_lsass_memory_dump_comsvcs](https://github.com/OTRF/Security-Datasets/blob/d9d40ef123d2c87d5d3df28c96bcab4f0faccc87/datasets/atomic/windows/credential_access/host/psh_lsass_memory_dump_comsvcs.zip) | OTRF Security-Datasets (MIT) | 2020-10-18 07:49:39 | 116 | 2 | 2 | 2020-10-18 07:50:05 | WORKSTATION5 |
+| [credential-access/sysmon_10_1_memdump_comsvcs_minidump](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/Credential%20Access/sysmon_10_1_memdump_comsvcs_minidump.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-08-30 12:54:07 | 4 | 1 | 1 | 2019-08-30 12:54:08 | - |
+| [execution/exec_persist_rundll32_mshta_scheduledtask_sysmon_1_3_11](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/Execution/exec_persist_rundll32_mshta_scheduledtask_sysmon_1_3_11.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-05-21 15:32:57 | 5 | 1 | 1 | 2019-05-21 15:32:57 | - |
+| [execution/exec_sysmon_1_11_lolbin_rundll32_openurl_FileProtocolHandler](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/Execution/exec_sysmon_1_11_lolbin_rundll32_openurl_FileProtocolHandler.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-05-12 13:30:32 | 11 | 5 | 5 | 2019-05-12 13:30:46 | - |
+| [execution/exec_sysmon_1_11_lolbin_rundll32_shdocvw_openurl](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/Execution/exec_sysmon_1_11_lolbin_rundll32_shdocvw_openurl.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-05-12 13:55:56 | 6 | 1 | 1 | 2019-05-12 13:56:12 | - |
 | [execution/exec_sysmon_1_11_lolbin_rundll32_zipfldr_RouteTheCall](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/Execution/exec_sysmon_1_11_lolbin_rundll32_zipfldr_RouteTheCall.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-05-12 13:58:39 | 2 | 1 | 1 | 2019-05-12 13:58:54 | - |
 | [execution/exec_sysmon_1_lolbin_rundll32_advpack_RegisterOCX](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/Execution/exec_sysmon_1_lolbin_rundll32_advpack_RegisterOCX.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-05-12 14:18:03 | 2 | 1 | 1 | 2019-05-12 14:18:09 | - |
 | [execution/exec_sysmon_1_rundll32_pcwutl_LaunchApplication](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/Execution/exec_sysmon_1_rundll32_pcwutl_LaunchApplication.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-05-12 17:09:02 | 1 | 1 | 1 | 2019-05-12 17:09:02 | - |
-| [execution/sysmon_1_11_rundll32_cpl_ostap](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/Execution/sysmon_1_11_rundll32_cpl_ostap.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-07-29 21:11:11 | 4 | 2 | 2 | 2019-07-29 21:11:17 | - |
+| [execution/sysmon_1_11_rundll32_cpl_ostap](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/Execution/sysmon_1_11_rundll32_cpl_ostap.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-07-29 21:11:11 | 5 | 2 | 2 | 2019-07-29 21:11:17 | - |
 | [execution/sysmon_lolbas_rundll32_zipfldr_routethecall_shell](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/Execution/sysmon_lolbas_rundll32_zipfldr_routethecall_shell.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-08-14 12:17:14 | 2 | 1 | 1 | 2019-08-14 12:17:14 | - |
 | [other/maldoc_mshta_via_shellbrowserwind_rundll32](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/Other/maldoc_mshta_via_shellbrowserwind_rundll32.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2021-08-07 23:32:57 | 11 | 1 | 1 | 2021-08-07 23:33:08 | - |
-| [automatedtestingtools/panache_sysmon_vs_EDRTestingScript](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/AutomatedTestingTools/panache_sysmon_vs_EDRTestingScript.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-07-29 21:32:55 | 100 | 2 | 2 | 2019-07-29 21:34:10 | - |
+| [automatedtestingtools/panache_sysmon_vs_EDRTestingScript](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/AutomatedTestingTools/panache_sysmon_vs_EDRTestingScript.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-07-29 21:32:55 | 105 | 2 | 2 | 2019-07-29 21:34:10 | - |
+| [T1560.001/archive_utility/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1560.001/archive_utility/windows-sysmon.log) | Splunk Attack Data (Apache-2.0) | 2021-04-22 18:33:14 | 8,729 | 1 | 1 | 2021-04-22 19:59:30 | win-host-5.attackrange.local |
 
 metasploit_comsvcs_lsass_memory_dump repeats records: 1,647 repeats are read once; the alerts above are on distinct records.
 

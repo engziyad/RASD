@@ -1,0 +1,11 @@
+# Shadow rules of T1047_process_created_through_wmi: none. Its known gap of behavior.yml is listed with the reason no second
+# rule closes it, and it is read by the hunt queries/hunts/wmi_provider_host_children (docs/SHADOWS.md).
+shadows: []
+open:
+  - gap: Another program started directly under the provider host
+    reason: >-
+      Every program a management product starts through Win32_Process.Create is a child of the provider host too, so
+      a rule on any child reads their daily work. What tells an intruder's call from theirs is not in the process
+      record: the network logon that carried the call (Security 4624, type 3, on the target) and whether its source is
+      a management server. queries/hunts/wmi_provider_host_children lists every such program with the account and
+      the address of that logon instead, ranked by the host's own history.

@@ -1,0 +1,35 @@
+title: Deception - Decoy Web Path Requested
+id: 5a59bf05-293a-4a8e-b911-4c1ffd6a701a
+status: test
+description: |
+  Detects a request for a web path that exists only to be found: RASD-Deceive publishes decoy paths
+  (deceive/decoys.yml) where someone mapping a web server looks first, in its robots.txt, and nowhere
+  a user or a program of the application would follow. No page links to one and no script calls one,
+  so a request for it comes from a client that read the file telling crawlers to stay out, or that is
+  guessing names. One request is the signal. Nothing is counted, so a prober that stays under every
+  rate still trips it, from any address, with any method and whatever the server answers. The
+  authorised scanner is filtered, a documented tuning. The rule reads the path as the log holds it; a
+  path spelled another way for the same resource is read by the shadow rule beside it (shadows.yml).
+references:
+  - https://attack.mitre.org/techniques/T1595/003/
+  - https://attack.mitre.org/techniques/T1594/
+  - https://d3fend.mitre.org/technique/d3f:DecoyNetworkResource/
+  - https://www.rfc-editor.org/rfc/rfc9309
+author: Ziyad (github.com/engziyad)
+date: 2026-12-10
+tags:
+  - attack.reconnaissance
+  - attack.t1595.003
+  - attack.t1594
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-stem|startswith: '/api/v1/backup'    # the decoy paths of deceive/decoys.yml
+  filter_authorised_scanner:                    # the lab's vulnerability scanner crawls every web server on its schedule
+    c-ip: '10.0.0.9'
+  condition: selection and not filter_authorised_scanner
+falsepositives:
+  - A crawler or vulnerability scanner that is not the filtered one and reads robots.txt as a list of places to visit
+  - A search engine's crawler that ignores robots.txt, where the server is published to the internet
+level: high

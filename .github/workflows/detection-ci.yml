@@ -93,7 +93,7 @@ jobs:
 
       - name: Fail if generated files are out of date
         run: |
-          stale=$(git status --porcelain --untracked-files=all -- queries detect docs red deceive agent dfir intel purple profiles README.md)
+          stale=$(git status --porcelain --untracked-files=all -- queries detect docs red deceive agent dfir intel purple profiles status README.md)
           if [ -n "$stale" ]; then
             echo "$stale"
             echo "::error::Generated files are stale. Run 'rasd build' and commit the result."
@@ -111,6 +111,112 @@ jobs:
             detect/coverage/
             detect/quality/
             purple/
+
+  elastic:
+    # every rule's ES|QL and EQL on a real Elasticsearch rather than RASD's model of it: the node runs beside the job,
+    # holds nothing but each detection's corpus for the seconds its comparison takes, and goes with the runner
+    name: Elasticsearch 8.17.0 · ES|QL and EQL against the rules, live
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      elasticsearch:
+        image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
+        env:
+          discovery.type: single-node
+          xpack.security.enabled: "false"
+          ES_JAVA_OPTS: -Xms1g -Xmx1g
+        ports:
+          - 9200:9200
+        options: >-
+          --health-cmd "curl -fs http://localhost:9200/_cluster/health || exit 1"
+          --health-interval 10s --health-timeout 10s --health-retries 30
+    env:
+      NO_BANNER: "1"
+      ES_URL: http://127.0.0.1:9200
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5   # v4.3.1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install the rasd command
+        run: pip install -e .
+      - name: ES|QL and EQL, native and ECS, each with the two controls that must diverge
+        run: |
+          mkdir -p reports/elastic
+          curl -fsS "$ES_URL/" | tee reports/elastic/about.json
+          for lang in esql eql; do
+            for schema in native ecs; do
+              rasd elasticlive run --lang "$lang" --schema "$schema" --out "reports/elastic/$lang-$schema.json" || true
+              for control in always never; do
+                rasd elasticlive run --lang "$lang" --schema "$schema" --control "$control" \
+                  --out "reports/elastic/$lang-$schema-$control.json" > "reports/elastic/$lang-$schema-$control.log" || true
+              done
+            done
+          done
+          rasd elasticlive summary reports/elastic
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+        with:
+          name: elasticsearch-live
+          path: reports/elastic/
+
+  kubernetes:
+    # the Kubernetes rules against a real API server: a throwaway kind cluster with its audit log on, the offensive
+    # tests run on it under the lab guard, and the whole audit log replayed through every rule; the cluster goes with
+    # the runner
+    name: Kubernetes · the offensive tests on a kind cluster, its audit log through the rules, live
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NO_BANNER: "1"
+      KIND_CLUSTER: rasd-lab
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5   # v4.3.1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install the rasd command
+        run: pip install -e .
+      - name: A kind cluster whose API server writes an audit log
+        run: |
+          if ! command -v kind >/dev/null; then
+            go install sigs.k8s.io/kind@v0.25.0
+            echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+            export PATH="$PATH:$(go env GOPATH)/bin"
+          fi
+          mkdir -p "$RUNNER_TEMP/audit" reports/k8s
+          cp red/linux/k8s_secret_read/kind/audit-policy.yaml "$RUNNER_TEMP/audit/policy.yaml"
+          sed "s|@AUDIT_DIR@|$RUNNER_TEMP/audit|" red/linux/k8s_secret_read/kind/cluster.yaml > "$RUNNER_TEMP/kind.yaml"
+          kind version | tee reports/k8s/kind-version.txt
+          kind create cluster --name "$KIND_CLUSTER" --config "$RUNNER_TEMP/kind.yaml" --wait 180s
+          kubectl version | tee reports/k8s/kubectl-version.txt
+      - name: The offensive tests, each with its own run marker, under the lab guard of this throwaway runner
+        run: |
+          hostname -s | sudo tee /etc/rasd-lab-host >/dev/null
+          for test in k8s_secret_read k8s_pod_exec k8s_cluster_admin_binding; do
+            RASD_K8S_LAB_CONTEXT="kind-$KIND_CLUSTER" RASD_KIND_NODE="$KIND_CLUSTER-control-plane" \
+              python3 red/run_red.py --test "$test" --lab-confirmed --out-dir "reports/k8s/run-$test"
+          done
+      - name: The whole audit log through every rule, held against what each run did
+        run: |
+          sleep 5
+          docker exec "$KIND_CLUSTER-control-plane" cat /var/log/kubernetes/kube-apiserver-audit.log > reports/k8s/audit.jsonl
+          wc -l reports/k8s/audit.jsonl
+          (cd reports/k8s && sha256sum audit.jsonl > audit.jsonl.sha256)
+          python3 red/linux/k8s_secret_read/kind/judge.py --results reports/k8s/run-* --audit reports/k8s/audit.jsonl \
+            --out reports/k8s/judge.json
+      - name: The runs as lab evidence, their records bound by each run's token
+        run: |
+          for run in reports/k8s/run-*; do rasd evidence --run "$run" reports/k8s/audit.jsonl --dry-run; done
+      - name: Upload the run
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+        with:
+          name: kubernetes-live
+          path: reports/k8s/
 
   compat:
     # pyproject.toml promises Python 3.10+: the engine, every tool and the detection tests must hold

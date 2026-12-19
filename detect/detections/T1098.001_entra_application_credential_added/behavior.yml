@@ -1,0 +1,96 @@
+# Behaviour spec: Microsoft Entra ID's audit record of a credential added to an application or a service principal.
+# rasd certify proves the rule fires on every event of each variant (docs/CERTIFY.md).
+behaviour: >-
+  Entra ID writes an audit record for each change to a directory object; exported by a diagnostic setting (category
+  AuditLogs) it carries the activity in operationName and properties.activityDisplayName, the outcome in
+  properties.result (success, failure, timeout), who acted in properties.initiatedBy and the object with its changed
+  properties in properties.targetResources. A secret or a certificate added to an application registration is the
+  activity Update application - Certificates and secrets management, credentials added to a service principal are
+  Add service principal credentials, and the new key's identifier and type are in the KeyDescription property.
+
+sources:
+  - id: activity-reference
+    title: Microsoft Entra audit log categories and activities, ApplicationManagement by Core Directory (Add service principal credentials, Remove service principal credentials, Update application - Certificates and secrets management, Update external secrets)
+    url: https://learn.microsoft.com/entra/identity/monitoring-health/reference-audit-activities
+  - id: secops-applications
+    title: Microsoft Entra security operations guide for applications, Application credentials (added credentials to existing applications in the audit log, Update Application-Certificates and secrets management, and Update Service principal/Update Application)
+    url: https://learn.microsoft.com/entra/architecture/security-operations-applications
+  - id: splunk-sp-credentials
+    title: Splunk attack_data, T1098.001 azure_ad_service_principal_credentials (one exported record; the activity written with an en dash and a trailing space, result success, a KeyDescription of a new password key)
+    url: https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.001/azure_ad_service_principal_credentials
+  - id: splunk-federated-credential
+    title: Splunk attack_data, T1098.001 azure_ad_federated_identity_credential (two Update service principal records; one adds a FederatedIdentityCredentials entry)
+    url: https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1098.001/azure_ad_federated_identity_credential
+
+variants:
+  - name: A secret or a certificate added to an application, as Entra exports it
+    why: The change is the activity Update application - Certificates and secrets management [activity-reference, secops-applications]; the exported record writes it with an en dash and a trailing space and the outcome success [splunk-sp-credentials].
+    sources: [activity-reference, secops-applications, splunk-sp-credentials]
+    event:
+      properties.activityDisplayName: 'Update application – Certificates and secrets management ?'
+      properties.result: 'success'
+    examples:
+      - properties.activityDisplayName: 'Update application – Certificates and secrets management '
+        properties.result: success
+
+  - name: The activity written with a hyphen, as the activity reference names it
+    why: Microsoft's activity reference and security operations guide write the activity with a hyphen [activity-reference, secops-applications]; an export or a parser that folds punctuation keeps that form.
+    sources: [activity-reference, secops-applications]
+    event:
+      properties.activityDisplayName: 'Update application - Certificates and secrets management ?'
+      properties.result: 'success'
+    examples:
+      - properties.activityDisplayName: Update application - Certificates and secrets management
+        properties.result: success
+
+  - name: Credentials added to a service principal
+    why: Credentials added to the service principal itself, not to its application registration, are the activity Add service principal credentials [activity-reference].
+    sources: [activity-reference]
+    event:
+      properties.activityDisplayName: 'Add service principal credentials'
+      properties.result: 'success'
+    examples:
+      - properties.activityDisplayName: Add service principal credentials
+        properties.result: success
+
+  - name: Activity and outcome in another letter case
+    why: Entra ID writes the names as above [activity-reference, splunk-sp-credentials]; exports and SIEM pipelines that fold case do not keep it.
+    sources: [activity-reference, splunk-sp-credentials]
+    event:
+      properties.activityDisplayName: '{i:Add service principal credentials}'
+      properties.result: '{i:success}'
+    examples:
+      - properties.activityDisplayName: ADD SERVICE PRINCIPAL CREDENTIALS
+        properties.result: Success
+
+  - name: A change that failed or timed out
+    expect: quiet
+    why: A change Entra ID did not make carries the outcome failure or timeout [activity-reference] and added no credential.
+    reason: Only a change that succeeded is selected; a refused attempt is the caller's intent, read in triage.
+    sources: [activity-reference]
+    event:
+      properties.activityDisplayName: 'Update application – Certificates and secrets management ?|Add service principal credentials'
+      properties.result: 'failure|timeout'
+
+  - name: Credentials removed from a service principal
+    expect: quiet
+    why: Removing credentials from a service principal is its own activity, Remove service principal credentials [activity-reference], and adds no way in.
+    reason: A removal takes a way in away; the rule reads additions only.
+    sources: [activity-reference]
+    event:
+      properties.activityDisplayName: 'Remove service principal credentials'
+      properties.result: 'success'
+
+  - name: A federated identity credential added to an application or a service principal
+    expect: bypass
+    why: A federated identity credential lets a token from another issuer sign in as the application with no secret at all; it is written as Update application or Update service principal with a FederatedIdentityCredentials entry among the changed properties [secops-applications, splunk-federated-credential], activities that every other change to the object shares.
+    reason: The rule selects the credential activities alone; the federated credential is a changed property inside properties.targetResources, which the rule's flat fields do not read. Its closer is a hunt that expands the changed properties (queries/hunts/entra_federated_credential_added).
+    sources: [secops-applications, splunk-federated-credential]
+    event:
+      properties.activityDisplayName: 'Update application|Update service principal'
+      properties.result: 'success'
+    examples:
+      - properties.activityDisplayName: Update service principal
+        properties.result: success
+      - properties.activityDisplayName: Update application
+        properties.result: success

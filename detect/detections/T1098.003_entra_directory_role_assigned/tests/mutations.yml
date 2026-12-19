@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=../../../../schemas/mutation.schema.json
+mutations:
+- name: eligible_assignment
+  base: 2
+  set:
+    properties.activityDisplayName: Add eligible member to role
+  should_match: true
+- name: scoped_assignment
+  base: 2
+  set:
+    properties.activityDisplayName: Add scoped member to role
+  should_match: true
+- name: activity_lower_case
+  base: 2
+  set:
+    properties.activityDisplayName: add member to role
+  should_match: true
+- name: service_in_lower_case
+  base: 2
+  set:
+    properties.loggedByService: core directory
+  should_match: true
+- name: failed_assignment
+  base: 2
+  set:
+    properties.result: failure
+  should_match: false
+- name: pim_service_record_of_the_same_assignment
+  base: 2
+  set:
+    properties.loggedByService: PIM
+  should_match: false
+- name: role_removed
+  base: 2
+  set:
+    properties.activityDisplayName: Remove member from role
+  should_match: false
+- name: member_added_to_a_group
+  base: 2
+  set:
+    properties.activityDisplayName: Add member to group
+  should_match: false

@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../../schemas/tuning.schema.json
+detection_id: T1039_decoy_document_beacon
+expected_noise: low
+noise_sources:
+- A vulnerability scanner or crawler that requests every path it can guess on the web server
+- A document preview, indexing or data-classification service that renders files on the share
+tunings:
+- id: authorised_scanner
+  status: applied
+  selection: filter_authorised_scanner
+  reason: The lab's vulnerability scanner (10.0.0.9) crawls every web server on its schedule; the address is the scanner's and only the scanner's. Replace it with yours when you adopt the inventory.
+- id: share_preview_service
+  status: proposed
+  scope: environment
+  residual_risk: medium
+  reason: A document preview service on the file server renders every new file once to build thumbnails.
+  filter:
+    c-ip: 10.0.0.15
+  alternative: Exclude the decoy's folder from the preview service's scope, so the service never renders it and nothing it does is hidden.
+never_tune:
+- 'Never filter by user agent: the opener chooses it, and Word, a browser and a script all differ.'
+- 'Never filter the file server''s own address: an attacker on the server who opens the decoy there is the case the decoy exists for.'
+- 'Never drop a token from the rule without removing its document from deceive/decoys.yml; rasd deceive --check fails on the difference.'
+review:
+  owner: detection-engineering
+  cadence_days: 90

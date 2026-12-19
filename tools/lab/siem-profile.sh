@@ -9,7 +9,7 @@
 #   spl '<search>'    one search through the REST API, its rows as a table
 # Lab use only.
 
-_sp=$(docker ps --format '{{.Names}}' | head -1)
+_sp=$(docker ps --filter name=splunk --format '{{.Names}}' | head -1)
 SPLUNK_PASSWORD=$(docker exec "$_sp" printenv SPLUNK_PASSWORD)
 SPLUNK_URL=https://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$_sp"):8089
 export SPLUNK_PASSWORD SPLUNK_URL

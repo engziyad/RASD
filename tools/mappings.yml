@@ -36,6 +36,41 @@ kql:
     cs-user-agent: csUserAgent
     cs-referer: csReferer
     cs-username: csUserName
+    operationName: OperationNameValue   # azure/activitylogs: AzureActivity columns
+    resultType: ActivityStatusValue
+    resultSignature: ActivitySubstatusValue
+    callerIpAddress: CallerIpAddress
+    resourceId: _ResourceId
+    category: CategoryValue
+    eventSource: EventSource           # aws/cloudtrail: AWSCloudTrail columns
+    eventName: EventName
+    errorCode: ErrorCode
+    errorMessage: ErrorMessage
+    awsRegion: AWSRegion
+    sourceIPAddress: SourceIpAddress
+    userAgent: UserAgent
+    recipientAccountId: RecipientAccountId
+    userIdentity.arn: UserIdentityArn
+    userIdentity.type: UserIdentityType
+    verb: Verb                         # kubernetes/audit: AKSAudit columns (the record's objects stay dynamic)
+    stage: Stage
+    requestURI: RequestUri
+    auditID: AuditId
+    objectRef.resource: ObjectRef.resource
+    objectRef.subresource: ObjectRef.subresource
+    objectRef.namespace: ObjectRef.namespace
+    objectRef.name: ObjectRef.name
+    user.username: User.username
+    responseStatus.code: ResponseStatus.code
+    responseStatus.status: ResponseStatus.status
+    requestObject.roleRef.name: RequestObject.roleRef.name
+    properties.requestbody: Properties   # azure/activitylogs: the request body is in the Properties column's text
+    properties.activityDisplayName: ActivityDisplayName   # azure/auditlogs: AuditLogs columns (Microsoft Entra ID)
+    properties.result: Result
+    properties.category: Category
+    properties.loggedByService: LoggedByService
+    properties.operationType: AADOperationType
+    properties.resultReason: ResultReason
   eventdata:
     # For these log sources every field a rule reads, except the native columns below,
     # is extended from the EventData XML before the filter:
@@ -54,6 +89,9 @@ kql:
     registry_set: |
       Sysmon
       | where EventID == 13
+    file_event: |
+      Sysmon
+      | where EventID == 11
     windows/security: |
       SecurityEvent
     windows/system: |
@@ -66,6 +104,14 @@ kql:
       W3CIISLog
     opencanary/honeypot: |
       OpenCanary
+    azure/activitylogs: |
+      AzureActivity
+    aws/cloudtrail: |
+      AWSCloudTrail
+    kubernetes/audit: |
+      AKSAudit
+    azure/auditlogs: |
+      AuditLogs
 
 spl:
   fields:
@@ -85,6 +131,8 @@ spl:
       index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=10
     registry_set: |
       index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=13
+    file_event: |
+      index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=11
     windows/security: |
       index=wineventlog source="XmlWinEventLog:Security"
     windows/system: |
@@ -95,10 +143,18 @@ spl:
       index=web sourcetype=access_combined
     opencanary/honeypot: |
       index=deception sourcetype=opencanary
+    azure/activitylogs: |
+      index=azure sourcetype="azure:monitor:activity"
+    aws/cloudtrail: |
+      index=aws sourcetype="aws:cloudtrail"
+    kubernetes/audit: |
+      index=kubernetes sourcetype="kube:apiserver:audit"
+    azure/auditlogs: |
+      index=azure sourcetype="azure:monitor:aad" category="AuditLogs"
   # The log sources whose records Splunk holds as event XML. The Splunk add-ons for Windows, Sysmon
   # and Sysmon for Linux read the fields out of it; where they are not installed, the generated
   # rasd_fields app does, under the same names.
-  event_xml: [process_creation, process_access, registry_set, windows/security, windows/system, linux/process_creation]
+  event_xml: [process_creation, process_access, registry_set, file_event, windows/security, windows/system, linux/process_creation]
 
 # --------------------------------------------------------------------------- #
 # Microsoft Defender XDR advanced hunting (queries/mde). Optional: only the log sources a
@@ -122,6 +178,9 @@ mde:
     registry_set: |
       DeviceRegistryEvents
       | where ActionType == "RegistryValueSet"
+    file_event: |
+      DeviceFileEvents
+      | where ActionType == "FileCreated"
   extend:
     process_creation:
       Image: {path: [FolderPath, FileName]}
@@ -135,6 +194,189 @@ mde:
       Details: RegistryValueData
       Image: {path: [InitiatingProcessFolderPath, InitiatingProcessFileName]}
       User: {account: [InitiatingProcessAccountDomain, InitiatingProcessAccountName]}
+    file_event:
+      TargetFilename: {path: [FolderPath, FileName]}
+      Image: {path: [InitiatingProcessFolderPath, InitiatingProcessFileName]}
+      User: {account: [InitiatingProcessAccountDomain, InitiatingProcessAccountName]}
+
+# --------------------------------------------------------------------------- #
+# Elasticsearch ES|QL (rasd convert --backend esql). Optional. The filter reads the rule's own
+# field names, so the index must hold the events under them: `rasd replay --profile elastic-ecs`
+# shows the renames an ECS export needs. tools/elasticlive.py proves the filter on a live
+# cluster against the engine.
+# --------------------------------------------------------------------------- #
+esql:
+  fields: {}
+  logsources:
+    process_creation: |
+      FROM rasd-sysmon
+      | WHERE EventID == 1
+    process_access: |
+      FROM rasd-sysmon
+      | WHERE EventID == 10
+    registry_set: |
+      FROM rasd-sysmon
+      | WHERE EventID == 13
+    file_event: |
+      FROM rasd-sysmon
+      | WHERE EventID == 11
+    windows/security: |
+      FROM rasd-windows-security
+    windows/system: |
+      FROM rasd-windows-system
+    linux/process_creation: |
+      FROM rasd-linux
+      | WHERE EventID == 1
+    webserver: |
+      FROM rasd-web
+    opencanary/honeypot: |
+      FROM rasd-deception
+    azure/activitylogs: |
+      FROM rasd-azure
+    aws/cloudtrail: |
+      FROM rasd-aws
+    kubernetes/audit: |
+      FROM rasd-kubernetes
+    azure/auditlogs: |
+      FROM rasd-entra
+
+# --------------------------------------------------------------------------- #
+# ES|QL on Elastic Common Schema: the same rules against the data streams the Elastic Agent
+# integrations write. Windows field names come from profiles/elastic-ecs.yml (the first candidate
+# of each field; an EventData field ECS does not rename is read from winlog.event_data). Every ECS
+# field a rule reads here is a keyword, so a number in a rule is compared as text, and an `ip`
+# field is read through TO_STRING. The index patterns are the integrations' defaults: change them
+# here if your data streams are named differently. OpenCanary has no Elastic integration, so its
+# rule stays on the native schema.
+# --------------------------------------------------------------------------- #
+esql_ecs:
+  profile: elastic-ecs
+  fields:
+    linux/process_creation:
+      Image: process.executable
+      CommandLine: process.command_line
+    webserver:
+      c-ip: {field: source.ip, type: ip}
+      cs-uri-stem: url.path
+      cs-uri-query: url.query
+      cs-method: http.request.method
+      sc-status: http.response.status_code
+      cs-user-agent: user_agent.original
+      cs-referer: http.request.referrer
+      cs-username: user.name
+    azure/activitylogs:          # the Elastic Azure integration's activity log data stream
+      operationName: azure.activitylogs.operation_name
+      resultType: azure.activitylogs.result_type
+      resultSignature: azure.activitylogs.result_signature
+      category: azure.activitylogs.category
+      resourceId: azure.resource.id
+      correlationId: azure.correlation_id
+      properties.requestbody: azure.activitylogs.properties.requestbody.properties.roleDefinitionId   # the integration parses the body
+    aws/cloudtrail:              # the Elastic AWS integration's CloudTrail data stream
+      eventSource: event.provider
+      eventName: event.action
+      errorCode: aws.cloudtrail.error_code
+      errorMessage: aws.cloudtrail.error_message
+      awsRegion: cloud.region
+      recipientAccountId: cloud.account.id
+      userAgent: user_agent.original
+      userIdentity.arn: aws.cloudtrail.user_identity.arn
+      userIdentity.type: aws.cloudtrail.user_identity.type
+    kubernetes/audit:            # the Elastic Kubernetes integration's audit_logs data stream
+      verb: kubernetes.audit.verb
+      stage: kubernetes.audit.stage
+      requestURI: kubernetes.audit.requestURI
+      auditID: kubernetes.audit.auditID
+      objectRef.resource: kubernetes.audit.objectRef.resource
+      objectRef.subresource: kubernetes.audit.objectRef.subresource
+      objectRef.namespace: kubernetes.audit.objectRef.namespace
+      objectRef.name: kubernetes.audit.objectRef.name
+      user.username: kubernetes.audit.user.username
+      responseStatus.code: kubernetes.audit.responseStatus.code
+      responseStatus.status: kubernetes.audit.responseStatus.status
+      userAgent: kubernetes.audit.userAgent
+      requestObject.roleRef.name: kubernetes.audit.requestObject.roleRef.name
+    azure/auditlogs:             # the Elastic Azure integration's Microsoft Entra ID audit log data stream
+      operationName: azure.auditlogs.operation_name
+      category: azure.auditlogs.category
+      properties.activityDisplayName: azure.auditlogs.properties.activity_display_name
+      properties.result: event.outcome                 # renamed to event.outcome when it is success or failure
+      properties.category: azure.auditlogs.properties.category
+      properties.loggedByService: azure.auditlogs.properties.logged_by_service
+      properties.operationType: azure.auditlogs.properties.operation_type
+      properties.resultReason: azure.auditlogs.properties.result_reason
+  logsources:
+    process_creation: |
+      FROM logs-windows.sysmon_operational-*, winlogbeat-*
+      | WHERE event.code == "1"
+    process_access: |
+      FROM logs-windows.sysmon_operational-*, winlogbeat-*
+      | WHERE event.code == "10"
+    registry_set: |
+      FROM logs-windows.sysmon_operational-*, winlogbeat-*
+      | WHERE event.code == "13"
+    file_event: |
+      FROM logs-windows.sysmon_operational-*, winlogbeat-*
+      | WHERE event.code == "11"
+    windows/security: |
+      FROM logs-system.security-*, winlogbeat-*
+      | WHERE winlog.channel == "Security"
+    windows/system: |
+      FROM logs-system.system-*, winlogbeat-*
+      | WHERE winlog.channel == "System"
+    linux/process_creation: |
+      FROM logs-endpoint.events.process-*, logs-sysmon_linux.log-*
+      | WHERE host.os.type == "linux" AND event.category == "process" AND event.type == "start"
+    webserver: |
+      FROM logs-nginx.access-*, logs-apache.access-*, logs-iis.access-*
+    azure/activitylogs: |
+      FROM logs-azure.activitylogs-*
+    aws/cloudtrail: |
+      FROM logs-aws.cloudtrail-*
+    kubernetes/audit: |
+      FROM logs-kubernetes.audit_logs-*
+    azure/auditlogs: |
+      FROM logs-azure.auditlogs-*
+
+# --------------------------------------------------------------------------- #
+# Elasticsearch EQL (rasd convert --backend eql / eql-ecs). Optional. EQL has no FROM: the
+# index pattern travels with the request (POST /<index>/_eql/search), so each log source names
+# it here, with the filter written in front of the rule's own condition. The search needs a
+# @timestamp field (or timestamp_field in the request). eql reads the rule's own field names
+# (the indices `rasd replay --profile elastic-ecs` or the lab's own pipeline write); eql_ecs
+# reads the ECS columns of profiles/elastic-ecs.yml, as esql_ecs does.
+# --------------------------------------------------------------------------- #
+eql:
+  fields: {}
+  logsources:
+    process_creation: {index: rasd-sysmon, filter: "EventID == 1"}
+    process_access: {index: rasd-sysmon, filter: "EventID == 10"}
+    registry_set: {index: rasd-sysmon, filter: "EventID == 13"}
+    file_event: {index: rasd-sysmon, filter: "EventID == 11"}
+    windows/security: {index: rasd-windows-security}
+    windows/system: {index: rasd-windows-system}
+    linux/process_creation: {index: rasd-linux, filter: "EventID == 1"}
+    webserver: {index: rasd-web}
+    opencanary/honeypot: {index: rasd-deception}
+    azure/activitylogs: {index: rasd-azure}
+    aws/cloudtrail: {index: rasd-aws}
+    kubernetes/audit: {index: rasd-kubernetes}
+    azure/auditlogs: {index: rasd-entra}
+
+eql_ecs:
+  logsources:
+    process_creation: {index: "logs-windows.sysmon_operational-*,winlogbeat-*", filter: 'event.code == "1"'}
+    process_access: {index: "logs-windows.sysmon_operational-*,winlogbeat-*", filter: 'event.code == "10"'}
+    registry_set: {index: "logs-windows.sysmon_operational-*,winlogbeat-*", filter: 'event.code == "13"'}
+    file_event: {index: "logs-windows.sysmon_operational-*,winlogbeat-*", filter: 'event.code == "11"'}
+    windows/security: {index: "logs-system.security-*,winlogbeat-*", filter: 'winlog.channel == "Security"'}
+    windows/system: {index: "logs-system.system-*,winlogbeat-*", filter: 'winlog.channel == "System"'}
+    linux/process_creation: {index: "logs-endpoint.events.process-*,logs-sysmon_linux.log-*", filter: 'host.os.type == "linux" and event.category == "process" and event.type == "start"'}
+    webserver: {index: "logs-nginx.access-*,logs-apache.access-*,logs-iis.access-*"}
+    azure/activitylogs: {index: "logs-azure.activitylogs-*"}
+    aws/cloudtrail: {index: "logs-aws.cloudtrail-*"}
+    kubernetes/audit: {index: "logs-kubernetes.audit_logs-*"}
+    azure/auditlogs: {index: "logs-azure.auditlogs-*"}
 
 # --------------------------------------------------------------------------- #
 # Correlation rules (detect/correlations): values are normalised before they are grouped or
@@ -163,15 +405,20 @@ health:
     process_creation: Sysmon
     process_access: Sysmon
     registry_set: Sysmon
+    file_event: Sysmon
     windows/security: Security log
     windows/system: System log
     linux/process_creation: Sysmon for Linux
     webserver: Web access log
     opencanary/honeypot: Decoy records
+    azure/activitylogs: Azure activity log
+    aws/cloudtrail: AWS CloudTrail
+    kubernetes/audit: Kubernetes audit
+    azure/auditlogs: Entra ID audit log
   kql_carriers:
     Sysmon:
       table: Event | where Source == "Microsoft-Windows-Sysmon"
-      logsources: [process_creation, process_access, registry_set]
+      logsources: [process_creation, process_access, registry_set, file_event]
     Security log:
       table: SecurityEvent
       logsources: [windows/security]
@@ -189,5 +436,25 @@ health:
       host: node_id
       arrival: false
       logsources: [opencanary/honeypot]
+    Azure activity log:
+      table: AzureActivity
+      host: SubscriptionId
+      logsources: [azure/activitylogs]
+    AWS CloudTrail:
+      table: AWSCloudTrail
+      host: RecipientAccountId
+      logsources: [aws/cloudtrail]
+    Kubernetes audit:
+      table: AKSAudit
+      host: _ResourceId
+      logsources: [kubernetes/audit]
+    Entra ID audit log:
+      table: AuditLogs
+      host: AADTenantId
+      logsources: [azure/auditlogs]
   kql_hosts:
     opencanary/honeypot: node_id
+    azure/activitylogs: SubscriptionId
+    aws/cloudtrail: RecipientAccountId
+    kubernetes/audit: _ResourceId
+    azure/auditlogs: AADTenantId

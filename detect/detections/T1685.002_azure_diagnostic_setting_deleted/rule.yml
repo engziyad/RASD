@@ -1,0 +1,32 @@
+title: Azure Diagnostic Setting Deleted
+id: 08079aaa-6b51-4ad2-ba41-f4560d591394
+status: experimental
+description: |
+  A diagnostic setting was deleted from an Azure resource or subscription. A diagnostic setting is what sends a
+  resource's logs, and the subscription's activity log, to a Log Analytics workspace, a storage account or an event
+  hub; deleting one stops that flow without an error anywhere, so the SIEM loses the telemetry it was built on.
+  The activity log records the delete of the Microsoft.Insights diagnosticSettings resource itself, which the
+  deleted setting cannot hide. Every successful delete is reported.
+references:
+  - https://attack.mitre.org/techniques/T1685/002/
+  - https://learn.microsoft.com/azure/azure-monitor/essentials/activity-log-schema
+  - https://learn.microsoft.com/azure/azure-monitor/essentials/diagnostic-settings
+author: Ziyad (github.com/engziyad)
+date: 2026-12-13
+tags:
+  - attack.defense-impairment
+  - attack.t1685.002
+logsource:
+  product: azure
+  service: activitylogs
+detection:
+  selection:
+    operationName: 'MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE'
+    resultType:              # the resource logs schema writes Success, the REST schema Succeeded
+      - 'Success'
+      - 'Succeeded'
+  condition: selection
+falsepositives:
+  - A resource decommissioned by its owner, its diagnostic settings deleted with it
+  - An infrastructure-as-code pipeline that replaces a setting by deleting and writing it
+level: medium

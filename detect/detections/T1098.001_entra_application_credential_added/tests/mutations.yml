@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=../../../../schemas/mutation.schema.json
+mutations:
+- name: activity_without_the_trailing_space
+  base: 1
+  set:
+    properties.activityDisplayName: Update application – Certificates and secrets management
+  should_match: true
+- name: activity_with_a_hyphen
+  base: 1
+  set:
+    properties.activityDisplayName: Update application - Certificates and secrets management
+  should_match: true
+- name: activity_lower_case
+  base: 1
+  set:
+    properties.activityDisplayName: update application – certificates and secrets management
+  should_match: true
+- name: service_principal_credentials
+  base: 1
+  set:
+    properties.activityDisplayName: Add service principal credentials
+  should_match: true
+- name: failed_change
+  base: 1
+  set:
+    properties.result: failure
+  should_match: false
+- name: timed_out_change
+  base: 1
+  set:
+    properties.result: timeout
+  should_match: false
+- name: credentials_removed_from_a_service_principal
+  base: 1
+  set:
+    properties.activityDisplayName: Remove service principal credentials
+  should_match: false
+- name: application_updated_otherwise
+  base: 1
+  set:
+    properties.activityDisplayName: Update application
+  should_match: false
+- name: external_secrets_updated
+  base: 1
+  set:
+    properties.activityDisplayName: Update external secrets
+  should_match: false

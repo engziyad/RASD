@@ -1,0 +1,100 @@
+id: k8s_secret_read
+name: Kubernetes Secrets read through the API by the admin and by a pod token
+platform: linux
+mitre:
+  technique: T1552.007
+  technique_name: "Unsecured Credentials: Container API"
+  tactics: [credential-access]
+objective: >
+  Do what an intruder holding a cluster credential does to collect the next ones: read Secrets through the API server.
+  The run creates its own namespace in a lab cluster, named after the run marker, with a Secret holding a random value
+  made on the spot, a service account and a role that may list Secrets; it reads the Secret as the cluster admin and
+  lists the namespace's Secrets with a ten-minute token of the service account, the request a compromised pod makes
+  with its mounted token. Then it deletes the namespace, so nothing that existed before the run is changed. The API
+  server's audit log records each request, and both reads must fire the rule.
+prerequisites:
+  - Linux lab host with kubectl, curl and openssl, its kubectl pointed at a lab cluster with rights to create namespaces
+  - "RASD_K8S_LAB_CONTEXT: the kubectl context of the lab cluster; the run refuses any other context"
+  - The lab cluster's API server audit log with secrets at level Metadata or above, delivered to the SIEM or readable by collect_artifacts.sh (RASD_K8S_AUDIT_LOG, or RASD_KIND_NODE on a kind cluster)
+safety:
+  - Runs only with --lab-confirmed on a disposable lab host you own, marked by /etc/rasd-lab-host (red/lab/README.md, Lab guard)
+  - Runs only when kubectl's current context is the one in RASD_K8S_LAB_CONTEXT
+  - Everything the run makes is in its own namespace, named after the run marker and labelled rasd-run=<marker>; a namespace of that name that already exists stops the run
+  - The Secret's value is random and never printed; the token lives ten minutes and is never written to disk
+  - cleanup.sh deletes the namespace only when it carries the run's label, and confirms it is gone
+execution:
+  - "python3 red/run_red.py --test k8s_secret_read --lab-confirmed"
+  - "Export the audit records of the run window from the SIEM (kube:apiserver:audit, AKSAudit) or collect them from the audit log, then rasd evidence"
+  - collect_artifacts.sh saves the audit records that name the run's namespace
+  - cleanup.sh deletes the namespace by the marker name if it is still there
+steps:
+  - id: secret_read
+    name: Create a namespace named after the marker with a Secret and a service account, read the Secret as the admin and list Secrets with the service account's token, then delete the namespace
+    script: emulate_secret_read.sh
+    detections: [T1552.007_kubernetes_secret_read]
+    bind:
+      T1552.007_kubernetes_secret_read: 'rasd-{hex}'
+scripts:
+  cleanup: cleanup.sh
+  collect: collect_artifacts.sh
+telemetry:
+  - source: Kubernetes audit
+    event: "create namespaces, secrets, serviceaccounts, roles, rolebindings"
+    description: The run's own namespace and the objects in it created
+    fields:
+      verb: 'create'
+      objectRef.namespace: 'rasd-<marker hex>'
+  - source: Kubernetes audit
+    event: "get secrets, stage ResponseComplete, no Failure status"
+    description: The run's Secret read by the cluster admin
+    fields:
+      verb: 'get'
+      objectRef.resource: 'secrets'
+      objectRef.namespace: 'rasd-<marker hex>'
+      user.username: 'kubernetes-admin'
+    used_by: [T1552.007_kubernetes_secret_read]
+  - source: Kubernetes audit
+    event: "list secrets by system:serviceaccount:<ns>:<ns>, stage ResponseComplete"
+    description: The namespace's Secrets listed with the service account's token
+    fields:
+      verb: 'list'
+      objectRef.resource: 'secrets'
+      objectRef.namespace: 'rasd-<marker hex>'
+      user.username: 'system:serviceaccount:rasd-<marker hex>:rasd-<marker hex>'
+    used_by: [T1552.007_kubernetes_secret_read]
+  - source: Kubernetes audit
+    event: "delete namespaces, and the namespace controller's list of the namespace's Secrets"
+    description: The namespace removed; the controller's reads are its work and stay quiet
+    fields:
+      verb: 'delete'
+      objectRef.name: 'rasd-<marker hex>'
+logging:
+  - "The API server started with --audit-policy-file and --audit-log-path (or a managed cluster's audit log exported: AKS diagnostic setting kube-audit, EKS control plane logging audit), secrets at level Metadata or above, delivered to the SIEM (Splunk kube:apiserver:audit, Microsoft Sentinel AKSAudit, Elastic Kubernetes integration audit_logs)"
+dfir_artifacts:
+  - artifact: API server audit log
+    location: the file named by --audit-log-path on each control plane node, or the managed cluster's exported audit log (AKSAudit, CloudWatch Logs /aws/eks/<cluster>/cluster)
+    collect: grep -F '"secrets"' /var/log/kubernetes/kube-apiserver-audit.log | jq -c 'select(.user.username=="<identity>")'
+    purpose: Every request the identity made, which Secrets it read, from where and with what client
+  - artifact: The identity's rights and the pods that run under it
+    location: the cluster's RBAC objects and pods
+    collect: kubectl get rolebindings,clusterrolebindings -A -o json | jq -c '.items[] | select(any(.subjects[]?; .name=="<name>"))' && kubectl get pods -A --field-selector spec.serviceAccountName=<name>
+    purpose: How the identity got the right to read Secrets, and which workload's token it was
+cleanup:
+  actions:
+    - Deletes the namespace named after the marker, with the Secret, service account, role and role binding in it, when it carries the run's label
+  verify: kubectl get namespace rasd-<marker hex> finds nothing
+sample_output:
+  console: |
+    [T1552.007] Create a namespace named after the marker with a Secret and a service account, read the Secret as the admin and list Secrets with the service account's token, then delete the namespace
+    created namespace rasd-1a2b3c4d with a Secret, a service account and a role that may list Secrets
+    read the Secret rasd-1a2b3c4d as kind-rasd-lab
+    listed the namespace's Secrets with the service account's token (1 returned)
+    deleting namespace rasd-1a2b3c4d
+    [cleanup] verified: no namespace named rasd-1a2b3c4d
+  events:
+    - detection: T1552.007_kubernetes_secret_read
+      case: "red: k8s_secret_read emulation, the run's own Secret read by the cluster admin"
+    - detection: T1552.007_kubernetes_secret_read
+      case: "red: k8s_secret_read emulation, Secrets listed by the token of a pod's service account"
+dfir_playbook: dfir/playbooks/container_credential_access.md
+purple_scenario: purple/scenarios/T1552.007_kubernetes_secret_read.md

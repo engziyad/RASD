@@ -172,6 +172,19 @@ def find_part(label: str) -> evidence.Part:
     raise AttestError(f"no kept part {label!r} (kept: {known}); {'; '.join(problems)}".rstrip("; "))
 
 
+def recorded_environment(label: str) -> dict | None:
+    """The environment an attestation was first drawn in. A later build keeps it as written: a run made
+    before the Splunk app or a sensor configuration changed must not be re-stamped with today's."""
+    path = attestation_path(label)
+    if not path.is_file():
+        return None
+    try:
+        env = json.loads(path.read_text(encoding="utf-8")).get("environment")
+    except ValueError:
+        return None
+    return env if isinstance(env, dict) else None
+
+
 def build_bundle(part: evidence.Part) -> dict:
     try:
         bodies = evidence.derive(part)
@@ -187,7 +200,7 @@ def build_bundle(part: evidence.Part) -> dict:
         "files": part_files(part),
         "conclusions": conclusions,
         "conclusions_sha256": sha256_bytes(canonical(conclusions)),
-        "environment": environment_fingerprint(),
+        "environment": recorded_environment(part.label) or environment_fingerprint(),
     }
 
 

@@ -1,0 +1,89 @@
+# yaml-language-server: $schema=../../../schemas/contract.schema.json
+detection_id: T1609_kubernetes_pod_exec
+name: Kubernetes Command Run Inside a Pod Through the API
+maturity: tested
+owner: detection-engineering
+primary_technique: attack.t1609
+related_techniques:
+- attack.t1610
+- attack.t1611
+data_contract:
+  required_logsource:
+    product: kubernetes
+    service: audit
+  required_events:
+  - Kubernetes API server audit records (audit.k8s.io/v1 Event) of pods/exec and pods/attach at stage ResponseStarted and of pods/ephemeralcontainers at stage ResponseComplete, at Metadata level or above
+  required_fields:
+  - objectRef.resource
+  - objectRef.subresource
+  - verb
+  - stage
+  - responseStatus.status
+  optional_fields:
+  - user.username
+  - user.groups
+  - objectRef.namespace
+  - objectRef.name
+  - requestURI
+  - sourceIPs
+  - userAgent
+  - responseStatus.code
+  telemetry_risk:
+    audit_log_not_enabled_or_not_delivered: critical
+    audit_policy_omits_response_started_stage: high
+    managed_control_plane_audit_not_exported: high
+detection_logic:
+  type: single-event
+  confidence: medium
+  severity: medium
+  expected_noise: medium
+  blind_spots:
+  - Commands run through the kubelet API on a node (port 10250, /exec and /run), which never reach the API server's audit log
+  - Commands run with the container runtime on a node (crictl exec, docker exec, ctr), or through SSH to a node
+  - A new pod created to run the command, or a workload's image or command changed (deploying a container, not running a command in one)
+  - An audit policy that omits the ResponseStarted stage, which leaves exec and attach unread (debug containers are still read)
+coverage_depth:
+  level: partial
+  reason: 'Outcome-based for the API road into a running container: exec and attach over WebSocket or SPDY once the stream opened, and debug containers added, whatever client sent them. The kubelet API, the node''s runtime and new pods are other roads'
+risk_model:
+  base_score: 45
+  increase_if:
+  - condition: outside_business_hours
+    add: 10
+  decrease_if:
+  - condition: approved_change_window
+    subtract: 15
+validation:
+  mutation_tests_required: true
+  lab_emulation_available: true
+  siem_backends:
+  - splunk
+  - kql
+triage:
+  first_checks:
+  - Read user.username, user.groups, sourceIPs and userAgent for who ran it and from where; a service account caller means a workload's token was used, not a person
+  - Read objectRef (namespace, pod) and the command in requestURI (command=), which say where and what ran; a shell, curl, wget or a script fetched is worth more than a status check
+  - Look for the same identity's other requests in the minutes around (secrets read, new role bindings, pods created) and at the pod's service account and mounts
+  escalate_if:
+  - A workload service account ran commands in another pod
+  - The command fetched or ran a script, opened a shell or read tokens and keys (/var/run/secrets, .kube)
+  - The source address is outside the administrators' networks and the cluster's nodes
+  - A debug container was added to a pod in kube-system or to a pod that holds credentials
+response:
+  l1_action: Name the identity, its source address and client, the pod and the command; check for a change record or an open incident that explains it
+  l2_action: List every request the identity made that day from the audit log, the pod's service account, mounts and the containers added to it; check the identity's role bindings
+  ir_action: Revoke the credential that was used (the user's certificate or token, or the service account's tokens), isolate the pod (delete it or cut its network with a NetworkPolicy), and rotate what the pod could reach
+  evidence:
+  - The audit records of the exec, attach or debug requests and the identity's other requests that day
+  - The pod's spec, its containers (debug containers included) and their logs
+  - The role bindings that gave the identity pods/exec, pods/attach or pods/ephemeralcontainers
+  containment:
+  - Remove the binding that gave the identity the right to exec, attach or add debug containers
+  - Delete or isolate the pod the commands ran in
+governance:
+  evidence_type:
+  - detection rule
+  - test results
+  - generated SIEM query
+  - ATT&CK mapping
+  - response playbook

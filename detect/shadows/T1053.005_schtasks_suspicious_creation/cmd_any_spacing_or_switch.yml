@@ -44,8 +44,8 @@ detection:
     CommandLine|re: (?i)[\\/](AppData|ProgramData|Users[\\/]Public|Windows[\\/]Temp|Downloads)[\\/]
   susp_system_remote:
     CommandLine|re|all:
-    - (?i)(^|\s)[/-]s\s+\S+
-    - (?i)(^|\s)[/-]ru\s+"?(nt authority\\system|system)"?(\s|$)
+    - (?i)(^|\s)"?[/-]s"?\s+\S+
+    - (?i)(^|\s)"?[/-]ru"?\s+"?(nt authority\\system|system)"?(\s|$)
   cmd_any:
     CommandLine|re: (?i)cmd(\.exe)?"?\s*/[ckr]
   condition: (selection_img and selection_create and cmd_any) and not ((selection_img and selection_create and 1

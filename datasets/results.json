@@ -3,17 +3,21 @@
  "rasd": "2.0.0",
  "fingerprints": {
   "reader": "5",
-  "rule:T1003.001_lsass_memory_access": "71b3496c61642616258e6a1421910cae260d5158dc72972da1c318f7c8519e2c",
-  "tuning:T1003.001_lsass_memory_access": "37b632dc56fb9510a6c0d4e221d5fd64ff838e338b6b57bb957e6e391ef39f74",
+  "rule:T1003.001_lsass_memory_access": "3df55103e7495cff0731f440a4529b54d2fd755ec88c43d2c7f59e01e7415f3d",
+  "tuning:T1003.001_lsass_memory_access": "3402913be04c3ee5e88d06c03d8ede485c0e1280b8e9d3839c5350be8f569b17",
   "rule:T1021.006_wsmprovhost_suspicious_child": "cb68984b2b425e9f1e4c8e6e2981e87c64344142f980f15ca1bea4590a2dc069",
   "tuning:T1021.006_wsmprovhost_suspicious_child": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-  "rule:T1046_decoy_service_interaction": "b878136022f55701cf17f80ca47ed789524111e675225f3e4a66333d920dc67b",
+  "rule:T1039_decoy_document_beacon": "9997b2fd440b659498439a460c2e24b969273d2d6e067a3c2241a0e766e842b3",
+  "tuning:T1039_decoy_document_beacon": "7783475362c68eaf424f95d45c3da0aec48822547ff9f3eb8d3fc4b9436f0764",
+  "rule:T1046_decoy_service_interaction": "57b69b18b7380fa0058ba15d2d8dd799dea6bfffbf384d5bbd04b732705416a7",
   "tuning:T1046_decoy_service_interaction": "c47f1005aa8dafb736d7c2c26136c80f6e71de18b50e393fcf7a5ac89a841515",
+  "rule:T1047_process_created_through_wmi": "c5ce0fba7fc9e3e562e44f9abe7e376c0f916b9e63491a44111ed2535145cda8",
+  "tuning:T1047_process_created_through_wmi": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1053.003_crontab_noninteractive_install": "cdc9f5cfd2854329f5402a413c501238a03adf4e4fbdce2bae6f18d9f6e54244",
   "tuning:T1053.003_crontab_noninteractive_install": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1053.005_powershell_scheduled_task_creation": "686089b85558480ce2448584d49f6e4df68b61f27a6f644b3dafef58f5cc59a8",
   "tuning:T1053.005_powershell_scheduled_task_creation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-  "rule:T1053.005_schtasks_suspicious_creation": "3f0421e08577805ef57e8b1f899d04904baedaa569c1298a96c9434f3aa5281e",
+  "rule:T1053.005_schtasks_suspicious_creation": "0ebd0c4cf3c80d2ddad25c84dbbe080f791dfc5586750a777c8b01e0add26b5d",
   "tuning:T1053.005_schtasks_suspicious_creation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1059.001_powershell_encoded_command": "332d10d432959792feb59d3ebfb79046c1e9384f726c271ce96a2258b4bfc2eb",
   "tuning:T1059.001_powershell_encoded_command": "f5bc0f80ef818d79b1207885eb62c00392f109beab46cbbc100d14108befcc80",
@@ -21,20 +25,46 @@
   "tuning:T1059.004_linux_suspicious_shell_execution": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1078.002_honey_account_authentication": "0054845bb62da0b47ac36009b9ea07b7b9d5a13352a93dd105122241a69ec95e",
   "tuning:T1078.002_honey_account_authentication": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "rule:T1098.001_aws_login_profile_created": "f535b8bee8343257db702ba316c123bb7f8fac09420d5e93ff5f11880f822a2c",
+  "tuning:T1098.001_aws_login_profile_created": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "rule:T1098.001_entra_application_credential_added": "0e9ed46c6ab572bc313dca0cc81bfb6401480387c1bd5a4254f480aeffe623cf",
+  "tuning:T1098.001_entra_application_credential_added": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "rule:T1098.003_azure_privileged_role_assigned": "14f5553e979b98a77c22522954d321532748bb54fc89e8391929bb0ee07392f6",
+  "tuning:T1098.003_azure_privileged_role_assigned": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "rule:T1098.003_entra_directory_role_assigned": "85b7ab04bcba1a4e24e996a0d5b99beced4aef5188cc671a429f7653c51d5043",
+  "tuning:T1098.003_entra_directory_role_assigned": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "rule:T1098.006_kubernetes_cluster_admin_binding": "ccfab30d91719ea843d118cb846916ee4aa6162a22f299de24284833acab2148",
+  "tuning:T1098.006_kubernetes_cluster_admin_binding": "1fd0ef7b4e21d8171841e082be17c0d4717cf6b16941095abf7fb33304cb9d4f",
   "rule:T1110.002_crackable_decoy_correct_password": "03586f42ec13542bfc79fe54c22ac902b0879fb0fcfaff9ba5f366aabc683018",
   "tuning:T1110.002_crackable_decoy_correct_password": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-  "rule:T1218.011_rundll32_suspicious_execution": "c20551d6a535434a0056965331abe2e48e9aa89e6096c6beb6eb2eb385a53e4e",
+  "rule:T1218.011_rundll32_suspicious_execution": "c4a872d9f698438f0baf340ed0c9dbf2c131610c02c60b77d01902084c1147ad",
   "tuning:T1218.011_rundll32_suspicious_execution": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "rule:T1490_shadow_copy_deletion": "43e0964d942048372904699d6150546befa7b88190652e1c352f3b529ed6f8b0",
+  "tuning:T1490_shadow_copy_deletion": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "rule:T1490_shadow_copy_removed_from_powershell": "d4092b6a0fc73f1592dd9b5924b2a4292b632007addd0ccd9d7d742c8a78a08a",
+  "tuning:T1490_shadow_copy_removed_from_powershell": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1547.001_registry_run_key_persistence": "161177fec45957b1f12d556313771096eac6cc77dade6ec421c0c8b9193d4dda",
   "tuning:T1547.001_registry_run_key_persistence": "8a1fb5e854f1dbe257b0209c073054a34eb2cfc7bc8e289065651a50c2281502",
   "rule:T1552.001_honey_file_access": "21743b201e7b608a6b687680aab90ed30dce8ed5a3ae3db56b5e711d96aa7578",
   "tuning:T1552.001_honey_file_access": "75dd5bafc6cf4b32071f26efe9644886f44a628b3a9af361b4be2c90159973e2",
+  "rule:T1552.007_kubernetes_secret_read": "6db5d1e6ca780656b3efe2794ea8f5b0bfd670472a97847a5ca44e2f8fad7d6a",
+  "tuning:T1552.007_kubernetes_secret_read": "0721b5afbe160feaa12b0d21da2088fd03c1fc7abfb4db62b7f789b03959e746",
   "rule:T1558.003_honey_spn_ticket_request": "7d5b7337ce4538f8e05769422ec3c47bf7b5e3ddf10b1b43e2abc8593e8dac8c",
   "tuning:T1558.003_honey_spn_ticket_request": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1558.003_kerberoasting_rc4_tgs": "e84198e2ed8241e2d7559b9e07636369810b6f4bf81bcdecec449c8da16cbe53",
   "tuning:T1558.003_kerberoasting_rc4_tgs": "15eb68c6b42f9b7ac945d8d0312ffebf762aef2572ebe3ce55090c9628a3bc43",
-  "rule:T1569.002_suspicious_service_installation": "31b4249074c8815a384fc327e44a8d1adfb52a1e30a554e13373a72daf22f771",
+  "rule:T1560.001_archive_staged_for_collection": "96eb0520901d5ea95bc1fc2548801fc037a3eb66767ac8357a06116019287c59",
+  "tuning:T1560.001_archive_staged_for_collection": "0f8bf71fbe4a4e47084e25f2eb7919d10da9629bb24d40325ef2c5947f5eeec2",
+  "rule:T1569.002_suspicious_service_installation": "80b229603122f77215ebd0a295184c9b4bcb0b5d3b1b7c9a2345d5f8cbd8d8ef",
   "tuning:T1569.002_suspicious_service_installation": "cffee4cf478ca2c105eae8763a94bbce54181f2cb0dccae512dc1da1c00a359a",
+  "rule:T1595.003_decoy_web_path_request": "6e7e92e8e45c33e15ba30dc3f33f85badf763270d27ae677b415bcf1982bf765",
+  "tuning:T1595.003_decoy_web_path_request": "7783475362c68eaf424f95d45c3da0aec48822547ff9f3eb8d3fc4b9436f0764",
+  "rule:T1609_kubernetes_pod_exec": "5d9a5a3092992cb41d4e2c140ba278ec84fb3b516eb894a6da929aeb068288f0",
+  "tuning:T1609_kubernetes_pod_exec": "7dcfc9db3a905ebc528d529cea525f99f6eb57d2d2685d3684a215700e13ecd2",
+  "rule:T1685.002_aws_cloudtrail_logging_stopped": "1707c8e1f3e872b1c7469f09dcc76d4ad68de24341d71a2e65222c65393313b0",
+  "tuning:T1685.002_aws_cloudtrail_logging_stopped": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "rule:T1685.002_azure_diagnostic_setting_deleted": "2700cf07a8a7215f6560beffac7f890a5c6265dafcf2ba9d85d03fa6509ed0bf",
+  "tuning:T1685.002_azure_diagnostic_setting_deleted": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1685.005_event_log_clearing": "9cc790d890cc8c8b6f8a3d898cb0e5280b846df0ec65e3ca85f59d9f9ba24e2b",
   "tuning:T1685.005_event_log_clearing": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1685.005_security_log_cleared": "f5ea128cbf61d4fe146c1a9cf4b39cb3d4965255d2b7f7f836c54eea126c7d5b",
@@ -43,17 +73,22 @@
   "tuning:T1685.005_system_log_cleared": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1110.003_password_spray_burst": "c811307ab82d330e74a9e4473405e30a4556a0cf6fe4b6983ea8112bf69bcc44",
   "tuning:T1110.003_password_spray_burst": "690c5d66be2864489e3fccb07eb405cd7b29a01f725729e37b80493dc5727d61",
-  "rule:T1190_object_id_enumeration": "e8916a657dbbe1ed6fef76c859e023110d103373ee5ed04ee7c33e122ce94b39",
+  "rule:T1190_object_id_enumeration": "59de36443fbcf97bccfe18b21d60a349ae03d51a5b003fafb836ee5d4b6a6305",
   "tuning:T1190_object_id_enumeration": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "rule:T1486_file_encryption_burst": "e5da908a45dd8f676f815cae6be1e4caa3e10582563c7b5c382c5b352f7c6b4e",
+  "tuning:T1486_file_encryption_burst": "cbf745bf1886844bb709ece8fe786f234a607bf0e0c30a1362f35cee51addeca",
+  "rule:T1486_ransom_note_burst": "7480574b9196ba438f882d62a62ed0f82ef45947d9cde8b5bd922a3d08340eef",
+  "tuning:T1486_ransom_note_burst": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "rule:T1558.003_kerberoasting_volume": "ecdfe17891e0ab897f4f79ca8dcc87d61d6442a0caec64d609273bf53220c3b9",
   "tuning:T1558.003_kerberoasting_volume": "15eb68c6b42f9b7ac945d8d0312ffebf762aef2572ebe3ce55090c9628a3bc43",
   "rule:T1595.003_api_auth_probing": "7dd76f5d0cdd93b4adb0f4405bb07c4341ba9a34889a141cee8c664985536bc1",
   "tuning:T1595.003_api_auth_probing": "71fab040580b24608814ca7dc7b2dc444c29f3b751f3d99a481c615b34fca3f7",
-  "profile:nxlog-windows": "0590c8ef3f290641480ee3bbf9da67de45b9650831af00f81c3f4d2ef054b0ff",
-  "profile:sysmon-native": "19fa36b4bb1357cb6eb5832d3a13fc5396da8c5590995d3fdead7da58880a280",
+  "profile:nxlog-windows": "c4120735867b3752d0d78e7ade6b31f3bcbca02ab324caba6bbdb5c4de5b6ea4",
+  "profile:sysmon-native": "c4efb5a02c0584420cd5e78c87913e1e59b7d6eb78bfac77ff297faceb6c30a3",
   "profile:windows-security-4688": "91c9975551aee1cb8d7b4730dfbcd6aebd9369faacd97fb0377dcca2470feb67",
   "holdout_labels": "c5bf092c37302ddd22b0ce3fa3f3a6758875c626b3fd4f63059339f2a7134bd2",
   "source:evtx-attack-samples": "0bec901bf560672da730d0607fbdf54439dbf03c1d6d04a9724f085a6ae1996f",
+  "source:invictus-aws-dataset": "8860bcc0dc2e8b53b94481fadf91e77d72e38ec7688af352a199f53c9851dc11",
   "source:otrf-security-datasets": "c800c330ecb60e7fead0e7d93cbf7b346bceefde5819ab6a5d0c749b1fc81709",
   "source:splunk-attack-data": "4d5445c17e28e40d8b63902db8c82ccbf179a13a533d0db4e75042452b8c7a99",
   "dataset:splunk/T1003.001/atomic_red_team/createdump_windows-sysmon": "e3dea9cfa95da8b88a68e75bb0c3e0caa358960f685891f0557e53fd0117c2ef",
@@ -76,7 +111,7 @@
   "dataset:splunk/T1059.001/encoded_powershell/windows-sysmon": "d02e179715b44e9a295e1d78287adc9ae6aeda38027e41e6004536641f79f661",
   "dataset:splunk/T1059.001/hidden_powershell/windows-sysmon": "4205f907b18a10c485fe228afe99b361687f773a4069937f1372be8dd8f4eac8",
   "dataset:splunk/T1059.001/malicious_cmd_line_samples/windows-sysmon": "a2df8fb7083935bbe7c90bb11129dca3187daa441bb1a55f2004d43e6778299a",
-  "dataset:splunk/T1059.001/powershell_testing/windows-sysmon": "be5d446d2cd4d7bf1174f7f22dc0921400bb0ecea0cd060047424544efea2418",
+  "dataset:splunk/T1059.001/powershell_testing/windows-sysmon": "bc2079d1beeb55bbb763cd6dab7e8386b6d1c90154fa5618cd56cd3cc94a5f5d",
   "dataset:splunk/T1059.004/linux_discovery_tools/sysmon_linux": "84f5be68af1364065cfc9e66c417224e8ecaf1d93df84190d403db51e511ba6d",
   "dataset:splunk/T1059.004/snapattack/snapattack_linux": "a29ed08e6e3afc7335bb3aa0c29779fbd98db2a527e8b87ccf77d692b4339da5",
   "dataset:splunk/T1110.003/purplesharp_disabled_users_kerberos_xml/windows-security": "a759cef3264f30ccd13a83ac97b68babc906e3ed151cad7a5c7ff8cf43d3f6c3",
@@ -139,7 +174,7 @@
   "dataset:evtx/privilege-escalation/sysmon_1_11_exec_as_system_via_schedtask": "4e8f56e21df7dd90848774d920e99811ae83eb95524fcf609ce4ee52bf165ac8",
   "dataset:evtx/other/emotet/exec_emotet_sysmon_1": "e98b61c36123244c52e39b9001e8dbcc663c7d5026bd6cc66dca6931ac695081",
   "dataset:evtx/credential-access/kerberos_pwd_spray_4771": "0186fec6da145f75a1babdbd2d5815462d7efc002ac00a04c1d24d8dd7980437",
-  "dataset:evtx/credential-access/sysmon_10_1_memdump_comsvcs_minidump": "dd5ad3f076f36da490d6ef5a06519db3b43f1dc123167af99cf4da7199a9b810",
+  "dataset:evtx/credential-access/sysmon_10_1_memdump_comsvcs_minidump": "91c7ef4b1c865187cfaddfc4636815d75c7c83d2f5671b401c67e720c34db3a7",
   "dataset:evtx/execution/exec_persist_rundll32_mshta_scheduledtask_sysmon_1_3_11": "c9e9a7025e0f1bf01147e27e578c4d286be5e3d7cc5b73aca49fda70256a6238",
   "dataset:evtx/execution/exec_sysmon_1_11_lolbin_rundll32_openurl_FileProtocolHandler": "5ee07185a203533930239fb41569b135db034dbc8f50758209a455a5f8be4d12",
   "dataset:evtx/execution/exec_sysmon_1_11_lolbin_rundll32_shdocvw_openurl": "afcf467baaf05e171540938858a2b5bf343ce5df680183f8fe66e874af345d13",
@@ -157,7 +192,7 @@
   "dataset:evtx/privilege-escalation/System_7045_namedpipe_privesc": "2f3452f4b76940b8620811d3a48250996807248a064c4d0ed7e4058c6a407725",
   "dataset:evtx/defense-evasion/DE_104_system_log_cleared": "9915da7cf09c8c46703bfa0ae7d199e6b876e5cbd6ff426daee892f5065d7047",
   "dataset:evtx/defense-evasion/DE_1102_security_log_cleared": "c10f6d2aaa5fb550154cc7e7126cda1a1c87959ba387a544197b24989d89b684",
-  "dataset:evtx/automatedtestingtools/PanacheSysmon_vs_AtomicRedTeam01": "a9be62b184ee805900e86e56b8fd715548314b4976889854e4e891dbe85bf762",
+  "dataset:evtx/automatedtestingtools/PanacheSysmon_vs_AtomicRedTeam01": "5ae6bf3e8f083a90986653fe5b2e127fe11aa11db707c64968bf28b6c4d93c0a",
   "dataset:evtx/automatedtestingtools/panache_sysmon_vs_EDRTestingScript": "fd6ffb0633185e026f3b21676ff2b4f30e77c50e9f03cbb7cd3d6b1cab452b9f",
   "dataset:splunk/T1110.003/purplesharp_disabled_users_kerberos/windows-security": "ec6f9979d0feabb3bb3cd529dd8cb535d5b18cb9ef625c0a76796361e0779e58",
   "dataset:splunk/T1110.003/purplesharp_explicit_credential_spray/windows-security": "8eb73d77be01808a51ef768bef39cbf0a1fa0b71c2153e56bfacacd1502f039e",
@@ -187,7 +222,7 @@
   "dataset:splunk/T1059.001/atomic_red_team/captcha_windows-sysmon": "a7336a78ebbfe6a26e05dfed54cee2e567e587865d33e212893527ec2ff7c1c2",
   "dataset:splunk/T1059.001/atomic_red_team/windows-security-2": "bd0d5ba25b1b8d3f2d62a00db5f75dfc3d45552dd535a07f65673b9d68afad53",
   "dataset:splunk/T1059.001/atomic_red_team/enableat_windows-sysmon": "1a7e0b7f33d95540791d8d683cd9b3a18cce6cbd48b0b678deb94bbf6dec9b7e",
-  "dataset:splunk/T1059.001/atomic_red_team/windows-sysmon": "48e319ceadc8f1748ba36d675ea5202f402b5e2332a37832424f0a6db782ac72",
+  "dataset:splunk/T1059.001/atomic_red_team/windows-sysmon": "6714d50f80ff1578630438097475a03eff19179016023c201ea6d0f5854020b7",
   "dataset:splunk/T1059.001/msix_powershell/windows-sysmon": "5b537d5e31e86d38dbeafdde54463a987f14694de997ad94045c27c8050ef8ad",
   "dataset:splunk/T1059.001/obfuscated_powershell/windows-sysmon": "ac645d5a73b760839b00d56f4334b21203867d261363f9371ab36bfbf7758d30",
   "dataset:splunk/T1059.001/powershell_execution_policy/windows-sysmon": "cc31a01dd1c8febb47631a7db5526ecae8684b9db3dff8c1f8e4c48ff36e95da",
@@ -209,7 +244,7 @@
   "dataset:splunk/T1558.003/atomic_red_team/windows-sysmon": "bc3e8b7a7da0b754101c3a05765178049f7222698c1077bdbc2e4dbb57b20f1d",
   "dataset:splunk/T1558.003/atomic_red_team/windows-sysmon_setspn": "77d1f69f4277d9e7b693ab024d181442a8e84b5bc93f0ff987ca19011ab21f7e",
   "dataset:splunk/T1558.003/rubeus/windows-sysmon": "672ab34891ecba8ab5f0980f53705c88d8b5df9ea4ca2a52d7d48ba3d2d5e907",
-  "dataset:splunk/T1569.002/atomic_red_team/windows-sysmon": "33b28bbb1a8907f45eaee50f067dc503271aae58091f88f820acd998b9e4f7b7",
+  "dataset:splunk/T1569.002/atomic_red_team/windows-sysmon": "814d91faaee17c9b3c6f371117f149b33a872e32c9e207d521a2c6671d21d1e2",
   "dataset:splunk/T1569.002/remcom/4688_remcom_windows-security": "93752ba00d594438de5c131ba185f9b8b666fcc526b48252703f2bdf6f7bc4b7",
   "dataset:splunk/T1569.002/remcom/remcom_windows-sysmon": "18bd6cfe5988262311db8c5ac55f727bc7f296bc5aa347a3fcd97ac702a67826",
   "dataset:splunk/T1569.002/scmanager_sddl_tamper/scmanager_sddl_tamper_sysmon": "b44118a47133be0730524f5acfad6d8855680bf62203a771e51c0a27c016ee63",
@@ -229,14 +264,14 @@
   "dataset:splunk/T1053.005/taskschedule/windows-security-publicpath.log": "08a64516e0838a53d30be61935a781cf1fd50c27ede9aa724c0b208b3e91992c",
   "dataset:splunk/T1053.005/taskschedule/windows-security.log": "31fc86b6d2835076acea5d6701c80b5f3b22211f68a85193ac3ccdac7237e77e",
   "dataset:splunk/T1059.001/atomic_red_team/downloadfile_windows-security.log": "e4ecfdd214d062032ab920992fb65f1029f98c9cdad0d3196c35f428abdac182",
-  "dataset:splunk/T1059.001/atomic_red_team/windows-security.log": "461cec4c46faac76b03a9f9c1a7b96fd12c5a656c494a67aa7d82eb45939fca0",
+  "dataset:splunk/T1059.001/atomic_red_team/windows-security.log": "aba39416c229c939bad1fa3b65eac4fe60f849ad0fbb659cb4b9c522fe2c0541",
   "dataset:splunk/T1059.001/hidden_powershell/hidden_windows-security.log": "2567f544fa4e314145651b1a9ba6fda15759f6f03784a237594e2d905812e1d6",
   "dataset:splunk/T1059.001/hidden_powershell/windows-security.log": "bdad9c117b5ce62aeaaf2f7a7c3c3b12ce4e2adddd7c2d0431d0f8c5d9aebbba",
   "dataset:splunk/T1059.001/hidden_powershell/windows-system.log": "19209fb81ce8dac3c82c81edd1dfa0d79f6955cf5da631b385b443b13211d4fa",
   "dataset:splunk/T1059.001/powershell_execution_policy/windows-security.log": "bbb1a613aad9788ae970a79c6f52dc4c4c4869c03fd75e39fa384f015689b3d4",
   "dataset:splunk/T1059.001/powershell_execution_policy/windows-system.log": "361833489145e03732e79c2b23866df23d16b687a5acefba21629e85fa79df0c",
   "dataset:splunk/T1059.001/powershell_remotesigned/remotesigned_security.log": "3a57b288138c0549e052176c3ce300d3727a9419a3fb6b155aa1259750ff9dab",
-  "dataset:splunk/T1059.001/powershell_testing/windows-security.log": "8c82156bf06376caf1ef00cc2743d720135fc03c153dcacbd2cb5290fa033009",
+  "dataset:splunk/T1059.001/powershell_testing/windows-security.log": "15e48d0fa23024aaac43f727cb342d824a0c11c5832a948ba0d464b2a37d63e4",
   "dataset:splunk/T1059.001/powershell_xml_requests/windows-security.log": "0b80f02c563e92727c658c3a139ddd6459be4ada869709885f1392033da0c357",
   "dataset:splunk/T1059.001/powershell_xml_requests/windows-system.log": "3c9593ffc79b72f5615b05e7b239a645f40071c538f44e6c4ede3cc901a4b20c",
   "dataset:splunk/T1070.001/atomic_red_team/windows-security.log": "a2ddb5c18863a78cdbd523533b37538f232a7c8b5507a97ac3b66408a8b87bb4",
@@ -274,7 +309,35 @@
   "dataset:splunk/T1190/spring4shell/java_write_jsp-linux-sysmon.log": "338415b274b46a70cd5862ec381b64ba8f0c81e2b5239c252594851d31060587",
   "dataset:splunk/T1053.005/atomic_red_team/attack_data.json": "b8e0bf1a5d3e32a68129bec9e7ad7d870e0b8dc4cf282b88b5a4324e4380c79d",
   "dataset:splunk/T1003.001/atomic_red_team/procdump_t1003.001_capattack/Microsoft-Windows-Sysmon-Operational.evtx": "d11eadba299e50038c6947b04ce37fd51b51e6728ade8da058b9581bd5440e80",
-  "dataset:splunk/T1003.001/atomic_red_team/procdump_t1003.001_capattack/Security.evtx": "9a1175cd4a21a4de51a241aaf3872a6c3eb40fb92fec9e411e096068f56e247c"
+  "dataset:splunk/T1003.001/atomic_red_team/procdump_t1003.001_capattack/Security.evtx": "9a1175cd4a21a4de51a241aaf3872a6c3eb40fb92fec9e411e096068f56e247c",
+  "dataset:invictus/cloudtrail/20230710T1205Z_SjF3IkuNXJkoHyar": "9116132756375d90d0ed75042f270d8d72f2d6d00cd8c340c453b110209105eb",
+  "dataset:invictus/cloudtrail/20230710T1205Z_UljXNp9xLp8nsAGc": "e1d1406613409b59ce9c8af34112181ad0237ec793902f74949ebd9007df2bba",
+  "dataset:invictus/cloudtrail/20230710T1205Z_zs3JGxETHr59VpkX": "22c21efa27491899f5096bade2743af80eb0fd18d3c1cfc0aa37495e114e2de5",
+  "dataset:invictus/cloudtrail/20230710T1210Z_6CICdbJQM3beT7n3": "3c493729c2a3197e2b0dec59ce21c977b8b20b450ba39029bc2490dc359f6855",
+  "dataset:invictus/cloudtrail/20230710T1215Z_nBsuPO1qSTEVerMD": "b504c7a395e86e5d6818d0f2b4679c7d16a158cccb5dedb26fde5b4190a10d00",
+  "dataset:invictus/cloudtrail/20230710T1230Z_04rtp9DpvIpSZzMr": "279f69ee97e0476aed8b21a7173963eeaebb04b4ac701abf7462afddf6394dca",
+  "dataset:invictus/cloudtrail/20230710T1230Z_ZtUNbBkwAu98FPZb": "8409e1b52236bbfc5773fe1d7bd3d0b50d1c89760abf5c7377a01201ed73a059",
+  "dataset:splunk/T1552.007/kube_audit_get_secret": "951fb70c7ef8fabaecb60429c2291cd82de1bd8c6ea1c2826631d0723c1bf5bf",
+  "dataset:splunk/T1204/kubernetes_privileged_pod": "07e93f87c369b8b3a2c115a337ec944a6e72ee7c69d8b834b35707faf03d7f54",
+  "dataset:splunk/T1053.007/kubernetes_audit_cron_job_creation": "d5b96438421484943d02e2372d4763b977e522d0951438ff65a01deb4282ccd4",
+  "dataset:splunk/T1204/kubernetes_audit_daemonset_created": "43edbe0240268082451962a530d7d890805a56d5837b1fb80f878dbb11e06bc9",
+  "dataset:splunk/T1204/kube_audit_create_node_port_service": "5cf0ccedcf5eafb08d105fab89abc054971355535b34176e44e831a02cf7342c",
+  "dataset:splunk/T1204/kubernetes_unauthorized_access": "aec37dd4059aa12d750c27f18164ea7e028db60ae9f84f421deae3671af5f211",
+  "dataset:splunk/T1526/kubernetes_audit_pull_image": "a82a701fc81510b0528f6673aa939f4b162f27d19d7fe12a4c19a5106f2bdcc5",
+  "dataset:splunk/T1046/kubernetes_scanning": "449843e833727880cac423aa70f1d9b6be76d68955e616f209476029dd0bf934",
+  "dataset:splunk/T1098.001/azure_ad_service_principal_credentials": "242796562b8c731a781e916dabc055e6325d824f3f2d5955e6d020a684522652",
+  "dataset:splunk/T1098.001/azure_ad_federated_identity_credential": "29237b174fefac023eae74d8457f952752630194b49a1b3be2393bc51c925e51",
+  "dataset:splunk/T1136.003/azure_ad_add_service_principal": "2c1ddd46e3f7cd0d774ee61ad6927d2960a88ff3cad40ee167a51e58d8192991",
+  "dataset:splunk/T1098/azure_ad_add_serviceprincipal_owner": "c2c9c1fc7603c727dde270c9803d411b7c48a7e233e13de9a4092cd8575c5984",
+  "dataset:splunk/T1098.003/azure_ad_assign_privileged_role": "0a4e0cab657350767f0dec6aee3ff9fa0a9e978d60fcc664c1f4b22704493a4d",
+  "dataset:splunk/T1098.003/azure_ad_assign_global_administrator": "a3ed429c17f3da2d3142cae1754388311d9d312c5de5b439309c0cf92a89554a",
+  "dataset:splunk/T1098.003/azure_ad_privileged_role_serviceprincipal": "4573ed8dc9ba9cf87e4e353f93075d4d5feaad09f5ef371de0cd5f7fcdc836c6",
+  "dataset:splunk/T1098.003/azure_ad_pim_role_activated": "1e88e69c4a5371a2820ba37bb5030ea15a4d1730ddeafb0935e40c805b07aa24",
+  "dataset:splunk/T1556.006/azure_ad_temporary_access_pass": "8120eebd5e1d3036e37a1c7d941fb1ca236f2f7ef2ac4b50087cf75a8d041621",
+  "dataset:splunk/T1490/atomic_red_team/windows-sysmon": "db73bec8de97b423cce54e856d8cab0c8cb6eeddd7e33d9a3f689517b6705fbf",
+  "dataset:splunk/T1047/atomic_red_team/windows-sysmon": "558f065558288b663a77086fe73b7775ceb41285355b48944aabd4623aed151c",
+  "dataset:splunk/T1560.001/archive_utility/windows-sysmon": "8ed5e05a77ba7b0093c266e9756fc62dd2c6274b9b8ba4f8f95a7c7047a68aed",
+  "dataset:splunk/malware/lockbit_ransomware/sysmon": "d1e275e9dea41eeef8a9db786e1eb83bb30c371fc02b13786209686e3db329dc"
  },
  "datasets": {
   "splunk/T1003.001/atomic_red_team/createdump_windows-sysmon": {
@@ -315,6 +378,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 382,
     "process_access": 6909,
     "process_creation": 421,
     "registry_set": 59
@@ -560,6 +624,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 1,
     "process_access": 1265,
     "process_creation": 81,
     "registry_set": 73
@@ -607,6 +672,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 2,
     "process_access": 1134,
     "process_creation": 75,
     "registry_set": 13
@@ -872,6 +938,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 240,
     "process_access": 5535,
     "process_creation": 345,
     "registry_set": 31
@@ -1005,6 +1072,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 1,
     "process_access": 1166,
     "process_creation": 75,
     "registry_set": 52
@@ -1050,6 +1118,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 2,
     "process_access": 179,
     "process_creation": 16,
     "registry_set": 10
@@ -1219,6 +1288,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 3,
     "process_access": 1015,
     "process_creation": 64,
     "registry_set": 51
@@ -1264,6 +1334,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 590,
     "process_access": 16209,
     "process_creation": 694,
     "registry_set": 69
@@ -1415,6 +1486,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 183,
     "process_access": 4040,
     "process_creation": 299,
     "registry_set": 98
@@ -1432,6 +1504,18 @@
      ],
      "records": [
       3313
+     ]
+    },
+    "T1047_process_created_through_wmi": {
+     "count": 1,
+     "unique": 1,
+     "first": "2021-08-19T19:37:47.810Z",
+     "last": "2021-08-19T19:37:47.810Z",
+     "hosts": [
+      "win-dc-704.attackrange.local"
+     ],
+     "records": [
+      7169
      ]
     },
     "T1059.001_powershell_encoded_command": {
@@ -1468,7 +1552,7 @@
    },
    "extract": {
     "file": "datasets/extracts/splunk/T1059.001/powershell_testing/windows-sysmon.jsonl",
-    "events": 4
+    "events": 5
    },
    "assessment": {
     "missed": [],
@@ -2080,6 +2164,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 412,
     "process_access": 11453,
     "process_creation": 491,
     "registry_set": 55
@@ -2265,6 +2350,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 240,
     "process_access": 5514,
     "process_creation": 342,
     "registry_set": 34
@@ -2622,6 +2708,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 222,
     "process_access": 5508,
     "process_creation": 340,
     "registry_set": 31
@@ -2829,6 +2916,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 14,
     "process_access": 272,
     "process_creation": 2,
     "registry_set": 45,
@@ -2875,6 +2963,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 207,
     "process_access": 29272,
     "process_creation": 182,
     "registry_set": 476,
@@ -2993,6 +3082,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 264,
     "process_access": 29598,
     "process_creation": 322,
     "registry_set": 3261,
@@ -3094,6 +3184,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 1621,
     "process_access": 29417,
     "process_creation": 111,
     "registry_set": 3546,
@@ -3153,6 +3244,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 646,
     "process_access": 22228,
     "process_creation": 207,
     "registry_set": 1061,
@@ -3216,6 +3308,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 2130,
     "process_access": 30506,
     "process_creation": 77,
     "registry_set": 2124,
@@ -3276,6 +3369,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 408,
     "process_access": 25856,
     "process_creation": 204,
     "registry_set": 1120,
@@ -3352,6 +3446,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 2618,
     "process_access": 29379,
     "process_creation": 122,
     "registry_set": 1578,
@@ -3412,6 +3507,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 2,
     "process_access": 62,
     "process_creation": 2,
     "registry_set": 15,
@@ -3484,6 +3580,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 23,
     "process_access": 1922,
     "process_creation": 16,
     "registry_set": 296,
@@ -3572,6 +3669,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 16,
     "process_access": 239,
     "process_creation": 10,
     "registry_set": 148,
@@ -3648,6 +3746,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 636,
     "process_access": 4362,
     "process_creation": 555,
     "registry_set": 9240,
@@ -3763,6 +3862,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 6,
     "process_access": 584,
     "process_creation": 3,
     "registry_set": 24,
@@ -3811,6 +3911,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 10,
     "process_access": 399,
     "process_creation": 20,
     "registry_set": 39,
@@ -3858,6 +3959,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 22,
     "process_access": 324,
     "process_creation": 10,
     "registry_set": 63,
@@ -3905,6 +4007,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 2,
     "process_access": 30,
     "registry_set": 13,
     "windows/security": 393
@@ -3950,6 +4053,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 101,
     "process_access": 1931,
     "process_creation": 666,
     "registry_set": 5376,
@@ -4062,6 +4166,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 628,
     "process_access": 344,
     "process_creation": 48,
     "registry_set": 1135,
@@ -4179,6 +4284,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 13,
     "process_access": 1687,
     "process_creation": 12,
     "registry_set": 117,
@@ -4213,6 +4319,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 23,
     "process_access": 1491,
     "process_creation": 13,
     "registry_set": 287,
@@ -4288,6 +4395,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 16,
     "process_access": 4380,
     "process_creation": 20,
     "registry_set": 460,
@@ -4398,6 +4506,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 3,
     "process_access": 2,
     "process_creation": 7
    },
@@ -4438,6 +4547,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 1,
     "process_access": 11,
     "process_creation": 3,
     "windows/security": 2
@@ -4479,6 +4589,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 2,
     "process_access": 2
    },
    "start": "2019-03-17T19:09:41.328Z",
@@ -4518,6 +4629,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 4,
     "process_access": 8,
     "process_creation": 3
    },
@@ -4677,6 +4789,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 1,
     "process_creation": 2
    },
    "start": "2020-09-28T12:47:36.197Z",
@@ -4848,6 +4961,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 5,
     "process_access": 3,
     "process_creation": 8,
     "registry_set": 24
@@ -4913,6 +5027,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 1,
     "process_creation": 5
    },
    "start": "2019-05-12T00:32:24.461Z",
@@ -5026,12 +5141,23 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 1,
     "process_access": 1,
     "process_creation": 2
    },
    "start": "2019-08-30T12:54:07.873Z",
    "end": "2019-08-30T12:54:08.439Z",
    "alerts": {
+    "T1047_process_created_through_wmi": {
+     "count": 1,
+     "unique": 1,
+     "first": "2019-08-30T12:54:08.354Z",
+     "last": "2019-08-30T12:54:08.354Z",
+     "hosts": [],
+     "records": [
+      4
+     ]
+    },
     "T1218.011_rundll32_suspicious_execution": {
      "count": 1,
      "unique": 1,
@@ -5065,6 +5191,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 1,
     "process_creation": 4
    },
    "start": "2019-05-21T15:32:57.286Z",
@@ -5113,6 +5240,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 2,
     "process_creation": 9
    },
    "start": "2019-05-12T13:30:32.931Z",
@@ -5155,6 +5283,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 4,
     "process_creation": 2
    },
    "start": "2019-05-12T13:55:56.626Z",
@@ -5307,6 +5436,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 1,
     "process_creation": 4
    },
    "start": "2019-07-29T21:11:11.156Z",
@@ -5423,6 +5553,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 4,
     "process_access": 1,
     "process_creation": 4,
     "registry_set": 1
@@ -5723,6 +5854,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 4,
     "process_access": 1,
     "process_creation": 511,
     "registry_set": 30
@@ -5738,6 +5870,19 @@
      "hosts": [],
      "records": [
       541
+     ]
+    },
+    "T1490_shadow_copy_deletion": {
+     "count": 4,
+     "unique": 4,
+     "first": "2019-07-19T14:47:40.706Z",
+     "last": "2019-07-19T14:47:52.010Z",
+     "hosts": [],
+     "records": [
+      68,
+      71,
+      77,
+      79
      ]
     },
     "T1547.001_registry_run_key_persistence": {
@@ -5773,6 +5918,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 5,
     "process_creation": 96,
     "registry_set": 4
    },
@@ -6315,6 +6461,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 2,
     "process_creation": 4,
     "registry_set": 2
    },
@@ -6404,6 +6551,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 7,
     "process_access": 7387,
     "process_creation": 218,
     "registry_set": 44
@@ -6552,6 +6700,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 2,
     "process_access": 916,
     "process_creation": 73,
     "registry_set": 26
@@ -6597,6 +6746,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 114,
     "process_access": 7466,
     "process_creation": 278,
     "registry_set": 405
@@ -6953,6 +7103,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 243,
     "process_access": 16150,
     "process_creation": 406,
     "registry_set": 124
@@ -6970,6 +7121,22 @@
      ],
      "records": [
       21902
+     ]
+    },
+    "T1047_process_created_through_wmi": {
+     "count": 57,
+     "unique": 57,
+     "first": "2021-03-01T22:55:47.038Z",
+     "last": "2021-03-02T16:54:43.676Z",
+     "hosts": [
+      "win-dc-974.attackrange.local"
+     ],
+     "records": [
+      3302,
+      3473,
+      3482,
+      3651,
+      5570
      ]
     },
     "T1059.001_powershell_encoded_command": {
@@ -7008,7 +7175,7 @@
    },
    "extract": {
     "file": "datasets/extracts/splunk/T1059.001/atomic_red_team/windows-sysmon.jsonl",
-    "events": 63
+    "events": 73
    },
    "assessment": {
     "missed": [],
@@ -7059,6 +7226,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 621,
     "process_access": 26597,
     "process_creation": 1261,
     "registry_set": 967
@@ -7167,6 +7335,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 116,
     "process_access": 7029,
     "process_creation": 268,
     "registry_set": 408
@@ -7305,6 +7474,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 197,
     "process_access": 5926,
     "process_creation": 369,
     "registry_set": 160
@@ -7352,6 +7522,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 226,
     "process_access": 5289,
     "process_creation": 323
    },
@@ -7459,6 +7630,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 123,
     "process_access": 3695,
     "process_creation": 330,
     "registry_set": 121
@@ -7491,6 +7663,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 3,
     "process_creation": 29,
     "registry_set": 10
    },
@@ -7775,6 +7948,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 1,
     "process_creation": 2
    },
    "start": "2024-02-16T05:33:07.356Z",
@@ -7893,6 +8067,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 131,
     "process_access": 9188,
     "process_creation": 502,
     "registry_set": 46
@@ -8034,6 +8209,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 132,
     "process_access": 12323,
     "process_creation": 17,
     "registry_set": 22
@@ -8084,6 +8260,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 397,
     "process_access": 5417,
     "process_creation": 341,
     "registry_set": 254
@@ -8105,6 +8282,18 @@
       582,
       669,
       780
+     ]
+    },
+    "T1047_process_created_through_wmi": {
+     "count": 1,
+     "unique": 1,
+     "first": "2021-06-03T15:12:34.020Z",
+     "last": "2021-06-03T15:12:34.020Z",
+     "hosts": [
+      "win-dc-233.attackrange.local"
+     ],
+     "records": [
+      8211
      ]
     },
     "T1059.001_powershell_encoded_command": {
@@ -8171,7 +8360,7 @@
    },
    "extract": {
     "file": "datasets/extracts/splunk/T1569.002/atomic_red_team/windows-sysmon.jsonl",
-    "events": 55
+    "events": 56
    },
    "assessment": {
     "missed": [],
@@ -8968,6 +9157,21 @@
    "start": "2021-03-01T22:52:47.000Z",
    "end": "2021-03-01T22:55:56.000Z",
    "alerts": {
+    "T1047_process_created_through_wmi": {
+     "count": 4,
+     "unique": 4,
+     "first": "2021-03-01T22:55:47.000Z",
+     "last": "2021-03-01T22:55:49.000Z",
+     "hosts": [
+      "win-dc-974.attackrange.local"
+     ],
+     "records": [
+      551,
+      566,
+      569,
+      587
+     ]
+    },
     "T1059.001_powershell_encoded_command": {
      "count": 2,
      "unique": 2,
@@ -8986,7 +9190,7 @@
    "tuning": {},
    "extract": {
     "file": "datasets/extracts/splunk/T1059.001/atomic_red_team/windows-security.log.jsonl",
-    "events": 2
+    "events": 4
    },
    "assessment": {
     "missed": [],
@@ -9261,6 +9465,18 @@
    "start": "2021-08-19T19:24:44.000Z",
    "end": "2021-08-19T19:39:41.000Z",
    "alerts": {
+    "T1047_process_created_through_wmi": {
+     "count": 1,
+     "unique": 1,
+     "first": "2021-08-19T19:37:47.000Z",
+     "last": "2021-08-19T19:37:47.000Z",
+     "hosts": [
+      "win-dc-704.attackrange.local"
+     ],
+     "records": [
+      2229
+     ]
+    },
     "T1059.001_powershell_encoded_command": {
      "count": 3,
      "unique": 3,
@@ -9280,7 +9496,7 @@
    "tuning": {},
    "extract": {
     "file": "datasets/extracts/splunk/T1059.001/powershell_testing/windows-security.log.jsonl",
-    "events": 3
+    "events": 4
    },
    "assessment": {
     "missed": [],
@@ -10273,6 +10489,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 1,
     "process_access": 1520,
     "process_creation": 78,
     "registry_set": 58
@@ -10502,7 +10719,9 @@
    "duplicates": 0,
    "duplicates_edited": 0,
    "overlap": {},
-   "routed": {},
+   "routed": {
+    "file_event": 2
+   },
    "start": "2024-02-21T14:08:33.335Z",
    "end": "2024-02-21T14:08:33.454Z",
    "alerts": {},
@@ -10531,6 +10750,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 3,
     "process_creation": 7
    },
    "start": "2022-05-03T18:39:20.082Z",
@@ -10630,6 +10850,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 364,
     "process_access": 7622,
     "process_creation": 329,
     "registry_set": 34,
@@ -10749,6 +10970,7 @@
    "duplicates_edited": 0,
    "overlap": {},
    "routed": {
+    "file_event": 1,
     "process_access": 20,
     "process_creation": 8,
     "registry_set": 3
@@ -10821,6 +11043,1214 @@
    "extract": {
     "file": "datasets/extracts/splunk/T1003.001/atomic_red_team/procdump_t1003.001_capattack/Security.evtx.jsonl",
     "events": 16
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "invictus/cloudtrail/20230710T1205Z_SjF3IkuNXJkoHyar": {
+   "sha256": "00338bd79cddbbb3254008b586839013580a78c63c188462049df80e8bf238ca",
+   "events": 26,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "aws/cloudtrail": 26
+   },
+   "start": "2023-07-10T12:00:23.000Z",
+   "end": "2023-07-10T12:04:47.000Z",
+   "alerts": {},
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/invictus/cloudtrail/20230710T1205Z_SjF3IkuNXJkoHyar.jsonl",
+    "events": 0
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "invictus/cloudtrail/20230710T1205Z_UljXNp9xLp8nsAGc": {
+   "sha256": "b80a0b30ed930378cabe224a74194ab0f287a87b351ffe89ee052d58a279bf5a",
+   "events": 55,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "aws/cloudtrail": 55
+   },
+   "start": "2023-07-10T11:59:51.000Z",
+   "end": "2023-07-10T12:03:35.000Z",
+   "alerts": {},
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/invictus/cloudtrail/20230710T1205Z_UljXNp9xLp8nsAGc.jsonl",
+    "events": 0
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "invictus/cloudtrail/20230710T1205Z_zs3JGxETHr59VpkX": {
+   "sha256": "d7f2e8aaae9084f6bad66dac3488a892a30750067981ad5659441f8539a7ed5c",
+   "events": 196,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "aws/cloudtrail": 196
+   },
+   "start": "2023-07-10T11:57:41.000Z",
+   "end": "2023-07-10T12:02:46.000Z",
+   "alerts": {},
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/invictus/cloudtrail/20230710T1205Z_zs3JGxETHr59VpkX.jsonl",
+    "events": 0
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "invictus/cloudtrail/20230710T1210Z_6CICdbJQM3beT7n3": {
+   "sha256": "4272d7d4c3c745da389ab51064c805fcc2131fe7b806ddfc90a500c89fcfa3cb",
+   "events": 246,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "aws/cloudtrail": 246
+   },
+   "start": "2023-07-10T12:02:54.000Z",
+   "end": "2023-07-10T12:08:08.000Z",
+   "alerts": {
+    "T1685.002_aws_cloudtrail_logging_stopped": {
+     "count": 1,
+     "unique": 1,
+     "first": "2023-07-10T12:08:04.000Z",
+     "last": "2023-07-10T12:08:04.000Z",
+     "hosts": [
+      "-"
+     ],
+     "records": [
+      225
+     ]
+    }
+   },
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/invictus/cloudtrail/20230710T1210Z_6CICdbJQM3beT7n3.jsonl",
+    "events": 1
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "invictus/cloudtrail/20230710T1215Z_nBsuPO1qSTEVerMD": {
+   "sha256": "c23afa21160ea63ce343ff4a5581b5dbf65edfb5fda19128074e680ceef03c93",
+   "events": 222,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "aws/cloudtrail": 222
+   },
+   "start": "2023-07-10T12:05:16.000Z",
+   "end": "2023-07-10T12:10:19.000Z",
+   "alerts": {
+    "T1685.002_aws_cloudtrail_logging_stopped": {
+     "count": 1,
+     "unique": 1,
+     "first": "2023-07-10T12:08:04.000Z",
+     "last": "2023-07-10T12:08:04.000Z",
+     "hosts": [
+      "-"
+     ],
+     "records": [
+      127
+     ]
+    }
+   },
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/invictus/cloudtrail/20230710T1215Z_nBsuPO1qSTEVerMD.jsonl",
+    "events": 1
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "invictus/cloudtrail/20230710T1230Z_04rtp9DpvIpSZzMr": {
+   "sha256": "b0efaf3c69b7a922c9ea92fee5378a4664206a6720f3e71c06a87ddf5819322f",
+   "events": 17,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "aws/cloudtrail": 17
+   },
+   "start": "2023-07-10T12:23:30.000Z",
+   "end": "2023-07-10T12:28:34.000Z",
+   "alerts": {
+    "T1098.001_aws_login_profile_created": {
+     "count": 1,
+     "unique": 1,
+     "first": "2023-07-10T12:25:04.000Z",
+     "last": "2023-07-10T12:25:04.000Z",
+     "hosts": [
+      "-"
+     ],
+     "records": [
+      5
+     ]
+    }
+   },
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/invictus/cloudtrail/20230710T1230Z_04rtp9DpvIpSZzMr.jsonl",
+    "events": 1
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "invictus/cloudtrail/20230710T1230Z_ZtUNbBkwAu98FPZb": {
+   "sha256": "9e9b3b0466fbc58e1c4f63230a46227ff066693aa51dc555ae6122a832aa6aa1",
+   "events": 68,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "aws/cloudtrail": 68
+   },
+   "start": "2023-07-10T12:22:28.000Z",
+   "end": "2023-07-10T12:27:18.000Z",
+   "alerts": {
+    "T1098.001_aws_login_profile_created": {
+     "count": 1,
+     "unique": 1,
+     "first": "2023-07-10T12:23:06.000Z",
+     "last": "2023-07-10T12:23:06.000Z",
+     "hosts": [
+      "-"
+     ],
+     "records": [
+      15
+     ],
+     "also": {
+      "count": 1,
+      "unique": 1
+     },
+     "attack": {
+      "first": null,
+      "last": null,
+      "hosts": [],
+      "records": []
+     }
+    }
+   },
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/invictus/cloudtrail/20230710T1230Z_ZtUNbBkwAu98FPZb.jsonl",
+    "events": 1
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1552.007/kube_audit_get_secret": {
+   "sha256": "a4ce2301ef2e3baf72b7f70c439b3f8de4770721f09b9d1e81370146b6cb030b",
+   "events": 1,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "kubernetes/audit": 1
+   },
+   "start": "2023-12-05T15:10:15.127Z",
+   "end": "2023-12-05T15:10:15.127Z",
+   "alerts": {
+    "T1552.007_kubernetes_secret_read": {
+     "count": 1,
+     "unique": 1,
+     "first": "2023-12-05T15:10:15.127Z",
+     "last": "2023-12-05T15:10:15.127Z",
+     "hosts": [
+      "-"
+     ],
+     "records": [
+      1
+     ]
+    }
+   },
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1552.007/kube_audit_get_secret.jsonl",
+    "events": 1
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1204/kubernetes_privileged_pod": {
+   "sha256": "7d82ba47ac8df48a7c2256406e4afe32f43dc0836c8aaeca876079831bb51e6e",
+   "events": 1,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "kubernetes/audit": 1
+   },
+   "start": "2023-12-13T15:48:34.794Z",
+   "end": "2023-12-13T15:48:34.794Z",
+   "alerts": {},
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1204/kubernetes_privileged_pod.jsonl",
+    "events": 0
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1053.007/kubernetes_audit_cron_job_creation": {
+   "sha256": "9826b39d9c2d2998f7313414980429af6600ee8db118cec80dabb81461ee5974",
+   "events": 1,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "kubernetes/audit": 1
+   },
+   "start": "2023-12-13T16:41:44.073Z",
+   "end": "2023-12-13T16:41:44.073Z",
+   "alerts": {},
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1053.007/kubernetes_audit_cron_job_creation.jsonl",
+    "events": 0
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1204/kubernetes_audit_daemonset_created": {
+   "sha256": "ed7b4fc9ab8c5b26db18bd241e413893f2e21e52e34a9259c0123407dcc49895",
+   "events": 1,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "kubernetes/audit": 1
+   },
+   "start": "2023-12-14T12:00:14.969Z",
+   "end": "2023-12-14T12:00:14.969Z",
+   "alerts": {},
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1204/kubernetes_audit_daemonset_created.jsonl",
+    "events": 0
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1204/kube_audit_create_node_port_service": {
+   "sha256": "f9ec01557254081193a491bc0f67c5e21474272f699f83572357ac32020cb863",
+   "events": 1,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "kubernetes/audit": 1
+   },
+   "start": "2023-12-13T16:12:47.977Z",
+   "end": "2023-12-13T16:12:47.977Z",
+   "alerts": {},
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1204/kube_audit_create_node_port_service.jsonl",
+    "events": 0
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1204/kubernetes_unauthorized_access": {
+   "sha256": "dff87213032a06345d98bac6b26f7486080e17b9e744f38b2bf6553bc0bae65f",
+   "events": 1,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "kubernetes/audit": 1
+   },
+   "start": "2023-12-07T14:44:53.358Z",
+   "end": "2023-12-07T14:44:53.358Z",
+   "alerts": {},
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1204/kubernetes_unauthorized_access.jsonl",
+    "events": 0
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1526/kubernetes_audit_pull_image": {
+   "sha256": "475f2dd4d793bb9d32dbfab2ce49968010b13edc9c35ae09e9f989134ae3a8ba",
+   "events": 1,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "kubernetes/audit": 1
+   },
+   "start": "2023-12-05T12:22:46.254Z",
+   "end": "2023-12-05T12:22:46.254Z",
+   "alerts": {},
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1526/kubernetes_audit_pull_image.jsonl",
+    "events": 0
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1046/kubernetes_scanning": {
+   "sha256": "c79a28e5b8ce12898af556e09417e01aa929fd11c7a840754ce7ba65eceb13db",
+   "events": 7,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "kubernetes/audit": 7
+   },
+   "start": "2023-12-06T15:50:41.755Z",
+   "end": "2023-12-07T07:39:05.558Z",
+   "alerts": {},
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1046/kubernetes_scanning.jsonl",
+    "events": 0
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1098.001/azure_ad_service_principal_credentials": {
+   "sha256": "0a6de8d20356feb056af2d90a17d82012348236f70b67b60a57f680016b7326e",
+   "events": 1,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "azure/auditlogs": 1
+   },
+   "start": "2023-07-24T16:33:25.187Z",
+   "end": "2023-07-24T16:33:25.187Z",
+   "alerts": {
+    "T1098.001_entra_application_credential_added": {
+     "count": 1,
+     "unique": 1,
+     "first": "2023-07-24T16:33:25.187Z",
+     "last": "2023-07-24T16:33:25.187Z",
+     "hosts": [
+      "-"
+     ],
+     "records": [
+      1
+     ]
+    }
+   },
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1098.001/azure_ad_service_principal_credentials.jsonl",
+    "events": 1
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1098.001/azure_ad_federated_identity_credential": {
+   "sha256": "68a71da7b6ee2370fd29439c2590620061973f11f2938261b98e489017653425",
+   "events": 2,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "azure/auditlogs": 2
+   },
+   "start": "2026-06-10T09:11:07.771Z",
+   "end": "2026-06-10T09:14:22.103Z",
+   "alerts": {},
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1098.001/azure_ad_federated_identity_credential.jsonl",
+    "events": 0
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1136.003/azure_ad_add_service_principal": {
+   "sha256": "e5af4497a72403f91f612bd507bfd808f68dfe608052cce69cddd84746fbfd6b",
+   "events": 5,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "azure/auditlogs": 5
+   },
+   "start": "2023-06-20T15:53:57.800Z",
+   "end": "2023-06-20T16:30:24.184Z",
+   "alerts": {},
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1136.003/azure_ad_add_service_principal.jsonl",
+    "events": 0
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1098/azure_ad_add_serviceprincipal_owner": {
+   "sha256": "6946347f2fa7a052851e95deedf57346b469291450feae594c6eeed126000af8",
+   "events": 22,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "azure/auditlogs": 22
+   },
+   "start": "2023-06-20T15:53:20.175Z",
+   "end": "2023-06-20T15:54:13.242Z",
+   "alerts": {},
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1098/azure_ad_add_serviceprincipal_owner.jsonl",
+    "events": 0
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1098.003/azure_ad_assign_privileged_role": {
+   "sha256": "ab75d612bf81678393f1f26d53ae8fe884098ebace05306af8ee2a8d575bfcda",
+   "events": 3,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "azure/auditlogs": 3
+   },
+   "start": "2023-06-27T22:29:52.229Z",
+   "end": "2023-06-27T22:29:52.229Z",
+   "alerts": {
+    "T1098.003_entra_directory_role_assigned": {
+     "count": 3,
+     "unique": 3,
+     "first": "2023-06-27T22:29:52.229Z",
+     "last": "2023-06-27T22:29:52.229Z",
+     "hosts": [
+      "-"
+     ],
+     "records": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1098.003/azure_ad_assign_privileged_role.jsonl",
+    "events": 3
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1098.003/azure_ad_assign_global_administrator": {
+   "sha256": "ac21b7bdf60d28cbbd9237a399985b7cf7e2b351bacff026b4f9a8a28e135912",
+   "events": 16,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "azure/auditlogs": 16
+   },
+   "start": "2023-06-20T15:54:06.767Z",
+   "end": "2023-06-20T16:27:26.448Z",
+   "alerts": {
+    "T1098.003_entra_directory_role_assigned": {
+     "count": 16,
+     "unique": 16,
+     "first": "2023-06-20T15:54:06.767Z",
+     "last": "2023-06-20T16:27:26.448Z",
+     "hosts": [
+      "-"
+     ],
+     "records": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   },
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1098.003/azure_ad_assign_global_administrator.jsonl",
+    "events": 16
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1098.003/azure_ad_privileged_role_serviceprincipal": {
+   "sha256": "6adc41923c5206e35a9640ba0df8922def2914e2d952dc95774f1fe45362849b",
+   "events": 67,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "azure/auditlogs": 10
+   },
+   "start": "2023-04-28T16:16:06.235Z",
+   "end": "2023-04-28T18:16:06.321Z",
+   "alerts": {
+    "T1098.003_entra_directory_role_assigned": {
+     "count": 3,
+     "unique": 3,
+     "first": "2023-04-28T16:18:15.070Z",
+     "last": "2023-04-28T16:39:51.931Z",
+     "hosts": [
+      "-"
+     ],
+     "records": [
+      28,
+      33,
+      48
+     ]
+    }
+   },
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1098.003/azure_ad_privileged_role_serviceprincipal.jsonl",
+    "events": 3
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1098.003/azure_ad_pim_role_activated": {
+   "sha256": "3f3d6e74d3fe107946e40000dd67acced5c34dc049d1b473865ccdd837fd9a3f",
+   "events": 140,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "azure/auditlogs": 30
+   },
+   "start": "2023-04-26T18:50:14.824Z",
+   "end": "2023-04-26T19:02:20.309Z",
+   "alerts": {
+    "T1098.003_entra_directory_role_assigned": {
+     "count": 2,
+     "unique": 2,
+     "first": "2023-04-26T18:58:42.892Z",
+     "last": "2023-04-26T18:59:24.674Z",
+     "hosts": [
+      "-"
+     ],
+     "records": [
+      17,
+      25
+     ]
+    }
+   },
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1098.003/azure_ad_pim_role_activated.jsonl",
+    "events": 2
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1556.006/azure_ad_temporary_access_pass": {
+   "sha256": "95c51d3d30174a423c2e9522af278d565cbf882f1dc0b0cbf7e5e7a5aec4593d",
+   "events": 1,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "azure/auditlogs": 1
+   },
+   "start": "2026-06-12T02:38:47.908Z",
+   "end": "2026-06-12T02:38:47.908Z",
+   "alerts": {},
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1556.006/azure_ad_temporary_access_pass.jsonl",
+    "events": 0
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1490/atomic_red_team/windows-sysmon": {
+   "sha256": "b2d2d3e6a15185fa73e7ace39dd57a3d499f65a462f7101b215161e1ccbb8e96",
+   "events": 285,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "file_event": 15,
+    "process_access": 245,
+    "process_creation": 25
+   },
+   "start": "2021-01-22T20:43:29.073Z",
+   "end": "2021-01-22T20:44:00.362Z",
+   "alerts": {
+    "T1490_shadow_copy_deletion": {
+     "count": 6,
+     "unique": 6,
+     "first": "2021-01-22T20:43:31.984Z",
+     "last": "2021-01-22T20:44:00.347Z",
+     "hosts": [
+      "win-dc-770.attackrange.local"
+     ],
+     "records": [
+      15,
+      79,
+      87,
+      130,
+      161
+     ]
+    },
+    "T1490_shadow_copy_removed_from_powershell": {
+     "count": 1,
+     "unique": 1,
+     "first": "2021-01-22T20:43:32.471Z",
+     "last": "2021-01-22T20:43:32.471Z",
+     "hosts": [
+      "win-dc-770.attackrange.local"
+     ],
+     "records": [
+      69
+     ]
+    }
+   },
+   "correlations": {},
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/T1490/atomic_red_team/windows-sysmon.jsonl",
+    "events": 7
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1047/atomic_red_team/windows-sysmon": {
+   "sha256": "64651720e10813aa57d0f25ce149005ab06039b1974dbc09818b1fb45fbbc196",
+   "events": 6571,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "file_event": 347,
+    "process_access": 5698,
+    "process_creation": 348,
+    "registry_set": 39
+   },
+   "start": "2020-11-30T13:42:16.560Z",
+   "end": "2020-11-30T13:47:46.010Z",
+   "alerts": {
+    "T1021.006_wsmprovhost_suspicious_child": {
+     "count": 18,
+     "unique": 18,
+     "first": "2020-11-30T13:42:17.849Z",
+     "last": "2020-11-30T13:44:25.607Z",
+     "hosts": [
+      "win-dc-11.attackrange.local"
+     ],
+     "records": [
+      80,
+      255,
+      349,
+      411,
+      453
+     ]
+    },
+    "T1047_process_created_through_wmi": {
+     "count": 2,
+     "unique": 2,
+     "first": "2020-11-30T13:44:25.015Z",
+     "last": "2020-11-30T13:44:25.104Z",
+     "hosts": [
+      "win-dc-11.attackrange.local"
+     ],
+     "records": [
+      4801,
+      4843
+     ]
+    },
+    "T1059.001_powershell_encoded_command": {
+     "count": 37,
+     "unique": 37,
+     "first": "2020-11-30T13:42:17.862Z",
+     "last": "2020-11-30T13:44:26.617Z",
+     "hosts": [
+      "win-dc-11.attackrange.local"
+     ],
+     "records": [
+      47,
+      64,
+      222,
+      241,
+      316
+     ]
+    }
+   },
+   "correlations": {},
+   "tuning": {
+    "T1003.001_lsass_memory_access": {
+     "powershell_process_listing": {
+      "kind": "filter",
+      "events": 1,
+      "values": {
+       "SourceImage": [
+        [
+         "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+         1
+        ]
+       ],
+       "GrantedAccess": [
+        [
+         "0x1410",
+         1
+        ]
+       ],
+       "CallTrace": [
+        [
+         "C:\\Windows\\SYSTEM32\\ntdll.dll+a5a94|C:\\Windows\\System32\\KERNELBASE.dll+221bd|C:\\Windows\\assembly\\NativeImages_v4.0.30319_64\\System\\7e90080f26800b0f94f23eecd5dba",
+         1
+        ]
+       ]
+      }
+     },
+     "windows_components": {
+      "kind": "filter",
+      "events": 4,
+      "values": {
+       "SourceImage": [
+        [
+         "C:\\Windows\\system32\\wbem\\wmiprvse.exe",
+         2
+        ],
+        [
+         "C:\\Windows\\system32\\csrss.exe",
+         1
+        ],
+        [
+         "C:\\Windows\\system32\\wininit.exe",
+         1
+        ]
+       ]
+      }
+     }
+    }
+   },
+   "extract": {
+    "file": "datasets/extracts/splunk/T1047/atomic_red_team/windows-sysmon.jsonl",
+    "events": 57
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/T1560.001/archive_utility/windows-sysmon": {
+   "sha256": "38048475c0ec9937dde51d05dda90005fa86616779acc966daaf932c2bbd181e",
+   "events": 17325,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "file_event": 776,
+    "process_access": 5111,
+    "process_creation": 357,
+    "registry_set": 2485
+   },
+   "start": "2021-04-22T18:33:14.014Z",
+   "end": "2021-06-03T15:32:03.069Z",
+   "alerts": {
+    "T1218.011_rundll32_suspicious_execution": {
+     "count": 1,
+     "unique": 1,
+     "first": "2021-04-22T19:59:30.142Z",
+     "last": "2021-04-22T19:59:30.142Z",
+     "hosts": [
+      "win-host-5.attackrange.local"
+     ],
+     "records": [
+      5873
+     ]
+    },
+    "T1560.001_archive_staged_for_collection": {
+     "count": 5,
+     "unique": 5,
+     "first": "2021-04-22T18:35:57.982Z",
+     "last": "2021-06-03T15:31:48.389Z",
+     "hosts": [
+      "win-host-5.attackrange.local",
+      "win-dc-233.attackrange.local"
+     ],
+     "records": [
+      2782,
+      7202,
+      8057,
+      11981,
+      17161
+     ]
+    }
+   },
+   "correlations": {},
+   "tuning": {
+    "T1003.001_lsass_memory_access": {
+     "windows_components": {
+      "kind": "filter",
+      "events": 1,
+      "values": {
+       "SourceImage": [
+        [
+         "C:\\Windows\\system32\\wbem\\wmiprvse.exe",
+         1
+        ]
+       ]
+      }
+     }
+    },
+    "T1486_file_encryption_burst": {
+     "numbered_volumes": {
+      "kind": "filter",
+      "events": 1,
+      "values": {
+       "TargetFilename": [
+        [
+         "C:\\Users\\Administrator\\file2.txt.001",
+         1
+        ]
+       ]
+      }
+     }
+    }
+   },
+   "extract": {
+    "file": "datasets/extracts/splunk/T1560.001/archive_utility/windows-sysmon.jsonl",
+    "events": 6
+   },
+   "assessment": {
+    "missed": [],
+    "unexplained": {},
+    "quiet_fired": [],
+    "also_silent": [],
+    "overlap_undeclared": [],
+    "overlap_gone": [],
+    "holdout_changed": [],
+    "found_silent": []
+   }
+  },
+  "splunk/malware/lockbit_ransomware/sysmon": {
+   "sha256": "7b8265b968d100892fa3ed597c099dd772425e7f16d4ffe66a0cfed12f2d40bd",
+   "events": 10920,
+   "unparsed": 0,
+   "duplicates": 0,
+   "duplicates_edited": 0,
+   "overlap": {},
+   "routed": {
+    "file_event": 1096,
+    "process_access": 6287,
+    "process_creation": 202,
+    "registry_set": 709
+   },
+   "start": "2023-01-16T11:36:06.092Z",
+   "end": "2023-01-16T11:51:04.979Z",
+   "alerts": {
+    "T1003.001_lsass_memory_access": {
+     "count": 1,
+     "unique": 1,
+     "first": "2023-01-16T11:47:23.543Z",
+     "last": "2023-01-16T11:47:23.543Z",
+     "hosts": [
+      "win-dc-ctus-attack-range-221.attackrange.local"
+     ],
+     "records": [
+      8024
+     ]
+    }
+   },
+   "correlations": {
+    "T1486_ransom_note_burst": [
+     {
+      "window_start": "2023-01-16T11:45:00.000Z",
+      "group": {
+       "Computer": "win-dc-ctus-attack-range-221.attackrange.local",
+       "Image": "C:\\Temp\\ConfirmEmail.exe"
+      },
+      "metric": 749,
+      "events": 749,
+      "crossed_at": "2023-01-16T11:47:23.646Z",
+      "unique": true
+     }
+    ]
+   },
+   "tuning": {},
+   "extract": {
+    "file": "datasets/extracts/splunk/malware/lockbit_ransomware/sysmon.jsonl",
+    "events": 750
    },
    "assessment": {
     "missed": [],

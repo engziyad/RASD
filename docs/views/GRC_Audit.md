@@ -8,27 +8,44 @@ Every row below is backed by artifacts in this repository and re-verified by CI 
 
 | Detection | Technique | Maturity | Owner | TP / TN tests | Mutations | Coverage depth | SIEM queries |
 |---|---|---|---|---|---|---|---|
-| [Suspicious Process Access to LSASS Memory](../../detect/detections/T1003.001_lsass_memory_access/) | [T1003.001](https://attack.mitre.org/techniques/T1003/001/) | SIEM-Ready | detection-engineering | 39 / 17 | 9 | **medium** | [KQL](../../queries/kql/T1003.001_lsass_memory_access.kql) · [SPL](../../queries/spl/T1003.001_lsass_memory_access.spl) |
+| [Suspicious Process Access to LSASS Memory](../../detect/detections/T1003.001_lsass_memory_access/) | [T1003.001](https://attack.mitre.org/techniques/T1003/001/) | SIEM-Ready | detection-engineering | 47 / 21 | 9 | **medium** | [KQL](../../queries/kql/T1003.001_lsass_memory_access.kql) · [SPL](../../queries/spl/T1003.001_lsass_memory_access.spl) |
 | [Suspicious Child Process of a WinRM Session Host](../../detect/detections/T1021.006_wsmprovhost_suspicious_child/) | [T1021.006](https://attack.mitre.org/techniques/T1021/006/) | SIEM-Ready | detection-engineering | 18 / 7 | 7 | **medium** | [KQL](../../queries/kql/T1021.006_wsmprovhost_suspicious_child.kql) · [SPL](../../queries/spl/T1021.006_wsmprovhost_suspicious_child.spl) |
-| [Deception - Interaction With a Decoy Network Service](../../detect/detections/T1046_decoy_service_interaction/) | [T1046](https://attack.mitre.org/techniques/T1046/) | SIEM-Ready | detection-engineering | 23 / 12 | 11 | **medium** | [KQL](../../queries/kql/T1046_decoy_service_interaction.kql) · [SPL](../../queries/spl/T1046_decoy_service_interaction.spl) |
+| [Deception - Decoy Document Opened (Beacon Requested)](../../detect/detections/T1039_decoy_document_beacon/) | [T1039](https://attack.mitre.org/techniques/T1039/) | SIEM-Ready | detection-engineering | 5 / 4 | 9 | **medium** | [KQL](../../queries/kql/T1039_decoy_document_beacon.kql) · [SPL](../../queries/spl/T1039_decoy_document_beacon.spl) |
+| [Deception - Interaction With a Decoy Network Service](../../detect/detections/T1046_decoy_service_interaction/) | [T1046](https://attack.mitre.org/techniques/T1046/) | SIEM-Ready | detection-engineering | 27 / 12 | 11 | **medium** | [KQL](../../queries/kql/T1046_decoy_service_interaction.kql) · [SPL](../../queries/spl/T1046_decoy_service_interaction.spl) |
+| [Process Created Through WMI, by wmic or as a Shell Under the WMI Provider Host](../../detect/detections/T1047_process_created_through_wmi/) | [T1047](https://attack.mitre.org/techniques/T1047/) | SIEM-Ready | detection-engineering | 27 / 12 | 10 | **medium** | [KQL](../../queries/kql/T1047_process_created_through_wmi.kql) · [SPL](../../queries/spl/T1047_process_created_through_wmi.spl) |
 | [Crontab Installed From Standard Input or a File](../../detect/detections/T1053.003_crontab_noninteractive_install/) | [T1053.003](https://attack.mitre.org/techniques/T1053/003/) | SIEM-Ready | detection-engineering | 5 / 7 | 5 | **partial** | [KQL](../../queries/kql/T1053.003_crontab_noninteractive_install.kql) · [SPL](../../queries/spl/T1053.003_crontab_noninteractive_install.spl) |
 | [Scheduled Task Registered via PowerShell ScheduledTasks Cmdlets](../../detect/detections/T1053.005_powershell_scheduled_task_creation/) | [T1053.005](https://attack.mitre.org/techniques/T1053/005/) | SIEM-Ready | detection-engineering | 14 / 6 | 3 | **partial** | [KQL](../../queries/kql/T1053.005_powershell_scheduled_task_creation.kql) · [SPL](../../queries/spl/T1053.005_powershell_scheduled_task_creation.spl) |
-| [Scheduled Task Created With Suspicious Action](../../detect/detections/T1053.005_schtasks_suspicious_creation/) | [T1053.005](https://attack.mitre.org/techniques/T1053/005/) | SIEM-Ready | detection-engineering | 24 / 6 | 7 | **partial** | [KQL](../../queries/kql/T1053.005_schtasks_suspicious_creation.kql) · [SPL](../../queries/spl/T1053.005_schtasks_suspicious_creation.spl) |
+| [Scheduled Task Created With Suspicious Action](../../detect/detections/T1053.005_schtasks_suspicious_creation/) | [T1053.005](https://attack.mitre.org/techniques/T1053/005/) | SIEM-Ready | detection-engineering | 25 / 6 | 7 | **partial** | [KQL](../../queries/kql/T1053.005_schtasks_suspicious_creation.kql) · [SPL](../../queries/spl/T1053.005_schtasks_suspicious_creation.spl) |
 | [PowerShell Execution With Encoded Command](../../detect/detections/T1059.001_powershell_encoded_command/) | [T1059.001](https://attack.mitre.org/techniques/T1059/001/) | SIEM-Ready | detection-engineering | 13 / 6 | 8 | **medium** | [KQL](../../queries/kql/T1059.001_powershell_encoded_command.kql) · [SPL](../../queries/spl/T1059.001_powershell_encoded_command.spl) |
 | [Linux Shell Executing Decoded Base64 or Code From a Temporary Directory](../../detect/detections/T1059.004_linux_suspicious_shell_execution/) | [T1059.004](https://attack.mitre.org/techniques/T1059/004/) | SIEM-Ready | detection-engineering | 11 / 7 | 6 | **medium** | [KQL](../../queries/kql/T1059.004_linux_suspicious_shell_execution.kql) · [SPL](../../queries/spl/T1059.004_linux_suspicious_shell_execution.spl) |
 | [Deception - Authentication Attempt With a Honey Account](../../detect/detections/T1078.002_honey_account_authentication/) | [T1078.002](https://attack.mitre.org/techniques/T1078/002/) | SIEM-Ready | detection-engineering | 14 / 11 | 13 | **high** | [KQL](../../queries/kql/T1078.002_honey_account_authentication.kql) · [SPL](../../queries/spl/T1078.002_honey_account_authentication.spl) |
+| [AWS IAM Console Password Created for a User](../../detect/detections/T1098.001_aws_login_profile_created/) | [T1098.001](https://attack.mitre.org/techniques/T1098/001/) | Tested | detection-engineering | 5 / 6 | 5 | **partial** | [KQL](../../queries/kql/T1098.001_aws_login_profile_created.kql) · [SPL](../../queries/spl/T1098.001_aws_login_profile_created.spl) |
+| [Microsoft Entra ID Credential Added to an Application or Service Principal](../../detect/detections/T1098.001_entra_application_credential_added/) | [T1098.001](https://attack.mitre.org/techniques/T1098/001/) | Tested | detection-engineering | 10 / 17 | 9 | **partial** | [KQL](../../queries/kql/T1098.001_entra_application_credential_added.kql) · [SPL](../../queries/spl/T1098.001_entra_application_credential_added.spl) |
+| [Azure Privileged Role Assignment Requested](../../detect/detections/T1098.003_azure_privileged_role_assigned/) | [T1098.003](https://attack.mitre.org/techniques/T1098/003/) | Tested | detection-engineering | 10 / 10 | 8 | **partial** | [KQL](../../queries/kql/T1098.003_azure_privileged_role_assigned.kql) · [SPL](../../queries/spl/T1098.003_azure_privileged_role_assigned.spl) |
+| [Microsoft Entra ID Directory Role Assigned](../../detect/detections/T1098.003_entra_directory_role_assigned/) | [T1098.003](https://attack.mitre.org/techniques/T1098/003/) | Tested | detection-engineering | 15 / 15 | 8 | **partial** | [KQL](../../queries/kql/T1098.003_entra_directory_role_assigned.kql) · [SPL](../../queries/spl/T1098.003_entra_directory_role_assigned.spl) |
+| [Kubernetes cluster-admin Granted Through a Role Binding](../../detect/detections/T1098.006_kubernetes_cluster_admin_binding/) | [T1098.006](https://attack.mitre.org/techniques/T1098/006/) | Tested | detection-engineering | 9 / 12 | 15 | **partial** | [KQL](../../queries/kql/T1098.006_kubernetes_cluster_admin_binding.kql) · [SPL](../../queries/spl/T1098.006_kubernetes_cluster_admin_binding.spl) |
 | [Deception - Correct Password Presented for the Crackable Decoy Account](../../detect/detections/T1110.002_crackable_decoy_correct_password/) | [T1110.002](https://attack.mitre.org/techniques/T1110/002/) | SIEM-Ready | detection-engineering | 9 / 14 | 16 | **partial** | [KQL](../../queries/kql/T1110.002_crackable_decoy_correct_password.kql) · [SPL](../../queries/spl/T1110.002_crackable_decoy_correct_password.spl) |
-| [Rundll32 Proxy Execution From Suspicious Context](../../detect/detections/T1218.011_rundll32_suspicious_execution/) | [T1218.011](https://attack.mitre.org/techniques/T1218/011/) | SIEM-Ready | detection-engineering | 21 / 8 | 4 | **medium** | [KQL](../../queries/kql/T1218.011_rundll32_suspicious_execution.kql) · [SPL](../../queries/spl/T1218.011_rundll32_suspicious_execution.spl) |
+| [Rundll32 Proxy Execution From Suspicious Context](../../detect/detections/T1218.011_rundll32_suspicious_execution/) | [T1218.011](https://attack.mitre.org/techniques/T1218/011/) | SIEM-Ready | detection-engineering | 24 / 9 | 7 | **medium** | [KQL](../../queries/kql/T1218.011_rundll32_suspicious_execution.kql) · [SPL](../../queries/spl/T1218.011_rundll32_suspicious_execution.spl) |
+| [Shadow Copies, Backup Catalog or Boot Recovery Removed](../../detect/detections/T1490_shadow_copy_deletion/) | [T1490](https://attack.mitre.org/techniques/T1490/) | SIEM-Ready | detection-engineering | 13 / 15 | 10 | **medium** | [KQL](../../queries/kql/T1490_shadow_copy_deletion.kql) · [SPL](../../queries/spl/T1490_shadow_copy_deletion.spl) |
+| [Shadow Copies Deleted From PowerShell](../../detect/detections/T1490_shadow_copy_removed_from_powershell/) | [T1490](https://attack.mitre.org/techniques/T1490/) | SIEM-Ready | detection-engineering | 7 / 5 | 4 | **partial** | [KQL](../../queries/kql/T1490_shadow_copy_removed_from_powershell.kql) · [SPL](../../queries/spl/T1490_shadow_copy_removed_from_powershell.spl) |
 | [Run Key Persistence Pointing to Suspicious Location](../../detect/detections/T1547.001_registry_run_key_persistence/) | [T1547.001](https://attack.mitre.org/techniques/T1547/001/) | SIEM-Ready | detection-engineering | 20 / 6 | 4 | **partial** | [KQL](../../queries/kql/T1547.001_registry_run_key_persistence.kql) · [SPL](../../queries/spl/T1547.001_registry_run_key_persistence.spl) |
 | [Deception - Honey Credentials File Opened](../../detect/detections/T1552.001_honey_file_access/) | [T1552.001](https://attack.mitre.org/techniques/T1552/001/) | SIEM-Ready | detection-engineering | 9 / 9 | 13 | **medium** | [KQL](../../queries/kql/T1552.001_honey_file_access.kql) · [SPL](../../queries/spl/T1552.001_honey_file_access.spl) |
+| [Kubernetes Secret Read Through the API Outside the Control Plane](../../detect/detections/T1552.007_kubernetes_secret_read/) | [T1552.007](https://attack.mitre.org/techniques/T1552/007/) | Tested | detection-engineering | 6 / 10 | 14 | **partial** | [KQL](../../queries/kql/T1552.007_kubernetes_secret_read.kql) · [SPL](../../queries/spl/T1552.007_kubernetes_secret_read.spl) |
 | [Deception - Service Ticket Requested for a Honey SPN Account](../../detect/detections/T1558.003_honey_spn_ticket_request/) | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | SIEM-Ready | detection-engineering | 10 / 7 | 12 | **high** | [KQL](../../queries/kql/T1558.003_honey_spn_ticket_request.kql) · [SPL](../../queries/spl/T1558.003_honey_spn_ticket_request.spl) |
 | [Kerberoasting - RC4 Service Ticket Requested for User Account](../../detect/detections/T1558.003_kerberoasting_rc4_tgs/) | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | SIEM-Ready | detection-engineering | 11 / 9 | 6 | **medium** | [KQL](../../queries/kql/T1558.003_kerberoasting_rc4_tgs.kql) · [SPL](../../queries/spl/T1558.003_kerberoasting_rc4_tgs.spl) |
-| [Suspicious Service Installation (PsExec-style / Command Services)](../../detect/detections/T1569.002_suspicious_service_installation/) | [T1569.002](https://attack.mitre.org/techniques/T1569/002/) | SIEM-Ready | detection-engineering | 24 / 8 | 4 | **medium** | [KQL](../../queries/kql/T1569.002_suspicious_service_installation.kql) · [SPL](../../queries/spl/T1569.002_suspicious_service_installation.spl) |
+| [Files Packed by an Archive Tool Into a Staging Folder, With a Password or in Volumes](../../detect/detections/T1560.001_archive_staged_for_collection/) | [T1560.001](https://attack.mitre.org/techniques/T1560/001/) | SIEM-Ready | detection-engineering | 16 / 9 | 8 | **partial** | [KQL](../../queries/kql/T1560.001_archive_staged_for_collection.kql) · [SPL](../../queries/spl/T1560.001_archive_staged_for_collection.spl) |
+| [Suspicious Service Installation (PsExec-style / Command Services)](../../detect/detections/T1569.002_suspicious_service_installation/) | [T1569.002](https://attack.mitre.org/techniques/T1569/002/) | SIEM-Ready | detection-engineering | 26 / 8 | 7 | **medium** | [KQL](../../queries/kql/T1569.002_suspicious_service_installation.kql) · [SPL](../../queries/spl/T1569.002_suspicious_service_installation.spl) |
+| [Deception - Decoy Web Path Requested](../../detect/detections/T1595.003_decoy_web_path_request/) | [T1595.003](https://attack.mitre.org/techniques/T1595/003/) | SIEM-Ready | detection-engineering | 6 / 6 | 11 | **medium** | [KQL](../../queries/kql/T1595.003_decoy_web_path_request.kql) · [SPL](../../queries/spl/T1595.003_decoy_web_path_request.spl) |
+| [Kubernetes Command Run Inside a Pod Through the API](../../detect/detections/T1609_kubernetes_pod_exec/) | [T1609](https://attack.mitre.org/techniques/T1609/) | Tested | detection-engineering | 6 / 11 | 12 | **partial** | [KQL](../../queries/kql/T1609_kubernetes_pod_exec.kql) · [SPL](../../queries/spl/T1609_kubernetes_pod_exec.spl) |
+| [AWS CloudTrail Logging Stopped or Trail Deleted](../../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/) | [T1685.002](https://attack.mitre.org/techniques/T1685/002/) | Tested | detection-engineering | 7 / 6 | 6 | **partial** | [KQL](../../queries/kql/T1685.002_aws_cloudtrail_logging_stopped.kql) · [SPL](../../queries/spl/T1685.002_aws_cloudtrail_logging_stopped.spl) |
+| [Azure Diagnostic Setting Deleted](../../detect/detections/T1685.002_azure_diagnostic_setting_deleted/) | [T1685.002](https://attack.mitre.org/techniques/T1685/002/) | Tested | detection-engineering | 6 / 5 | 4 | **partial** | [KQL](../../queries/kql/T1685.002_azure_diagnostic_setting_deleted.kql) · [SPL](../../queries/spl/T1685.002_azure_diagnostic_setting_deleted.spl) |
 | [Windows Event Log Clearing via Command Line](../../detect/detections/T1685.005_event_log_clearing/) | [T1685.005](https://attack.mitre.org/techniques/T1685/005/) | SIEM-Ready | detection-engineering | 15 / 8 | 4 | **medium** | [KQL](../../queries/kql/T1685.005_event_log_clearing.kql) · [SPL](../../queries/spl/T1685.005_event_log_clearing.spl) |
 | [Security Audit Log Cleared (Event 1102)](../../detect/detections/T1685.005_security_log_cleared/) | [T1685.005](https://attack.mitre.org/techniques/T1685/005/) | SIEM-Ready | detection-engineering | 5 / 4 | 2 | **high** | [KQL](../../queries/kql/T1685.005_security_log_cleared.kql) · [SPL](../../queries/spl/T1685.005_security_log_cleared.spl) |
 | [Windows Event Log Cleared (System Event 104)](../../detect/detections/T1685.005_system_log_cleared/) | [T1685.005](https://attack.mitre.org/techniques/T1685/005/) | SIEM-Ready | detection-engineering | 5 / 5 | 3 | **high** | [KQL](../../queries/kql/T1685.005_system_log_cleared.kql) · [SPL](../../queries/spl/T1685.005_system_log_cleared.spl) |
 | [Password Spray - One Source Failing Authentication for Many Accounts](../../detect/correlations/T1110.003_password_spray_burst/) | [T1110.003](https://attack.mitre.org/techniques/T1110/003/) | SIEM-Ready | detection-engineering | 11 / 8 | 8 | **medium** | [KQL](../../queries/kql/correlations/T1110.003_password_spray_burst.kql) · [SPL](../../queries/spl/correlations/T1110.003_password_spray_burst.spl) |
-| [Object ID Enumeration - One Client Walking Single-Owner Objects](../../detect/correlations/T1190_object_id_enumeration/) | [T1190](https://attack.mitre.org/techniques/T1190/) | SIEM-Ready | detection-engineering | 5 / 6 | 5 | **partial** | [KQL](../../queries/kql/correlations/T1190_object_id_enumeration.kql) · [SPL](../../queries/spl/correlations/T1190_object_id_enumeration.spl) |
+| [Object ID Enumeration - One Client Walking Single-Owner Objects](../../detect/correlations/T1190_object_id_enumeration/) | [T1190](https://attack.mitre.org/techniques/T1190/) | SIEM-Ready | detection-engineering | 10 / 11 | 16 | **partial** | [KQL](../../queries/kql/correlations/T1190_object_id_enumeration.kql) · [SPL](../../queries/spl/correlations/T1190_object_id_enumeration.spl) |
+| [File Encryption Burst - One Process Writing Many Documents Under an Appended Extension](../../detect/correlations/T1486_file_encryption_burst/) | [T1486](https://attack.mitre.org/techniques/T1486/) | Tested | detection-engineering | 10 / 25 | 9 | **partial** | [KQL](../../queries/kql/correlations/T1486_file_encryption_burst.kql) · [SPL](../../queries/spl/correlations/T1486_file_encryption_burst.spl) |
+| [Ransom Note Burst - One Process Leaving a Note in Many Folders](../../detect/correlations/T1486_ransom_note_burst/) | [T1486](https://attack.mitre.org/techniques/T1486/) | Tested | detection-engineering | 16 / 16 | 9 | **partial** | [KQL](../../queries/kql/correlations/T1486_ransom_note_burst.kql) · [SPL](../../queries/spl/correlations/T1486_ransom_note_burst.spl) |
 | [Kerberoasting - One Client Requesting Tickets for Many Service Accounts](../../detect/correlations/T1558.003_kerberoasting_volume/) | [T1558.003](https://attack.mitre.org/techniques/T1558/003/) | SIEM-Ready | detection-engineering | 4 / 7 | 6 | **high** | [KQL](../../queries/kql/correlations/T1558.003_kerberoasting_volume.kql) · [SPL](../../queries/spl/correlations/T1558.003_kerberoasting_volume.spl) |
 | [API Probing - One Client Rejected on Many Distinct Paths](../../detect/correlations/T1595.003_api_auth_probing/) | [T1595.003](https://attack.mitre.org/techniques/T1595/003/) | SIEM-Ready | detection-engineering | 5 / 5 | 5 | **partial** | [KQL](../../queries/kql/correlations/T1595.003_api_auth_probing.kql) · [SPL](../../queries/spl/correlations/T1595.003_api_auth_probing.spl) |
 
@@ -64,6 +81,19 @@ Coverage claims are only as strong as the telemetry they depend on. These limita
 - Binaries outside the listed shells and proxies (custom tools copied to the target)
 - WMI and DCOM remote execution, which run under WmiPrvSE.exe and other hosts
 
+### Deception - Decoy Document Opened (Beacon Requested)
+
+**Depth:** medium. Every rendering of a decoy document by a reader that fetches remote images is seen; copying, and opening in a reader that blocks remote content, are not
+
+**Depends on:**
+- The access log of the web server that hosts the beacon tokens (Apache combined or IIS W3C), forwarded to the SIEM; one record per request
+
+**Known blind spots:**
+- A reader that does not fetch remote content - Office in Protected View, a viewer with external images blocked, a text editor or a hex dump of the file - opens the document and nothing is requested
+- An opener with no route to the beacon server (an isolated host, a laptop off the network with the server internal only) fetches nothing until it reconnects
+- The access log records the address that reached the server, which behind a proxy or NAT is the proxy's; the token still names the document, the host must come from the proxy's log
+- Copying the file is not opening it; a copy taken from the share alerts only when it is rendered somewhere with a route to the server
+
 ### Deception - Interaction With a Decoy Network Service
 
 **Depth:** medium. Every interaction with the enabled decoy services from any client is read; traffic to other hosts and passive reconnaissance are not
@@ -76,6 +106,18 @@ Coverage claims are only as strong as the telemetry they depend on. These limita
 - An attacker who fingerprints the decoy (the OpenCanary SSH banner, a NAS login page on a host with no other role) and moves on; the inventory sets banners and skins that fit the network, and `rasd deceive --rename` adopts your host identity
 - Reconnaissance that never touches the network - reading a host list from a file share, a CMDB or DNS - produces no decoy record
 - The decoy host itself: if it is down or its log is not forwarded, nothing is recorded, and nothing says so until Test-RasdDecoys.ps1 or the SIEM's heartbeat check runs
+
+### Process Created Through WMI, by wmic or as a Shell Under the WMI Provider Host
+
+**Depth:** medium. Every command run through a shell, PowerShell, a script host or a proxy binary over WMI, local or remote, and every call wmic makes; a program started directly by another caller is left to a hunt over the provider host's children
+
+**Depends on:**
+- Sysmon Event ID 1 (ProcessCreate) - the generated KQL and SPL read Sysmon; Security 4688 works only after remapping NewProcessName and ParentProcessName in tools/mappings.yml, and has no OriginalFileName
+
+**Known blind spots:**
+- A program started directly through Win32_Process.Create (whoami.exe, net.exe, a tool copied to the host) rather than a shell
+- WMI event subscriptions run their consumers under scrcons.exe or WmiPrvSE.exe without Win32_Process.Create, and code that stays inside a WMI provider starts no process
+- A caller other than wmic (Invoke-CimMethod, Invoke-WmiMethod, Impacket, the intruder's own program) leaves no command line naming the call on its own host
 
 ### Crontab Installed From Standard Input or a File
 
@@ -157,6 +199,71 @@ Coverage claims are only as strong as the telemetry they depend on. These limita
 - A logon that reaches a server whose Security log is not forwarded, or an NTLM validation on a domain controller with Credential Validation auditing off
 - Honey accounts that fall out of step with the inventory: a renamed or deleted decoy stops alerting silently (`rasd deceive --check` compares inventory, rule and tests; the deployment check compares the directory)
 
+### AWS IAM Console Password Created for a User
+
+**Depth:** partial. Outcome-based for one credential an intruder adds: a console password created for an IAM user, by any client. Access keys, trust policies, federation and password changes are not read
+
+**Depends on:**
+- AWS CloudTrail management events of iam.amazonaws.com, CreateLoginProfile
+
+**Known blind spots:**
+- A password changed rather than created (UpdateLoginProfile), for a user that already had one
+- Access keys created for another user (CreateAccessKey), a second credential that is not a console password
+- A role's trust policy opened to another principal (UpdateAssumeRolePolicy), or an IAM Roles Anywhere trust anchor added (CreateTrustAnchor)
+- Federation or single sign-on users, whose console access is granted in the identity provider, not by IAM
+
+### Microsoft Entra ID Credential Added to an Application or Service Principal
+
+**Depth:** partial. Outcome-based for the credentials an intruder adds to an existing workload identity: a secret or a certificate on an application, or credentials on a service principal, by any client. Federated credentials, new applications and consent are not read
+
+**Depends on:**
+- Microsoft Entra ID audit log (category AuditLogs), ApplicationManagement by Core Directory, Update application - Certificates and secrets management and Add service principal credentials
+
+**Known blind spots:**
+- A federated identity credential added to an application or a service principal (Update application or Update service principal with FederatedIdentityCredentials among the changed properties)
+- A credential removed from an application, which Entra ID records under the same activity as one added and the rule reports as well
+- A new application or service principal created with its credential in the same request, or consent granted to an application the intruder controls (Add application, Consent to application)
+- Credentials of a managed identity, which Azure holds and rotates itself and never shows in the audit log
+
+### Azure Privileged Role Assignment Requested
+
+**Depth:** partial. Outcome-based for the four built-in roles that hold or give every right (Owner, Contributor, User Access Administrator, Role Based Access Control Administrator) at any scope a subscription logs. Custom roles, elevated access and resource access policies are not read
+
+**Depends on:**
+- Azure activity log (Administrative), Microsoft.Authorization/roleAssignments/write, the record that starts the operation, with its request body
+
+**Known blind spots:**
+- A custom role that holds the same rights (Microsoft.Authorization/roleAssignments/write, or every action), named by a definition ID of the tenant's own
+- A request Resource Manager refused after the Start record was written is reported too; the Success or Failure record of the same correlationId tells whether the role was given
+- Rights given another way than a role assignment, such as a Global Administrator elevating to User Access Administrator at the root scope (elevateAccess), Microsoft Entra ID directory roles (the Entra role rule reads those), or a resource's own access policies (Key Vault access policies)
+- A management group's activity log, which the subscription's diagnostic setting does not export
+
+### Microsoft Entra ID Directory Role Assigned
+
+**Depth:** partial. Outcome-based for a directory role given to an identity: an active, eligible or scoped assignment that succeeded, by any client, once per assignment. Role-assignable groups, Azure resource roles and application permissions are not read
+
+**Depends on:**
+- Microsoft Entra ID audit log (category AuditLogs), RoleManagement by Core Directory, Add member to role, Add eligible member to role and Add scoped member to role
+
+**Known blind spots:**
+- A member added to a role-assignable group, which holds its roles through the group (Add member to group)
+- Azure roles on subscriptions, resource groups and resources (Owner, User Access Administrator), written to the subscription's activity log as roleAssignments/write
+- Application permissions granted to a service principal (Add app role assignment to service principal), which give API rights without a directory role
+- Which role was assigned is inside properties.targetResources (Role.DisplayName), a list the rule's flat fields cannot select, so every directory role is reported, from Global Administrator to Directory Readers
+
+### Kubernetes cluster-admin Granted Through a Role Binding
+
+**Depth:** partial. Outcome-based for the RBAC road to cluster-admin: any binding created or replaced that names cluster-admin, whoever sent it, any patch of the cluster's own cluster-admin binding, and any binding disguised under a built-in controller's name. Equivalent roles bound under ordinary names, patches of other bindings and rights given outside RBAC are not read
+
+**Depends on:**
+- Kubernetes API server audit records (audit.k8s.io/v1 Event) of create, update and patch on clusterrolebindings and rolebindings, with role bindings at level Request or above (the body carries roleRef), stage ResponseComplete
+
+**Known blind spots:**
+- A patch that adds subjects to a cluster-admin binding other than the cluster's own one named cluster-admin (the patch carries no roleRef)
+- A ClusterRole with every right under another name, bound under an ordinary name (the binding names the other role; the rules are in the ClusterRole's record)
+- Rights given without RBAC (a client certificate in the group system:masters signed through an approved certificate signing request, an ABAC policy file, an authorization webhook)
+- An audit policy that keeps role bindings at level Metadata or None, which leaves roleRef out of the record
+
 ### Deception - Correct Password Presented for the Crackable Decoy Account
 
 **Depth:** partial. Every NTLM and simple-bind use of the recovered password is read at the domain controller, whatever the service or tool; a Kerberos-only client is refused before the password is checked and is not covered
@@ -185,6 +292,31 @@ Coverage claims are only as strong as the telemetry they depend on. These limita
 - rundll32 without arguments only matches if the command line is captured exactly
 - A writable folder reached through its 8.3 short name (C:\PROGRA~3\...) - the path branch reads long names only (public data, EVTX-ATTACK-SAMPLES rundll32_cmd_schtask)
 
+### Shadow Copies, Backup Catalog or Boot Recovery Removed
+
+**Depth:** medium. The command-line tools Windows ships for the job; the PowerShell one-liners are a second rule, and deletion through the API from the intruder's own program writes no command line this rule reads
+
+**Depends on:**
+- Sysmon Event ID 1 (ProcessCreate) - the generated KQL and SPL read Sysmon; Security 4688 works only after remapping NewProcessName in tools/mappings.yml, and has no OriginalFileName
+
+**Known blind spots:**
+- Shadow copies deleted through the VSS API or WMI from a program of the intruder's own (no command line names the deletion)
+- diskshadow running a script file (diskshadow /s file.txt), whose delete command is in the file, not on the command line
+- The shadow storage shrunk with vssadmin resize shadowstorage /maxsize=, which drops the oldest copies to fit
+- PowerShell removing Win32_ShadowCopy instances, read by T1490_shadow_copy_removed_from_powershell
+
+### Shadow Copies Deleted From PowerShell
+
+**Depth:** partial. The PowerShell one-liners that remove shadow copies through their WMI class; code run from a file or built at run time writes no command line that names them
+
+**Depends on:**
+- Sysmon Event ID 1 (ProcessCreate) - the generated KQL and SPL read Sysmon; Security 4688 works only after remapping NewProcessName in tools/mappings.yml, and has no OriginalFileName
+
+**Known blind spots:**
+- The same code run from a script file, or built at run time, so the class and the method are not on the command line (script block logging, event 4104, records it)
+- Shadow copies deleted through the VSS API or WMI from a program of the intruder's own
+- The class and the method inside an encoded command, read by the shadow class_and_removal_inside_encoded_command
+
 ### Run Key Persistence Pointing to Suspicious Location
 
 **Depth:** partial. Run and RunOnce keys only; other autostart extensibility points need their own rules
@@ -210,6 +342,19 @@ Coverage claims are only as strong as the telemetry they depend on. These limita
 - A decoy read through a path the SACL does not cover - a shadow copy, a restored backup, an offline copy of the disk - logs no 4663
 - Attackers who recognise a decoy (a passwords folder nobody else touches, a file whose modification date never moves) and leave it; the deployment script refreshes the files' timestamps and the folder's ordinary neighbours are part of the placement
 - Decoys that drift from the inventory, a moved or deleted file stops alerting silently (rasd deceive --check compares inventory, rule and tests; Test-RasdDecoys.ps1 compares them with the servers)
+
+### Kubernetes Secret Read Through the API Outside the Control Plane
+
+**Depth:** partial. Outcome-based for the API road to a Secret: any identity outside the control plane that was served a get, list or watch on secrets, whatever client it used. Reads from inside a pod, from etcd or through the kubelet, and the kube-system controllers' tokens, are not read
+
+**Depends on:**
+- Kubernetes API server audit records (audit.k8s.io/v1 Event) of get, list and watch on secrets, at Metadata level or above, stage ResponseStarted or ResponseComplete
+
+**Known blind spots:**
+- A token of a controller's service account in kube-system, left out for the controllers' constant reads
+- A Secret read without the secrets API, from inside a pod that mounts it (kubectl exec, or a pod created to mount it), or from etcd or a node's disk directly
+- Requests to the kubelet API on a node (port 10250), which never reach the API server's audit log
+- A cluster whose audit policy writes secrets at level None, or a managed cluster whose audit log is not exported
 
 ### Deception - Service Ticket Requested for a Honey SPN Account
 
@@ -237,6 +382,19 @@ Coverage claims are only as strong as the telemetry they depend on. These limita
 - Roasting run on a domain controller - tickets requested from ::1 are filtered with the DC's own service traffic
 - Domains where RC4 is still common
 
+### Files Packed by an Archive Tool Into a Staging Folder, With a Password or in Volumes
+
+**Depth:** partial. The archive tools Windows ships or intruders bring most, when they write into a staging folder or encrypt or split the archive; an archive written elsewhere in the clear is not told apart from ordinary packing
+
+**Depends on:**
+- Sysmon Event ID 1 (ProcessCreate) - the generated KQL and SPL read Sysmon; Security 4688 works only after remapping NewProcessName in tools/mappings.yml, and has no OriginalFileName
+
+**Known blind spots:**
+- An archive written to a relative path from a working folder the command line does not name (the process record's working folder is not read)
+- Archives built inside PowerShell (Compress-Archive, System.IO.Compression) or the intruder's own program, starting no archive tool
+- Other archivers (WinZip, makecab, compact, an archiver the intruder brings under its own name)
+- An archive written to a folder of the intruder's choosing outside the staging folders, without a password or volumes
+
 ### Suspicious Service Installation (PsExec-style / Command Services)
 
 **Depth:** medium. Fingerprints PsExec, Impacket psexec and smbexec plus generic command services; blind to service modification
@@ -246,9 +404,63 @@ Coverage claims are only as strong as the telemetry they depend on. These limita
 - Security 4697 (investigation only, not read by the rule)
 
 **Known blind spots:**
-- Randomised service name with the binary placed in System32
+- A remote-execution tool told which service and file names to use (psexec -r, Impacket -service-name and -remote-binary-name); the shadow program_in_the_windows_folder reads the drop into the Windows folder under any name
+- A program copied into System32 and installed under a name of the caller's; one 7045 record of it reads like a service of Windows itself
 - Modifying an existing service ImagePath (sc config) produces no 7045
 - WMI, WinRM and DCOM lateral movement
+
+### Deception - Decoy Web Path Requested
+
+**Depth:** medium. Every request for the decoy path as published is seen at any pace and from any address; a client that does not look where the path is published is not
+
+**Depends on:**
+- The access log of the web server that publishes the decoy path (Apache combined or IIS W3C), forwarded to the SIEM; one record per request, whatever the status
+
+**Known blind spots:**
+- A prober that never reads robots.txt and never guesses the decoy's name requests nothing the rule reads
+- The log records the address that reached the server, which behind a proxy or NAT is the proxy's; the client must come from the proxy's log
+- A path spelled another way for the same route is read by the shadow rule, not by this one; a detour more than one segment deep is read by neither unless the log holds the routed path
+- A reverse proxy or a web application firewall that answers the request itself and logs elsewhere leaves this server's log empty
+
+### Kubernetes Command Run Inside a Pod Through the API
+
+**Depth:** partial. Outcome-based for the API road into a running container: exec and attach over WebSocket or SPDY once the stream opened, and debug containers added, whatever client sent them. The kubelet API, the node's runtime and new pods are other roads
+
+**Depends on:**
+- Kubernetes API server audit records (audit.k8s.io/v1 Event) of pods/exec and pods/attach at stage ResponseStarted and of pods/ephemeralcontainers at stage ResponseComplete, at Metadata level or above
+
+**Known blind spots:**
+- Commands run through the kubelet API on a node (port 10250, /exec and /run), which never reach the API server's audit log
+- Commands run with the container runtime on a node (crictl exec, docker exec, ctr), or through SSH to a node
+- A new pod created to run the command, or a workload's image or command changed (deploying a container, not running a command in one)
+- An audit policy that omits the ResponseStarted stage, which leaves exec and attach unread (debug containers are still read)
+
+### AWS CloudTrail Logging Stopped or Trail Deleted
+
+**Depth:** partial. Outcome-based for the two direct ways of stopping a trail: StopLogging and DeleteTrail that succeeded, by any client (console, CLI, SDK, IaC). Selector, update and bucket changes that blind a trail are not read
+
+**Depends on:**
+- AWS CloudTrail management events of cloudtrail.amazonaws.com, StopLogging and DeleteTrail
+
+**Known blind spots:**
+- The trail that was stopped or deleted is the only one delivering to this SIEM, and its own record arrives last or not at all (CloudTrail's 90-day event history in the account still holds it)
+- Event selectors rewritten so the trail stops recording management events (PutEventSelectors, PutInsightSelectors), the trail left logging
+- The trail pointed at another bucket or made single-region (UpdateTrail), or its bucket's policy, lifecycle or encryption key changed so delivery fails or files expire
+- A CloudTrail Lake event data store stopped or deleted (StopEventDataStoreIngestion, DeleteEventDataStore)
+- An account or region whose trail does not deliver to this SIEM
+
+### Azure Diagnostic Setting Deleted
+
+**Depth:** partial. Outcome-based for one way of cutting cloud logs: the delete of the setting, by any tool (portal, CLI, API, IaC). Changing a setting or its destination is not read
+
+**Depends on:**
+- Azure activity log, MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE (Administrative)
+
+**Known blind spots:**
+- The activity log itself not exported from the subscription, or its own export the one that was deleted (the delete is still in the 90-day activity log in Azure)
+- A setting changed rather than deleted (a category or destination removed by a write)
+- A destination deleted or made unreachable (the workspace, storage account or event hub) with the setting left in place
+- A subscription or tenant that exports no activity log to this SIEM
 
 ### Windows Event Log Clearing via Command Line
 
@@ -316,6 +528,34 @@ Coverage claims are only as strong as the telemetry they depend on. These limita
 - Non-numeric identifiers (UUIDs, slugs)
 - Object types outside the base rule's list - edit it to your application's single-owner objects
 - A walk of 3 or 4 objects can be split by a window boundary; 5 or more within a minute always alert
+- A number reached through a detour two segments deep (/basket/a/b/../../7) on a server that resolves it before routing; a log field with the routed path closes it
+
+### File Encryption Burst - One Process Writing Many Documents Under an Appended Extension
+
+**Depth:** partial. Reads the copy-then-delete encryption that writes each document's encrypted copy under an appended extension; in-place encryption followed by a rename, and encryption that keeps the name, leave no record this correlation reads
+
+**Depends on:**
+- Sysmon Event ID 11 (FileCreate) for a file whose name carries a document's extension followed by another; the lab's configuration (red/lab/sysmon-rasd.xml) logs exactly those, common public configurations log FileCreate for a few folders and extensions only. Defender for Endpoint's DeviceFileEvents (ActionType FileCreated) carries the same record without a Sysmon configuration
+
+**Known blind spots:**
+- Encryption in place, then a rename to the new name - Sysmon records no rename (Defender writes a FileRenamed record, which this correlation does not read)
+- Encryption that keeps each file's name, or writes it under a random name with no trace of the document's extension
+- Intermittent or throttled encryption under ten documents per process in 5 minutes, or a burst of 10 to 18 split by a window boundary; 19 or more within 5 minutes always alert
+- Encryption run from many process images or many hosts, each below the threshold
+- An appended extension that matches one of the working-copy, backup, archive or signature suffixes the base rule leaves out (.tmp, .bak, .zip, .sig, a number)
+
+### Ransom Note Burst - One Process Leaving a Note in Many Folders
+
+**Depth:** partial. Reads the note families leave in every folder they reach, also where the encryption itself leaves no file creation (in place, then a rename); a note named without the common words, or left as a PDF or a picture, is not read
+
+**Depends on:**
+- Sysmon Event ID 11 (FileCreate) for a .txt, .hta, .html, .htm or .rtf file whose name reads like a ransom note; the lab's configuration (red/lab/sysmon-rasd.xml) logs exactly those, common public configurations log FileCreate for a few folders and extensions only. Defender for Endpoint's DeviceFileEvents (ActionType FileCreated) carries the same record without a Sysmon configuration
+
+**Known blind spots:**
+- A note whose name carries none of the words the base rule reads (info.hta, a family tag and an id, a sentence about a security event)
+- A note left as a PDF or a picture, or no note at all
+- A family that leaves fewer than ten notes per process in 5 minutes (one on the desktop, one per share root), or a burst of 10 to 18 notes split by a window boundary; 19 or more within 5 minutes always alert
+- Notes written from many process images or many hosts, each below the threshold
 
 ### Kerberoasting - One Client Requesting Tickets for Many Service Accounts
 

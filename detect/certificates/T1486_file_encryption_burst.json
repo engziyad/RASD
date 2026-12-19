@@ -1,0 +1,69 @@
+{
+ "automaton": {
+  "atoms": 5,
+  "classes": 37,
+  "fields": 1,
+  "states": 108,
+  "tests": 22
+ },
+ "automaton_sha256": "dd4def03a7691e945cace5ce7b130c92a0f3337fca298dc8d9be5dc9d6601147",
+ "digest": "ad08aef24445d75257d54d9bb0a14d76f866e037e59ccddf69cac664de218a67",
+ "format": 1,
+ "kind": "base rule",
+ "rule": "T1486_file_encryption_burst",
+ "rule_file": "detect/correlations/T1486_file_encryption_burst/base.yml",
+ "rule_sha256": "02ef81e9b0ccdee2fa0b461e2ebbe267ef990db43a80efad9803c69f6d1745bd",
+ "unicode": "15.1.0",
+ "witnesses": [
+  {
+   "event": {
+    "TargetFilename": ".7z.a"
+   },
+   "fires": true,
+   "name": "shortest event that fires"
+  },
+  {
+   "event": {
+    "TargetFilename": ".z.a"
+   },
+   "fires": false,
+   "name": "nearest event that stays quiet"
+  },
+  {
+   "event": {
+    "EventID": 11,
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "TargetFilename": "C:\\ProgramData\\rasd_1a2b3c4d\\file_encryption\\data\\doc01.txt.rasdlock"
+   },
+   "fires": true,
+   "name": "behaviour A document's encrypted copy written under one more extension #1"
+  },
+  {
+   "event": {
+    "EventID": 11,
+    "Image": "C:\\Users\\bob\\AppData\\Local\\Temp\\enc.exe",
+    "TargetFilename": "C:\\Users\\bob\\Documents\\invoice.pdf.id-1A2B3C4D.[restore@mail.example].dharma"
+   },
+   "fires": true,
+   "name": "behaviour A document's encrypted copy written under one more extension #2"
+  },
+  {
+   "event": {
+    "EventID": 11,
+    "Image": "System",
+    "TargetFilename": "D:\\Shares\\Finance\\ledger.xlsx.medusa"
+   },
+   "fires": true,
+   "name": "behaviour A document's encrypted copy written under one more extension #3"
+  },
+  {
+   "event": {
+    "EventID": 11,
+    "Image": "C:\\Users\\bob\\AppData\\Local\\Temp\\enc.exe",
+    "TargetFilename": "C:\\Users\\bob\\Documents\\budget.xlsx.bak"
+   },
+   "fires": false,
+   "name": "behaviour An appended extension that is one of the suffixes the base rule leaves out #1"
+  }
+ ]
+}

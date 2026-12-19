@@ -1,0 +1,9 @@
+zip: lifecycle-20261216-122251.zip
+exports: [web-export.jsonl]
+note: >-
+  The Azure lab of purple/lab_runs/azure-20261205: the Windows Server member FS01 in the lab domain lab.local, with
+  Sysmon and Microsoft Defender for Endpoint, and lab-web01 as the beacon server (intranet01.lab.local in the lab's
+  DNS). Run on 2026-12-16 with red/lab/Invoke-RasdDecoyLifecycleRun.ps1 -LabConfirmed through the Azure VM run
+  command, so as SYSTEM: one run marker, seven decoys planted, one canary document rendered and one web token
+  followed, then every object removed by the marker. web-export.jsonl is the beacon server's access log for the run
+  (red/web/export_access_log.py).

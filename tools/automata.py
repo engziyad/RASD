@@ -858,6 +858,9 @@ def product(dfas: Sequence[DFA], accept: Callable[[tuple[bool, ...]], bool]) -> 
     return DFA(ab, delta, [value(st) for st in order]).minimize()
 
 
+_NEVER = object()        # in a row of _Constraints: this class leads where the constraint can never hold
+
+
 class _Constraints:
     """Automata read in lockstep, each wanted to accept or to reject. A component that is settled
     (it accepts or rejects whatever follows, as wanted) drops out; a combination that can never
@@ -869,6 +872,16 @@ class _Constraints:
             raise AutomataError("constraints over different alphabets")
         self.plan = [(d, want, d.dead_states() if want else d.universal_states(),
                       d.universal_states() if want else d.dead_states()) for d, want in constraints]
+        self._rows: list[dict[int, list]] = [{} for _ in self.plan]
+
+    def row(self, i: int, s: int) -> list:
+        """Where component i goes from state s on each class, settling folded in: None once it is settled as
+        wanted, _NEVER once it can no longer be. Kept per state, since a search comes back to a state often."""
+        kept = self._rows[i].get(s)
+        if kept is None:
+            d, _want, bad, done = self.plan[i]
+            kept = self._rows[i][s] = [_NEVER if n in bad else None if n in done else n for n in d.delta[s]]
+        return kept
 
     def norm(self, states: Sequence[int | None]) -> tuple[int | None, ...] | None:
         out: list[int | None] = []
@@ -917,6 +930,42 @@ def solve(constraints: Sequence[tuple[DFA, bool]]) -> list[int] | None:
         return []
     parent: dict[tuple, tuple[tuple, int] | None] = {first: None}
     queue = deque([first])
+    size = cs.ab.size
+    while queue:
+        st = queue.popleft()
+        live = [(i, cs.row(i, s)) for i, s in enumerate(st) if s is not None]
+        for k in range(size):
+            moved = list(st)                         # the same step as cs.step(st, k), over the components still open
+            for i, row in live:
+                to = row[k]
+                if to is _NEVER:
+                    break
+                moved[i] = to
+            else:
+                nxt = tuple(moved)
+                if nxt in parent:
+                    continue
+                parent[nxt] = (st, k)
+                if cs.ok(nxt):
+                    return _walk_back(parent, nxt)
+                if len(parent) >= STATE_LIMIT:
+                    raise AutomataError(f"a search grows past {STATE_LIMIT} combinations; refused")
+                queue.append(nxt)
+    return None
+
+
+def _solve_by_steps(constraints: Sequence[tuple[DFA, bool]]) -> list[int] | None:
+    """solve() written with _Constraints.step alone: the reading the faster loop above is tested against."""
+    if not constraints:
+        return []
+    cs = _Constraints(constraints)
+    first = cs.first()
+    if first is None:
+        return None
+    if cs.ok(first):
+        return []
+    parent: dict[tuple, tuple[tuple, int] | None] = {first: None}
+    queue = deque([first])
     while queue:
         st = queue.popleft()
         for k in range(cs.ab.size):
@@ -932,14 +981,18 @@ def solve(constraints: Sequence[tuple[DFA, bool]]) -> list[int] | None:
     return None
 
 
-def nearest(constraints: Sequence[tuple[DFA, bool]], text: str) -> tuple[int, str] | None:
+def nearest(constraints: Sequence[tuple[DFA, bool]], text: str, below: int | None = None) -> tuple[int, str] | None:
     """The fewest single-character edits (insert, delete, substitute) that turn `text` into a
     string satisfying every constraint, with that string; None when no string satisfies them.
 
     Wagner's correction algorithm for regular languages: a shortest path over (position in
     text, combination of states), where keeping a character costs 0 and each edit costs 1
     (0-1 breadth-first search, so the first goal reached is optimal). Kept characters are the
-    original characters, edits use each class's representative."""
+    original characters, edits use each class's representative.
+
+    With `below`, only corrections of fewer than that many edits are looked for, and None also means
+    that the nearest one needs `below` edits or more. A path only grows, so leaving out what lies at
+    that distance changes neither the order of what is nearer nor the answer when there is one."""
     cs = _Constraints(constraints) if constraints else None
     n = len(text)
     first = cs.first() if cs else ()
@@ -977,6 +1030,8 @@ def nearest(constraints: Sequence[tuple[DFA, bool]], text: str) -> tuple[int, st
                 moves.append(((i + 1, nxt), 1, rep))               # substitute
         for nxt_node, cost, ch in moves:
             nd = d + cost
+            if below is not None and nd >= below:
+                continue
             if nd < dist.get(nxt_node, nd + 1):
                 dist[nxt_node] = nd
                 parent[nxt_node] = (node, ch)

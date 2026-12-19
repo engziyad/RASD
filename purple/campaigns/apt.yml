@@ -1,0 +1,31 @@
+id: apt
+name: APT-style chain
+summary: >-
+  Initial access, persistence, credential access, lateral movement and collection on one domain: the shape of an
+  intrusion that stays for weeks. The first stage stands in for a delivered loader's first command; the
+  credential stages need their opt-in and the lab's service account names; lateral movement needs a second lab
+  host.
+host: A domain-joined Windows lab host, with a second lab host as -Target
+noisy: true
+stages:
+  - id: initial_access
+    phase: Initial access
+    run: {test: powershell_encoded_command, step: encoded_command}
+  - id: persist_run_key
+    phase: Persistence
+    run: {test: run_key_persistence, step: run_value}
+  - id: persist_task
+    phase: Persistence
+    run: {test: scheduled_task_creation, step: schtasks}
+  - id: kerberoast
+    phase: Credential access
+    run: {test: kerberoasting, step: request_tgs}
+  - id: lsass
+    phase: Credential access
+    run: {test: lsass_memory_access, step: comsvcs_minidump}
+  - id: lateral
+    phase: Lateral movement
+    run: {test: winrm_access_validation, step: invoke_command}
+  - id: collect
+    phase: Collection
+    run: {test: archive_staging, step: archive_staging}

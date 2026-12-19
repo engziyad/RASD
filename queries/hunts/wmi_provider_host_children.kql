@@ -1,0 +1,35 @@
+// Programs started under the WMI provider host (WmiPrvSE.exe) in the last day, each with the network logon that
+// carried the call: the account and the address it came from. A program never started this way on the host in the
+// last 30 days is high, one started this way before by another account or source is medium, a recurring one is low.
+let children = Sysmon
+    | where TimeGenerated > ago(30d)
+    | where EventID == 1
+    | where ParentImage endswith @"\WmiPrvSE.exe"
+    | extend LogonKey = tolower(LogonId), Program = tolower(tostring(split(Image, @"\")[-1]));
+let logons = SecurityEvent
+    | where TimeGenerated > ago(30d)
+    | where EventID == 4624 and LogonType == 3
+    | extend LogonKey = tolower(TargetLogonId), CallSource = replace_regex(IpAddress, @"^::ffff:", ""),
+             CallAccount = tolower(TargetUserName)
+    | project Computer, LogonKey, CallSource, CallAccount;
+let calls = children
+    | join kind=leftouter logons on Computer, LogonKey
+    | extend CallSource = iff(isempty(CallSource), "(no network logon)", CallSource),
+             CallAccount = iff(isempty(CallAccount), "(no network logon)", CallAccount);
+let history = calls
+    | where TimeGenerated <= ago(1d)
+    | summarize SeenBefore = count() by Computer, Program;
+let pairs = calls
+    | where TimeGenerated <= ago(1d)
+    | summarize PairBefore = count() by Computer, Program, CallAccount, CallSource;
+calls
+| where TimeGenerated > ago(1d)
+| join kind=leftouter history on Computer, Program
+| join kind=leftouter pairs on Computer, Program, CallAccount, CallSource
+| extend Rarity = case(isempty(SeenBefore), "first time on this host",
+                       isempty(PairBefore), "new account or source for this program",
+                       "seen before")
+| extend Severity = case(Rarity == "first time on this host", "High", Rarity == "seen before", "Low", "Medium")
+| extend Rank = case(Severity == "High", 1, Severity == "Medium", 2, 3)
+| order by Rank asc, TimeGenerated desc
+| project TimeGenerated, Computer, CallAccount, CallSource, Image, CommandLine, ParentImage, Rarity, Severity

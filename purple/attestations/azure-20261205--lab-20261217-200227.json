@@ -1,0 +1,46 @@
+{
+  "conclusions": {
+    "T1490_shadow_copy_deletion": {
+      "bound_by": "host and time window",
+      "cleanup": "verified",
+      "evidence_sha256": "3b6f9b760d3a8266402b7468fd3e5505a18b3ba670904aa3c839b6d62a3cf5de",
+      "host": "FS01",
+      "latency_seconds": 0.991,
+      "result": "fired",
+      "rule_sha256": "eaecdfd288ebc7c8ad11e79ae4cd0bc894141feb667b0f0894f200527f71ae05",
+      "run_utc": "2026-12-17T20:02:27.944728Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "shadow_copy_removal",
+      "test": "shadow_copy_removal"
+    },
+    "T1490_shadow_copy_removed_from_powershell": {
+      "bound_by": "host and time window",
+      "cleanup": "verified",
+      "evidence_sha256": "06b1c6c37558d14e8bbdc52ad0a018b0053ff64b046807deedee3b91b667d433",
+      "host": "FS01",
+      "latency_seconds": 0.844,
+      "result": "fired",
+      "rule_sha256": "30af27e37b4d12450da6dd83f2e05cf8ecffbfff4448714e48f104a9c362d38d",
+      "run_utc": "2026-12-17T20:02:31.038576Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "shadow_copy_removal_powershell",
+      "test": "shadow_copy_removal"
+    }
+  },
+  "conclusions_sha256": "1d3320be08a80d31a8efc9a0d6eafd61c3d436e3229c62e8eee19da15b5180e8",
+  "environment": {
+    "rasd_version": "2.0.0",
+    "splunk_apps": "e890139435ae697e0fb792b528a09a4cd61ab5d23cf0d421fc11f18e351a28a0",
+    "sysmon_linux": "241bea907f49be61bcb0b92a44268812a67df501d067996e2bc0188983936361",
+    "sysmon_windows": "4e64bd2384970d9ccd72b996cd046d09521b21a4d38a23e3be167b1d08b35e6d"
+  },
+  "files": {
+    "lab-20261217-200227/lab-20261217-200227.zip": "7f8151b45fe5e9e57fc59cf8b5dd915c286ea718388a8329c97329526d7d2fb1"
+  },
+  "rasd_attest": 1,
+  "subject": "azure-20261205/lab-20261217-200227"
+}

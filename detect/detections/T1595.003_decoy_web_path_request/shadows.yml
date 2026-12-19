@@ -1,0 +1,37 @@
+# Shadow rules of T1595.003_decoy_web_path_request: one for each known gap of behavior.yml that a second rule
+# can close. Each entry holds the widened selections only; rasd shadow composes the deployed rule as (the widened
+# condition) and not (the rule's own condition), and proves it closes the gap, never repeats the rule's alert
+# and stays quiet on the rule's exclusions (docs/SHADOWS.md).
+shadows:
+  - name: path_spelled_another_way
+    id: a0ecf2c1-3702-4611-beb3-087317f4860b
+    closes:
+      - Characters of the path percent-encoded
+      - Empty segments and self-references in the path
+      - A detour through one segment and back
+      - Those spellings together
+    kind: evasion
+    title: Evasion - Decoy Web Path Requested Under Another Spelling
+    description: >-
+      A request whose path is a decoy path written another way: characters as percent escapes, runs of
+      slashes, self-references, a detour through one segment and back, or a mix of them. The server
+      routes each of these as the decoy path while the access log keeps the text that was sent, which the
+      rule does not know. A browser or a client library does not write a path this way; a scanner told to
+      evade does, so the spelling says more than the request. The pattern is the one `rasd shadow path`
+      prints for the decoy path (tools/urlpath.py).
+    date: 2026-12-10
+    level: high
+    detection:
+      spelled:
+        cs-uri-stem|re: '^/+(?:(?:\.|%2[eE])/+|(?:[A-Za-z0-9_-]|%[3-7][0-9A-Fa-f]|%2[dD])+/+(?:(?:\.|%2[eE])/+)*(?:\.|%2[eE])(?:\.|%2[eE])/+)*(?:[aA]|%[46]1)(?:[pP]|%[57]0)(?:[iI]|%[46]9)/+(?:(?:\.|%2[eE])/+|(?:[A-Za-z0-9_-]|%[3-7][0-9A-Fa-f]|%2[dD])+/+(?:(?:\.|%2[eE])/+)*(?:\.|%2[eE])(?:\.|%2[eE])/+)*(?:[vV]|%[57]6)(?:1|%31)/+(?:(?:\.|%2[eE])/+|(?:[A-Za-z0-9_-]|%[3-7][0-9A-Fa-f]|%2[dD])+/+(?:(?:\.|%2[eE])/+)*(?:\.|%2[eE])(?:\.|%2[eE])/+)*(?:[bB]|%[46]2)(?:[aA]|%[46]1)(?:[cC]|%[46]3)(?:[kK]|%[46][bB])(?:[uU]|%[57]5)(?:[pP]|%[57]0)'
+      condition: spelled and not filter_authorised_scanner
+    falsepositives:
+      - A proxy or a client that rewrites paths with escapes for characters that do not need one
+
+open:
+  - gap: A detour two segments deep
+    reason: >-
+      The paths that climb back any number of segments are not a regular set, so no pattern over the raw
+      path holds every depth and the shadow stops at one segment. What closes it is the log: a field with
+      the path the server routed (%U in Apache's LogFormat, $uri in nginx's log_format), mapped as
+      cs-uri-stem, is read by the rule itself whatever the request line looked like.

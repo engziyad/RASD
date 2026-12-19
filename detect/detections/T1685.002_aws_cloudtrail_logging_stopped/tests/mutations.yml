@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=../../../../schemas/mutation.schema.json
+mutations:
+- name: event_name_lower_case
+  base: 1
+  set:
+    eventName: stoplogging
+  should_match: true
+- name: event_source_mixed_case
+  base: 1
+  set:
+    eventSource: CloudTrail.AmazonAWS.com
+  should_match: true
+- name: refused_access_denied
+  base: 1
+  set:
+    errorCode: AccessDenied
+  should_match: false
+- name: start_logging_not_stop
+  base: 1
+  set:
+    eventName: StartLogging
+  should_match: false
+- name: other_service_same_name
+  base: 2
+  set:
+    eventSource: s3.amazonaws.com
+  should_match: false
+- name: splunk_success_value
+  base: 1
+  set:
+    errorCode: success
+  should_match: true

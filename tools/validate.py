@@ -46,9 +46,9 @@ TECH_TAG = re.compile(r"^attack\.t\d{4}(\.\d{3})?$")
 FOLDER = re.compile(r"^(T\d{4}(?:\.\d{3})?)_[a-z0-9_]+$")
 
 
-MATURITY = ["draft", "tested", "hardened", "siem-ready", "validated", "reference"]   # RASD maturity model, in order
+MATURITY = ["draft", "tested", "hardened", "siem-ready", "verified", "reference"]   # RASD maturity model, in order
 MATURITY_LABELS = {"draft": "Draft", "tested": "Tested", "hardened": "Hardened", "siem-ready": "SIEM-Ready",
-                   "validated": "Validated", "reference": "Reference"}
+                   "verified": "Verified", "reference": "Reference"}
 RENAMED_MATURITY = {"operational": "siem-ready"}   # "Operational" is kept for lab evidence only
 
 

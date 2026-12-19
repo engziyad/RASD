@@ -5,13 +5,15 @@ name: mde-advanced-hunting
 description: Microsoft Defender XDR advanced hunting - DeviceProcessEvents and DeviceRegistryEvents.
 source: Defender XDR / Sentinel export (JSON) of DeviceProcessEvents and DeviceRegistryEvents
 docs: https://learn.microsoft.com/defender-xdr/advanced-hunting-deviceprocessevents-table
-covers: [process_creation, registry_set]
+covers: [process_creation, registry_set, file_event]
 event:
   infer:
     - when: {ActionType: ProcessCreated}
       set: {Channel: Microsoft-Windows-Sysmon/Operational, EventID: 1}
     - when: {ActionType: RegistryValueSet}
       set: {Channel: Microsoft-Windows-Sysmon/Operational, EventID: 13}
+    - when: {ActionType: FileCreated}
+      set: {Channel: Microsoft-Windows-Sysmon/Operational, EventID: 11}
 fields:
   common:
     Computer: [DeviceName]
@@ -24,4 +26,8 @@ fields:
   registry_set:
     TargetObject: [{join: [RegistryKey, RegistryValueName], sep: "\\"}]
     Details: [RegistryValueData]
+    User: [{join: [InitiatingProcessAccountDomain, InitiatingProcessAccountName], sep: "\\"}]
+  file_event:
+    TargetFilename: [{path: [FolderPath, FileName]}]        # FolderPath is documented as the folder; exports often hold the full path
+    Image: [{path: [InitiatingProcessFolderPath, InitiatingProcessFileName]}]
     User: [{join: [InitiatingProcessAccountDomain, InitiatingProcessAccountName], sep: "\\"}]

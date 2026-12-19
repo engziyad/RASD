@@ -1,0 +1,3 @@
+// Deception - Service Ticket Requested for a Honey SPN Account | ae95a035-3ae6-48b7-8168-384f29612940 | Elastic EQL on rasd-windows-security
+any where
+(((EventID != null and EventID == 4769) and ((ServiceName != null and ServiceName regex """[Ss][Vv][Cc]\_[Ss][Qq][Ll][Rr][Ee][Pp][Oo][Rr][Tt]""") or (ServiceName != null and ServiceName regex """[Ss][Vv][Cc]\_[Ss][Qq][Ll][Rr][Ee][Pp][Oo][Rr][Tt]\@.*""") or (ServiceName != null and ServiceName regex """[Ss][Vv][Cc]\_[Ii][Nn][Tt][Rr][Aa][Nn][Ee][Tt]\_[Aa][Pp][Pp]""") or (ServiceName != null and ServiceName regex """[Ss][Vv][Cc]\_[Ii][Nn][Tt][Rr][Aa][Nn][Ee][Tt]\_[Aa][Pp][Pp]\@.*"""))))

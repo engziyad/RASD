@@ -34,9 +34,23 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 | Detection | Maturity | KQL | SPL | Triage | Response |
 |---|---|---|---|---|---|
-| [T1021.006_wsmprovhost_suspicious_child](../detect/detections/T1021.006_wsmprovhost_suspicious_child/) | Validated | [kql](../queries/kql/T1021.006_wsmprovhost_suspicious_child.kql) | [spl](../queries/spl/T1021.006_wsmprovhost_suspicious_child.spl) | [triage](../detect/detections/T1021.006_wsmprovhost_suspicious_child/triage.md) | [response](../detect/detections/T1021.006_wsmprovhost_suspicious_child/response.md) |
+| [T1021.006_wsmprovhost_suspicious_child](../detect/detections/T1021.006_wsmprovhost_suspicious_child/) | Verified | [kql](../queries/kql/T1021.006_wsmprovhost_suspicious_child.kql) | [spl](../queries/spl/T1021.006_wsmprovhost_suspicious_child.spl) | [triage](../detect/detections/T1021.006_wsmprovhost_suspicious_child/triage.md) | [response](../detect/detections/T1021.006_wsmprovhost_suspicious_child/response.md) |
 
 **DFIR:** [lateral_movement](../dfir/playbooks/lateral_movement.md) · **Purple:** [T1021.006_winrm](scenarios/T1021.006_winrm.md) · **Intel:** Wizard Spider
+
+## [T1039](https://attack.mitre.org/techniques/T1039/) Data from Network Shared Drive
+
+**Red:** [Decoy document open - render the beacon document from the file share](../red/windows/decoy_document_open/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Web access log (beacon server) | GET of the document's token path | The request the rendered document makes for its letterhead image, logged by the beacon server with the opener's address | `T1039_decoy_document_beacon` |
+
+| Detection | Maturity | KQL | SPL | Triage | Response |
+|---|---|---|---|---|---|
+| [T1039_decoy_document_beacon](../detect/detections/T1039_decoy_document_beacon/) | Reference | [kql](../queries/kql/T1039_decoy_document_beacon.kql) | [spl](../queries/spl/T1039_decoy_document_beacon.spl) | [triage](../detect/detections/T1039_decoy_document_beacon/triage.md) | [response](../detect/detections/T1039_decoy_document_beacon/response.md) |
+
+**DFIR:** [decoy_document_beacon](../dfir/playbooks/decoy_document_beacon.md) · **DFIR:** [honey_file_access](../dfir/playbooks/honey_file_access.md) · **Purple:** [T1039_decoy_document](scenarios/T1039_decoy_document.md) · **Intel:** APT28, Fox Kitten
 
 ## [T1046](https://attack.mitre.org/techniques/T1046/) Network Service Discovery
 
@@ -49,9 +63,24 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 | Detection | Maturity | KQL | SPL | Triage | Response |
 |---|---|---|---|---|---|
-| [T1046_decoy_service_interaction](../detect/detections/T1046_decoy_service_interaction/) | Validated | [kql](../queries/kql/T1046_decoy_service_interaction.kql) | [spl](../queries/spl/T1046_decoy_service_interaction.spl) | [triage](../detect/detections/T1046_decoy_service_interaction/triage.md) | [response](../detect/detections/T1046_decoy_service_interaction/response.md) |
+| [T1046_decoy_service_interaction](../detect/detections/T1046_decoy_service_interaction/) | Verified | [kql](../queries/kql/T1046_decoy_service_interaction.kql) | [spl](../queries/spl/T1046_decoy_service_interaction.spl) | [triage](../detect/detections/T1046_decoy_service_interaction/triage.md) | [response](../detect/detections/T1046_decoy_service_interaction/response.md) |
 
 **DFIR:** [decoy_service_interaction](../dfir/playbooks/decoy_service_interaction.md) · **Purple:** [T1046_decoy_service](scenarios/T1046_decoy_service.md) · **Intel:** OilRig, Lazarus Group, APT41, Rocke, Fox Kitten, APT39, Volt Typhoon
+
+## [T1047](https://attack.mitre.org/techniques/T1047/) Windows Management Instrumentation
+
+**Red:** [A process started through WMI (Win32_Process.Create)](../red/windows/wmi_process_create/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Sysmon | 1 · ProcessCreate | cmd.exe whose parent is WmiPrvSE.exe | `T1047_process_created_through_wmi` |
+| Microsoft-Windows-WMI-Activity/Operational | 5857 / 5861 · provider and consumer activity | WMI's own record of the provider that carried out the call, when the channel is collected | investigation |
+
+| Detection | Maturity | KQL | SPL | Triage | Response |
+|---|---|---|---|---|---|
+| [T1047_process_created_through_wmi](../detect/detections/T1047_process_created_through_wmi/) | SIEM-Ready | [kql](../queries/kql/T1047_process_created_through_wmi.kql) | [spl](../queries/spl/T1047_process_created_through_wmi.spl) | [triage](../detect/detections/T1047_process_created_through_wmi/triage.md) | [response](../detect/detections/T1047_process_created_through_wmi/response.md) |
+
+**DFIR:** [lateral_movement](../dfir/playbooks/lateral_movement.md) · **Purple:** [T1047_process_created_through_wmi](scenarios/T1047_process_created_through_wmi.md) · **Intel:** Wizard Spider
 
 ## [T1053.003](https://attack.mitre.org/techniques/T1053/003/) Scheduled Task/Job: Cron
 
@@ -115,7 +144,7 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 | Detection | Maturity | KQL | SPL | Triage | Response |
 |---|---|---|---|---|---|
-| [T1059.004_linux_suspicious_shell_execution](../detect/detections/T1059.004_linux_suspicious_shell_execution/) | Validated | [kql](../queries/kql/T1059.004_linux_suspicious_shell_execution.kql) | [spl](../queries/spl/T1059.004_linux_suspicious_shell_execution.spl) | [triage](../detect/detections/T1059.004_linux_suspicious_shell_execution/triage.md) | [response](../detect/detections/T1059.004_linux_suspicious_shell_execution/response.md) |
+| [T1059.004_linux_suspicious_shell_execution](../detect/detections/T1059.004_linux_suspicious_shell_execution/) | Verified | [kql](../queries/kql/T1059.004_linux_suspicious_shell_execution.kql) | [spl](../queries/spl/T1059.004_linux_suspicious_shell_execution.spl) | [triage](../detect/detections/T1059.004_linux_suspicious_shell_execution/triage.md) | [response](../detect/detections/T1059.004_linux_suspicious_shell_execution/response.md) |
 
 **DFIR:** [linux_persistence](../dfir/playbooks/linux_persistence.md) · **Purple:** [T1059.004_unix_shell](scenarios/T1059.004_unix_shell.md) · **Intel:** Rocke
 
@@ -131,9 +160,77 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 | Detection | Maturity | KQL | SPL | Triage | Response |
 |---|---|---|---|---|---|
-| [T1078.002_honey_account_authentication](../detect/detections/T1078.002_honey_account_authentication/) | Reference | [kql](../queries/kql/T1078.002_honey_account_authentication.kql) | [spl](../queries/spl/T1078.002_honey_account_authentication.spl) | [triage](../detect/detections/T1078.002_honey_account_authentication/triage.md) | [response](../detect/detections/T1078.002_honey_account_authentication/response.md) |
+| [T1078.002_honey_account_authentication](../detect/detections/T1078.002_honey_account_authentication/) | Verified | [kql](../queries/kql/T1078.002_honey_account_authentication.kql) | [spl](../queries/spl/T1078.002_honey_account_authentication.spl) | [triage](../detect/detections/T1078.002_honey_account_authentication/triage.md) | [response](../detect/detections/T1078.002_honey_account_authentication/response.md) |
 
 **DFIR:** [honey_account_use](../dfir/playbooks/honey_account_use.md) · **DFIR:** [honey_file_access](../dfir/playbooks/honey_file_access.md) · **Purple:** [T1078.002_honey_account](scenarios/T1078.002_honey_account.md) · **Intel:** OilRig, Wizard Spider, Volt Typhoon
+
+## [T1098.001](https://attack.mitre.org/techniques/T1098/001/) Account Manipulation: Additional Cloud Credentials
+
+**Red:** [AWS IAM console password created for a user](../red/linux/aws_iam_login_profile/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| AWS CloudTrail | iam.amazonaws.com CreateUser | The run's own IAM user created | investigation |
+| AWS CloudTrail | iam.amazonaws.com CreateLoginProfile, no errorCode | The console password created for that user | `T1098.001_aws_login_profile_created` |
+| AWS CloudTrail | iam.amazonaws.com DeleteLoginProfile and DeleteUser | The password and the user removed | investigation |
+
+**Red:** [Microsoft Entra ID client secret added to an application](../red/linux/entra_app_credential/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Microsoft Entra ID audit log | Add application · ApplicationManagement, Core Directory | The run's own application registered | investigation |
+| Microsoft Entra ID audit log | Update application – Certificates and secrets management · result success | The client secret added to the application, its key in KeyDescription | `T1098.001_entra_application_credential_added` |
+| Microsoft Entra ID audit log | Delete application, Hard delete application | The application deleted, then purged from the deleted items | investigation |
+
+| Detection | Maturity | KQL | SPL | Triage | Response |
+|---|---|---|---|---|---|
+| [T1098.001_aws_login_profile_created](../detect/detections/T1098.001_aws_login_profile_created/) | SIEM-Ready | [kql](../queries/kql/T1098.001_aws_login_profile_created.kql) | [spl](../queries/spl/T1098.001_aws_login_profile_created.spl) | [triage](../detect/detections/T1098.001_aws_login_profile_created/triage.md) | [response](../detect/detections/T1098.001_aws_login_profile_created/response.md) |
+| [T1098.001_entra_application_credential_added](../detect/detections/T1098.001_entra_application_credential_added/) | SIEM-Ready | [kql](../queries/kql/T1098.001_entra_application_credential_added.kql) | [spl](../queries/spl/T1098.001_entra_application_credential_added.spl) | [triage](../detect/detections/T1098.001_entra_application_credential_added/triage.md) | [response](../detect/detections/T1098.001_entra_application_credential_added/response.md) |
+
+**DFIR:** [cloud_account_manipulation](../dfir/playbooks/cloud_account_manipulation.md) · **Purple:** [T1098.001_aws_login_profile](scenarios/T1098.001_aws_login_profile.md) · **Purple:** [T1098.001_entra_application_credential](scenarios/T1098.001_entra_application_credential.md) · **Intel:** APT29
+
+## [T1098.003](https://attack.mitre.org/techniques/T1098/003/) Account Manipulation: Additional Cloud Roles
+
+**Red:** [Azure Contributor role given to a managed identity](../red/linux/azure_role_assignment/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Azure activity log | MICROSOFT.MANAGEDIDENTITY/USERASSIGNEDIDENTITIES/WRITE | The run's own identity created in the lab resource group | investigation |
+| Azure activity log | MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE · Start, with the request body | Contributor requested for the run's identity on the lab resource group, the marker as the description | `T1098.003_azure_privileged_role_assigned` |
+| Azure activity log | MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/DELETE, MICROSOFT.MANAGEDIDENTITY/USERASSIGNEDIDENTITIES/DELETE | The assignment removed, then the identity deleted | investigation |
+
+**Red:** [Microsoft Entra ID directory role assigned to a service principal](../red/linux/entra_directory_role/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Microsoft Entra ID audit log | Add application, Add service principal · ApplicationManagement, Core Directory | The run's own application and its service principal registered | investigation |
+| Microsoft Entra ID audit log | Add member to role · RoleManagement, Core Directory, result success | The Directory Readers role assigned to the run's service principal, the role in Role.DisplayName | `T1098.003_entra_directory_role_assigned` |
+| Microsoft Entra ID audit log | Remove member from role, Delete application, Hard delete application | The role removed, then the application deleted and purged | investigation |
+
+| Detection | Maturity | KQL | SPL | Triage | Response |
+|---|---|---|---|---|---|
+| [T1098.003_azure_privileged_role_assigned](../detect/detections/T1098.003_azure_privileged_role_assigned/) | SIEM-Ready | [kql](../queries/kql/T1098.003_azure_privileged_role_assigned.kql) | [spl](../queries/spl/T1098.003_azure_privileged_role_assigned.spl) | [triage](../detect/detections/T1098.003_azure_privileged_role_assigned/triage.md) | [response](../detect/detections/T1098.003_azure_privileged_role_assigned/response.md) |
+| [T1098.003_entra_directory_role_assigned](../detect/detections/T1098.003_entra_directory_role_assigned/) | SIEM-Ready | [kql](../queries/kql/T1098.003_entra_directory_role_assigned.kql) | [spl](../queries/spl/T1098.003_entra_directory_role_assigned.spl) | [triage](../detect/detections/T1098.003_entra_directory_role_assigned/triage.md) | [response](../detect/detections/T1098.003_entra_directory_role_assigned/response.md) |
+
+**DFIR:** [cloud_account_manipulation](../dfir/playbooks/cloud_account_manipulation.md) · **Purple:** [T1098.003_azure_role_assignment](scenarios/T1098.003_azure_role_assignment.md) · **Purple:** [T1098.003_entra_directory_role](scenarios/T1098.003_entra_directory_role.md) · **Intel:** APT29, LAPSUS$, Scattered Spider, Storm-0501
+
+## [T1098.006](https://attack.mitre.org/techniques/T1098/006/) Account Manipulation: Additional Container Cluster Roles
+
+**Red:** [Kubernetes cluster-admin bound to a service account with a ClusterRoleBinding and a RoleBinding](../red/linux/k8s_cluster_admin_binding/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Kubernetes audit | create clusterrolebindings, stage ResponseComplete, code 201, requestObject.roleRef ClusterRole cluster-admin | cluster-admin bound to the run's service account across the cluster | `T1098.006_kubernetes_cluster_admin_binding` |
+| Kubernetes audit | create rolebindings, stage ResponseComplete, code 201, requestObject.roleRef ClusterRole cluster-admin | cluster-admin bound to the same service account inside the run's namespace | `T1098.006_kubernetes_cluster_admin_binding` |
+| Kubernetes audit | create clusterrolebindings named system:controller:&lt;ns&gt;, requestObject.roleRef ClusterRole &lt;ns&gt; | A near-admin ClusterRole of the run's own bound under a built-in controller's name, as the attack the technique page cites did | `T1098.006_kubernetes_cluster_admin_binding` |
+| Kubernetes audit | create rolebindings, requestObject.roleRef ClusterRole edit | The edit role bound in the namespace; not cluster-admin, so the rule stays quiet | investigation |
+| Kubernetes audit | create clusterrolebindings by system:serviceaccount:&lt;ns&gt;:&lt;ns&gt;-denied, status Failure, code 403 | The service account without the right refused; the rule stays quiet | investigation |
+
+| Detection | Maturity | KQL | SPL | Triage | Response |
+|---|---|---|---|---|---|
+| [T1098.006_kubernetes_cluster_admin_binding](../detect/detections/T1098.006_kubernetes_cluster_admin_binding/) | SIEM-Ready | [kql](../queries/kql/T1098.006_kubernetes_cluster_admin_binding.kql) | [spl](../queries/spl/T1098.006_kubernetes_cluster_admin_binding.spl) | [triage](../detect/detections/T1098.006_kubernetes_cluster_admin_binding/triage.md) | [response](../detect/detections/T1098.006_kubernetes_cluster_admin_binding/response.md) |
+
+**DFIR:** [container_account_manipulation](../dfir/playbooks/container_account_manipulation.md) · **Purple:** [T1098.006_kubernetes_cluster_admin_binding](scenarios/T1098.006_kubernetes_cluster_admin_binding.md) · **Intel:** 
 
 ## [T1110.002](https://attack.mitre.org/techniques/T1110/002/) Brute Force: Password Cracking
 
@@ -163,7 +260,7 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 | Detection | Maturity | KQL | SPL | Triage | Response |
 |---|---|---|---|---|---|
-| [T1110.003_password_spray_burst](../detect/correlations/T1110.003_password_spray_burst/) (correlation) | Validated | [kql](../queries/kql/correlations/T1110.003_password_spray_burst.kql) | [spl](../queries/spl/correlations/T1110.003_password_spray_burst.spl) | [triage](../detect/correlations/T1110.003_password_spray_burst/triage.md) | [response](../detect/correlations/T1110.003_password_spray_burst/response.md) |
+| [T1110.003_password_spray_burst](../detect/correlations/T1110.003_password_spray_burst/) (correlation) | Verified | [kql](../queries/kql/correlations/T1110.003_password_spray_burst.kql) | [spl](../queries/spl/correlations/T1110.003_password_spray_burst.spl) | [triage](../detect/correlations/T1110.003_password_spray_burst/triage.md) | [response](../detect/correlations/T1110.003_password_spray_burst/response.md) |
 
 **DFIR:** [honey_account_use](../dfir/playbooks/honey_account_use.md) · **DFIR:** [password_spray](../dfir/playbooks/password_spray.md) · **Purple:** [T1110.003_password_spray](scenarios/T1110.003_password_spray.md) · **Intel:** APT33, APT28
 
@@ -192,9 +289,44 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 | Detection | Maturity | KQL | SPL | Triage | Response |
 |---|---|---|---|---|---|
-| [T1218.011_rundll32_suspicious_execution](../detect/detections/T1218.011_rundll32_suspicious_execution/) | Validated | [kql](../queries/kql/T1218.011_rundll32_suspicious_execution.kql) | [spl](../queries/spl/T1218.011_rundll32_suspicious_execution.spl) | [triage](../detect/detections/T1218.011_rundll32_suspicious_execution/triage.md) | [response](../detect/detections/T1218.011_rundll32_suspicious_execution/response.md) |
+| [T1218.011_rundll32_suspicious_execution](../detect/detections/T1218.011_rundll32_suspicious_execution/) | Verified | [kql](../queries/kql/T1218.011_rundll32_suspicious_execution.kql) | [spl](../queries/spl/T1218.011_rundll32_suspicious_execution.spl) | [triage](../detect/detections/T1218.011_rundll32_suspicious_execution/triage.md) | [response](../detect/detections/T1218.011_rundll32_suspicious_execution/response.md) |
 
 **DFIR:** [lsass_access](../dfir/playbooks/lsass_access.md) · **DFIR:** [rundll32_proxy_execution](../dfir/playbooks/rundll32_proxy_execution.md) · **Purple:** [T1218.011_rundll32](scenarios/T1218.011_rundll32.md) · **Intel:** APT28, Lazarus Group
+
+## [T1486](https://attack.mitre.org/techniques/T1486/) Data Encrypted for Impact
+
+**Red:** [Files the run created encrypted with AES-256, key kept for recovery](../red/windows/file_encryption/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Sysmon | 11 · FileCreate | One file per document, named after it with .rasdlock appended, written by the encrypting process | `T1486_file_encryption_burst` |
+| Sysmon | 11 · FileCreate | The note of one name left in each of the twenty folders, written by the encrypting process | `T1486_ransom_note_burst` |
+| Sysmon | 23 · FileDelete | The plain copy removed after encryption, when the configuration archives deletions | investigation |
+
+| Detection | Maturity | KQL | SPL | Triage | Response |
+|---|---|---|---|---|---|
+| [T1486_file_encryption_burst](../detect/correlations/T1486_file_encryption_burst/) (correlation) | SIEM-Ready | [kql](../queries/kql/correlations/T1486_file_encryption_burst.kql) | [spl](../queries/spl/correlations/T1486_file_encryption_burst.spl) | [triage](../detect/correlations/T1486_file_encryption_burst/triage.md) | [response](../detect/correlations/T1486_file_encryption_burst/response.md) |
+| [T1486_ransom_note_burst](../detect/correlations/T1486_ransom_note_burst/) (correlation) | SIEM-Ready | [kql](../queries/kql/correlations/T1486_ransom_note_burst.kql) | [spl](../queries/spl/correlations/T1486_ransom_note_burst.spl) | [triage](../detect/correlations/T1486_ransom_note_burst/triage.md) | [response](../detect/correlations/T1486_ransom_note_burst/response.md) |
+
+**DFIR:** [file_encryption](../dfir/playbooks/file_encryption.md) · **Purple:** [T1486_file_encryption_burst](scenarios/T1486_file_encryption_burst.md) · **Intel:** Scattered Spider, Medusa Group
+
+## [T1490](https://attack.mitre.org/techniques/T1490/) Inhibit System Recovery
+
+**Red:** [Shadow copy created by the run, then deleted with vssadmin](../red/windows/shadow_copy_removal/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Sysmon | 1 · ProcessCreate | vssadmin.exe with the delete shadows command line | `T1490_shadow_copy_deletion` |
+| Sysmon | 1 · ProcessCreate | powershell.exe whose command line reads Win32_ShadowCopy and removes the run's copy | `T1490_shadow_copy_removed_from_powershell` |
+| Security | 4688 · A new process has been created | The same process with its command line, when command-line auditing is on | investigation |
+| Application | 8224 · VSS service shut down after idle | The Volume Shadow Copy service records its own work after the deletion | investigation |
+
+| Detection | Maturity | KQL | SPL | Triage | Response |
+|---|---|---|---|---|---|
+| [T1490_shadow_copy_deletion](../detect/detections/T1490_shadow_copy_deletion/) | SIEM-Ready | [kql](../queries/kql/T1490_shadow_copy_deletion.kql) | [spl](../queries/spl/T1490_shadow_copy_deletion.spl) | [triage](../detect/detections/T1490_shadow_copy_deletion/triage.md) | [response](../detect/detections/T1490_shadow_copy_deletion/response.md) |
+| [T1490_shadow_copy_removed_from_powershell](../detect/detections/T1490_shadow_copy_removed_from_powershell/) | SIEM-Ready | [kql](../queries/kql/T1490_shadow_copy_removed_from_powershell.kql) | [spl](../queries/spl/T1490_shadow_copy_removed_from_powershell.spl) | [triage](../detect/detections/T1490_shadow_copy_removed_from_powershell/triage.md) | [response](../detect/detections/T1490_shadow_copy_removed_from_powershell/response.md) |
+
+**DFIR:** [recovery_inhibition](../dfir/playbooks/recovery_inhibition.md) · **Purple:** [T1490_shadow_copy_deletion](scenarios/T1490_shadow_copy_deletion.md) · **Intel:** Wizard Spider
 
 ## [T1547.001](https://attack.mitre.org/techniques/T1547/001/) Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder
 
@@ -225,6 +357,23 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 
 **DFIR:** [honey_file_access](../dfir/playbooks/honey_file_access.md) · **Purple:** [T1552.001_honey_file](scenarios/T1552.001_honey_file.md) · **Intel:** OilRig, MuddyWater, APT33, Fox Kitten
 
+## [T1552.007](https://attack.mitre.org/techniques/T1552/007/) Unsecured Credentials: Container API
+
+**Red:** [Kubernetes Secrets read through the API by the admin and by a pod token](../red/linux/k8s_secret_read/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Kubernetes audit | create namespaces, secrets, serviceaccounts, roles, rolebindings | The run's own namespace and the objects in it created | investigation |
+| Kubernetes audit | get secrets, stage ResponseComplete, no Failure status | The run's Secret read by the cluster admin | `T1552.007_kubernetes_secret_read` |
+| Kubernetes audit | list secrets by system:serviceaccount:&lt;ns&gt;:&lt;ns&gt;, stage ResponseComplete | The namespace's Secrets listed with the service account's token | `T1552.007_kubernetes_secret_read` |
+| Kubernetes audit | delete namespaces, and the namespace controller's list of the namespace's Secrets | The namespace removed; the controller's reads are its work and stay quiet | investigation |
+
+| Detection | Maturity | KQL | SPL | Triage | Response |
+|---|---|---|---|---|---|
+| [T1552.007_kubernetes_secret_read](../detect/detections/T1552.007_kubernetes_secret_read/) | SIEM-Ready | [kql](../queries/kql/T1552.007_kubernetes_secret_read.kql) | [spl](../queries/spl/T1552.007_kubernetes_secret_read.spl) | [triage](../detect/detections/T1552.007_kubernetes_secret_read/triage.md) | [response](../detect/detections/T1552.007_kubernetes_secret_read/response.md) |
+
+**DFIR:** [container_credential_access](../dfir/playbooks/container_credential_access.md) · **Purple:** [T1552.007_kubernetes_secret_read](scenarios/T1552.007_kubernetes_secret_read.md) · **Intel:** Peirates
+
 ## [T1558.003](https://attack.mitre.org/techniques/T1558/003/) Steal or Forge Kerberos Tickets: Kerberoasting
 
 **Red:** [Kerberoasting - request service tickets for lab SPNs](../red/active_directory/kerberoasting/)
@@ -241,6 +390,21 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 | [T1558.003_kerberoasting_volume](../detect/correlations/T1558.003_kerberoasting_volume/) (correlation) | Reference | [kql](../queries/kql/correlations/T1558.003_kerberoasting_volume.kql) | [spl](../queries/spl/correlations/T1558.003_kerberoasting_volume.spl) | [triage](../detect/correlations/T1558.003_kerberoasting_volume/triage.md) | [response](../detect/correlations/T1558.003_kerberoasting_volume/response.md) |
 
 **DFIR:** [crackable_decoy_use](../dfir/playbooks/crackable_decoy_use.md) · **DFIR:** [honey_account_use](../dfir/playbooks/honey_account_use.md) · **DFIR:** [kerberoasting](../dfir/playbooks/kerberoasting.md) · **Purple:** [T1558.003_honey_spn](scenarios/T1558.003_honey_spn.md) · **Purple:** [T1558.003_kerberoasting](scenarios/T1558.003_kerberoasting.md) · **Intel:** Wizard Spider
+
+## [T1560.001](https://attack.mitre.org/techniques/T1560/001/) Archive Collected Data: Archive via Utility
+
+**Red:** [Files staged and packed with the built-in tar.exe](../red/windows/archive_staging/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Sysmon | 1 · ProcessCreate | tar.exe with -a -c -f and the archive's path in ProgramData | `T1560.001_archive_staged_for_collection` |
+| Sysmon | 11 · FileCreate | The archive written by tar.exe | investigation |
+
+| Detection | Maturity | KQL | SPL | Triage | Response |
+|---|---|---|---|---|---|
+| [T1560.001_archive_staged_for_collection](../detect/detections/T1560.001_archive_staged_for_collection/) | SIEM-Ready | [kql](../queries/kql/T1560.001_archive_staged_for_collection.kql) | [spl](../queries/spl/T1560.001_archive_staged_for_collection.spl) | [triage](../detect/detections/T1560.001_archive_staged_for_collection/triage.md) | [response](../detect/detections/T1560.001_archive_staged_for_collection/response.md) |
+
+**DFIR:** [data_staging](../dfir/playbooks/data_staging.md) · **Purple:** [T1560.001_archive_staged_for_collection](scenarios/T1560.001_archive_staged_for_collection.md) · **Intel:** Wizard Spider
 
 ## [T1569.002](https://attack.mitre.org/techniques/T1569/002/) System Services: Service Execution
 
@@ -268,11 +432,61 @@ For each technique: the offensive test that produces it, the telemetry it leaves
 | Web server / reverse proxy access log | HTTP request · 401 / 403 | A burst of rejected requests across many API paths from one client | `T1595.003_api_auth_probing` |
 | Application log | authentication failure | Token validation errors (missing header, invalid signature), when the application logs them | investigation |
 
+**Red:** [Decoy web path probe - read robots.txt and request what it hides](../red/web/decoy_web_path_probe/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Web access log (the server that publishes the decoy path) | GET of the decoy path | The request for the path robots.txt hides, logged with the client's address; the user agent carries the run marker, which binds the record to this run | `T1595.003_decoy_web_path_request` |
+| Web access log (the server that publishes the decoy path) | GET of robots.txt | The read that came before it; the rule does not fire on it, and it is the first thing to look for around an alert | investigation |
+
 | Detection | Maturity | KQL | SPL | Triage | Response |
 |---|---|---|---|---|---|
+| [T1595.003_decoy_web_path_request](../detect/detections/T1595.003_decoy_web_path_request/) | SIEM-Ready | [kql](../queries/kql/T1595.003_decoy_web_path_request.kql) | [spl](../queries/spl/T1595.003_decoy_web_path_request.spl) | [triage](../detect/detections/T1595.003_decoy_web_path_request/triage.md) | [response](../detect/detections/T1595.003_decoy_web_path_request/response.md) |
 | [T1595.003_api_auth_probing](../detect/correlations/T1595.003_api_auth_probing/) (correlation) | Reference | [kql](../queries/kql/correlations/T1595.003_api_auth_probing.kql) | [spl](../queries/spl/correlations/T1595.003_api_auth_probing.spl) | [triage](../detect/correlations/T1595.003_api_auth_probing/triage.md) | [response](../detect/correlations/T1595.003_api_auth_probing/response.md) |
 
-**DFIR:** [web_application_attack](../dfir/playbooks/web_application_attack.md) · **Purple:** [T1595.003_api_auth_probing](scenarios/T1595.003_api_auth_probing.md) · **Intel:** APT41, Volatile Cedar
+**DFIR:** [decoy_web_path_request](../dfir/playbooks/decoy_web_path_request.md) · **DFIR:** [web_application_attack](../dfir/playbooks/web_application_attack.md) · **Purple:** [T1595.003_api_auth_probing](scenarios/T1595.003_api_auth_probing.md) · **Purple:** [T1595.003_decoy_web_path](scenarios/T1595.003_decoy_web_path.md) · **Intel:** APT41, Volatile Cedar
+
+## [T1609](https://attack.mitre.org/techniques/T1609/) Container Administration Command
+
+**Red:** [Kubernetes commands run inside a pod through the API, over WebSocket, over SPDY and in a debug container](../red/linux/k8s_pod_exec/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Kubernetes audit | create namespaces, pods, serviceaccounts, roles, rolebindings | The run's own namespace and the objects in it created | investigation |
+| Kubernetes audit | get pods/exec, stage ResponseStarted, code 101 (WebSocket) | id run in the pod by the cluster admin over WebSocket | `T1609_kubernetes_pod_exec` |
+| Kubernetes audit | create pods/exec, stage ResponseStarted, code 101 (SPDY) | id run in the pod by the cluster admin over SPDY, and by the service account's token | `T1609_kubernetes_pod_exec` |
+| Kubernetes audit | pods/exec by system:serviceaccount:&lt;ns&gt;:&lt;ns&gt;-denied, stage ResponseComplete, status Failure, code 403 | The service account without the right refused; no ResponseStarted record, so the rule stays quiet | investigation |
+| Kubernetes audit | patch pods/ephemeralcontainers, stage ResponseComplete, code 200 | A debug container added to the running pod | `T1609_kubernetes_pod_exec` |
+
+| Detection | Maturity | KQL | SPL | Triage | Response |
+|---|---|---|---|---|---|
+| [T1609_kubernetes_pod_exec](../detect/detections/T1609_kubernetes_pod_exec/) | SIEM-Ready | [kql](../queries/kql/T1609_kubernetes_pod_exec.kql) | [spl](../queries/spl/T1609_kubernetes_pod_exec.spl) | [triage](../detect/detections/T1609_kubernetes_pod_exec/triage.md) | [response](../detect/detections/T1609_kubernetes_pod_exec/response.md) |
+
+**DFIR:** [container_execution](../dfir/playbooks/container_execution.md) · **Purple:** [T1609_kubernetes_pod_exec](scenarios/T1609_kubernetes_pod_exec.md) · **Intel:** Peirates, TeamTNT
+
+## [T1685.002](https://attack.mitre.org/techniques/T1685/002/) Disable or Modify Tools: Disable or Modify Cloud Log
+
+**Red:** [AWS CloudTrail trail stopped and deleted](../red/linux/aws_cloudtrail_logging_stop/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| AWS CloudTrail | cloudtrail.amazonaws.com CreateTrail and StartLogging | The run's own trail created and started | investigation |
+| AWS CloudTrail | cloudtrail.amazonaws.com StopLogging, no errorCode | The trail stopped | `T1685.002_aws_cloudtrail_logging_stopped` |
+| AWS CloudTrail | cloudtrail.amazonaws.com DeleteTrail, no errorCode | The trail deleted | `T1685.002_aws_cloudtrail_logging_stopped` |
+
+**Red:** [Azure diagnostic setting deleted](../red/linux/azure_diagnostic_setting_removal/)
+
+| Telemetry | Event | What it shows | Used by |
+|---|---|---|---|
+| Azure activity log | MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/WRITE · Start and Success | The run's own setting written on the lab resource | investigation |
+| Azure activity log | MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE · Start and Success | The same setting deleted | `T1685.002_azure_diagnostic_setting_deleted` |
+
+| Detection | Maturity | KQL | SPL | Triage | Response |
+|---|---|---|---|---|---|
+| [T1685.002_aws_cloudtrail_logging_stopped](../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/) | SIEM-Ready | [kql](../queries/kql/T1685.002_aws_cloudtrail_logging_stopped.kql) | [spl](../queries/spl/T1685.002_aws_cloudtrail_logging_stopped.spl) | [triage](../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/triage.md) | [response](../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/response.md) |
+| [T1685.002_azure_diagnostic_setting_deleted](../detect/detections/T1685.002_azure_diagnostic_setting_deleted/) | SIEM-Ready | [kql](../queries/kql/T1685.002_azure_diagnostic_setting_deleted.kql) | [spl](../queries/spl/T1685.002_azure_diagnostic_setting_deleted.spl) | [triage](../detect/detections/T1685.002_azure_diagnostic_setting_deleted/triage.md) | [response](../detect/detections/T1685.002_azure_diagnostic_setting_deleted/response.md) |
+
+**DFIR:** [cloud_logging_tampering](../dfir/playbooks/cloud_logging_tampering.md) · **Purple:** [T1685.002_aws_cloudtrail_logging](scenarios/T1685.002_aws_cloudtrail_logging.md) · **Purple:** [T1685.002_azure_diagnostic_setting](scenarios/T1685.002_azure_diagnostic_setting.md) · **Intel:** APT29
 
 ## [T1685.005](https://attack.mitre.org/techniques/T1685/005/) Disable or Modify Tools: Clear Windows Event Logs
 

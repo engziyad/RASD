@@ -1,0 +1,88 @@
+id: aws_cloudtrail_logging_stop
+name: AWS CloudTrail trail stopped and deleted
+platform: linux
+mitre:
+  technique: T1685.002
+  technique_name: "Disable or Modify Tools: Disable or Modify Cloud Log"
+  tactics: [defense-impairment]
+objective: >
+  Do what an intruder with CloudTrail rights in an AWS account does to blind its SIEM: stop a trail and delete it. The
+  run creates its own trail and S3 bucket, both named after the run marker, in a lab account, starts logging, stops it
+  and deletes the trail, so nothing that existed before the run is changed; CloudTrail records each call, and the stop
+  and the delete must fire the rule.
+prerequisites:
+  - Linux lab host with the AWS CLI v2, signed in to the lab account with rights on CloudTrail and on S3 buckets named rasd-*
+  - "RASD_AWS_LAB_ACCOUNT: the 12-digit id of the lab account; the run refuses any other account"
+  - The lab account's CloudTrail delivered to the SIEM by another trail (or read from event history), so the run's calls are recorded
+safety:
+  - Runs only with --lab-confirmed on a disposable lab host you own, marked by /etc/rasd-lab-host (red/lab/README.md, Lab guard)
+  - Runs only when the CLI's account is the one in RASD_AWS_LAB_ACCOUNT
+  - Only a trail and a bucket the run creates are stopped and deleted, both named after the run marker; a trail or bucket of that name that already exists stops the run
+  - cleanup.sh deletes the trail and the bucket by their marker names if the run left them, and confirms both are gone
+execution:
+  - "python3 red/run_red.py --test aws_cloudtrail_logging_stop --lab-confirmed"
+  - "Export the CloudTrail records of the run window from the SIEM (aws:cloudtrail, AWSCloudTrail) or from event history, then rasd evidence"
+  - collect_artifacts.sh saves the event history records of the run's own trail
+  - cleanup.sh deletes the trail and the bucket by their marker names if they are still there
+steps:
+  - id: stop_and_delete
+    name: Create a trail named after the marker in the lab account, start it, stop it, then delete it
+    script: emulate_cloudtrail_stop.sh
+    detections: [T1685.002_aws_cloudtrail_logging_stopped]
+    bind:
+      T1685.002_aws_cloudtrail_logging_stopped: '{marker}'
+scripts:
+  cleanup: cleanup.sh
+  collect: collect_artifacts.sh
+telemetry:
+  - source: AWS CloudTrail
+    event: "cloudtrail.amazonaws.com CreateTrail and StartLogging"
+    description: The run's own trail created and started
+    fields:
+      eventSource: 'cloudtrail.amazonaws.com'
+      eventName: 'CreateTrail'
+      requestParameters.name: '<marker>'
+  - source: AWS CloudTrail
+    event: "cloudtrail.amazonaws.com StopLogging, no errorCode"
+    description: The trail stopped
+    fields:
+      eventSource: 'cloudtrail.amazonaws.com'
+      eventName: 'StopLogging'
+      requestParameters.name: 'arn:aws:cloudtrail:<region>:<account>:trail/<marker>'
+    used_by: [T1685.002_aws_cloudtrail_logging_stopped]
+  - source: AWS CloudTrail
+    event: "cloudtrail.amazonaws.com DeleteTrail, no errorCode"
+    description: The trail deleted
+    fields:
+      eventSource: 'cloudtrail.amazonaws.com'
+      eventName: 'DeleteTrail'
+      requestParameters.name: '<marker>'
+    used_by: [T1685.002_aws_cloudtrail_logging_stopped]
+logging:
+  - "The lab account's management events delivered by a trail to S3 and read by the SIEM (Splunk Add-on for AWS, aws:cloudtrail; Microsoft Sentinel's AWS S3 connector, AWSCloudTrail)"
+dfir_artifacts:
+  - artifact: CloudTrail event history of the account
+    location: AWS CloudTrail event history (90 days of management events in each region), and the trail's copy in the SIEM
+    collect: aws cloudtrail lookup-events --lookup-attributes AttributeKey=EventSource,AttributeValue=cloudtrail.amazonaws.com --start-time <alert time - 24h>
+    purpose: Who stopped, deleted or changed which trail, when, from where and with what client
+  - artifact: The account's trails and their status
+    location: AWS CloudTrail, every region
+    collect: aws cloudtrail describe-trails --include-shadow-trails && aws cloudtrail get-trail-status --name <trail>
+    purpose: What is still recorded and delivered, and where
+cleanup:
+  actions:
+    - Deletes the trail named after the marker if the run left it
+    - Empties and deletes the S3 bucket named after the marker if the run left it
+  verify: aws cloudtrail get-trail --name <marker> and aws s3api head-bucket --bucket <marker bucket> both find nothing
+sample_output:
+  console: |
+    [T1685.002] Create a trail named after the marker in the lab account, start it, stop it, then delete it
+    created trail rasd_1a2b3c4d (bucket rasd-1a2b3c4d-trail-123456789012) and started logging
+    stopped logging on trail rasd_1a2b3c4d
+    deleted trail rasd_1a2b3c4d
+    [cleanup] verified: no trail named rasd_1a2b3c4d and no bucket named rasd-1a2b3c4d-trail-123456789012
+  events:
+    - detection: T1685.002_aws_cloudtrail_logging_stopped
+      case: "red: aws_cloudtrail_logging_stop emulation"
+dfir_playbook: dfir/playbooks/cloud_logging_tampering.md
+purple_scenario: purple/scenarios/T1685.002_aws_cloudtrail_logging.md

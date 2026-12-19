@@ -1,0 +1,402 @@
+{
+  "name": "RASD coverage matrix",
+  "versions": {
+    "attack": "19",
+    "navigator": "5.1.0",
+    "layer": "4.5"
+  },
+  "domain": "enterprise-attack",
+  "description": "Verified / Partial / Blocked / Gap per technique, from rasd coverage matrix; the score is the priority",
+  "techniques": [
+    {
+      "techniqueID": "T1003.001",
+      "color": "#f9a825",
+      "score": 36,
+      "comment": "Partial; priority 36; SigmaHQ r2026-07-01: 75 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1005",
+      "color": "#c62828",
+      "score": 43,
+      "comment": "Gap; priority 43; SigmaHQ r2026-07-01: 12 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1016",
+      "color": "#c62828",
+      "score": 42,
+      "comment": "Gap; priority 42; SigmaHQ r2026-07-01: 4 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1021.002",
+      "color": "#c62828",
+      "score": 37,
+      "comment": "Gap; priority 37; SigmaHQ r2026-07-01: 35 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1021.006",
+      "color": "#2e7d32",
+      "score": 10,
+      "comment": "Verified; priority 10; SigmaHQ r2026-07-01: 10 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1027",
+      "color": "#c62828",
+      "score": 33,
+      "comment": "Gap; priority 33; SigmaHQ r2026-07-01: 86 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1036.005",
+      "color": "#c62828",
+      "score": 47,
+      "comment": "Gap; priority 47; SigmaHQ r2026-07-01: 20 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1039",
+      "color": "#2e7d32",
+      "score": 11,
+      "comment": "Verified; priority 11; SigmaHQ r2026-07-01: 2 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1046",
+      "color": "#2e7d32",
+      "score": 14,
+      "comment": "Verified; priority 14; SigmaHQ r2026-07-01: 17 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1047",
+      "color": "#2e7d32",
+      "score": 14,
+      "comment": "Verified; priority 14; SigmaHQ r2026-07-01: 50 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1053.003",
+      "color": "#2e7d32",
+      "score": 9,
+      "comment": "Verified; priority 9; SigmaHQ r2026-07-01: 5 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1053.005",
+      "color": "#2e7d32",
+      "score": 15,
+      "comment": "Verified; priority 15; SigmaHQ r2026-07-01: 45 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1059.001",
+      "color": "#2e7d32",
+      "score": 16,
+      "comment": "Verified; priority 16; SigmaHQ r2026-07-01: 201 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1059.003",
+      "color": "#c62828",
+      "score": 48,
+      "comment": "Gap; priority 48; SigmaHQ r2026-07-01: 41 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1059.004",
+      "color": "#2e7d32",
+      "score": 12,
+      "comment": "Verified; priority 12; SigmaHQ r2026-07-01: 17 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1059.005",
+      "color": "#c62828",
+      "score": 43,
+      "comment": "Gap; priority 43; SigmaHQ r2026-07-01: 28 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1070.004",
+      "color": "#c62828",
+      "score": 43,
+      "comment": "Gap; priority 43; SigmaHQ r2026-07-01: 9 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1071.001",
+      "color": "#c62828",
+      "score": 45,
+      "comment": "Gap; priority 45; SigmaHQ r2026-07-01: 39 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1078",
+      "color": "#c62828",
+      "score": 43,
+      "comment": "Gap; priority 43; SigmaHQ r2026-07-01: 49 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1078.002",
+      "color": "#2e7d32",
+      "score": 13,
+      "comment": "Verified; priority 13; SigmaHQ r2026-07-01: 3 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1082",
+      "color": "#c62828",
+      "score": 45,
+      "comment": "Gap; priority 45; SigmaHQ r2026-07-01: 18 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1083",
+      "color": "#c62828",
+      "score": 74,
+      "comment": "Gap; priority 74; SigmaHQ r2026-07-01: 17 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1087.002",
+      "color": "#6d4c41",
+      "score": 68,
+      "comment": "Blocked; priority 68; SigmaHQ r2026-07-01: 19 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1098.001",
+      "color": "#f9a825",
+      "score": 19,
+      "comment": "Partial; priority 19; SigmaHQ r2026-07-01: 3 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1098.003",
+      "color": "#f9a825",
+      "score": 23,
+      "comment": "Partial; priority 23; SigmaHQ r2026-07-01: 7 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1098.006",
+      "color": "#2e7d32",
+      "score": 3,
+      "comment": "Verified; priority 3; SigmaHQ r2026-07-01: 0 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1105",
+      "color": "#c62828",
+      "score": 50,
+      "comment": "Gap; priority 50; SigmaHQ r2026-07-01: 75 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1110.001",
+      "color": "#c62828",
+      "score": 18,
+      "comment": "Gap; priority 18; SigmaHQ r2026-07-01: 2 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1110.002",
+      "color": "#2e7d32",
+      "score": 10,
+      "comment": "Verified; priority 10; SigmaHQ r2026-07-01: 1 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1110.003",
+      "color": "#2e7d32",
+      "score": 12,
+      "comment": "Verified; priority 12; SigmaHQ r2026-07-01: 0 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1190",
+      "color": "#2e7d32",
+      "score": 15,
+      "comment": "Verified; priority 15; SigmaHQ r2026-07-01: 147 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1204.001",
+      "color": "#c62828",
+      "score": 44,
+      "comment": "Gap; priority 44; SigmaHQ r2026-07-01: 4 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1204.002",
+      "color": "#c62828",
+      "score": 50,
+      "comment": "Gap; priority 50; SigmaHQ r2026-07-01: 32 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1218.011",
+      "color": "#2e7d32",
+      "score": 13,
+      "comment": "Verified; priority 13; SigmaHQ r2026-07-01: 42 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1486",
+      "color": "#2e7d32",
+      "score": 13,
+      "comment": "Verified; priority 13; SigmaHQ r2026-07-01: 14 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1490",
+      "color": "#2e7d32",
+      "score": 11,
+      "comment": "Verified; priority 11; SigmaHQ r2026-07-01: 26 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1505.003",
+      "color": "#6d4c41",
+      "score": 68,
+      "comment": "Blocked; priority 68; SigmaHQ r2026-07-01: 33 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1547.001",
+      "color": "#2e7d32",
+      "score": 15,
+      "comment": "Verified; priority 15; SigmaHQ r2026-07-01: 38 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1552.001",
+      "color": "#2e7d32",
+      "score": 12,
+      "comment": "Verified; priority 12; SigmaHQ r2026-07-01: 20 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1552.007",
+      "color": "#2e7d32",
+      "score": 6,
+      "comment": "Verified; priority 6; SigmaHQ r2026-07-01: 3 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1558.003",
+      "color": "#2e7d32",
+      "score": 10,
+      "comment": "Verified; priority 10; SigmaHQ r2026-07-01: 16 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1558.004",
+      "color": "#c62828",
+      "score": 0,
+      "comment": "Gap; priority 0; SigmaHQ r2026-07-01: 0 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1560.001",
+      "color": "#2e7d32",
+      "score": 14,
+      "comment": "Verified; priority 14; SigmaHQ r2026-07-01: 10 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1566.001",
+      "color": "#c62828",
+      "score": 49,
+      "comment": "Gap; priority 49; SigmaHQ r2026-07-01: 21 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1566.002",
+      "color": "#c62828",
+      "score": 43,
+      "comment": "Gap; priority 43; SigmaHQ r2026-07-01: 3 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1569.002",
+      "color": "#2e7d32",
+      "score": 12,
+      "comment": "Verified; priority 12; SigmaHQ r2026-07-01: 39 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1594",
+      "color": "#c62828",
+      "score": 22,
+      "comment": "Gap; priority 22; SigmaHQ r2026-07-01: 0 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1595.003",
+      "color": "#2e7d32",
+      "score": 8,
+      "comment": "Verified; priority 8; SigmaHQ r2026-07-01: 0 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1606",
+      "color": "#6d4c41",
+      "score": 30,
+      "comment": "Blocked; priority 30; SigmaHQ r2026-07-01: 1 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1609",
+      "color": "#2e7d32",
+      "score": 8,
+      "comment": "Verified; priority 8; SigmaHQ r2026-07-01: 3 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1685.002",
+      "color": "#f9a825",
+      "score": 19,
+      "comment": "Partial; priority 19; SigmaHQ r2026-07-01: 3 rule(s)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1685.005",
+      "color": "#2e7d32",
+      "score": 12,
+      "comment": "Verified; priority 12; SigmaHQ r2026-07-01: 8 rule(s)",
+      "enabled": true
+    }
+  ],
+  "legendItems": [
+    {
+      "label": "Verified",
+      "color": "#2e7d32"
+    },
+    {
+      "label": "Partial",
+      "color": "#f9a825"
+    },
+    {
+      "label": "Blocked",
+      "color": "#6d4c41"
+    },
+    {
+      "label": "Gap",
+      "color": "#c62828"
+    }
+  ],
+  "gradient": {
+    "colors": [
+      "#ffffff",
+      "#c62828"
+    ],
+    "minValue": 0,
+    "maxValue": 100
+  }
+}

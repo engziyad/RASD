@@ -4,8 +4,8 @@
 
 | | |
 |---|---|
-| **Engineering Score** | **100/100** average across 23 detections (19 single-event rules, 4 correlations) |
-| **Operational Score** | **87/100** average across 22 Validated detections (lab evidence) |
+| **Engineering Score** | **100/100** average across 40 detections (34 single-event rules, 6 correlations) |
+| **Operational Score** | **76/100** average across 32 Verified detections (lab evidence) |
 
 ## Engineering Score
 
@@ -13,20 +13,35 @@
 |---|---|---|---|---|---|---|---|---|---|
 | [Suspicious Process Access to LSASS Memory](../detections/T1003.001_lsass_memory_access/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Suspicious Child Process of a WinRM Session Host](../detections/T1021.006_wsmprovhost_suspicious_child/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
-| [Deception - Interaction With a Decoy Network Service](../detections/T1046_decoy_service_interaction/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
+| [Deception - Decoy Document Opened (Beacon Requested)](../detections/T1039_decoy_document_beacon/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
+| [Deception - Interaction With a Decoy Network Service](../detections/T1046_decoy_service_interaction/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | no fuzzer rewriting reaches the fields it reads |
+| [Process Created Through WMI, by wmic or as a Shell Under the WMI Provider Host](../detections/T1047_process_created_through_wmi/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Crontab Installed From Standard Input or a File](../detections/T1053.003_crontab_noninteractive_install/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Scheduled Task Registered via PowerShell ScheduledTasks Cmdlets](../detections/T1053.005_powershell_scheduled_task_creation/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Scheduled Task Created With Suspicious Action](../detections/T1053.005_schtasks_suspicious_creation/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [PowerShell Execution With Encoded Command](../detections/T1059.001_powershell_encoded_command/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Linux Shell Executing Decoded Base64 or Code From a Temporary Directory](../detections/T1059.004_linux_suspicious_shell_execution/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Deception - Authentication Attempt With a Honey Account](../detections/T1078.002_honey_account_authentication/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
+| [AWS IAM Console Password Created for a User](../detections/T1098.001_aws_login_profile_created/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | no fuzzer rewriting reaches the fields it reads |
+| [Microsoft Entra ID Credential Added to an Application or Service Principal](../detections/T1098.001_entra_application_credential_added/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | no fuzzer rewriting reaches the fields it reads |
+| [Azure Privileged Role Assignment Requested](../detections/T1098.003_azure_privileged_role_assigned/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | no fuzzer rewriting reaches the fields it reads |
+| [Microsoft Entra ID Directory Role Assigned](../detections/T1098.003_entra_directory_role_assigned/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | no fuzzer rewriting reaches the fields it reads |
+| [Kubernetes cluster-admin Granted Through a Role Binding](../detections/T1098.006_kubernetes_cluster_admin_binding/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | no fuzzer rewriting reaches the fields it reads |
 | [Deception - Correct Password Presented for the Crackable Decoy Account](../detections/T1110.002_crackable_decoy_correct_password/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Rundll32 Proxy Execution From Suspicious Context](../detections/T1218.011_rundll32_suspicious_execution/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
+| [Shadow Copies, Backup Catalog or Boot Recovery Removed](../detections/T1490_shadow_copy_deletion/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
+| [Shadow Copies Deleted From PowerShell](../detections/T1490_shadow_copy_removed_from_powershell/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Run Key Persistence Pointing to Suspicious Location](../detections/T1547.001_registry_run_key_persistence/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Deception - Honey Credentials File Opened](../detections/T1552.001_honey_file_access/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
+| [Kubernetes Secret Read Through the API Outside the Control Plane](../detections/T1552.007_kubernetes_secret_read/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | no fuzzer rewriting reaches the fields it reads |
 | [Deception - Service Ticket Requested for a Honey SPN Account](../detections/T1558.003_honey_spn_ticket_request/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Kerberoasting - RC4 Service Ticket Requested for User Account](../detections/T1558.003_kerberoasting_rc4_tgs/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
+| [Files Packed by an Archive Tool Into a Staging Folder, With a Password or in Volumes](../detections/T1560.001_archive_staged_for_collection/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Suspicious Service Installation (PsExec-style / Command Services)](../detections/T1569.002_suspicious_service_installation/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
+| [Deception - Decoy Web Path Requested](../detections/T1595.003_decoy_web_path_request/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
+| [Kubernetes Command Run Inside a Pod Through the API](../detections/T1609_kubernetes_pod_exec/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | no fuzzer rewriting reaches the fields it reads |
+| [AWS CloudTrail Logging Stopped or Trail Deleted](../detections/T1685.002_aws_cloudtrail_logging_stopped/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | no fuzzer rewriting reaches the fields it reads |
+| [Azure Diagnostic Setting Deleted](../detections/T1685.002_azure_diagnostic_setting_deleted/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | no fuzzer rewriting reaches the fields it reads |
 | [Windows Event Log Clearing via Command Line](../detections/T1685.005_event_log_clearing/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Security Audit Log Cleared (Event 1102)](../detections/T1685.005_security_log_cleared/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Windows Event Log Cleared (System Event 104)](../detections/T1685.005_system_log_cleared/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
@@ -39,6 +54,8 @@ Scored on the same areas from what `rasd correlate` proves: scenarios and parame
 |---|---|---|---|---|---|---|---|---|---|
 | [Password Spray - One Source Failing Authentication for Many Accounts](../correlations/T1110.003_password_spray_burst/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Object ID Enumeration - One Client Walking Single-Owner Objects](../correlations/T1190_object_id_enumeration/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
+| [File Encryption Burst - One Process Writing Many Documents Under an Appended Extension](../correlations/T1486_file_encryption_burst/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
+| [Ransom Note Burst - One Process Leaving a Note in Many Folders](../correlations/T1486_ransom_note_burst/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [Kerberoasting - One Client Requesting Tickets for Many Service Accounts](../correlations/T1558.003_kerberoasting_volume/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 | [API Probing - One Client Rejected on Many Distinct Paths](../correlations/T1595.003_api_auth_probing/) | **100** | 25 | 20 | 15 | 15 | 10 | 10 | 5 | - |
 
@@ -48,28 +65,45 @@ Scored on the same areas from what `rasd correlate` proves: scenarios and parame
 |---|---|---|---|---|---|---|
 | [Suspicious Process Access to LSASS Memory](../detections/T1003.001_lsass_memory_access/) | pending | - | - | - | - | - |
 | [Suspicious Child Process of a WinRM Session Host](../detections/T1021.006_wsmprovhost_suspicious_child/evidence.md) | **75** | 35 | 25 | 5 | 0 | 10 |
+| [Deception - Decoy Document Opened (Beacon Requested)](../detections/T1039_decoy_document_beacon/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Deception - Interaction With a Decoy Network Service](../detections/T1046_decoy_service_interaction/evidence.md) | **75** | 35 | 25 | 5 | 0 | 10 |
+| [Process Created Through WMI, by wmic or as a Shell Under the WMI Provider Host](../detections/T1047_process_created_through_wmi/evidence.md) | **45** | 35 | 0 | 0 | 0 | 10 |
 | [Crontab Installed From Standard Input or a File](../detections/T1053.003_crontab_noninteractive_install/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Scheduled Task Registered via PowerShell ScheduledTasks Cmdlets](../detections/T1053.005_powershell_scheduled_task_creation/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Scheduled Task Created With Suspicious Action](../detections/T1053.005_schtasks_suspicious_creation/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [PowerShell Execution With Encoded Command](../detections/T1059.001_powershell_encoded_command/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Linux Shell Executing Decoded Base64 or Code From a Temporary Directory](../detections/T1059.004_linux_suspicious_shell_execution/evidence.md) | **75** | 35 | 25 | 5 | 0 | 10 |
-| [Deception - Authentication Attempt With a Honey Account](../detections/T1078.002_honey_account_authentication/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
+| [Deception - Authentication Attempt With a Honey Account](../detections/T1078.002_honey_account_authentication/evidence.md) | **75** | 35 | 25 | 5 | 0 | 10 |
+| [AWS IAM Console Password Created for a User](../detections/T1098.001_aws_login_profile_created/) | pending | - | - | - | - | - |
+| [Microsoft Entra ID Credential Added to an Application or Service Principal](../detections/T1098.001_entra_application_credential_added/) | pending | - | - | - | - | - |
+| [Azure Privileged Role Assignment Requested](../detections/T1098.003_azure_privileged_role_assigned/) | pending | - | - | - | - | - |
+| [Microsoft Entra ID Directory Role Assigned](../detections/T1098.003_entra_directory_role_assigned/) | pending | - | - | - | - | - |
+| [Kubernetes cluster-admin Granted Through a Role Binding](../detections/T1098.006_kubernetes_cluster_admin_binding/evidence.md) | **60** | 35 | 0 | 0 | 15 | 10 |
 | [Deception - Correct Password Presented for the Crackable Decoy Account](../detections/T1110.002_crackable_decoy_correct_password/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Password Spray - One Source Failing Authentication for Many Accounts](../correlations/T1110.003_password_spray_burst/evidence.md) | **75** | 35 | 25 | 5 | 0 | 10 |
 | [Object ID Enumeration - One Client Walking Single-Owner Objects](../correlations/T1190_object_id_enumeration/evidence.md) | **95** | 35 | 25 | 10 | 15 | 10 |
 | [Rundll32 Proxy Execution From Suspicious Context](../detections/T1218.011_rundll32_suspicious_execution/evidence.md) | **75** | 35 | 25 | 5 | 0 | 10 |
+| [File Encryption Burst - One Process Writing Many Documents Under an Appended Extension](../correlations/T1486_file_encryption_burst/evidence.md) | **45** | 35 | 0 | 0 | 0 | 10 |
+| [Ransom Note Burst - One Process Leaving a Note in Many Folders](../correlations/T1486_ransom_note_burst/evidence.md) | **45** | 35 | 0 | 0 | 0 | 10 |
+| [Shadow Copies, Backup Catalog or Boot Recovery Removed](../detections/T1490_shadow_copy_deletion/evidence.md) | **45** | 35 | 0 | 0 | 0 | 10 |
+| [Shadow Copies Deleted From PowerShell](../detections/T1490_shadow_copy_removed_from_powershell/evidence.md) | **45** | 35 | 0 | 0 | 0 | 10 |
 | [Run Key Persistence Pointing to Suspicious Location](../detections/T1547.001_registry_run_key_persistence/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Deception - Honey Credentials File Opened](../detections/T1552.001_honey_file_access/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
+| [Kubernetes Secret Read Through the API Outside the Control Plane](../detections/T1552.007_kubernetes_secret_read/evidence.md) | **60** | 35 | 0 | 0 | 15 | 10 |
 | [Deception - Service Ticket Requested for a Honey SPN Account](../detections/T1558.003_honey_spn_ticket_request/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Kerberoasting - RC4 Service Ticket Requested for User Account](../detections/T1558.003_kerberoasting_rc4_tgs/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Kerberoasting - One Client Requesting Tickets for Many Service Accounts](../correlations/T1558.003_kerberoasting_volume/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
+| [Files Packed by an Archive Tool Into a Staging Folder, With a Password or in Volumes](../detections/T1560.001_archive_staged_for_collection/evidence.md) | **45** | 35 | 0 | 0 | 0 | 10 |
 | [Suspicious Service Installation (PsExec-style / Command Services)](../detections/T1569.002_suspicious_service_installation/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [API Probing - One Client Rejected on Many Distinct Paths](../correlations/T1595.003_api_auth_probing/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
+| [Deception - Decoy Web Path Requested](../detections/T1595.003_decoy_web_path_request/) | pending | - | - | - | - | - |
+| [Kubernetes Command Run Inside a Pod Through the API](../detections/T1609_kubernetes_pod_exec/evidence.md) | **60** | 35 | 0 | 0 | 15 | 10 |
+| [AWS CloudTrail Logging Stopped or Trail Deleted](../detections/T1685.002_aws_cloudtrail_logging_stopped/) | pending | - | - | - | - | - |
+| [Azure Diagnostic Setting Deleted](../detections/T1685.002_azure_diagnostic_setting_deleted/) | pending | - | - | - | - | - |
 | [Windows Event Log Clearing via Command Line](../detections/T1685.005_event_log_clearing/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Security Audit Log Cleared (Event 1102)](../detections/T1685.005_security_log_cleared/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [Windows Event Log Cleared (System Event 104)](../detections/T1685.005_system_log_cleared/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 
-The Operational Score stays **pending** until a real lab run is turned into evidence with `rasd evidence` (see [OPERATIONAL_VALIDATION.md](../../docs/OPERATIONAL_VALIDATION.md)). That is intentional: RASD never claims validation that has not happened, and a detection cannot reach the Validated or Reference maturity level without it.
+The Operational Score stays **pending** until a real lab run is turned into evidence with `rasd evidence` (see [OPERATIONAL_VALIDATION.md](../../docs/OPERATIONAL_VALIDATION.md)). That is intentional: RASD never claims validation that has not happened, and a detection cannot reach the Verified or Reference maturity level without it.
 
 <sub>Generated by RASD · Continuous Detection Assurance Framework</sub>

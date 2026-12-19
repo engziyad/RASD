@@ -1,0 +1,30 @@
+{
+  "id": "decoy_web_path_probe",
+  "name": "Decoy web path probe - read robots.txt and request what it hides",
+  "platform": "web",
+  "technique": "T1595.003",
+  "runner": "python",
+  "steps": [
+    {
+      "id": "follow_robots_txt",
+      "name": "Read robots.txt and request each path it tells crawlers to stay out of",
+      "script": "probe_decoy_path.py",
+      "detections": [
+        "T1595.003_decoy_web_path_request"
+      ],
+      "needs_admin": null,
+      "opt_in": null,
+      "parameters": [
+        "Target"
+      ],
+      "correlations": [],
+      "bind": {
+        "T1595.003_decoy_web_path_request": "{marker}"
+      }
+    }
+  ],
+  "scripts": {
+    "cleanup": "cleanup.sh",
+    "collect": null
+  }
+}

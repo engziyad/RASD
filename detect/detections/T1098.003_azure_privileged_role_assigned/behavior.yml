@@ -1,0 +1,81 @@
+# Behaviour spec: the subscription activity log's record of a privileged Azure role assignment requested.
+# rasd certify proves the rule fires on every event of each variant (docs/CERTIFY.md).
+behaviour: >-
+  Resource Manager writes a role assignment as the operation Microsoft.Authorization/roleAssignments/write in the
+  activity log of the subscription (or management group) in scope, in the Administrative category: a record when the
+  operation starts (resultType Start in the resource logs schema, Started in the REST schema), whose properties carry
+  the request body with the role's definition ID, the principal and the scope, and a record when it ends (Success or
+  Failure) without the body. The built-in roles have the same definition ID in every tenant.
+
+sources:
+  - id: role-assignments-alert
+    title: Microsoft Learn, Alert on privileged Azure role assignments (AzureActivity, OperationNameValue Microsoft.Authorization/roleAssignments/write, ActivityStatusValue Start, RoleDefinitionId read from Properties_d.requestbody; Contributor, Owner, User Access Administrator)
+    url: https://learn.microsoft.com/azure/role-based-access-control/role-assignments-alert
+  - id: built-in-roles
+    title: Microsoft Learn, Azure built-in roles (Owner 8e3af657-a8ff-443c-a75c-2fe8c4bcb635, Contributor b24988ac-6180-42a0-ab88-20f7382dd24c, User Access Administrator 18d7d88d-d35e-4fb5-a5c3-7773c20a72d9, Role Based Access Control Administrator f58310d9-a9f6-439a-9e8d-f62e7b41a168)
+    url: https://learn.microsoft.com/azure/role-based-access-control/built-in-roles
+  - id: activity-log-schema
+    title: Microsoft Learn, Azure activity log event schema (resource logs schema of the activity log; operationName, resultType)
+    url: https://learn.microsoft.com/azure/azure-monitor/essentials/activity-log-schema
+  - id: elastic-rule
+    title: Elastic, prebuilt rule Azure RBAC Built-In Administrator Roles Assigned (event.action MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE, the role read from azure.activitylogs.properties.requestbody.properties.roleDefinitionId)
+    url: https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/integrations/azure/privilege_escalation_azure_rbac_administrator_roles_assigned
+
+variants:
+  - name: A privileged built-in role requested, the record that starts the operation
+    why: Microsoft's own query for privileged role assignments reads the Start record of roleAssignments/write and the role from its request body [role-assignments-alert]; the four roles' definition IDs are fixed [built-in-roles]; the resource logs schema writes the operation in capitals [activity-log-schema, elastic-rule].
+    sources: [role-assignments-alert, built-in-roles, activity-log-schema, elastic-rule]
+    event:
+      operationName: 'MICROSOFT\.AUTHORIZATION/ROLEASSIGNMENTS/WRITE'
+      resultType: 'Start'
+      properties.requestbody: '.*(8e3af657-a8ff-443c-a75c-2fe8c4bcb635|b24988ac-6180-42a0-ab88-20f7382dd24c|18d7d88d-d35e-4fb5-a5c3-7773c20a72d9|f58310d9-a9f6-439a-9e8d-f62e7b41a168).*'
+    examples:
+      - operationName: MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE
+        resultType: Start
+        properties.requestbody: '{"Properties":{"RoleDefinitionId":"/providers/Microsoft.Authorization/roleDefinitions/8e3af657-a8ff-443c-a75c-2fe8c4bcb635"}}'
+
+  - name: Operation and status in another letter case, or the REST schema's status
+    why: The REST schema writes the status Started [activity-log-schema, role-assignments-alert]; exports and SIEM extractions do not keep one case.
+    sources: [activity-log-schema, role-assignments-alert]
+    event:
+      operationName: '{i:Microsoft.Authorization/roleAssignments/write}'
+      resultType: '{i:Start}|{i:Started}'
+      properties.requestbody: '.*(18d7d88d-d35e-4fb5-a5c3-7773c20a72d9|8e3af657-a8ff-443c-a75c-2fe8c4bcb635).*'
+    examples:
+      - operationName: microsoft.authorization/roleassignments/write
+        resultType: Started
+        properties.requestbody: '{"Properties":{"RoleDefinitionId":"/providers/Microsoft.Authorization/roleDefinitions/18d7d88d-d35e-4fb5-a5c3-7773c20a72d9"}}'
+
+  - name: The records that end the operation
+    expect: quiet
+    why: The Success and Failure records of the operation carry no request body [role-assignments-alert, activity-log-schema].
+    reason: The role is named only on the record that starts the operation, which the rule reads.
+    sources: [role-assignments-alert, activity-log-schema]
+    event:
+      operationName: 'MICROSOFT\.AUTHORIZATION/ROLEASSIGNMENTS/WRITE'
+      resultType: 'Success|Failure'
+      properties.requestbody: null
+
+  - name: A built-in role of lesser rights
+    expect: quiet
+    why: Every other built-in role has its own definition ID [built-in-roles]; Reader reads and changes nothing.
+    reason: The rule reads the four roles that hold or give every right.
+    sources: [built-in-roles]
+    event:
+      operationName: 'MICROSOFT\.AUTHORIZATION/ROLEASSIGNMENTS/WRITE'
+      resultType: 'Start'
+      properties.requestbody: {match: ['.*acdd72a7-3385-48ef-bd42-f606fba81ae7.*'], not: ['.*({i:8e3af657-a8ff-443c-a75c-2fe8c4bcb635}|{i:b24988ac-6180-42a0-ab88-20f7382dd24c}|{i:18d7d88d-d35e-4fb5-a5c3-7773c20a72d9}|{i:f58310d9-a9f6-439a-9e8d-f62e7b41a168}).*']}
+
+  - name: A custom role that holds the same rights
+    expect: bypass
+    why: A custom role is defined per tenant with an ID of its own [built-in-roles]; one that allows Microsoft.Authorization/roleAssignments/write or every action gives what User Access Administrator or Owner give.
+    reason: The record names the role by its definition ID; what a custom role allows is in its definition, which is the tenant's own, so the closer is the list of privileged custom roles kept in the SIEM.
+    sources: [built-in-roles]
+    event:
+      operationName: 'MICROSOFT\.AUTHORIZATION/ROLEASSIGNMENTS/WRITE'
+      resultType: 'Start'
+      properties.requestbody: {match: ['.*roleDefinitions/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}.*'], not: ['.*({i:8e3af657-a8ff-443c-a75c-2fe8c4bcb635}|{i:b24988ac-6180-42a0-ab88-20f7382dd24c}|{i:18d7d88d-d35e-4fb5-a5c3-7773c20a72d9}|{i:f58310d9-a9f6-439a-9e8d-f62e7b41a168}).*']}
+    examples:
+      - operationName: MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE
+        resultType: Start
+        properties.requestbody: '{"Properties":{"RoleDefinitionId":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/3c2e1d0f-9a8b-4c7d-8e6f-5a4b3c2d1e0f"}}'

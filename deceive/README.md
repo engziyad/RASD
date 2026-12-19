@@ -26,13 +26,16 @@ What is new is the thing the rules read. [`decoys.yml`](decoys.yml) is the singl
 | **honey_file_service_accounts** (file)<br>`\\LAB-FS01\IT\Passwords\service_accounts.xlsx`<br>rule reads `\IT\Passwords\service_accounts.xlsx` | An administrator's spreadsheet of service accounts and passwords, in a folder named Passwords on the IT share | The sheet lists the honey accounts with plausible wrong passwords, the honey SPN account and the decoy host's portal, so whoever reads it and tries anything trips the next decoy | A user account reads, writes or deletes the file | [`T1552.001_honey_file_access`](../detect/detections/T1552.001_honey_file_access/) | [honey_file_access](../red/windows/honey_file_access/) |
 | **honey_file_keepass** (file)<br>`\\LAB-FS01\IT\Tools\credentials_backup.kdbx`<br>rule reads `\IT\Tools\credentials_backup.kdbx` | A password-manager database backup left in a tools folder | It carries the KDBX signature and random content, so it cannot be opened; it only needs to be worth taking, and taking it is a read | A user account reads, writes or deletes the file | [`T1552.001_honey_file_access`](../detect/detections/T1552.001_honey_file_access/) | [honey_file_access](../red/windows/honey_file_access/) |
 | **honey_file_vpn_codes** (file)<br>`\\LAB-FS01\Public\Onboarding\vpn_and_wifi_codes.txt`<br>rule reads `\Public\Onboarding\vpn_and_wifi_codes.txt` | An onboarding note with VPN and Wi-Fi codes, where new joiners find it and attackers look first | The note names the decoy host's portal and the helpdesk account, so following it trips the next decoy | A user account reads, writes or deletes the file | [`T1552.001_honey_file_access`](../detect/detections/T1552.001_honey_file_access/) | [honey_file_access](../red/windows/honey_file_access/) |
-| **decoy_service_canary** (service)<br>`lab-canary-01` · 10.0.0.40<br>ftp, ssh, telnet, http, smb, mssql, rdp, vnc, portscan | A NAS and reporting SQL Server host - a NAS login page, SSH, FTP, Telnet, a Backups share, SQL Server, RDP and VNC - on an address nothing else uses | The honey files and the honey SPN point at it; a port scan finds it; its login pages take any credential and refuse it | Any client except the authorised scanner probes, connects to or logs on to one of its services | [`T1046_decoy_service_interaction`](../detect/detections/T1046_decoy_service_interaction/) | [decoy_service_probe](../red/linux/decoy_service_probe/) |
+| **decoy_document_firewall_access** (document_beacon)<br>`\\LAB-FS01\IT\Passwords\firewall_admin_access.htm`<br>calls `http://intranet01.lab.local/assets/t/d32544814766adc7.png` | A saved web page of the firewall team's admin access notes, next to the service-accounts spreadsheet in the Passwords folder | It names the backup service account and a management address, so reading it leads to the honey account; its letterhead image is a per-document token on the intranet server, so rendering it anywhere with a route to the server calls home and names this copy | The document is rendered by a reader that fetches remote images (a browser, Word, a preview pane), on any host that reaches the server | [`T1039_decoy_document_beacon`](../detect/detections/T1039_decoy_document_beacon/) | [decoy_document_open](../red/windows/decoy_document_open/) |
+| **decoy_web_path_backup_api** (web_path)<br>`http://intranet01.lab.local/api/v1/backup`<br>published in `/robots.txt` | An API route for configuration backups on the intranet portal, the kind left reachable after a migration | The portal's robots.txt asks crawlers to stay out of it, and robots.txt is where someone mapping a web server reads first; no page links to the path and no script calls it. The server answers 401, the answer a prober of protected paths is looking for | Any client except the authorised scanner requests the path or a name under it, with any method and whatever the answer | [`T1595.003_decoy_web_path_request`](../detect/detections/T1595.003_decoy_web_path_request/) | [decoy_web_path_probe](../red/web/decoy_web_path_probe/) |
+| **decoy_service_canary** (service)<br>`lab-canary-01` · 10.0.0.40<br>ftp, ssh, telnet, http, smb, mssql, mysql, redis, git, rdp, vnc, portscan | A NAS and reporting database host - a NAS login page, SSH, FTP, Telnet, a Backups share, SQL Server, MySQL, Redis, a Git daemon, RDP and VNC - on an address nothing else uses | The honey files and the honey SPN point at it; a port scan finds it; its login pages take any credential and refuse it | Any client except the authorised scanner probes, connects to or logs on to one of its services | [`T1046_decoy_service_interaction`](../detect/detections/T1046_decoy_service_interaction/) | [decoy_service_probe](../red/linux/decoy_service_probe/) |
 
 **Decoy chains** - what a lure leads to, so one touch becomes a second alert:
 
 - `honey_spn_intranet` leads to `crackable_account_intranet`
 - `honey_file_service_accounts` leads to `honey_account_backup_admin`, `honey_spn_sqlreport`, `decoy_service_canary`
 - `honey_file_vpn_codes` leads to `honey_account_helpdesk_asrep`, `decoy_service_canary`
+- `decoy_document_firewall_access` leads to `honey_account_backup_admin`
 
 | Decoy class | Status | ATT&CK techniques caught | D3FEND | Telemetry |
 |---|---|---|---|---|
@@ -42,12 +45,13 @@ What is new is the thing the rules read. [`decoys.yml`](decoys.yml) is the singl
 | Honey credentials file | built | [T1552.001](https://attack.mitre.org/techniques/T1552/001/) · [T1083](https://attack.mitre.org/techniques/T1083/) | [D3-DF](https://d3fend.mitre.org/technique/d3f:DecoyFile) | Security 4663 with a SACL |
 | Decoy network service | built | [T1046](https://attack.mitre.org/techniques/T1046/) · [T1110.001](https://attack.mitre.org/techniques/T1110/001/) | [D3-DNR](https://d3fend.mitre.org/technique/d3f:DecoyNetworkResource) | OpenCanary records |
 | Honey account attribute read | planned · telemetry mapped and the red test can produce it today | [T1087.002](https://attack.mitre.org/techniques/T1087/002/) | [D3-DUC](https://d3fend.mitre.org/technique/d3f:DecoyUserCredential) | Security 4662 (an operation was performed on an object) on the domain controllers, through a SACL on the decoy account that audits reads of its attributes |
-| Document beacon | planned · needs a red test step | [T1005](https://attack.mitre.org/techniques/T1005/) · [T1039](https://attack.mitre.org/techniques/T1039/) | [D3-DF](https://d3fend.mitre.org/technique/d3f:DecoyFile) | Web access log of the lab web server (webserver), a GET of a per-document token when the decoy document is opened |
+| Document beacon | built | [T1039](https://attack.mitre.org/techniques/T1039/) · [T1005](https://attack.mitre.org/techniques/T1005/) | [D3-DF](https://d3fend.mitre.org/technique/d3f:DecoyFile) | Web access log of the beacon server (webserver), a GET of a per-document token when the decoy document is opened |
+| Decoy web path | built | [T1595.003](https://attack.mitre.org/techniques/T1595/003/) · [T1594](https://attack.mitre.org/techniques/T1594/) | [D3-DNR](https://d3fend.mitre.org/technique/d3f:DecoyNetworkResource) | Web access log of the server that publishes the path (webserver), any request for the path or a name under it |
 | Honey credential in Windows Credential Manager | planned · needs a red test step | [T1555.004](https://attack.mitre.org/techniques/T1555/004/) | [D3-DUC](https://d3fend.mitre.org/technique/d3f:DecoyUserCredential) | Security 5379 (Credential Manager credentials were read) on the host that holds it |
 | Decoy SMB share on a Windows server | planned · needs a red test step | [T1135](https://attack.mitre.org/techniques/T1135/) · [T1039](https://attack.mitre.org/techniques/T1039/) | [D3-DNR](https://d3fend.mitre.org/technique/d3f:DecoyNetworkResource) | Security 5140, 5145 (a network share object was accessed) on the server |
 | Canary cloud access key | planned · needs a new log source | [T1552.001](https://attack.mitre.org/techniques/T1552/001/) · [T1078.004](https://attack.mitre.org/techniques/T1078/004/) | [D3-DUC](https://d3fend.mitre.org/technique/d3f:DecoyUserCredential) | Cloud audit log (an API call made with the decoy key) |
 
-9 decoys (2 account, 2 spn, 1 crackable, 3 file, 1 service) · 5 deception detections · 4 red tests touch them · operational metrics (time to first touch, decoys touched per intrusion) pending a lab run
+11 decoys (2 account, 2 spn, 1 crackable, 3 file, 1 service, 1 document_beacon, 1 web_path) · 7 deception detections · 6 red tests touch them · operational metrics (time to first touch, decoys touched per intrusion) pending a lab run
 
 <sub>Generated by tools/deceive.py from decoys.yml · RASD-Deceive</sub>
 <!-- rasd:deceive-catalog:end -->
@@ -67,6 +71,31 @@ Attacker follows the lures ──────── a scan or a login on the dec
 Each lure leads to the next decoy: the honey file names the honey accounts and the decoy host's portal, the honey SPN's host name resolves to the decoy host. One careless read becomes two or three alerts within minutes, and the DFIR playbooks follow that chain.
 
 The lures hold **wrong** passwords. Every decoy account's real password is 40 random characters written nowhere, and no decoy belongs to any group, so a decoy credential never grants anything: every attempt to use one fails, and every attempt is the alert.
+
+## Per-run decoys and the lifecycle
+
+The decoys above are planted once. `Invoke-RasdDecoyLifecycle.ps1` plants decoys that live for one run, each
+different from the last, and `rasd deceive lifecycle` holds every decoy, carrier and per-run kind to three steps:
+how it is planted, which detection watches it, and how it is removed.
+
+| Per-run kind | What is planted | What watches it |
+|---|---|---|
+| canary document | a decoy page with a beacon token of its own under `/assets/t/` | `T1039_decoy_document_beacon` (every token under the prefix); the token names the copy opened |
+| web token | a URL under the decoy web path, in an operations note | `T1595.003_decoy_web_path_request` (the path and every name under it) |
+| decoy credential | a saved Windows credential naming `svc_backup_adm`, an answer file naming `adm_helpdesk_tier2`, a remote desktop file naming `svc_sqlreport` | the honey account's own detection: harvesting is quiet, using it is the alert |
+
+```powershell
+.\Invoke-RasdDecoyLifecycle.ps1 -LabConfirmed -Action Create -DecoyRoot D:\Shares      # writes ProgramData\RASD\lifecycle\<marker>.json
+.\Invoke-RasdDecoyLifecycle.ps1 -LabConfirmed -Action Monitor -RunMarker rasd_1a2b3c4d  # 4663 and 5379 on this host since the run began
+.\Invoke-RasdDecoyLifecycle.ps1 -LabConfirmed -Action Cleanup -RunMarker rasd_1a2b3c4d  # removes what the manifest names, by marker and hash
+```
+
+Every file carries the run marker in an alternate data stream (`rasd.marker`), so the planted names can look like
+anything and cleanup still finds them by the marker alone: a file is removed only when its stream holds the marker
+and its hash is the one Create wrote, and a credential only while it still names the account Create saved. The
+script refuses to run without `-LabConfirmed` and the lab guard, never overwrites a file, and plants once per
+marker. `rasd deceive lifecycle --manifest <marker>.json --export <export.jsonl>` lists every touch of what a run
+planted: the detection that fired, when, from where and which object. Not run on a lab host yet.
 
 ## Keeping decoys and rules in step
 

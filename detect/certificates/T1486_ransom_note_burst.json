@@ -1,0 +1,87 @@
+{
+ "automaton": {
+  "atoms": 1,
+  "classes": 26,
+  "fields": 1,
+  "states": 55,
+  "tests": 1
+ },
+ "automaton_sha256": "0c4c22f3912e9070c343ca8e90f4703a400cfa00fd96808aeae78d65a6a39f25",
+ "digest": "3ba62a0e24aa59457dbd7ab458a7533852ecba2c1e231906e11093060dcf9d03",
+ "format": 1,
+ "kind": "base rule",
+ "rule": "T1486_ransom_note_burst",
+ "rule_file": "detect/correlations/T1486_ransom_note_burst/base.yml",
+ "rule_sha256": "54bfb4ad64013d3c1cbbb2497ad7b5c2f0dbe9af4e635fba5f52586b1d1bbad6",
+ "unicode": "15.1.0",
+ "witnesses": [
+  {
+   "event": {
+    "TargetFilename": "/crypt.hta"
+   },
+   "fires": true,
+   "name": "shortest event that fires"
+  },
+  {
+   "event": {
+    "TargetFilename": "crypt.hta"
+   },
+   "fires": false,
+   "name": "nearest event that stays quiet"
+  },
+  {
+   "event": {
+    "EventID": 11,
+    "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "TargetFilename": "C:\\ProgramData\\rasd_1a2b3c4d\\file_encryption\\data\\share01\\README-rasd_1a2b3c4d.txt"
+   },
+   "fires": true,
+   "name": "behaviour A note named to be read, decrypted, restored or recovered from #1"
+  },
+  {
+   "event": {
+    "EventID": 11,
+    "Image": "C:\\Temp\\ConfirmEmail.exe",
+    "TargetFilename": "C:\\Users\\Public\\Documents\\cHpfiXA9s.README.txt"
+   },
+   "fires": true,
+   "name": "behaviour A note named to be read, decrypted, restored or recovered from #2"
+  },
+  {
+   "event": {
+    "EventID": 11,
+    "Image": "System",
+    "TargetFilename": "D:\\Shares\\Finance\\HOW_TO_DECRYPT.hta"
+   },
+   "fires": true,
+   "name": "behaviour A note named to be read, decrypted, restored or recovered from #3"
+  },
+  {
+   "event": {
+    "EventID": 11,
+    "Image": "C:\\Users\\Public\\Music\\enc.exe",
+    "TargetFilename": "C:\\Users\\bob\\Documents\\info.hta"
+   },
+   "fires": false,
+   "name": "behaviour A note whose name carries none of those words #1"
+  },
+  {
+   "event": {
+    "EventID": 11,
+    "Image": "C:\\Users\\Public\\Music\\enc.exe",
+    "TargetFilename": "C:\\Users\\bob\\Documents\\TAG_1A2B3C4D.txt"
+   },
+   "fires": false,
+   "name": "behaviour A note whose name carries none of those words #2"
+  },
+  {
+   "event": {
+    "EventID": 11,
+    "Image": "C:\\Users\\Public\\Music\\enc.exe",
+    "TargetFilename": "C:\\Users\\bob\\Documents\\RESTORE_FILES.pdf"
+   },
+   "fires": false,
+   "name": "behaviour A note left as a PDF or a picture #1"
+  }
+ ]
+}

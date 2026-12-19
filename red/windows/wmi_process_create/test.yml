@@ -1,0 +1,73 @@
+id: wmi_process_create
+name: A process started through WMI (Win32_Process.Create)
+platform: windows
+mitre:
+  technique: T1047
+  technique_name: Windows Management Instrumentation
+  tactics: [execution]
+objective: >
+  Start a command interpreter through WMI's Win32_Process.Create, the call remote WMI execution
+  (wmic /node, Invoke-CimMethod, Impacket wmiexec) makes on its target, and prove the detection fires
+  on cmd.exe running under the WMI provider host. The command only echoes the run marker into a file
+  under the marker's own folder.
+prerequisites:
+  - Windows 10/11 or Windows Server lab VM, PowerShell 5.1 or later
+  - Sysmon (Event ID 1) installed with command lines and parent images
+safety:
+  - Runs only with -LabConfirmed on a disposable lab VM you own; the lab guard checks the machine itself
+  - The started command writes one line into C:\ProgramData\<marker>\wmi_process_create and nothing else
+  - Cleanup removes only the marker's folder
+execution:
+  - "Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine='cmd.exe /c echo <marker> > C:\\ProgramData\\<marker>\\wmi_process_create\\out.txt'}"
+  - cleanup.ps1 removes the marker's folder
+steps:
+  - id: wmi_process_create
+    name: A process started through WMI (Win32_Process.Create)
+    script: emulate_wmi_process_create.ps1
+    needs_admin: false
+    detections: [T1047_process_created_through_wmi]
+    bind:
+      T1047_process_created_through_wmi: '{marker}'
+scripts:
+  cleanup: cleanup.ps1
+telemetry:
+  - source: Sysmon
+    event: "1 · ProcessCreate"
+    description: cmd.exe whose parent is WmiPrvSE.exe
+    fields:
+      Image: 'C:\Windows\System32\cmd.exe'
+      ParentImage: 'C:\Windows\System32\wbem\WmiPrvSE.exe'
+      CommandLine: 'cmd.exe /c echo <marker> > "C:\ProgramData\<marker>\wmi_process_create\out.txt"'
+    used_by: [T1047_process_created_through_wmi]
+  - source: Microsoft-Windows-WMI-Activity/Operational
+    event: "5857 / 5861 · provider and consumer activity"
+    description: WMI's own record of the provider that carried out the call, when the channel is collected
+logging:
+  - "Sysmon with ProcessCreate (Event ID 1), command lines and parent images"
+  - "Microsoft-Windows-WMI-Activity/Operational collected (optional)"
+dfir_artifacts:
+  - artifact: The child of the provider host
+    location: Sysmon 1 / Security 4688
+    collect: "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; Id=1} | Where-Object { $_.Message -match 'WmiPrvSE.exe' }"
+    purpose: The command sent over WMI, its account and its logon id
+  - artifact: The network logon that carried the call
+    location: Security 4624 (logon type 3) with the child's logon id
+    collect: "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624} | Where-Object { $_.Properties[8].Value -eq 3 }"
+    purpose: The source address and account of a remote call
+  - artifact: WMI activity
+    location: Microsoft-Windows-WMI-Activity/Operational
+    collect: "Get-WinEvent -LogName 'Microsoft-Windows-WMI-Activity/Operational' -MaxEvents 200"
+    purpose: Provider and client process of the call, when the channel is collected
+cleanup:
+  actions:
+    - Removes C:\ProgramData\<marker>\wmi_process_create and the marker folder when it is empty
+  verify: The marker's folder no longer exists
+sample_output:
+  console: |
+    [T1047] WMI started process 5124 for rasd_1a2b3c4d
+    [cleanup] verified: output of rasd_1a2b3c4d removed
+  events:
+    - detection: T1047_process_created_through_wmi
+      case: "red: wmi_process_create emulation"
+dfir_playbook: dfir/playbooks/lateral_movement.md
+purple_scenario: purple/scenarios/T1047_process_created_through_wmi.md

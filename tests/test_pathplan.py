@@ -1,13 +1,34 @@
+import copy
+import functools
 import sys
 import unittest
+from types import SimpleNamespace
 from typing import ClassVar
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+import blindpath as bp  # noqa: E402
 import pathplan as P  # noqa: E402
+import silence  # noqa: E402
+from common import load_jsonl  # noqa: E402
 
 CTX = P.sample_context()
+
+
+@functools.lru_cache(maxsize=1)
+def mixed_result() -> dict:
+    """The sample fleet walked with the library's shadows beside its rules, after the process record of one
+    workstation has stopped: its route to the file server is unseen end to end, every other route is seen."""
+    beside = bp.shadows_beside()
+    assets = P.load_assets(str(silence.SAMPLE_ASSETS))
+    quiet = copy.deepcopy(silence.assess(load_jsonl(silence.SAMPLE_EXPORT), assets=assets, extra=beside))
+    sysmon = {t.id for t in bp.book().targets.values() if t.artifact == "sysmon_1"}
+    for r in quiet["pairs"]:
+        parent = r["detection"].rsplit(".", 1)[0] if r.get("shadow") else r["detection"]
+        if r["host"] == "WS01.corp.lab" and parent in sysmon:
+            r.update(verdict="unattested", reason="no_record", why="no record of it from this host is in the export", fix=None)
+    return bp.assess(quiet, bp.load_model(), assets=assets, extra=beside)
 
 
 class RewalkTests(unittest.TestCase):
@@ -51,10 +72,16 @@ class PlanningTests(unittest.TestCase):
         self.assertEqual(P.weight_of("T9999", {"default": 2}), 2)
 
     def test_dwell_end_to_end_is_longest(self):
-        rows = P.dwell(CTX, self.COSTS)
+        """The rules alone leave every route of the sample fleet unseen, and each is walked for the same hours. With
+        the shadows beside the rules, and one workstation's process record stopped, one route is unseen end to end
+        and eleven are seen at a leg: the unseen one is walked the longest."""
+        alone = P.dwell(CTX, self.COSTS)
+        self.assertTrue(alone and all(r["end_to_end"] for r in alone))
+        self.assertEqual({r["unseen_hours"] for r in alone}, {11.0})
+        rows = P.dwell(SimpleNamespace(result=mixed_result()), self.COSTS)
         unseen = [r for r in rows if r["end_to_end"]]
         seen = [r for r in rows if not r["end_to_end"]]
-        self.assertTrue(unseen and seen)
+        self.assertEqual((sum(r["count"] for r in unseen), sum(r["count"] for r in seen)), (1, 11))
         self.assertGreaterEqual(min(r["unseen_hours"] for r in unseen), max(r["unseen_hours"] for r in seen))
 
     def test_frontier_is_non_dominated(self):

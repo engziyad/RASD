@@ -1,0 +1,13 @@
+steps:
+  - id: a percentage echoed and a second program after it
+    host: FS01.lab.local
+    start: 2026-12-10T19:01:49Z
+    end: 2026-12-10T19:02:03Z
+    marker: echo rasd-canary-aafbc6d10b63
+    expect: [percent, chain]
+  - id: curl asks for the old configuration export
+    host: FS01.lab.local
+    start: 2026-12-10T19:01:49Z
+    end: 2026-12-10T19:02:03Z
+    marker: step=decoy.1
+    expect: [fetch]

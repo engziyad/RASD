@@ -1,0 +1,3 @@
+// Microsoft Entra ID Directory Role Assigned | c633895b-1131-4a78-8af6-8875df4c149d
+AuditLogs
+| where (((ActivityDisplayName startswith @"Add member to role" or ActivityDisplayName startswith @"Add eligible member to role" or ActivityDisplayName startswith @"Add scoped member to role") and LoggedByService =~ @"Core Directory") and Result =~ @"success")

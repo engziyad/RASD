@@ -1,0 +1,22 @@
+# A run of one's own, as `rasd evidence --steps samples/own/run.yml --logs samples/own/run-export.jsonl` reads it.
+steps:
+  - id: task that starts a shell
+    host: WS07.corp.example
+    start: 2026-12-09T10:00:00Z
+    command_line: schtasks /create /tn Updater /tr "cmd.exe /c C:\ProgramData\u.cmd" /sc onlogon
+    expect:
+      - T1053.005_schtasks_suspicious_creation
+      - Scheduled Task That Starts A Command Shell
+  - id: the same task with a quote inside the switch
+    host: WS07.corp.example
+    start: 2026-12-09T10:05:00Z
+    command_line: schtasks /cr"eate" /tn Updater2 /tr "cmd.exe /c C:\ProgramData\u.cmd" /sc onlogon
+    expect: T1053.005_schtasks_suspicious_creation.quote_inside_switch_or_action
+    quiet:
+      - T1053.005_schtasks_suspicious_creation
+      - Scheduled Task That Starts A Command Shell
+  - id: a harmless twin
+    host: WS07.corp.example
+    start: 2026-12-09T10:10:00Z
+    command_line: schtasks /query /fo list
+    expect: none

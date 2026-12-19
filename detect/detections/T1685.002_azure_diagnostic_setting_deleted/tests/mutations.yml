@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../../../schemas/mutation.schema.json
+mutations:
+- name: operation_mixed_case
+  base: 1
+  set:
+    operationName: Microsoft.Insights/diagnosticSettings/delete
+  should_match: true
+- name: status_lower_case
+  base: 1
+  set:
+    resultType: success
+  should_match: true
+- name: other_provider_delete
+  base: 1
+  set:
+    operationName: MICROSOFT.STORAGE/STORAGEACCOUNTS/DELETE
+  should_match: false
+- name: accepted_not_done
+  base: 1
+  set:
+    resultType: Accepted
+  should_match: false

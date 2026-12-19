@@ -55,6 +55,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import functools
 import hashlib
 import html
 import json
@@ -70,7 +71,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import yaml
 
 from common import ATTACK_TACTICS, BOLD, DIM, GOLD, GREEN, RED, RESET, YELLOW, load_detections, load_jsonl, write_output
-from convert import logsource_key
+from convert import logsource_key, referenced_fields
 from sigma_engine import SigmaError, compile_rule
 
 TACTIC_ORDER = list(ATTACK_TACTICS)
@@ -78,20 +79,22 @@ LEVEL_WEIGHT = {"informational": 1, "low": 2, "medium": 4, "high": 7, "critical"
 # the record time first: TimeCreated is the clock every channel of a host shares. Sysmon writes its own
 # UtcTime too, and public captures show it hours away from TimeCreated when a pipeline re-renders one
 # of them, which would put a Sysmon event and the Security event beside it hours apart
-TIME_FIELDS = ("TimeCreated", "UtcTime", "@timestamp", "_time", "timestamp", "TimeGenerated", "utc_time")
+TIME_FIELDS = ("TimeCreated", "UtcTime", "@timestamp", "_time", "timestamp", "TimeGenerated", "utc_time", "eventTime",
+               "requestReceivedTimestamp", "time")      # time: an Azure record exported by a diagnostic setting
 HOST_FIELDS = ("Computer", "host", "Hostname", "DeviceName", "node_id")   # node_id: the OpenCanary decoy that logged the record
 USER_FIELDS = ("User", "SubjectUserName", "TargetUserName", "AccountName", "SourceUser")
 NETWORK_EVENTS = {4768, 4769, 4771, 4776, 4624, 4625}   # logged by a DC / target about a client: entity = client
 
 
 def is_network(ev: dict) -> bool:
-    """The record was logged by a server about a client: a Security logon or Kerberos event, or an OpenCanary
-    record (logged on the decoy, about src_host). The client, not the logging host, is the entity."""
+    """The record was logged by a server about a client: a Security logon or Kerberos event, an OpenCanary
+    record (logged on the decoy, about src_host), or a web server's access record (about c-ip). The client,
+    not the logging host, is the entity."""
     try:
         eid = int(ev.get("EventID", 0))
     except (TypeError, ValueError):
         eid = 0
-    return eid in NETWORK_EVENTS or ("logtype" in ev and "src_host" in ev)
+    return eid in NETWORK_EVENTS or ("logtype" in ev and "src_host" in ev) or ("c-ip" in ev and "cs-uri-stem" in ev)
 
 CRITICAL_ROLES = {"domain-controller", "server", "critical"}
 WRITABLE_PATH = re.compile(r"(?i)[\\/](AppData|ProgramData|Users[\\/]Public|Windows[\\/]Temp|Downloads)[\\/]"
@@ -105,6 +108,11 @@ RISK_CONDITIONS = yaml.safe_load((Path(__file__).resolve().parent.parent / "dete
 # --------------------------------------------------------------------------- #
 # routing & entity resolution
 # --------------------------------------------------------------------------- #
+# the activity log's categories (a resource log of the same shape, StorageRead or AuditLogs, is not the activity log)
+AZURE_ACTIVITY = {"administrative", "servicehealth", "resourcehealth", "alert", "autoscale", "recommendation", "security",
+                  "policy", "write", "delete", "action"}
+
+
 def route(ev: dict) -> str | None:
     """Map an event to the Sigma logsource key used by rules."""
     ch = str(ev.get("Channel") or ev.get("channel") or ev.get("source") or "").lower()
@@ -115,8 +123,8 @@ def route(ev: dict) -> str | None:
         return {"1": "linux/process_creation"}.get(eid)
     if not ch and str(ev.get("Image") or "").startswith("/"):
         return "linux/process_creation" if eid in ("", "1") else None
-    if "sysmon" in ch or (not ch and ("Image" in ev or "TargetImage" in ev or "TargetObject" in ev)):
-        return {"1": "process_creation", "10": "process_access", "13": "registry_set"}.get(eid)
+    if "sysmon" in ch or (not ch and ("Image" in ev or "TargetImage" in ev or "TargetObject" in ev or "TargetFilename" in ev)):
+        return {"1": "process_creation", "10": "process_access", "11": "file_event", "13": "registry_set"}.get(eid)
     if ch.endswith("security") or (not ch and eid in {"4769", "4768", "4771", "4776", "4624", "4625", "4648", "4663",
                                                       "1102", "4698", "4688"}):
         return "process_creation" if eid == "4688" else "windows/security"
@@ -124,6 +132,16 @@ def route(ev: dict) -> str | None:
         return "windows/system"
     if not ch and "logtype" in ev and ("node_id" in ev or "src_host" in ev):     # an OpenCanary JSON record
         return "opencanary/honeypot"
+    if not ch and "operationName" in ev and "resourceId" in ev:              # an Azure record exported by a diagnostic setting
+        category = str(ev.get("category") or "").lower()
+        if category in AZURE_ACTIVITY or (not category and "/" in str(ev.get("operationName"))):
+            return "azure/activitylogs"
+        if category == "auditlogs" and isinstance(ev.get("properties"), dict):     # Microsoft Entra ID's audit log
+            return "azure/auditlogs"
+    if "eventName" in ev and str(ev.get("eventSource") or "").lower().endswith(".amazonaws.com"):    # an AWS CloudTrail record
+        return "aws/cloudtrail"
+    if ev.get("kind") == "Event" and str(ev.get("apiVersion") or "").startswith("audit.k8s.io/"):   # a Kubernetes audit record
+        return "kubernetes/audit"
     return None
 
 
@@ -158,6 +176,20 @@ def first(ev: dict, fields) -> str:
     return "-"
 
 
+SAID_BY_THE_SOURCE = ("EventID", "EventCode", "Provider_Name", "Channel")
+
+
+def hit_text(rule: dict, ev: dict, limit: int = 200) -> str:
+    """What a hit shows of its record: the command line where the record has one, else each field the rule reads
+    that the record carries, by name. A service installation has no command line, and "7045" says nothing of which
+    service or which program: seen on the lab pilot, where a shadow's one hit of a day was shown as that number."""
+    if ev.get("CommandLine"):
+        return str(ev["CommandLine"])[:limit]
+    read = [f"{name} {ev[name]}" for name in referenced_fields(rule.get("detection") or {})
+            if name not in SAID_BY_THE_SOURCE and ev.get(name) not in (None, "")]
+    return (" · ".join(read) or str(ev.get("Image") or ev.get("EventID") or ""))[:limit]
+
+
 def summary(ev: dict) -> str:
     s = first(ev, ("CommandLine", "ImagePath", "Details", "ServiceName", "SourceImage", "ObjectName"))
     if s == "-" and "logtype" in ev:
@@ -173,7 +205,7 @@ def load_assets(path: str | None) -> dict:
 
 
 def entity(ev: dict, assets: dict) -> str:
-    ip = str(ev.get("IpAddress") or ev.get("src_host") or "").replace("::ffff:", "")
+    ip = str(ev.get("IpAddress") or ev.get("src_host") or ev.get("c-ip") or "").replace("::ffff:", "")
     if ip and ip not in ("-", "::1", "127.0.0.1") and is_network(ev):
         return assets.get(ip, {}).get("host", ip)
     return first(ev, HOST_FIELDS)
@@ -265,9 +297,9 @@ def correlation_alerts(events: list[dict], corrs, assets: dict, risk: RiskContex
         read = value_reader(p)
         try:
             base, src = compile_rule(corr.base), logsource_key(corr.base)
-            counted = [ev for ev in events if route(ev) == src and base(ev)] if p.counted else []
+            matched = [ev for ev in events if route(ev) == src and base(ev)]
         except SigmaError:
-            counted = []
+            matched = []
         for a in evaluate(corr, events):
             label = group_label(a)
             ent = assets.get(label, {}).get("host", label) if p.group_by else "-"
@@ -277,13 +309,17 @@ def correlation_alerts(events: list[dict], corrs, assets: dict, risk: RiskContex
             values = ", ".join(a["values"][:6]) + ("…" if len(a["values"]) > 6 else "")
             seen: dict[str, list[datetime]] = {}
             lo, group = a["window_start"], tuple(a["group"].values())
-            for ev in counted:
+            tokens: set[str | None] = set()         # the canary each record under the alert is of, None for a record of no canary
+            for ev in matched:
                 t = parse_time(ev)
                 if t and lo <= t < lo + timedelta(seconds=p.timespan) and tuple(read(ev, g) for g in p.group_by) == group:
-                    v = read(ev, p.counted)
+                    tokens.add(canary_of({"_event": ev}))
+                    v = read(ev, p.counted) if p.counted else None
                     if v:
                         seen.setdefault(v, []).append(t)
             out.append({
+                # a count made of a canary's own records and of nothing else is the canary's alert
+                **({"_canary": min(t for t in tokens if t)} if tokens and None not in tokens else {}),
                 "_value_times": {v: (min(ts), max(ts)) for v, ts in seen.items()},
                 "time": a["crossed_at"], "entity": ent, "host": "-", "user": "-", "rule": corr.id,
                 "title": corr.title, "level": corr.level, "technique": corr.technique, "tactics": corr.tactics,
@@ -325,7 +361,7 @@ def replay(events: list[dict], dets, assets: dict, risk: RiskContext | None = No
                     "user": first(ev, USER_FIELDS), "rule": d.id, "title": d.title, "level": d.level,
                     "technique": d.technique, "tactics": d.tactics,
                     "summary": summary(ev), "risk": score, "risk_factors": factors, "risk_questions": questions,
-                    "_event": ev,
+                    "_event": ev, **({"yours": True} if getattr(d, "yours", False) else {}),
                 })
     alerts += correlation_alerts(events, corrs, assets, risk)
     alerts.sort(key=lambda a: (a["time"] or datetime.min, a["rule"]))
@@ -374,6 +410,21 @@ def volume_note(stats: dict, noisy_per_day: float) -> str:
             f"of logs. A rule is called noisy here only when its alerts already pass {limit}.")
 
 
+CANARY = re.compile(r"(?i)rasd-canary-([0-9a-f]{12})")
+
+
+def canary_of(alert: dict) -> str | None:
+    """The token of the `rasd canary` record this alert fired on, if it fired on one. A correlation's alert is a
+    canary's when every record it counted is."""
+    if alert.get("_canary"):
+        return str(alert["_canary"])
+    for value in (alert.get("_event") or {}).values():
+        hit = CANARY.search(value) if isinstance(value, str) else None
+        if hit:
+            return hit.group(1).lower()
+    return None
+
+
 def forecast(alerts: list[dict], stats: dict, dets, noisy_per_day: float) -> list[dict]:
     """Alert volume per rule. per_day is the average over logs of a day or more and None for anything
     shorter. The verdict is silent, ok or noisy when a day was replayed; on a shorter capture a rule that
@@ -394,7 +445,8 @@ def forecast(alerts: list[dict], stats: dict, dets, noisy_per_day: float) -> lis
         else:
             verdict = "ok" if days else "fired"
         rows.append({"rule": d.id, "title": d.title, "level": d.level, "alerts": n,
-                     "per_day": per_day, "entities": len(entities[d.id]), "verdict": verdict})
+                     "per_day": per_day, "entities": len(entities[d.id]), "verdict": verdict,
+                     **({"yours": True} if getattr(d, "yours", False) else {})})
     return sorted(rows, key=lambda r: -r["alerts"])
 
 
@@ -431,13 +483,31 @@ def _minutes(m: int):
     return timedelta(minutes=m)
 
 
+DECOY_ESCALATION = 95          # a decoy touched, then other behaviour on the same entity: an intruder until proven otherwise
+
+
+@functools.lru_cache(maxsize=1)
+def decoy_rules() -> frozenset[str]:
+    """The detections that fire only on a decoy (deceive/decoys.yml): nobody with a job to do touches one."""
+    path = Path(__file__).resolve().parent.parent / "deceive" / "decoys.yml"
+    doc = yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else {}
+    return frozenset(d["detection"] for d in (doc or {}).get("decoys") or [] if d.get("detection"))
+
+
+def decoy_then_behaviour(group: list[dict]) -> list[dict]:
+    """The alerts of other detections that came at or after the first decoy alert of a storyline."""
+    decoys = decoy_rules()
+    first = next((a["time"] for a in group if a["rule"] in decoys), None)
+    return [] if first is None else [a for a in group if a["rule"] not in decoys and a["time"] >= first]
+
+
 def _story(ent: str, group: list[dict]) -> dict:
     tactic_seq = []
     for a in group:
         ranks = [TACTIC_ORDER.index(t) for t in a["tactics"] if t in TACTIC_ORDER]
         a["_rank"] = min(ranks) if ranks else 99
         tactic_seq.append(a["_rank"])
-    techniques = sorted({a["technique"] for a in group})
+    techniques = sorted({a["technique"] for a in group if a["technique"]})     # a rule from outside may name none
     tactics = sorted({t for a in group for t in a["tactics"] if t in TACTIC_ORDER}, key=TACTIC_ORDER.index)
     progression = sum(1 for x, y in pairwise(tactic_seq) if y > x)
     base = sum(LEVEL_WEIGHT.get(a["level"], 4) for a in {a["rule"]: a for a in group}.values())
@@ -450,10 +520,16 @@ def _story(ent: str, group: list[dict]) -> dict:
             steps.append(a)
     span = "a minute" if minutes < 1 else (f"{minutes:.0f} minutes" if round(minutes) != 1 else "1 minute")
     narrative = (f"On {ent}, within {span}: "
-                 + " → ".join(f"{s['title']} ({s['technique']})" for s in steps) + ".")
+                 + " → ".join(f"{s['title']} ({s['technique']})" if s["technique"] else s["title"] for s in steps) + ".")
+    after = decoy_then_behaviour(group)
+    if after:
+        score = max(score, DECOY_ESCALATION)
+        narrative += (f" A decoy was touched first and {len({a['rule'] for a in after})} other detection(s) followed on the "
+                      f"same entity: read as an intruder's, scored at least {DECOY_ESCALATION}.")
     return {"entity": ent, "start": group[0]["time"], "end": group[-1]["time"], "minutes": round(minutes, 1),
             "alerts": len(group), "techniques": len(techniques), "tactics": tactics, "score": score,
-            "kill_chain_progression": progression, "narrative": narrative, "steps": group}
+            "kill_chain_progression": progression, "narrative": narrative, "steps": group,
+            "decoy_escalated": bool(after)}
 
 
 # --------------------------------------------------------------------------- #
@@ -468,10 +544,26 @@ def when_text(stats: dict) -> str:
     return f"{start:%Y-%m-%d %H:%M:%S} → {last} UTC"
 
 
-def print_report(alerts, stats, fc, stories, noisy_per_day: float = 20):
+def apart(alerts: list[dict]) -> tuple[list[dict], list[dict]]:
+    """The alerts that are read as activity, and the ones on a canary's own records. A canary is your own test: its
+    alert shows the rule fires, and it is neither noise to tune nor a step of an attack."""
+    own = [a for a in alerts if canary_of(a)]
+    return ([a for a in alerts if not canary_of(a)], own) if own else (alerts, [])
+
+
+def canary_note(own: list[dict]) -> str:
+    rules = Counter(a["rule"] for a in own)
+    return (f"{len(own)} more alert{'' if len(own) == 1 else 's'} on a canary's own records, from {len(rules)} "
+            f"detection{'' if len(rules) == 1 else 's'}: the test firing, left out of the storylines and the volume")
+
+
+def print_report(alerts, stats, fc, stories, noisy_per_day: float = 20, own: list[dict] | None = None):
     span = when_text(stats)
     print(f"{BOLD}Replayed {stats['events']} events{RESET} ({stats['routed']} routed, {stats['unrouted']} unrouted)  {DIM}{span}{RESET}")
-    print(f"{BOLD}{len(alerts)} alerts{RESET} from {sum(1 for r in fc if r['alerts'])} of {len(fc)} detections\n")
+    print(f"{BOLD}{len(alerts)} alerts{RESET} from {sum(1 for r in fc if r['alerts'])} of {len(fc)} detections")
+    if own:
+        print(f"{DIM}{canary_note(own)}{RESET}")
+    print()
     print(f"{BOLD}Attack storylines{RESET}")
     if not stories:
         print(f"  {DIM}none (no entity triggered two or more techniques inside the window){RESET}")
@@ -493,7 +585,8 @@ def print_report(alerts, stats, fc, stories, noisy_per_day: float = 20):
         colour = RED if r["verdict"].startswith("noisy") else (DIM if r["verdict"] == "silent" else GREEN)
         per_day = "" if r["per_day"] is None else f"{r['per_day']:6.1f}/day  "
         print(f"  {r['alerts']:4d} alerts  {per_day}{r['entities']:3d} entities  "
-              f"{colour}{r['verdict']:<32}{RESET} {r['rule']}")
+              f"{colour}{r['verdict']:<32}{RESET} {r['rule']}{' (yours)' if r.get('yours') else ''}"
+              + (f"{DIM} · {r['canary']} more on canary records{RESET}" if r.get("canary") else ""))
     print(f"  {DIM}{volume_note(stats, noisy_per_day)}{RESET}")
 
 
@@ -572,7 +665,8 @@ def _alert_fields(alert: dict, rules: dict) -> list[tuple[str, str]]:
     return rows
 
 
-def write_html(path: str, alerts, stats, fc, stories, source: str, noisy_per_day: float = 20, rules: dict | None = None):
+def write_html(path: str, alerts, stats, fc, stories, source: str, noisy_per_day: float = 20, rules: dict | None = None,
+               own: list[dict] | None = None):
     e = lambda x: html.escape(str(x))
     daily = any(r["per_day"] is not None for r in fc)
     rules = rules or {}
@@ -613,6 +707,7 @@ def write_html(path: str, alerts, stats, fc, stories, source: str, noisy_per_day
 <title>RASD replay</title><style>{REPORT_CSS}</style></head><body>
 <header><h1>RASD replay</h1><p class="src">{e(", ".join(Path(x).name for x in source.split(", ")))} · {e(when_text(stats))}</p>
 <p class="counts">{count(stats['events'], 'event')}<i>·</i>{count(len(alerts), 'alert')}<i>·</i>{count(len(stories), 'storyline')}<i>·</i><b>{fired}</b> of {len(fc)} rules fired</p>
+{f'<p class="src">{e(canary_note(own))}</p>' if own else ''}
 </header>
 <nav><a href="#storylines">Storylines</a><a href="#alerts">Alerts</a><a href="#volume">Alert volume</a></nav>
 <main>
@@ -931,6 +1026,8 @@ def main() -> int:
     ap.add_argument("--profile", help="telemetry profile from profiles/ (or 'auto') the logs are written in")
     ap.add_argument("--case-dir", help="write one case folder per storyline: case_summary.md, timeline.json, "
                                        "observables.csv, analyst_closure.md")
+    ap.add_argument("--rules", nargs="+", default=[], metavar="PATH",
+                    help="Sigma rules of your own, files or folders: replayed beside the library's")
     args = ap.parse_args()
 
     import profiles  # imported here: profiles itself imports replay
@@ -940,26 +1037,43 @@ def main() -> int:
     from correlation_engine import (
         load_correlations,  # imported here: correlation_engine imports replay
     )
-    dets = load_detections(args.filter)
+    import ownrules
+    try:
+        own, unread = ownrules.load(args.rules) if args.rules else ([], [])
+    except ownrules.OwnRulesError as e:
+        print(f"  {RED}✗{RESET} {e}")
+        return 2
+    dets: list[Any] = [*load_detections(args.filter), *own]
     corrs = load_correlations(args.filter)
     assets = load_assets(args.assets)
     start, end = (int(x) for x in args.hours.split("-"))
     alerts, stats = replay(events, dets, assets,
                            RiskContext(assets, load_users(args.users), (start, end), args.utc_offset), corrs)
+    everything = alerts
+    alerts, canary = apart(everything)
     fc = forecast(alerts, stats, [*dets, *corrs], args.noisy)
+    tests = Counter(a["rule"] for a in canary)
+    for row in fc:
+        if tests.get(row["rule"]):
+            row["canary"] = tests[row["rule"]]
     stories = storylines(alerts, args.window)
-    print_report(alerts, stats, fc, stories, args.noisy)
+    print_report(alerts, stats, fc, stories, args.noisy, canary)
+    for u in unread:
+        print(f"  {DIM}not read  {u['detection']} (yours): {u['why']}{RESET}")
     if args.html:
         write_html(args.html, alerts, stats, fc, stories, ", ".join(args.logs), args.noisy,
-                   {**{d.id: d for d in dets}, **{c.id: c for c in corrs}})
+                   {**{d.id: d for d in dets}, **{c.id: c for c in corrs}}, canary)
         print(f"\n[+] HTML report: {args.html}")
     if args.json:
         clean = lambda o: o.isoformat() if isinstance(o, datetime) else str(o)
-        public = lambda a: {k: v for k, v in a.items() if not k.startswith("_")}
+        public = lambda a: {**{k: v for k, v in a.items() if not k.startswith("_")},
+                            **({"canary": canary_of(a)} if canary_of(a) else {})}
         out = {"stats": stats, "forecast": fc,
                "storylines": [{**{k: v for k, v in s.items() if k not in ("steps", "pivots")},
                                "pivots": [public(a) for a in s.get("pivots") or []]} for s in stories],
-               "alerts": [public(a) for a in alerts]}
+               "alerts": [public(a) for a in everything]}
+        if args.rules:
+            out["not_read"] = unread
         write_output(args.json, json.dumps(out, indent=2, default=clean, ensure_ascii=False) + "\n")
         print(f"[+] JSON: {args.json}")
     if args.case_dir:

@@ -1,0 +1,14 @@
+# Shadow rules of T1098.006_kubernetes_cluster_admin_binding: one for each known gap of behavior.yml that a second rule
+# can close. rasd shadow composes the deployed rule as (the widened condition) and not (the rule's own condition), and
+# proves it closes the gap, never repeats the rule's alert and stays quiet on the rule's exclusions (docs/SHADOWS.md).
+shadows: []
+open:
+  - gap: A patch of subjects into another cluster-admin binding
+    reason: >-
+      The patch record carries the subjects changed and no role. Every patch of every binding is the cluster's daily
+      work (installers, operators, controllers), so a second rule on patches alone would be noise; the closer is the
+      list of bindings that hold cluster-admin, kept in the SIEM from the cluster's own state.
+  - gap: The same rights under another role's name
+    reason: >-
+      The binding's record names the role, not its rules. A ClusterRole that allows every verb on every resource is
+      read in its own create or update record, a different record from the binding's; that is the closer.

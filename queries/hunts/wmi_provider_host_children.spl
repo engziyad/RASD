@@ -1,0 +1,20 @@
+index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1 earliest=-30d ParentImage="*\\WmiPrvSE.exe"
+| eval logon_id=lower(LogonId), program=lower(mvindex(split(Image, "\\"), -1))
+| join type=left host logon_id
+    [ search index=wineventlog source="XmlWinEventLog:Security" EventCode=4624 LogonType=3 earliest=-30d
+        [ search index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1 earliest=-30d ParentImage="*\\WmiPrvSE.exe"
+          | dedup host LogonId
+          | rename LogonId AS TargetLogonId
+          | fields host TargetLogonId ]
+      | eval logon_id=lower(TargetLogonId), call_source=replace(IpAddress, "^::ffff:", ""), call_account=lower(TargetUserName)
+      | fields host logon_id call_source call_account ]
+| fillnull value="(no network logon)" call_source call_account
+| eval pair=call_account."|".call_source, before=if(_time < relative_time(now(), "-1d"), 1, 0)
+| eventstats sum(before) AS seen_before BY host program
+| eventstats sum(before) AS pair_before BY host program pair
+| where _time >= relative_time(now(), "-1d")
+| eval rarity=case(seen_before=0, "first time on this host", pair_before=0, "new account or source for this program", true(), "seen before")
+| eval severity=case(rarity="first time on this host", "high", rarity="seen before", "low", true(), "medium")
+| eval rank=case(severity="high", 1, severity="medium", 2, true(), 3)
+| sort rank, -_time
+| table _time, host, call_account, call_source, Image, CommandLine, ParentImage, rarity, severity

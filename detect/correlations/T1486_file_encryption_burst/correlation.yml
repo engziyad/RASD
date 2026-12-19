@@ -1,0 +1,35 @@
+title: File Encryption Burst - One Process Writing Many Documents Under an Appended Extension
+id: 2ccdef8b-7108-4c5c-81e2-ff2b33105ca9
+status: test
+description: |
+  One process image on one host writing 10 or more distinct files in one 5-minute window whose names
+  are a document's full name with one more extension appended: the trail file-encrypting ransomware
+  leaves when it writes each encrypted copy as a new file (doc01.txt.rasdlock, budget.xlsx.locked).
+  Counted per host and process image, so the many workers of one encryptor are one group, and a file
+  server encrypted over SMB by a client is counted under the server's own System process, however
+  many folders the client walks.
+references:
+  - https://attack.mitre.org/techniques/T1486/
+  - https://learn.microsoft.com/sysinternals/downloads/sysmon
+  - https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md
+author: Ziyad (github.com/engziyad)
+date: 2026-12-17
+tags:
+  - attack.impact
+  - attack.t1486
+correlation:
+  type: value_count
+  rules:
+    - document_written_under_appended_extension
+  group-by:
+    - Computer
+    - Image
+  timespan: 5m
+  condition:
+    gte: 10
+    field: TargetFilename
+  generate: false
+falsepositives:
+  - A sanctioned tool encrypting or signing documents in bulk under its own extension (.gpg, .pgp, .axx, .aes)
+  - A migration or archiving job that writes each document again under a suffix of its own
+level: high

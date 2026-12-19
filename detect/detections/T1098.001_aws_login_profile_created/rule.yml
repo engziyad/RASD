@@ -1,0 +1,36 @@
+title: AWS IAM Console Password Created for a User
+id: a7fe9b6b-1bbd-4cf5-9e6b-3fdac2dda566
+status: experimental
+description: |
+  A console password was created for an IAM user (CreateLoginProfile). A login profile is what lets an IAM user sign
+  in to the AWS console; an intruder who holds API keys adds one to a user that had none, or to a user they created,
+  to get a second, interactive way in that survives the keys being rotated. CloudTrail records the call with the user
+  in requestParameters.userName. Only calls that succeeded are reported: a refused call carries an errorCode and
+  created nothing (the Splunk Add-on for AWS writes errorCode success for a call that succeeded).
+references:
+  - https://attack.mitre.org/techniques/T1098/001/
+  - https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateLoginProfile.html
+  - https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-record-contents.html
+  - https://github.com/invictus-ir/aws_dataset
+author: Ziyad (github.com/engziyad)
+date: 2026-12-13
+tags:
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1098.001
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: 'iam.amazonaws.com'
+    eventName: 'CreateLoginProfile'
+  refused:                 # CloudTrail writes errorCode only on a call AWS refused (AccessDenied, EntityAlreadyExists ...)
+    errorCode|exists: true
+  success_written:         # the Splunk Add-on for AWS writes success where CloudTrail writes no errorCode
+    errorCode: 'success'
+  condition: selection and (success_written or not refused)
+falsepositives:
+  - An administrator giving console access to a new IAM user in an account that does not use single sign-on
+  - An infrastructure-as-code pipeline that manages IAM users with console access
+level: medium

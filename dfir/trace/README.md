@@ -16,23 +16,29 @@ The entries are documented behaviour, each with its source and its basis; none i
 <!-- rasd:trace:start -->
 **Position:** An administrator on the host where the technique ran, with no reach to the domain controller, the file server, the decoy host or the SIEM.
 
-19 detections modelled (4 not yet), 31 artifacts, 16 anti-forensic actions. Of 99 detection-question pairs: **43 out of reach**, **0 evident**, **56 exposed**.
+25 detections modelled (15 not yet), 32 artifacts, 16 anti-forensic actions. Of 130 detection-question pairs: **43 out of reach**, **0 evident**, **87 exposed**.
 
 | Detection | Alert | Ran | When | Who | How | Origin |
 |---|---|---|---|---|---|---|
 | `T1003.001_lsass_memory_access` | exposed (1) | exposed (1) | exposed (1) | exposed (1) | exposed (1) |  |
 | `T1021.006_wsmprovhost_suspicious_child` | exposed (1) | exposed (3) | exposed (3) | exposed (2) | exposed (1) | exposed (1) |
+| `T1047_process_created_through_wmi` | exposed (1) | exposed (3) | exposed (3) | exposed (2) | exposed (1) | exposed (1) |
 | `T1053.005_powershell_scheduled_task_creation` | exposed (1) | exposed (5) | exposed (5) | exposed (3) | exposed (2) |  |
 | `T1053.005_schtasks_suspicious_creation` | exposed (1) | exposed (5) | exposed (5) | exposed (3) | exposed (2) |  |
 | `T1059.001_powershell_encoded_command` | exposed (1) | exposed (3) | exposed (3) | exposed (2) | exposed (1) |  |
 | `T1218.011_rundll32_suspicious_execution` | exposed (1) | exposed (3) | exposed (3) | exposed (2) | exposed (1) |  |
+| `T1490_shadow_copy_deletion` | exposed (1) | exposed (3) | exposed (3) | exposed (2) | exposed (1) |  |
 | `T1547.001_registry_run_key_persistence` | exposed (1) | exposed (2) | exposed (2) | exposed (1) | exposed (2) |  |
+| `T1490_shadow_copy_removed_from_powershell` | exposed (1) | exposed (3) | exposed (3) | exposed (2) | exposed (1) |  |
+| `T1560.001_archive_staged_for_collection` | exposed (1) | exposed (4) | exposed (4) | exposed (2) | exposed (1) |  |
 | `T1569.002_suspicious_service_installation` | exposed (1) | exposed (3) | exposed (3) | exposed (1) | exposed (2) |  |
 | `T1685.005_event_log_clearing` | exposed (1) | exposed (2) | exposed (2) | exposed (1) | exposed (1) |  |
 | `T1685.005_security_log_cleared` | exposed (1) | exposed (2) | exposed (2) | exposed (1) | exposed (1) |  |
 | `T1685.005_system_log_cleared` | exposed (1) | exposed (2) | exposed (2) | exposed (1) | exposed (1) |  |
 | `T1558.003_kerberoasting_rc4_tgs` | out of reach | out of reach | out of reach | out of reach | out of reach | out of reach |
 | `T1558.003_kerberoasting_volume` | out of reach | out of reach | out of reach | out of reach | out of reach | out of reach |
+| `T1486_file_encryption_burst` | exposed (1) | exposed (2) | exposed (2) | exposed (1) | exposed (1) |  |
+| `T1486_ransom_note_burst` | exposed (1) | exposed (2) | exposed (2) | exposed (1) | exposed (1) |  |
 | `T1558.003_honey_spn_ticket_request` | out of reach | out of reach | out of reach | out of reach | out of reach | out of reach |
 | `T1078.002_honey_account_authentication` | out of reach | out of reach | out of reach | out of reach |  | out of reach |
 | `T1110.002_crackable_decoy_correct_password` | out of reach | out of reach | out of reach | out of reach |  | out of reach |
@@ -48,9 +54,9 @@ Every exposed answer is silenced by a sequence that first blinds the telemetry, 
 
 | Before the technique | Answers it silences | Clean-up actions after | What reaches the SIEM unread |
 |---|---|---|---|
-| Suspend the threads of the Event Log service | 28 | up to 4 | Sysmon 1 (ProcessCreate); The host's channels go quiet in the SIEM |
-| Stop the Sysmon service | 17 | up to 4 | Sysmon 1 (ProcessCreate); Sysmon 4 (service state changed) |
-| Stop the log forwarder, or block its connection | 11 | up to 0 | The host's channels go quiet in the SIEM |
+| Suspend the threads of the Event Log service | 35 | up to 4 | Sysmon 1 (ProcessCreate); The host's channels go quiet in the SIEM |
+| Stop the Sysmon service | 35 | up to 4 | Sysmon 1 (ProcessCreate); Sysmon 4 (service state changed) |
+| Stop the log forwarder, or block its connection | 17 | up to 0 | The host's channels go quiet in the SIEM |
 
 ### The rules that close them
 
@@ -58,8 +64,8 @@ Traces of anti-forensic actions that reach the SIEM and that no rule reads yet, 
 
 | Order | A rule that reads | Left by | Exposed pairs after |
 |---|---|---|---|
-| 1 | The host's channels go quiet in the SIEM | Suspend the threads of the Event Log service, Stop the log forwarder, or block its connection | 26 |
-| 2 | Sysmon 4 (service state changed) | Stop the Sysmon service | 26 |
+| 1 | The host's channels go quiet in the SIEM | Suspend the threads of the Event Log service, Stop the log forwarder, or block its connection | 53 |
+| 2 | Sysmon 4 (service state changed) | Stop the Sysmon service | 53 |
 | 3 | Sysmon 1 (ProcessCreate) of `fltmc unload SysmonDrv` | Unload the Sysmon driver | 0 |
 
 With these 3 rules every modelled answer is out of reach or evident.
@@ -72,15 +78,21 @@ The same search on a host that forwards nothing: how many actions remove every w
 |---|---|---|---|---|---|
 | `T1003.001_lsass_memory_access` | 1 | 1 | 1 | 1 |  |
 | `T1021.006_wsmprovhost_suspicious_child` | 3 | 3 | 2 | 1 | 1 |
+| `T1047_process_created_through_wmi` | 3 | 3 | 2 | 1 | 1 |
 | `T1053.005_powershell_scheduled_task_creation` | 5 | 5 | 3 | 2 |  |
 | `T1053.005_schtasks_suspicious_creation` | 5 | 5 | 3 | 2 |  |
 | `T1059.001_powershell_encoded_command` | 3 | 3 | 2 | 1 |  |
 | `T1218.011_rundll32_suspicious_execution` | 3 | 3 | 2 | 1 |  |
+| `T1490_shadow_copy_deletion` | 3 | 3 | 2 | 1 |  |
 | `T1547.001_registry_run_key_persistence` | 2 | 2 | 1 | 2 |  |
+| `T1490_shadow_copy_removed_from_powershell` | 3 | 3 | 2 | 1 |  |
+| `T1560.001_archive_staged_for_collection` | 4 | 4 | 2 | 1 |  |
 | `T1569.002_suspicious_service_installation` | 3 | 3 | 1 | 2 |  |
 | `T1685.005_event_log_clearing` | 2 | 2 | 1 | 1 |  |
 | `T1685.005_security_log_cleared` | 2 | 2 | 1 | 1 |  |
 | `T1685.005_system_log_cleared` | 2 | 2 | 1 | 1 |  |
+| `T1486_file_encryption_burst` | 2 | 2 | 1 | 1 |  |
+| `T1486_ransom_note_burst` | 2 | 2 | 1 | 1 |  |
 
 ### Artifacts
 
@@ -89,6 +101,7 @@ The same search on a host that forwards nothing: how many actions remove every w
 | [Sysmon 1 (ProcessCreate)](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon) | Sysmon operational log | ran, when, who, how | vendor |  |
 | [Sysmon 4 (service state changed)](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon) | Sysmon operational log | ran, when | vendor | Written when the service is stopped through the Service Control Manager |
 | [Sysmon 10 (ProcessAccess)](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon) | Sysmon operational log | ran, when, who, how | vendor | The account (SourceUser) is recorded from Sysmon 13.30 on |
+| [Sysmon 11 (FileCreate)](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon) | Sysmon operational log | ran, when, who, how | vendor | Only for the files the Sysmon configuration includes; a rename writes no record |
 | [Sysmon 12 (registry object created or deleted)](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon) | Sysmon operational log | ran, when, who | vendor | Only for the keys the Sysmon configuration includes |
 | [Sysmon 13 (registry value set)](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon) | Sysmon operational log | ran, when, who, how | vendor |  |
 | [Security 1102 (audit log cleared)](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-1102) | Security log | ran, when, who | vendor | Written whatever the audit policy says |
@@ -147,4 +160,15 @@ The same search on a host that forwards nothing: how many actions remove every w
 | `T1059.004_linux_suspicious_shell_execution` | Linux artifacts are not in the model yet |
 | `T1190_object_id_enumeration` | Web server artifacts (access log rotation, reverse proxy and WAF copies) are not in the model yet |
 | `T1595.003_api_auth_probing` | Web server artifacts are not in the model yet |
+| `T1039_decoy_document_beacon` | Web server artifacts are not in the model yet; the beacon request is written on the beacon server, which the intruder on the file server cannot reach to erase |
+| `T1595.003_decoy_web_path_request` | Web server artifacts are not in the model yet; the request is written by the web server, which a client that only asks it for paths cannot reach to erase |
+| `T1685.002_azure_diagnostic_setting_deleted` | Cloud control-plane records are not in the model yet; the delete is written to the subscription's activity log, which Azure keeps for 90 days and no caller can erase |
+| `T1685.002_aws_cloudtrail_logging_stopped` | Cloud control-plane records are not in the model yet; the stop or delete is written to the account's CloudTrail event history, which AWS keeps for 90 days and no caller can erase |
+| `T1098.001_aws_login_profile_created` | Cloud control-plane records are not in the model yet; the call is written to the account's CloudTrail event history in us-east-1, which AWS keeps for 90 days and no caller can erase |
+| `T1098.003_azure_privileged_role_assigned` | Cloud control-plane records are not in the model yet; the request is written to the subscription's activity log, which Azure keeps for 90 days and no caller can erase |
+| `T1098.003_entra_directory_role_assigned` | Identity control-plane records are not in the model yet; the assignment is written to the tenant's audit log, which Microsoft Entra ID keeps for its retention period (7 days on the free tier, 30 with P1 or P2) and no caller can erase |
+| `T1098.001_entra_application_credential_added` | Identity control-plane records are not in the model yet; the change is written to the tenant's audit log, which Microsoft Entra ID keeps for its retention period (7 days on the free tier, 30 with P1 or P2) and no caller can erase |
+| `T1552.007_kubernetes_secret_read` | Cloud and cluster control-plane records are not in the model yet; the read is written to the API server's audit log on the control plane nodes (or the managed cluster's exported log), which no workload in the cluster can rewrite without control plane access |
+| `T1609_kubernetes_pod_exec` | Cloud and cluster control-plane records are not in the model yet; the exec is written to the API server's audit log on the control plane nodes (or the managed cluster's exported log), which a command run inside the pod cannot reach |
+| `T1098.006_kubernetes_cluster_admin_binding` | Cloud and cluster control-plane records are not in the model yet; the binding is written to the API server's audit log on the control plane nodes (or the managed cluster's exported log), which even cluster-admin cannot rewrite through the API |
 <!-- rasd:trace:end -->

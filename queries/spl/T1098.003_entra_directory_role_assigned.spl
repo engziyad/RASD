@@ -1,0 +1,2 @@
+index=azure sourcetype="azure:monitor:aad" category="AuditLogs"
+| where (((match('properties.activityDisplayName', "(?i)^Add\\ member\\ to\\ role") OR match('properties.activityDisplayName', "(?i)^Add\\ eligible\\ member\\ to\\ role") OR match('properties.activityDisplayName', "(?i)^Add\\ scoped\\ member\\ to\\ role")) AND lower('properties.loggedByService')="core directory") AND lower('properties.result')="success")

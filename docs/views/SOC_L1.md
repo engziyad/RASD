@@ -107,6 +107,50 @@ Base score **50**.
 
 ---
 
+## Deception - Decoy Document Opened (Beacon Requested)
+
+| | |
+|---|---|
+| **Technique** | [T1039](https://attack.mitre.org/techniques/T1039/) |
+| **Severity** | `high` · confidence `high` · expected noise `low` |
+| **Rule** | [`T1039_decoy_document_beacon`](../../detect/detections/T1039_decoy_document_beacon/) |
+
+### What triggered
+Detects the request a decoy document makes when it is opened: RASD-Deceive plants documents (deceive/decoys.yml) whose embedded image lives on the lab web server under a per-document token path, so rendering the document fetches that one URL and nothing else ever does.
+
+### L1 action
+Match the token to its decoy document and confirm no declared scan explains the source; open an incident otherwise
+
+### First checks
+1. Match the token in the path to its document in deceive/decoys.yml (where the copy was planted) and confirm no declared scan or migration explains the time
+2. Resolve the client address to a host and its logged-on user (DHCP lease, 4624, EDR); behind a proxy, take the client from the proxy's log
+3. Look for the share access that preceded the opening on the file server (5140, 5145 from the same host or account)
+
+### Escalate if
+- No declared preview, indexing or scan service explains the client address
+- The client address is outside the organisation, which means a copy left the network (seen only when the beacon server is published outside it)
+- Several decoy documents, or other decoys, were touched from the same source
+
+### Risk
+Base score **75**.
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- +5 if host is critical *(auto: The host's role in the assets file is domain-controller, server or critical)*
+- -40 if approved admin activity *(ask: The action is documented, expected administration by a known administrator)*
+
+### Known benign sources
+- A vulnerability scanner or crawler that requests every path it can guess on the web server
+- A document preview, indexing or data-classification service that renders files on the share
+
+### Never tune
+- Never filter by user agent: the opener chooses it, and Word, a browser and a script all differ.
+- Never filter the file server's own address: an attacker on the server who opens the decoy there is the case the decoy exists for.
+- Never drop a token from the rule without removing its document from deceive/decoys.yml; rasd deceive --check fails on the difference.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1039_decoy_document_beacon/closure.md) for this detection.
+
+---
+
 ## Deception - Interaction With a Decoy Network Service
 
 | | |
@@ -148,6 +192,48 @@ Base score **75**.
 
 ### Close or escalate
 [Closure and escalation notes](../../detect/detections/T1046_decoy_service_interaction/closure.md) for this detection.
+
+---
+
+## Process Created Through WMI, by wmic or as a Shell Under the WMI Provider Host
+
+| | |
+|---|---|
+| **Technique** | [T1047](https://attack.mitre.org/techniques/T1047/) |
+| **Severity** | `high` · confidence `high` · expected noise `low` |
+| **Rule** | [`T1047_process_created_through_wmi`](../../detect/detections/T1047_process_created_through_wmi/) |
+
+### What triggered
+Detects a process created through WMI's Win32_Process.Create at either end of the call.
+
+### L1 action
+Identify account, host, source address and command line; check for a management product that sends commands over WMI at that time
+
+### First checks
+1. Identify the account, the host and the child's command line
+2. Find the network logon (Security 4624 type 3) on the host at that moment, and the source address it came from
+3. Check whether the source is a management server that runs commands this way by design
+
+### Escalate if
+- The command line writes its output to a share or a temporary file (the wmiexec pattern), or reads credentials or the domain
+- The source host is a workstation, or the account is not one that manages servers
+
+### Risk
+Base score **65**.
+- +20 if host is critical *(auto: The host's role in the assets file is domain-controller, server or critical)*
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- +5 if user is privileged *(auto: The user is marked privileged in the users file, or is a built-in administrator account (or root))*
+- -20 if approved change window *(ask: A change ticket covers this host and time)*
+
+### Known benign sources
+- Management agents that start commands through Win32_Process.Create
+- PowerShell DSC configurations whose resources start a shell inside the Local Configuration Manager's provider host
+
+### Never tune
+- Never filter by parent or by user alone: every command sent over WMI runs under WmiPrvSE.exe, as the account that sent it.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1047_process_created_through_wmi/closure.md) for this detection.
 
 ---
 
@@ -424,6 +510,216 @@ Base score **85**.
 
 ---
 
+## AWS IAM Console Password Created for a User
+
+| | |
+|---|---|
+| **Technique** | [T1098.001](https://attack.mitre.org/techniques/T1098/001/) |
+| **Severity** | `medium` · confidence `high` · expected noise `low` |
+| **Rule** | [`T1098.001_aws_login_profile_created`](../../detect/detections/T1098.001_aws_login_profile_created/) |
+
+### What triggered
+A console password was created for an IAM user (CreateLoginProfile).
+
+### L1 action
+Name the user, the caller and the client from requestParameters.userName, userIdentity and userAgent; check for a change record
+
+### First checks
+1. Read requestParameters.userName for the user that got the password, userIdentity.arn and userIdentity.type for who created it, sourceIPAddress and userAgent for from where and with what
+2. Check for a change record or an onboarding ticket for that user
+3. Look for the same caller creating the user (CreateUser), attaching policies (AttachUserPolicy) or creating access keys (CreateAccessKey) in the minutes around
+
+### Escalate if
+- No change record covers it
+- The account uses single sign-on and IAM users do not normally sign in to the console
+- The user was created in the same session, or holds administrator rights
+- A ConsoleLogin by that user follows from an unfamiliar address
+
+### Risk
+Base score **50**.
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- -20 if approved change window *(ask: A change ticket covers this host and time)*
+
+### Known benign sources
+- Administrators giving console access to new IAM users where single sign-on is not used
+- Infrastructure-as-code pipelines that manage IAM users with console access
+
+### Never tune
+- Do not exclude a caller or a user in the rule. An onboarding is told apart in triage by its change record; suppress only by change record in the SIEM.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1098.001_aws_login_profile_created/closure.md) for this detection.
+
+---
+
+## Microsoft Entra ID Credential Added to an Application or Service Principal
+
+| | |
+|---|---|
+| **Technique** | [T1098.001](https://attack.mitre.org/techniques/T1098/001/) |
+| **Severity** | `medium` · confidence `high` · expected noise `medium` |
+| **Rule** | [`T1098.001_entra_application_credential_added`](../../detect/detections/T1098.001_entra_application_credential_added/) |
+
+### What triggered
+A secret or a certificate was added to an application registration, or credentials were added to a service principal, in Microsoft Entra ID.
+
+### L1 action
+Name the application, the actor and the client from properties.targetResources, properties.initiatedBy and the User-Agent; read whether the key was added or removed
+
+### First checks
+1. Read properties.targetResources for the application or service principal and the new key (KeyDescription old and new values tell an added key from a removed one), properties.initiatedBy for who changed it, callerIpAddress and the User-Agent in properties.additionalDetails for from where and with what
+2. Check whether the actor owns the application and whether a change record or a rotation schedule covers it
+3. Look for sign-ins of the application's service principal from new addresses after the change, and for role assignments or API permission grants to it in the same hours
+
+### Escalate if
+- The KeyDescription shows a key added and no change record or rotation covers it
+- The actor is not an owner of the application and not an administrator who manages it
+- The application holds privileged API permissions (Mail.Read, Directory.ReadWrite.All, RoleManagement.ReadWrite.Directory) or a privileged directory role
+- The service principal signs in from an unfamiliar address after the change
+
+### Risk
+Base score **50**.
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- -20 if approved change window *(ask: A change ticket covers this host and time)*
+
+### Known benign sources
+- Owners and administrators adding or rotating the secrets and certificates of their own applications
+- Credentials removed from applications, which Entra ID records under the same activity
+- Pipelines and secrets managers that rotate application credentials on a schedule
+
+### Never tune
+- Do not exclude an application or an actor in the rule. A rotation is told apart in triage by its schedule or change record, and a removal by the KeyDescription values; suppress only by those in the SIEM.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1098.001_entra_application_credential_added/closure.md) for this detection.
+
+---
+
+## Azure Privileged Role Assignment Requested
+
+| | |
+|---|---|
+| **Technique** | [T1098.003](https://attack.mitre.org/techniques/T1098/003/) |
+| **Severity** | `medium` · confidence `medium` · expected noise `medium` |
+| **Rule** | [`T1098.003_azure_privileged_role_assigned`](../../detect/detections/T1098.003_azure_privileged_role_assigned/) |
+
+### What triggered
+An Azure role assignment that gives Owner, Contributor, User Access Administrator or Role Based Access Control Administrator was requested on a management group, a subscription, a resource group or a resource.
+
+### L1 action
+Name the role, the principal, the scope and the caller from the request body and identity; read the ending record of the same correlationId
+
+### First checks
+1. Read the role, the principal and the scope from properties.requestbody (RoleDefinitionId, PrincipalId, PrincipalType, Scope) and the caller from identity and callerIpAddress
+2. Find the record that ends the operation (same correlationId) to see whether the role was given or refused
+3. Check for a change record or a deployment that names the principal, the role and the scope
+
+### Escalate if
+- The role was given and no change record or deployment covers it
+- The principal is a guest, a new service principal or managed identity, or an account created the same day
+- The scope is a subscription or a management group, or the role is User Access Administrator or Role Based Access Control Administrator
+
+### Risk
+Base score **50**.
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- -20 if approved change window *(ask: A change ticket covers this host and time)*
+
+### Known benign sources
+- Deployment pipelines and administrators giving privileged roles as part of planned changes
+- Requests Resource Manager refused after the Start record was written
+
+### Never tune
+- Do not exclude a caller, a principal or a scope in the rule. A planned assignment is told apart in triage by its change record or deployment; suppress only by those in the SIEM.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1098.003_azure_privileged_role_assigned/closure.md) for this detection.
+
+---
+
+## Microsoft Entra ID Directory Role Assigned
+
+| | |
+|---|---|
+| **Technique** | [T1098.003](https://attack.mitre.org/techniques/T1098/003/) |
+| **Severity** | `medium` · confidence `high` · expected noise `medium` |
+| **Rule** | [`T1098.003_entra_directory_role_assigned`](../../detect/detections/T1098.003_entra_directory_role_assigned/) |
+
+### What triggered
+A Microsoft Entra ID directory role was assigned to a user, a group or a service principal: an active assignment, an eligible one that Privileged Identity Management lets the holder activate later, or one scoped to an administrative unit.
+
+### L1 action
+Name the role, the member and the assigner from properties.targetResources and properties.initiatedBy; check for a change record or a PIM request
+
+### First checks
+1. Read the role from Role.DisplayName in properties.targetResources, the member (a user's userPrincipalName or a service principal's name) and who assigned it from properties.initiatedBy
+2. Check for a change record or an approved PIM request for that member and role; MS-PIM as the initiator of Add member to role is an activation of an eligible role, whose request is the PIM record of the same correlationId
+3. Look for the member's sign-ins and changes after the assignment, and for credentials added to the member when it is a service principal
+
+### Escalate if
+- The role is privileged (Global Administrator, Privileged Role Administrator, Privileged Authentication Administrator, Application Administrator, Cloud Application Administrator, User Administrator) and no change record covers it
+- The member is a service principal, a guest, or an account created the same day
+- The assigner does not normally assign roles, or assigned roles outside PIM in a tenant that uses PIM
+
+### Risk
+Base score **50**.
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- -20 if approved change window *(ask: A change ticket covers this host and time)*
+
+### Known benign sources
+- Administrators assigning roles to new administrators and service principals
+- Privileged Identity Management activations of eligible roles, written by MS-PIM as Add member to role
+- Assignments of roles of low privilege (Directory Readers, Reports Reader)
+
+### Never tune
+- Do not exclude an assigner, a member or MS-PIM in the rule. An activation is told apart in triage by its PIM request, a planned assignment by its change record; suppress only by those in the SIEM.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1098.003_entra_directory_role_assigned/closure.md) for this detection.
+
+---
+
+## Kubernetes cluster-admin Granted Through a Role Binding
+
+| | |
+|---|---|
+| **Technique** | [T1098.006](https://attack.mitre.org/techniques/T1098/006/) |
+| **Severity** | `high` · confidence `high` · expected noise `low` |
+| **Rule** | [`T1098.006_kubernetes_cluster_admin_binding`](../../detect/detections/T1098.006_kubernetes_cluster_admin_binding/) |
+
+### What triggered
+The ClusterRole cluster-admin, every right on every resource, was given to an identity: a ClusterRoleBinding or a RoleBinding naming it was created or replaced, or subjects were patched into the cluster's own cluster-admin ClusterRoleBinding.
+
+### L1 action
+Name who gave cluster-admin to whom, with which binding and from where; check for an installation or change record
+
+### First checks
+1. Read user.username, user.groups, sourceIPs and userAgent for who gave the role and from where
+2. Read requestObject.subjects for who received cluster-admin (a service account, a user or a group) and objectRef for the binding's name and namespace
+3. Look for the same identity's other requests in the minutes around (secrets read, pods/exec, new service accounts or tokens) and for the receiving identity's first requests after the binding
+
+### Escalate if
+- The subject is a service account or user created minutes before, or one outside the cluster's administrators
+- The caller is a workload's service account, or the request came from outside the administrators' networks
+- The binding was made outside a change record or installation
+- The receiving identity used its new rights at once (secrets read, pods created in kube-system, more bindings)
+
+### Risk
+Base score **70**.
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- -20 if approved change window *(ask: A change ticket covers this host and time)*
+
+### Known benign sources
+- The cluster's installer binding cluster-admin to the administrators' group once, at cluster creation
+- Operators and platform tools that install themselves with cluster-admin
+
+### Never tune
+- Do not exclude a user, group or service account that may bind roles. An administrator's stolen credential giving cluster-admin to a new identity is the technique; allow an installer in the SIEM by caller, subject and binding name together, with its change record.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1098.006_kubernetes_cluster_admin_binding/closure.md) for this detection.
+
+---
+
 ## Deception - Correct Password Presented for the Crackable Decoy Account
 
 | | |
@@ -507,6 +803,90 @@ Base score **60**.
 
 ### Close or escalate
 [Closure and escalation notes](../../detect/detections/T1218.011_rundll32_suspicious_execution/closure.md) for this detection.
+
+---
+
+## Shadow Copies, Backup Catalog or Boot Recovery Removed
+
+| | |
+|---|---|
+| **Technique** | [T1490](https://attack.mitre.org/techniques/T1490/) |
+| **Severity** | `high` · confidence `high` · expected noise `low` |
+| **Rule** | [`T1490_shadow_copy_deletion`](../../detect/detections/T1490_shadow_copy_deletion/) |
+
+### What triggered
+Detects the commands that remove what a Windows host would be restored from: vssadmin deleting shadow copies or their storage, wmic deleting Win32_ShadowCopy objects, wbadmin deleting the backup catalog or backups, and bcdedit turning boot recovery off or telling the boot manager to ignore failures.
+
+### L1 action
+Identify user, host and parent process; confirm whether a documented backup or imaging job runs on the host at that time
+
+### First checks
+1. Identify the user, the host and the parent process that ran the command
+2. Check for other recovery removal on the same host within minutes (vssadmin, wmic, wbadmin, bcdedit)
+3. Look for mass file creation or renames on the host and its shares right after
+
+### Escalate if
+- Any deletion of all shadow copies (/all, a wmic delete over every copy) outside a documented change
+- The command ran from a script host, a service, a scheduled task or a remote session
+
+### Risk
+Base score **70**.
+- +20 if host is critical *(auto: The host's role in the assets file is domain-controller, server or critical)*
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- +5 if user is privileged *(auto: The user is marked privileged in the users file, or is a built-in administrator account (or root))*
+- -20 if approved change window *(ask: A change ticket covers this host and time)*
+
+### Known benign sources
+- Backup or imaging software that deletes its own shadow copies through vssadmin rather than the VSS API
+- Administrators freeing disk space by deleting old shadow copies
+- Kiosk and VDI images built with boot recovery turned off
+
+### Never tune
+- Never filter by user or by parent alone: ransomware runs these commands from a borrowed administrator session, a script or a service it installed.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1490_shadow_copy_deletion/closure.md) for this detection.
+
+---
+
+## Shadow Copies Deleted From PowerShell
+
+| | |
+|---|---|
+| **Technique** | [T1490](https://attack.mitre.org/techniques/T1490/) |
+| **Severity** | `high` · confidence `high` · expected noise `low` |
+| **Rule** | [`T1490_shadow_copy_removed_from_powershell`](../../detect/detections/T1490_shadow_copy_removed_from_powershell/) |
+
+### What triggered
+Detects PowerShell deleting Volume Shadow Copy snapshots through their WMI class: Win32_ShadowCopy read on the command line and its instances removed with their own Delete method or with Remove-CimInstance or Remove-WmiObject.
+
+### L1 action
+Identify user, host and parent process; confirm whether a documented backup job removes its own copies through WMI at that time
+
+### First checks
+1. Identify the user, the host and the parent process that ran the command
+2. Check for other recovery removal on the same host within minutes (vssadmin, wmic, wbadmin, bcdedit)
+3. Look for mass file creation or renames on the host and its shares right after
+
+### Escalate if
+- Every shadow copy was removed, outside a documented change
+- The command ran from a script host, a service, a scheduled task, a remote session or an encoded command
+
+### Risk
+Base score **70**.
+- +20 if host is critical *(auto: The host's role in the assets file is domain-controller, server or critical)*
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- +5 if user is privileged *(auto: The user is marked privileged in the users file, or is a built-in administrator account (or root))*
+- -20 if approved change window *(ask: A change ticket covers this host and time)*
+
+### Known benign sources
+- Backup scripts that remove the shadow copies they made themselves through WMI
+
+### Never tune
+- Never filter by user or by parent alone: ransomware runs this from a borrowed administrator session or a script it dropped.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1490_shadow_copy_removed_from_powershell/closure.md) for this detection.
 
 ---
 
@@ -597,6 +977,48 @@ Base score **80**.
 
 ---
 
+## Kubernetes Secret Read Through the API Outside the Control Plane
+
+| | |
+|---|---|
+| **Technique** | [T1552.007](https://attack.mitre.org/techniques/T1552/007/) |
+| **Severity** | `medium` · confidence `medium` · expected noise `medium` |
+| **Rule** | [`T1552.007_kubernetes_secret_read`](../../detect/detections/T1552.007_kubernetes_secret_read/) |
+
+### What triggered
+A Secret was read, listed or watched through the Kubernetes API by an identity that is not part of the control plane.
+
+### L1 action
+Name the identity, its source address and client, and which Secrets were read; check for a deployment or change record
+
+### First checks
+1. Read user.username, user.groups, sourceIPs and userAgent for who read and from where; a service account name says which workload's token was used
+2. Read verb and objectRef (namespace, name), which tell one named Secret from a list across a namespace or the whole cluster
+3. Look for the same identity's other requests in the minutes around (selfsubjectaccessreviews, pods/exec, a new role binding)
+
+### Escalate if
+- A workload service account that does not manage Secrets listed or watched them
+- Secrets of every namespace were listed
+- The source address is outside the cluster's nodes and the administrators' networks
+- The same identity was refused on other resources first, probing its rights
+
+### Risk
+Base score **45**.
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- -15 if approved change window *(ask: A change ticket covers this host and time)*
+
+### Known benign sources
+- Administrators reading Secrets with kubectl during deployments and incidents
+- Operators and pipelines outside kube-system that manage Secrets (cert-manager, external-secrets, Argo CD, Flux)
+
+### Never tune
+- Do not exclude a workload service account by name in the rule. A token mounted in a compromised pod is the technique's main road; allow a known operator in the SIEM by service account and namespace together, with its change record.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1552.007_kubernetes_secret_read/closure.md) for this detection.
+
+---
+
 ## Deception - Service Ticket Requested for a Honey SPN Account
 
 | | |
@@ -682,6 +1104,48 @@ Base score **40**.
 
 ---
 
+## Files Packed by an Archive Tool Into a Staging Folder, With a Password or in Volumes
+
+| | |
+|---|---|
+| **Technique** | [T1560.001](https://attack.mitre.org/techniques/T1560/001/) |
+| **Severity** | `medium` · confidence `medium` · expected noise `medium` |
+| **Rule** | [`T1560.001_archive_staged_for_collection`](../../detect/detections/T1560.001_archive_staged_for_collection/) |
+
+### What triggered
+Detects an archive being built the way collected data is prepared to leave a host: the built-in tar.exe in any mode that writes an archive (create, append, update), or 7-Zip or RAR adding files, writing into a folder every account can write and nobody browses (ProgramData, the public profile, a temporary folder, PerfLogs, the recycle bin), or 7-Zip and RAR encrypting the archive with a password or splitting it into volumes.
+
+### L1 action
+Identify account, host, parent and the archive's path; check whether a documented backup or log collection job writes there
+
+### First checks
+1. Identify the account, the host, the parent process and the archive's path
+2. Check what was packed (the command line's input folder, file reads in the minutes before) and the archive's size
+3. Look for a connection out of the host or a copy to a share after the archive was written
+
+### Escalate if
+- The archive holds documents, mail, databases or credential stores, or is protected with a password
+- The parent is a script host, a remote session, rundll32 or another proxy binary
+
+### Risk
+Base score **45**.
+- +20 if host is critical *(auto: The host's role in the assets file is domain-controller, server or critical)*
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- +5 if user is privileged *(auto: The user is marked privileged in the users file, or is a built-in administrator account (or root))*
+- -20 if approved admin activity *(ask: The action is documented, expected administration by a known administrator)*
+
+### Known benign sources
+- Administrators or scripts that pack logs into a temporary folder before collecting them
+- Software that ships or backs up its own data as password-protected 7-Zip or RAR archives
+
+### Never tune
+- Never filter by folder alone: the staging folders are chosen because every account can write to them.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1560.001_archive_staged_for_collection/closure.md) for this detection.
+
+---
+
 ## Suspicious Service Installation (PsExec-style / Command Services)
 
 | | |
@@ -723,6 +1187,175 @@ Base score **60**.
 
 ### Close or escalate
 [Closure and escalation notes](../../detect/detections/T1569.002_suspicious_service_installation/closure.md) for this detection.
+
+---
+
+## Deception - Decoy Web Path Requested
+
+| | |
+|---|---|
+| **Technique** | [T1595.003](https://attack.mitre.org/techniques/T1595/003/) |
+| **Severity** | `high` · confidence `high` · expected noise `low` |
+| **Rule** | [`T1595.003_decoy_web_path_request`](../../detect/detections/T1595.003_decoy_web_path_request/) |
+
+### What triggered
+Detects a request for a web path that exists only to be found: RASD-Deceive publishes decoy paths (deceive/decoys.yml) where someone mapping a web server looks first, in its robots.txt, and nowhere a user or a program of the application would follow.
+
+### L1 action
+Match the path to its decoy and confirm no declared scan explains the source; open an incident otherwise
+
+### First checks
+1. Match the path to its entry in deceive/decoys.yml and confirm no declared scan or crawl explains the client and the time
+2. Resolve the client address to a host and its logged-on user (DHCP lease, 4624, EDR); behind a proxy, take the client from the proxy's log
+3. Read everything else the same client asked this server for in the hour around the request, starting with robots.txt
+
+### Escalate if
+- No declared scanner or crawler explains the client address
+- The same client was rejected on other paths, tried a credential on the decoy route, or touched another decoy
+- The request was written to avoid being read (the shadow rule fired)
+
+### Risk
+Base score **70**.
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- +5 if host is critical *(auto: The host's role in the assets file is domain-controller, server or critical)*
+- -40 if approved admin activity *(ask: The action is documented, expected administration by a known administrator)*
+
+### Known benign sources
+- A vulnerability scanner or crawler that requests every path it can find or guess on the web server
+- A search engine's crawler that does not honour robots.txt, where the server is published to the internet
+
+### Never tune
+- Never filter by user agent: the client chooses it, and a prober can send a browser's.
+- Never filter by status: a 404 from a server that lost the decoy route is still a request for the path.
+- Never drop a decoy path from the rule without removing it from deceive/decoys.yml and from the server's robots.txt; rasd deceive --check fails on the difference.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1595.003_decoy_web_path_request/closure.md) for this detection.
+
+---
+
+## Kubernetes Command Run Inside a Pod Through the API
+
+| | |
+|---|---|
+| **Technique** | [T1609](https://attack.mitre.org/techniques/T1609/) |
+| **Severity** | `medium` · confidence `medium` · expected noise `medium` |
+| **Rule** | [`T1609_kubernetes_pod_exec`](../../detect/detections/T1609_kubernetes_pod_exec/) |
+
+### What triggered
+A command was started inside a running container through the Kubernetes API server: kubectl exec or attach (the pods/exec and pods/attach subresources), or an ephemeral container added to a running pod (kubectl debug, the pods/ephemeralcontainers subresource).
+
+### L1 action
+Name the identity, its source address and client, the pod and the command; check for a change record or an open incident that explains it
+
+### First checks
+1. Read user.username, user.groups, sourceIPs and userAgent for who ran it and from where; a service account caller means a workload's token was used, not a person
+2. Read objectRef (namespace, pod) and the command in requestURI (command=), which say where and what ran; a shell, curl, wget or a script fetched is worth more than a status check
+3. Look for the same identity's other requests in the minutes around (secrets read, new role bindings, pods created) and at the pod's service account and mounts
+
+### Escalate if
+- A workload service account ran commands in another pod
+- The command fetched or ran a script, opened a shell or read tokens and keys (/var/run/secrets, .kube)
+- The source address is outside the administrators' networks and the cluster's nodes
+- A debug container was added to a pod in kube-system or to a pod that holds credentials
+
+### Risk
+Base score **45**.
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- -15 if approved change window *(ask: A change ticket covers this host and time)*
+
+### Known benign sources
+- Administrators debugging workloads with kubectl exec, attach and debug
+- Tools that run commands in pods through the API by design (backup hooks, test runners, kubectl cp)
+
+### Never tune
+- Do not exclude a workload service account or a namespace in the rule. A token taken from a compromised pod running commands in another pod is the technique's main road; allow a known tool in the SIEM by identity, namespace and command together, with its change record.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1609_kubernetes_pod_exec/closure.md) for this detection.
+
+---
+
+## AWS CloudTrail Logging Stopped or Trail Deleted
+
+| | |
+|---|---|
+| **Technique** | [T1685.002](https://attack.mitre.org/techniques/T1685/002/) |
+| **Severity** | `high` · confidence `high` · expected noise `low` |
+| **Rule** | [`T1685.002_aws_cloudtrail_logging_stopped`](../../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/) |
+
+### What triggered
+A CloudTrail trail stopped logging or was deleted.
+
+### L1 action
+Name the trail, the caller and the client from requestParameters.name, userIdentity and userAgent; check for a change record
+
+### First checks
+1. Read requestParameters.name for the trail, userIdentity.arn and userIdentity.type for who stopped or deleted it, sourceIPAddress and userAgent for from where and with what
+2. Check for a change record or an infrastructure-as-code run at that time
+3. Look for StartLogging or CreateTrail from the same caller in the minutes after (a replace), and for other trails stopped or deleted
+
+### Escalate if
+- No change record covers it
+- The trail was the account's or the organization's main trail, or multi-region
+- The caller is a user or an assumed role that does not run infrastructure changes, or called from an unfamiliar address
+- Several trails stopped or deleted by the same caller in a short time
+
+### Risk
+Base score **70**.
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- -20 if approved change window *(ask: A change ticket covers this host and time)*
+
+### Known benign sources
+- A trail retired by its owner or replaced by an organization trail
+- Infrastructure-as-code pipelines that delete and recreate a trail
+
+### Never tune
+- Do not exclude a caller, a role or a trail in the rule. A pipeline's replace is told apart in triage by the CreateTrail or StartLogging that follows; suppress only by change record in the SIEM.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/closure.md) for this detection.
+
+---
+
+## Azure Diagnostic Setting Deleted
+
+| | |
+|---|---|
+| **Technique** | [T1685.002](https://attack.mitre.org/techniques/T1685/002/) |
+| **Severity** | `medium` · confidence `high` · expected noise `low` |
+| **Rule** | [`T1685.002_azure_diagnostic_setting_deleted`](../../detect/detections/T1685.002_azure_diagnostic_setting_deleted/) |
+
+### What triggered
+A diagnostic setting was deleted from an Azure resource or subscription.
+
+### L1 action
+Name the resource, the setting and the caller from resourceId and identity; check for a change record
+
+### First checks
+1. Read resourceId to name the resource and the setting that was deleted, and identity for who deleted it
+2. Check for a change record or an infrastructure-as-code run at that time
+3. Look for the same caller writing a new setting in the minutes after (a replace) or deleting more settings
+
+### Escalate if
+- No change record covers it
+- The deleted setting exported the subscription activity log, a key vault, a network security group or another security source
+- Several settings deleted by the same caller in a short time
+
+### Risk
+Base score **50**.
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- -20 if approved change window *(ask: A change ticket covers this host and time)*
+
+### Known benign sources
+- Decommissioning of a resource by its owner
+- Infrastructure-as-code pipelines that replace a setting by delete and write
+
+### Never tune
+- Do not exclude a caller or a resource in the rule. A pipeline's replace is told apart in triage by the write that follows; suppress only by change record in the SIEM.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/detections/T1685.002_azure_diagnostic_setting_deleted/closure.md) for this detection.
 
 ---
 
@@ -935,6 +1568,92 @@ Base score **55**.
 
 ### Close or escalate
 [Closure and escalation notes](../../detect/correlations/T1190_object_id_enumeration/closure.md) for this detection.
+
+---
+
+## File Encryption Burst - One Process Writing Many Documents Under an Appended Extension
+
+| | |
+|---|---|
+| **Technique** | [T1486](https://attack.mitre.org/techniques/T1486/) |
+| **Severity** | `high` · confidence `medium` · expected noise `low` |
+| **Rule** | [`T1486_file_encryption_burst`](../../detect/correlations/T1486_file_encryption_burst/) · Sigma correlation |
+
+### What triggered
+One process image on one host writing 10 or more distinct files in one 5-minute window whose names are a document's full name with one more extension appended: the trail file-encrypting ransomware leaves when it writes each encrypted copy as a new file (doc01.txt.rasdlock, budget.xlsx.locked).
+
+### L1 action
+Record the host, the process image, the account, the appended extension and the folders; confirm whether a documented bulk encryption or archiving job runs on the host
+
+### First checks
+1. Identify the host, the process image and the account that wrote the files, and the folders the files are in
+2. Open one written file's folder - is the original document gone, and is there a note beside the files
+3. Check the same host for recovery removal (vssadmin, wbadmin, bcdedit) and log clearing in the minutes before
+
+### Escalate if
+- The writing process is not a documented encryption, signing or archiving tool of the organisation
+- The originals of the written files are gone or unreadable
+- The host is a file server and the writing process is System (encryption over SMB from another host)
+
+### Risk
+Base score **75**.
+- +15 if host is critical *(auto: The host's role in the assets file is domain-controller, server or critical)*
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- -20 if approved change window *(ask: A change ticket covers this host and time)*
+
+### Known benign sources
+- A sanctioned tool that encrypts or signs documents in bulk under an extension of its own (.gpg, .pgp, .axx, .aes)
+- A migration or archiving job that writes each document again under a suffix of its own
+
+### Never tune
+- Never filter by appended extension one family at a time: every family picks its own, and a new one appears each month.
+- Never filter by process name alone: ransomware runs as a renamed binary, as PowerShell, or as the file server's System process over SMB.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/correlations/T1486_file_encryption_burst/closure.md) for this detection.
+
+---
+
+## Ransom Note Burst - One Process Leaving a Note in Many Folders
+
+| | |
+|---|---|
+| **Technique** | [T1486](https://attack.mitre.org/techniques/T1486/) |
+| **Severity** | `high` · confidence `medium` · expected noise `low` |
+| **Rule** | [`T1486_ransom_note_burst`](../../detect/correlations/T1486_ransom_note_burst/) · Sigma correlation |
+
+### What triggered
+One process image on one host writing 10 or more distinct files in one 5-minute window whose names read like a ransom note (README, DECRYPT, RESTORE, RECOVER, HOW TO, INSTRUCTION ...
+
+### L1 action
+Record the host, the process image, the account, the note's name and the folders; read one note and confirm whether an installer, extraction or checkout ran on the host at that time
+
+### First checks
+1. Identify the host, the process image and the account that wrote the notes, and the folders they are in
+2. Open one note and the files beside it - does it ask for payment, and are the files beside it readable
+3. Check the same host for recovery removal (vssadmin, wbadmin, bcdedit), a file encryption burst and log clearing in the minutes before
+
+### Escalate if
+- The writing process is not an installer, archive tool or source checkout of a documented job on that host
+- The note asks for payment or names a contact, or the files beside it are unreadable
+- The host is a file server and the writing process is System (notes written over SMB from another host)
+
+### Risk
+Base score **75**.
+- +15 if host is critical *(auto: The host's role in the assets file is domain-controller, server or critical)*
+- +10 if outside business hours *(auto: The event time falls outside local business hours (default 07:00-19:00; set with replay --hours and --utc-offset))*
+- -20 if approved change window *(ask: A change ticket covers this host and time)*
+
+### Known benign sources
+- An installer or an archive extraction writing a readme into each folder of the tree it lays down
+- A source checkout of a repository that keeps a README.txt in ten or more folders
+
+### Never tune
+- Never filter by the note's name one family at a time: every family picks its own, and a new one appears each month.
+- Never filter by process name alone: ransomware runs as a renamed binary, as PowerShell, or as the file server's System process over SMB.
+
+### Close or escalate
+[Closure and escalation notes](../../detect/correlations/T1486_ransom_note_burst/closure.md) for this detection.
 
 ---
 

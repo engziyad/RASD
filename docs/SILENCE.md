@@ -83,6 +83,8 @@ The same bound decides the two ends of the window: a channel whose first record 
 
 The watched time of a detection on a host runs from the first to the last record of its sensor inside the window, less the time off. The share attested is what the runs cover of it.
 
+An alert on a record that carries a canary token (`rasd canary`) is your own test firing. It shows that the rule fires on that host, and it is not a break of the quiet: the pair is judged on its other alerts, and the canary's are listed apart with their count. A pair whose only alerts are a canary's is attested or unattested like any quiet pair.
+
 ## Breaks in the record
 
 Every stretch a sensor's proof does not cover is listed once, the gravest first. A stop that silences every channel of a host is one break, told by the channel whose records say the most about it.
@@ -143,7 +145,7 @@ A log read from the host is the log an administrator on that host could have alt
 
 | Tool | What it answers | What RASD-Silence adds |
 |---|---|---|
-| `rasd doctor` | Is a sample of this telemetry READY, DEGRADED or BLIND for each rule | The same question per host and over time, and whether what was recorded is whole |
+| `rasd doctor` | Is a sample of this telemetry READY, DEGRADED, QUIET or BLIND for each rule | The same question per host and over time, and whether what was recorded is whole |
 | `rasd replay` | What fired; a rule with no alert is listed as `silent` | Whether that silence is evidence |
 | `rasd certify` | Which behaviours a rule catches on every event | The scope of an attested verdict is exactly that, with the known gaps beside it |
 | `rasd trace` | Which anti-forensic actions remove the evidence, and whether a rule sees them | Each cut names the actions of the trace model that leave it. The trace no Sigma rule can read, a host whose channels go quiet, is read here from the records |

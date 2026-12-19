@@ -1,0 +1,76 @@
+id: azure_diagnostic_setting_removal
+name: Azure diagnostic setting deleted
+platform: linux
+mitre:
+  technique: T1685.002
+  technique_name: "Disable or Modify Tools: Disable or Modify Cloud Log"
+  tactics: [defense-impairment]
+objective: >
+  Do what an intruder with write rights on a subscription does to blind its SIEM: delete a diagnostic setting. The
+  run creates its own setting, named after the run marker, on a lab resource and deletes it, so nothing that existed
+  before the run is changed; the activity log records the write and the delete, and the delete must fire the rule.
+prerequisites:
+  - Linux lab host with the Azure CLI, logged in to the lab subscription (its managed identity, with Monitoring Contributor on the lab resource)
+  - "RASD_AZURE_RESOURCE_ID: a lab resource that offers a log category (a network security group, a key vault)"
+  - "RASD_AZURE_WORKSPACE_ID: the lab Log Analytics workspace, where the subscription's activity log is also exported"
+safety:
+  - Runs only with --lab-confirmed on a disposable lab host you own, marked by /etc/rasd-lab-host (red/lab/README.md, Lab guard)
+  - Only a diagnostic setting the run creates is deleted, and it is named after the run marker; a setting of that name that already exists stops the run
+  - The resource and the workspace are named by the operator; nothing outside the lab subscription is reached
+  - cleanup.sh deletes the setting by its marker name if the run left it, and confirms it is gone
+execution:
+  - "python3 red/run_red.py --test azure_diagnostic_setting_removal --lab-confirmed"
+  - "Export the AzureActivity records of the run window from the lab workspace (or the azure:monitor:activity events), then rasd evidence"
+  - collect_artifacts.sh saves the activity log records of the run's own setting
+  - cleanup.sh deletes the setting by its marker name if it is still there
+steps:
+  - id: create_and_delete
+    name: Create a diagnostic setting named after the marker on a lab resource, then delete it
+    script: emulate_diagnostic_setting.sh
+    detections: [T1685.002_azure_diagnostic_setting_deleted]
+    bind:
+      T1685.002_azure_diagnostic_setting_deleted: '{marker}'
+scripts:
+  cleanup: cleanup.sh
+  collect: collect_artifacts.sh
+telemetry:
+  - source: Azure activity log
+    event: "MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/WRITE · Start and Success"
+    description: The run's own setting written on the lab resource
+    fields:
+      operationName: 'MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/WRITE'
+      resourceId: '<lab resource>/providers/microsoft.insights/diagnosticSettings/<marker>'
+  - source: Azure activity log
+    event: "MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE · Start and Success"
+    description: The same setting deleted
+    fields:
+      operationName: 'MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE'
+      resultType: 'Success'
+      resourceId: '<lab resource>/providers/microsoft.insights/diagnosticSettings/<marker>'
+    used_by: [T1685.002_azure_diagnostic_setting_deleted]
+logging:
+  - "The subscription's activity log exported by a diagnostic setting to the lab workspace (AzureActivity) or an event hub read by Splunk (azure:monitor:activity)"
+dfir_artifacts:
+  - artifact: Activity log of the subscription
+    location: Azure Monitor activity log (90 days in Azure), and the exported copy in the SIEM
+    collect: az monitor activity-log list --offset 24h --query "[?contains(operationName.value, 'diagnosticSettings')]"
+    purpose: Who wrote or deleted which setting, when and from where
+  - artifact: The resource's current diagnostic settings
+    location: Azure Monitor, the resource
+    collect: az monitor diagnostic-settings list --resource <resource id>
+    purpose: What is still exported, and to where
+cleanup:
+  actions:
+    - Deletes the diagnostic setting named after the marker if the run left it
+  verify: az monitor diagnostic-settings show --name <marker> finds nothing
+sample_output:
+  console: |
+    [T1685.002] Create a diagnostic setting named after the marker on a lab resource, then delete it
+    created diagnostic setting rasd_1a2b3c4d (NetworkSecurityGroupEvent to the lab workspace)
+    deleted diagnostic setting rasd_1a2b3c4d
+    [cleanup] verified: no diagnostic setting named rasd_1a2b3c4d
+  events:
+    - detection: T1685.002_azure_diagnostic_setting_deleted
+      case: "red: azure_diagnostic_setting_removal emulation"
+dfir_playbook: dfir/playbooks/cloud_logging_tampering.md
+purple_scenario: purple/scenarios/T1685.002_azure_diagnostic_setting.md

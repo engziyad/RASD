@@ -1,0 +1,83 @@
+# yaml-language-server: $schema=../../../schemas/contract.schema.json
+detection_id: T1098.001_aws_login_profile_created
+name: AWS IAM Console Password Created for a User
+maturity: tested
+owner: detection-engineering
+primary_technique: attack.t1098.001
+related_techniques:
+- attack.t1136.003
+data_contract:
+  required_logsource:
+    product: aws
+    service: cloudtrail
+  required_events:
+  - AWS CloudTrail management events of iam.amazonaws.com, CreateLoginProfile
+  required_fields:
+  - eventSource
+  - eventName
+  - errorCode
+  optional_fields:
+  - requestParameters.userName
+  - userIdentity.arn
+  - userIdentity.type
+  - sourceIPAddress
+  - userAgent
+  - recipientAccountId
+  telemetry_risk:
+    trail_not_delivered_to_siem: critical
+    account_not_covered: high
+detection_logic:
+  type: single-event
+  confidence: high
+  severity: medium
+  expected_noise: low
+  blind_spots:
+  - A password changed rather than created (UpdateLoginProfile), for a user that already had one
+  - Access keys created for another user (CreateAccessKey), a second credential that is not a console password
+  - A role's trust policy opened to another principal (UpdateAssumeRolePolicy), or an IAM Roles Anywhere trust anchor added (CreateTrustAnchor)
+  - Federation or single sign-on users, whose console access is granted in the identity provider, not by IAM
+coverage_depth:
+  level: partial
+  reason: 'Outcome-based for one credential an intruder adds: a console password created for an IAM user, by any client. Access keys, trust policies, federation and password changes are not read'
+risk_model:
+  base_score: 50
+  increase_if:
+  - condition: outside_business_hours
+    add: 10
+  decrease_if:
+  - condition: approved_change_window
+    subtract: 20
+validation:
+  mutation_tests_required: true
+  lab_emulation_available: true
+  siem_backends:
+  - splunk
+  - kql
+triage:
+  first_checks:
+  - Read requestParameters.userName for the user that got the password, userIdentity.arn and userIdentity.type for who created it, sourceIPAddress and userAgent for from where and with what
+  - Check for a change record or an onboarding ticket for that user
+  - Look for the same caller creating the user (CreateUser), attaching policies (AttachUserPolicy) or creating access keys (CreateAccessKey) in the minutes around
+  escalate_if:
+  - No change record covers it
+  - The account uses single sign-on and IAM users do not normally sign in to the console
+  - The user was created in the same session, or holds administrator rights
+  - A ConsoleLogin by that user follows from an unfamiliar address
+response:
+  l1_action: Name the user, the caller and the client from requestParameters.userName, userIdentity and userAgent; check for a change record
+  l2_action: List every IAM call the caller made that day and every ConsoleLogin of the user since; check the user's policies and access keys
+  ir_action: Delete the login profile, rotate or deactivate the user's access keys, review what the user did in the console, and treat the caller's credentials as compromised when no change explains it
+  evidence:
+  - The CloudTrail record of the CreateLoginProfile call
+  - The user's ConsoleLogin records since, and its policies and access keys
+  - The caller's other CloudTrail records that day
+  containment:
+  - Delete the login profile (aws iam delete-login-profile) and deactivate the user's access keys
+  - Deny iam:CreateLoginProfile to the caller until the review ends
+governance:
+  evidence_type:
+  - detection rule
+  - test results
+  - generated SIEM query
+  - ATT&CK mapping
+  - response playbook

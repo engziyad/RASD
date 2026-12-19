@@ -1,0 +1,28 @@
+{
+  "id": "k8s_cluster_admin_binding",
+  "name": "Kubernetes cluster-admin bound to a service account with a ClusterRoleBinding and a RoleBinding",
+  "platform": "linux",
+  "technique": "T1098.006",
+  "runner": "bash",
+  "steps": [
+    {
+      "id": "admin_binding",
+      "name": "Create a namespace named after the marker with two service accounts, bind cluster-admin to one with a ClusterRoleBinding and a RoleBinding, bind edit to the other, bind a near-admin ClusterRole under a controller's name, have a cluster-admin binding refused, then delete everything",
+      "script": "emulate_admin_binding.sh",
+      "detections": [
+        "T1098.006_kubernetes_cluster_admin_binding"
+      ],
+      "needs_admin": null,
+      "opt_in": null,
+      "parameters": null,
+      "correlations": [],
+      "bind": {
+        "T1098.006_kubernetes_cluster_admin_binding": "rasd-{hex}"
+      }
+    }
+  ],
+  "scripts": {
+    "cleanup": "cleanup.sh",
+    "collect": "collect_artifacts.sh"
+  }
+}

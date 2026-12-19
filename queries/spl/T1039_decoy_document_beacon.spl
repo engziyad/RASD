@@ -1,0 +1,2 @@
+index=web sourcetype=access_combined
+| where (match('uri_path', "(?i)^/assets/t/") AND NOT (lower(coalesce('clientip', ""))="10.0.0.9"))

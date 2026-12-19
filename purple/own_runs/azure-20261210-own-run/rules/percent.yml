@@ -1,0 +1,10 @@
+title: Echo Of A Percentage
+id: 7b0c2d7c-0d7e-4a55-8f0f-2f6b7a9e5c22
+status: experimental
+logsource: {product: windows, category: process_creation}
+detection:
+  selection:
+    Image|endswith: '\cmd.exe'
+    CommandLine|contains: ' 50%done '
+  condition: selection
+level: low

@@ -67,7 +67,7 @@ MARK = {"Verified": "✅", "Partially Verified": "🟡", "Unverified": "⚪", "F
         "Degraded": "🟠", "Stale": "⏳", "Unknown": "❔"}
 CODE_LAYERS = ("code", "replay")
 LIVE_LAYERS = ("lab", "siem", "health", "noise")
-MATURITY = ["draft", "tested", "hardened", "siem-ready", "validated", "reference"]
+MATURITY = ["draft", "tested", "hardened", "siem-ready", "verified", "reference"]
 CRITICAL_LEVELS = ("high", "critical")
 
 # What stops a step on a lab, read from the reason or error its run recorded: (pattern, blocker kind).
@@ -275,7 +275,8 @@ def code_checks(repo, d, f: dict) -> list[Check]:
         out.append(Check("Mutations", "code", state, f"{f['mutations']} evasion mutations caught; every value, field and branch "
                          f"of the rule proven by a test ({f['proof']:.0f}%)", f"{det}/tests/mutations.yml"))
     state = "passed" if f["fuzz"] == 100 else "failed"
-    out.append(Check("Evasion fuzzer", "code", state, f"{f['fuzz_variants']} generated evasions, resistance {f['fuzz']:.0f}%",
+    out.append(Check("Evasion fuzzer", "code", state, f"{f['fuzz_variants']} generated evasions, resistance {f['fuzz']:.0f}%"
+                     + (f" ({f['fuzz_shadowed']} of them read by a shadow rule, not by the rule)" if f.get("fuzz_shadowed") else ""),
                      "docs/PROOFS.md"))
     state = "passed" if f["parity_ok"] else "failed"
     out.append(Check("Query parity", "code", state, f"the generated KQL and SPL return the rule's verdict on {f['parity_events']} "
@@ -632,8 +633,8 @@ def records(doc: dict) -> list[Record]:
 
 
 # ---- pages that state what the record states ---------------------------------------------------------------------------
-LAB_ROW = re.compile(r"^\| Validated \(lab evidence\) \| (.+?) \|$", re.M)
-LAB_COUNT = re.compile(r"\*\*Validated \(lab evidence\): (\d+) of (\d+)\*\*")
+LAB_ROW = re.compile(r"^\| Verified \(lab evidence\) \| (.+?) \|$", re.M)
+LAB_COUNT = re.compile(r"\*\*Verified \(lab evidence\): (\d+) of (\d+)\*\*")
 
 
 def page_claims(doc: dict) -> list[str]:
@@ -988,9 +989,14 @@ def front_status(doc: dict) -> str:
     return STATUS_START + "\n" + "\n".join(badges) + "\n\n" + sentence(doc, "status/README.md") + "\n" + STATUS_END
 
 
+def _without_ids(answer: str) -> str:
+    """The front page gives the counts; the lists of detection ids stay on the status page it links to."""
+    return re.sub(r" \((?:T\d{4}[\w.]*(?:, )?)+\)", "", answer)
+
+
 def front_questions(doc: dict) -> str:
     rows = ["| | Question | Answer | Proof |", "|:-:|---|---|---|"]
-    rows += [f"| {i} | **{q}** | {_cell(a)} | [open]({where}) |"
+    rows += [f"| {i} | **{q}** | {_cell(_without_ids(a))} | [open]({where}) |"
              for i, (q, a, where) in enumerate(answers(doc, up="", page_link="status/README.md"), 1)]
     return (QUESTIONS_START + "\n" + "\n".join(rows) + "\n\n<sub>Answered by `rasd status` from the record every build "
             "writes: [status/status.json](status/status.json)</sub>\n" + QUESTIONS_END)

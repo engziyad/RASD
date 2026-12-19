@@ -10,7 +10,7 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$here/../.."
-name="${RASD_SPLUNK_CONTAINER:-$(docker ps --format '{{.Names}}' | head -n 1)}"
+name="${RASD_SPLUNK_CONTAINER:-$(docker ps --filter name=splunk --format '{{.Names}}' | head -n 1)}"
 
 if [[ -z "$name" ]]; then
   echo "no running container: start the lab Splunk first (start_splunk.sh)" >&2

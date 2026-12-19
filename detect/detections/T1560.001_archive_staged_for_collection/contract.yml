@@ -1,0 +1,89 @@
+# yaml-language-server: $schema=../../../schemas/contract.schema.json
+detection_id: T1560.001_archive_staged_for_collection
+name: Files Packed by an Archive Tool Into a Staging Folder, With a Password or in Volumes
+maturity: siem-ready
+owner: detection-engineering
+primary_technique: attack.t1560.001
+related_techniques:
+- attack.t1074.001
+data_contract:
+  required_logsource:
+    product: windows
+    category: process_creation
+  required_events:
+  - Sysmon Event ID 1 (ProcessCreate) - the generated KQL and SPL read Sysmon; Security 4688 works only after remapping NewProcessName
+    in tools/mappings.yml, and has no OriginalFileName
+  required_fields:
+  - Image
+  - OriginalFileName
+  - CommandLine
+  optional_fields:
+  - ParentImage
+  - User
+  - CurrentDirectory
+  telemetry_risk:
+    missing_commandline: critical
+    missing_originalfilename: medium
+detection_logic:
+  type: single-event
+  confidence: medium
+  severity: medium
+  expected_noise: medium
+  blind_spots:
+  - An archive written to a relative path from a working folder the command line does not name (the process record's working
+    folder is not read)
+  - Archives built inside PowerShell (Compress-Archive, System.IO.Compression) or the intruder's own program, starting no archive
+    tool
+  - Other archivers (WinZip, makecab, compact, an archiver the intruder brings under its own name)
+  - An archive written to a folder of the intruder's choosing outside the staging folders, without a password or volumes
+coverage_depth:
+  level: partial
+  reason: The archive tools Windows ships or intruders bring most, when they write into a staging folder or encrypt or split the
+    archive; an archive written elsewhere in the clear is not told apart from ordinary packing
+risk_model:
+  base_score: 45
+  increase_if:
+  - condition: host_is_critical
+    add: 20
+  - condition: outside_business_hours
+    add: 10
+  - condition: user_is_privileged
+    add: 5
+  decrease_if:
+  - condition: approved_admin_activity
+    subtract: 20
+validation:
+  mutation_tests_required: true
+  lab_emulation_available: true
+  siem_backends:
+  - splunk
+  - kql
+triage:
+  first_checks:
+  - Identify the account, the host, the parent process and the archive's path
+  - Check what was packed (the command line's input folder, file reads in the minutes before) and the archive's size
+  - Look for a connection out of the host or a copy to a share after the archive was written
+  escalate_if:
+  - The archive holds documents, mail, databases or credential stores, or is protected with a password
+  - The parent is a script host, a remote session, rundll32 or another proxy binary
+response:
+  l1_action: Identify account, host, parent and the archive's path; check whether a documented backup or log collection job writes
+    there
+  l2_action: Look at what the archive holds and what left the host afterwards (network connections, cloud storage clients, uploads)
+    from the same process tree and account
+  ir_action: Treat as collection before exfiltration; keep the archive, isolate the host if data left it, and scope the account
+  evidence:
+  - Process creation event with command line and parent
+  - The archive itself and its size, from the host
+  - Network connections and file copies after the archive was written
+  containment:
+  - Keep the archive as evidence before removing it
+  - Block the destination if data left the host
+  - Reset the account if the activity is not explained
+governance:
+  evidence_type:
+  - detection rule
+  - test results
+  - generated SIEM query
+  - ATT&CK mapping
+  - response playbook

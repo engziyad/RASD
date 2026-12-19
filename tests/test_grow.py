@@ -527,9 +527,10 @@ class Run(LaneCase):
 
     def test_a_silent_model_stops_the_run_and_records_nothing(self):
         down = ModelError("the model server could not be reached")
-        report, script = self.run_lane({"T1105": [down, down], "T1047": [down, down], "T1482": [draft()]}, only=("T1482", "T1105", "T1047"))
+        # T1018 stands in a queue position T1047 held until the core took T1047 (17 Dec 2026)
+        report, script = self.run_lane({"T1105": [down, down], "T1018": [down, down], "T1482": [draft()]}, only=("T1482", "T1105", "T1018"))
         self.assertTrue(report["stopped"])
-        self.assertEqual([c[0] for c in script.calls], ["T1105", "T1105", "T1047"])
+        self.assertEqual([c[0] for c in script.calls], ["T1105", "T1105", "T1018"])
         self.assertEqual(len(script.calls), grow.MODEL_FAILURES)
         self.assertEqual(grow.load_ledger(self.lane.ledger), {})
         self.assertEqual(report["accepted"], [])
@@ -540,20 +541,23 @@ class Run(LaneCase):
         self.assertIn("could not be used", script.calls[1][1])
 
     def test_the_limits_of_a_run(self):
-        other = draft(name="wmic_starts_a_process", title="WMIC Asked to Start a Process",
-                      detection={"selection_img": [{"Image|endswith": "\\wmic.exe"}, {"OriginalFileName": "wmic.exe"}],
-                                 "selection_call": {"CommandLine|contains|all": ["process", "call", "create"]}, "condition": "selection_img and selection_call"},
-                      true_positives=[proc(f"process created, form {i}", cmd, image=S32 + "wbem\\WMIC.exe", ofn=ofn) for i, (cmd, ofn) in enumerate(
-                          [("wmic process call create calc.exe", "wmic.exe"), ("wmic /node:LAB-SRV01 process call create cmd.exe", "wmic.exe"),
-                           ("wmic path win32_process call create notepad.exe", "wmic.exe"), ("wmic process call create mspaint.exe", None)])],
+        # the core reads wmic process call create since 17 Dec 2026, so the second technique is T1018 with net view
+        net, net1 = S32 + "net.exe", S32 + "net1.exe"
+        other = draft(name="net_view_listing", title="Net Listing the Computers or Shares of the Network",
+                      description="Net started with the view command, which lists the computers of a domain or the shares of a host. "
+                                  "Intruders run it to find where to go next. Listing through PowerShell or LDAP starts no net process.",
+                      detection={"selection_img": [{"Image|endswith": ["\\net.exe", "\\net1.exe"]}, {"OriginalFileName": ["net.exe", "net1.exe"]}],
+                                 "selection_view": {"CommandLine|contains": " view"}, "condition": "selection_img and selection_view"},
+                      true_positives=[proc(f"computers listed, form {i}", cmd, image=image, ofn=ofn) for i, (cmd, image, ofn) in enumerate(
+                          [("net view /domain", net, "net.exe"), ("net view \\\\FS01", net, "net.exe"),
+                           ("net1 view /domain:LAB", net1, "net1.exe"), ("net view", net, None)])],
                       true_negatives=[proc(f"benign, form {i}", cmd, image=image, ofn=ofn) for i, (cmd, image, ofn) in enumerate(
-                          [("wmic process list brief", S32 + "wbem\\WMIC.exe", "wmic.exe"), ("wmic process where name=\"x.exe\" call terminate", S32 + "wbem\\WMIC.exe", "wmic.exe"),
-                           ("wmic shadowcopy call create Volume=C:\\", S32 + "wbem\\WMIC.exe", "wmic.exe"), ("wmic /output:created.txt process list", S32 + "wbem\\WMIC.exe", "wmic.exe"),
-                           ("cmd.exe /c echo wmic process call create", S32 + "cmd.exe", "Cmd.Exe")])])
-        answers = {"T1482": [draft()], "T1047": [other]}
-        report, _ = self.run_lane(answers, limit=1, only=("T1482", "T1047"))
+                          [("net use Z: \\\\FS01\\share", net, "net.exe"), ("net user /domain", net, "net.exe"),
+                           ("net1 localgroup administrators", net1, "net1.exe"), ("cmd.exe /c echo net view >> C:\\Scripts\\inv.cmd", S32 + "cmd.exe", "Cmd.Exe")])])
+        answers = {"T1482": [draft()], "T1018": [other]}
+        report, _ = self.run_lane(answers, limit=1, only=("T1482", "T1018"))
         self.assertEqual(len(report["accepted"]), 1)
-        report, _ = self.run_lane(answers, tries=1, only=("T1482", "T1047"))
+        report, _ = self.run_lane(answers, tries=1, only=("T1482", "T1018"))
         self.assertEqual((len(report["accepted"]), report["asked"]), (1, 1))
         self.assertEqual(len(grow.load_candidates(self.lane)), 2)
         self.assertEqual(grow.check(self.lane), [])
@@ -637,14 +641,14 @@ class Run(LaneCase):
         drafts = self.tmp / "drafts"
         drafts.mkdir()
         (drafts / "T1482.json").write_text(json.dumps(draft()), encoding="utf-8")
-        (drafts / "T1047.json").write_text("{not json", encoding="utf-8")
+        (drafts / "T1018.json").write_text("{not json", encoding="utf-8")
         report = grow.run(self.lane, grow.FolderDrafter(drafts), 5, 20, [], TODAY, say=lambda _line: None)
         self.assertEqual(report["accepted"], ["T1482_nltest_trust_listing"])
         self.assertEqual(report["refused"], [])
         self.assertEqual(report["asked"], 2)
         self.assertEqual(len(report["errors"]), 1)
-        self.assertIn("T1047.json is not JSON", report["errors"][0])
-        self.assertNotIn("T1047", grow.load_ledger(self.lane.ledger))
+        self.assertIn("T1018.json is not JSON", report["errors"][0])
+        self.assertNotIn("T1018", grow.load_ledger(self.lane.ledger))
 
     def test_the_model_is_asked_with_the_vocabulary_and_the_feedback(self):
         seen = {}
@@ -790,7 +794,7 @@ class Transport(LaneCase):
         server = self.serve([])
         server.close()
         drafter = grow.ModelDrafter(Model("lab-model", server.url, "chat", None, 5), {}, {})
-        report = grow.run(self.lane, drafter, 5, 20, ["T1482", "T1105", "T1047"], TODAY, say=lambda _line: None)
+        report = grow.run(self.lane, drafter, 5, 20, ["T1482", "T1105", "T1018"], TODAY, say=lambda _line: None)
         self.assertTrue(report["stopped"])
         self.assertEqual((report["asked"], report["accepted"], grow.load_ledger(self.lane.ledger)), (grow.MODEL_FAILURES, [], {}))
         self.assertIn("could not be reached", report["errors"][-1])
@@ -920,7 +924,7 @@ class TheLane(unittest.TestCase):
     def test_the_page_states_what_the_lane_is(self):
         page = (grow.LANE / "README.md").read_text(encoding="utf-8")
         st = grow.state(grow.Lane())
-        self.assertIn("that is a person's judgement, recorded in the Review column below, and no lab run has validated any of them", page)
+        self.assertIn("that is a person's judgement, recorded in the Review column below, and no lab run has verified any of them", page)
         self.assertIn(f"**Reviewed by a person: {st['reviews']['approved'] + st['reviews']['revise']} of {st['counts']['candidate']}**", page)
         self.assertIn(f"**ATT&CK v{st['attack_version']}**", page)
         self.assertIn(f"| Candidate of this lane | {st['counts']['candidate']} |", page)

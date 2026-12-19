@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=../../../schemas/tuning.schema.json
+detection_id: T1552.007_kubernetes_secret_read
+expected_noise: medium
+noise_sources:
+- Administrators reading Secrets with kubectl during deployments and incidents
+- Operators and pipelines outside kube-system that manage Secrets (cert-manager, external-secrets, Argo CD, Flux)
+tunings:
+- id: kubelets
+  status: applied
+  kind: filter
+  selection: node
+  scope: global
+  residual_risk: low
+  reason: A kubelet reads every Secret a pod on its node mounts, as system:node:<node name>, an identity only a node credential carries.
+- id: controller_manager
+  status: applied
+  kind: filter
+  selection: controller_manager
+  scope: global
+  residual_risk: low
+  reason: The kube-controller-manager reads Secrets for the token and service account controllers when it runs under its own identity.
+- id: kube_system_controllers
+  status: applied
+  kind: filter
+  selection: controllers
+  scope: global
+  residual_risk: medium
+  reason: Under --use-service-account-credentials (the kubeadm default) each controller reads with its own service account in kube-system (namespace-controller, generic-garbage-collector ...).
+  alternative: Where only the controllers run in kube-system, list their service accounts by name in the SIEM instead of the whole namespace.
+- id: api_server_loopback
+  status: applied
+  kind: filter
+  selection: api_server
+  scope: global
+  residual_risk: low
+  reason: The API server's loopback client (system:apiserver) watches every Secret of the cluster and renews the watch every few minutes; seen live on Kubernetes v1.37, where it raised the rule once per renewal.
+never_tune:
+- Do not exclude a workload service account by name in the rule. A token mounted in a compromised pod is the technique's main road; allow a known operator in the SIEM by service account and namespace together, with its change record.
+review:
+  owner: detection-engineering
+  cadence_days: 90

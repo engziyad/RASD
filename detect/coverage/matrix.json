@@ -1,0 +1,987 @@
+[
+  {
+    "technique": "T1003.001",
+    "name": "OS Credential Dumping: LSASS Memory",
+    "tactics": [
+      "credential-access"
+    ],
+    "status": "Partial",
+    "priority": 36,
+    "groups": 44,
+    "actor": "HAFNIUM",
+    "detections": [
+      "T1003.001_lsass_memory_access"
+    ],
+    "tests": [
+      "lsass_memory_access"
+    ],
+    "sigmahq": 75,
+    "sigmahq_with_subs": 75,
+    "next": "Run its offensive test in the lab and keep the run (`rasd evidence --keep`), so the rule is proven on a real host"
+  },
+  {
+    "technique": "T1005",
+    "name": "Data from Local System",
+    "tactics": [
+      "collection"
+    ],
+    "status": "Gap",
+    "priority": 43,
+    "groups": 47,
+    "actor": null,
+    "detections": [],
+    "tests": [],
+    "sigmahq": 12,
+    "sigmahq_with_subs": 12,
+    "next": "No offensive test or rule yet: write the test first (`rasd new` scaffolds the detection that must follow it)"
+  },
+  {
+    "technique": "T1016",
+    "name": "System Network Configuration Discovery",
+    "tactics": [
+      "discovery"
+    ],
+    "status": "Gap",
+    "priority": 42,
+    "groups": 45,
+    "actor": null,
+    "detections": [],
+    "tests": [],
+    "sigmahq": 4,
+    "sigmahq_with_subs": 4,
+    "next": "No offensive test or rule yet: write the test first (`rasd new` scaffolds the detection that must follow it)"
+  },
+  {
+    "technique": "T1021.002",
+    "name": "Remote Services: SMB/Windows Admin Shares",
+    "tactics": [
+      "lateral-movement"
+    ],
+    "status": "Gap",
+    "priority": 37,
+    "groups": 28,
+    "actor": null,
+    "detections": [],
+    "tests": [],
+    "sigmahq": 35,
+    "sigmahq_with_subs": 35,
+    "next": "No offensive test or rule yet: write the test first (`rasd new` scaffolds the detection that must follow it)"
+  },
+  {
+    "technique": "T1021.006",
+    "name": "Remote Services: Windows Remote Management",
+    "tactics": [
+      "lateral-movement"
+    ],
+    "status": "Verified",
+    "priority": 10,
+    "groups": 5,
+    "actor": "Wizard Spider",
+    "detections": [
+      "T1021.006_wsmprovhost_suspicious_child"
+    ],
+    "tests": [
+      "winrm_access_validation"
+    ],
+    "sigmahq": 10,
+    "sigmahq_with_subs": 10,
+    "next": ""
+  },
+  {
+    "technique": "T1027",
+    "name": "Obfuscated Files or Information",
+    "tactics": [
+      "stealth"
+    ],
+    "status": "Gap",
+    "priority": 33,
+    "groups": 19,
+    "actor": null,
+    "detections": [],
+    "tests": [],
+    "sigmahq": 86,
+    "sigmahq_with_subs": 107,
+    "next": "No offensive test or rule yet: write the test first (`rasd new` scaffolds the detection that must follow it)"
+  },
+  {
+    "technique": "T1036.005",
+    "name": "Masquerading: Match Legitimate Resource Name or Location",
+    "tactics": [
+      "stealth"
+    ],
+    "status": "Gap",
+    "priority": 47,
+    "groups": 66,
+    "actor": null,
+    "detections": [],
+    "tests": [],
+    "sigmahq": 20,
+    "sigmahq_with_subs": 20,
+    "next": "No offensive test or rule yet: write the test first (`rasd new` scaffolds the detection that must follow it)"
+  },
+  {
+    "technique": "T1039",
+    "name": "Data from Network Shared Drive",
+    "tactics": [
+      "collection"
+    ],
+    "status": "Verified",
+    "priority": 11,
+    "groups": 9,
+    "actor": "Fox Kitten",
+    "detections": [
+      "T1039_decoy_document_beacon"
+    ],
+    "tests": [
+      "decoy_document_open"
+    ],
+    "sigmahq": 2,
+    "sigmahq_with_subs": 2,
+    "next": ""
+  },
+  {
+    "technique": "T1046",
+    "name": "Network Service Discovery",
+    "tactics": [
+      "discovery"
+    ],
+    "status": "Verified",
+    "priority": 14,
+    "groups": 33,
+    "actor": "Volt Typhoon",
+    "detections": [
+      "T1046_decoy_service_interaction"
+    ],
+    "tests": [
+      "decoy_service_probe"
+    ],
+    "sigmahq": 17,
+    "sigmahq_with_subs": 17,
+    "next": ""
+  },
+  {
+    "technique": "T1047",
+    "name": "Windows Management Instrumentation",
+    "tactics": [
+      "execution"
+    ],
+    "status": "Verified",
+    "priority": 14,
+    "groups": 43,
+    "actor": "Wizard Spider",
+    "detections": [
+      "T1047_process_created_through_wmi"
+    ],
+    "tests": [
+      "wmi_process_create"
+    ],
+    "sigmahq": 50,
+    "sigmahq_with_subs": 50,
+    "next": ""
+  },
+  {
+    "technique": "T1053.003",
+    "name": "Scheduled Task/Job: Cron",
+    "tactics": [
+      "execution",
+      "persistence",
+      "privilege-escalation"
+    ],
+    "status": "Verified",
+    "priority": 9,
+    "groups": 3,
+    "actor": "Rocke",
+    "detections": [
+      "T1053.003_crontab_noninteractive_install"
+    ],
+    "tests": [
+      "cron_persistence"
+    ],
+    "sigmahq": 5,
+    "sigmahq_with_subs": 5,
+    "next": ""
+  },
+  {
+    "technique": "T1053.005",
+    "name": "Scheduled Task/Job: Scheduled Task",
+    "tactics": [
+      "execution",
+      "persistence",
+      "privilege-escalation"
+    ],
+    "status": "Verified",
+    "priority": 15,
+    "groups": 55,
+    "actor": "APT33",
+    "detections": [
+      "T1053.005_powershell_scheduled_task_creation",
+      "T1053.005_schtasks_suspicious_creation"
+    ],
+    "tests": [
+      "scheduled_task_creation"
+    ],
+    "sigmahq": 45,
+    "sigmahq_with_subs": 45,
+    "next": ""
+  },
+  {
+    "technique": "T1059.001",
+    "name": "Command and Scripting Interpreter: PowerShell",
+    "tactics": [
+      "execution"
+    ],
+    "status": "Verified",
+    "priority": 16,
+    "groups": 86,
+    "actor": "APT29",
+    "detections": [
+      "T1059.001_powershell_encoded_command"
+    ],
+    "tests": [
+      "powershell_encoded_command"
+    ],
+    "sigmahq": 201,
+    "sigmahq_with_subs": 201,
+    "next": ""
+  },
+  {
+    "technique": "T1059.003",
+    "name": "Command and Scripting Interpreter: Windows Command Shell",
+    "tactics": [
+      "execution"
+    ],
+    "status": "Gap",
+    "priority": 48,
+    "groups": 73,
+    "actor": null,
+    "detections": [],
+    "tests": [],
+    "sigmahq": 41,
+    "sigmahq_with_subs": 41,
+    "next": "No offensive test or rule yet: write the test first (`rasd new` scaffolds the detection that must follow it)"
+  },
+  {
+    "technique": "T1059.004",
+    "name": "Command and Scripting Interpreter: Unix Shell",
+    "tactics": [
+      "execution"
+    ],
+    "status": "Verified",
+    "priority": 12,
+    "groups": 13,
+    "actor": "Rocke",
+    "detections": [
+      "T1059.004_linux_suspicious_shell_execution"
+    ],
+    "tests": [
+      "suspicious_shell_execution"
+    ],
+    "sigmahq": 17,
+    "sigmahq_with_subs": 17,
+    "next": ""
+  },
+  {
+    "technique": "T1059.005",
+    "name": "Command and Scripting Interpreter: Visual Basic",
+    "tactics": [
+      "execution"
+    ],
+    "status": "Gap",
+    "priority": 43,
+    "groups": 46,
+    "actor": null,
+    "detections": [],
+    "tests": [],
+    "sigmahq": 28,
+    "sigmahq_with_subs": 28,
+    "next": "No offensive test or rule yet: write the test first (`rasd new` scaffolds the detection that must follow it)"
+  },
+  {
+    "technique": "T1070.004",
+    "name": "Indicator Removal: File Deletion",
+    "tactics": [
+      "stealth"
+    ],
+    "status": "Gap",
+    "priority": 43,
+    "groups": 48,
+    "actor": null,
+    "detections": [],
+    "tests": [],
+    "sigmahq": 9,
+    "sigmahq_with_subs": 9,
+    "next": "No offensive test or rule yet: write the test first (`rasd new` scaffolds the detection that must follow it)"
+  },
+  {
+    "technique": "T1071.001",
+    "name": "Application Layer Protocol: Web Protocols",
+    "tactics": [
+      "command-and-control"
+    ],
+    "status": "Gap",
+    "priority": 45,
+    "groups": 58,
+    "actor": null,
+    "detections": [],
+    "tests": [],
+    "sigmahq": 39,
+    "sigmahq_with_subs": 39,
+    "next": "No offensive test or rule yet: write the test first (`rasd new` scaffolds the detection that must follow it)"
+  },
+  {
+    "technique": "T1078",
+    "name": "Valid Accounts",
+    "tactics": [
+      "initial-access",
+      "persistence",
+      "privilege-escalation",
+      "stealth"
+    ],
+    "status": "Gap",
+    "priority": 43,
+    "groups": 49,
+    "actor": null,
+    "detections": [],
+    "tests": [],
+    "sigmahq": 49,
+    "sigmahq_with_subs": 93,
+    "next": "No offensive test or rule yet: write the test first (`rasd new` scaffolds the detection that must follow it)"
+  },
+  {
+    "technique": "T1078.002",
+    "name": "Valid Accounts: Domain Accounts",
+    "tactics": [
+      "initial-access",
+      "persistence",
+      "privilege-escalation",
+      "stealth"
+    ],
+    "status": "Verified",
+    "priority": 13,
+    "groups": 21,
+    "actor": "Volt Typhoon",
+    "detections": [
+      "T1078.002_honey_account_authentication"
+    ],
+    "tests": [
+      "honey_account_use"
+    ],
+    "sigmahq": 3,
+    "sigmahq_with_subs": 3,
+    "next": ""
+  },
+  {
+    "technique": "T1082",
+    "name": "System Information Discovery",
+    "tactics": [
+      "discovery"
+    ],
+    "status": "Gap",
+    "priority": 45,
+    "groups": 59,
+    "actor": null,
+    "detections": [],
+    "tests": [],
+    "sigmahq": 18,
+    "sigmahq_with_subs": 18,
+    "next": "No offensive test or rule yet: write the test first (`rasd new` scaffolds the detection that must follow it)"
+  },
+  {
+    "technique": "T1083",
+    "name": "File and Directory Discovery",
+    "tactics": [
+      "discovery"
+    ],
+    "status": "Gap",
+    "priority": 74,
+    "groups": 52,
+    "actor": "APT39",
+    "detections": [],
+    "tests": [
+      "privilege_escalation_checks"
+    ],
+    "sigmahq": 17,
+    "sigmahq_with_subs": 17,
+    "next": "The planned correlation of the three commands from one session, measured with rasd nearmiss on a baseline export before it alerts"
+  },
+  {
+    "technique": "T1087.002",
+    "name": "Account Discovery: Domain Account",
+    "tactics": [
+      "discovery"
+    ],
+    "status": "Blocked",
+    "priority": 68,
+    "groups": 30,
+    "actor": "Volt Typhoon",
+    "detections": [],
+    "tests": [
+      "ldap_enumeration"
+    ],
+    "sigmahq": 19,
+    "sigmahq_with_subs": 19,
+    "next": "A correlation over process creation for several domain enumeration commands from one account in a short window, tuned for the administration hosts"
+  },
+  {
+    "technique": "T1098.001",
+    "name": "Account Manipulation: Additional Cloud Credentials",
+    "tactics": [
+      "persistence",
+      "privilege-escalation"
+    ],
+    "status": "Partial",
+    "priority": 19,
+    "groups": 1,
+    "actor": "APT29",
+    "detections": [
+      "T1098.001_aws_login_profile_created",
+      "T1098.001_entra_application_credential_added"
+    ],
+    "tests": [
+      "aws_iam_login_profile",
+      "entra_app_credential"
+    ],
+    "sigmahq": 3,
+    "sigmahq_with_subs": 3,
+    "next": "Run its offensive test in the lab and keep the run (`rasd evidence --keep`), so the rule is proven on a real host"
+  },
+  {
+    "technique": "T1098.003",
+    "name": "Account Manipulation: Additional Cloud Roles",
+    "tactics": [
+      "persistence",
+      "privilege-escalation"
+    ],
+    "status": "Partial",
+    "priority": 23,
+    "groups": 3,
+    "actor": "Storm-0501",
+    "detections": [
+      "T1098.003_azure_privileged_role_assigned",
+      "T1098.003_entra_directory_role_assigned"
+    ],
+    "tests": [
+      "azure_role_assignment",
+      "entra_directory_role"
+    ],
+    "sigmahq": 7,
+    "sigmahq_with_subs": 7,
+    "next": "Run its offensive test in the lab and keep the run (`rasd evidence --keep`), so the rule is proven on a real host"
+  },
+  {
+    "technique": "T1098.006",
+    "name": "Account Manipulation: Additional Container Cluster Roles",
+    "tactics": [
+      "persistence",
+      "privilege-escalation"
+    ],
+    "status": "Verified",
+    "priority": 3,
+    "groups": 0,
+    "actor": null,
+    "detections": [
+      "T1098.006_kubernetes_cluster_admin_binding"
+    ],
+    "tests": [
+      "k8s_cluster_admin_binding"
+    ],
+    "sigmahq": 0,
+    "sigmahq_with_subs": 0,
+    "next": ""
+  },
+  {
+    "technique": "T1105",
+    "name": "Ingress Tool Transfer",
+    "tactics": [
+      "command-and-control"
+    ],
+    "status": "Gap",
+    "priority": 50,
+    "groups": 90,
+    "actor": null,
+    "detections": [],
+    "tests": [],
+    "sigmahq": 75,
+    "sigmahq_with_subs": 75,
+    "next": "No offensive test or rule yet: write the test first (`rasd new` scaffolds the detection that must follow it)"
+  },
+  {
+    "technique": "T1110.001",
+    "name": "Brute Force: Password Guessing",
+    "tactics": [
+      "credential-access"
+    ],
+    "status": "Gap",
+    "priority": 18,
+    "groups": 4,
+    "actor": null,
+    "detections": [],
+    "tests": [],
+    "sigmahq": 2,
+    "sigmahq_with_subs": 2,
+    "next": "No offensive test or rule yet: write the test first (`rasd new` scaffolds the detection that must follow it)"
+  },
+  {
+    "technique": "T1110.002",
+    "name": "Brute Force: Password Cracking",
+    "tactics": [
+      "credential-access"
+    ],
+    "status": "Verified",
+    "priority": 10,
+    "groups": 4,
+    "actor": "FIN6",
+    "detections": [
+      "T1110.002_crackable_decoy_correct_password"
+    ],
+    "tests": [
+      "crackable_decoy_use"
+    ],
+    "sigmahq": 1,
+    "sigmahq_with_subs": 1,
+    "next": ""
+  },
+  {
+    "technique": "T1110.003",
+    "name": "Brute Force: Password Spraying",
+    "tactics": [
+      "credential-access"
+    ],
+    "status": "Verified",
+    "priority": 12,
+    "groups": 12,
+    "actor": "APT28",
+    "detections": [
+      "T1110.003_password_spray_burst"
+    ],
+    "tests": [
+      "password_spray_simulation"
+    ],
+    "sigmahq": 0,
+    "sigmahq_with_subs": 0,
+    "next": ""
+  },
+  {
+    "technique": "T1190",
+    "name": "Exploit Public-Facing Application",
+    "tactics": [
+      "initial-access"
+    ],
+    "status": "Verified",
+    "priority": 15,
+    "groups": 47,
+    "actor": "HAFNIUM",
+    "detections": [
+      "T1190_object_id_enumeration"
+    ],
+    "tests": [
+      "idor_testing"
+    ],
+    "sigmahq": 147,
+    "sigmahq_with_subs": 147,
+    "next": ""
+  },
+  {
+    "technique": "T1204.001",
+    "name": "User Execution: Malicious Link",
+    "tactics": [
+      "execution"
+    ],
+    "status": "Gap",
+    "priority": 44,
+    "groups": 50,
+    "actor": null,
+    "detections": [],
+    "tests": [],
+    "sigmahq": 4,
+    "sigmahq_with_subs": 4,
+    "next": "No offensive test or rule yet: write the test first (`rasd new` scaffolds the detection that must follow it)"
+  },
+  {
+    "technique": "T1204.002",
+    "name": "User Execution: Malicious File",
+    "tactics": [
+      "execution"
+    ],
+    "status": "Gap",
+    "priority": 50,
+    "groups": 87,
+    "actor": null,
+    "detections": [],
+    "tests": [],
+    "sigmahq": 32,
+    "sigmahq_with_subs": 32,
+    "next": "No offensive test or rule yet: write the test first (`rasd new` scaffolds the detection that must follow it)"
+  },
+  {
+    "technique": "T1218.011",
+    "name": "System Binary Proxy Execution: Rundll32",
+    "tactics": [
+      "stealth"
+    ],
+    "status": "Verified",
+    "priority": 13,
+    "groups": 26,
+    "actor": "Lazarus Group",
+    "detections": [
+      "T1218.011_rundll32_suspicious_execution"
+    ],
+    "tests": [
+      "rundll32_execution"
+    ],
+    "sigmahq": 42,
+    "sigmahq_with_subs": 42,
+    "next": ""
+  },
+  {
+    "technique": "T1486",
+    "name": "Data Encrypted for Impact",
+    "tactics": [
+      "impact"
+    ],
+    "status": "Verified",
+    "priority": 13,
+    "groups": 20,
+    "actor": "Medusa Group",
+    "detections": [
+      "T1486_file_encryption_burst",
+      "T1486_ransom_note_burst"
+    ],
+    "tests": [
+      "file_encryption"
+    ],
+    "sigmahq": 14,
+    "sigmahq_with_subs": 14,
+    "next": ""
+  },
+  {
+    "technique": "T1490",
+    "name": "Inhibit System Recovery",
+    "tactics": [
+      "impact"
+    ],
+    "status": "Verified",
+    "priority": 11,
+    "groups": 7,
+    "actor": "Wizard Spider",
+    "detections": [
+      "T1490_shadow_copy_deletion",
+      "T1490_shadow_copy_removed_from_powershell"
+    ],
+    "tests": [
+      "shadow_copy_removal"
+    ],
+    "sigmahq": 26,
+    "sigmahq_with_subs": 26,
+    "next": ""
+  },
+  {
+    "technique": "T1505.003",
+    "name": "Server Software Component: Web Shell",
+    "tactics": [
+      "persistence"
+    ],
+    "status": "Blocked",
+    "priority": 68,
+    "groups": 31,
+    "actor": "Volt Typhoon",
+    "detections": [],
+    "tests": [
+      "file_upload_testing"
+    ],
+    "sigmahq": 33,
+    "sigmahq_with_subs": 33,
+    "next": "A process-creation rule for a web server process (w3wp, httpd, nginx, php-fpm, java, node) starting a shell or script host"
+  },
+  {
+    "technique": "T1547.001",
+    "name": "Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder",
+    "tactics": [
+      "persistence",
+      "privilege-escalation"
+    ],
+    "status": "Verified",
+    "priority": 15,
+    "groups": 59,
+    "actor": "MuddyWater",
+    "detections": [
+      "T1547.001_registry_run_key_persistence"
+    ],
+    "tests": [
+      "run_key_persistence"
+    ],
+    "sigmahq": 38,
+    "sigmahq_with_subs": 38,
+    "next": ""
+  },
+  {
+    "technique": "T1552.001",
+    "name": "Unsecured Credentials: Credentials In Files",
+    "tactics": [
+      "credential-access"
+    ],
+    "status": "Verified",
+    "priority": 12,
+    "groups": 16,
+    "actor": "Fox Kitten",
+    "detections": [
+      "T1552.001_honey_file_access"
+    ],
+    "tests": [
+      "honey_file_access"
+    ],
+    "sigmahq": 20,
+    "sigmahq_with_subs": 20,
+    "next": ""
+  },
+  {
+    "technique": "T1552.007",
+    "name": "Unsecured Credentials: Container API",
+    "tactics": [
+      "credential-access"
+    ],
+    "status": "Verified",
+    "priority": 6,
+    "groups": 0,
+    "actor": "Peirates",
+    "detections": [
+      "T1552.007_kubernetes_secret_read"
+    ],
+    "tests": [
+      "k8s_secret_read"
+    ],
+    "sigmahq": 3,
+    "sigmahq_with_subs": 3,
+    "next": ""
+  },
+  {
+    "technique": "T1558.003",
+    "name": "Steal or Forge Kerberos Tickets: Kerberoasting",
+    "tactics": [
+      "credential-access"
+    ],
+    "status": "Verified",
+    "priority": 10,
+    "groups": 4,
+    "actor": "Wizard Spider",
+    "detections": [
+      "T1558.003_honey_spn_ticket_request",
+      "T1558.003_kerberoasting_rc4_tgs",
+      "T1558.003_kerberoasting_volume"
+    ],
+    "tests": [
+      "kerberoasting"
+    ],
+    "sigmahq": 16,
+    "sigmahq_with_subs": 16,
+    "next": ""
+  },
+  {
+    "technique": "T1558.004",
+    "name": "Steal or Forge Kerberos Tickets: AS-REP Roasting",
+    "tactics": [
+      "credential-access"
+    ],
+    "status": "Gap",
+    "priority": 0,
+    "groups": 0,
+    "actor": null,
+    "detections": [],
+    "tests": [],
+    "sigmahq": 0,
+    "sigmahq_with_subs": 0,
+    "next": "No offensive test or rule yet: write the test first (`rasd new` scaffolds the detection that must follow it)"
+  },
+  {
+    "technique": "T1560.001",
+    "name": "Archive Collected Data: Archive via Utility",
+    "tactics": [
+      "collection"
+    ],
+    "status": "Verified",
+    "priority": 14,
+    "groups": 40,
+    "actor": "Wizard Spider",
+    "detections": [
+      "T1560.001_archive_staged_for_collection"
+    ],
+    "tests": [
+      "archive_staging"
+    ],
+    "sigmahq": 10,
+    "sigmahq_with_subs": 10,
+    "next": ""
+  },
+  {
+    "technique": "T1566.001",
+    "name": "Phishing: Spearphishing Attachment",
+    "tactics": [
+      "initial-access"
+    ],
+    "status": "Gap",
+    "priority": 49,
+    "groups": 79,
+    "actor": null,
+    "detections": [],
+    "tests": [],
+    "sigmahq": 21,
+    "sigmahq_with_subs": 21,
+    "next": "No offensive test or rule yet: write the test first (`rasd new` scaffolds the detection that must follow it)"
+  },
+  {
+    "technique": "T1566.002",
+    "name": "Phishing: Spearphishing Link",
+    "tactics": [
+      "initial-access"
+    ],
+    "status": "Gap",
+    "priority": 43,
+    "groups": 48,
+    "actor": null,
+    "detections": [],
+    "tests": [],
+    "sigmahq": 3,
+    "sigmahq_with_subs": 3,
+    "next": "No offensive test or rule yet: write the test first (`rasd new` scaffolds the detection that must follow it)"
+  },
+  {
+    "technique": "T1569.002",
+    "name": "System Services: Service Execution",
+    "tactics": [
+      "execution"
+    ],
+    "status": "Verified",
+    "priority": 12,
+    "groups": 16,
+    "actor": "Wizard Spider",
+    "detections": [
+      "T1569.002_suspicious_service_installation"
+    ],
+    "tests": [
+      "service_creation"
+    ],
+    "sigmahq": 39,
+    "sigmahq_with_subs": 39,
+    "next": ""
+  },
+  {
+    "technique": "T1594",
+    "name": "Search Victim-Owned Websites",
+    "tactics": [
+      "reconnaissance"
+    ],
+    "status": "Gap",
+    "priority": 22,
+    "groups": 6,
+    "actor": null,
+    "detections": [],
+    "tests": [],
+    "sigmahq": 0,
+    "sigmahq_with_subs": 0,
+    "next": "No offensive test or rule yet: write the test first (`rasd new` scaffolds the detection that must follow it)"
+  },
+  {
+    "technique": "T1595.003",
+    "name": "Active Scanning: Wordlist Scanning",
+    "tactics": [
+      "reconnaissance"
+    ],
+    "status": "Verified",
+    "priority": 8,
+    "groups": 2,
+    "actor": "Volatile Cedar",
+    "detections": [
+      "T1595.003_decoy_web_path_request",
+      "T1595.003_api_auth_probing"
+    ],
+    "tests": [
+      "api_auth_testing",
+      "decoy_web_path_probe"
+    ],
+    "sigmahq": 0,
+    "sigmahq_with_subs": 0,
+    "next": ""
+  },
+  {
+    "technique": "T1606",
+    "name": "Forge Web Credentials",
+    "tactics": [
+      "credential-access"
+    ],
+    "status": "Blocked",
+    "priority": 30,
+    "groups": 0,
+    "actor": "APT29",
+    "detections": [],
+    "tests": [
+      "jwt_testing"
+    ],
+    "sigmahq": 1,
+    "sigmahq_with_subs": 1,
+    "next": "Map the application's authentication log, then a rule on algorithm none and signature failures"
+  },
+  {
+    "technique": "T1609",
+    "name": "Container Administration Command",
+    "tactics": [
+      "execution"
+    ],
+    "status": "Verified",
+    "priority": 8,
+    "groups": 1,
+    "actor": "TeamTNT",
+    "detections": [
+      "T1609_kubernetes_pod_exec"
+    ],
+    "tests": [
+      "k8s_pod_exec"
+    ],
+    "sigmahq": 3,
+    "sigmahq_with_subs": 3,
+    "next": ""
+  },
+  {
+    "technique": "T1685.002",
+    "name": "Disable or Modify Tools: Disable or Modify Cloud Log",
+    "tactics": [
+      "defense-impairment"
+    ],
+    "status": "Partial",
+    "priority": 19,
+    "groups": 1,
+    "actor": "APT29",
+    "detections": [
+      "T1685.002_aws_cloudtrail_logging_stopped",
+      "T1685.002_azure_diagnostic_setting_deleted"
+    ],
+    "tests": [
+      "aws_cloudtrail_logging_stop",
+      "azure_diagnostic_setting_removal"
+    ],
+    "sigmahq": 3,
+    "sigmahq_with_subs": 3,
+    "next": "Run its offensive test in the lab and keep the run (`rasd evidence --keep`), so the rule is proven on a real host"
+  },
+  {
+    "technique": "T1685.005",
+    "name": "Disable or Modify Tools: Clear Windows Event Logs",
+    "tactics": [
+      "defense-impairment"
+    ],
+    "status": "Verified",
+    "priority": 12,
+    "groups": 14,
+    "actor": "APT28",
+    "detections": [
+      "T1685.005_event_log_clearing",
+      "T1685.005_security_log_cleared",
+      "T1685.005_system_log_cleared"
+    ],
+    "tests": [
+      "event_log_clearing"
+    ],
+    "sigmahq": 8,
+    "sigmahq_with_subs": 8,
+    "next": ""
+  }
+]

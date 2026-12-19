@@ -139,8 +139,24 @@ class Splunk:
         for line in body.decode("utf-8", "replace").splitlines():
             if line.strip():
                 item = json.loads(line)
-                if isinstance(item.get("result"), dict):
+                # while a search runs the stream repeats its rows as previews: only the final ones are the answer
+                if isinstance(item.get("result"), dict) and item.get("preview") is not True:
                     rows.append(item["result"])
+        if not rows:
+            # a refused search (a licence over its daily volume too often) streams back an empty 200, like a search
+            # that found nothing: the same search as a oneshot job names the refusal
+            try:
+                said = json.loads(self.call("POST", "/services/search/jobs", {
+                    "search": text, "earliest_time": earliest, "latest_time": latest, "exec_mode": "oneshot", "count": "1",
+                    "output_mode": "json"}, timeout) or b"{}")
+            except LabError as exc:
+                raise LabError(f"Splunk refused the search: {exc}") from exc
+            except ValueError:
+                said = {}
+            messages = said.get("messages") if isinstance(said, dict) else None
+            bad = [str(m.get("text") or "") for m in messages or [] if isinstance(m, dict) and m.get("type") in ("FATAL", "ERROR")]
+            if any(bad):
+                raise LabError("Splunk refused the search: " + "; ".join(dict.fromkeys(t for t in bad if t)))
         return rows
 
     def saved(self) -> list[dict]:

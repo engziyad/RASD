@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../../schemas/tuning.schema.json
+detection_id: T1490_shadow_copy_removed_from_powershell
+expected_noise: low
+noise_sources:
+- Backup scripts that remove the shadow copies they made themselves through WMI
+tunings:
+- id: backup_script_parent
+  status: rejected
+  scope: environment
+  residual_risk: high
+  reason: A backup product's script host that removes its own copies looks like an easy exclusion by parent process.
+  filter:
+    ParentImage|endswith: \BackupAgent.exe
+  alternative: Suppress in the SIEM by host, parent and the exact command line with its change record; ransomware removes every
+    copy from whatever parent it runs under.
+never_tune:
+- 'Never filter by user or by parent alone: ransomware runs this from a borrowed administrator session or a script it dropped.'
+review:
+  owner: detection-engineering
+  cadence_days: 90

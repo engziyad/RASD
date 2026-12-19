@@ -1,0 +1,77 @@
+# yaml-language-server: $schema=../../../../schemas/mutation.schema.json
+mutations:
+- name: role_in_upper_case
+  base: 1
+  set:
+    requestObject.roleRef.name: CLUSTER-ADMIN
+  should_match: true
+- name: resource_in_upper_case
+  base: 2
+  set:
+    objectRef.resource: RoleBindings
+  should_match: true
+- name: binding_of_admin_not_cluster_admin
+  base: 1
+  set:
+    requestObject.roleRef.name: admin
+  should_match: false
+- name: binding_of_a_role_named_cluster_admin
+  base: 2
+  set:
+    requestObject.roleRef.kind: Role
+  should_match: true
+- name: binding_refused_forbidden
+  base: 1
+  set:
+    responseStatus.status: Failure
+  should_match: false
+- name: request_received_stage
+  base: 1
+  set:
+    stage: RequestReceived
+  should_match: false
+- name: bound_by_the_api_server_itself
+  base: 1
+  set:
+    user.username: system:apiserver
+  should_match: false
+- name: api_server_lookalike_in_upper_case
+  base: 1
+  set:
+    user.username: System:Apiserver
+  should_match: true
+- name: binding_deleted
+  base: 1
+  set:
+    verb: delete
+  should_match: false
+- name: own_binding_name_in_upper_case
+  base: 4
+  set:
+    objectRef.name: Cluster-Admin
+  should_match: false
+- name: binding_replaced_by_update
+  base: 1
+  set:
+    verb: update
+  should_match: true
+- name: role_in_a_role_not_a_binding
+  base: 1
+  set:
+    objectRef.resource: clusterroles
+  should_match: false
+- name: controller_name_in_another_case
+  base: 7
+  set:
+    objectRef.name: System:Controller:rasd-1a2b3c4d
+  should_match: false
+- name: controller_name_written_by_the_api_server
+  base: 7
+  set:
+    user.username: system:apiserver
+  should_match: false
+- name: controller_name_on_a_role_not_a_binding
+  base: 7
+  set:
+    objectRef.resource: clusterroles
+  should_match: false

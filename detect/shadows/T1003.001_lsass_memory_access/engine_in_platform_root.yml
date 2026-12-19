@@ -27,6 +27,7 @@ detection:
     - '16'
     - '4112'
     - '5136'
+    - '5200'
     - '5176'
     - '5178'
     - '2097151'
@@ -63,6 +64,21 @@ detection:
     - '2097151'
     CallTrace|re: (?i)^C:\\Windows\\System32\\ntdll\.dll\+[0-9a-f]+\|C:\\Windows\\System32\\KERNELBASE\.dll\+[0-9a-f]+(?:\|C:\\Program
       Files\\Splunk\\bin\\splunkd\.exe\+[0-9a-f]+)+\|C:\\Windows\\System32\\ucrtbase\.dll\+[0-9a-f]+\|C:\\Windows\\System32\\KERNEL32\.DLL\+[0-9a-f]+\|C:\\Windows\\System32\\ntdll\.dll\+[0-9a-f]+$
+  filter_defender_endpoint_sensor:
+    SourceImage|re: (?i)^C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+-[0-9]+\\MsSense\.exe$
+    SourceUser: NT AUTHORITY\SYSTEM
+    GrantedAccess:
+    - '0x1450'
+    - '5200'
+    CallTrace|re: (?i)^C:\\Windows\\System32\\ntdll\.dll\+[0-9a-f]+\|C:\\Windows\\System32\\KERNELBASE\.dll\+[0-9a-f]+(?:\|C:\\ProgramData\\Microsoft\\Windows
+      Defender Advanced Threat Protection\\Platform\\Versions\\[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+-[0-9]+\\MsSense\.dll\+[0-9a-f]+)+(?:\|C:\\Windows\\System32\\ntdll\.dll\+[0-9a-f]+)+\|C:\\Windows\\System32\\KERNEL32\.DLL\+[0-9a-f]+\|C:\\Windows\\System32\\ntdll\.dll\+[0-9a-f]+$
+  filter_netstat_owner_lookup:
+    SourceImage: C:\Windows\System32\netstat.exe
+    SourceUser: NT AUTHORITY\SYSTEM
+    GrantedAccess:
+    - '0x1410'
+    - '5136'
+    CallTrace|re: (?i)^C:\\Windows\\System32\\ntdll\.dll\+[0-9a-f]+\|C:\\Windows\\System32\\KERNELBASE\.dll\+[0-9a-f]+(?:\|C:\\Windows\\System32\\netstat\.exe\+[0-9a-f]+)+\|C:\\Windows\\System32\\KERNEL32\.DLL\+[0-9a-f]+\|C:\\Windows\\System32\\ntdll\.dll\+[0-9a-f]+$
   engine_in_root:
     SourceImage: C:\ProgramData\Microsoft\Windows Defender\Platform\MsMpEng.exe
   condition: (selection_target and 1 of selection_access_* and engine_in_root) and not ((selection_target and 1

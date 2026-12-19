@@ -4,7 +4,7 @@
 set -eu
 REPO=/opt/rasd
 STATE=/var/lib/rasd-lab
-SP=$(docker ps --format '{{.Names}}' | head -1)
+SP=$(docker ps --filter name=splunk --format '{{.Names}}' | head -1)
 IP=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$SP")
 SPLUNK_PASSWORD=$(docker exec "$SP" printenv SPLUNK_PASSWORD)
 export SPLUNK_PASSWORD

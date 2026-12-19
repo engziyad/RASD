@@ -1,0 +1,698 @@
+{
+ "automaton": {
+  "atoms": 3,
+  "classes": 21,
+  "fields": 3,
+  "states": 198,
+  "tests": 7
+ },
+ "automaton_sha256": "3d075585dcabb128c1d4994cde5f19108a1cd650e1446968816c019f57ca7e6c",
+ "digest": "ffd22ee310d6c908658768f4884d2dcca69846262b814a859fb4df452ce41c3b",
+ "format": 1,
+ "kind": "rule",
+ "rule": "T1098.003_azure_privileged_role_assigned",
+ "rule_file": "detect/detections/T1098.003_azure_privileged_role_assigned/rule.yml",
+ "rule_sha256": "f0a4d4960b3afe5aca1a28f5be9f0b78eaaccf03b1ef44f434a0253f7fbe0e03",
+ "unicode": "15.1.0",
+ "witnesses": [
+  {
+   "event": {
+    "operationName": "microsoft.authorization/roleassignments/write",
+    "properties.requestbody": "b24988ac-6180-42a0-ab88-20f7382dd24c",
+    "resultType": "start"
+   },
+   "fires": true,
+   "name": "shortest event that fires"
+  },
+  {
+   "event": {
+    "operationName": "microsoft.authorization/roleassignments/writ",
+    "properties.requestbody": "b24988ac-6180-42a0-ab88-20f7382dd24c",
+    "resultType": "start"
+   },
+   "fires": false,
+   "name": "nearest event that stays quiet"
+  },
+  {
+   "event": {
+    "operationName": "MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE",
+    "properties.requestbody": "{\"Properties\":{\"RoleDefinitionId\":\"/providers/Microsoft.Authorization/roleDefinitions/8e3af657-a8ff-443c-a75c-2fe8c4bcb635\"}}",
+    "resultType": "Start"
+   },
+   "fires": true,
+   "name": "behaviour A privileged built-in role requested, the record that starts the operation #1"
+  },
+  {
+   "event": {
+    "operationName": "microsoft.authorization/roleassignments/write",
+    "properties.requestbody": "{\"Properties\":{\"RoleDefinitionId\":\"/providers/Microsoft.Authorization/roleDefinitions/18d7d88d-d35e-4fb5-a5c3-7773c20a72d9\"}}",
+    "resultType": "Started"
+   },
+   "fires": true,
+   "name": "behaviour Operation and status in another letter case, or the REST schema's status #1"
+  },
+  {
+   "event": {
+    "operationName": "MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE",
+    "properties.requestbody": "{\"Properties\":{\"RoleDefinitionId\":\"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/3c2e1d0f-9a8b-4c7d-8e6f-5a4b3c2d1e0f\"}}",
+    "resultType": "Start"
+   },
+   "fires": false,
+   "name": "behaviour A custom role that holds the same rights #1"
+  },
+  {
+   "event": {
+    "_case": "red: azure_role_assignment emulation",
+    "callerIpAddress": "203.0.113.24",
+    "category": "Administrative",
+    "correlationId": "6d2f8a4c-1e3b-4c5d-9f7a-0b2c4d6e8f1a",
+    "identity": {
+     "claims": {
+      "appid": "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn": "admin@lab.example"
+     }
+    },
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE",
+    "properties": {
+     "entity": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rasd-lab/providers/Microsoft.Authorization/roleAssignments/b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f",
+     "eventCategory": "Administrative",
+     "hierarchy": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/00000000-0000-0000-0000-000000000000",
+     "message": "Microsoft.Authorization/roleAssignments/write",
+     "requestbody": "{\"Id\":\"b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f\",\"Properties\":{\"PrincipalId\":\"5c3e1a7f-2b9d-4e6c-8a0f-1d7b3e9c5a24\",\"PrincipalType\":\"ServicePrincipal\",\"RoleDefinitionId\":\"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/b24988ac-6180-42a0-ab88-20f7382dd24c\",\"Scope\":\"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rasd-lab\",\"Condition\":null,\"ConditionVersion\":null,\"Description\":\"rasd_1a2b3c4d\"}}",
+     "serviceRequestId": null,
+     "statusCode": null
+    },
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/RESOURCEGROUPS/RASD-LAB/PROVIDERS/MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/B7D0C3E2-1F4A-4B6C-9D8E-2A1B3C4D5E6F",
+    "resultSignature": "Started.",
+    "resultType": "Start",
+    "time": "2026-12-13T23:10:04.5512345Z"
+   },
+   "fires": true,
+   "name": "true_positive #1"
+  },
+  {
+   "event": {
+    "_case": "Owner requested on a subscription",
+    "callerIpAddress": "203.0.113.24",
+    "category": "Administrative",
+    "correlationId": "6d2f8a4c-1e3b-4c5d-9f7a-0b2c4d6e8f1a",
+    "identity": {
+     "claims": {
+      "appid": "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn": "admin@lab.example"
+     }
+    },
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE",
+    "properties": {
+     "entity": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleAssignments/b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f",
+     "eventCategory": "Administrative",
+     "hierarchy": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/00000000-0000-0000-0000-000000000000",
+     "message": "Microsoft.Authorization/roleAssignments/write",
+     "requestbody": "{\"Id\":\"b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f\",\"Properties\":{\"PrincipalId\":\"5c3e1a7f-2b9d-4e6c-8a0f-1d7b3e9c5a24\",\"PrincipalType\":\"ServicePrincipal\",\"RoleDefinitionId\":\"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/8e3af657-a8ff-443c-a75c-2fe8c4bcb635\",\"Scope\":\"/subscriptions/00000000-0000-0000-0000-000000000000\",\"Condition\":null,\"ConditionVersion\":null}}",
+     "serviceRequestId": null,
+     "statusCode": null
+    },
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/PROVIDERS/MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/B7D0C3E2-1F4A-4B6C-9D8E-2A1B3C4D5E6F",
+    "resultSignature": "Started.",
+    "resultType": "Start",
+    "time": "2026-12-13T23:10:04.5512345Z"
+   },
+   "fires": true,
+   "name": "true_positive #2"
+  },
+  {
+   "event": {
+    "_case": "User Access Administrator requested on a subscription",
+    "callerIpAddress": "203.0.113.24",
+    "category": "Administrative",
+    "correlationId": "6d2f8a4c-1e3b-4c5d-9f7a-0b2c4d6e8f1a",
+    "identity": {
+     "claims": {
+      "appid": "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn": "admin@lab.example"
+     }
+    },
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE",
+    "properties": {
+     "entity": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleAssignments/b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f",
+     "eventCategory": "Administrative",
+     "hierarchy": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/00000000-0000-0000-0000-000000000000",
+     "message": "Microsoft.Authorization/roleAssignments/write",
+     "requestbody": "{\"Id\":\"b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f\",\"Properties\":{\"PrincipalId\":\"5c3e1a7f-2b9d-4e6c-8a0f-1d7b3e9c5a24\",\"PrincipalType\":\"ServicePrincipal\",\"RoleDefinitionId\":\"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/18d7d88d-d35e-4fb5-a5c3-7773c20a72d9\",\"Scope\":\"/subscriptions/00000000-0000-0000-0000-000000000000\",\"Condition\":null,\"ConditionVersion\":null}}",
+     "serviceRequestId": null,
+     "statusCode": null
+    },
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/PROVIDERS/MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/B7D0C3E2-1F4A-4B6C-9D8E-2A1B3C4D5E6F",
+    "resultSignature": "Started.",
+    "resultType": "Start",
+    "time": "2026-12-13T23:10:04.5512345Z"
+   },
+   "fires": true,
+   "name": "true_positive #3"
+  },
+  {
+   "event": {
+    "_case": "Role Based Access Control Administrator requested on a resource group",
+    "callerIpAddress": "203.0.113.24",
+    "category": "Administrative",
+    "correlationId": "6d2f8a4c-1e3b-4c5d-9f7a-0b2c4d6e8f1a",
+    "identity": {
+     "claims": {
+      "appid": "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn": "admin@lab.example"
+     }
+    },
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE",
+    "properties": {
+     "entity": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rasd-lab/providers/Microsoft.Authorization/roleAssignments/b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f",
+     "eventCategory": "Administrative",
+     "hierarchy": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/00000000-0000-0000-0000-000000000000",
+     "message": "Microsoft.Authorization/roleAssignments/write",
+     "requestbody": "{\"Id\":\"b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f\",\"Properties\":{\"PrincipalId\":\"5c3e1a7f-2b9d-4e6c-8a0f-1d7b3e9c5a24\",\"PrincipalType\":\"ServicePrincipal\",\"RoleDefinitionId\":\"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/f58310d9-a9f6-439a-9e8d-f62e7b41a168\",\"Scope\":\"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rasd-lab\",\"Condition\":null,\"ConditionVersion\":null}}",
+     "serviceRequestId": null,
+     "statusCode": null
+    },
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/RESOURCEGROUPS/RASD-LAB/PROVIDERS/MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/B7D0C3E2-1F4A-4B6C-9D8E-2A1B3C4D5E6F",
+    "resultSignature": "Started.",
+    "resultType": "Start",
+    "time": "2026-12-13T23:10:04.5512345Z"
+   },
+   "fires": true,
+   "name": "true_positive #4"
+  },
+  {
+   "event": {
+    "_case": "Contributor requested for a user on a resource",
+    "callerIpAddress": "203.0.113.24",
+    "category": "Administrative",
+    "correlationId": "6d2f8a4c-1e3b-4c5d-9f7a-0b2c4d6e8f1a",
+    "identity": {
+     "claims": {
+      "appid": "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn": "admin@lab.example"
+     }
+    },
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE",
+    "properties": {
+     "entity": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rasd-lab/providers/Microsoft.KeyVault/vaults/lab-kv/providers/Microsoft.Authorization/roleAssignments/b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f",
+     "eventCategory": "Administrative",
+     "hierarchy": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/00000000-0000-0000-0000-000000000000",
+     "message": "Microsoft.Authorization/roleAssignments/write",
+     "requestbody": "{\"Id\":\"b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f\",\"Properties\":{\"PrincipalId\":\"5c3e1a7f-2b9d-4e6c-8a0f-1d7b3e9c5a24\",\"PrincipalType\":\"User\",\"RoleDefinitionId\":\"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/b24988ac-6180-42a0-ab88-20f7382dd24c\",\"Scope\":\"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rasd-lab/providers/Microsoft.KeyVault/vaults/lab-kv\",\"Condition\":null,\"ConditionVersion\":null}}",
+     "serviceRequestId": null,
+     "statusCode": null
+    },
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/RESOURCEGROUPS/RASD-LAB/PROVIDERS/MICROSOFT.KEYVAULT/VAULTS/LAB-KV/PROVIDERS/MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/B7D0C3E2-1F4A-4B6C-9D8E-2A1B3C4D5E6F",
+    "resultSignature": "Started.",
+    "resultType": "Start",
+    "time": "2026-12-13T23:10:04.5512345Z"
+   },
+   "fires": true,
+   "name": "true_positive #5"
+  },
+  {
+   "event": {
+    "_case": "Owner requested on a management group",
+    "callerIpAddress": "203.0.113.24",
+    "category": "Administrative",
+    "correlationId": "6d2f8a4c-1e3b-4c5d-9f7a-0b2c4d6e8f1a",
+    "identity": {
+     "claims": {
+      "appid": "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn": "admin@lab.example"
+     }
+    },
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE",
+    "properties": {
+     "entity": "/providers/Microsoft.Management/managementGroups/lab-root/providers/Microsoft.Authorization/roleAssignments/b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f",
+     "eventCategory": "Administrative",
+     "hierarchy": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/00000000-0000-0000-0000-000000000000",
+     "message": "Microsoft.Authorization/roleAssignments/write",
+     "requestbody": "{\"Id\":\"b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f\",\"Properties\":{\"PrincipalId\":\"5c3e1a7f-2b9d-4e6c-8a0f-1d7b3e9c5a24\",\"PrincipalType\":\"ServicePrincipal\",\"RoleDefinitionId\":\"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/8e3af657-a8ff-443c-a75c-2fe8c4bcb635\",\"Scope\":\"/providers/Microsoft.Management/managementGroups/lab-root\",\"Condition\":null,\"ConditionVersion\":null}}",
+     "serviceRequestId": null,
+     "statusCode": null
+    },
+    "resourceId": "/PROVIDERS/MICROSOFT.MANAGEMENT/MANAGEMENTGROUPS/LAB-ROOT/PROVIDERS/MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/B7D0C3E2-1F4A-4B6C-9D8E-2A1B3C4D5E6F",
+    "resultSignature": "Started.",
+    "resultType": "Start",
+    "time": "2026-12-13T23:10:04.5512345Z"
+   },
+   "fires": true,
+   "name": "true_positive #6"
+  },
+  {
+   "event": {
+    "_case": "the request body written with spaces and line breaks",
+    "callerIpAddress": "203.0.113.24",
+    "category": "Administrative",
+    "correlationId": "6d2f8a4c-1e3b-4c5d-9f7a-0b2c4d6e8f1a",
+    "identity": {
+     "claims": {
+      "appid": "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn": "admin@lab.example"
+     }
+    },
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE",
+    "properties": {
+     "entity": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleAssignments/b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f",
+     "eventCategory": "Administrative",
+     "hierarchy": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/00000000-0000-0000-0000-000000000000",
+     "message": "Microsoft.Authorization/roleAssignments/write",
+     "requestbody": "{\n  \"Id\": \"b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f\",\n  \"Properties\": {\n    \"PrincipalId\": \"5c3e1a7f-2b9d-4e6c-8a0f-1d7b3e9c5a24\",\n    \"PrincipalType\": \"ServicePrincipal\",\n    \"RoleDefinitionId\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/18d7d88d-d35e-4fb5-a5c3-7773c20a72d9\",\n    \"Scope\": \"/subscriptions/00000000-0000-0000-0000-000000000000\",\n    \"Condition\": null,\n    \"ConditionVersion\": null\n  }\n}",
+     "serviceRequestId": null,
+     "statusCode": null
+    },
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/PROVIDERS/MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/B7D0C3E2-1F4A-4B6C-9D8E-2A1B3C4D5E6F",
+    "resultSignature": "Started.",
+    "resultType": "Start",
+    "time": "2026-12-13T23:10:04.5512345Z"
+   },
+   "fires": true,
+   "name": "true_positive #7"
+  },
+  {
+   "event": {
+    "_case": "the status written as the REST schema writes it",
+    "callerIpAddress": "203.0.113.24",
+    "category": "Administrative",
+    "correlationId": "6d2f8a4c-1e3b-4c5d-9f7a-0b2c4d6e8f1a",
+    "identity": {
+     "claims": {
+      "appid": "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn": "admin@lab.example"
+     }
+    },
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE",
+    "properties": {
+     "entity": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleAssignments/b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f",
+     "eventCategory": "Administrative",
+     "hierarchy": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/00000000-0000-0000-0000-000000000000",
+     "message": "Microsoft.Authorization/roleAssignments/write",
+     "requestbody": "{\"Id\":\"b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f\",\"Properties\":{\"PrincipalId\":\"5c3e1a7f-2b9d-4e6c-8a0f-1d7b3e9c5a24\",\"PrincipalType\":\"ServicePrincipal\",\"RoleDefinitionId\":\"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/8e3af657-a8ff-443c-a75c-2fe8c4bcb635\",\"Scope\":\"/subscriptions/00000000-0000-0000-0000-000000000000\",\"Condition\":null,\"ConditionVersion\":null}}",
+     "serviceRequestId": null,
+     "statusCode": null
+    },
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/PROVIDERS/MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/B7D0C3E2-1F4A-4B6C-9D8E-2A1B3C4D5E6F",
+    "resultSignature": "Started.",
+    "resultType": "Started",
+    "time": "2026-12-13T23:10:04.5512345Z"
+   },
+   "fires": true,
+   "name": "true_positive #8"
+  },
+  {
+   "event": {
+    "_case": "the operation written in lower case",
+    "callerIpAddress": "203.0.113.24",
+    "category": "Administrative",
+    "correlationId": "6d2f8a4c-1e3b-4c5d-9f7a-0b2c4d6e8f1a",
+    "identity": {
+     "claims": {
+      "appid": "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn": "admin@lab.example"
+     }
+    },
+    "level": "Information",
+    "location": "global",
+    "operationName": "microsoft.authorization/roleassignments/write",
+    "properties": {
+     "entity": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleAssignments/b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f",
+     "eventCategory": "Administrative",
+     "hierarchy": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/00000000-0000-0000-0000-000000000000",
+     "message": "Microsoft.Authorization/roleAssignments/write",
+     "requestbody": "{\"Id\":\"b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f\",\"Properties\":{\"PrincipalId\":\"5c3e1a7f-2b9d-4e6c-8a0f-1d7b3e9c5a24\",\"PrincipalType\":\"ServicePrincipal\",\"RoleDefinitionId\":\"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/8e3af657-a8ff-443c-a75c-2fe8c4bcb635\",\"Scope\":\"/subscriptions/00000000-0000-0000-0000-000000000000\",\"Condition\":null,\"ConditionVersion\":null}}",
+     "serviceRequestId": null,
+     "statusCode": null
+    },
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/PROVIDERS/MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/B7D0C3E2-1F4A-4B6C-9D8E-2A1B3C4D5E6F",
+    "resultSignature": "Started.",
+    "resultType": "Start",
+    "time": "2026-12-13T23:10:04.5512345Z"
+   },
+   "fires": true,
+   "name": "true_positive #9"
+  },
+  {
+   "event": {
+    "_case": "a group given Owner",
+    "callerIpAddress": "203.0.113.24",
+    "category": "Administrative",
+    "correlationId": "6d2f8a4c-1e3b-4c5d-9f7a-0b2c4d6e8f1a",
+    "identity": {
+     "claims": {
+      "appid": "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn": "admin@lab.example"
+     }
+    },
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE",
+    "properties": {
+     "entity": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleAssignments/b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f",
+     "eventCategory": "Administrative",
+     "hierarchy": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/00000000-0000-0000-0000-000000000000",
+     "message": "Microsoft.Authorization/roleAssignments/write",
+     "requestbody": "{\"Id\":\"b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f\",\"Properties\":{\"PrincipalId\":\"5c3e1a7f-2b9d-4e6c-8a0f-1d7b3e9c5a24\",\"PrincipalType\":\"Group\",\"RoleDefinitionId\":\"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/8e3af657-a8ff-443c-a75c-2fe8c4bcb635\",\"Scope\":\"/subscriptions/00000000-0000-0000-0000-000000000000\",\"Condition\":null,\"ConditionVersion\":null}}",
+     "serviceRequestId": null,
+     "statusCode": null
+    },
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/PROVIDERS/MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/B7D0C3E2-1F4A-4B6C-9D8E-2A1B3C4D5E6F",
+    "resultSignature": "Started.",
+    "resultType": "Start",
+    "time": "2026-12-13T23:10:04.5512345Z"
+   },
+   "fires": true,
+   "name": "true_positive #10"
+  },
+  {
+   "event": {
+    "_case": "the record that ends the request, which carries no body",
+    "callerIpAddress": "203.0.113.24",
+    "category": "Administrative",
+    "correlationId": "6d2f8a4c-1e3b-4c5d-9f7a-0b2c4d6e8f1a",
+    "identity": {
+     "claims": {
+      "appid": "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn": "admin@lab.example"
+     }
+    },
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE",
+    "properties": {
+     "entity": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleAssignments/b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f",
+     "eventCategory": "Administrative",
+     "hierarchy": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/00000000-0000-0000-0000-000000000000",
+     "message": "Microsoft.Authorization/roleAssignments/write",
+     "serviceRequestId": null,
+     "statusCode": "Created"
+    },
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/PROVIDERS/MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/B7D0C3E2-1F4A-4B6C-9D8E-2A1B3C4D5E6F",
+    "resultSignature": "Succeeded.Created",
+    "resultType": "Success",
+    "time": "2026-12-13T23:10:04.5512345Z"
+   },
+   "fires": false,
+   "name": "true_negative #1"
+  },
+  {
+   "event": {
+    "_case": "a Reader assignment requested",
+    "callerIpAddress": "203.0.113.24",
+    "category": "Administrative",
+    "correlationId": "6d2f8a4c-1e3b-4c5d-9f7a-0b2c4d6e8f1a",
+    "identity": {
+     "claims": {
+      "appid": "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn": "admin@lab.example"
+     }
+    },
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE",
+    "properties": {
+     "entity": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleAssignments/b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f",
+     "eventCategory": "Administrative",
+     "hierarchy": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/00000000-0000-0000-0000-000000000000",
+     "message": "Microsoft.Authorization/roleAssignments/write",
+     "requestbody": "{\"Id\":\"b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f\",\"Properties\":{\"PrincipalId\":\"5c3e1a7f-2b9d-4e6c-8a0f-1d7b3e9c5a24\",\"PrincipalType\":\"ServicePrincipal\",\"RoleDefinitionId\":\"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/acdd72a7-3385-48ef-bd42-f606fba81ae7\",\"Scope\":\"/subscriptions/00000000-0000-0000-0000-000000000000\",\"Condition\":null,\"ConditionVersion\":null}}",
+     "serviceRequestId": null,
+     "statusCode": null
+    },
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/PROVIDERS/MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/B7D0C3E2-1F4A-4B6C-9D8E-2A1B3C4D5E6F",
+    "resultSignature": "Started.",
+    "resultType": "Start",
+    "time": "2026-12-13T23:10:04.5512345Z"
+   },
+   "fires": false,
+   "name": "true_negative #2"
+  },
+  {
+   "event": {
+    "_case": "a Key Vault Administrator assignment requested",
+    "callerIpAddress": "203.0.113.24",
+    "category": "Administrative",
+    "correlationId": "6d2f8a4c-1e3b-4c5d-9f7a-0b2c4d6e8f1a",
+    "identity": {
+     "claims": {
+      "appid": "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn": "admin@lab.example"
+     }
+    },
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE",
+    "properties": {
+     "entity": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rasd-lab/providers/Microsoft.Authorization/roleAssignments/b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f",
+     "eventCategory": "Administrative",
+     "hierarchy": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/00000000-0000-0000-0000-000000000000",
+     "message": "Microsoft.Authorization/roleAssignments/write",
+     "requestbody": "{\"Id\":\"b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f\",\"Properties\":{\"PrincipalId\":\"5c3e1a7f-2b9d-4e6c-8a0f-1d7b3e9c5a24\",\"PrincipalType\":\"ServicePrincipal\",\"RoleDefinitionId\":\"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/00482a5a-887f-4fb3-b363-3b7fe8e74483\",\"Scope\":\"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rasd-lab\",\"Condition\":null,\"ConditionVersion\":null}}",
+     "serviceRequestId": null,
+     "statusCode": null
+    },
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/RESOURCEGROUPS/RASD-LAB/PROVIDERS/MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/B7D0C3E2-1F4A-4B6C-9D8E-2A1B3C4D5E6F",
+    "resultSignature": "Started.",
+    "resultType": "Start",
+    "time": "2026-12-13T23:10:04.5512345Z"
+   },
+   "fires": false,
+   "name": "true_negative #3"
+  },
+  {
+   "event": {
+    "_case": "a refused request",
+    "callerIpAddress": "203.0.113.24",
+    "category": "Administrative",
+    "correlationId": "6d2f8a4c-1e3b-4c5d-9f7a-0b2c4d6e8f1a",
+    "identity": {
+     "claims": {
+      "appid": "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn": "admin@lab.example"
+     }
+    },
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE",
+    "properties": {
+     "entity": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleAssignments/b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f",
+     "eventCategory": "Administrative",
+     "hierarchy": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/00000000-0000-0000-0000-000000000000",
+     "message": "Microsoft.Authorization/roleAssignments/write",
+     "serviceRequestId": null,
+     "statusCode": "Created"
+    },
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/PROVIDERS/MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/B7D0C3E2-1F4A-4B6C-9D8E-2A1B3C4D5E6F",
+    "resultSignature": "Succeeded.Created",
+    "resultType": "Failure",
+    "time": "2026-12-13T23:10:04.5512345Z"
+   },
+   "fires": false,
+   "name": "true_negative #4"
+  },
+  {
+   "event": {
+    "_case": "a role assignment deleted",
+    "callerIpAddress": "203.0.113.24",
+    "category": "Administrative",
+    "correlationId": "6d2f8a4c-1e3b-4c5d-9f7a-0b2c4d6e8f1a",
+    "identity": {
+     "claims": {
+      "appid": "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn": "admin@lab.example"
+     }
+    },
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/DELETE",
+    "properties": {
+     "entity": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleAssignments/b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f",
+     "eventCategory": "Administrative",
+     "hierarchy": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/00000000-0000-0000-0000-000000000000",
+     "message": "Microsoft.Authorization/roleAssignments/write",
+     "requestbody": "{\"Id\":\"b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f\",\"Properties\":{\"PrincipalId\":\"5c3e1a7f-2b9d-4e6c-8a0f-1d7b3e9c5a24\",\"PrincipalType\":\"ServicePrincipal\",\"RoleDefinitionId\":\"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/8e3af657-a8ff-443c-a75c-2fe8c4bcb635\",\"Scope\":\"/subscriptions/00000000-0000-0000-0000-000000000000\",\"Condition\":null,\"ConditionVersion\":null}}",
+     "serviceRequestId": null,
+     "statusCode": null
+    },
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/PROVIDERS/MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/B7D0C3E2-1F4A-4B6C-9D8E-2A1B3C4D5E6F",
+    "resultSignature": "Started.",
+    "resultType": "Start",
+    "time": "2026-12-13T23:10:04.5512345Z"
+   },
+   "fires": false,
+   "name": "true_negative #5"
+  },
+  {
+   "event": {
+    "_case": "a custom role definition written",
+    "callerIpAddress": "203.0.113.24",
+    "category": "Administrative",
+    "correlationId": "6d2f8a4c-1e3b-4c5d-9f7a-0b2c4d6e8f1a",
+    "identity": {
+     "claims": {
+      "appid": "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn": "admin@lab.example"
+     }
+    },
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.AUTHORIZATION/ROLEDEFINITIONS/WRITE",
+    "properties": {
+     "entity": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleAssignments/b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f",
+     "eventCategory": "Administrative",
+     "hierarchy": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/00000000-0000-0000-0000-000000000000",
+     "message": "Microsoft.Authorization/roleAssignments/write",
+     "requestbody": "{\"Id\":\"b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f\",\"Properties\":{\"PrincipalId\":\"5c3e1a7f-2b9d-4e6c-8a0f-1d7b3e9c5a24\",\"PrincipalType\":\"ServicePrincipal\",\"RoleDefinitionId\":\"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleDefinitions/8e3af657-a8ff-443c-a75c-2fe8c4bcb635\",\"Scope\":\"/subscriptions/00000000-0000-0000-0000-000000000000\",\"Condition\":null,\"ConditionVersion\":null}}",
+     "serviceRequestId": null,
+     "statusCode": null
+    },
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/PROVIDERS/MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/B7D0C3E2-1F4A-4B6C-9D8E-2A1B3C4D5E6F",
+    "resultSignature": "Started.",
+    "resultType": "Start",
+    "time": "2026-12-13T23:10:04.5512345Z"
+   },
+   "fires": false,
+   "name": "true_negative #6"
+  },
+  {
+   "event": {
+    "_case": "a Start record of a role assignment with no request body",
+    "callerIpAddress": "203.0.113.24",
+    "category": "Administrative",
+    "correlationId": "6d2f8a4c-1e3b-4c5d-9f7a-0b2c4d6e8f1a",
+    "identity": {
+     "claims": {
+      "appid": "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn": "admin@lab.example"
+     }
+    },
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE",
+    "properties": {
+     "entity": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleAssignments/b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f",
+     "eventCategory": "Administrative",
+     "hierarchy": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/00000000-0000-0000-0000-000000000000",
+     "message": "Microsoft.Authorization/roleAssignments/write",
+     "serviceRequestId": null,
+     "statusCode": null
+    },
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/PROVIDERS/MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/B7D0C3E2-1F4A-4B6C-9D8E-2A1B3C4D5E6F",
+    "resultSignature": "Started.",
+    "resultType": "Start",
+    "time": "2026-12-13T23:10:04.5512345Z"
+   },
+   "fires": false,
+   "name": "true_negative #7"
+  },
+  {
+   "event": {
+    "_case": "a resource group written",
+    "callerIpAddress": "203.0.113.24",
+    "category": "Administrative",
+    "correlationId": "6d2f8a4c-1e3b-4c5d-9f7a-0b2c4d6e8f1a",
+    "identity": {
+     "claims": {
+      "appid": "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn": "admin@lab.example"
+     }
+    },
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.RESOURCES/SUBSCRIPTIONS/RESOURCEGROUPS/WRITE",
+    "properties": {
+     "entity": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleAssignments/b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f",
+     "eventCategory": "Administrative",
+     "hierarchy": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/00000000-0000-0000-0000-000000000000",
+     "message": "Microsoft.Authorization/roleAssignments/write",
+     "serviceRequestId": null,
+     "statusCode": null
+    },
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/PROVIDERS/MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/B7D0C3E2-1F4A-4B6C-9D8E-2A1B3C4D5E6F",
+    "resultSignature": "Started.",
+    "resultType": "Start",
+    "time": "2026-12-13T23:10:04.5512345Z"
+   },
+   "fires": false,
+   "name": "true_negative #8"
+  },
+  {
+   "event": {
+    "_case": "a diagnostic setting deleted",
+    "callerIpAddress": "203.0.113.24",
+    "category": "Administrative",
+    "correlationId": "6d2f8a4c-1e3b-4c5d-9f7a-0b2c4d6e8f1a",
+    "identity": {
+     "claims": {
+      "appid": "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn": "admin@lab.example"
+     }
+    },
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE",
+    "properties": {
+     "entity": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleAssignments/b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f",
+     "eventCategory": "Administrative",
+     "hierarchy": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/00000000-0000-0000-0000-000000000000",
+     "message": "Microsoft.Authorization/roleAssignments/write",
+     "serviceRequestId": null,
+     "statusCode": "Created"
+    },
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/PROVIDERS/MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/B7D0C3E2-1F4A-4B6C-9D8E-2A1B3C4D5E6F",
+    "resultSignature": "Succeeded.Created",
+    "resultType": "Success",
+    "time": "2026-12-13T23:10:04.5512345Z"
+   },
+   "fires": false,
+   "name": "true_negative #9"
+  },
+  {
+   "event": {
+    "_case": "a lock deleted",
+    "callerIpAddress": "203.0.113.24",
+    "category": "Administrative",
+    "correlationId": "6d2f8a4c-1e3b-4c5d-9f7a-0b2c4d6e8f1a",
+    "identity": {
+     "claims": {
+      "appid": "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn": "admin@lab.example"
+     }
+    },
+    "level": "Information",
+    "location": "global",
+    "operationName": "MICROSOFT.AUTHORIZATION/LOCKS/DELETE",
+    "properties": {
+     "entity": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleAssignments/b7d0c3e2-1f4a-4b6c-9d8e-2a1b3c4d5e6f",
+     "eventCategory": "Administrative",
+     "hierarchy": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/00000000-0000-0000-0000-000000000000",
+     "message": "Microsoft.Authorization/roleAssignments/write",
+     "serviceRequestId": null,
+     "statusCode": null
+    },
+    "resourceId": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/PROVIDERS/MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/B7D0C3E2-1F4A-4B6C-9D8E-2A1B3C4D5E6F",
+    "resultSignature": "Started.",
+    "resultType": "Start",
+    "time": "2026-12-13T23:10:04.5512345Z"
+   },
+   "fires": false,
+   "name": "true_negative #10"
+  }
+ ]
+}

@@ -1,0 +1,6 @@
+index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=11
+| where match('TargetFilename', "(?i)[\\\\/][^\\\\/]*(?:read[ _-]?me|crypt|restore|recover|ransom|how[ _-]?to|instruction|unlock)[^\\\\/]*\\.(?:txt|hta|html?|rtf)$")
+| where isnotnull('Computer') AND 'Computer'!="" AND isnotnull('Image') AND 'Image'!="" AND isnotnull('TargetFilename') AND 'TargetFilename'!=""
+| bin span=300s _time AS window_start
+| stats dc(TargetFilename) as value_count count as event_count values(TargetFilename) as distinct_values min(_time) as first_event max(_time) as last_event by window_start Computer Image
+| where value_count>=10

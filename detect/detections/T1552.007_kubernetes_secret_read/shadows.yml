@@ -1,0 +1,11 @@
+# Shadow rules of T1552.007_kubernetes_secret_read: one for each known gap of behavior.yml that a second rule can
+# close. rasd shadow composes the deployed rule as (the widened condition) and not (the rule's own condition), and
+# proves it closes the gap, never repeats the rule's alert and stays quiet on the rule's exclusions (docs/SHADOWS.md).
+shadows: []
+open:
+  - gap: The token of a controller's service account in kube-system
+    reason: >-
+      A second rule on kube-system service accounts would fire on every controller's routine reads, which is the
+      noise the exclusion exists to remove. Which controllers run there is the cluster's own choice, so the closer
+      belongs in the SIEM: the controllers' service accounts listed by name, and any other kube-system identity that
+      reads Secrets reported.

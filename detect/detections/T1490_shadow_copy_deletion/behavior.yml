@@ -1,0 +1,191 @@
+# Behaviour spec: the ways a Windows host's recovery points are removed from a command line this rule reads.
+# rasd certify proves the rule fires on every event of each variant, or prints one that slips past
+# (docs/CERTIFY.md). Patterns are Python regular expressions matched in full; an argv pattern is matched
+# against the arguments the program receives, joined by NUL (\x00), after the C runtime has split the
+# command line. {i:text} is text with each ASCII letter in either case.
+behaviour: >-
+  A process removes what the host would be restored from: shadow copies (vssadmin, wmic), the Windows Server
+  Backup catalog or its backups (wbadmin), or the boot manager's recovery (bcdedit). PowerShell removing
+  Win32_ShadowCopy instances is T1490_shadow_copy_removed_from_powershell.
+
+sources:
+  - id: attack-t1490
+    title: MITRE ATT&CK T1490, Inhibit System Recovery (vssadmin, wmic shadowcopy, wbadmin and bcdedit as procedures)
+    url: https://attack.mitre.org/techniques/T1490/
+  - id: vssadmin-delete
+    title: Microsoft Learn, vssadmin delete shadows ([/for=<ForVolumeSpec>] [/oldest | /all | /shadow=<ShadowID>] [/quiet])
+    url: https://learn.microsoft.com/windows-server/administration/windows-commands/vssadmin-delete-shadows
+  - id: vssadmin-storage
+    title: Microsoft Learn, vssadmin delete shadowstorage (deletes the storage association and every shadow copy on it)
+    url: https://learn.microsoft.com/windows-server/administration/windows-commands/vssadmin
+  - id: win32-shadowcopy
+    title: Microsoft Learn, Win32_ShadowCopy class (an instance is one shadow copy; deleting the instance deletes the copy)
+    url: https://learn.microsoft.com/previous-versions/windows/desktop/vsswmi/win32-shadowcopy
+  - id: wbadmin-catalog
+    title: Microsoft Learn, wbadmin delete catalog (deletes the backup catalog on the local computer)
+    url: https://learn.microsoft.com/windows-server/administration/windows-commands/wbadmin-delete-catalog
+  - id: wbadmin-systemstate
+    title: Microsoft Learn, wbadmin delete systemstatebackup (deletes system state backups, -keepVersions:0 deletes all)
+    url: https://learn.microsoft.com/windows-server/administration/windows-commands/wbadmin-delete-systemstatebackup
+  - id: bcdedit
+    title: Microsoft Learn, bcdedit /set (boot entry options; boolean values on, off, yes, no, true, false, 1, 0)
+    url: https://learn.microsoft.com/windows-hardware/drivers/devtest/bcdedit--set
+  - id: crt-args
+    title: Microsoft Learn, Parsing C command-line arguments (how wmain's argv is split; a quoted string can sit inside an argument)
+    url: https://learn.microsoft.com/cpp/c-language/parsing-c-command-line-arguments
+  - id: dosfuscation
+    title: D. Bohannon, DOSfuscation (2018) - double quotes inside arguments change nothing at run time and stay in the logged command line
+    url: https://www.exploit-db.com/docs/44347
+
+define:
+  any: '[\s\S]*'
+  vssadmin: '.*\\{i:vssadmin.exe}'
+  wmic: '.*\\{i:wmic.exe}'
+  wbadmin: '.*\\{i:wbadmin.exe}'
+  bcdedit: '.*\\{i:bcdedit.exe}'
+  plain_or_quoted: '(?:[^ \t"]+|"[^"]*")'
+  bool_off: '(?:{i:no}|{i:off}|{i:false}|0)'
+
+variants:
+  - name: vssadmin delete shadows or shadowstorage, plain arguments after the program
+    why: >-
+      The documented command words, in any letter case, then the copies to delete [vssadmin-delete]; delete
+      shadowstorage removes the storage association and every copy on it [vssadmin-storage].
+    sources: [vssadmin-delete, vssadmin-storage, attack-t1490]
+    event:
+      Image: '{vssadmin}'
+      CommandLine: {argv: '{token}\x00{i:delete}\x00(?:{i:shadows}|{i:shadowstorage})(?:\x00{token})*', match: '(?:"[^"]*")?[^"]*'}
+    examples:
+      - Image: 'C:\Windows\System32\vssadmin.exe'
+        CommandLine: 'vssadmin.exe Delete Shadows /All /Quiet'
+      - Image: 'C:\Windows\System32\vssadmin.exe'
+        CommandLine: '"C:\Windows\system32\vssadmin.exe" delete shadows /shadow={4f1c2b3a-0d5e-4b7a-9c11-2a3b4c5d6e7f} /quiet'
+      - Image: 'C:\Windows\System32\vssadmin.exe'
+        CommandLine: 'vssadmin delete shadowstorage /for=C: /on=D: /quiet'
+
+  - name: vssadmin delete shadows, whole arguments in quotes
+    why: Each argument plain or wrapped whole in double quotes, as scripts write them [crt-args].
+    sources: [vssadmin-delete, crt-args]
+    event:
+      Image: '{vssadmin}'
+      CommandLine: {argv: '{token}\x00{i:delete}\x00{i:shadows}(?:\x00{token})*', match: '{plain_or_quoted}?(?:[ \t]+{plain_or_quoted})*[ \t]*'}
+    examples:
+      - Image: 'C:\Windows\System32\vssadmin.exe'
+        CommandLine: 'vssadmin.exe "delete" "shadows" "/all" "/quiet"'
+
+  - name: wmic deleting shadow copy objects
+    why: >-
+      wmic's shadowcopy alias reads Win32_ShadowCopy, and its delete verb deletes every instance the alias, or a
+      where clause on it, selects [win32-shadowcopy, attack-t1490].
+    sources: [win32-shadowcopy, attack-t1490]
+    event:
+      Image: '{wmic}'
+      CommandLine: '{any}{i:shadowcopy}{any}{i:delete}{any}'
+    examples:
+      - Image: 'C:\Windows\System32\wbem\WMIC.exe'
+        CommandLine: 'wmic.exe shadowcopy delete /nointeractive'
+      - Image: 'C:\Windows\System32\wbem\WMIC.exe'
+        CommandLine: 'wmic shadowcopy where "ID=''{4f1c2b3a-0d5e-4b7a-9c11-2a3b4c5d6e7f}''" delete'
+
+  - name: wbadmin deleting the catalog or backups
+    why: >-
+      wbadmin delete catalog removes the catalog that lists the local backups [wbadmin-catalog]; delete
+      systemstatebackup and delete backup remove the backups themselves [wbadmin-systemstate].
+    sources: [wbadmin-catalog, wbadmin-systemstate, attack-t1490]
+    event:
+      Image: '{wbadmin}'
+      CommandLine: {argv: '{token}\x00{i:delete}\x00(?:{i:catalog}|{i:systemstatebackup}|{i:backup})(?:\x00{token})*', match: '[^"]*'}
+    examples:
+      - Image: 'C:\Windows\System32\wbadmin.exe'
+        CommandLine: 'wbadmin delete catalog -quiet'
+      - Image: 'C:\Windows\System32\wbadmin.exe'
+        CommandLine: 'wbadmin DELETE SYSTEMSTATEBACKUP -keepVersions:0 -quiet'
+
+  - name: bcdedit turning boot recovery off or ignoring boot failures
+    why: >-
+      recoveryenabled set to any of the boolean spellings bcdedit takes for false keeps Windows from starting its
+      recovery environment, and bootstatuspolicy ignoreallfailures keeps the boot manager from offering it
+      [bcdedit, attack-t1490].
+    sources: [bcdedit, attack-t1490]
+    event:
+      Image: '{bcdedit}'
+      CommandLine: {argv: '{token}\x00[-/]{i:set}(?:\x00{token})?\x00(?:{i:recoveryenabled}\x00{bool_off}|{i:bootstatuspolicy}\x00{i:ignoreallfailures})', match: '[^"]*'}
+    examples:
+      - Image: 'C:\Windows\System32\bcdedit.exe'
+        CommandLine: 'bcdedit.exe /set {default} recoveryenabled No'
+      - Image: 'C:\Windows\System32\bcdedit.exe'
+        CommandLine: 'bcdedit -set {default} bootstatuspolicy ignoreallfailures'
+
+  - name: vssadmin delete shadows, quoted part inside a command word
+    expect: bypass
+    why: >-
+      The C runtime lets a quoted part sit anywhere inside an argument and drops the quotes, so de"le"te reaches a
+      program that takes its arguments from it as delete [crt-args]; such quotes change nothing at run time
+      [dosfuscation]. Whether vssadmin takes its arguments this way has not been run on a lab host.
+    reason: The rule allows a quote only before and after each whole command word.
+    fix: Remove the quotes from the command line before matching (a normalized field), or allow a quote between the letters of the command words.
+    sources: [crt-args, dosfuscation, vssadmin-delete]
+    event:
+      Image: '{vssadmin}'
+      CommandLine: {argv: '{token}\x00{i:delete}\x00(?:{i:shadows}|{i:shadowstorage})(?:\x00{token})*', match: '{any}"{any}'}
+    examples:
+      - Image: 'C:\Windows\System32\vssadmin.exe'
+        CommandLine: 'vssadmin.exe del""ete sha"dows" /all /quiet'
+
+  - name: wbadmin deleting the catalog or backups, quoted part inside a command word
+    expect: bypass
+    why: >-
+      The same quoted parts inside delete, catalog, systemstatebackup or backup [crt-args, dosfuscation]. Whether
+      wbadmin takes its arguments this way has not been run on a lab host.
+    reason: The rule allows a quote only before and after each whole command word.
+    fix: Remove the quotes from the command line before matching, or allow a quote between the letters of the command words.
+    sources: [crt-args, dosfuscation, wbadmin-catalog]
+    event:
+      Image: '{wbadmin}'
+      CommandLine: {argv: '{token}\x00{i:delete}\x00(?:{i:catalog}|{i:systemstatebackup}|{i:backup})(?:\x00{token})*', match: '{any}"{any}'}
+    examples:
+      - Image: 'C:\Windows\System32\wbadmin.exe'
+        CommandLine: 'wbadmin del""ete cata"log" -quiet'
+
+  - name: bcdedit turning boot recovery off, quoted part inside the option or its value
+    expect: bypass
+    why: >-
+      The same quoted parts inside recoveryenabled, bootstatuspolicy or their values [crt-args, dosfuscation].
+      Whether bcdedit takes its arguments this way has not been run on a lab host.
+    reason: The rule allows a quote only before and after the whole option and the whole value.
+    fix: Remove the quotes from the command line before matching, or allow a quote between the letters of the option and its value.
+    sources: [crt-args, dosfuscation, bcdedit]
+    event:
+      Image: '{bcdedit}'
+      CommandLine: {argv: '{token}\x00[-/]{i:set}(?:\x00{token})?\x00(?:{i:recoveryenabled}\x00{bool_off}|{i:bootstatuspolicy}\x00{i:ignoreallfailures})', match: '{any}"{any}'}
+    examples:
+      - Image: 'C:\Windows\System32\bcdedit.exe'
+        CommandLine: 'bcdedit /set {default} recovery""enabled No'
+
+  - name: vssadmin listing shadow copies
+    expect: quiet
+    why: Listing copies or their storage changes nothing [vssadmin-delete].
+    reason: Nothing is removed; the rule reads only the delete command.
+    sources: [vssadmin-delete]
+    event:
+      Image: '{vssadmin}'
+      OriginalFileName: '{i:VSSADMIN.EXE}'
+      CommandLine: {argv: '{token}\x00{i:list}\x00(?:{i:shadows}|{i:shadowstorage})(?:\x00/[^\x00]*)*', match: '[^"\s]+(?:[ \t]+[^"\s]+)*[ \t]*'}
+    examples:
+      - Image: 'C:\Windows\System32\vssadmin.exe'
+        OriginalFileName: 'VSSADMIN.EXE'
+        CommandLine: 'vssadmin list shadows /for=C:'
+
+  - name: bcdedit turning boot recovery on
+    expect: quiet
+    why: The same option set to true restores what the rule looks for the removal of [bcdedit].
+    reason: Turning recovery on is the opposite change.
+    sources: [bcdedit]
+    event:
+      Image: '{bcdedit}'
+      OriginalFileName: '{i:bcdedit.exe}'
+      CommandLine: {argv: '{token}\x00[-/]{i:set}(?:\x00{token})?\x00{i:recoveryenabled}\x00(?:{i:yes}|{i:on}|{i:true}|1)', match: '[^"\s]+(?:[ \t]+[^"\s]+)*[ \t]*'}
+    examples:
+      - Image: 'C:\Windows\System32\bcdedit.exe'
+        OriginalFileName: 'bcdedit.exe'
+        CommandLine: 'bcdedit /set {default} recoveryenabled Yes'

@@ -1,0 +1,553 @@
+{
+ "automaton": {
+  "atoms": 4,
+  "classes": 17,
+  "fields": 3,
+  "states": 60,
+  "tests": 5
+ },
+ "automaton_sha256": "1fd0b08360d6c7ce5f4813ecc1351b5253c6f9dc84db78e17a0c100d91c57085",
+ "digest": "358ca9e6453936c8b9a56c5b97441de728b1a3f237b3b7b90515a85ec297fe3a",
+ "format": 1,
+ "kind": "rule",
+ "rule": "T1685.002_aws_cloudtrail_logging_stopped",
+ "rule_file": "detect/detections/T1685.002_aws_cloudtrail_logging_stopped/rule.yml",
+ "rule_sha256": "1867eaffae96924d1b322238a6d98ee7b38e9b5b5eae31f8ea53da76cd791187",
+ "unicode": "15.1.0",
+ "witnesses": [
+  {
+   "event": {
+    "errorCode": "success",
+    "eventName": "deletetrail",
+    "eventSource": "cloudtrail.amazonaws.com"
+   },
+   "fires": true,
+   "name": "shortest event that fires"
+  },
+  {
+   "event": {
+    "errorCode": "success",
+    "eventName": "deletetrail",
+    "eventSource": "cloudtrail.amazonaws.co"
+   },
+   "fires": false,
+   "name": "nearest event that stays quiet"
+  },
+  {
+   "event": {
+    "eventName": "StopLogging",
+    "eventSource": "cloudtrail.amazonaws.com"
+   },
+   "fires": true,
+   "name": "behaviour Trail stopped, the call succeeded #1"
+  },
+  {
+   "event": {
+    "eventName": "DeleteTrail",
+    "eventSource": "cloudtrail.amazonaws.com"
+   },
+   "fires": true,
+   "name": "behaviour Trail deleted, the call succeeded #1"
+  },
+  {
+   "event": {
+    "eventName": "deletetrail",
+    "eventSource": "CloudTrail.amazonaws.com"
+   },
+   "fires": true,
+   "name": "behaviour Event source and name in another letter case #1"
+  },
+  {
+   "event": {
+    "errorCode": "success",
+    "eventName": "StopLogging",
+    "eventSource": "cloudtrail.amazonaws.com"
+   },
+   "fires": true,
+   "name": "behaviour A successful call as the Splunk Add-on for AWS writes it #1"
+  },
+  {
+   "event": {
+    "_case": "red: aws_cloudtrail_logging_stop emulation",
+    "awsRegion": "us-east-1",
+    "eventCategory": "Management",
+    "eventID": "b4d9e2a7-31c6-4f80-a5e2-7c9d0f1b3e64",
+    "eventName": "StopLogging",
+    "eventSource": "cloudtrail.amazonaws.com",
+    "eventTime": "2026-12-13T06:10:41Z",
+    "eventType": "AwsApiCall",
+    "eventVersion": "1.09",
+    "managementEvent": true,
+    "readOnly": false,
+    "recipientAccountId": "123456789012",
+    "requestID": "6f0c2b1e-7a43-4d2a-9f51-0c1e8d3b5a27",
+    "requestParameters": {
+     "name": "arn:aws:cloudtrail:us-east-1:123456789012:trail/rasd_1a2b3c4d"
+    },
+    "responseElements": null,
+    "sourceIPAddress": "10.10.0.20",
+    "userAgent": "aws-cli/2.22.9 md/awscrt#0.23.4 ua/2.0 os/linux#6.8.0 md/arch#x86_64 lang/python#3.12.6 md/pyimpl#CPython cfg/retry-mode#standard md/installer#exe md/distrib#ubuntu.24 md/prompt#off md/command#cloudtrail.stop-logging",
+    "userIdentity": {
+     "accessKeyId": "ASIAEXAMPLEKEY000001",
+     "accountId": "123456789012",
+     "arn": "arn:aws:sts::123456789012:assumed-role/rasd-lab-red/rasd-lab",
+     "principalId": "AROAEXAMPLEROLEID01:rasd-lab",
+     "sessionContext": {
+      "sessionIssuer": {
+       "accountId": "123456789012",
+       "arn": "arn:aws:iam::123456789012:role/rasd-lab-red",
+       "principalId": "AROAEXAMPLEROLEID01",
+       "type": "Role",
+       "userName": "rasd-lab-red"
+      }
+     },
+     "type": "AssumedRole"
+    }
+   },
+   "fires": true,
+   "name": "true_positive #1"
+  },
+  {
+   "event": {
+    "_case": "red: aws_cloudtrail_logging_stop emulation, the trail deleted",
+    "awsRegion": "us-east-1",
+    "eventCategory": "Management",
+    "eventID": "b4d9e2a7-31c6-4f80-a5e2-7c9d0f1b3e64",
+    "eventName": "DeleteTrail",
+    "eventSource": "cloudtrail.amazonaws.com",
+    "eventTime": "2026-12-13T06:10:47Z",
+    "eventType": "AwsApiCall",
+    "eventVersion": "1.09",
+    "managementEvent": true,
+    "readOnly": false,
+    "recipientAccountId": "123456789012",
+    "requestID": "6f0c2b1e-7a43-4d2a-9f51-0c1e8d3b5a27",
+    "requestParameters": {
+     "name": "rasd_1a2b3c4d"
+    },
+    "responseElements": null,
+    "sourceIPAddress": "10.10.0.20",
+    "userAgent": "aws-cli/2.22.9 md/awscrt#0.23.4 ua/2.0 os/linux#6.8.0 md/arch#x86_64 lang/python#3.12.6 md/pyimpl#CPython cfg/retry-mode#standard md/installer#exe md/distrib#ubuntu.24 md/prompt#off md/command#cloudtrail.delete-trail",
+    "userIdentity": {
+     "accessKeyId": "ASIAEXAMPLEKEY000001",
+     "accountId": "123456789012",
+     "arn": "arn:aws:sts::123456789012:assumed-role/rasd-lab-red/rasd-lab",
+     "principalId": "AROAEXAMPLEROLEID01:rasd-lab",
+     "sessionContext": {
+      "sessionIssuer": {
+       "accountId": "123456789012",
+       "arn": "arn:aws:iam::123456789012:role/rasd-lab-red",
+       "principalId": "AROAEXAMPLEROLEID01",
+       "type": "Role",
+       "userName": "rasd-lab-red"
+      }
+     },
+     "type": "AssumedRole"
+    }
+   },
+   "fires": true,
+   "name": "true_positive #2"
+  },
+  {
+   "event": {
+    "_case": "the account's main trail stopped from the console",
+    "awsRegion": "us-east-1",
+    "eventCategory": "Management",
+    "eventID": "b4d9e2a7-31c6-4f80-a5e2-7c9d0f1b3e64",
+    "eventName": "StopLogging",
+    "eventSource": "cloudtrail.amazonaws.com",
+    "eventTime": "2026-12-13T06:10:41Z",
+    "eventType": "AwsApiCall",
+    "eventVersion": "1.09",
+    "managementEvent": true,
+    "readOnly": false,
+    "recipientAccountId": "123456789012",
+    "requestID": "6f0c2b1e-7a43-4d2a-9f51-0c1e8d3b5a27",
+    "requestParameters": {
+     "name": "arn:aws:cloudtrail:us-east-1:123456789012:trail/management-events"
+    },
+    "responseElements": null,
+    "sourceIPAddress": "203.0.113.24",
+    "userAgent": "AWS Internal",
+    "userIdentity": {
+     "accessKeyId": "ASIAEXAMPLEKEY000002",
+     "accountId": "123456789012",
+     "arn": "arn:aws:iam::123456789012:user/ops-admin",
+     "principalId": "AIDAEXAMPLEUSERID001",
+     "type": "IAMUser",
+     "userName": "ops-admin"
+    }
+   },
+   "fires": true,
+   "name": "true_positive #3"
+  },
+  {
+   "event": {
+    "_case": "a trail deleted by Terraform, as the public recording holds it",
+    "awsRegion": "us-east-1",
+    "eventCategory": "Management",
+    "eventID": "b4d9e2a7-31c6-4f80-a5e2-7c9d0f1b3e64",
+    "eventName": "DeleteTrail",
+    "eventSource": "cloudtrail.amazonaws.com",
+    "eventTime": "2026-12-13T06:10:41Z",
+    "eventType": "AwsApiCall",
+    "eventVersion": "1.09",
+    "managementEvent": true,
+    "readOnly": false,
+    "recipientAccountId": "123456789012",
+    "requestID": "6f0c2b1e-7a43-4d2a-9f51-0c1e8d3b5a27",
+    "requestParameters": {
+     "name": "audit-trail"
+    },
+    "responseElements": null,
+    "sourceIPAddress": "198.51.100.7",
+    "userAgent": "APN/1.0 HashiCorp/1.0 Terraform/1.9.8 (+https://www.terraform.io) terraform-provider-aws/5.80.0 aws-sdk-go-v2/1.32.6 os/linux lang/go#1.23.3 md/GOOS#linux md/GOARCH#amd64 api/cloudtrail#1.46.3",
+    "userIdentity": {
+     "accessKeyId": "AKIAEXAMPLEKEY000003",
+     "accountId": "123456789012",
+     "arn": "arn:aws:iam::123456789012:user/terraform",
+     "principalId": "AIDAEXAMPLEUSERID002",
+     "type": "IAMUser",
+     "userName": "terraform"
+    }
+   },
+   "fires": true,
+   "name": "true_positive #4"
+  },
+  {
+   "event": {
+    "_case": "the event name folded to lower case by a pipeline",
+    "awsRegion": "us-east-1",
+    "eventCategory": "Management",
+    "eventID": "b4d9e2a7-31c6-4f80-a5e2-7c9d0f1b3e64",
+    "eventName": "stoplogging",
+    "eventSource": "cloudtrail.amazonaws.com",
+    "eventTime": "2026-12-13T06:10:41Z",
+    "eventType": "AwsApiCall",
+    "eventVersion": "1.09",
+    "managementEvent": true,
+    "readOnly": false,
+    "recipientAccountId": "123456789012",
+    "requestID": "6f0c2b1e-7a43-4d2a-9f51-0c1e8d3b5a27",
+    "requestParameters": {
+     "name": "management-events"
+    },
+    "responseElements": null,
+    "sourceIPAddress": "203.0.113.24",
+    "userAgent": "AWS Internal",
+    "userIdentity": {
+     "accessKeyId": "ASIAEXAMPLEKEY000002",
+     "accountId": "123456789012",
+     "arn": "arn:aws:iam::123456789012:user/ops-admin",
+     "principalId": "AIDAEXAMPLEUSERID001",
+     "type": "IAMUser",
+     "userName": "ops-admin"
+    }
+   },
+   "fires": true,
+   "name": "true_positive #5"
+  },
+  {
+   "event": {
+    "_case": "an organization trail stopped by an assumed role",
+    "awsRegion": "us-east-1",
+    "eventCategory": "Management",
+    "eventID": "b4d9e2a7-31c6-4f80-a5e2-7c9d0f1b3e64",
+    "eventName": "StopLogging",
+    "eventSource": "cloudtrail.amazonaws.com",
+    "eventTime": "2026-12-13T06:10:41Z",
+    "eventType": "AwsApiCall",
+    "eventVersion": "1.09",
+    "managementEvent": true,
+    "readOnly": false,
+    "recipientAccountId": "123456789012",
+    "requestID": "6f0c2b1e-7a43-4d2a-9f51-0c1e8d3b5a27",
+    "requestParameters": {
+     "name": "arn:aws:cloudtrail:us-east-1:123456789012:trail/org-trail"
+    },
+    "responseElements": null,
+    "sourceIPAddress": "198.51.100.40",
+    "userAgent": "aws-cli/2.22.9 md/awscrt#0.23.4 ua/2.0 os/linux#6.8.0 md/arch#x86_64 lang/python#3.12.6 md/pyimpl#CPython cfg/retry-mode#standard md/installer#exe md/distrib#ubuntu.24 md/prompt#off md/command#cloudtrail.stop-logging",
+    "userIdentity": {
+     "accessKeyId": "ASIAEXAMPLEKEY000001",
+     "accountId": "123456789012",
+     "arn": "arn:aws:sts::123456789012:assumed-role/rasd-lab-red/rasd-lab",
+     "principalId": "AROAEXAMPLEROLEID01:rasd-lab",
+     "sessionContext": {
+      "sessionIssuer": {
+       "accountId": "123456789012",
+       "arn": "arn:aws:iam::123456789012:role/rasd-lab-red",
+       "principalId": "AROAEXAMPLEROLEID01",
+       "type": "Role",
+       "userName": "rasd-lab-red"
+      }
+     },
+     "type": "AssumedRole"
+    }
+   },
+   "fires": true,
+   "name": "true_positive #6"
+  },
+  {
+   "event": {
+    "_case": "the stop as the Splunk Add-on for AWS writes it: errorCode success",
+    "awsRegion": "us-east-1",
+    "errorCode": "success",
+    "eventCategory": "Management",
+    "eventID": "b4d9e2a7-31c6-4f80-a5e2-7c9d0f1b3e64",
+    "eventName": "StopLogging",
+    "eventSource": "cloudtrail.amazonaws.com",
+    "eventTime": "2026-12-13T06:10:41Z",
+    "eventType": "AwsApiCall",
+    "eventVersion": "1.09",
+    "managementEvent": true,
+    "readOnly": false,
+    "recipientAccountId": "123456789012",
+    "requestID": "6f0c2b1e-7a43-4d2a-9f51-0c1e8d3b5a27",
+    "requestParameters": {
+     "name": "arn:aws:cloudtrail:us-east-1:123456789012:trail/management-events"
+    },
+    "responseElements": null,
+    "sourceIPAddress": "203.0.113.24",
+    "userAgent": "AWS Internal",
+    "userIdentity": {
+     "accessKeyId": "ASIAEXAMPLEKEY000002",
+     "accountId": "123456789012",
+     "arn": "arn:aws:iam::123456789012:user/ops-admin",
+     "principalId": "AIDAEXAMPLEUSERID001",
+     "type": "IAMUser",
+     "userName": "ops-admin"
+    }
+   },
+   "fires": true,
+   "name": "true_positive #7"
+  },
+  {
+   "event": {
+    "_case": "the stop refused: the caller lacks the right",
+    "awsRegion": "us-east-1",
+    "errorCode": "AccessDenied",
+    "errorMessage": "User: arn:aws:iam::123456789012:user/ops-admin is not authorized to perform: cloudtrail:StopLogging",
+    "eventCategory": "Management",
+    "eventID": "b4d9e2a7-31c6-4f80-a5e2-7c9d0f1b3e64",
+    "eventName": "StopLogging",
+    "eventSource": "cloudtrail.amazonaws.com",
+    "eventTime": "2026-12-13T06:10:41Z",
+    "eventType": "AwsApiCall",
+    "eventVersion": "1.09",
+    "managementEvent": true,
+    "readOnly": false,
+    "recipientAccountId": "123456789012",
+    "requestID": "6f0c2b1e-7a43-4d2a-9f51-0c1e8d3b5a27",
+    "requestParameters": {
+     "name": "management-events"
+    },
+    "responseElements": null,
+    "sourceIPAddress": "203.0.113.24",
+    "userAgent": "aws-cli/2.22.9 md/awscrt#0.23.4 ua/2.0 os/linux#6.8.0 md/arch#x86_64 lang/python#3.12.6 md/pyimpl#CPython cfg/retry-mode#standard md/installer#exe md/distrib#ubuntu.24 md/prompt#off md/command#cloudtrail.stop-logging",
+    "userIdentity": {
+     "accessKeyId": "ASIAEXAMPLEKEY000002",
+     "accountId": "123456789012",
+     "arn": "arn:aws:iam::123456789012:user/ops-admin",
+     "principalId": "AIDAEXAMPLEUSERID001",
+     "type": "IAMUser",
+     "userName": "ops-admin"
+    }
+   },
+   "fires": false,
+   "name": "true_negative #1"
+  },
+  {
+   "event": {
+    "_case": "the delete refused: no such trail, as the public recording's attempts were",
+    "awsRegion": "us-east-1",
+    "errorCode": "TrailNotFoundException",
+    "errorMessage": "Unknown trail: arn:aws:cloudtrail:us-east-1:123456789012:trail/stratus-red-team-cloudtraild-trail for the user: 123456789012",
+    "eventCategory": "Management",
+    "eventID": "b4d9e2a7-31c6-4f80-a5e2-7c9d0f1b3e64",
+    "eventName": "DeleteTrail",
+    "eventSource": "cloudtrail.amazonaws.com",
+    "eventTime": "2026-12-13T06:10:41Z",
+    "eventType": "AwsApiCall",
+    "eventVersion": "1.09",
+    "managementEvent": true,
+    "readOnly": false,
+    "recipientAccountId": "123456789012",
+    "requestID": "6f0c2b1e-7a43-4d2a-9f51-0c1e8d3b5a27",
+    "requestParameters": {
+     "name": "stratus-red-team-cloudtraild-trail"
+    },
+    "responseElements": null,
+    "sourceIPAddress": "10.10.0.20",
+    "userAgent": "aws-cli/2.22.9 md/awscrt#0.23.4 ua/2.0 os/linux#6.8.0 md/arch#x86_64 lang/python#3.12.6 md/pyimpl#CPython cfg/retry-mode#standard md/installer#exe md/distrib#ubuntu.24 md/prompt#off md/command#cloudtrail.stop-logging",
+    "userIdentity": {
+     "accessKeyId": "ASIAEXAMPLEKEY000001",
+     "accountId": "123456789012",
+     "arn": "arn:aws:sts::123456789012:assumed-role/rasd-lab-red/rasd-lab",
+     "principalId": "AROAEXAMPLEROLEID01:rasd-lab",
+     "sessionContext": {
+      "sessionIssuer": {
+       "accountId": "123456789012",
+       "arn": "arn:aws:iam::123456789012:role/rasd-lab-red",
+       "principalId": "AROAEXAMPLEROLEID01",
+       "type": "Role",
+       "userName": "rasd-lab-red"
+      }
+     },
+     "type": "AssumedRole"
+    }
+   },
+   "fires": false,
+   "name": "true_negative #2"
+  },
+  {
+   "event": {
+    "_case": "logging started again",
+    "awsRegion": "us-east-1",
+    "eventCategory": "Management",
+    "eventID": "b4d9e2a7-31c6-4f80-a5e2-7c9d0f1b3e64",
+    "eventName": "StartLogging",
+    "eventSource": "cloudtrail.amazonaws.com",
+    "eventTime": "2026-12-13T06:10:41Z",
+    "eventType": "AwsApiCall",
+    "eventVersion": "1.09",
+    "managementEvent": true,
+    "readOnly": false,
+    "recipientAccountId": "123456789012",
+    "requestID": "6f0c2b1e-7a43-4d2a-9f51-0c1e8d3b5a27",
+    "requestParameters": {
+     "name": "management-events"
+    },
+    "responseElements": null,
+    "sourceIPAddress": "203.0.113.24",
+    "userAgent": "AWS Internal",
+    "userIdentity": {
+     "accessKeyId": "ASIAEXAMPLEKEY000002",
+     "accountId": "123456789012",
+     "arn": "arn:aws:iam::123456789012:user/ops-admin",
+     "principalId": "AIDAEXAMPLEUSERID001",
+     "type": "IAMUser",
+     "userName": "ops-admin"
+    }
+   },
+   "fires": false,
+   "name": "true_negative #3"
+  },
+  {
+   "event": {
+    "_case": "a trail created",
+    "awsRegion": "us-east-1",
+    "eventCategory": "Management",
+    "eventID": "b4d9e2a7-31c6-4f80-a5e2-7c9d0f1b3e64",
+    "eventName": "CreateTrail",
+    "eventSource": "cloudtrail.amazonaws.com",
+    "eventTime": "2026-12-13T06:10:41Z",
+    "eventType": "AwsApiCall",
+    "eventVersion": "1.09",
+    "managementEvent": true,
+    "readOnly": false,
+    "recipientAccountId": "123456789012",
+    "requestID": "6f0c2b1e-7a43-4d2a-9f51-0c1e8d3b5a27",
+    "requestParameters": {
+     "isMultiRegionTrail": true,
+     "name": "audit-trail",
+     "s3BucketName": "audit-trail-bucket"
+    },
+    "responseElements": null,
+    "sourceIPAddress": "198.51.100.7",
+    "userAgent": "APN/1.0 HashiCorp/1.0 Terraform/1.9.8 (+https://www.terraform.io) terraform-provider-aws/5.80.0 aws-sdk-go-v2/1.32.6 os/linux lang/go#1.23.3 md/GOOS#linux md/GOARCH#amd64 api/cloudtrail#1.46.3",
+    "userIdentity": {
+     "accessKeyId": "AKIAEXAMPLEKEY000003",
+     "accountId": "123456789012",
+     "arn": "arn:aws:iam::123456789012:user/terraform",
+     "principalId": "AIDAEXAMPLEUSERID002",
+     "type": "IAMUser",
+     "userName": "terraform"
+    }
+   },
+   "fires": false,
+   "name": "true_negative #4"
+  },
+  {
+   "event": {
+    "_case": "event selectors rewritten (a blind spot the contract names)",
+    "awsRegion": "us-east-1",
+    "eventCategory": "Management",
+    "eventID": "b4d9e2a7-31c6-4f80-a5e2-7c9d0f1b3e64",
+    "eventName": "PutEventSelectors",
+    "eventSource": "cloudtrail.amazonaws.com",
+    "eventTime": "2026-12-13T06:10:41Z",
+    "eventType": "AwsApiCall",
+    "eventVersion": "1.09",
+    "managementEvent": true,
+    "readOnly": false,
+    "recipientAccountId": "123456789012",
+    "requestID": "6f0c2b1e-7a43-4d2a-9f51-0c1e8d3b5a27",
+    "requestParameters": {
+     "eventSelectors": [
+      {
+       "dataResources": [],
+       "includeManagementEvents": false,
+       "readWriteType": "ReadOnly"
+      }
+     ],
+     "trailName": "management-events"
+    },
+    "responseElements": null,
+    "sourceIPAddress": "10.10.0.20",
+    "userAgent": "aws-cli/2.22.9 md/awscrt#0.23.4 ua/2.0 os/linux#6.8.0 md/arch#x86_64 lang/python#3.12.6 md/pyimpl#CPython cfg/retry-mode#standard md/installer#exe md/distrib#ubuntu.24 md/prompt#off md/command#cloudtrail.stop-logging",
+    "userIdentity": {
+     "accessKeyId": "ASIAEXAMPLEKEY000001",
+     "accountId": "123456789012",
+     "arn": "arn:aws:sts::123456789012:assumed-role/rasd-lab-red/rasd-lab",
+     "principalId": "AROAEXAMPLEROLEID01:rasd-lab",
+     "sessionContext": {
+      "sessionIssuer": {
+       "accountId": "123456789012",
+       "arn": "arn:aws:iam::123456789012:role/rasd-lab-red",
+       "principalId": "AROAEXAMPLEROLEID01",
+       "type": "Role",
+       "userName": "rasd-lab-red"
+      }
+     },
+     "type": "AssumedRole"
+    }
+   },
+   "fires": false,
+   "name": "true_negative #5"
+  },
+  {
+   "event": {
+    "_case": "the trail's status read",
+    "awsRegion": "us-east-1",
+    "eventCategory": "Management",
+    "eventID": "b4d9e2a7-31c6-4f80-a5e2-7c9d0f1b3e64",
+    "eventName": "GetTrailStatus",
+    "eventSource": "cloudtrail.amazonaws.com",
+    "eventTime": "2026-12-13T06:10:41Z",
+    "eventType": "AwsApiCall",
+    "eventVersion": "1.09",
+    "managementEvent": true,
+    "readOnly": true,
+    "recipientAccountId": "123456789012",
+    "requestID": "6f0c2b1e-7a43-4d2a-9f51-0c1e8d3b5a27",
+    "requestParameters": {
+     "name": "management-events"
+    },
+    "responseElements": null,
+    "sourceIPAddress": "203.0.113.24",
+    "userAgent": "AWS Internal",
+    "userIdentity": {
+     "accessKeyId": "ASIAEXAMPLEKEY000002",
+     "accountId": "123456789012",
+     "arn": "arn:aws:iam::123456789012:user/ops-admin",
+     "principalId": "AIDAEXAMPLEUSERID001",
+     "type": "IAMUser",
+     "userName": "ops-admin"
+    }
+   },
+   "fires": false,
+   "name": "true_negative #6"
+  }
+ ]
+}

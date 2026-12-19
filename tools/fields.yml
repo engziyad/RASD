@@ -7,6 +7,7 @@ process_creation: [EventID, UtcTime, ProcessGuid, ProcessId, Image, FileVersion,
 process_access: [EventID, UtcTime, SourceProcessGUID, SourceProcessId, SourceThreadId, SourceImage, TargetProcessGUID,
   TargetProcessId, TargetImage, GrantedAccess, CallTrace, SourceUser, TargetUser, Computer]
 registry_set: [EventID, EventType, UtcTime, ProcessGuid, ProcessId, Image, TargetObject, Details, User, Computer]
+file_event: [EventID, RuleName, UtcTime, ProcessGuid, ProcessId, Image, TargetFilename, CreationUtcTime, User, Computer]
 windows/security: [EventID, Channel, Computer, SubjectUserSid, SubjectUserName, SubjectDomainName, SubjectLogonId,
   TargetUserName, TargetDomainName, ServiceName, ServiceSid, TicketOptions, TicketEncryptionType, IpAddress, IpPort,
   Status, SubStatus, FailureReason, LogonGuid, TransmittedServices, LogonType, ProcessName, WorkstationName,
@@ -27,3 +28,30 @@ webserver: [c-ip, cs-username, cs-method, cs-uri-stem, cs-uri-query, sc-status, 
   cs-user-agent, cs-host, s-ip, time-taken]
 linux/process_creation: [EventID, UtcTime, ProcessGuid, ProcessId, Image, CommandLine, CurrentDirectory, User,
   LogonGuid, LogonId, ParentProcessGuid, ParentProcessId, ParentImage, ParentCommandLine, ParentUser, Computer]
+# Azure activity log records as a diagnostic setting exports them to a storage account or an event hub (the resource
+# logs schema of the activity log, learn.microsoft.com/azure/azure-monitor/essentials/activity-log-schema): one record
+# per control-plane operation on a subscription's resources, with the caller in identity.
+azure/activitylogs: [time, resourceId, operationName, category, resultType, resultSignature, resultDescription, durationMs,
+  callerIpAddress, correlationId, identity, level, location, properties, properties.requestbody]
+# AWS CloudTrail records as a trail delivers them to S3 (one JSON object per API call inside the file's Records list,
+# docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-record-contents.html): the call in
+# eventSource and eventName, its refusal in errorCode (absent when the call succeeded), the caller in userIdentity.
+aws/cloudtrail: [eventVersion, eventTime, eventSource, eventName, awsRegion, sourceIPAddress, userAgent, errorCode,
+  errorMessage, requestParameters, responseElements, requestID, eventID, readOnly, eventType, managementEvent,
+  recipientAccountId, eventCategory, userIdentity.type, userIdentity.arn, userIdentity.accountId, userIdentity.principalId,
+  userIdentity.userName, requestParameters.name, requestParameters.trailName]
+# Kubernetes API server audit records (audit.k8s.io/v1 Event, one JSON object per line of the audit log,
+# kubernetes.io/docs/tasks/debug/debug-cluster/audit/): the request in verb and objectRef, the caller in user, the
+# answer in responseStatus.code, the stage the record was written at in stage; at level Request or above the body in
+# requestObject (a role binding's roleRef and subjects).
+kubernetes/audit: [kind, apiVersion, level, auditID, stage, requestURI, verb, user.username, user.groups, sourceIPs, userAgent,
+  objectRef.resource, objectRef.subresource, objectRef.namespace, objectRef.name, objectRef.apiGroup, objectRef.apiVersion,
+  responseStatus.code, responseStatus.status, requestReceivedTimestamp, stageTimestamp, annotations,
+  requestObject.roleRef.name, requestObject.roleRef.kind, requestObject.subjects]
+# Microsoft Entra ID audit records as a diagnostic setting exports them (category AuditLogs, one JSON object per line
+# in a storage account, an event hub or Splunk's azure:monitor:aad): the activity in properties.activityDisplayName,
+# its outcome in properties.result, who acted in properties.initiatedBy, on what in properties.targetResources.
+azure/auditlogs: [time, resourceId, operationName, category, tenantId, correlationId, callerIpAddress,
+  properties.activityDisplayName, properties.result, properties.resultReason, properties.category,
+  properties.loggedByService, properties.operationType, properties.initiatedBy, properties.targetResources,
+  properties.additionalDetails, properties.activityDateTime]

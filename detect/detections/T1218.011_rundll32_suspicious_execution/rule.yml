@@ -31,9 +31,10 @@ detection:
       - 'RunHTMLApplication'
   susp_path:               # '\' or '/' separators: Windows accepts both
     CommandLine|re: '(?i)[\\/](AppData|ProgramData|Users[\\/]Public|Windows[\\/]Temp|Downloads)[\\/]'
-  susp_minidump:           # export by name or ordinal: #24, #+0000024, and the 16-bit wraps #65560 / #-4294967272
+  susp_minidump:           # export by name, or by any number: rundll32 keeps the low 16 bits of the number after #
+    # (MiniDump is 24, and so are 65560, 131096 and -65512) and ignores whatever follows its digits (#24x)
     CommandLine|contains: 'comsvcs'
-    CommandLine|re: '(?i)(minidump|#\+?0*(24|65560)\b|#-4294967272\b)'
+    CommandLine|re: '(?i)(minidump|#[+-]?[0-9])'
   susp_noargs:
     CommandLine|re: '(?i)rundll32(\.exe)?"?\s*$'
   susp_proxy_export:       # Windows DLL exports that start another program (LOLBAS), by name, comma or space before the export

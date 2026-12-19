@@ -1,0 +1,85 @@
+id: azure_role_assignment
+name: Azure Contributor role given to a managed identity
+platform: linux
+mitre:
+  technique: T1098.003
+  technique_name: "Account Manipulation: Additional Cloud Roles"
+  tactics: [persistence, privilege-escalation]
+objective: >
+  Do what an intruder holding User Access Administrator or Owner on a subscription does to keep full rights after the
+  first foothold is gone: give a privileged role to an identity of their own. The run creates a user-assigned managed
+  identity named after the run marker in the lab resource group, gives it Contributor on that resource group with the
+  marker as the assignment's description, removes the assignment and deletes the identity, so nothing that existed
+  before the run is changed; the activity log records each operation, and the assignment's request must fire the rule.
+prerequisites:
+  - Linux lab host with the Azure CLI and jq, logged in to the lab subscription with a role that may create identities and assign roles in the lab resource group (Owner, or Contributor and User Access Administrator)
+  - "RASD_AZURE_LAB_SUBSCRIPTION and RASD_AZURE_LAB_RESOURCE_GROUP: the lab subscription and resource group; the run refuses any other subscription"
+  - The subscription's activity log exported by a diagnostic setting to the lab workspace (AzureActivity) or an event hub read by Splunk (azure:monitor:activity)
+safety:
+  - Runs only with --lab-confirmed on a disposable lab host you own, marked by /etc/rasd-lab-host (red/lab/README.md, Lab guard)
+  - Runs only when az is on the subscription in RASD_AZURE_LAB_SUBSCRIPTION
+  - The role is given only to an identity the run creates, named and tagged after the run marker, and only on the lab resource group; an identity of that name that already exists stops the run
+  - The assignment is removed and the identity deleted in the same run
+  - cleanup.sh removes every role assignment of the identity named after the marker, deletes it and confirms it is gone
+execution:
+  - "python3 red/run_red.py --test azure_role_assignment --lab-confirmed"
+  - "Export the AzureActivity records of the run window from the lab workspace (or the azure:monitor:activity events), then rasd evidence"
+  - collect_artifacts.sh saves the activity log records of the last hour about role assignments or the run's identity
+  - cleanup.sh removes the assignment and the identity by the marker if they are still there
+steps:
+  - id: role_assignment
+    name: Create a managed identity named after the marker, give it Contributor on the lab resource group, then remove the role and the identity
+    script: emulate_role_assignment.sh
+    detections: [T1098.003_azure_privileged_role_assigned]
+    bind:
+      T1098.003_azure_privileged_role_assigned: '{marker}'
+scripts:
+  cleanup: cleanup.sh
+  collect: collect_artifacts.sh
+telemetry:
+  - source: Azure activity log
+    event: "MICROSOFT.MANAGEDIDENTITY/USERASSIGNEDIDENTITIES/WRITE"
+    description: The run's own identity created in the lab resource group
+    fields:
+      operationName: 'MICROSOFT.MANAGEDIDENTITY/USERASSIGNEDIDENTITIES/WRITE'
+  - source: Azure activity log
+    event: "MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE · Start, with the request body"
+    description: Contributor requested for the run's identity on the lab resource group, the marker as the description
+    fields:
+      operationName: 'MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE'
+      resultType: 'Start'
+      properties.requestbody: '<RoleDefinitionId .../b24988ac-6180-42a0-ab88-20f7382dd24c, Description <marker>>'
+    used_by: [T1098.003_azure_privileged_role_assigned]
+  - source: Azure activity log
+    event: "MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/DELETE, MICROSOFT.MANAGEDIDENTITY/USERASSIGNEDIDENTITIES/DELETE"
+    description: The assignment removed, then the identity deleted
+    fields:
+      operationName: 'MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/DELETE'
+logging:
+  - "The subscription's activity log exported by a diagnostic setting to the lab workspace (AzureActivity) or an event hub read by Splunk (azure:monitor:activity)"
+dfir_artifacts:
+  - artifact: Activity log of the subscription
+    location: Azure Monitor activity log (90 days in Azure), and the exported copy in the SIEM
+    collect: az monitor activity-log list --offset 24h --query "[?operationName.value=='Microsoft.Authorization/roleAssignments/write']"
+    purpose: Who requested which role for which principal on which scope, and whether it was given
+  - artifact: The scope's current role assignments
+    location: Azure role-based access control, the scope
+    collect: az role assignment list --scope <scope> --include-inherited
+    purpose: Which principals hold which roles now
+cleanup:
+  actions:
+    - Removes every role assignment of the identity named after the marker, then deletes the identity
+  verify: az identity show -g <group> -n <marker> finds nothing
+sample_output:
+  console: |
+    [T1098.003] Create a managed identity named after the marker, give it Contributor on the lab resource group, then remove the role and the identity
+    created managed identity rasd_1a2b3c4d in rasd-lab
+    gave rasd_1a2b3c4d the Contributor role on rasd-lab
+    removed the role assignment
+    deleted managed identity rasd_1a2b3c4d
+    [cleanup] verified: no managed identity named rasd_1a2b3c4d in rasd-lab, and so no role assignment of it
+  events:
+    - detection: T1098.003_azure_privileged_role_assigned
+      case: "red: azure_role_assignment emulation"
+dfir_playbook: dfir/playbooks/cloud_account_manipulation.md
+purple_scenario: purple/scenarios/T1098.003_azure_role_assignment.md

@@ -35,7 +35,7 @@ Doctor reads one export against the contracts. Silence reads record numbers to p
 
 Three decisions keep the verdicts honest.
 
-**Silence is judged against the same hours.** A workstation that sleeps every night is not silent at 03:00, and one that stops at 10:30 on a working day is. The baseline keeps, for every host and kind of event, how many events each hour of the week saw. A baseline of a week or more is read by hour of the week; a shorter one by hour of the day, and then a Saturday judged against working days will look quiet, so take the baseline over whole weeks.
+**Silence is judged against the same hours.** A workstation that sleeps every night is not silent at 03:00, and one that stops at 10:30 on a working day is. The baseline keeps, for every host and kind of event, how many events each hour of the week saw. A baseline of a week or more is read by hour of the week; a shorter one by hour of the day, and then a Saturday judged against working days will look quiet, so take the baseline over whole weeks. An hour the baseline holds fewer than three times is one sample and not a rhythm: a restart or a test in it would be taken for that hour ever after, so for `silent` and `volume` such an hour is read at no more than the flow's usual hour: its median hour, or its mean when the kind is absent from most hours and has none. That mean is counted so that one burst cannot move it either: each unbroken stretch of hours the kind filled counts for no more than its usual stretch, and a kind that came in one stretch only counts once. The lab pilot showed why, twice: a baseline day with a server's restarts in it made a minute without a logon read as a silent host the next day, and one night of 581 object-access records in a two-day baseline made a day without them read the same way.
 
 **A rare event is judged by its channel.** A cleared Security log may not happen once in a year, so its absence says nothing. What can be known is whether the Security log of each host still arrives, and that is what is checked. The verdict says so: `judged by its channel, security`.
 
@@ -46,6 +46,10 @@ Three decisions keep the verdicts honest.
 `--save-baseline` writes a small JSON profile: per kind of event and per host, the count for each hour of the week, how often each field the rules read was filled, the field names seen, the usual delay. No event, no command line and no user name is kept, so the profile can be stored beside the detections and compared against every day's export. An earlier raw export works as a baseline too.
 
 The current side is always an export of events, in the SIEM's own field names when a [telemetry profile](../profiles/README.md) is given (`--profile auto`). Add the time each event was indexed (`_indextime`, `event.ingested`, `_TimeReceived`) to the export and the delay check runs; add the scheduler's record (`index=_internal sourcetype=scheduler`, or Sentinel's `SentinelHealth`) with `--scheduler` and the schedule check runs. Without them those two checks say nothing, and the others still hold.
+
+## Rules of your own
+
+`rasd health today.jsonl --baseline last-week.jsonl --rules my-rules/` judges each Sigma rule given beside the library's, from the log source, the event ids and the fields the rule reads, and marks it `(yours)`. An earlier export given as the baseline is measured for those rules too. A saved baseline counted only the fields of the rules it was saved with: for a field of yours that it saw and did not count, the verdict says so and compares nothing, so save the baseline again with `--rules`. The scheduler's record is not read for a rule of yours, since no search of the library's app runs it, and the watchdogs below stay the library's. A rule the engine cannot read is listed as not read, with the reason ([OWN_RULES](OWN_RULES.md)).
 
 ## The watchdogs
 

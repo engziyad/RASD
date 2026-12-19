@@ -1,0 +1,23 @@
+id: lotl
+name: Living-off-the-land chain
+summary: >-
+  Every step with a program Windows ships: PowerShell, WMI, scheduled tasks, the registry and the service control
+  manager. Nothing is dropped; each step leaves only what the operating system itself records.
+host: One Windows lab host, elevated session
+noisy: false
+stages:
+  - id: powershell
+    phase: Execution
+    run: {test: powershell_encoded_command, step: encoded_command}
+  - id: wmi
+    phase: Execution
+    run: {test: wmi_process_create, step: wmi_process_create}
+  - id: task
+    phase: Persistence
+    run: {test: scheduled_task_creation, step: register_scheduledtask}
+  - id: registry
+    phase: Persistence
+    run: {test: run_key_persistence, step: run_value}
+  - id: service
+    phase: Execution
+    run: {test: service_creation, step: create_service}

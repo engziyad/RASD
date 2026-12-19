@@ -8,6 +8,7 @@ An alert is handled as one event: a rule fired, an analyst looks at the host. It
 rasd infer my-export.jsonl --assets assets.csv            # every alert of the export and what it implies
 rasd infer my-export.jsonl --rule T1685.005 --host WS03   # one alert
 rasd infer my-export.jsonl --hours 72 --json answer.json  # a longer look back, and the answer as JSON
+rasd infer my-export.jsonl --from 2026-12-08T02:00:00Z    # the watch starts here, not at the export's first record
 rasd infer my-export.jsonl --strict                       # exit 1 when an implied step was not seen
 rasd infer --check                                        # the model against the route (in CI)
 ```
@@ -53,6 +54,7 @@ Which host a step was taken on follows the record. A rule that reads the host's 
 - A way listed is proven able to pass unseen there. It is not shown to have been used.
 - No way known is not proof that the record was tampered with, and not proof that no way exists.
 - A shadow is replayed over the records the export holds. A record that was cleared, or a sensor that is dark, leaves it quiet for that reason alone.
+- A shadow's hit on a record that carries a canary's token is a test's and not a trace of a step: it is counted beside the answer and not shown as a hit.
 - The answer has been produced on the sample fleet and on unit-test exports. It has not been run against a lab intrusion; that is part of the next lab run.
 
 ## Related work

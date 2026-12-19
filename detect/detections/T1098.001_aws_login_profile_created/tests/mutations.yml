@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../../schemas/mutation.schema.json
+mutations:
+- name: event_name_lower_case
+  base: 1
+  set:
+    eventName: createloginprofile
+  should_match: true
+- name: splunk_success_value
+  base: 1
+  set:
+    errorCode: success
+  should_match: true
+- name: refused_entity_exists
+  base: 1
+  set:
+    errorCode: EntityAlreadyExists
+  should_match: false
+- name: password_changed_not_created
+  base: 1
+  set:
+    eventName: UpdateLoginProfile
+  should_match: false
+- name: other_service_same_name
+  base: 1
+  set:
+    eventSource: sts.amazonaws.com
+  should_match: false

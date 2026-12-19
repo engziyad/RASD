@@ -152,6 +152,24 @@ class Patterns(unittest.TestCase):
         self.assertEqual(dfa(r"ab", 0, False).count(2), 1)
         self.assertEqual(dfa(r"[^a]", 0, False).count(1), 0x110000 - 1)
 
+    def test_the_search_over_open_components_is_the_search_by_steps(self):
+        """solve() steps only the components still open; the plain loop over _Constraints.step gives the same word."""
+        rng = random.Random(12)
+        pats = [r"a", r"b$", r"^ab", r"\ba\b", r"a.b", r"(?i)c[ab]*c", r"[ab]{3}", r"ab|ba", r"^[^c]*$", r"c"]
+        seen = {"word": 0, "none": 0}
+        for _ in range(400):
+            chosen = [(dfa(p, 0, rng.random() < 0.5), rng.random() < 0.5) for p in rng.sample(pats, rng.randrange(1, 6))]
+            ab = fa.joint([d.alphabet for d, _want in chosen])
+            lifted = [(d.lift(ab), want) for d, want in chosen]
+            fast, plain = fa.solve(lifted), fa._solve_by_steps(lifted)
+            self.assertEqual(fast, plain, [(d.pattern if hasattr(d, "pattern") else "", w) for d, w in chosen])
+            seen["none" if fast is None else "word"] += 1
+            if fast is not None:
+                text = ab.text(fast)
+                for (d, want) in lifted:
+                    self.assertEqual(d.run(text), want)
+        self.assertTrue(all(n > 20 for n in seen.values()), seen)
+
     def test_nearest_is_an_optimal_correction(self):
         d = dfa(r"ab{2}c", 0, False)
         alphabet = "abcx"
@@ -169,6 +187,28 @@ class Patterns(unittest.TestCase):
                 cost, fixed = fa.nearest([(d, True)], s)
                 self.assertTrue(d.run(fixed))
                 self.assertEqual(cost, dist(s, "abbc"))
+
+    def test_nearest_within_a_bound_is_the_same_correction_or_none(self):
+        rng = random.Random(11)
+        pats = [r"ab{2}c", r"(?i)-enc\s+[a-z0-9]{3,}", r"x+y", r"[\\/]tasks[\\/]", r"\.inf\s*(,|$)", r"^a.*c$"]
+        texts = ["", "abc", "abxbc", "tool -enc AAAA", "c:\\tasks\\a.inf,run", "xxy.inf", "a" * 9]
+        near = far = 0
+        for _ in range(60):
+            chosen = [(dfa(pat, 0, rng.random() < 0.7), rng.random() < 0.7) for pat in rng.sample(pats, rng.randrange(1, 4))]
+            ab = fa.joint([d.alphabet for d, _want in chosen])
+            cons = [(d.lift(ab), want) for d, want in chosen]
+            for text in texts:
+                plain = fa.nearest(cons, text)
+                for below in (1, 2, 3, 5, 9):
+                    bounded = fa.nearest(cons, text, below)
+                    if plain is not None and plain[0] < below:
+                        self.assertEqual(bounded, plain, (text, below))
+                        near += 1
+                    else:
+                        self.assertIsNone(bounded, (text, below))
+                        far += plain is not None
+        self.assertGreater(near, 200)
+        self.assertGreater(far, 200)
 
     def test_the_conformance_suite_catches_a_wrong_automaton(self):
         d = dfa(r"(?i)\s-e(nc)?\s+[a-z0-9+/]{4,}", 0, True)
@@ -330,6 +370,77 @@ class BehaviourSpecs(unittest.TestCase):
         self.assertEqual([(r["variant"], r["result"], r["ok"]) for r in rows],
                          [("caught", "proven", True), ("gap", "bypass", True), ("excluded", "proven", True)])
 
+    def test_a_word_inside_an_encoded_command_is_a_gap_the_spec_can_name(self):
+        import base64
+        hidden = base64.b64encode("x -Secret y".encode("utf-16-le")).decode()
+        pattern = r"(?:{token}\x00)+{decoded}{i:-secret}{decoded}(?:\x00{token})*"
+        spec = ("  - name: encoded\n    expect: bypass\n    reason: r\n    why: w\n    sources: [s]\n    event:\n"
+                "      Image: '.*\\\\tool\\.exe'\n      CommandLine: {encoded: 'PATTERN'}\n    examples:\n"
+                "      - {Image: 'C:\\tool.exe', CommandLine: 'tool.exe -e PLAIN'}\n"
+                "      - {Image: 'C:\\tool.exe', CommandLine: 'tool.exe -e \"SPACED\"'}\n")
+        rows = self.check(spec.replace("PATTERN", pattern).replace("PLAIN", hidden).replace("SPACED", hidden[:7] + " " + hidden[7:]))
+        self.assertEqual([(r["variant"], r["result"], r["ok"]) for r in rows], [("encoded", "bypass", True)])
+        line = rows[0]["event"]["CommandLine"]
+        self.assertNotIn("-secret", line.lower())
+        self.assertTrue(any("-secret" in (certify.encoded.text(a) or "").lower() for a in certify.crt_argv(line)), line)
+        with self.assertRaisesRegex(certify.CertifyError, "not in the variant"):
+            self.check("  - {name: v, expect: bypass, reason: r, why: w, sources: [s], event: {CommandLine: {encoded: 'PATTERN'}}, "
+                       "examples: [{CommandLine: 'tool.exe -secret'}]}".replace("PATTERN", pattern))
+        with self.assertRaisesRegex(certify.CertifyError, "unknown keys"):
+            self.check("  - {name: v, why: w, sources: [s], event: {CommandLine: {decoded: 'x'}}}")
+
+    def plain(self, check):
+        """The nearest counterexample by following every term from every example all the way."""
+        best = None
+        for term in certify.dnf(check.model.formula, check.v.expect == "quiet"):
+            for base in list(check.v.examples) or [None]:
+                found = check.realize(term, base)
+                if found is not None and (best is None or found[0] < best[0]):
+                    best = found
+        return best
+
+    def test_a_term_far_from_the_example_does_not_stop_the_search(self):
+        import tempfile
+        # the rule stays quiet for two reasons: the word is quoted, or the line names an installed path.
+        # The example is one edit from the first and some thirty from the second.
+        rule = {"detection": {"sel": {"CommandLine|contains": "-secret"},
+                              "kept": {"CommandLine|re": r"(?i)Launch(Ex)?\s+\"?[a-z]:\\(Program Files( \(x86\))?|Windows\\INF)\\[^.,\"]*\.inf"},
+                              "condition": "sel and not kept"}}
+        line = "tool.exe --verbose --output C:\\Users\\Public\\Documents\\report-2026-quarter-4.txt -secret now"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "behavior.yml"
+            path.write_text("behaviour: test\nsources: [{id: s, title: t, url: 'https://example.org'}]\nvariants:\n"
+                            "  - name: quoted\n    expect: bypass\n    reason: r\n    why: w\n    sources: [s]\n"
+                            "    event:\n      CommandLine: '.*-s\"?ecret.*'\n"
+                            f"    examples:\n      - {{CommandLine: '{line}'}}\n", encoding="utf-8")
+            spec = certify.load_spec(path)
+        variant = spec.variants[0]
+        found = certify.VariantCheck(certify.RuleModel(rule, "t"), variant).counterexample()
+        self.assertEqual(found[0], 1)
+        self.assertIn('-s"ecret', found[1]["CommandLine"])
+        self.assertEqual(found, self.plain(certify.VariantCheck(certify.RuleModel(rule, "t"), variant)))
+        limit, fa.STATE_LIMIT = fa.STATE_LIMIT, 2000
+        try:
+            with self.assertRaisesRegex(fa.AutomataError, "correction search"):
+                self.plain(certify.VariantCheck(certify.RuleModel(rule, "t"), variant))
+            again = certify.VariantCheck(certify.RuleModel(rule, "t"), variant).counterexample()
+        finally:
+            fa.STATE_LIMIT = limit
+        self.assertEqual(again, found)
+
+    def test_the_search_in_rings_answers_as_the_search_all_the_way(self):
+        seen = 0
+        for det in load_detections("T1218.011"):
+            spec_path = det.folder / "behavior.yml"
+            if not spec_path.exists():
+                continue
+            model = certify.RuleModel(det.rule, det.id)
+            for variant in certify.load_spec(spec_path).variants:
+                seen += 1
+                self.assertEqual(certify.VariantCheck(model, variant).counterexample(),
+                                 self.plain(certify.VariantCheck(model, variant)), variant.name)
+        self.assertGreater(seen, 5)
+
     def test_an_unlisted_gap_and_a_closed_gap_fail(self):
         rows = self.check("""
   - {name: open, why: w, sources: [s], event: {Image: '.*\\\\tool\\.exe', CommandLine: '.*-secret.*'}}
@@ -369,7 +480,32 @@ class BehaviourSpecs(unittest.TestCase):
 
     def test_placeholders(self):
         self.assertEqual(certify.expand("{i:aB.}", {}, "w"), "[aA][bB]\\.")
+        ticked = certify.expand("{tick:Get-It}", {}, "w")
+        self.assertEqual(ticked, "(?:`*[gG]`*[eE](?:`+T|[tT])`*\\-`*[iI](?:`+T|[tT]))")
+        for text, same in (("Get-It", True), ("G`et`-`I`T", True), ("``Get-It", True), ("Ge`T-It", True), ("Ge`t-It", False),
+                           ("Get-I`t", False), ("Get-It`", False), ("G et-It", False)):
+            self.assertEqual(re.fullmatch(ticked, text) is not None, same, text)
+        self.assertEqual(certify.expand("{tick:a0}", {}, "w"), "(?:(?:`+A|[aA])0)", "no backtick before the digit 0: that is the null character")
         self.assertEqual(certify.expand(r"\\{x}\{y}", {"x": "X"}, "w"), r"\\(?:X)\{y}")
+        self.assertEqual(certify.expand("{decoded}", {}, "w"), "(?:" + certify.encoded.DECODED + ")")
+        self.assertEqual(certify.expand("{pct:a1}", {}, "w"), "(?:(?:[aA]|%[46]1)(?:1|%31))")
+        spelled = certify.expand("{path:/api/v1}[^?]*", {}, "w")
+        self.assertEqual(spelled, "(?:" + certify.urlpath.spelled("/api/v1", anchored=False) + ")[^?]*")
+        for text, same in (("/api/v1", True), ("/API/v1/x", True), ("//api/./%76%31", True), ("/x/../api/v1", True),
+                           ("/api/v2", False), ("/api/x/y/../../v1", False), ("/api%2fv1", False)):
+            self.assertEqual(re.fullmatch(spelled, text) is not None, same, text)
+        with self.assertRaisesRegex(certify.CertifyError, "starts with /"):
+            certify.expand("{path:api}", {}, "w")
+        joined = certify.expand("a{between}b", {}, "w")
+        self.assertEqual(joined, "a(?:" + certify.urlpath.between() + ")b")
+        for text, same in (("a/b", True), ("a//b", True), ("a/./b", True), ("a/x7/../b", True), ("a/%2e/x/%2E%2e/b", True),
+                           ("ab", False), ("a/x/b", False), ("a/x/y/../../b", False)):
+            self.assertEqual(re.fullmatch(joined, text) is not None, same, text)
+        closed = certify.expand("a{ending}", {}, "w")
+        self.assertEqual(closed, "a(?:" + certify.urlpath.ending() + ")")
+        for text, same in (("a", True), ("a/", True), ("a//./", True), ("a/.", True), ("a/x7/..", True), ("a/x7/../", True),
+                           ("a/..", False), ("a/x", False), ("a/x/y/../..", False)):
+            self.assertEqual(re.fullmatch(closed, text) is not None, same, text)
 
 
 def _vrule(detection):

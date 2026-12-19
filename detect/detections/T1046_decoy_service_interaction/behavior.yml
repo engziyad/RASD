@@ -21,8 +21,8 @@ sources:
 
 define:
   decoy: '{l:lab-canary-01}'
-  connection_codes: '2001|3000|3002|3003|4000|4001|5000|6002|12001|14001'
-  login_codes: '2000|3001|4002|6001|9001|9002'
+  connection_codes: '2001|3000|3002|3003|4000|4001|5000|6002|9003|12001|14001|16001|17001'
+  login_codes: '2000|3001|4002|6001|8001|9001|9002'
   scan_codes: '5001|5002|5003|5004|5005'
   housekeeping: '100[0-6]'
   excluded_client: '127\.0\.0\.1|::1|10\.0\.0\.9'
@@ -30,8 +30,9 @@ define:
 variants:
   - name: Connection to a decoy service
     why: >-
-      The FTP, web, SSH, SMB, Telnet, VNC and RDP modules log a record when a client connects, fetches the login
-      page or opens a file on the share [opencanary-logger] [opencanary-docs]; reaching a service nobody
+      The FTP, web, SSH, SMB, Telnet, MySQL, VNC and RDP modules log a record when a client connects, fetches the
+      login page or opens a file on the share, the Git module when a client asks to clone a repository and the
+      Redis module for every command [opencanary-logger] [opencanary-docs]; reaching a service nobody
       advertised is network service discovery [attack-network-service-discovery].
     sources: [opencanary-logger, opencanary-docs, attack-network-service-discovery]
     event:
@@ -45,7 +46,7 @@ variants:
         dst_port: 22
 
   - name: Login attempt on a decoy service
-    why: The FTP, web, SSH, Telnet and MSSQL modules log every credential presented to them [opencanary-logger] [opencanary-docs].
+    why: The FTP, web, SSH, Telnet, MSSQL and MySQL modules log every credential presented to them [opencanary-logger] [opencanary-docs].
     sources: [opencanary-logger, opencanary-docs]
     event:
       node_id: '{decoy}'
@@ -86,7 +87,7 @@ variants:
     sources: [opencanary-logger]
     event:
       node_id: '{decoy}'
-      logtype: '7001|8001|9003|10001|11001|13001|15001|16001|17001|1800[1-5]|19001|20001|9900[0-9]'
+      logtype: '7001|10001|11001|13001|15001|1800[1-5]|19001|20001|9900[0-9]'
 
   - name: The authorised scanner and the decoy itself
     expect: quiet

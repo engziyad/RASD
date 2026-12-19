@@ -1,0 +1,28 @@
+{
+  "id": "entra_app_credential",
+  "name": "Microsoft Entra ID client secret added to an application",
+  "platform": "linux",
+  "technique": "T1098.001",
+  "runner": "bash",
+  "steps": [
+    {
+      "id": "app_credential",
+      "name": "Register an application named after the marker, add a client secret to it, then delete and purge the application",
+      "script": "emulate_app_credential.sh",
+      "detections": [
+        "T1098.001_entra_application_credential_added"
+      ],
+      "needs_admin": null,
+      "opt_in": null,
+      "parameters": null,
+      "correlations": [],
+      "bind": {
+        "T1098.001_entra_application_credential_added": "{marker}"
+      }
+    }
+  ],
+  "scripts": {
+    "cleanup": "cleanup.sh",
+    "collect": "collect_artifacts.sh"
+  }
+}

@@ -365,11 +365,12 @@ def guaranteed_burst(p: Params) -> int | None:
 def burst_values(p: Params, template: dict, fn=None):
     """The counted values of a burst: the template's own value with a numeric suffix when the base
     rule still matches it (a base rule can constrain the counted field itself - an object path
-    that must end in digits), otherwise neutral values."""
+    that must end in digits), else with the number in front (a file name the rule reads up to its
+    final extension), otherwise neutral values."""
     if not p.counted:
         return None
     own = str(template.get(p.counted) or "")
-    schemes = ([lambda i: f"{own}{i:03d}"] if own else []) + [lambda i: f"burst.value{i:03d}"]
+    schemes = ([lambda i: f"{own}{i:03d}", lambda i: f"{i:03d}{own}"] if own else []) + [lambda i: f"burst.value{i:03d}"]
     if fn is None:
         return schemes[-1]
     return next((s for s in schemes if all(fn({**template, p.counted: s(i)}) for i in range(3))), schemes[-1])

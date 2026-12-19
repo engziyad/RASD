@@ -1,0 +1,50 @@
+title: Shadow Copies, Backup Catalog or Boot Recovery Removed
+id: 183426ba-07e1-4197-acc4-734d49ffd85c
+status: test
+description: |
+  Detects the commands that remove what a Windows host would be restored from: vssadmin deleting
+  shadow copies or their storage, wmic deleting Win32_ShadowCopy objects, wbadmin deleting the
+  backup catalog or backups, and bcdedit turning boot recovery off or telling the boot manager to
+  ignore failures. Ransomware runs one or more of these right before it encrypts, so the files
+  cannot be brought back from a shadow copy or a local backup. PowerShell removing the copies
+  through their WMI class is T1490_shadow_copy_removed_from_powershell.
+references:
+  - https://attack.mitre.org/techniques/T1490/
+  - https://learn.microsoft.com/windows-server/administration/windows-commands/vssadmin-delete-shadows
+  - https://learn.microsoft.com/windows-server/administration/windows-commands/wbadmin-delete-catalog
+author: Ziyad (github.com/engziyad)
+date: 2026-12-17
+tags:
+  - attack.impact
+  - attack.t1490
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_vssadmin_img:   # path, or the PE name when the binary was copied and renamed
+    - Image|endswith: '\vssadmin.exe'
+    - OriginalFileName: 'VSSADMIN.EXE'
+  selection_vssadmin_cmd:   # delete shadows and delete shadowstorage, each word optionally quoted
+    CommandLine|re: '(?i)\s"?delete"?\s+"?shadows'
+  selection_wmic_img:
+    - Image|endswith: '\wmic.exe'
+    - OriginalFileName: 'wmic.exe'
+  selection_wmic_cmd:
+    CommandLine|contains|all:
+      - 'shadowcopy'
+      - 'delete'
+  selection_wbadmin_img:
+    - Image|endswith: '\wbadmin.exe'
+    - OriginalFileName: 'WBADMIN.EXE'
+  selection_wbadmin_cmd:    # delete catalog, delete systemstatebackup, delete backup
+    CommandLine|re: '(?i)\s"?delete"?\s+"?(catalog|systemstatebackup|backup)'
+  selection_bcdedit_img:
+    - Image|endswith: '\bcdedit.exe'
+    - OriginalFileName: 'bcdedit.exe'
+  selection_bcdedit_cmd:    # recovery turned off (any boolean spelling bcdedit accepts), or boot failures ignored
+    CommandLine|re: '(?i)(recoveryenabled"?\s+"?(no|off|false|0)|bootstatuspolicy"?\s+"?ignoreallfailures)'
+  condition: all of selection_vssadmin_* or all of selection_wmic_* or all of selection_wbadmin_* or all of selection_bcdedit_*
+falsepositives:
+  - Backup or imaging software that deletes the shadow copies it made itself through vssadmin
+  - Administrators deleting old shadow copies to free disk space, or turning boot recovery off on a kiosk image
+level: high

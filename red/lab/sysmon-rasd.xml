@@ -7,7 +7,8 @@
   Do not deploy sysmon-rasd.xml to production. It is intentionally verbose for validation:
   it logs every process creation and every handle opened to lsass.exe. Any other
   configuration works too, as long as it logs EID 1 for all processes, EID 10 for
-  TargetImage lsass.exe and EID 13 for Run keys.
+  TargetImage lsass.exe, EID 13 for Run keys and EID 11 for document names followed by
+  another extension.
 -->
 <Sysmon schemaversion="4.50">
   <HashAlgorithms>SHA256,IMPHASH</HashAlgorithms>
@@ -40,10 +41,36 @@
         <TargetImage condition="end with">\lsass.exe</TargetImage>
       </ProcessAccess>
     </RuleGroup>
-    <!-- EID 11: dump files (the LSASS dump artifact) -->
+    <!-- EID 11: dump files (the LSASS dump artifact), and a document's name followed by another
+         extension (budget.xlsx.locked): what T1486_file_encryption_burst counts. The base rule decides
+         which of these count; the configuration only keeps every candidate. -->
     <RuleGroup name="" groupRelation="or">
       <FileCreate onmatch="include">
         <TargetFilename condition="end with">.dmp</TargetFilename>
+        <TargetFilename condition="contains any">.doc.;.docx.;.docm.;.dotx.;.xls.;.xlsx.;.xlsm.;.xlsb.;.ppt.;.pptx.;.pptm.;.pdf.;.rtf.;.odt.;.ods.;.odp.;.txt.;.csv.;.jpg.;.jpeg.;.png.;.gif.;.bmp.;.tif.;.tiff.;.psd.;.dwg.;.zip.;.rar.;.7z.;.sql.;.mdb.;.accdb.;.sqlite.;.bak.;.pst.;.ost.;.vhd.;.vhdx.;.vmdk.;.eml.;.msg.</TargetFilename>
+        <!-- and a text, HTML, HTA or RTF file named like a ransom note (README, DECRYPT, RESTORE ...): what
+             T1486_ransom_note_burst counts. A word anywhere in the path is kept here; the base rule reads
+             the file's own name only. -->
+        <Rule name="ransom note .txt" groupRelation="and">
+          <TargetFilename condition="contains any">readme;read_me;read-me;read me;crypt;restore;recover;ransom;how_to;how-to;how to;howto;instruction;unlock</TargetFilename>
+          <TargetFilename condition="end with">.txt</TargetFilename>
+        </Rule>
+        <Rule name="ransom note .hta" groupRelation="and">
+          <TargetFilename condition="contains any">readme;read_me;read-me;read me;crypt;restore;recover;ransom;how_to;how-to;how to;howto;instruction;unlock</TargetFilename>
+          <TargetFilename condition="end with">.hta</TargetFilename>
+        </Rule>
+        <Rule name="ransom note .html" groupRelation="and">
+          <TargetFilename condition="contains any">readme;read_me;read-me;read me;crypt;restore;recover;ransom;how_to;how-to;how to;howto;instruction;unlock</TargetFilename>
+          <TargetFilename condition="end with">.html</TargetFilename>
+        </Rule>
+        <Rule name="ransom note .htm" groupRelation="and">
+          <TargetFilename condition="contains any">readme;read_me;read-me;read me;crypt;restore;recover;ransom;how_to;how-to;how to;howto;instruction;unlock</TargetFilename>
+          <TargetFilename condition="end with">.htm</TargetFilename>
+        </Rule>
+        <Rule name="ransom note .rtf" groupRelation="and">
+          <TargetFilename condition="contains any">readme;read_me;read-me;read me;crypt;restore;recover;ransom;how_to;how-to;how to;howto;instruction;unlock</TargetFilename>
+          <TargetFilename condition="end with">.rtf</TargetFilename>
+        </Rule>
       </FileCreate>
     </RuleGroup>
     <!-- EID 12-14: autostart Run / RunOnce keys (T1547.001) -->

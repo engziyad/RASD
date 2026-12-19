@@ -128,16 +128,45 @@ decoys:
     telemetry: Security 4663 on the file server (ObjectName, AccessList)
     fires_when: A user account reads, writes or deletes the file
 
+  - id: decoy_document_firewall_access
+    kind: document_beacon
+    path: '\IT\Passwords\firewall_admin_access.htm'
+    unc: '\\LAB-FS01\IT\Passwords\firewall_admin_access.htm'
+    local_root: 'D:\Shares'
+    beacon: '/assets/t/d32544814766adc7.png'
+    beacon_host: 'http://intranet01.lab.local'
+    detection: T1039_decoy_document_beacon
+    red_test: decoy_document_open
+    looks_like: A saved web page of the firewall team's admin access notes, next to the service-accounts spreadsheet in the Passwords folder
+    lure: It names the backup service account and a management address, so reading it leads to the honey account; its letterhead image is a per-document token on the intranet server, so rendering it anywhere with a route to the server calls home and names this copy
+    credentials_for: [honey_account_backup_admin]
+    telemetry: Web access log of the beacon server (webserver), the GET of the document's token path with the opener's address
+    fires_when: The document is rendered by a reader that fetches remote images (a browser, Word, a preview pane), on any host that reaches the server
+
+  - id: decoy_web_path_backup_api
+    kind: web_path
+    path: '/api/v1/backup'
+    host: 'http://intranet01.lab.local'
+    published_in: '/robots.txt'
+    answers: 401
+    detection: T1595.003_decoy_web_path_request
+    red_test: decoy_web_path_probe
+    looks_like: An API route for configuration backups on the intranet portal, the kind left reachable after a migration
+    lure: The portal's robots.txt asks crawlers to stay out of it, and robots.txt is where someone mapping a web server reads first; no page links to the path and no script calls it. The server answers 401, the answer a prober of protected paths is looking for
+    credentials_for: []
+    telemetry: Web access log of the intranet server (webserver), any request whose path is the decoy's or lies under it, with the client's address
+    fires_when: Any client except the authorised scanner requests the path or a name under it, with any method and whatever the answer
+
   - id: decoy_service_canary
     kind: service
     node_id: lab-canary-01
     address: 10.0.0.40
     dns: [nas01.lab.local, sqlrpt01.lab.local, intranet01.lab.local]
-    modules: [ftp, ssh, telnet, http, smb, mssql, rdp, vnc, portscan]
+    modules: [ftp, ssh, telnet, http, smb, mssql, mysql, redis, git, rdp, vnc, portscan]
     config: deceive/opencanary/settings.json
     detection: T1046_decoy_service_interaction
     red_test: decoy_service_probe
-    looks_like: A NAS and reporting SQL Server host - a NAS login page, SSH, FTP, Telnet, a Backups share, SQL Server, RDP and VNC - on an address nothing else uses
+    looks_like: A NAS and reporting database host - a NAS login page, SSH, FTP, Telnet, a Backups share, SQL Server, MySQL, Redis, a Git daemon, RDP and VNC - on an address nothing else uses
     lure: The honey files and the honey SPN point at it; a port scan finds it; its login pages take any credential and refuse it
     telemetry: OpenCanary JSON records (logtype, node_id, src_host) forwarded from the decoy host
     fires_when: Any client except the authorised scanner probes, connects to or logs on to one of its services
@@ -162,6 +191,29 @@ carriers:
     lure: A connection string naming the reporting service account and a plausible wrong password
     credentials_for: [honey_spn_sqlreport]
     why_read: Configuration files and backups are searched for connection strings and passwords (T1552.001)
+  # per-run carriers: planted for one run under one run marker by Invoke-RasdDecoyLifecycle.ps1 and removed by it
+  # (rasd deceive lifecycle), each naming a honey account with a plausible wrong password
+  - id: carrier_credential_manager
+    kind: credential_manager
+    target: 'nas01.lab.local'
+    looks_like: A saved Windows credential for the NAS, the kind "remember my credentials" leaves in Credential Manager
+    lure: A dump of the credential vault (cmdkey /list, vault and DPAPI tools) names the backup service account and a password
+    credentials_for: [honey_account_backup_admin]
+    why_read: Credential stores are read after a foothold (T1555.004)
+  - id: carrier_unattend_file
+    kind: unattend_file
+    path: '\IT\Tools\Deploy\autounattend.xml'
+    looks_like: An unattended-install answer file left in a deployment folder, with an auto-logon account
+    lure: The AutoLogon block names the helpdesk administrator and a plain-text password
+    credentials_for: [honey_account_helpdesk_asrep]
+    why_read: Answer files are searched for the passwords they hold (T1552.001)
+  - id: carrier_rdp_file
+    kind: rdp_file
+    path: '\IT\Tools\Remote\sqlrpt01.rdp'
+    looks_like: A saved remote desktop connection to the reporting server, with an administrative session
+    lure: It names the reporting service account and the reporting server, which resolves to the decoy host
+    credentials_for: [honey_spn_sqlreport, decoy_service_canary]
+    why_read: Saved connections show where an administrator goes and as whom (T1021.001)
 
 # The decoy classes RASD knows, each with its MITRE D3FEND technique (Decoy Object, D3-DO, in D3FEND 1.6:
 # Decoy User Credential D3-DUC, Decoy File D3-DF, Decoy Network Resource D3-DNR). `rasd deceive --gaps`
@@ -212,13 +264,16 @@ classes:
   - kind: document_beacon
     d3fend: D3-DF
     name: Document beacon
-    status: planned
-    techniques: [T1005, T1039]
-    telemetry: Web access log of the lab web server (webserver), a GET of a per-document token when the decoy document is opened
-    log_source_mapped: true
-    red_test_produces: false
-    missing: A red test step that opens the document, and the token in the decoy document
-    next: A decoy document whose remote image is a per-document URL on the lab web server, and a webserver rule on the token path
+    status: built
+    techniques: [T1039, T1005]
+    telemetry: Web access log of the beacon server (webserver), a GET of a per-document token when the decoy document is opened
+    live_evidence: 'lab 2026-12-06: the decoy document opened on LAB-FS01 by a throwaway domain user fetched its token from the lab web server at 18:50:26 UTC, the request reached index web the same second and RASD - T1039_decoy_document_beacon was raised in rasd_alerts at 19:00:07 (docs/DECEPTION.md)'
+  - kind: web_path
+    d3fend: D3-DNR
+    name: Decoy web path
+    status: built
+    techniques: [T1595.003, T1594]
+    telemetry: Web access log of the server that publishes the path (webserver), any request for the path or a name under it
   - kind: credential_manager
     d3fend: D3-DUC
     name: Honey credential in Windows Credential Manager
@@ -249,5 +304,6 @@ classes:
     telemetry: Cloud audit log (an API call made with the decoy key)
     log_source_mapped: false
     red_test_produces: false
-    missing: A cloud audit log source, which RASD does not map yet
+    live_evidence: 'lab 2026-12-08, deceive/cloud/azure_canary_token.sh: a decoy storage token presented once at 03:50:20 UTC was in the Log Analytics workspace at 03:55:01 and fired the Azure Monitor rule at 03:58:15 (docs/DECEPTION.md)'
+    missing: 'A cloud audit log source in tools/mappings.yml and a rule of the library on it: the lab alert is an Azure Monitor scheduled query, not a RASD detection (the lab tenant has no Microsoft Entra licence, so sign-in log export was not tested)'
     next: After the cloud data domain of the roadmap exists

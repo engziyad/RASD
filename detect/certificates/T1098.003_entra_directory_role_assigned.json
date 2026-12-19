@@ -1,0 +1,2300 @@
+{
+ "automaton": {
+  "atoms": 3,
+  "classes": 17,
+  "fields": 3,
+  "states": 59,
+  "tests": 5
+ },
+ "automaton_sha256": "bcc1839224b1ee5dc269c56db176d4be2c23d7378ce3a30e4ba0fe521899a127",
+ "digest": "7b7c6d2b118eddc86e717f58ae57b70e0f8b2faea489c73304c88228dc7295ad",
+ "format": 1,
+ "kind": "rule",
+ "rule": "T1098.003_entra_directory_role_assigned",
+ "rule_file": "detect/detections/T1098.003_entra_directory_role_assigned/rule.yml",
+ "rule_sha256": "f5132bf5380ef661a4bde05499c5b76a55a14b758d472a8f957f7ac19e5a76f0",
+ "unicode": "15.1.0",
+ "witnesses": [
+  {
+   "event": {
+    "properties.activityDisplayName": "add member to role",
+    "properties.loggedByService": "core directory",
+    "properties.result": "success"
+   },
+   "fires": true,
+   "name": "shortest event that fires"
+  },
+  {
+   "event": {
+    "properties.activityDisplayName": "add member to rol",
+    "properties.loggedByService": "core directory",
+    "properties.result": "success"
+   },
+   "fires": false,
+   "name": "nearest event that stays quiet"
+  },
+  {
+   "event": {
+    "properties.activityDisplayName": "Add member to role",
+    "properties.loggedByService": "Core Directory",
+    "properties.result": "success"
+   },
+   "fires": true,
+   "name": "behaviour A directory role assigned, active, to a user or a service principal #1"
+  },
+  {
+   "event": {
+    "properties.activityDisplayName": "Add eligible member to role",
+    "properties.loggedByService": "Core Directory",
+    "properties.result": "success"
+   },
+   "fires": true,
+   "name": "behaviour An eligible assignment #1"
+  },
+  {
+   "event": {
+    "properties.activityDisplayName": "Add scoped member to role",
+    "properties.loggedByService": "Core Directory",
+    "properties.result": "success"
+   },
+   "fires": true,
+   "name": "behaviour A role assigned over an administrative unit #1"
+  },
+  {
+   "event": {
+    "properties.activityDisplayName": "ADD MEMBER TO ROLE",
+    "properties.loggedByService": "core directory",
+    "properties.result": "Success"
+   },
+   "fires": true,
+   "name": "behaviour Activity, service and outcome in another letter case #1"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "red: entra_directory_role emulation",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Add member to role",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Add member to role",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "user": {
+       "displayName": null,
+       "id": "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+       "ipAddress": "203.0.113.24",
+       "roles": [],
+       "userPrincipalName": "admin@lab.example"
+      }
+     },
+     "loggedByService": "Core Directory",
+     "operationType": "Assign",
+     "result": "success",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": "rasd_1a2b3c4d",
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"5b8d2f0c-3e1a-4c6b-9d7f-2a4e6c8b0d1f\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Directory Readers\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"88d8e3e3-8f55-4a1e-953a-9b9898b8876b\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"DirectoryReaders\"",
+         "oldValue": null
+        }
+       ],
+       "type": "ServicePrincipal"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "5b8d2f0c-3e1a-4c6b-9d7f-2a4e6c8b0d1f",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": true,
+   "name": "true_positive #1"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "Global Administrator assigned to a user",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Add member to role",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Add member to role",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "user": {
+       "displayName": null,
+       "id": "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+       "ipAddress": "203.0.113.24",
+       "roles": [],
+       "userPrincipalName": "admin@lab.example"
+      }
+     },
+     "loggedByService": "Core Directory",
+     "operationType": "Assign",
+     "result": "success",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"4c609f03-ed46-4684-8ce9-40b7d632fbe1\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Global Administrator\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"62e90394-69f5-4237-9190-012177145e10\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"TenantAdmins\"",
+         "oldValue": null
+        }
+       ],
+       "type": "User",
+       "userPrincipalName": "ava.brown@lab.example"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "4c609f03-ed46-4684-8ce9-40b7d632fbe1",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": true,
+   "name": "true_positive #2"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "Privileged Role Administrator assigned to a service principal",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Add member to role",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Add member to role",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "user": {
+       "displayName": null,
+       "id": "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+       "ipAddress": "203.0.113.24",
+       "roles": [],
+       "userPrincipalName": "admin@lab.example"
+      }
+     },
+     "loggedByService": "Core Directory",
+     "operationType": "Assign",
+     "result": "success",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": "automation-sp",
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"7c1e3a5b-9d2f-4e6a-8b0c-1d3f5a7c9e2b\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Privileged Role Administrator\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"e8611ab8-c189-46e8-94e1-60213ab1f814\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"PrivilegedRoleAdmins\"",
+         "oldValue": null
+        }
+       ],
+       "type": "ServicePrincipal"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "7c1e3a5b-9d2f-4e6a-8b0c-1d3f5a7c9e2b",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": true,
+   "name": "true_positive #3"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "an eligible assignment made through PIM",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Add eligible member to role",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Add eligible member to role",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "app": {
+       "appId": null,
+       "displayName": "MS-PIM",
+       "servicePrincipalId": "26439afb-f5b9-4e51-a821-05b24506b262",
+       "servicePrincipalName": null
+      }
+     },
+     "loggedByService": "Core Directory",
+     "operationType": "Assign",
+     "result": "success",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"4c609f03-ed46-4684-8ce9-40b7d632fbe1\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Global Administrator\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"62e90394-69f5-4237-9190-012177145e10\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"TenantAdmins\"",
+         "oldValue": null
+        }
+       ],
+       "type": "User",
+       "userPrincipalName": "ava.brown@lab.example"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "4c609f03-ed46-4684-8ce9-40b7d632fbe1",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": true,
+   "name": "true_positive #4"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "a role assigned over an administrative unit",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Add scoped member to role",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Add scoped member to role",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "user": {
+       "displayName": null,
+       "id": "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+       "ipAddress": "203.0.113.24",
+       "roles": [],
+       "userPrincipalName": "admin@lab.example"
+      }
+     },
+     "loggedByService": "Core Directory",
+     "operationType": "Assign",
+     "result": "success",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"7c1e3a5b-9d2f-4e6a-8b0c-1d3f5a7c9e2b\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Privileged Role Administrator\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"e8611ab8-c189-46e8-94e1-60213ab1f814\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"PrivilegedRoleAdmins\"",
+         "oldValue": null
+        }
+       ],
+       "type": "User",
+       "userPrincipalName": "ava.brown@lab.example"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "7c1e3a5b-9d2f-4e6a-8b0c-1d3f5a7c9e2b",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": true,
+   "name": "true_positive #5"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "a role assigned over a restricted management administrative unit",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Add member to role scoped over Restricted Management Administrative Unit",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Add member to role scoped over Restricted Management Administrative Unit",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "user": {
+       "displayName": null,
+       "id": "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+       "ipAddress": "203.0.113.24",
+       "roles": [],
+       "userPrincipalName": "admin@lab.example"
+      }
+     },
+     "loggedByService": "Core Directory",
+     "operationType": "Assign",
+     "result": "success",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"7c1e3a5b-9d2f-4e6a-8b0c-1d3f5a7c9e2b\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Privileged Role Administrator\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"e8611ab8-c189-46e8-94e1-60213ab1f814\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"PrivilegedRoleAdmins\"",
+         "oldValue": null
+        }
+       ],
+       "type": "User",
+       "userPrincipalName": "ava.brown@lab.example"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "7c1e3a5b-9d2f-4e6a-8b0c-1d3f5a7c9e2b",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": true,
+   "name": "true_positive #6"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "a PIM activation of an eligible role",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Add member to role",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Add member to role",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "app": {
+       "appId": null,
+       "displayName": "MS-PIM",
+       "servicePrincipalId": "26439afb-f5b9-4e51-a821-05b24506b262",
+       "servicePrincipalName": null
+      }
+     },
+     "loggedByService": "Core Directory",
+     "operationType": "Assign",
+     "result": "success",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"4c609f03-ed46-4684-8ce9-40b7d632fbe1\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Global Administrator\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"62e90394-69f5-4237-9190-012177145e10\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"TenantAdmins\"",
+         "oldValue": null
+        }
+       ],
+       "type": "User",
+       "userPrincipalName": "ava.brown@lab.example"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "4c609f03-ed46-4684-8ce9-40b7d632fbe1",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": true,
+   "name": "true_positive #7"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "Application Administrator assigned to a guest",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Add member to role",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Add member to role",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "user": {
+       "displayName": null,
+       "id": "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+       "ipAddress": "203.0.113.24",
+       "roles": [],
+       "userPrincipalName": "admin@lab.example"
+      }
+     },
+     "loggedByService": "Core Directory",
+     "operationType": "Assign",
+     "result": "success",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"4c609f03-ed46-4684-8ce9-40b7d632fbe1\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Application Administrator\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"62e90394-69f5-4237-9190-012177145e10\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"TenantAdmins\"",
+         "oldValue": null
+        }
+       ],
+       "type": "User",
+       "userPrincipalName": "partner_ext#EXT#@lab.example"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "4c609f03-ed46-4684-8ce9-40b7d632fbe1",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": true,
+   "name": "true_positive #8"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "Privileged Authentication Administrator assigned to a user",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Add member to role",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Add member to role",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "user": {
+       "displayName": null,
+       "id": "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+       "ipAddress": "203.0.113.24",
+       "roles": [],
+       "userPrincipalName": "admin@lab.example"
+      }
+     },
+     "loggedByService": "Core Directory",
+     "operationType": "Assign",
+     "result": "success",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"4c609f03-ed46-4684-8ce9-40b7d632fbe1\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Privileged Authentication Administrator\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"62e90394-69f5-4237-9190-012177145e10\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"TenantAdmins\"",
+         "oldValue": null
+        }
+       ],
+       "type": "User",
+       "userPrincipalName": "ava.brown@lab.example"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "4c609f03-ed46-4684-8ce9-40b7d632fbe1",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": true,
+   "name": "true_positive #9"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "Directory Readers assigned to a service principal",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Add member to role",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Add member to role",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "user": {
+       "displayName": null,
+       "id": "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+       "ipAddress": "203.0.113.24",
+       "roles": [],
+       "userPrincipalName": "admin@lab.example"
+      }
+     },
+     "loggedByService": "Core Directory",
+     "operationType": "Assign",
+     "result": "success",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": "reporting-sp",
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"4c609f03-ed46-4684-8ce9-40b7d632fbe1\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Directory Readers\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"62e90394-69f5-4237-9190-012177145e10\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"TenantAdmins\"",
+         "oldValue": null
+        }
+       ],
+       "type": "ServicePrincipal"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "4c609f03-ed46-4684-8ce9-40b7d632fbe1",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": true,
+   "name": "true_positive #10"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "a role assigned by a service principal with RoleManagement.ReadWrite.Directory",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Add member to role",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Add member to role",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "app": {
+       "appId": "6f5e4d3c-2b1a-4c9d-8e7f-0a1b2c3d4e5f",
+       "displayName": "automation-sp",
+       "servicePrincipalId": "7a6b5c4d-3e2f-4a1b-9c8d-7e6f5a4b3c2d",
+       "servicePrincipalName": null
+      }
+     },
+     "loggedByService": "Core Directory",
+     "operationType": "Assign",
+     "result": "success",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": "backdoor-sp",
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"4c609f03-ed46-4684-8ce9-40b7d632fbe1\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Global Administrator\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"62e90394-69f5-4237-9190-012177145e10\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"TenantAdmins\"",
+         "oldValue": null
+        }
+       ],
+       "type": "ServicePrincipal"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "4c609f03-ed46-4684-8ce9-40b7d632fbe1",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": true,
+   "name": "true_positive #11"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "Global Administrator made eligible for a user by PIM",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Add eligible member to role",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Add eligible member to role",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "app": {
+       "appId": null,
+       "displayName": "MS-PIM",
+       "servicePrincipalId": "26439afb-f5b9-4e51-a821-05b24506b262",
+       "servicePrincipalName": null
+      }
+     },
+     "loggedByService": "Core Directory",
+     "operationType": "Assign",
+     "result": "success",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"4c609f03-ed46-4684-8ce9-40b7d632fbe1\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Global Administrator\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"62e90394-69f5-4237-9190-012177145e10\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"TenantAdmins\"",
+         "oldValue": null
+        }
+       ],
+       "type": "User",
+       "userPrincipalName": "ava.brown@lab.example"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "4c609f03-ed46-4684-8ce9-40b7d632fbe1",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": true,
+   "name": "true_positive #12"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "the service written in another letter case",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Add member to role",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Add member to role",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "user": {
+       "displayName": null,
+       "id": "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+       "ipAddress": "203.0.113.24",
+       "roles": [],
+       "userPrincipalName": "admin@lab.example"
+      }
+     },
+     "loggedByService": "CORE DIRECTORY",
+     "operationType": "Assign",
+     "result": "success",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"4c609f03-ed46-4684-8ce9-40b7d632fbe1\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Global Administrator\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"62e90394-69f5-4237-9190-012177145e10\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"TenantAdmins\"",
+         "oldValue": null
+        }
+       ],
+       "type": "User",
+       "userPrincipalName": "ava.brown@lab.example"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "4c609f03-ed46-4684-8ce9-40b7d632fbe1",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": true,
+   "name": "true_positive #13"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "Cloud Application Administrator assigned over an administrative unit",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Add scoped member to role",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Add scoped member to role",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "user": {
+       "displayName": null,
+       "id": "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+       "ipAddress": "203.0.113.24",
+       "roles": [],
+       "userPrincipalName": "admin@lab.example"
+      }
+     },
+     "loggedByService": "Core Directory",
+     "operationType": "Assign",
+     "result": "success",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"4c609f03-ed46-4684-8ce9-40b7d632fbe1\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Cloud Application Administrator\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"62e90394-69f5-4237-9190-012177145e10\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"TenantAdmins\"",
+         "oldValue": null
+        }
+       ],
+       "type": "User",
+       "userPrincipalName": "ava.brown@lab.example"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "4c609f03-ed46-4684-8ce9-40b7d632fbe1",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": true,
+   "name": "true_positive #14"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "an outcome written with a capital",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Add member to role",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Add member to role",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "user": {
+       "displayName": null,
+       "id": "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+       "ipAddress": "203.0.113.24",
+       "roles": [],
+       "userPrincipalName": "admin@lab.example"
+      }
+     },
+     "loggedByService": "Core Directory",
+     "operationType": "Assign",
+     "result": "Success",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"4c609f03-ed46-4684-8ce9-40b7d632fbe1\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Global Administrator\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"62e90394-69f5-4237-9190-012177145e10\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"TenantAdmins\"",
+         "oldValue": null
+        }
+       ],
+       "type": "User",
+       "userPrincipalName": "ava.brown@lab.example"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "4c609f03-ed46-4684-8ce9-40b7d632fbe1",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": true,
+   "name": "true_positive #15"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "an assignment that failed",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Add member to role",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Add member to role",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "user": {
+       "displayName": null,
+       "id": "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+       "ipAddress": "203.0.113.24",
+       "roles": [],
+       "userPrincipalName": "admin@lab.example"
+      }
+     },
+     "loggedByService": "Core Directory",
+     "operationType": "Assign",
+     "result": "failure",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"4c609f03-ed46-4684-8ce9-40b7d632fbe1\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Global Administrator\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"62e90394-69f5-4237-9190-012177145e10\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"TenantAdmins\"",
+         "oldValue": null
+        }
+       ],
+       "type": "User",
+       "userPrincipalName": "ava.brown@lab.example"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "4c609f03-ed46-4684-8ce9-40b7d632fbe1",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": false,
+   "name": "true_negative #1"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "the PIM service's own record of an assignment made outside PIM",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Add member to role outside of PIM (permanent)",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Add member to role outside of PIM (permanent)",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "user": {
+       "displayName": null,
+       "id": "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+       "ipAddress": "203.0.113.24",
+       "roles": [],
+       "userPrincipalName": "admin@lab.example"
+      }
+     },
+     "loggedByService": "PIM",
+     "operationType": "Assign",
+     "result": "success",
+     "resultReason": "",
+     "targetResources": [],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": false,
+   "name": "true_negative #2"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "the PIM service's record of an activation request",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Add member to role requested (PIM activation)",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Add member to role requested (PIM activation)",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "user": {
+       "displayName": null,
+       "id": "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+       "ipAddress": "203.0.113.24",
+       "roles": [],
+       "userPrincipalName": "admin@lab.example"
+      }
+     },
+     "loggedByService": "PIM",
+     "operationType": "Assign",
+     "result": "success",
+     "resultReason": "",
+     "targetResources": [],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": false,
+   "name": "true_negative #3"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "a role removed from a user",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Remove member from role",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Remove member from role",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "user": {
+       "displayName": null,
+       "id": "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+       "ipAddress": "203.0.113.24",
+       "roles": [],
+       "userPrincipalName": "admin@lab.example"
+      }
+     },
+     "loggedByService": "Core Directory",
+     "operationType": "Unassign",
+     "result": "success",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"4c609f03-ed46-4684-8ce9-40b7d632fbe1\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Global Administrator\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"62e90394-69f5-4237-9190-012177145e10\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"TenantAdmins\"",
+         "oldValue": null
+        }
+       ],
+       "type": "User",
+       "userPrincipalName": "ava.brown@lab.example"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "4c609f03-ed46-4684-8ce9-40b7d632fbe1",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": false,
+   "name": "true_negative #4"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "an eligible assignment removed",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Remove eligible member from role",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Remove eligible member from role",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "app": {
+       "appId": null,
+       "displayName": "MS-PIM",
+       "servicePrincipalId": "26439afb-f5b9-4e51-a821-05b24506b262",
+       "servicePrincipalName": null
+      }
+     },
+     "loggedByService": "Core Directory",
+     "operationType": "Unassign",
+     "result": "success",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"4c609f03-ed46-4684-8ce9-40b7d632fbe1\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Global Administrator\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"62e90394-69f5-4237-9190-012177145e10\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"TenantAdmins\"",
+         "oldValue": null
+        }
+       ],
+       "type": "User",
+       "userPrincipalName": "ava.brown@lab.example"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "4c609f03-ed46-4684-8ce9-40b7d632fbe1",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": false,
+   "name": "true_negative #5"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "a user added to a group",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Add member to group",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Add member to group",
+     "additionalDetails": [],
+     "category": "GroupManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "user": {
+       "displayName": null,
+       "id": "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+       "ipAddress": "203.0.113.24",
+       "roles": [],
+       "userPrincipalName": "admin@lab.example"
+      }
+     },
+     "loggedByService": "Core Directory",
+     "operationType": "Assign",
+     "result": "success",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": "Finance",
+       "id": "3d5f7a9c-1e2b-4c6d-8f0a-2b4c6d8e0f1a",
+       "modifiedProperties": [],
+       "type": "Group"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": false,
+   "name": "true_negative #6"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "a role definition changed",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Update role definition",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Update role definition",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "user": {
+       "displayName": null,
+       "id": "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+       "ipAddress": "203.0.113.24",
+       "roles": [],
+       "userPrincipalName": "admin@lab.example"
+      }
+     },
+     "loggedByService": "Core Directory",
+     "operationType": "Update",
+     "result": "success",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"4c609f03-ed46-4684-8ce9-40b7d632fbe1\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Global Administrator\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"62e90394-69f5-4237-9190-012177145e10\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"TenantAdmins\"",
+         "oldValue": null
+        }
+       ],
+       "type": "User",
+       "userPrincipalName": "ava.brown@lab.example"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "4c609f03-ed46-4684-8ce9-40b7d632fbe1",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": false,
+   "name": "true_negative #7"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "an assignment that timed out",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Add member to role",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Add member to role",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "user": {
+       "displayName": null,
+       "id": "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+       "ipAddress": "203.0.113.24",
+       "roles": [],
+       "userPrincipalName": "admin@lab.example"
+      }
+     },
+     "loggedByService": "Core Directory",
+     "operationType": "Assign",
+     "result": "timeout",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"4c609f03-ed46-4684-8ce9-40b7d632fbe1\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Global Administrator\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"62e90394-69f5-4237-9190-012177145e10\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"TenantAdmins\"",
+         "oldValue": null
+        }
+       ],
+       "type": "User",
+       "userPrincipalName": "ava.brown@lab.example"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "4c609f03-ed46-4684-8ce9-40b7d632fbe1",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": false,
+   "name": "true_negative #8"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "a scoped assignment that failed",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Add scoped member to role",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Add scoped member to role",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "user": {
+       "displayName": null,
+       "id": "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+       "ipAddress": "203.0.113.24",
+       "roles": [],
+       "userPrincipalName": "admin@lab.example"
+      }
+     },
+     "loggedByService": "Core Directory",
+     "operationType": "Assign",
+     "result": "failure",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"4c609f03-ed46-4684-8ce9-40b7d632fbe1\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Global Administrator\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"62e90394-69f5-4237-9190-012177145e10\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"TenantAdmins\"",
+         "oldValue": null
+        }
+       ],
+       "type": "User",
+       "userPrincipalName": "ava.brown@lab.example"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "4c609f03-ed46-4684-8ce9-40b7d632fbe1",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": false,
+   "name": "true_negative #9"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "the PIM service's record of a completed eligible assignment",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Add eligible member to role in PIM completed (permanent)",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Add eligible member to role in PIM completed (permanent)",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "user": {
+       "displayName": null,
+       "id": "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+       "ipAddress": "203.0.113.24",
+       "roles": [],
+       "userPrincipalName": "admin@lab.example"
+      }
+     },
+     "loggedByService": "PIM",
+     "operationType": "Assign",
+     "result": "success",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"4c609f03-ed46-4684-8ce9-40b7d632fbe1\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Global Administrator\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"62e90394-69f5-4237-9190-012177145e10\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"TenantAdmins\"",
+         "oldValue": null
+        }
+       ],
+       "type": "User",
+       "userPrincipalName": "ava.brown@lab.example"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "4c609f03-ed46-4684-8ce9-40b7d632fbe1",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": false,
+   "name": "true_negative #10"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "the PIM service's record of a completed activation",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Add member to role completed (PIM activation)",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Add member to role completed (PIM activation)",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "user": {
+       "displayName": null,
+       "id": "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+       "ipAddress": "203.0.113.24",
+       "roles": [],
+       "userPrincipalName": "admin@lab.example"
+      }
+     },
+     "loggedByService": "PIM",
+     "operationType": "Assign",
+     "result": "success",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"4c609f03-ed46-4684-8ce9-40b7d632fbe1\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Global Administrator\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"62e90394-69f5-4237-9190-012177145e10\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"TenantAdmins\"",
+         "oldValue": null
+        }
+       ],
+       "type": "User",
+       "userPrincipalName": "ava.brown@lab.example"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "4c609f03-ed46-4684-8ce9-40b7d632fbe1",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": false,
+   "name": "true_negative #11"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "a role removed from a service principal",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Remove member from role",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Remove member from role",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "user": {
+       "displayName": null,
+       "id": "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+       "ipAddress": "203.0.113.24",
+       "roles": [],
+       "userPrincipalName": "admin@lab.example"
+      }
+     },
+     "loggedByService": "Core Directory",
+     "operationType": "Unassign",
+     "result": "success",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": "reporting-sp",
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"4c609f03-ed46-4684-8ce9-40b7d632fbe1\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Global Administrator\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"62e90394-69f5-4237-9190-012177145e10\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"TenantAdmins\"",
+         "oldValue": null
+        }
+       ],
+       "type": "ServicePrincipal"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "4c609f03-ed46-4684-8ce9-40b7d632fbe1",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": false,
+   "name": "true_negative #12"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "a scoped role removed",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Remove scoped member from role",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Remove scoped member from role",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "user": {
+       "displayName": null,
+       "id": "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+       "ipAddress": "203.0.113.24",
+       "roles": [],
+       "userPrincipalName": "admin@lab.example"
+      }
+     },
+     "loggedByService": "Core Directory",
+     "operationType": "Unassign",
+     "result": "success",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"4c609f03-ed46-4684-8ce9-40b7d632fbe1\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Global Administrator\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"62e90394-69f5-4237-9190-012177145e10\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"TenantAdmins\"",
+         "oldValue": null
+        }
+       ],
+       "type": "User",
+       "userPrincipalName": "ava.brown@lab.example"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "4c609f03-ed46-4684-8ce9-40b7d632fbe1",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": false,
+   "name": "true_negative #13"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "an application permission granted to a service principal",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Add app role assignment to service principal",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Add app role assignment to service principal",
+     "additionalDetails": [],
+     "category": "ApplicationManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "user": {
+       "displayName": null,
+       "id": "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+       "ipAddress": "203.0.113.24",
+       "roles": [],
+       "userPrincipalName": "admin@lab.example"
+      }
+     },
+     "loggedByService": "Core Directory",
+     "operationType": "Assign",
+     "result": "success",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"4c609f03-ed46-4684-8ce9-40b7d632fbe1\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Global Administrator\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"62e90394-69f5-4237-9190-012177145e10\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"TenantAdmins\"",
+         "oldValue": null
+        }
+       ],
+       "type": "User",
+       "userPrincipalName": "ava.brown@lab.example"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "4c609f03-ed46-4684-8ce9-40b7d632fbe1",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": false,
+   "name": "true_negative #14"
+  },
+  {
+   "event": {
+    "Level": 4,
+    "_case": "a custom role definition added",
+    "callerIpAddress": "203.0.113.24",
+    "category": "AuditLogs",
+    "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+    "durationMs": 0,
+    "operationName": "Add role definition",
+    "operationVersion": "1.0",
+    "properties": {
+     "activityDateTime": "2026-12-13T20:40:05.1234567+00:00",
+     "activityDisplayName": "Add role definition",
+     "additionalDetails": [],
+     "category": "RoleManagement",
+     "correlationId": "1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e",
+     "id": "Directory_1f3e5d7c-9b2a-4c6e-8f0d-2b4d6f8a0c1e_WXYZ1_87654321",
+     "initiatedBy": {
+      "user": {
+       "displayName": null,
+       "id": "8a1b2c3d-4e5f-4a6b-9c7d-0e1f2a3b4c5d",
+       "ipAddress": "203.0.113.24",
+       "roles": [],
+       "userPrincipalName": "admin@lab.example"
+      }
+     },
+     "loggedByService": "Core Directory",
+     "operationType": "Add",
+     "result": "success",
+     "resultReason": "",
+     "targetResources": [
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "99c677b8-a4ae-478c-9ccc-57043a2843a5",
+       "modifiedProperties": [
+        {
+         "displayName": "Role.ObjectID",
+         "newValue": "\"4c609f03-ed46-4684-8ce9-40b7d632fbe1\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.DisplayName",
+         "newValue": "\"Global Administrator\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.TemplateId",
+         "newValue": "\"62e90394-69f5-4237-9190-012177145e10\"",
+         "oldValue": null
+        },
+        {
+         "displayName": "Role.WellKnownObjectName",
+         "newValue": "\"TenantAdmins\"",
+         "oldValue": null
+        }
+       ],
+       "type": "User",
+       "userPrincipalName": "ava.brown@lab.example"
+      },
+      {
+       "administrativeUnits": [],
+       "displayName": null,
+       "id": "4c609f03-ed46-4684-8ce9-40b7d632fbe1",
+       "modifiedProperties": [],
+       "type": "Role"
+      }
+     ],
+     "userAgent": null
+    },
+    "resourceId": "/tenants/0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0/providers/Microsoft.aadiam",
+    "resultSignature": "None",
+    "tenantId": "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0",
+    "time": "2026-12-13T20:40:05.1234567Z"
+   },
+   "fires": false,
+   "name": "true_negative #15"
+  }
+ ]
+}

@@ -1,0 +1,84 @@
+id: file_encryption
+name: Files the run created encrypted with AES-256, key kept for recovery
+platform: windows
+mitre:
+  technique: T1486
+  technique_name: Data Encrypted for Impact
+  tactics: [impact]
+objective: >
+  Encrypt files the way ransomware that writes each encrypted copy as a new file does, and prove the
+  file encryption burst and the ransom note burst correlations count them: twenty documents the run writes
+  itself, one in each of twenty folders, each encrypted with AES-256 into <name>.rasdlock, the plain copy
+  removed and a note of one name left in each folder. The key and every file's hash are kept, so cleanup
+  recovers each file exactly before anything is removed, and no file that existed before the run is read
+  or written.
+prerequisites:
+  - Windows lab VM, PowerShell 5.1 or 7 (no administrator rights needed)
+  - "Sysmon with FileCreate (Event ID 11) for files whose name carries a document's extension followed by another, and for text, HTML, HTA and RTF files named like a ransom note (red/lab/sysmon-rasd.xml); Defender for Endpoint records the same files as DeviceFileEvents"
+safety:
+  - Runs only with -LabConfirmed on a disposable lab VM you own; the lab guard checks the machine itself
+  - Every file read or written is under C:\ProgramData\<marker>\file_encryption, made by the run
+  - The AES key, its IV and each file's SHA-256 are written before any file is encrypted, so cleanup recovers every file and checks it
+execution:
+  - "Twenty files doc01.txt ... doc20.txt written one per folder under C:\\ProgramData\\<marker>\\file_encryption\\data\\share01 ... share20, each one's SHA-256 recorded in key.json with the key and IV"
+  - "Each file encrypted with AES-256 into doc01.txt.rasdlock ..., the plain copy removed, then README-<marker>.txt left in each of the twenty folders"
+  - cleanup.ps1 decrypts every .rasdlock file with key.json, checks each SHA-256 and only then removes the run's folder
+steps:
+  - id: encrypt_run_files
+    name: Files the run created encrypted with AES-256, key kept for recovery
+    script: emulate_file_encryption.ps1
+    detections: []
+    correlations: [T1486_file_encryption_burst, T1486_ransom_note_burst]
+scripts:
+  cleanup: cleanup.ps1
+telemetry:
+  - source: Sysmon
+    event: "11 · FileCreate"
+    description: One file per document, named after it with .rasdlock appended, written by the encrypting process
+    fields:
+      Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+      TargetFilename: 'C:\ProgramData\<marker>\file_encryption\data\share01\doc01.txt.rasdlock'
+    used_by: [T1486_file_encryption_burst]
+  - source: Sysmon
+    event: "11 · FileCreate"
+    description: The note of one name left in each of the twenty folders, written by the encrypting process
+    fields:
+      Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+      TargetFilename: 'C:\ProgramData\<marker>\file_encryption\data\share01\README-<marker>.txt'
+    used_by: [T1486_ransom_note_burst]
+  - source: Sysmon
+    event: "23 · FileDelete"
+    description: The plain copy removed after encryption, when the configuration archives deletions
+logging:
+  - "Sysmon with FileCreate (Event ID 11) for document names followed by another extension and for note-like text, HTML, HTA and RTF names (red/lab/sysmon-rasd.xml)"
+  - "Defender for Endpoint: DeviceFileEvents, ActionType FileCreated"
+dfir_artifacts:
+  - artifact: The written files and the notes
+    location: The folders the burst wrote to
+    collect: "Get-ChildItem -LiteralPath <folder> -File | Select-Object FullName, Length, CreationTimeUtc, LastWriteTimeUtc"
+    purpose: Which documents were written under the new extension, and whether their originals are gone
+  - artifact: File creation records of the burst
+    location: Sysmon EID 11 / DeviceFileEvents
+    collect: "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; Id=11} | Where-Object { $_.Message -match '\\.rasdlock' }"
+    purpose: The writing process, its account and the time span of the burst
+  - artifact: The writing process and its parent
+    location: Sysmon 1 / Security 4688
+    collect: "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; Id=1} | Where-Object { $_.Message -match '<ProcessGuid of the writer>' }"
+    purpose: The command, the account and the chain that started the encryptor
+cleanup:
+  actions:
+    - Decrypts every .rasdlock file with the run's key.json and checks each file's SHA-256 against the hash recorded before encryption
+    - Removes C:\ProgramData\<marker>\file_encryption, and the marker folder when it is empty, only when every file recovered
+  verify: Every file recovered to its recorded hash and no folder of the marker is left; a file that does not recover keeps the folder and fails the cleanup
+sample_output:
+  console: |
+    [T1486] 20 files of rasd_1a2b3c4d encrypted to .rasdlock in 20 folders, a note in each; key kept in C:\ProgramData\rasd_1a2b3c4d\file_encryption\key.json
+    [cleanup] 20 of 20 files recovered with their recorded SHA-256
+    [cleanup] verified: folder of rasd_1a2b3c4d removed
+  scenarios:
+    - correlation: T1486_file_encryption_burst
+      scenario: lab emulation - twenty documents encrypted in one second
+    - correlation: T1486_ransom_note_burst
+      scenario: lab emulation - a note in each of twenty folders in one second
+dfir_playbook: dfir/playbooks/file_encryption.md
+purple_scenario: purple/scenarios/T1486_file_encryption_burst.md

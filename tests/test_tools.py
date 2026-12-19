@@ -1,6 +1,7 @@
 """Tests for the RASD toolchain: fuzzer, replay, doctor, explain, linter, banner (python -m unittest)."""
 import copy
 import csv
+import fnmatch
 import dataclasses
 import hashlib
 import io
@@ -13,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from types import MappingProxyType
 from unittest import mock
 import warnings
 import zipfile
@@ -33,6 +35,7 @@ import convert  # noqa: E402
 import links  # noqa: E402
 import red  # noqa: E402
 import tune  # noqa: E402
+import adopt  # noqa: E402
 import doctor  # noqa: E402
 import evidence  # noqa: E402
 import fuzz  # noqa: E402
@@ -60,7 +63,7 @@ class Fuzzer(unittest.TestCase):
         seen = set()
         for name, cat, new in fuzz.variants(ev):
             self.assertNotEqual(new, ev, name)
-            self.assertIn(cat, ("semantic", "normalization", "plausible"))
+            self.assertIn(cat, ("semantic", "normalization", "plausible", "proven"))
             key = str(sorted(new.items()))
             self.assertNotIn(key, seen, name)
             seen.add(key)
@@ -310,6 +313,83 @@ class Doctor(unittest.TestCase):
         self.assertEqual(r["verdict"], "DEGRADED")
         self.assertTrue(any("1024 chars" in i for i in r["issues"]))
 
+    def _original_file_name(self, values):
+        base = {"Channel": "Microsoft-Windows-Sysmon/Operational", "EventID": 1, "Image": "C:\\x\\a.exe",
+                "CommandLine": "a.exe", "ParentImage": "C:\\b.exe", "User": "LAB\\u", "ParentCommandLine": "b",
+                "Computer": "FS01"}
+        dets = [d for d in load_detections() if d.id == "T1059.001_powershell_encoded_command"]
+        return doctor.diagnose([dict(base, OriginalFileName=v) for v in values], dets)[0]
+
+    def test_a_dash_the_sensor_wrote_is_not_a_lost_field(self):
+        # Sysmon's "-" for a binary with no version resource arrived whole: the source is not degraded by it
+        r = self._original_file_name(["PowerShell.EXE"] * 30 + ["-"] * 10)
+        self.assertFalse(any("OriginalFileName" in i for i in r["issues"]), r["issues"])
+
+    def test_a_field_the_pipeline_lost_still_degrades(self):
+        r = self._original_file_name(["PowerShell.EXE"] * 30 + [""] * 10)
+        self.assertEqual(r["verdict"], "DEGRADED")
+        self.assertTrue(any("'OriginalFileName' empty in 25%" in i for i in r["issues"]), r["issues"])
+
+    DECOY = MappingProxyType({"node_id": "lab-canary-01", "dst_host": "192.168.56.131", "dst_port": 80,
+                              "utc_time": "2026-12-08 10:00:00.000000"})
+
+    def _decoy(self, events):
+        dets = [d for d in load_detections() if d.id == "T1046_decoy_service_interaction"]
+        return doctor.diagnose(events, dets)[0]
+
+    def test_a_decoy_s_own_start_records_do_not_degrade_the_rule_that_reads_its_touches(self):
+        # seen on the lab pilot: nine start records with no client address beside six login attempts read as
+        # 'src_host' empty in 60% of events, and the scan answered fix first
+        touches = [dict(self.DECOY, logtype=3001, src_host="192.168.56.132", src_port=50000 + i) for i in range(6)]
+        starts = [dict(self.DECOY, logtype=1001, src_host="", dst_port=-1) for _ in range(9)]
+        r = self._decoy(touches + starts)
+        self.assertEqual((r["verdict"], r["issues"], r["coverage"]["src_host"]), ("READY", [], 100.0))
+
+    def test_a_decoy_nobody_touched_is_quiet_and_its_canary_lifts_it(self):
+        starts = [dict(self.DECOY, logtype=1001, src_host="", dst_port=-1) for _ in range(9)]
+        r = self._decoy(starts)
+        self.assertEqual(r["verdict"], "QUIET")
+        self.assertIn("none of the 25 kinds of record it reads (logtype) is among 9 records of its log", r["issues"][0])
+        proof = {"run": "p2", "host": "lab-web01", "state": "alive", "logsource": "opencanary/honeypot", "event_id": None}
+        self.assertEqual(adopt.proof_of(r, [proof]), [proof])
+
+    def test_a_touch_that_lost_its_client_address_still_degrades(self):
+        touches = [dict(self.DECOY, logtype=3001, src_host="192.168.56.132", src_port=50000 + i) for i in range(6)]
+        r = self._decoy(touches + [dict(self.DECOY, logtype=4002, src_host="")] * 2)
+        self.assertEqual((r["verdict"], r["issues"]), ("DEGRADED", ["'src_host' empty in 25% of events"]))
+
+    def test_replay_names_the_canary_an_alert_fired_on(self):
+        self.assertEqual(replay.canary_of({"_event": {"ServiceName": "rasd-canary-0123456789ab", "EventID": 7045}}), "0123456789ab")
+        self.assertEqual(replay.canary_of({"_event": {"CommandLine": 'cmd.exe /c "echo RASD-CANARY-ABCDEF012345"'}}), "abcdef012345")
+        self.assertIsNone(replay.canary_of({"_event": {"ServiceName": "rasd-canary-notatoken"}}))
+        self.assertIsNone(replay.canary_of({"correlation": {}}))
+
+    def _clears(self, events):
+        dets = [d for d in load_detections() if d.id in ("T1685.005_security_log_cleared", "T1078.002_honey_account_authentication")]
+        return {r["detection"]: r for r in doctor.diagnose(events, dets)}
+
+    def test_a_log_that_arrives_without_the_rare_event_is_quiet_not_blind(self):
+        # 30 Security records and no 1102: nobody cleared the log, or it is not audited. Listening cannot tell.
+        logons = [{"Channel": "Security", "EventID": 4624, "Computer": "FS01", "TargetUserName": "u", "IpAddress": "-",
+                   "LogonType": "3"} for _ in range(30)]
+        r = self._clears(logons)["T1685.005_security_log_cleared"]
+        self.assertEqual(r["verdict"], "QUIET")
+        self.assertIn("make it happen once", r["fixes"][0])
+
+    def test_a_log_missing_what_every_host_writes_is_blind(self):
+        # a Security log with no logon at all is not a quiet day: logon auditing is off
+        other = [{"Channel": "Security", "EventID": 4688, "Computer": "FS01"} for _ in range(30)]
+        self.assertEqual(self._clears(other)["T1078.002_honey_account_authentication"]["verdict"], "BLIND")
+
+    def test_a_source_whose_log_is_absent_is_blind(self):
+        web = [{"cs-uri-stem": "/", "sc-status": "200", "c-ip": "10.0.0.1"} for _ in range(30)]
+        self.assertEqual(self._clears(web)["T1685.005_security_log_cleared"]["verdict"], "BLIND")
+
+    def test_a_field_that_is_only_ever_a_dash_is_reported(self):
+        r = self._original_file_name(["-"] * 30)
+        self.assertEqual(r["verdict"], "DEGRADED")
+        self.assertTrue(any("never fills it" in i for i in r["issues"]), r["issues"])
+
 
 class Explain(unittest.TestCase):
     def test_trace_agrees_with_matches(self):
@@ -553,6 +633,23 @@ class EvidenceBinding(unittest.TestCase):
         self.assertEqual(evidence.find_hits(det, {**base, "marker": "rasd_ffffffff"}, [ev], grace=60), [])
         self.assertEqual(evidence.find_hits(det, {**base, "marker": ""}, [ev], grace=60), [])      # no marker, no binding
 
+    def test_a_record_that_names_no_host_is_bound_by_the_run_s_token_alone(self):
+        det = find_detection("T1552.007_kubernetes_secret_read")
+        ev = {"kind": "Event", "apiVersion": "audit.k8s.io/v1", "stage": "ResponseComplete", "verb": "get",
+              "requestReceivedTimestamp": "2026-12-13T13:05:49.100000Z", "user": {"username": "kubernetes-admin"},
+              "objectRef": {"resource": "secrets", "namespace": "rasd-1a2b3c4d", "name": "rasd-token"}}
+        step = {"host": "runnervm5g69j", "host_ips": ["10.1.0.157"], "detections": [det.id], "marker": "rasd_1a2b3c4d",
+                "utc_start": "2026-12-13T13:05:48.596Z", "utc_end": "2026-12-13T13:05:51.644Z",
+                "bind": {det.id: "rasd-{hex}"}}
+        hits = evidence.find_hits(det, step, [ev], grace=60)
+        self.assertEqual(len(hits), 1)
+        self.assertIn("names no host", hits[0][2])
+        other = {**ev, "objectRef": {**ev["objectRef"], "namespace": "payments"}}
+        self.assertEqual(evidence.find_hits(det, step, [other], grace=60), [], "another namespace's read in the same minute")
+        self.assertEqual(evidence.find_hits(det, {**step, "bind": {}}, [ev], grace=60), [], "no token, no binding")
+        logged = {**ev, "host": "another-node"}
+        self.assertEqual(evidence.find_hits(det, step, [logged], grace=60), [], "a record that names another host")
+
     def test_netbios_name_binds_workstation_fields(self):
         step = {"host": "lab-workstation-0001", "host_netbios": "LAB-WORKSTATION", "host_ips": []}
         ntlm = {"EventID": 4776, "Computer": "DC01.lab.local", "Workstation": "LAB-WORKSTATION"}
@@ -583,6 +680,18 @@ class EvidenceBinding(unittest.TestCase):
         alert = {"_time": "2026-10-12T06:04:00Z", "ss_name": f"RASD - {det.id}", "alert_host": "LAB-SRV01"}
         self.assertEqual(len(evidence.find_alerts(det, step, [alert], grace=900)), 1)
         self.assertEqual(evidence.find_alerts(det, {**step, "targets": []}, [alert], grace=900), [])
+
+    def test_a_web_server_alert_is_the_clients_step(self):
+        """The decoy beacon is logged by the web server for the host that opened the document: its SIEM alert names
+        the web server (the lab's Splunk, 19 Dec 2026), as a 4769 alert names the DC, and still belongs to the step."""
+        det = find_detection("T1039_decoy_document_beacon")
+        step = {"host": "FS01.lab.local", "host_netbios": "FS01", "utc_start": "2026-12-19T12:09:10Z",
+                "utc_end": "2026-12-19T12:09:16Z", "host_ips": ["192.168.56.132"]}
+        alert = {"_time": "2026-12-19T12:15:09Z", "ss_name": f"RASD - {det.id}", "host": "lab-web01"}
+        self.assertEqual(len(evidence.find_alerts(det, step, [alert], grace=900)), 1)
+        other = find_detection("T1059.001_powershell_encoded_command")
+        self.assertEqual(evidence.find_alerts(other, step, [{**alert, "ss_name": f"RASD - {other.id}"}], grace=900), [],
+                         "a host-logged rule's alert on another host is not the step's")
 
     def test_runner_records_the_address_a_target_sees(self):
         sys.path.insert(0, str(ROOT / "red"))
@@ -1064,10 +1173,27 @@ class SplunkApp(unittest.TestCase):
         self.assertEqual(_dt.strptime(stamp, decoy["TIME_FORMAT"].replace("%6N", "%f")).isoformat(), "2026-11-21T00:49:13.858176",
                          "the UTC time is read, not the decoy host's local time that comes first in the record")
         self.assertIn("opencanary", splunk_app.MAPPINGS["spl"]["logsources"]["opencanary/honeypot"])
-        for sourcetype in ("rasd:alert", "rasd:health"):
+        for sourcetype in ("rasd:alert", "rasd:health", "rasd:shadow"):
             self.assertEqual(props.get(sourcetype, "DATETIME_CONFIG"), "CURRENT", sourcetype)
         written = set(re.findall(r"action\.logevent\.param\.sourcetype = (\S+)", self.files[splunk_app.OUT / "rasd" / "default" / "savedsearches.conf"]))
-        self.assertEqual(written, {"rasd:alert", "rasd:health"})
+        self.assertEqual(written, {"rasd:alert", "rasd:health", "rasd:shadow"})
+
+    def test_a_promoted_part_of_a_shadow_is_an_alert_apart_from_the_detections(self):
+        parts = [s for s in self.saved.sections() if s.startswith(splunk_app.SHADOW_PREFIX)]
+        self.assertEqual(len(parts), 4)
+        for name in parts:
+            sec = self.saved[name]
+            stem = name.removeprefix(splunk_app.SHADOW_PREFIX)
+            query = (ROOT / "queries" / "shadows" / "promoted" / "spl" / f"{stem}.spl").read_text(encoding="utf-8")
+            self.assertTrue(sec["search"].startswith(splunk_app.one_line(query) + f' | eval rasd_shadow="{stem}"'), name)
+            self.assertEqual((sec["enableSched"], sec["cron_schedule"], sec["alert.severity"]), ("1", splunk_app.SCHEDULE, "5"))
+            self.assertEqual(sec["action.logevent.param.sourcetype"], "rasd:shadow")
+            self.assertNotIn("detection=", sec["action.logevent.param.event"])     # the evidence exports read detections only
+            self.assertIn(f'of="{stem.rsplit(".", 1)[0]}"', sec["action.logevent.param.event"])
+        # no export reads a promoted part's alert: they take sourcetype rasd:alert or the names RASD - T*, and no part has one
+        self.assertTrue(all('sourcetype="rasd:alert"' in q or f'"{splunk_app.ALERT_PREFIX}T*"' in q for q in splunk_app.EXPORTS.values()))
+        for name in parts:
+            self.assertFalse(fnmatch.fnmatchcase(name, splunk_app.ALERT_PREFIX + "T*"), name)
 
     def test_indexes_cover_every_index_the_queries_read(self):
         conf = self.files[splunk_app.OUT / "rasd" / "default" / "indexes.conf"]
@@ -1842,6 +1968,15 @@ class Profiles(unittest.TestCase):
                 self.assertEqual(best, name)
         self.assertEqual(profiles.detect(load_jsonl(ROOT / "samples" / "doctor" / "ecs-export.jsonl"))[0], "elastic-ecs")
 
+
+    def test_the_hint_for_a_better_profile_counts_fields_and_says_so(self):
+        raw = load_jsonl(ROOT / "samples" / "doctor" / "ecs-export.jsonl")
+        best, scores = profiles.detect(raw)
+        self.assertGreater(scores[best], len(raw), "the score counts the fields the rules find, so it can pass the number of events")
+        told = profiles.fit_text(best, scores, len(raw))
+        self.assertEqual(told, f"read with elastic-ecs, the first {len(raw)} events give the rules {scores[best]} of the fields they read; "
+                               f"read as they are, {scores[profiles.NATIVE]}")
+        self.assertNotIn("events reach", told)
     def test_profiles_are_well_formed_and_documented(self):
         import yaml
         for name in profiles.names():
@@ -1958,6 +2093,17 @@ class Chain(unittest.TestCase):
     def test_no_chain_item_is_missing(self):
         for t in self.repo.techniques():
             self.assertNotIn("missing", self.repo.checklist(t).values(), t)
+
+    def test_a_control_plane_rule_is_bound_by_its_run_token(self):
+        det = self.repo.by_id["T1552.007_kubernetes_secret_read"]
+        self.assertEqual(chain.binding_of(self.repo, det, {"bind": {det.id: "rasd-{hex}"}}, "linux"),
+                         "names no host; carries the run token")
+        self.assertEqual(chain.binding_of(self.repo, det, {}, "linux"), "names no host: binds only by a run token")
+        tests = [t for t in self.repo.red if t["id"] in ("k8s_secret_read", "aws_cloudtrail_logging_stop",
+                                                          "aws_iam_login_profile", "azure_diagnostic_setting_removal")]
+        self.assertEqual(len(tests), 4)
+        for test in tests:
+            self.assertTrue(all(step.get("bind") for step in test["steps"]), test["id"])
 
     def test_primary_mappings_follow_attack_v19_and_v18_aliases_hold(self):
         self.assertEqual(chain.attack_alias_errors(self.repo), [])
@@ -2227,7 +2373,7 @@ class DefenderAdvancedHunting(unittest.TestCase):
         self.assertGreaterEqual(len(covered), 7)
         for k, r in covered.items():
             self.assertEqual(r["mde"], [], k)
-            self.assertEqual(r["mde_rows"], 2 * r["events"], k)
+            self.assertEqual(r["mde_rows"], 2 * (r["events"] - r["witness_events"]), k)    # no Defender row for a witness
 
     def test_injected_generator_bugs_are_caught(self):
         original = convert.defender_expression
@@ -2296,7 +2442,7 @@ class FrontDoor(unittest.TestCase):
 
     def test_the_front_door_is_short_and_every_command_on_it_exists(self):
         front = self.rasd.FRONT
-        self.assertLessEqual(len(front.strip().splitlines()), 12)
+        self.assertLessEqual(len(front.strip().splitlines()), 18)
         named = re.findall(r"^  rasd (\w+)", front, re.M)
         self.assertGreaterEqual(len(named), 5)
         for cmd in named:
@@ -2304,7 +2450,7 @@ class FrontDoor(unittest.TestCase):
 
     def test_help_all_names_every_command_and_every_companion(self):
         doc = self.rasd.__doc__
-        listed = {m.group(1) for line in doc.splitlines() if (m := re.match(r"^.{13} ([a-z]+)(?: |$)", line))}
+        listed = {m.group(1) for line in doc.splitlines() if (m := re.match(r"^.{13} ([a-z][a-z-]*)(?: |$)", line))}
         self.assertEqual(sorted(set(self.rasd.COMMANDS) - listed), [])
         for parent, sub in self.rasd.SECOND:
             self.assertRegex(doc, rf"(?m)^ {{16}}{sub} ", f"{parent} {sub}")
@@ -2712,8 +2858,14 @@ class Deceive(unittest.TestCase):
     def test_inventory_agrees_with_rules_tests_red_tests_and_configuration(self):
         doc = deceive.load_inventory()
         self.assertEqual(deceive.check(doc), [])
-        self.assertEqual(len(doc["decoys"]), 9)
+        self.assertEqual(len(doc["decoys"]), 11)
         self.assertEqual({d["kind"] for d in doc["decoys"]}, set(deceive.KINDS))
+
+    def test_the_metrics_line_names_every_kind_it_counts(self):
+        line = chain.deceive_line("../")
+        total = int(re.match(r"(\d+) decoys", line).group(1))
+        named = [int(n) for n in re.findall(r"(\d+) [a-z ]+?(?:,|\))", line[:line.index(")") + 1])]
+        self.assertEqual((total, sum(named)), (len(deceive.load_inventory()["decoys"]),) * 2)
 
     def test_check_catches_a_decoy_missing_from_its_rule_and_from_its_tests(self):
         doc = copy.deepcopy(deceive.load_inventory())
@@ -2723,10 +2875,44 @@ class Deceive(unittest.TestCase):
         self.assertTrue(any("does not list the decoy account 'svc_not_planted'" in e for e in errs), errs)
         self.assertTrue(any("no true positive carries the decoy 'svc_not_planted'" in e for e in errs), errs)
         service = next(d for d in doc["decoys"] if d["kind"] == "service")
-        service["modules"].append("redis")
+        service["modules"].append("tftp")
         errs = deceive.check(doc)
-        self.assertTrue(any("lacks the event codes ['17001']" in e for e in errs), errs)
+        self.assertTrue(any("lacks the event codes ['10001']" in e for e in errs), errs)
         self.assertTrue(any("settings.json: enables" in e for e in errs), errs)
+
+    def test_a_decoy_web_path_must_be_the_rule_s_published_somewhere_and_read_by_the_shadow(self):
+        import urlpath
+        doc = copy.deepcopy(deceive.load_inventory())
+        web = next(d for d in doc["decoys"] if d["kind"] == "web_path")
+        self.assertEqual(deceive.identity(web), "/api/v1/backup")
+        web["path"] = "/api/v2/export"
+        errs = deceive.check(doc)
+        self.assertTrue(any("does not list the decoy path '/api/v2/export' under cs-uri-stem|startswith" in e for e in errs), errs)
+        self.assertTrue(any("no shadow in shadows.yml holds the pattern of '/api/v2/export'" in e and "rasd shadow path /api/v2/export" in e
+                            for e in errs), errs)
+        self.assertTrue(any("no true positive carries the decoy '/api/v2/export'" in e for e in errs), errs)
+        for bad, why in (("api/v1/backup", "starts with /"), ("/api/v1/%62ackup", "holds no escape"), ("/api//backup", "none of them is empty")):
+            web["path"] = bad
+            self.assertTrue(any(f"path '{bad}'" in e and why in e for e in deceive.check(doc)), bad)
+        web["path"] = "/api/v1/backup"
+        del web["published_in"]
+        self.assertTrue(any("missing 'published_in'" in e for e in deceive.check(doc)))
+        shadows = yaml.safe_load((ROOT / "detect" / "detections" / web["detection"] / "shadows.yml").read_text(encoding="utf-8"))["shadows"]
+        self.assertIn(urlpath.spelled("/api/v1/backup"), deceive.stem_values(shadows[0], "re", selections_only=False))
+
+    def test_a_beacon_s_token_prefix_must_be_read_by_a_shadow_under_its_other_spellings(self):
+        import urlpath
+        doc = deceive.load_inventory()
+        beacon = next(d for d in doc["decoys"] if d["kind"] == "document_beacon")
+        rule = yaml.safe_load((ROOT / "detect" / "detections" / beacon["detection"] / "rule.yml").read_text(encoding="utf-8"))
+        self.assertEqual(deceive.beacon_errors(beacon, rule, beacon["detection"]), [])
+        self.assertTrue(deceive.shadow_holds(beacon["detection"], urlpath.spelled("/assets/t/")))
+        moved = copy.deepcopy(rule)
+        moved["detection"]["selection"] = {"cs-uri-stem|startswith": "/img/t/"}
+        errs = deceive.beacon_errors({**beacon, "beacon": "/img/t/0123456789abcdef.png"}, moved, beacon["detection"])
+        self.assertEqual(len(errs), 1, errs)
+        self.assertIn("no shadow in shadows.yml holds the pattern of the token prefix '/img/t/'", errs[0])
+        self.assertIn("rasd shadow path /img/t/", errs[0])
 
     def test_a_crackable_decoy_must_be_roastable_locked_and_watched_on_every_attempt(self):
         doc = copy.deepcopy(deceive.load_inventory())
@@ -2773,12 +2959,30 @@ class Deceive(unittest.TestCase):
         self.assertIn("client address 10.0.0.21", hits[0][2])
         self.assertEqual(replay.route({"EventID": 4663, "ObjectName": "D:\\x"}), "windows/security")
 
+    def test_web_access_records_are_bound_through_the_client(self):
+        # the decoy document's beacon request, as the lab's web server logged it on 16 Dec 2026: a record that names
+        # no host, about the client that rendered the document. Before, it bound to no step and the beacon was MISSED
+        det = find_detection("T1039")
+        hit = {"TimeCreated": "2026-12-16T12:30:42Z", "c-ip": "192.168.56.132", "cs-method": "GET",
+               "cs-uri-stem": "/assets/t/d32544814766adc7.png", "sc-status": "200"}
+        self.assertTrue(replay.is_network(hit))
+        self.assertEqual(replay.entity(hit, {}), "192.168.56.132")
+        step = {"host": "FS01", "host_netbios": "FS01", "host_ips": ["fe80::2656:f8a6:db56:15e8", "192.168.56.132"],
+                "marker": "rasd_02f7a1d3", "detections": [det.id],
+                "utc_start": "2026-12-16T12:30:40.6905437Z", "utc_end": "2026-12-16T12:30:46.4315737Z"}
+        other = {**hit, "c-ip": "192.168.56.133"}                  # another machine opening a decoy in the same minute
+        hits = evidence.find_hits(det, step, [hit, other], grace=60)
+        self.assertEqual(len(hits), 1)
+        self.assertIn("logged by the server; client address 192.168.56.132 is the emulation host", hits[0][2])
+        self.assertFalse(replay.is_network({"c-ip": "192.168.56.132"}))   # an address alone is not a web record
+
     def test_rename_keeps_the_rule_its_tests_and_the_red_test_in_step(self):
         doc = deceive.load_inventory()
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             for rel in ("deceive", "dfir/playbooks", "purple/scenarios", "docs", "red/active_directory/honey_account_use",
-                        "red/active_directory/crackable_decoy_use", "red/windows/honey_file_access", "red/linux/decoy_service_probe", "red/lab",
+                        "red/active_directory/crackable_decoy_use", "red/windows/honey_file_access", "red/windows/decoy_document_open", "red/linux/decoy_service_probe", "red/lab",
+                        "red/web/decoy_web_path_probe",
                         *sorted({f"detect/detections/{d['detection']}" for d in doc["decoys"]})):
                 shutil.copytree(ROOT / rel, root / rel, ignore=shutil.ignore_patterns("*.png", "*.svg"))
             patched = {"ROOT": root, "DECEIVE": root / "deceive", "INVENTORY": root / "deceive" / "decoys.yml",
@@ -2820,6 +3024,31 @@ class Deceive(unittest.TestCase):
                     self.assertTrue(any(rule_id in c and c.endswith("rule.yml") for c in changed), (rule_id, changed))
                 self.assertTrue(any("crackable_decoy_use" in c and c.endswith(".ps1") for c in changed), changed)
                 self.assertEqual(deceive.check(deceive.load_inventory()), [])
+                # a decoy web path takes its pattern (the shadow rule) and its example spellings (the spec) with it
+                import shadow as shadows
+                import urlpath
+                old_path, new_path = "/api/v1/backup", "/internal/config-export"
+                with self.assertRaises(SystemExit):                      # not a path a pattern can be made for
+                    deceive.rename(deceive.load_inventory(), old_path, "/internal/../export")
+                changed = [c.replace("\\", "/") for c in deceive.rename(deceive.load_inventory(), old_path, new_path)]
+                wf = root / "detect" / "detections" / "T1595.003_decoy_web_path_request"
+                for name in ("rule.yml", "shadows.yml", "behavior.yml", "tests/true_positive.jsonl", "tests/mutations.yml"):
+                    self.assertTrue(any(c.endswith(f"T1595.003_decoy_web_path_request/{name}") for c in changed), (name, changed))
+                self.assertTrue(any("decoy_web_path_probe" in c and c.endswith("test.yml") for c in changed), changed)
+                self.assertEqual(deceive.check(deceive.load_inventory()), [])
+                wrule = yaml.safe_load((wf / "rule.yml").read_text(encoding="utf-8"))
+                self.assertEqual(wrule["detection"]["selection"]["cs-uri-stem|startswith"], new_path)
+                self.assertTrue(all(matches(wrule, ev) for ev in load_jsonl(wf / "tests" / "true_positive.jsonl")))
+                self.assertFalse(any(matches(wrule, ev) for ev in load_jsonl(wf / "tests" / "true_negative.jsonl")))
+                entry = yaml.safe_load((wf / "shadows.yml").read_text(encoding="utf-8"))["shadows"][0]
+                self.assertEqual(entry["detection"]["spelled"]["cs-uri-stem|re"], urlpath.spelled(new_path))
+                second = shadows.compose(wrule, entry, wf.name)
+                spec = (wf / "behavior.yml").read_text(encoding="utf-8")
+                self.assertNotIn("backup", spec.lower())
+                for kind, raw in urlpath.examples(new_path).items():
+                    self.assertIn(f"cs-uri-stem: {raw}\n", spec, kind)
+                    ev = {"cs-uri-stem": raw, "c-ip": "192.0.2.10"}
+                    self.assertEqual((matches(wrule, ev), matches(second, ev)), (False, kind != "deep"), kind)
         self.assertEqual(deceive.check(deceive.load_inventory()), [])      # the repository itself is untouched
 
 
@@ -3064,7 +3293,11 @@ class Advise(unittest.TestCase):
         self.assertEqual([f.data["technique"] for f in backlog], ["T1083", "T1505.003", "T1087.002", "T1606"])
         self.assertEqual([f.priority for f in backlog], [2, 3, 3, 3])
         # tunings measured on the corpus and against the behaviour spec
-        self.assertEqual(self.by_id["tune.proposed.T1218.011_rundll32_suspicious_execution.msi-custom-actions"].proposal, "tuning")
+        self.assertEqual(self.by_id["tune.proposed.T1053.003_crontab_noninteractive_install.configuration-management-parent"].proposal,
+                         "tuning")
+        cuts = self.by_id["tune.spec.T1218.011_rundll32_suspicious_execution.msi-custom-actions"]
+        self.assertIsNone(cuts.proposal, "safe on the corpus, and it cuts into variants the rule's spec proves")
+        self.assertIn("A script through a protocol handler", cuts.data["breaks"])
         spec = self.by_id["tune.spec.T1558.003_kerberoasting_rc4_tgs.legacy-rc4-scanner"]
         self.assertIsNone(spec.proposal)
         self.assertIn("RC4 or DES ticket as the domain controller writes it", spec.data["breaks"])
@@ -3153,9 +3386,48 @@ class Advise(unittest.TestCase):
         self.assertIn("OpenCanary", blind.action)
         self.assertIn("replay.storylines", ids)
         self.assertEqual(summary["events"], 393)
-        self.assertEqual(summary["telemetry"]["blind"], 8)
+        # quiet: the kinds whose sensor the corpus shows sending and that happened to occur in none of its events, the
+        # file encryption burst's file creations among them (17 Dec 2026), and the ransom note burst's (18 Dec 2026)
+        self.assertEqual((summary["telemetry"]["blind"], summary["telemetry"]["quiet"]), (17, 4))
+        self.assertIn("Azure activity log", next(f for f in findings if f.id == "telemetry.T1685.002_azure_diagnostic_setting_deleted").action)
+        for det in ("T1685.002_aws_cloudtrail_logging_stopped", "T1098.001_aws_login_profile_created"):
+            self.assertIn("AWS CloudTrail record", next(f for f in findings if f.id == f"telemetry.{det}").action)
+        for det in ("T1552.007_kubernetes_secret_read", "T1609_kubernetes_pod_exec", "T1098.006_kubernetes_cluster_admin_binding"):
+            self.assertIn("Kubernetes API server audit record", next(f for f in findings if f.id == f"telemetry.{det}").action)
         self.assertTrue(all(f.id.startswith(("telemetry.", "noise.", "replay.", "nearmiss.env.", "headroom.env.", "profile."))
                             for f in findings), ids)
+
+    def test_a_canary_s_alerts_are_neither_noise_nor_a_storyline(self):
+        fires = load_jsonl(ROOT / "detect" / "detections" / "T1053.005_schtasks_suspicious_creation" / "tests" / "true_positive.jsonl")[0]
+        rows = [{**fires, "Computer": "WS01", "Channel": "Microsoft-Windows-Sysmon/Operational", "User": "CORP\\amal",
+                 "TimeCreated": f"2026-12-10T10:{n:02d}:00.000Z"} for n in range(30)]
+        with tempfile.TemporaryDirectory() as tmp:
+            plain, tagged = Path(tmp, "plain.jsonl"), Path(tmp, "tagged.jsonl")
+            plain.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+            tagged.write_text("".join(json.dumps({**r, "CommandLine": r["CommandLine"].replace("OneDrive Sync", "rasd-canary-0123456789ab")}) + "\n"
+                                      for r in rows), encoding="utf-8")
+            noisy = {f.id for f in advise.environment_counsel([plain], None)[0]}
+            quiet = {f.id for f in advise.environment_counsel([tagged], None)[0]}
+        self.assertIn("noise.T1053.005_schtasks_suspicious_creation", noisy)
+        self.assertNotIn("noise.T1053.005_schtasks_suspicious_creation", quiet)
+
+    def test_a_correlation_counted_on_a_canary_s_records_alone_is_the_canary_s_alert(self):
+        """The walks kept from the lab carry their token in the user agent of every request. The alert of the
+        object-id rule holds no record of its own, and it was read as activity on the pilot's third day."""
+        rows = load_jsonl(ROOT / "purple" / "lab_walks" / "azure-20261210-object-walk" / "export.jsonl")
+        self.assertTrue(all(replay.canary_of({"_event": r}) for r in rows))
+        corrs = [c for c in load_correlations() if c.id == "T1190_object_id_enumeration"]
+        alerts = replay.correlation_alerts(rows, corrs, {})
+        self.assertTrue(alerts)
+        judged, canary = replay.apart(alerts)
+        self.assertEqual((judged, len(canary)), ([], len(alerts)))
+        self.assertEqual({replay.canary_of(a) for a in alerts}, {"d07763595963"})
+        # requests of no canary among them, and the count is no longer the canary's alone
+        mixed = [r if n == 0 else {k: replay.CANARY.sub("curl", v) if isinstance(v, str) else v for k, v in r.items()}
+                 for n, r in enumerate(rows)]
+        mixed_alerts = replay.correlation_alerts(mixed, corrs, {})
+        self.assertTrue(mixed_alerts)
+        self.assertEqual([replay.canary_of(a) for a in mixed_alerts], [None] * len(mixed_alerts))
 
     def test_a_test_proposal_is_engine_verified(self):
         det = find_detection("T1218.011_rundll32_suspicious_execution")
@@ -3176,18 +3448,27 @@ class Advise(unittest.TestCase):
             advise.draft_tests(f, det)
 
     def test_a_tuning_proposal_carries_the_tests_the_filter_needs(self):
-        f = self.by_id["tune.proposed.T1218.011_rundll32_suspicious_execution.msi-custom-actions"]
+        """A filter of two conditions: the proposal the crontab rule ships has one, so a second is given to it here.
+        (The rundll32 rule's two-condition proposal is no longer drafted: it cuts into what the rule's spec proves.)"""
+        import tune
+        f = self.by_id["tune.proposed.T1053.003_crontab_noninteractive_install.configuration-management-parent"]
         det = find_detection(f.data["detection"])
-        files, checks = advise.draft_tuning(f, det)
+        shipped, _checks = advise.draft_tuning(f, det)
         folder = f"detect/detections/{det.id}"
+        self.assertEqual(set(shipped), {f"{folder}/rule.yml", f"{folder}/tuning.yml", f"{folder}/tests/true_negative.jsonl"},
+                         "one condition has no other to fail, so no true positive is added")
+        doc = copy.deepcopy(tune.load_tuning(det))
+        doc["tunings"][0]["filter"]["User"] = "ansible"
+        with mock.patch.object(tune, "load_tuning", return_value=doc):
+            files, checks = advise.draft_tuning(f, det)
         self.assertEqual(set(files), {f"{folder}/rule.yml", f"{folder}/tuning.yml", f"{folder}/tests/true_negative.jsonl",
                                       f"{folder}/tests/true_positive.jsonl"})
         rule = yaml.safe_load(files[f"{folder}/rule.yml"])
-        self.assertIn("filter_msi_custom_actions", rule["detection"])
-        self.assertTrue(rule["detection"]["condition"].endswith("and not filter_msi_custom_actions"))
+        self.assertIn("filter_configuration_management_parent", rule["detection"])
+        self.assertTrue(rule["detection"]["condition"].endswith("and not filter_configuration_management_parent"))
         tunings = {t["id"]: t for t in yaml.safe_load(files[f"{folder}/tuning.yml"])["tunings"]}
-        self.assertEqual(tunings["msi_custom_actions"]["status"], "applied")
-        self.assertEqual(tunings["msi_custom_actions"]["selection"], "filter_msi_custom_actions")
+        self.assertEqual(tunings["configuration_management_parent"]["status"], "applied")
+        self.assertEqual(tunings["configuration_management_parent"]["selection"], "filter_configuration_management_parent")
         new_tns = [json.loads(ln) for ln in files[f"{folder}/tests/true_negative.jsonl"].splitlines()][len(det.tests("true_negative")):]
         new_tps = [json.loads(ln) for ln in files[f"{folder}/tests/true_positive.jsonl"].splitlines()][len(det.tests("true_positive")):]
         self.assertEqual((len(new_tns), len(new_tps)), (1, 2))
@@ -3198,15 +3479,18 @@ class Advise(unittest.TestCase):
         self.assertEqual(validate.unexercised_filters(rule, det.tests("true_negative") + new_tns), [])
         self.assertTrue(any("mutation proof stays at 100%" in c for c in checks), checks)
         # a filter that already falls under `not 1 of filter_*` leaves the condition alone
-        text = advise._rule_text_with_filter((det.folder / "rule.yml").read_text(encoding="utf-8").replace(
+        wild = find_detection("T1218.011_rundll32_suspicious_execution")
+        text = advise._rule_text_with_filter((wild.folder / "rule.yml").read_text(encoding="utf-8").replace(
             "condition: selection_img and 1 of susp_*", "condition: selection_img and 1 of susp_* and not 1 of filter_*"),
-            {**det.rule, "detection": {**det.rule["detection"], "condition": "selection_img and 1 of susp_* and not 1 of filter_*"}},
+            {**wild.rule, "detection": {**wild.rule["detection"], "condition": "selection_img and 1 of susp_* and not 1 of filter_*"}},
             "filter_x", {"ParentImage|endswith": "\\x.exe"})
         self.assertEqual(yaml.safe_load(text)["detection"]["condition"], "selection_img and 1 of susp_* and not 1 of filter_*")
         # a tuning that contradicts the behaviour spec is refused, whatever the corpus says
-        spec = self.by_id["tune.spec.T1558.003_kerberoasting_rc4_tgs.legacy-rc4-scanner"]
-        with self.assertRaisesRegex(advise.ProposalError, "contradicts the behaviour spec"):
-            advise.draft_tuning(spec, find_detection(spec.data["detection"]))
+        for ident in ("tune.spec.T1558.003_kerberoasting_rc4_tgs.legacy-rc4-scanner",
+                      "tune.spec.T1218.011_rundll32_suspicious_execution.msi-custom-actions"):
+            spec = self.by_id[ident]
+            with self.assertRaisesRegex(advise.ProposalError, "contradicts the behaviour spec"):
+                advise.draft_tuning(spec, find_detection(spec.data["detection"]))
 
     def test_a_model_rule_edit_is_gated(self):
         f = self.by_id["certify.gap.T1053.005_powershell_scheduled_task_creation.register-scheduledjob"]

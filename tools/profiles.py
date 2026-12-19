@@ -52,8 +52,9 @@ from sigma_engine import _get_field
 
 PROFILES_DIR = ROOT / "profiles"
 NATIVE = "sysmon-native"
-LOGSOURCES = ("process_creation", "process_access", "registry_set", "windows/security", "windows/system",
-              "linux/process_creation", "webserver", "opencanary/honeypot")
+LOGSOURCES = ("process_creation", "process_access", "registry_set", "file_event", "windows/security", "windows/system",
+              "linux/process_creation", "webserver", "opencanary/honeypot", "azure/activitylogs", "aws/cloudtrail",
+              "kubernetes/audit", "azure/auditlogs")
 README_START, README_END = "<!-- rasd:profiles:start -->", "<!-- rasd:profiles:end -->"
 
 
@@ -236,6 +237,13 @@ def detect(events: list[dict], sample: int = 500) -> tuple[str, dict[str, int]]:
             tiebreak[n] = (evidence(prof, head), -len(prof.get("covers") or []))
     best = max(scores, key=lambda k: (scores[k], k == NATIVE, *tiebreak[k]))
     return best, scores
+
+
+def fit_text(best: str, scores: dict[str, int], events: int, sample: int = 500) -> str:
+    """What `detect` measured, in words: the score counts fields the rules find, not events."""
+    n = min(events, sample)
+    return (f"read with {best}, the first {n} event{'' if n == 1 else 's'} give the rules {scores[best]} of the fields they read; "
+            f"read as they are, {scores[NATIVE]}")
 
 
 def table() -> str:

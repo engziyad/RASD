@@ -31,6 +31,7 @@ detection:
       - '16'        # 0x10, VM_READ alone
       - '4112'      # 0x1010
       - '5136'      # 0x1410
+      - '5200'      # 0x1450, the mask Defender for Endpoint's sensor asks for: a dumper may ask for it too
       - '5176'      # 0x1438
       - '5178'      # 0x143a
       - '2097151'   # 0x1fffff
@@ -68,6 +69,22 @@ detection:
       - '2097151'
     # the whole call stack: OpenProcess called from splunkd.exe's own code on a thread its runtime started, and no other module
     CallTrace|re: '(?i)^C:\\Windows\\System32\\ntdll\.dll\+[0-9a-f]+\|C:\\Windows\\System32\\KERNELBASE\.dll\+[0-9a-f]+(?:\|C:\\Program Files\\Splunk\\bin\\splunkd\.exe\+[0-9a-f]+)+\|C:\\Windows\\System32\\ucrtbase\.dll\+[0-9a-f]+\|C:\\Windows\\System32\\KERNEL32\.DLL\+[0-9a-f]+\|C:\\Windows\\System32\\ntdll\.dll\+[0-9a-f]+$'
+  filter_defender_endpoint_sensor:   # Microsoft Defender for Endpoint's sensor reading process details: all four must hold
+    SourceImage|re: '(?i)^C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+-[0-9]+\\MsSense\.exe$'
+    SourceUser: 'NT AUTHORITY\SYSTEM'
+    GrantedAccess:
+      - '0x1450'
+      - '5200'
+    # the whole call stack: OpenProcess called from the sensor's own library and no other module but the system's
+    CallTrace|re: '(?i)^C:\\Windows\\System32\\ntdll\.dll\+[0-9a-f]+\|C:\\Windows\\System32\\KERNELBASE\.dll\+[0-9a-f]+(?:\|C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+-[0-9]+\\MsSense\.dll\+[0-9a-f]+)+(?:\|C:\\Windows\\System32\\ntdll\.dll\+[0-9a-f]+)+\|C:\\Windows\\System32\\KERNEL32\.DLL\+[0-9a-f]+\|C:\\Windows\\System32\\ntdll\.dll\+[0-9a-f]+$'
+  filter_netstat_owner_lookup:       # netstat naming the program behind each connection (netstat -b), as the Azure VM agent runs it: all four must hold
+    SourceImage: 'C:\Windows\System32\netstat.exe'
+    SourceUser: 'NT AUTHORITY\SYSTEM'
+    GrantedAccess:
+      - '0x1410'
+      - '5136'
+    # the whole call stack: OpenProcess called from netstat.exe's own code, and no other module but the system's
+    CallTrace|re: '(?i)^C:\\Windows\\System32\\ntdll\.dll\+[0-9a-f]+\|C:\\Windows\\System32\\KERNELBASE\.dll\+[0-9a-f]+(?:\|C:\\Windows\\System32\\netstat\.exe\+[0-9a-f]+)+\|C:\\Windows\\System32\\KERNEL32\.DLL\+[0-9a-f]+\|C:\\Windows\\System32\\ntdll\.dll\+[0-9a-f]+$'
   condition: selection_target and 1 of selection_access_* and not 1 of filter_*
 falsepositives:
   - EDR / AV / backup agents not covered by filters (tune by signed path)

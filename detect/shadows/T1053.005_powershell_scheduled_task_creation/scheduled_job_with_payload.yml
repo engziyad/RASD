@@ -5,12 +5,13 @@ status: experimental
 description: 'Windows PowerShell started with Register-ScheduledJob and, on the same command line, a payload the
   rule already treats as suspicious: a temporary or user folder, or a URL. The cmdlet stores the job in Task Scheduler
   under Microsoft\Windows\PowerShell\ScheduledJobs, so it persists like a scheduled task, while the rule knows only
-  the ScheduledTasks cmdlets.'
+  the ScheduledTasks cmdlets. The cmdlet name is read with any backticks inside it.'
 references:
 - https://attack.mitre.org/techniques/T1053/005/
 - https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/register-scheduledtask
 author: Ziyad (github.com/engziyad)
 date: '2026-12-05'
+modified: '2026-12-10'
 tags:
 - attack.persistence
 - attack.execution
@@ -42,7 +43,7 @@ detection:
   susp_payload_path:
     CommandLine|re: (?i)[\\/](AppData|ProgramData|Users[\\/]Public|Windows[\\/]Temp|Downloads)[\\/]
   register_job:
-    CommandLine|contains: Register-ScheduledJob
+    CommandLine|re: (?i)R\x60*e\x60*g\x60*i\x60*s\x60*t\x60*e\x60*r\x60*\-\x60*S\x60*c\x60*h\x60*e\x60*d\x60*u\x60*l\x60*e\x60*d\x60*J\x60*o\x60*b
   condition: (selection_img and register_job and 1 of susp_*) and not ((selection_img and selection_register and
     1 of susp_*))
 falsepositives:
@@ -53,5 +54,7 @@ related:
   type: derived
 x_rasd_shadow:
   of: T1053.005_powershell_scheduled_task_creation
-  closes: Register-ScheduledJob
+  closes:
+  - Register-ScheduledJob
+  - Register-ScheduledJob, backtick inside the name
   kind: variant

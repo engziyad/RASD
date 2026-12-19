@@ -6,42 +6,42 @@ Every number below is counted by `tools/chain.py` from the repository on each bu
 
 | Metric | Value |
 |---|---:|
-| Detections | 23 (19 single-event rules, 4 correlations) |
-| ATT&CK techniques detected | 18 |
-| Offensive tests (red) | 23 (18 mapped to current detections, 5 gap or posture tests reserved for future coverage) |
-| Test cases | 447 (290 true positive, 157 true negative) + 51 for correlation base rules |
-| Mutation cases | 717 + 24 technique mutations for correlation base rules |
-| Evasion fuzzer variants | 1707 (0 bypasses) + 53 for correlation base rules |
-| Rule mutants (proof) | 328 (325 killed, 3 accepted as equivalent, 0 surviving) |
-| Query parity verdicts | 17410 per backend (0 divergences) · Defender advanced hunting: 7 rules on 11300 events, each in both FolderPath forms (0 divergences) |
-| Correlation scenarios | 44 event sequences (19 must fire, 4 pinned known limits) |
-| Correlation mutants | 24 parameter mutants (24 killed) · 45 base-rule mutants |
-| Aggregation parity | 4510 SPL and KQL sequence runs identical to the engine |
-| Exact automata (certify) | 23/23 Sigma rules compiled to exact automata over every Unicode code point (3433 states) · 46 constructed events, a firing event and its nearest quiet event per rule, each replayed through the engine ([certify](CERTIFY.md)) |
-| Behaviour proofs (certify) | 104 variants of documented attacker behaviour over 18 detections: 49 proven for every event, 22 known gaps (each shown by an engine-confirmed event), 33 exclusions proven quiet ([certificates](CERTIFICATES.md)) |
+| Detections | 40 (34 single-event rules, 6 correlations) |
+| ATT&CK techniques detected | 29 |
+| Offensive tests (red) | 38 (33 mapped to current detections, 5 gap or posture tests reserved for future coverage) |
+| Test cases | 761 (456 true positive, 305 true negative) + 128 for correlation base rules |
+| Mutation cases | 1188 + 53 technique mutations for correlation base rules |
+| Evasion fuzzer variants | 2564 (0 bypasses, 189 read by a shadow rule) + 217 for correlation base rules |
+| Rule mutants (proof) | 542 (539 killed, 3 accepted as equivalent, 0 surviving) |
+| Query parity verdicts | 28607 per backend (0 divergences) · Defender advanced hunting: 11 rules on 20729 events, each in both FolderPath forms (0 divergences) |
+| Correlation scenarios | 70 event sequences (31 must fire, 8 pinned known limits) |
+| Correlation mutants | 36 parameter mutants (36 killed) · 73 base-rule mutants |
+| Aggregation parity | 6786 SPL and KQL sequence runs identical to the engine |
+| Exact automata (certify) | 40/40 Sigma rules compiled to exact automata over every Unicode code point (6110 states) · 80 constructed events, a firing event and its nearest quiet event per rule, each replayed through the engine ([certify](CERTIFY.md)) |
+| Behaviour proofs (certify) | 261 variants of documented attacker behaviour over 38 detections: 124 proven for every event, 70 known gaps (each shown by an engine-confirmed event), 67 exclusions proven quiet ([certificates](CERTIFICATES.md)) |
 | Edit equivalence (certify) | `rasd certify --equiv REF` compares every rule with its version at a git ref and proves the edit preserves every event's verdict, or shows the event it changes ([CERTIFY](CERTIFY.md#comparing-two-versions-of-a-rule)) |
-| Deception (deceive) | 9 decoys (2 account, 2 spn, 3 file, 1 service) read by 5 deception detections and touched by 4 red tests · inventory, rules, tests, red tests and the decoy host's configuration agree · 5 decoy classes planned ([DECEPTION](../docs/DECEPTION.md), [inventory](../deceive/)) |
-| Evidence survivability (trace) | 99 detection-question pairs over 19 detections: 43 out of reach, 0 evident, 56 exposed to a sequence that raises no alert · 3 rules on anti-forensic traces would leave 0 exposed · 31 artifacts, 16 anti-forensic actions, documented behaviour pending lab runs ([TRACE](../docs/TRACE.md), [results](../dfir/trace/)) |
-| Evidence of absence (silence) | 10 sensor proofs, 12 records that end one and 2 kinds of time off modelled · on the sample fleet (8 hosts, 2221 records): 100 detection-host pairs, 80 attested (76 by record sequence, 4 by rhythm), 5 fired, 15 unattested · 3 breaks in the record found · documented behaviour pending lab runs ([SILENCE](../docs/SILENCE.md), [results](../dfir/silence/)) |
-| The unseen route (blindpath) | 16 behaviours over 6 stages, 25 ways around replayed through the engine (24 raise no alert) · on the sample fleet (8 hosts): 12 routes from an origin to a target, 6 unseen end to end and 6 seen on the way (6 of them on rules with no behaviour spec) · 1 change is the fewest after which every route is seen (by leg 3) · documented behaviour pending lab runs ([BLINDPATH](../docs/BLINDPATH.md), [results](../purple/blindpath/)) |
-| Detection health (health) | 5 watchdog searches in SPL and KQL over the 16 kinds of event the rules read, each row naming the detections it blinds; generated, and the SPL ones ran to the end on Splunk Enterprise 10.4.5 and Splunk Enterprise 10.6.2.5 beside 4 lab hosts in the kept lab run · on the sample (8 hosts, a baseline of 2794 events, then a day of 795): 4 detections blind, 14 degraded, 4 healthy, 1 with nothing to compare ([HEALTH](../docs/HEALTH.md), [watchdogs](../queries/health/README.md)) |
-| RASD-Agent's lane (grow) | 28 candidate detections drafted by a language model and kept by the gates of `rasd grow`, reviewed by no person, and counted in no number of this page but this one; none reaches the core without a person's approval of its exact text ([GOVERNANCE](../docs/GOVERNANCE.md)) · of the 604 techniques and sub-techniques of ATT&CK v20.1 that are drafted on their own, 18 have a core detection, 387 are in the agent's queue and 171 are out of reach of the logs RASD reads ([GROW](../docs/GROW.md), [candidates](../detect/candidates/README.md)) |
-| Near misses (replay corpus) | 246 events one field edit away from an alert, on 10 boundaries (10 pinned by a true negative) · correlation headroom T1110.003_password_spray_burst 4, T1558.003_kerberoasting_volume 1 · not measured, no events of their log source in the replay corpus: T1046_decoy_service_interaction, T1053.003_crontab_noninteractive_install, T1059.004_linux_suspicious_shell_execution, T1190_object_id_enumeration, T1190_object_id_enumeration (base), T1595.003_api_auth_probing, T1595.003_api_auth_probing (base) |
+| Deception (deceive) | 11 decoys (2 account, 2 spn, 1 crackable, 3 file, 1 service, 1 document beacon, 1 web path) read by 7 deception detections and touched by 6 red tests · inventory, rules, tests, red tests and the decoy host's configuration agree · 4 decoy classes planned ([DECEPTION](../docs/DECEPTION.md), [inventory](../deceive/)) |
+| Evidence survivability (trace) | 130 detection-question pairs over 25 detections: 43 out of reach, 0 evident, 87 exposed to a sequence that raises no alert · 3 rules on anti-forensic traces would leave 0 exposed · 32 artifacts, 16 anti-forensic actions, documented behaviour pending lab runs ([TRACE](../docs/TRACE.md), [results](../dfir/trace/)) |
+| Evidence of absence (silence) | 11 sensor proofs, 12 records that end one and 2 kinds of time off modelled · on the sample fleet (8 hosts, 2221 records): 159 detection-host pairs, 108 attested (104 by record sequence, 4 by rhythm), 5 fired, 46 unattested · 3 breaks in the record found · documented behaviour pending lab runs ([SILENCE](../docs/SILENCE.md), [results](../dfir/silence/)) |
+| The unseen route (blindpath) | 17 behaviours over 6 stages, 48 ways around replayed through the engine (44 raise no alert) · on the sample fleet (8 hosts): 12 routes from an origin to a target, 12 unseen end to end and 0 seen on the way · 7 changes are the fewest after which every route is seen (by leg 3) · documented behaviour pending lab runs ([BLINDPATH](../docs/BLINDPATH.md), [results](../purple/blindpath/)) |
+| Detection health (health) | 5 watchdog searches in SPL and KQL over the 21 kinds of event the rules read, each row naming the detections it blinds; generated, and the SPL ones ran to the end on Splunk Enterprise 10.4.5 and Splunk Enterprise 10.6.2.5 beside 4 lab hosts in the kept lab run · on the sample (8 hosts, a baseline of 2794 events, then a day of 795): 4 detections blind, 18 degraded, 6 healthy, 12 with nothing to compare ([HEALTH](../docs/HEALTH.md), [watchdogs](../queries/health/README.md)) |
+| RASD-Agent's lane (grow) | 25 candidate detections drafted by a language model and kept by the gates of `rasd grow`, reviewed by no person, and counted in no number of this page but this one; none reaches the core without a person's approval of its exact text ([GOVERNANCE](../docs/GOVERNANCE.md)) · of the 604 techniques and sub-techniques of ATT&CK v20.1 that are drafted on their own, 29 have a core detection, 385 are in the agent's queue and 165 are out of reach of the logs RASD reads ([GROW](../docs/GROW.md), [candidates](../detect/candidates/README.md)) |
+| Near misses (replay corpus) | 247 events one field edit away from an alert, on 12 boundaries (12 pinned by a true negative) · correlation headroom T1110.003_password_spray_burst 4, T1558.003_kerberoasting_volume 1 · not measured, no events of their log source in the replay corpus: T1039_decoy_document_beacon, T1046_decoy_service_interaction, T1053.003_crontab_noninteractive_install, T1059.004_linux_suspicious_shell_execution, T1098.001_aws_login_profile_created, T1098.001_entra_application_credential_added, T1098.003_azure_privileged_role_assigned, T1098.003_entra_directory_role_assigned, T1098.006_kubernetes_cluster_admin_binding, T1190_object_id_enumeration, T1190_object_id_enumeration (base), T1486_file_encryption_burst, T1486_file_encryption_burst (base), T1486_ransom_note_burst, T1486_ransom_note_burst (base), T1552.007_kubernetes_secret_read, T1595.003_api_auth_probing, T1595.003_api_auth_probing (base), T1595.003_decoy_web_path_request, T1609_kubernetes_pod_exec, T1685.002_aws_cloudtrail_logging_stopped, T1685.002_azure_diagnostic_setting_deleted |
 | SIEM backends | SPL / KQL |
-| Hunting queries | 6 (KQL + SPL) |
-| Detection contracts | 23 |
-| Tuning guides | 23 |
-| Triage guides | 23 |
-| Response guides | 23 |
-| DFIR playbooks | 18 |
-| Purple scenarios | 19 |
-| Public dataset replay | 16/23 detections fire on the pinned public attack data that records their behaviour · 114 in-sample files from 3 sources (219 with the held-out files) · 253 alerts on the recorded attacks, 555 on the labs' own activity (each explained), 1 labelled false positive on these lab captures · held-out: 25 of 26 expectations met, in 23 of 105 files labelled before their first replay ([public data](PUBLIC_DATA_VALIDATION.md)) |
-| Validated detections (lab evidence) | 22 |
-| Lab evidence recomputed | 21 of 22 evidence files are recomputed from the raw lab runs kept in the repository on every build (5 parts of 2 runs): a rule edited until it no longer fires on its run loses its evidence ([lab runs](../purple/lab_runs/README.md)) |
+| Hunting queries | 9 (KQL + SPL) |
+| Detection contracts | 40 |
+| Tuning guides | 40 |
+| Triage guides | 40 |
+| Response guides | 40 |
+| DFIR playbooks | 28 |
+| Purple scenarios | 34 |
+| Public dataset replay | 25/40 detections fire on the pinned public attack data that records their behaviour · 142 in-sample files from 4 sources (247 with the held-out files) · 302 alerts on the recorded attacks, 614 on the labs' own activity (each explained), 1 labelled false positive on these lab captures · held-out: 25 of 26 expectations met, in 23 of 105 files labelled before their first replay ([public data](PUBLIC_DATA_VALIDATION.md)) |
+| Verified detections (lab evidence) | 32 |
+| Lab evidence recomputed | 31 of 32 evidence files are recomputed from the raw lab runs kept in the repository on every build (16 parts of 4 runs): a rule edited until it no longer fires on its run loses its evidence ([lab runs](../purple/lab_runs/README.md)) |
 | Average Engineering Score | 100/100 |
-| Operational Score | 87/100 |
-| Chain completeness | 353/360 items |
-| Maturity levels | 1 SIEM-Ready, 5 Validated, 17 Reference |
+| Operational Score | 76/100 |
+| Chain completeness | 557/580 items |
+| Maturity levels | 17 SIEM-Ready, 6 Verified, 17 Reference |
 
 A detection cannot be marked as Reference-level until it has lab evidence.
 

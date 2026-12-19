@@ -7,7 +7,9 @@ rule's search (queries/spl) and every shadow's search (queries/shadows/spl) over
 step fired or missed by each search: a row of that search whose CommandLine is the step's, on the step's host, inside
 its window (a step that writes a registry value or a service names it in `token`, and a row holding that name is
 the step's). The verdict of each step is set against what it was meant to show (core: the rule fires; evasion: the rule
-misses and its shadow fires; benign: neither fires).
+misses and its shadow fires; benign: neither fires; open, a known gap that no shadow closes: neither fires).
+A shadow with a promoted part (queries/shadows/promoted/spl) has that search run beside it, and each step records under
+`promoted` whether the part fired; the SHA-256 printed for each part goes into run.json with the other queries.
 
 Usage
   SPLUNK_PASSWORD=... python3 red/lab/evasion_board.py --url https://127.0.0.1:8089 --board evasion-board.json \\
@@ -16,6 +18,8 @@ Usage
 from __future__ import annotations
 
 import argparse
+import hashlib
+import html
 import json
 import os
 import re
@@ -40,12 +44,14 @@ def when(text: str) -> datetime:
 
 
 def norm(text: str) -> str:
-    return " ".join(str(text).replace("&quot;", '"').split()).lower()
+    """A command line as it is compared: the character references of the event's XML read back (a quote, and the
+    angle brackets and apostrophes of a task written inline), runs of white space as one, and without case."""
+    return " ".join(html.unescape(str(text)).split()).lower()
 
 
 def expected(step: dict) -> tuple[bool, bool | None]:
     """What the rule and the step's shadow should do: core fires the rule, an evasion its shadow, a twin neither."""
-    return {"core": (True, None), "evasion": (False, True), "benign": (False, False)}[step["kind"]]
+    return {"core": (True, None), "evasion": (False, True), "benign": (False, False), "open": (False, False)}[step["kind"]]
 
 
 def main() -> int:
@@ -63,6 +69,7 @@ def main() -> int:
     earliest, latest = (min(starts) - MARGIN).timestamp(), (max(ends) + MARGIN).timestamp()
     repo = Path(args.repo)
     searches: dict[tuple[str, str | None], list[dict]] = {}
+    promoted: dict[tuple[str, str], list[dict]] = {}
     for rule in sorted({s["rule"] for s in steps}):
         names = [None, *sorted({s["shadow"] for s in steps if s["rule"] == rule and s["shadow"]})]
         for shadow in names:
@@ -70,6 +77,11 @@ def main() -> int:
                     else repo / "queries" / "shadows" / "spl" / f"{rule}.{shadow}.spl")
             spl = path.read_text(encoding="utf-8").strip() + "\n| eval rasd_epoch=_time | table rasd_epoch host " + " ".join(FIELDS)
             searches[(rule, shadow)] = splunk.search(spl, str(int(earliest)), str(int(latest) + 1))
+            part = repo / "queries" / "shadows" / "promoted" / "spl" / f"{rule}.{shadow}.spl"
+            if shadow is not None and part.is_file():         # the promoted part of that shadow: its own search, run beside it
+                spl = part.read_text(encoding="utf-8").strip() + "\n| eval rasd_epoch=_time | table rasd_epoch host " + " ".join(FIELDS)
+                promoted[(rule, shadow)] = splunk.search(spl, str(int(earliest)), str(int(latest) + 1))
+                print(f"promoted part {rule}.{shadow}: sha256 {hashlib.sha256(part.read_bytes()).hexdigest()}")
     board = []
     for step in steps:
         lo, hi = when(step["start_utc"]) - timedelta(seconds=5), when(step["end_utc"]) + timedelta(seconds=5)
@@ -92,11 +104,13 @@ def main() -> int:
         shadows = {name: hit(searches[(step["rule"], name)]) for (rule, name) in searches if rule == step["rule"] and name}
         shadow_fired = shadows.get(step["shadow"]) if step["shadow"] else None
         want_rule, want_shadow = expected(step)
-        if step["kind"] == "benign":
+        if step["kind"] in ("benign", "open"):
             ok = not rule_fired and not any(shadows.values())
         else:
             ok = rule_fired == want_rule and (want_shadow is None or shadow_fired == want_shadow)
-        board.append({**step, "rule_fired": rule_fired, "shadow_fired": shadow_fired, "shadows": shadows, "as_expected": ok})
+        raised = {name: hit(rows) for (rule, name), rows in promoted.items() if rule == step["rule"]}
+        board.append({**step, "rule_fired": rule_fired, "shadow_fired": shadow_fired, "shadows": shadows,
+                      **({"promoted": raised} if raised else {}), "as_expected": ok})
         print(f"{'ok ' if ok else 'NO '} {step['id']:<26} rule {'fired' if rule_fired else 'missed':<6} "
               f"shadow {'-' if shadow_fired is None else 'fired' if shadow_fired else 'missed'}")
     Path(args.out).write_text(json.dumps({"window": [earliest, latest], "searches": {f"{r}.{s or 'rule'}": len(v) for (r, s), v in searches.items()},

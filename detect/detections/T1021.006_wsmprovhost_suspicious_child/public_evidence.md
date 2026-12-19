@@ -13,7 +13,7 @@ holdout_fired_on: 0
 
 # Public dataset evidence · Suspicious Child Process of a WinRM Session Host
 
-**Public dataset replay: fires on 5 of the 8 public recordings of its behaviour (quiet on the other 3: 3 outside the rule's scope)** · 37 alerts · sources: EVTX-ATTACK-SAMPLES, OTRF Security-Datasets, Splunk Attack Data · in the in-sample files, beyond the recorded attacks: 317 alerts on the labs' own activity, each explained (317 from the test harness, 0 benign), and 0 labelled false positives.
+**Public dataset replay: fires on 5 of the 8 public recordings of its behaviour (quiet on the other 3: 3 outside the rule's scope)** · 37 alerts · sources: EVTX-ATTACK-SAMPLES, OTRF Security-Datasets, Splunk Attack Data · in the in-sample files, beyond the recorded attacks: 335 alerts on the labs' own activity, each explained (335 from the test harness, 0 benign), and 0 labelled false positives.
 
 Public data replayed through the tested rule, not lab evidence: the maturity level does not change ([what public data proves and what it does not](../../../datasets/README.md#what-public-data-proves)). Alerts are counted once per record: a record a file repeats, or that an earlier file of the catalog already holds, is not new evidence.
 
@@ -23,7 +23,7 @@ Names from outside the mapping are kept as published, in ATT&CK v18 terms: `T107
 |---|---|
 | Public datasets | fires on 5 of 8 recordings |
 | Query parity on these events | `rasd parity` evaluates the generated KQL, SPL and Defender queries on every committed extract event of this log source, with RASD's model of each language's semantics (not on a SIEM) |
-| Validated (lab evidence) | fired on its attack step in a lab on 2026-12-05, and Splunk Enterprise 10.6.2.5 raised its alert ([evidence](evidence.md)) |
+| Verified (lab evidence) | fired on its attack step in a lab on 2026-12-05, and Splunk Enterprise 10.6.2.5 raised its alert ([evidence](evidence.md)) |
 | SIEM replay | pending ([replay checklist](../../../docs/PUBLIC_DATA_VALIDATION.md#siem-replay-checklist)) |
 | Production | pending |
 
@@ -32,9 +32,9 @@ Names from outside the mapping are kept as published, in ATT&CK v18 terms: `T107
 | Dataset | Source | Recorded (UTC) | Events routed | Alerts | New evidence | First alert (UTC) | Host |
 |---|---|---|---:|---:|---|---|---|
 | [T1021.006/lateral_movement/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1021.006/lateral_movement/windows-sysmon.log) | Splunk Attack Data (Apache-2.0) | 2021-11-12 17:59:29 | 1,139 | 2 | 2 | 2021-11-12 18:04:12 | win-host-987.attackrange.local |
-| [T1021.006/lateral_movement_lolbas/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1021.006/lateral_movement_lolbas/windows-sysmon.log) | Splunk Attack Data (Apache-2.0) | 2021-11-24 01:09:35 | 1,419 | 3 | 3 | 2021-11-24 01:10:50 | win-host-987.attackrange.local |
+| [T1021.006/lateral_movement_lolbas/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1021.006/lateral_movement_lolbas/windows-sysmon.log) | Splunk Attack Data (Apache-2.0) | 2021-11-24 01:09:35 | 1,420 | 3 | 3 | 2021-11-24 01:10:50 | win-host-987.attackrange.local |
 | [T1021.006/wirm_execute_shell/winrshost_pwh](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1021.006/wirm_execute_shell/winrshost_pwh.log) | Splunk Attack Data (Apache-2.0) | 2024-10-28 14:19:14 | 239 | 29 (+210 harness, see below) | 29 | 2024-11-26 14:39:29 | songoku |
-| [empire_psremoting_stager](https://github.com/OTRF/Security-Datasets/blob/d9d40ef123d2c87d5d3df28c96bcab4f0faccc87/datasets/atomic/windows/lateral_movement/host/empire_psremoting_stager.zip) | OTRF Security-Datasets (MIT) | 2020-09-20 21:08:27 | 1,094 | 2 | 2 | 2020-09-20 21:09:11 | WORKSTATION6.theshire.local |
+| [empire_psremoting_stager](https://github.com/OTRF/Security-Datasets/blob/d9d40ef123d2c87d5d3df28c96bcab4f0faccc87/datasets/atomic/windows/lateral_movement/host/empire_psremoting_stager.zip) | OTRF Security-Datasets (MIT) | 2020-09-20 21:08:27 | 1,110 | 2 | 2 | 2020-09-20 21:09:11 | WORKSTATION6.theshire.local |
 | [lateral-movement/LM_winrm_exec_sysmon_1_winrshost](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/Lateral%20Movement/LM_winrm_exec_sysmon_1_winrshost.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-05-16 01:31:36 | 3 | 1 | 1 | 2019-05-16 01:31:36 | - |
 
 ## Where it stays quiet
@@ -91,6 +91,7 @@ Alerts on activity that is not the recorded attack, each explained in the catalo
 | [T1558.003/atomic_red_team/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1558.003/atomic_red_team/windows-sysmon.log) | 16 | harness | the lab's provisioning: Ansible's WinRM connection starts every step as cmd /C PowerShell ... -EncodedCommand under winrshost.exe; none of it is the recorded attack. Scope a tuning to the automation host and the launcher's exact command line |
 | [T1569.002/atomic_red_team/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1569.002/atomic_red_team/windows-sysmon.log) | 18 | harness | the lab's test harness: Ansible's WinRM connection starts every task as cmd /C PowerShell ... -EncodedCommand under winrshost.exe, the task that launched the recorded attack included. An estate managed with Ansible over WinRM sees the same alerts (benign positives); scope a tuning to the automation host and the launcher's exact command line, never to the account the attack also ran as |
 | [T1053.005/atomic_red_team/attack_data.json](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1053.005/atomic_red_team/attack_data.json) | 8 | harness | the lab's test harness: Ansible's WinRM connection starts every task as cmd /C PowerShell ... -EncodedCommand under winrshost.exe, the task that launched the recorded attack included. An estate managed with Ansible over WinRM sees the same alerts (benign positives); scope a tuning to the automation host and the launcher's exact command line, never to the account the attack also ran as |
+| [T1047/atomic_red_team/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1047/atomic_red_team/windows-sysmon.log) | 18 | harness | the lab's test harness: Ansible's WinRM connection starts every task as cmd /C PowerShell ... -EncodedCommand under winrshost.exe, the task that launched the recorded attack included. An estate managed with Ansible over WinRM sees the same alerts (benign positives); scope a tuning to the automation host and the launcher's exact command line, never to the account the attack also ran as |
 
 ## First match
 

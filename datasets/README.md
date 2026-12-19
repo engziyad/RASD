@@ -83,7 +83,7 @@ A later reader fix was checked against every held-out file: none changed its res
 
 It proves that a rule fires on telemetry recorded from real attack tooling, in somebody else's lab, with their Windows builds, Sysmon versions and pipeline quirks, and it measures every applied tuning against that lab's background activity. Replaying public data has already changed rules here: the LSASS rule's System32 filter hid Invoke-Mimikatz, a migrated Meterpreter session, nanodump dropped into System32 and PPLdump; the service rule missed a bare `cmd.exe` service binary and `C:\Temp`; the rundll32 rule missed three LOLBAS proxy exports; the password spray correlation missed sprays over unknown and disabled accounts (the disabled-account case is also recorded, unedited, in the classic export of a separate PurpleSharp run). Each change was proven on the public events and on new tests - which makes those rules' results on these files in-sample: the catalog lists them under `changed_after_replay` and their pages say so.
 
-It does not prove the SIEM side: ingestion, field extraction, latency and alerting are proven by the lab run (`rasd evidence`) and by a SIEM replay ([checklist](../docs/PUBLIC_DATA_VALIDATION.md#siem-replay-checklist)). A lab's background activity is not an estate's noise, the false-positive label is one per alert on short lab captures rather than a rate, and the attacks are the ones somebody chose to record. A detection's maturity level does not change with public data; only lab evidence raises it to Validated.
+It does not prove the SIEM side: ingestion, field extraction, latency and alerting are proven by the lab run (`rasd evidence`) and by a SIEM replay ([checklist](../docs/PUBLIC_DATA_VALIDATION.md#siem-replay-checklist)). A lab's background activity is not an estate's noise, the false-positive label is one per alert on short lab captures rather than a rate, and the attacks are the ones somebody chose to record. A detection's maturity level does not change with public data; only lab evidence raises it to Verified.
 
 ## How an extract is built
 
@@ -94,6 +94,11 @@ Each committed event keeps only the fields any rule or correlation reads, the pr
 ## Sources
 
 The three sources in use are listed, with their pinned commits and licenses, in [docs/PUBLIC_DATA_VALIDATION.md](../docs/PUBLIC_DATA_VALIDATION.md#sources). EVTX-ATTACK-SAMPLES is GPL-3.0, so neither its events nor any field value from them (host names, accounts, addresses) is committed here: its results are recorded as counts, alert times and record numbers, and anyone can fetch and replay the files. `run --write` enforces it with a leak scan: every host, account, domain, address, GUID and file name in those files that appears in no redistributable file, and every long value (command line, registry data, stack frame) seen only there, is searched for in every file of the repository, and nothing is written while one is found. `rasd datasets check` also fails when `results.json` quotes a field value from such a source.
+
+A fourth source is kept apart: SigmaHQ's regression samples, the events SigmaHQ's contributors recorded for their own
+rules (`datasets/sigmahq/`, `rasd datasets sigmahq`). Each sample is pinned by commit and SHA-256, replayed through every
+detection, and recorded as counts only: the samples carry no license of their own, so no value of theirs is committed.
+They are not in `results.json` and not in the Public Evidence Score: `datasets/SCORES.md` shows them beside it.
 
 Other public sources and lab tools, and why they are not used yet:
 

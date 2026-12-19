@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/tuning.schema.json
+detection_id: T1560.001_archive_staged_for_collection
+expected_noise: medium
+noise_sources:
+- Administrators or scripts that pack logs into a temporary folder before collecting them
+- Software that ships or backs up its own data as password-protected 7-Zip or RAR archives
+tunings:
+- id: tar_extract_and_list
+  status: applied
+  selection: filter_tar_read
+  reason: tar.exe in extract or list mode (-x or -t, alone or in a bundle, or --extract, --list) writes no archive; tools are
+    unpacked into ProgramData and temporary folders every day. A bundle that holds both a write mode and x or t is refused by
+    tar itself.
+- id: log_collection_script
+  status: rejected
+  scope: environment
+  residual_risk: high
+  reason: A support script that packs logs into the Windows temporary folder looks like an easy exclusion by the archive's name.
+  filter:
+    CommandLine|contains: \Windows\Temp\support_logs
+  alternative: Suppress in the SIEM by host, parent and the script's exact command line with its change record; an archive's name is
+    chosen by whoever builds it.
+never_tune:
+- 'Never filter by folder alone: the staging folders are chosen because every account can write to them.'
+review:
+  owner: detection-engineering
+  cadence_days: 90

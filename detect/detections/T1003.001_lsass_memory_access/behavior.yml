@@ -20,6 +20,12 @@ sources:
   - id: splunk-instrumentation
     title: Splunk Enterprise documentation, Configure platform instrumentation (on by default on every instance but a universal forwarder; per-process resource usage every 10 seconds)
     url: https://help.splunk.com/en/splunk-enterprise/administer/troubleshoot/10.4/platform-instrumentation/configure-platform-instrumentation
+  - id: mde-sensor
+    title: Microsoft Learn, Microsoft Defender for Endpoint (the endpoint sensor that runs on an onboarded Windows host)
+    url: https://learn.microsoft.com/defender-endpoint/microsoft-defender-endpoint
+  - id: netstat
+    title: Microsoft Learn, netstat (-b displays the executable involved in creating each connection or listening port)
+    url: https://learn.microsoft.com/windows-server/administration/windows-commands/netstat
   - id: azure-agent
     title: Microsoft Learn, Azure Windows VM Agent (CollectGuestLogs.exe collects logs automatically on every Azure virtual machine)
     url: https://learn.microsoft.com/azure/virtual-machines/extensions/agent-windows
@@ -37,6 +43,14 @@ define:
   # them: version, date and time in the folder's name, nothing above or below it (a final newline as $ allows)
   azure_collectors: '(?i:C:\\WindowsAzure\\GuestAgent_[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+_[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{6}\\(?:CollectGuestLogs|OpenHandleCollector)\.exe)\n?'
   local_system: '{l:NT AUTHORITY\SYSTEM}'
+  # Defender for Endpoint's sensor in its versioned platform folder, as filter_defender_endpoint_sensor's regular
+  # expression reads it (a final newline as $ allows)
+  mde_sensor: '(?i:C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+-[0-9]+\\MsSense\.exe)\n?'
+  # the call stack that filter accepts: OpenProcess called from the sensor's own library, then the system's thread start
+  mde_stack: '(?i:C:\\Windows\\System32\\ntdll\.dll\+[0-9a-f]+\|C:\\Windows\\System32\\KERNELBASE\.dll\+[0-9a-f]+(?:\|C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+-[0-9]+\\MsSense\.dll\+[0-9a-f]+)+(?:\|C:\\Windows\\System32\\ntdll\.dll\+[0-9a-f]+)+\|C:\\Windows\\System32\\KERNEL32\.DLL\+[0-9a-f]+\|C:\\Windows\\System32\\ntdll\.dll\+[0-9a-f]+)\n?'
+  netstat: '{l:C:\Windows\System32\netstat.exe}'
+  # the call stack filter_netstat_owner_lookup accepts: OpenProcess called from netstat.exe's own code, no other module
+  netstat_stack: '(?i:C:\\Windows\\System32\\ntdll\.dll\+[0-9a-f]+\|C:\\Windows\\System32\\KERNELBASE\.dll\+[0-9a-f]+(?:\|C:\\Windows\\System32\\netstat\.exe\+[0-9a-f]+)+\|C:\\Windows\\System32\\KERNEL32\.DLL\+[0-9a-f]+\|C:\\Windows\\System32\\ntdll\.dll\+[0-9a-f]+)\n?'
   splunk_account: '{l:NT SERVICE\Splunkd}'
   # the call stack filter_splunk_service accepts, as its regular expression reads it: OpenProcess called from
   # splunkd.exe's own code on a thread its runtime started, offsets free, no other module (a final newline as $ allows)
@@ -53,7 +67,7 @@ variants:
     event:
       TargetImage: '{lsass}'
       GrantedAccess: {number: {base: 16, prefix: ['0x', '0X'], set: [4], max: 4294967295, leading_zeros: true}}
-      SourceImage: {match: '{path}', not: ['{os_components}', '{defender}', '{defender_root}', '{listers}', '{splunkd}', '{azure_collectors}'], missing: true}
+      SourceImage: {match: '{path}', not: ['{os_components}', '{defender}', '{defender_root}', '{listers}', '{splunkd}', '{azure_collectors}', '{mde_sensor}', '{netstat}'], missing: true}
     counts:
       - what: access masks that include PROCESS_VM_READ (32-bit, written 0x with lowercase digits)
         number: {base: 16, prefix: '0x', set: [4], max: 4294967295, case: lower}
@@ -106,7 +120,7 @@ variants:
     event:
       TargetImage: '{lsass}'
       GrantedAccess: {number: {base: 10, set: [4], max: 4294967295}}
-      SourceImage: {match: '{path}', not: ['{os_components}', '{defender}', '{defender_root}', '{listers}', '{splunkd}', '{azure_collectors}'], missing: true}
+      SourceImage: {match: '{path}', not: ['{os_components}', '{defender}', '{defender_root}', '{listers}', '{splunkd}', '{azure_collectors}', '{mde_sensor}', '{netstat}'], missing: true}
     counts:
       - what: access masks that include PROCESS_VM_READ, in decimal
         number: {base: 10, set: [4], max: 4294967295}
@@ -301,3 +315,132 @@ variants:
       SourceUser: '{local_system}'
       GrantedAccess: '{l:0x1410}|5136'
 
+  - name: The Defender for Endpoint sensor's path with any other access mask
+    why: >-
+      The exception is for the one mask this read asks for, 0x1450; any other mask that grants
+      PROCESS_VM_READ from that path is not that read [access-rights, mde-sensor].
+    sources: [access-rights, mde-sensor]
+    event:
+      TargetImage: '{lsass}'
+      SourceImage: '{mde_sensor}'
+      GrantedAccess: {number: {base: 16, prefix: ['0x', '0X'], set: [4], max: 4294967295, leading_zeros: true}, not: '{l:0x1450}'}
+    examples:
+      - TargetImage: 'C:\Windows\system32\lsass.exe'
+        GrantedAccess: '0x1fffff'
+        SourceImage: 'C:\ProgramData\Microsoft\Windows Defender Advanced Threat Protection\Platform\Versions\10.8839.26080.2008-0\MsSense.exe'
+        SourceUser: 'NT AUTHORITY\SYSTEM'
+        CallTrace: 'C:\Windows\SYSTEM32\ntdll.dll+9d4c4|C:\Windows\System32\KERNELBASE.dll+31a1e|C:\ProgramData\Microsoft\Windows Defender Advanced Threat Protection\Platform\Versions\10.8839.26080.2008-0\MsSense.dll+1c2b40|C:\ProgramData\Microsoft\Windows Defender Advanced Threat Protection\Platform\Versions\10.8839.26080.2008-0\MsSense.dll+a41c7|C:\Windows\SYSTEM32\ntdll.dll+2a6b9|C:\Windows\System32\KERNEL32.DLL+17344|C:\Windows\SYSTEM32\ntdll.dll+526b1'
+
+  - name: The Defender for Endpoint sensor's path under any other account
+    why: >-
+      Only Local System is excepted. The same program under another account is someone running it, and an
+      event without the account is not excepted either [access-rights, mde-sensor].
+    sources: [access-rights, mde-sensor]
+    event:
+      TargetImage: '{lsass}'
+      SourceImage: '{mde_sensor}'
+      GrantedAccess: {number: {base: 16, prefix: ['0x', '0X'], set: [4], max: 4294967295, leading_zeros: true}}
+      SourceUser: {not: '{local_system}', missing: true}
+    examples:
+      - TargetImage: 'C:\Windows\system32\lsass.exe'
+        GrantedAccess: '0x1450'
+        SourceImage: 'C:\ProgramData\Microsoft\Windows Defender Advanced Threat Protection\Platform\Versions\10.8839.26080.2008-0\MsSense.exe'
+        SourceUser: 'LAB\Administrator'
+        CallTrace: 'C:\Windows\SYSTEM32\ntdll.dll+9d4c4|C:\Windows\System32\KERNELBASE.dll+31a1e|C:\ProgramData\Microsoft\Windows Defender Advanced Threat Protection\Platform\Versions\10.8839.26080.2008-0\MsSense.dll+1c2b40|C:\ProgramData\Microsoft\Windows Defender Advanced Threat Protection\Platform\Versions\10.8839.26080.2008-0\MsSense.dll+a41c7|C:\Windows\SYSTEM32\ntdll.dll+2a6b9|C:\Windows\System32\KERNEL32.DLL+17344|C:\Windows\SYSTEM32\ntdll.dll+526b1'
+
+  - name: Any other call stack from The Defender for Endpoint sensor's path
+    why: >-
+      Code placed inside the process leaves a frame with no module, a dump through dbgcore or a side-loaded
+      library leaves that module's frame, and a pipeline without CallTrace shows no stack at all: none of them
+      is the stack of the program's own read [access-rights, mde-sensor].
+    sources: [access-rights, mde-sensor]
+    event:
+      TargetImage: '{lsass}'
+      SourceImage: '{mde_sensor}'
+      GrantedAccess: {number: {base: 16, prefix: ['0x', '0X'], set: [4], max: 4294967295, leading_zeros: true}}
+      CallTrace: {not: '{mde_stack}', missing: true}
+    examples:
+      - TargetImage: 'C:\Windows\system32\lsass.exe'
+        GrantedAccess: '0x1450'
+        SourceImage: 'C:\ProgramData\Microsoft\Windows Defender Advanced Threat Protection\Platform\Versions\10.8839.26080.2008-0\MsSense.exe'
+        SourceUser: 'NT AUTHORITY\SYSTEM'
+        CallTrace: 'C:\Windows\SYSTEM32\ntdll.dll+a0834|C:\Windows\System32\KERNELBASE.dll+44d4e|UNKNOWN(000001E2A4B30F41)'
+
+  - name: The Defender for Endpoint sensor reading process details
+    expect: quiet
+    why: >-
+      On a host onboarded to Defender for Endpoint the sensor [mde-sensor] opens lsass.exe with 0x1450 throughout the day; a lab pilot recorded it 104 times in under 13 hours on two hosts.
+    reason: >-
+      filter_defender_endpoint_sensor excludes the sensor only when all four hold: MsSense.exe in its versioned platform folder, the account Local System, the mask 0x1450 (5200 in decimal) and a call stack of the sensor's own library and the system's thread start, nothing else. An intruder who replaces that binary, or forges this stack inside the sensor, is excluded with it.
+    sources: [mde-sensor]
+    event:
+      TargetImage: '{lsass}'
+      SourceImage: '{mde_sensor}'
+      SourceUser: '{local_system}'
+      GrantedAccess: '{l:0x1450}|5200'
+      CallTrace: '{mde_stack}'
+
+  - name: netstat.exe in System32 with any other access mask
+    why: >-
+      The exception is for the one mask this read asks for, 0x1410; any other mask that grants
+      PROCESS_VM_READ from that path is not that read [access-rights, netstat].
+    sources: [access-rights, netstat]
+    event:
+      TargetImage: '{lsass}'
+      SourceImage: '{netstat}'
+      GrantedAccess: {number: {base: 16, prefix: ['0x', '0X'], set: [4], max: 4294967295, leading_zeros: true}, not: '{l:0x1410}'}
+    examples:
+      - TargetImage: 'C:\Windows\system32\lsass.exe'
+        GrantedAccess: '0x1fffff'
+        SourceImage: 'C:\Windows\system32\netstat.exe'
+        SourceUser: 'NT AUTHORITY\SYSTEM'
+        CallTrace: 'C:\Windows\SYSTEM32\ntdll.dll+9d4c4|C:\Windows\System32\KERNELBASE.dll+31a1e|C:\Windows\system32\netstat.exe+3f1c|C:\Windows\System32\KERNEL32.DLL+17344|C:\Windows\SYSTEM32\ntdll.dll+526b1'
+
+  - name: netstat.exe in System32 under any other account
+    why: >-
+      Only Local System is excepted. The same program under another account is someone running it, and an
+      event without the account is not excepted either [access-rights, netstat].
+    sources: [access-rights, netstat]
+    event:
+      TargetImage: '{lsass}'
+      SourceImage: '{netstat}'
+      GrantedAccess: {number: {base: 16, prefix: ['0x', '0X'], set: [4], max: 4294967295, leading_zeros: true}}
+      SourceUser: {not: '{local_system}', missing: true}
+    examples:
+      - TargetImage: 'C:\Windows\system32\lsass.exe'
+        GrantedAccess: '0x1410'
+        SourceImage: 'C:\Windows\system32\netstat.exe'
+        SourceUser: 'LAB\Administrator'
+        CallTrace: 'C:\Windows\SYSTEM32\ntdll.dll+9d4c4|C:\Windows\System32\KERNELBASE.dll+31a1e|C:\Windows\system32\netstat.exe+3f1c|C:\Windows\System32\KERNEL32.DLL+17344|C:\Windows\SYSTEM32\ntdll.dll+526b1'
+
+  - name: Any other call stack from netstat.exe in System32
+    why: >-
+      Code placed inside the process leaves a frame with no module, a dump through dbgcore or a side-loaded
+      library leaves that module's frame, and a pipeline without CallTrace shows no stack at all: none of them
+      is the stack of the program's own read [access-rights, netstat].
+    sources: [access-rights, netstat]
+    event:
+      TargetImage: '{lsass}'
+      SourceImage: '{netstat}'
+      GrantedAccess: {number: {base: 16, prefix: ['0x', '0X'], set: [4], max: 4294967295, leading_zeros: true}}
+      CallTrace: {not: '{netstat_stack}', missing: true}
+    examples:
+      - TargetImage: 'C:\Windows\system32\lsass.exe'
+        GrantedAccess: '0x1410'
+        SourceImage: 'C:\Windows\system32\netstat.exe'
+        SourceUser: 'NT AUTHORITY\SYSTEM'
+        CallTrace: 'C:\Windows\SYSTEM32\ntdll.dll+a0834|C:\Windows\System32\KERNELBASE.dll+44d4e|UNKNOWN(000001E2A4B30F41)'
+
+  - name: netstat naming the program behind each connection, run as Local System
+    expect: quiet
+    why: >-
+      netstat -b opens every process to name the executable behind each connection [netstat], lsass.exe among them; the Azure VM agent runs it as Local System, and a lab pilot recorded it 29 times in a day on a domain controller.
+    reason: >-
+      filter_netstat_owner_lookup excludes netstat only when all four hold: netstat.exe by its full path, the account Local System, the mask 0x1410 (5136 in decimal) and a call stack of netstat.exe's own code, nothing else. An intruder who replaces netstat.exe in System32, or forges this stack inside it, is excluded with it.
+    sources: [netstat]
+    event:
+      TargetImage: '{lsass}'
+      SourceImage: '{netstat}'
+      SourceUser: '{local_system}'
+      GrantedAccess: '{l:0x1410}|5136'
+      CallTrace: '{netstat_stack}'

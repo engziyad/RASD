@@ -1,18 +1,18 @@
 {
  "automaton": {
   "atoms": 2,
-  "classes": 20,
+  "classes": 33,
   "fields": 2,
-  "states": 35,
-  "tests": 2
+  "states": 270,
+  "tests": 3
  },
- "automaton_sha256": "8913631f2586fa0048a3f396b66235883212d021570cbe5c6463d90e95b90cc4",
- "digest": "8c905ac65425d696290e4f072a242e3720624423cdd772e399be8e13aeed1596",
+ "automaton_sha256": "6134532299967dd73c2e059bdbe9114771d852cf0400e36a62a57297aadb2918",
+ "digest": "810c774ed06e2a4f51672ed9a72a72441989dc00067a9adf257c444a1403a7a2",
  "format": 1,
  "kind": "base rule",
  "rule": "T1190_object_id_enumeration",
  "rule_file": "detect/correlations/T1190_object_id_enumeration/base.yml",
- "rule_sha256": "6cee0e69b6e05069c8133739fc575e8f1f6342c976a5494703f2c49652f12142",
+ "rule_sha256": "75e3d6525766c1666692ed1dba00f2555a27f9989738ff4728a36648e6463153",
  "unicode": "15.1.0",
  "witnesses": [
   {
@@ -41,11 +41,51 @@
   },
   {
    "event": {
+    "cs-method": "GET",
+    "cs-uri-stem": "/rest/basket/./2"
+   },
+   "fires": true,
+   "name": "behaviour The same path under another spelling #1"
+  },
+  {
+   "event": {
+    "cs-method": "GET",
+    "cs-uri-stem": "/api/%55sers/%37"
+   },
+   "fires": true,
+   "name": "behaviour The same path under another spelling #2"
+  },
+  {
+   "event": {
+    "cs-method": "GET",
+    "cs-uri-stem": "/api/accounts//x7/../1001/."
+   },
+   "fires": true,
+   "name": "behaviour The same path under another spelling #3"
+  },
+  {
+   "event": {
+    "cs-method": "GET",
+    "cs-uri-stem": "/rest/basket/a/b/../../2"
+   },
+   "fires": false,
+   "name": "behaviour A detour two segments deep #1"
+  },
+  {
+   "event": {
     "cs-method": "HEAD",
     "cs-uri-stem": "/api/Users/7"
    },
-   "fires": false,
+   "fires": true,
    "name": "behaviour HEAD instead of GET #1"
+  },
+  {
+   "event": {
+    "cs-method": "head",
+    "cs-uri-stem": "/rest/basket//%32"
+   },
+   "fires": true,
+   "name": "behaviour HEAD instead of GET #2"
   },
   {
    "event": {

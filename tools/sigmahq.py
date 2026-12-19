@@ -82,7 +82,7 @@ def realistic_firing_event(model: certify.RuleModel) -> dict | None:
     return event
 
 
-def judge(name: str, rule: dict) -> dict:
+def judge(name: str, rule: dict, wider: bool = False) -> dict:
     ls = rule.get("logsource") or {}
     row: dict = {"rule": name, "title": rule.get("title"), "id": rule.get("id"),
                  "logsource": "/".join(str(ls[k]) for k in ("product", "category", "service") if ls.get(k))}
@@ -104,16 +104,19 @@ def judge(name: str, rule: dict) -> dict:
         return {**row, "state": "no realistic firing event"}
     proven: list[dict] = []
     plausible: list[dict] = []
-    for vname, cat, new in fuzz.variants(event):
+    as_written: list[dict] = []
+    for vname, cat, new in fuzz.variants(event, wider):
         try:
             hit = matches(rule, new)
         except SigmaError:
             hit = False
         if not hit:
             changed = {k: v for k, v in new.items() if new.get(k) != event.get(k)}
-            sure = cat == "semantic" and not vname.startswith("case_") and vname != "binary_renamed"
-            (proven if sure else plausible).append({"variant": vname, "category": cat, "changed": changed})
-    return {**row, "state": "evaded" if proven else "held", "fires": event, "evasions": proven, "plausible": plausible}
+            sure = cat == "proven" or (cat == "semantic" and not vname.startswith("case_") and vname != "binary_renamed")
+            # what a sensor writes is no spelling an intruder chose: it is told apart and leaves the verdict as it is
+            (as_written if cat == "sensor" else proven if sure else plausible).append({"variant": vname, "category": cat, "changed": changed})
+    return {**row, "state": "evaded" if proven else "held", "fires": event, "evasions": proven, "plausible": plausible,
+            "sensor": as_written}
 
 
 def summarise(rows: list[dict]) -> dict:

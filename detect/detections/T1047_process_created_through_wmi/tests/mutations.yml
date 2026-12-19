@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=../../../../schemas/mutation.schema.json
+mutations:
+- name: parent_path_in_capitals
+  description: A path in another letter case is the same file on Windows
+  base: 2
+  set:
+    ParentImage: C:\WINDOWS\SYSTEM32\WBEM\WMIPRVSE.EXE
+  should_match: true
+- name: parent_in_syswow64
+  description: The 32-bit provider host carries out the call for a 32-bit provider
+  base: 2
+  set:
+    ParentImage: C:\Windows\SysWOW64\wbem\WmiPrvSE.exe
+  should_match: true
+- name: child_in_syswow64
+  description: The 32-bit command interpreter
+  base: 1
+  set:
+    Image: C:\Windows\SysWOW64\cmd.exe
+  should_match: true
+- name: cmd_with_no_arguments
+  description: An interactive-looking shell with no arguments is still a shell started over WMI
+  base: 1
+  set:
+    CommandLine: cmd.exe
+  should_match: true
+- name: same_child_other_parent
+  description: The same command under the service host is not a WMI call
+  base: 2
+  set:
+    ParentImage: C:\Windows\System32\svchost.exe
+    ParentCommandLine: C:\Windows\system32\svchost.exe -k netsvcs
+  should_match: false
+- name: unnamed_program_under_provider_host
+  description: A program the rule does not name, started directly (a known gap)
+  base: 2
+  set:
+    Image: C:\Windows\System32\whoami.exe
+    OriginalFileName: whoami.exe
+    CommandLine: whoami.exe /all
+  should_match: false
+- name: renamed_powershell_by_pe_name
+  description: A copied PowerShell read by its PE name
+  base: 3
+  set:
+    Image: C:\ProgramData\p.exe
+  should_match: true
+- name: wmic_node_switch_last
+  description: The node switch after the verb is still a remote creation
+  base: 23
+  set:
+    CommandLine: wmic process call create "cmd.exe /c hostname" /node:SRV12
+  should_match: true
+- name: wmic_create_in_capitals
+  description: wmic reads its verbs in any letter case
+  base: 24
+  set:
+    CommandLine: WMIC PROCESS CALL CREATE notepad.exe
+  should_match: true
+- name: wmic_process_get_is_benign
+  description: Reading processes creates nothing
+  base: 24
+  set:
+    CommandLine: wmic process get name,processid
+  should_match: false

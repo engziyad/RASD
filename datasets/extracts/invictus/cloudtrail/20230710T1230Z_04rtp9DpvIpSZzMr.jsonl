@@ -1,0 +1,1 @@
+{"_rasd": {"record": 5, "sha256": "657e9903c6d8ae21d24395d193d91d4785863ba416ecf4cdc4c47d3c6141856a", "fires": ["T1098.001_aws_login_profile_created"], "counts": []}, "eventTime": "2023-07-10T12:25:04Z", "eventSource": "iam.amazonaws.com", "eventName": "CreateLoginProfile"}

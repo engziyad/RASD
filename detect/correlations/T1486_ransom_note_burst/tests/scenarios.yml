@@ -1,0 +1,84 @@
+# Event sequences for the ransom note burst: 10 or more distinct note-named files written by one process image on
+# one host in a 5-minute window (windows start at :00, :05 ...).
+#
+# Every event is `defaults` + its own fields, `at` seconds after the scenario's `start`.
+# `count` and `every` repeat an entry; `set` fills {n} with 1, 2, 3 ...; `Field: null` removes
+# a default.
+defaults:
+  Channel: Microsoft-Windows-Sysmon/Operational
+  Computer: LAB-WS01.lab.local
+  EventID: 11
+  Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+  User: LAB\labadmin
+
+scenarios:
+  - name: lab emulation - a note in each of twenty folders in one second
+    expect: fire
+    groups: ['LAB-WS01.lab.local|C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe']
+    alerts: 1
+    start: '2026-12-18T10:02:00Z'
+    events:
+      - {at: 0, every: 0.05, count: 20, set: {TargetFilename: 'C:\ProgramData\rasd_1a2b3c4d\file_encryption\data\share{n:02d}\README-rasd_1a2b3c4d.txt'}}
+
+  - name: an encryptor that renames in place - one id.README.txt per folder, thirty folders in two minutes
+    expect: fire
+    groups: ['WIN-DC.attackrange.local|C:\Temp\ConfirmEmail.exe']
+    alerts: 1
+    start: '2026-12-18T10:00:10Z'
+    events:
+      - {at: 0, every: 4, count: 30, Computer: 'WIN-DC.attackrange.local', Image: 'C:\Temp\ConfirmEmail.exe', set: {TargetFilename: 'C:\Users\Public\Folder{n:02d}\cHpfiXA9s.README.txt'}}
+
+  - name: exactly the threshold - ten folders in four minutes
+    expect: fire
+    groups: ['LAB-WS01.lab.local|C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe']
+    alerts: 1
+    start: '2026-12-18T10:00:30Z'
+    events:
+      - {at: 0, every: 25, count: 10, set: {TargetFilename: 'C:\Users\bob\Documents\Project{n:02d}\HOW_TO_DECRYPT.txt'}}
+
+  - name: one below the threshold - nine folders
+    expect: silent
+    start: '2026-12-18T10:00:30Z'
+    events:
+      - {at: 0, every: 25, count: 9, set: {TargetFilename: 'C:\Users\bob\Documents\Project{n:02d}\HOW_TO_DECRYPT.txt'}}
+
+  - name: one note written again twelve times in the same folder
+    expect: silent
+    start: '2026-12-18T10:01:00Z'
+    events:
+      - {at: 0, every: 5, count: 12, TargetFilename: 'C:\Users\bob\Desktop\README.txt'}
+
+  - name: two processes on one host, six notes each
+    expect: silent
+    start: '2026-12-18T10:01:00Z'
+    events:
+      - {at: 0, every: 2, count: 6, Image: 'C:\Users\Public\a.exe', set: {TargetFilename: 'C:\Data\A{n:02d}\Restore-My-Files.txt'}}
+      - {at: 1, every: 2, count: 6, Image: 'C:\Users\Public\b.exe', set: {TargetFilename: 'C:\Data\B{n:02d}\Restore-My-Files.txt'}}
+
+  - name: one program on two hosts, six notes each
+    expect: silent
+    start: '2026-12-18T10:01:00Z'
+    events:
+      - {at: 0, every: 2, count: 6, Computer: 'WS-0142.corp.local', set: {TargetFilename: 'C:\Users\bob\Documents\F{n:02d}\README.txt'}}
+      - {at: 1, every: 2, count: 6, Computer: 'WS-0177.corp.local', set: {TargetFilename: 'C:\Users\amy\Documents\F{n:02d}\README.txt'}}
+
+  - name: a file server encrypted over SMB - fifteen notes written by the server's System process
+    expect: fire
+    groups: ['FS02.corp.local|System']
+    start: '2026-12-18T10:01:00Z'
+    events:
+      - {at: 0, every: 1, count: 15, Computer: 'FS02.corp.local', Image: 'System', User: 'NT AUTHORITY\SYSTEM', set: {TargetFilename: 'D:\Shares\Finance\Q{n:02d}\RECOVER-FILES.txt'}}
+
+  - name: a package install writing README.md into twenty folders (Markdown, left out by the base rule)
+    expect: silent
+    start: '2026-12-18T10:01:00Z'
+    events:
+      - {at: 0, every: 1, count: 20, Image: 'C:\Program Files\nodejs\node.exe', set: {TargetFilename: 'C:\src\app\node_modules\pkg{n:02d}\README.md'}}
+
+  - name: ten notes in seven minutes, five on each side of a window boundary
+    expect: silent
+    known_limit: Tumbling windows cut a burst at the boundary; 19 or more distinct notes within 5 minutes always alert
+    start: '2026-12-18T10:03:00Z'
+    events:
+      - {at: 0, every: 20, count: 5, set: {TargetFilename: 'C:\Users\bob\Documents\early{n:02d}\README.txt'}}
+      - {at: 180, every: 20, count: 5, set: {TargetFilename: 'C:\Users\bob\Documents\late{n:02d}\README.txt'}}

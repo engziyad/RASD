@@ -1,0 +1,59 @@
+title: Process Created Through WMI, by wmic or as a Shell Under the WMI Provider Host
+id: ef15281b-068c-4914-9823-180b7441111d
+status: test
+description: |
+  Detects a process created through WMI's Win32_Process.Create at either end of the call. On the
+  caller, wmic asking for it (process call create, or path win32_process call create, locally or
+  with /node on another host). On the target, a command interpreter, PowerShell, a script host or a
+  signed proxy binary whose parent is WmiPrvSE.exe, the process that carries out the call whoever
+  sent it (wmic, Invoke-CimMethod, Invoke-WmiMethod, Impacket wmiexec).
+references:
+  - https://attack.mitre.org/techniques/T1047/
+  - https://learn.microsoft.com/windows/win32/cimwin32prov/create-method-in-class-win32-process
+author: Ziyad (github.com/engziyad)
+date: 2026-12-17
+tags:
+  - attack.execution
+  - attack.t1047
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_parent:
+    ParentImage|endswith: '\WmiPrvSE.exe'
+  selection_child:          # path, or the PE name when the binary was copied and renamed
+    - Image|endswith:
+        - '\cmd.exe'
+        - '\powershell.exe'
+        - '\pwsh.exe'
+        - '\wscript.exe'
+        - '\cscript.exe'
+        - '\mshta.exe'
+        - '\rundll32.exe'
+        - '\regsvr32.exe'
+        - '\certutil.exe'
+        - '\bitsadmin.exe'
+    - OriginalFileName:
+        - 'Cmd.Exe'
+        - 'PowerShell.EXE'
+        - 'pwsh.dll'
+        - 'wscript.exe'
+        - 'cscript.exe'
+        - 'MSHTA.EXE'
+        - 'RUNDLL32.EXE'
+        - 'REGSVR32.EXE'
+        - 'CertUtil.exe'
+        - 'bitsadmin.exe'
+  selection_wmic_img:       # the caller's side: wmic itself, by path or PE name
+    - Image|endswith: '\wmic.exe'
+    - OriginalFileName: 'wmic.exe'
+  selection_wmic_create:    # process call create, or path win32_process call create
+    CommandLine|contains|all:
+      - 'process'
+      - 'call'
+      - 'create'
+  condition: (selection_parent and selection_child) or all of selection_wmic_*
+falsepositives:
+  - Management agents and deployment scripts that run commands on hosts through Win32_Process.Create or wmic
+  - PowerShell DSC configurations whose resources start a shell (the Local Configuration Manager runs inside WmiPrvSE.exe)
+level: high

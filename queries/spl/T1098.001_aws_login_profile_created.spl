@@ -1,0 +1,2 @@
+index=aws sourcetype="aws:cloudtrail"
+| where ((lower('eventSource')="iam.amazonaws.com" AND lower('eventName')="createloginprofile") AND (lower('errorCode')="success" OR NOT (isnotnull('errorCode'))))

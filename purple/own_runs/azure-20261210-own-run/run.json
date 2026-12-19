@@ -1,0 +1,82 @@
+{
+ "run": "azure-20261210-own-run",
+ "date": "2026-12-10",
+ "host": "lab-fs01 (FS01), and the lab's web server lab-web01 that it asked",
+ "siem": "the lab's Splunk: indexes sysmon, wineventlog and web, exported with tools/pilot.py export",
+ "how": "Two harmless steps were run by hand on lab-fs01 while the pilot kept running. At 19:01:54Z a command shell echoed a text with a percent sign to NUL and then ran hostname, and curl asked the web server once for a path it does not have; all three carried a canary marker. At 19:28:57Z curl asked for the same path once more, tagged in its user agent with a text that is no canary marker. The lab's Splunk was then exported twice, read only, and each export was read on lab-splunk with three Sigma rules given as rules of one's own and the web path given as a decoy of one's own.",
+ "markers": {
+  "canary": "rasd-canary-aafbc6d10b63",
+  "by_hand": "rasd-own-run-aafbc6d10b63"
+ },
+ "rules": {
+  "rules/percent.yml": "a command shell whose command line holds ' 50%done '",
+  "rules/chain.yml": "a process whose parent command line holds '>NUL & hostname'",
+  "rules/fetch.yml": "curl asking for /ops/config-export-2019"
+ },
+ "decoy": "webpath:/ops/config-export-2019 (no such path on the server: it answered 404 both times)",
+ "export": {
+  "file": "export.jsonl",
+  "records": 8,
+  "sha256": "63b141cf7c295975278325aa257517bde162bb3b7caaa51d6f4b90eb9e8d0e38",
+  "what": "the records of the second export that carry either marker: two PowerShell script-block records, four Sysmon process records and two records of the web server's access log"
+ },
+ "read_on_the_lab": [
+  {
+   "at": "2026-12-10T19:17:31Z",
+   "export": {
+    "window": "the 40 minutes before",
+    "records": 2555,
+    "sha256_first_16": "c6675a326617793f"
+   },
+   "scan": {
+    "command": "rasd scan EXPORT --mine webpath:/ops/config-export-2019 --rules RULES --only deceive,evidence,silence",
+    "deceive": "yours: 1 decoy of 1 kind, armed, 0 touched, 1 seen to fire on a canary's touch",
+    "decoys.webpath": "deploy: seen to fire on 1 canary record in the export",
+    "decoys.webpath.shadow": "deploy silent: it stayed quiet, which does not show that it fires"
+   }
+  },
+  {
+   "at": "2026-12-10T19:27:22Z",
+   "export": "the same",
+   "run": "run-a.yml",
+   "evidence": {
+    "a percentage echoed and a second program after it": "2 records, not as expected: percent missed (Sysmon wrote each percent sign of the command line twice), chain missed (the export holds ParentCommandLine with XML entities)",
+    "curl asks for the old configuration export": "2 records, as expected: fetch fired on 1 record, a canary's"
+   },
+   "adopt_with_the_run": {
+    "fetch": "deploy: seen to fire on that step of the run",
+    "chain": "fix first",
+    "percent": "fix first"
+   }
+  },
+  {
+   "at": "2026-12-10T19:31:26Z",
+   "export": {
+    "window": "the 48 minutes before",
+    "records": 3054,
+    "sha256_first_16": "4c17aea7aa39843b"
+   },
+   "run": "run-b.yml",
+   "evidence": {
+    "curl asks for the old configuration export, by hand": "2 records, as expected: fetch fired on 1 record, no canary's"
+   },
+   "adopt_without_the_run": {
+    "fetch": "deploy silent: 1 alert in the export, read each one"
+   },
+   "adopt_with_the_run": {
+    "fetch": "deploy: alerts 0, the run's own 1, seen to fire on the step of the run"
+   },
+   "scan": {
+    "deceive": "yours: 1 decoy of 1 kind, armed, 1 touched, 1 seen to fire on a canary's touch; touched once at 2026-12-10T19:28:57Z by 192.168.56.132, recorded on lab-web01",
+    "decoys.webpath": "deploy silent: 1 alert in the export, read each one",
+    "fetch": "deploy silent: 1 alert in the export, read each one (the scan was not given the run)"
+   }
+  }
+ ],
+ "notes": [
+  "Both steps ran under the pilot. No rule of the library reads these records, and no alert of the library was raised on them.",
+  "The second request carries no canary marker on purpose: a canary's touch is counted apart, and only a touch without one shows a decoy's touch being named and a run's own alert being told from a case to read.",
+  "percent and chain did not fire on their step in either export. The lab's Sysmon record holds each percent sign of a command line twice, and the lab's export holds ParentCommandLine with XML entities, because the lab's app decodes only the fields the library's rules read. Both readings say so, and the decision for each rule is fix first.",
+  "The scan read here did not take a run of one's own. `rasd scan --witnessed` was added after these readings and has not been run in the lab; the kept records are read through it in tests/test_ownrun.py."
+ ]
+}

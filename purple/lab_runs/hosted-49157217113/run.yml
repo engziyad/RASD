@@ -1,0 +1,7 @@
+rasd_lab_run: 1
+note: 'A GitHub-hosted runner (ubuntu-latest) marked as a RASD lab host for one run and discarded after it, with a kind v0.33.0 cluster (Kubernetes v1.37.0) made inside it for the run; the API server''s audit log, at level Metadata (no request or response bodies), copied from the control-plane container. No SIEM stood beside it: the records were judged by the engine, and the CI job that ran it also judged them with red/linux/k8s_secret_read/kind/judge.py (PASS).'
+parts:
+- name: lab-kubernetes
+  run:
+  - lab-kubernetes
+  - audit.jsonl

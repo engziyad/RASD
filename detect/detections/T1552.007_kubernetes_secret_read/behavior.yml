@@ -1,0 +1,108 @@
+# Behaviour spec: the Kubernetes API server's audit record of a Secret read through the API.
+# rasd certify proves the rule fires on every event of each variant (docs/CERTIFY.md).
+behaviour: >-
+  The API server writes an audit record (audit.k8s.io/v1 Event) for each request it serves at the stages its audit
+  policy keeps; a read of the secrets resource carries verb get, list or watch, objectRef.resource secrets, the
+  caller's identity in user.username (a user from a client certificate or a token, or
+  system:serviceaccount:<namespace>:<name> for a pod's token) and, from the ResponseStarted stage on, the answer in
+  responseStatus: the code alone for a read served (200), a Status with status Failure, a reason and the code for one
+  refused (403 Forbidden) or for a Secret that does not exist (404 NotFound).
+
+sources:
+  - id: k8s-auditing
+    title: Kubernetes documentation, Auditing (stages RequestReceived, ResponseStarted, ResponseComplete; audit policy levels Metadata, Request, RequestResponse)
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+  - id: audit-event-api
+    title: Kubernetes API reference, kube-apiserver Audit Configuration (v1) Event (verb, user, objectRef, responseStatus, stage)
+    url: https://kubernetes.io/docs/reference/config-api/apiserver-audit.v1/
+  - id: rbac-core-roles
+    title: Kubernetes documentation, Using RBAC Authorization, core component roles (system:kube-controller-manager, system:node, controller roles under --use-service-account-credentials)
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/#core-component-roles
+  - id: service-account-names
+    title: Kubernetes documentation, Service accounts (a service account authenticates as system:serviceaccount:<namespace>:<name>)
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+  - id: lab-kind-v1-37
+    title: RASD lab, kind v0.33.0 with Kubernetes v1.37.0, audit at level Metadata (2026-12-16) - the API server's loopback client (system:apiserver, source 127.0.0.1, user agent kube-apiserver) watches every Secret of the cluster (/api/v1/secrets?watch=true with timeoutSeconds about 500), written at ResponseStarted with code 200 and renewed when the watch times out; the same record is in the kept CI run hosted-49157217113
+    url: https://github.com/engziyad/RASD/tree/assurance-model/purple/lab_runs/hosted-49157217113
+  - id: splunk-attack-data
+    title: Splunk attack_data, T1552.007 kube_audit_get_secret (an EKS audit record of kubernetes-admin reading a Secret, served with code 200 alone; other EKS records of the same set show a refused request as status Failure, reason Forbidden)
+    url: https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1552.007/kube_audit_get_secret
+
+variants:
+  - name: A Secret read, listed or watched by an identity outside the control plane, served
+    why: A read of the secrets resource is written with its verb, the resource and the caller; a read the server answered carries no Failure status [audit-event-api, k8s-auditing]; a pod's token reads as system:serviceaccount:<namespace>:<name> [service-account-names]; the public EKS record is one such read [splunk-attack-data].
+    sources: [audit-event-api, k8s-auditing, service-account-names, splunk-attack-data]
+    event:
+      objectRef.resource: 'secrets'
+      verb: 'get|list|watch'
+      stage: 'ResponseComplete|ResponseStarted'
+      responseStatus.status: null          # a served read's Status carries the code alone
+      user.username: {match: ['.+'], not: ['system:node:.*', 'system:kube-controller-manager', 'system:serviceaccount:kube-system:.*', 'system:apiserver']}
+    examples:
+      - objectRef.resource: secrets
+        verb: get
+        stage: ResponseComplete
+        user.username: kubernetes-admin
+      - objectRef.resource: secrets
+        verb: watch
+        stage: ResponseStarted
+        user.username: system:serviceaccount:default:web
+
+  - name: Resource, verb and stage in another letter case
+    why: The API server writes them as above; pipelines that fold case do not keep it [audit-event-api].
+    sources: [audit-event-api]
+    event:
+      objectRef.resource: '{i:secrets}'
+      verb: '{i:get}|{i:list}|{i:watch}'
+      stage: '{i:ResponseComplete}|{i:ResponseStarted}'
+      responseStatus.status: null
+      user.username: {match: ['.+'], not: ['system:node:.*', 'system:kube-controller-manager', 'system:serviceaccount:kube-system:.*', 'system:apiserver']}
+    examples:
+      - objectRef.resource: Secrets
+        verb: LIST
+        stage: responsecomplete
+        user.username: dev-ops@example.com
+
+  - name: A read refused or not found
+    expect: quiet
+    why: A read the authorizer refused is answered with a Status of status Failure, reason Forbidden, code 403, and one for a Secret that does not exist with NotFound, 404; neither returned a Secret [audit-event-api, k8s-auditing, splunk-attack-data].
+    reason: Only a read that returned Secrets is selected; refused reads are the caller probing its rights, read in triage.
+    sources: [audit-event-api, k8s-auditing, splunk-attack-data]
+    event:
+      objectRef.resource: 'secrets'
+      verb: 'get|list|watch'
+      responseStatus.status: 'Failure'
+
+  - name: The request written before its answer
+    expect: quiet
+    why: A policy that keeps the RequestReceived stage writes each request once more before the server answers, with no responseStatus [k8s-auditing].
+    reason: The same read is written again at ResponseStarted or ResponseComplete, which the rule reads; the first record would double every alert.
+    sources: [k8s-auditing]
+    event:
+      objectRef.resource: 'secrets'
+      verb: 'get|list|watch'
+      stage: 'RequestReceived'
+
+  - name: The kubelets, the controller manager and the API server itself
+    expect: quiet
+    why: A kubelet reads the Secrets of the pods on its node as system:node:<node>, the controller manager reads token Secrets under its own identity [rbac-core-roles], and the API server's loopback client watches every Secret as system:apiserver, renewing the watch every few minutes [lab-kind-v1-37].
+    reason: Their reads are their work and their credentials are node and control plane certificates or, for the loopback client, a token that exists only inside the API server's process, not a token an intruder takes from a pod.
+    sources: [rbac-core-roles, lab-kind-v1-37]
+    event:
+      objectRef.resource: 'secrets'
+      verb: 'get|list|watch'
+      stage: 'ResponseComplete|ResponseStarted'
+      responseStatus.status: null
+      user.username: 'system:node:.*|system:kube-controller-manager|system:apiserver'
+
+  - name: The token of a controller's service account in kube-system
+    expect: bypass
+    why: Under --use-service-account-credentials each controller reads Secrets with its own service account in kube-system [rbac-core-roles, service-account-names], so the rule leaves the namespace out; a token taken from a kube-system pod reads under the same names.
+    reason: Left out for the controllers' constant reads. Where only the controllers run in kube-system, list their service accounts by name in the SIEM instead of the namespace.
+    sources: [rbac-core-roles, service-account-names]
+    event:
+      objectRef.resource: 'secrets'
+      verb: 'get|list|watch'
+      stage: 'ResponseComplete|ResponseStarted'
+      responseStatus.status: null
+      user.username: 'system:serviceaccount:kube-system:.+'

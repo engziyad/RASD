@@ -152,13 +152,21 @@ def check_keywords(words: list) -> None:
                              "write a field condition instead")
 
 
+def _values(actual: Any) -> Sequence[Any]:
+    """The values a field holds. A list with nothing in it is a missing field, as a SIEM reads an empty
+    multivalue: without this it would neither exist nor be absent."""
+    if isinstance(actual, list):
+        return actual or (None,)
+    return (actual,)
+
+
 def _match_field(event: dict, key: str, expected: Any) -> bool:
     field, mods = _parse_key(key)
     check_values(field, mods, expected)
 
     actual = _get_field(event, field)
     values = expected if isinstance(expected, list) else [expected]
-    actual_values = actual if isinstance(actual, list) else [actual]
+    actual_values = _values(actual)
 
     def one(v: Any) -> bool:
         return any(_match_single(av, v, mods) for av in actual_values)
@@ -376,14 +384,12 @@ def _compile_field(key: str, expected: Any):
     singles = [_compile_single(v, mods) for v in (expected if isinstance(expected, list) else [expected])]
     if "all" in mods:
         def match_all(event: dict) -> bool:
-            actual = get(event)
-            values = actual if isinstance(actual, list) else [actual]
+            values = _values(get(event))
             return all(any(s(av) for av in values) for s in singles)
         return match_all
 
     def match_any(event: dict) -> bool:
-        actual = get(event)
-        for av in (actual if isinstance(actual, list) else (actual,)):
+        for av in _values(get(event)):
             for s in singles:
                 if s(av):
                     return True
@@ -487,7 +493,7 @@ def _explain_field(event: dict, key: str, expected: Any) -> dict:
     field, *mods = key.split("|")
     actual = _get_field(event, field)
     values = expected if isinstance(expected, list) else [expected]
-    actual_values = actual if isinstance(actual, list) else [actual]
+    actual_values = _values(actual)
     hits = [v for v in values if any(_match_single(av, v, mods) for av in actual_values)]
     ok = (len(hits) == len(values)) if "all" in mods else bool(hits)
     return {"field": field, "modifiers": mods, "actual": actual, "expected": values,

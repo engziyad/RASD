@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../../schemas/tuning.schema.json
+detection_id: T1098.003_azure_privileged_role_assigned
+expected_noise: medium
+noise_sources:
+- Deployment pipelines and administrators giving privileged roles as part of planned changes
+- Requests Resource Manager refused after the Start record was written
+never_tune:
+- Do not exclude a caller, a principal or a scope in the rule. A planned assignment is told apart in triage by its change record or deployment; suppress only by those in the SIEM.
+review:
+  owner: detection-engineering
+  cadence_days: 90

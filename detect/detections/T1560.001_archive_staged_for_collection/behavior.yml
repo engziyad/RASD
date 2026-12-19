@@ -1,0 +1,148 @@
+# Behaviour spec: the ways collected files are packed for removal that this rule reads. rasd certify proves the rule
+# fires on every event of each variant, or prints one that slips past (docs/CERTIFY.md). Patterns are Python regular
+# expressions matched in full; {i:text} is text with each ASCII letter in either case.
+behaviour: >-
+  An archive tool builds an archive the way collected data is prepared to leave a host: into a folder every account
+  can write and nobody browses, or encrypted with a password, or split into volumes.
+
+sources:
+  - id: attack-t1560-001
+    title: MITRE ATT&CK T1560.001, Archive Collected Data - Archive via Utility (7-Zip, WinRAR, tar and others used to compress, encrypt and split collected data)
+    url: https://attack.mitre.org/techniques/T1560/001/
+  - id: tar
+    title: Microsoft Learn, tar (Windows ships bsdtar; -c creates, -x extracts, -t lists, -f names the archive, -C changes folder)
+    url: https://learn.microsoft.com/windows-server/administration/windows-commands/tar
+  - id: 7zip
+    title: 7-Zip command line (a adds and u updates; -p sets a password, -v splits into volumes)
+    url: https://7-zip.opensource.jp/chm/cmdline/index.htm
+  - id: rar
+    title: RAR command line (a adds; -p encrypts the data, -hp the data and the file names; -v splits into volumes)
+    url: https://www.win-rar.com/
+  - id: crt-args
+    title: Microsoft Learn, Parsing C command-line arguments (how wmain's argv is split; a quoted string can sit inside an argument)
+    url: https://learn.microsoft.com/cpp/c-language/parsing-c-command-line-arguments
+  - id: dosfuscation
+    title: D. Bohannon, DOSfuscation (2018) - double quotes inside arguments change nothing at run time and stay in the logged command line
+    url: https://www.exploit-db.com/docs/44347
+
+define:
+  program: '(?:"[^"]*"|[^\s"]+)'
+  # tar's own path as Windows writes it, quoted or not, with no blank inside
+  tar_program: '(?:"[^"\s]*"|[^\s"]+)'
+  token: '[^\s"]+'
+  # an option tar takes for writing an archive: a bundle of letters with neither x nor t, which select extract and list
+  tar_opt: '-[ABCDEFGHIJKLMNOPQRSUVWYZabcdefghijklmnopqrsuvwyz]+'
+  tar_word: '[^\s"\-][^\s"]*'
+  staging: '[A-Za-z]:\\(?:{i:ProgramData}|{i:Users}\\{i:Public}|{i:PerfLogs}|{i:Windows}\\{i:Temp}|{i:$Recycle.Bin})\\[^\s"]*'
+  archiver: '.*\\(?:{i:7z.exe}|{i:7za.exe}|{i:7zr.exe}|{i:rar.exe}|{i:WinRAR.exe})'
+  add: '(?:{i:a}|{i:u})'
+  any: '[\s\S]*'
+  # the same as the arguments a program receives once its command line is split: no blank inside one
+  arg: '[^\x00\s]+'
+  tar_opt_arg: '-[ABCDEFGHIJKLMNOPQRSUVWYZabcdefghijklmnopqrsuvwyz]+'
+  tar_word_arg: '[^\x00\s\-][^\x00\s]*'
+  staging_arg: '[A-Za-z]:\\(?:{i:ProgramData}|{i:Users}\\{i:Public}|{i:PerfLogs}|{i:Windows}\\{i:Temp}|{i:$Recycle.Bin})\\[^\x00\s]*'
+
+variants:
+  - name: tar writing an archive into a staging folder
+    why: >-
+      Windows ships bsdtar as tar.exe; in any mode but extract and list it writes the archive -f names [tar], and
+      intruders write it where every account can [attack-t1560-001].
+    sources: [tar, attack-t1560-001]
+    event:
+      Image: '.*\\{i:tar.exe}'
+      CommandLine: '{tar_program}(?: (?:{tar_opt}|{tar_word}))* {staging}(?: (?:{tar_opt}|{tar_word}))*'
+    examples:
+      - Image: 'C:\Windows\System32\tar.exe'
+        CommandLine: '"C:\Windows\system32\tar.exe" -a -c -f C:\ProgramData\rasd_1a2b3c4d\archive_staging\stage-rasd_1a2b3c4d.zip -C C:\ProgramData\rasd_1a2b3c4d\archive_staging\data .'
+      - Image: 'C:\Windows\System32\tar.exe'
+        CommandLine: 'tar.exe -czf C:\Users\Public\d.tgz \\fs01\finance'
+
+  - name: 7-Zip or RAR adding files with a password or in volumes
+    why: >-
+      The add and update commands with -p (or RAR's -hp, which hides the file names too) encrypt the archive, and -v
+      splits it into volumes that pass size limits [7zip, rar, attack-t1560-001].
+    sources: [7zip, rar, attack-t1560-001]
+    event:
+      Image: '{archiver}'
+      CommandLine: '{program} {add}(?: {token})* (?:-[hH]?[pP]{token}|-[vV][0-9]+[bkmgBKMG]?)(?: {token})*'
+    examples:
+      - Image: 'C:\Program Files\7-Zip\7z.exe'
+        CommandLine: '7z.exe u archive.7z *txt -pblue'
+      - Image: 'C:\Users\Administrator\Documents\7z.exe'
+        CommandLine: 'C:\Users\Administrator\Documents\7z.exe a -v500m -mx9 -r0 .\file1.zip'
+
+  - name: A copied and renamed 7-Zip or RAR, read by its PE name, adding files with a password or in volumes
+    why: >-
+      A copy keeps its PE name whatever the file is called [attack-t1560-001]; the public T1560.001 recording runs 7-Zip
+      as not7z.exe and RAR as notrar.exe [7zip, rar].
+    sources: [7zip, rar, attack-t1560-001]
+    event:
+      Image: '.*\\[A-Za-z0-9_-]+\.{i:exe}'
+      OriginalFileName: '(?:{i:7z.exe}|{i:7za.exe}|{i:7zr.exe}|{i:rar.exe}|{i:WinRAR.exe})'
+      CommandLine: '{program} {add}(?: {token})* (?:-[hH]?[pP]{token}|-[vV][0-9]+[bkmgBKMG]?)(?: {token})*'
+    examples:
+      - Image: 'C:\Temp\not7z.exe'
+        OriginalFileName: '7z.exe'
+        CommandLine: 'c:\temp\not7z.exe u archive.7z *txt -pblue'
+      - Image: 'C:\Temp\notrar.exe'
+        OriginalFileName: 'WinRAR.exe'
+        CommandLine: 'c:\temp\notrar.exe a -hpblue hello.rar'
+
+  - name: 7-Zip or RAR adding files into a staging folder
+    why: The add and update commands write wherever the archive's path points [7zip, rar, attack-t1560-001].
+    sources: [7zip, rar, attack-t1560-001]
+    event:
+      Image: '{archiver}'
+      CommandLine: '{program} {add}(?: {token})* {staging}(?: {token})*'
+    examples:
+      - Image: 'C:\ProgramData\7za.exe'
+        CommandLine: '7za.exe a C:\ProgramData\x.7z C:\Users\jdoe\Desktop\*.docx'
+
+  - name: tar writing an archive into a staging folder, quoted part inside an argument
+    expect: bypass
+    why: >-
+      The C runtime lets a quoted part sit anywhere inside an argument and drops the quotes, so C:\Pro""gramData\x.tar
+      reaches a program that takes its arguments from it as C:\ProgramData\x.tar [crt-args]; such quotes change
+      nothing at run time [dosfuscation]. Whether tar takes its arguments this way has not been run on a lab host.
+    reason: The rule reads the folder name as unbroken text.
+    fix: Remove the quotes from the command line before matching (a normalized field), or allow a quote between the letters of the folder names.
+    sources: [crt-args, dosfuscation, tar]
+    event:
+      Image: '.*\\{i:tar.exe}'
+      CommandLine: {argv: '{arg}(?:\x00(?:{tar_opt_arg}|{tar_word_arg}))*\x00{staging_arg}(?:\x00(?:{tar_opt_arg}|{tar_word_arg}))*', match: '{any}"{any}'}
+    examples:
+      - Image: 'C:\Windows\System32\tar.exe'
+        CommandLine: 'tar.exe -czf C:\Users\Pu""blic\d.tgz \\fs01\finance'
+
+  - name: 7-Zip or RAR adding files into a staging folder, with a password or in volumes, quoted part inside an argument
+    expect: bypass
+    why: >-
+      The same quoted parts inside the command, the folder name or the switch [crt-args, dosfuscation]. How 7-Zip
+      and RAR split their command line has not been run on a lab host; the proof splits it as the C runtime does,
+      and reads passwords with no quote in them.
+    reason: The rule reads the command, the folder name and the switch as unbroken text.
+    fix: Remove the quotes from the command line before matching, or allow a quote between the letters of the words it reads.
+    sources: [crt-args, dosfuscation, 7zip, rar]
+    event:
+      Image: '{archiver}'
+      CommandLine: {argv: '{arg}\x00{add}(?:\x00{arg})*\x00(?:{staging_arg}|-[hH]?[pP][^\x00\s"]+|-[vV][0-9]+[bkmgBKMG]?)(?:\x00{arg})*', match: '{any}"{any}'}
+    examples:
+      - Image: 'C:\Program Files\WinRAR\Rar.exe'
+        CommandLine: 'Rar.exe a C:\Perf""Logs\p.rar C:\Users\jdoe\Documents'
+      - Image: 'C:\Program Files\WinRAR\Rar.exe'
+        CommandLine: 'Rar.exe a -hp""blue hello.rar'
+
+  - name: tar extracting into a staging folder
+    expect: quiet
+    why: Extracting writes the archive's files, not an archive [tar].
+    reason: Nothing is packed; tools are unpacked into ProgramData every day.
+    sources: [tar]
+    event:
+      Image: '.*\\{i:tar.exe}'
+      OriginalFileName: '{i:bsdtar}'
+      CommandLine: '{tar_program} -[xX][fFvV]* {token} -C {staging}'
+    examples:
+      - Image: 'C:\Windows\System32\tar.exe'
+        OriginalFileName: 'bsdtar'
+        CommandLine: 'tar.exe -xf C:\Downloads\tool.zip -C C:\ProgramData\Tool'

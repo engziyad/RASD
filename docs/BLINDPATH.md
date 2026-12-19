@@ -35,7 +35,7 @@ Every other proof in RASD is about one rule: it fires on its tests, it survives 
 | `stages` | The stages of an intrusion, in the order the map shows them: get in, run code, stay, take credentials, move in, erase the record |
 | `route` | The legs every route walks, each a stage at one end: run code on the origin, take credentials from the origin, move into the target, run code on the target |
 | `steps` | One act, and every rule that watches it (its observers). Two ways to the same end are two steps |
-| `ways` | Every variant a behaviour spec marks `expect: bypass` for an observer, and who decides it: the `intruder`, who writes it at will, or the `environment`, the pipeline or the target, in which case it is listed and never walked. `needs` is what a variant asks for beyond the position |
+| `ways` | Every variant a behaviour spec marks `expect: bypass` for an observer, and who decides it: the `intruder`, who writes it at will, or the `environment`, the pipeline or the target, in which case it is listed and never walked. `needs` is what a variant asks for beyond the position. `at` names the step a variant is a way of when that is not the act its rule watches: a copy of comsvcs.dll under another name slips the rundll32 rule and writes out a process's memory, which runs no code, so it is placed at the reading of LSASS. Such a variant is walked at that step if its rule watches it, and listed with its `why` if not |
 | `tripwires` | The decoy detections, each with what it catches and what it misses |
 | `origins`, `targets` | The roles of the assets file that start and end a route |
 | `limits` | What a certificate does not say |
@@ -77,7 +77,7 @@ A step that is not unseen is **seen**, with what the hold rests on: the variants
 
 A leg is **open** on a host when one behaviour of its stage is unseen there: the intruder chooses the technique. It is **held** when every behaviour of the stage with a sensor in the export is seen, and marked when that rests on rules with no behaviour spec. The map shows this for every host and every stage.
 
-A route goes from an origin to a target. With an assets file (`ip,host,role`) the roles of the model decide the ends; without one the hosts that record tickets and logons for others are the targets and the rest are origins; `--origin` and `--target` name them directly. A route is **unseen end to end** when every leg is open, and otherwise it is **seen at** its first held leg. Routes whose legs read the same are grouped.
+A route goes from an origin to a target. With an assets file (`ip,host,role`) the roles of the model decide the ends; without one the hosts that record tickets and logons for others are the targets and the rest are origins, except a host that sends nothing but a decoy's records, which is where a walk is caught and is neither unless it is named; `--origin` and `--target` name them directly. A route is **unseen end to end** when every leg is open, and otherwise it is **seen at** its first held leg. Routes whose legs read the same are grouped.
 
 ## The plan
 
@@ -92,11 +92,19 @@ Some legs cannot be held by any change the model knows, and the plan says which 
 
 ## What each change buys
 
-The plan is the fewest changes together. Beside it every change is also taken alone: a sensor turned on on one host, or every documented variant of one rule closed (a rule is one piece of work, whatever the number of its variants). For each, the walk is done again with only that change in place, and the table gives the legs it holds, the routes it lets be seen, and the leg by which every route is then seen. A change that buys nothing alone is not listed. It shows which rule is worth the next hour: on the sample fleet two changes each end every unseen route, one sensor on one server and one rule with four variants, and only the second moves the first sight to the first leg.
+The plan is the fewest changes together. Beside it every change is also taken alone: a sensor turned on on one host, or every documented variant of one rule closed (a rule is one piece of work, whatever the number of its variants). For each, the walk is done again with only that change in place, and the table gives the legs it holds, the routes it lets be seen, and the leg by which every route is then seen. A change that buys nothing alone is not listed. It shows which rule is worth the next hour. On the sample fleet no change does it alone: two rules watch code run on a host, each has four ways round it, and closing one leaves the other. With the shadows of the rundll32 rule deployed, the encoded-command rule is the one piece of work that ends every unseen route and moves the first sight to the first leg.
 
 ## Since the baseline
 
 `--json` writes the whole answer. Given back as `--baseline` on a later run, it is compared with the new one for the hosts the two share: the routes that are now unseen or seen later, the legs that were held and are now open, the behaviours that turned unseen, and the same in the other direction. The command exits 1 when a route or a leg got worse, so a pipeline that changes a rule, a collector or a Sysmon configuration stops before a way through opens, and says which way. Hosts that joined or left the export are named and not judged.
+
+## With the shadows deployed, and with rules of your own
+
+The walk above goes through the library's rules alone. Two options walk it again with more rules beside them, and leave the first answer as it is.
+
+`--shadows` adds the library's [shadow rules](SHADOWS.md). A shadow fires on a spelling its rule is proven to miss, so a way that was the proof of an unseen step is caught where the shadow's sensor records. The answer says how many routes and steps are then unseen, names each way a shadow catches, and lists what changes. On the sample fleet the rules alone leave all 12 routes unseen end to end and 80 of 96 steps unseen; with the 26 shadows deployed no route is unseen and 46 steps are. The shadows close the four ways round the encoded-command rule, the four ways to run code round the rundll32 rule and the short name of ProgramData in a task's action, a Run value and a service's command, so every route is first seen at its first leg. None of them holds the move into a host: a service program copied into System32 and a program of the intruder's own under a WinRM session are open with every shadow deployed. In `rasd scan`, choosing shadow and blindpath together gives the same comparison.
+
+`--rules PATH` adds Sigma rules of your own ([your own rules](OWN_RULES.md)). A rule watches a behaviour of the route when it fires on the act itself, and a way it catches no longer proves a step unseen.
 
 ## Tripwires
 
@@ -108,7 +116,7 @@ On Windows, `rasd blindpath` with no export reads the host's own Sysmon, Securit
 
 ## The certificate
 
-`--certificate` writes the claim, the position, every input with its SHA-256, the window, the origins and the targets, the map, every route with its legs, every unseen behaviour with its proof, the plan, what each hold rests on, the tripwires, the variants the intruder does not choose, each witness with its first event and its source, the limits, and the command that made it. `--json` holds the same with every event of every witness. `--witnesses` writes those events alone as JSONL, each marked with its witness, its behaviour and its rule: `rasd replay` reads the file, and so does a test index of your SIEM, which is where the claim matters. If your deployed rules alert on a witness, your deployment sees more than these rules do; if they stay quiet, the gap is confirmed where it counts. `--strict` exits 1 when a route is unseen end to end, for a pipeline that should stop on one.
+`--certificate` writes the claim, the position, every input with its SHA-256, the window, the origins and the targets, the map, every route with its legs, every unseen behaviour with its proof, the plan, what each hold rests on, the tripwires, the variants that are not walked, each witness with its first event and its source, the limits, and the command that made it. `--json` holds the same with every event of every witness. `--witnesses` writes those events alone as JSONL, each marked with its witness, its behaviour and its rule: `rasd replay` reads the file, and so does a test index of your SIEM, which is where the claim matters. If your deployed rules alert on a witness, your deployment sees more than these rules do; if they stay quiet, the gap is confirmed where it counts. `--strict` exits 1 when a route is unseen end to end, for a pipeline that should stop on one.
 
 ## How it stands with the rest
 

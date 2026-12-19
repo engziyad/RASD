@@ -6,5 +6,6 @@ index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventC
 | where _time >= relative_time(now(), "-1d")
 | eval rarity=case(times_seen=1 AND user_jobs=1, "first ever for this user", hosts_with_job=1, "only on this host", true(), "seen before")
 | eval severity=case(rarity="first ever for this user", "high", rarity="only on this host", "medium", true(), "low")
+| eval rank=case(severity="high", 1, severity="medium", 2, true(), 3)
+| sort rank, -_time
 | table _time, host, User, ParentImage, job_name, hosts_with_job, times_seen, user_jobs, rarity, severity, CommandLine
-| sort severity, -_time

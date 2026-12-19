@@ -1,0 +1,102 @@
+{
+ "run": "azure-20261210-object-walk",
+ "date": "2026-12-10",
+ "host": "lab-fs01 asking lab-web01 (the beacon server on port 80, whose access log the lab forwards)",
+ "siem": "the lab's Splunk, index web, sourcetype access_combined",
+ "how": "Four walks of three GET requests each from lab-fs01 with curl 8.21.0 --path-as-is, one walk a minute, every request tagged in its user agent. The server has no such path and answered each with 404, which the correlation counts like any other answer. The correlation's search as this commit writes it and the search as the branch held it before (6deb8a6) were then run on the lab's Splunk over the same records, read only, at 10:31:06Z.",
+ "marker": "rasd-canary-d07763595963",
+ "walks": {
+  "spelled": "three baskets, each number behind another spelling: a self-reference, the first digit as its escape, a detour with a second slash",
+  "core": "three baskets as the rule's own tests write them",
+  "deep": "three baskets behind a detour two segments deep, the gap the spec lists as open",
+  "twin": "the three spellings of the first walk on a path that is not one object by its number (/items after it)"
+ },
+ "export": {
+  "file": "export.jsonl",
+  "records": 12,
+  "sha256": "01d29f41607d4c3f0ff9e5a6286492c0bc2849bfa896ad9f00fb71ab854e38d1",
+  "search": "index=web \"rasd-canary-d07763595963\"",
+  "indexed_within_seconds": 3
+ },
+ "queries": {
+  "queries/spl/correlations/T1190_object_id_enumeration.spl": "4c40077c3b66d131474e47a64ca347d645173ed90e7ab30b03572fd26c078634"
+ },
+ "searches": {
+  "now": {
+   "base_rule_read": [
+    "spelled.1",
+    "spelled.2",
+    "spelled.3",
+    "core.1",
+    "core.2",
+    "core.3"
+   ],
+   "alerts": [
+    {
+     "window_start": "2026-12-10T10:25:00Z",
+     "client": "192.168.56.132",
+     "value_count": 3,
+     "event_count": 3,
+     "values": [
+      "/rest/basket/%39102",
+      "/rest/basket/./9101",
+      "/rest/x7/../basket//9103"
+     ]
+    },
+    {
+     "window_start": "2026-12-10T10:26:00Z",
+     "client": "192.168.56.132",
+     "value_count": 3,
+     "event_count": 3,
+     "values": [
+      "/rest/basket/9111",
+      "/rest/basket/9112",
+      "/rest/basket/9113"
+     ]
+    }
+   ]
+  },
+  "before": {
+   "commit": "6deb8a6",
+   "sha256": "dbd2ff6dc9514825495321150d59221d52f4c370bace8962ef2a71f28408b36f",
+   "base_rule_read": [
+    "core.1",
+    "core.2",
+    "core.3"
+   ],
+   "alerts": [
+    {
+     "window_start": "2026-12-10T10:26:00Z",
+     "client": "192.168.56.132",
+     "value_count": 3,
+     "event_count": 3,
+     "values": [
+      "/rest/basket/9111",
+      "/rest/basket/9112",
+      "/rest/basket/9113"
+     ]
+    }
+   ]
+  }
+ },
+ "notes": [
+  "The lab's own schedule, which runs the correlation as the pilot deployed it, wrote one alert for T1190_object_id_enumeration to its alert index at 10:30:03Z, four minutes after the walk it can read. It wrote none for the first walk.",
+  "The beacon server does not have these paths, so this run shows what the log keeps and what the searches read, not what an application routes. What the lab's application routes is in detect/evasion/programs.yml (lab-web01-2026-12-10-object-paths).",
+  "Sysmon wrote each percent sign of these command lines twice and Security 4688 once (host.jsonl). The lab's export holds the command line of Security 4688 and Sysmon's ParentCommandLine with XML entities (&gt; and &amp;), as the SIEM read them out of the event XML."
+ ],
+ "host_records": {
+  "file": "host.jsonl",
+  "records": 9,
+  "sha256": "fb2ef114a882d85f8a8ef2877471224207e86fcfb09f34dcdd4a6b0a7aaa4030",
+  "search": "index=* NOT index=web (\"rasd-canary-d07763595963 step=spelled\" OR \"rasd-canary-c5ce111bec77\"), process creations only (Sysmon event 1 and Security 4688)",
+  "fields": "a selection: time, channel, event number, host, image, command line, parent, process ids, user",
+  "what": "the three requests of the first walk as the asking host's two process sensors recorded them, and the one command of red/lab/Test-RasdSensorPercent.ps1 run on the same host at 12:00:20Z, read from the lab's Splunk at 12:13:14Z",
+  "steps": "host-steps.json: the twelve curl commands as the processes received them, for rasd evidence --steps",
+  "evidence_before": {
+   "commit": "6deb8a6",
+   "logs": "the pilot's own hour file that holds 10:00Z to 11:00Z (it keeps Sysmon's process records and no Security 4688)",
+   "records_per_step": 0,
+   "why": "each command line holds a percent sign, which Sysmon wrote twice, and the step's command line was compared with the record as it stood"
+  }
+ }
+}

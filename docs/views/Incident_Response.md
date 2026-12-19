@@ -47,6 +47,28 @@ Preserve evidence **before** containment actions that destroy it (deleting tasks
 
 ---
 
+## Deception - Decoy Document Opened (Beacon Requested)
+
+**Technique:** [T1039](https://attack.mitre.org/techniques/T1039/) · **Rule:** [`T1039_decoy_document_beacon`](../../detect/detections/T1039_decoy_document_beacon/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | Build the client host's timeline around the request (share access on the file server, process creation, other decoy alerts) and find who opened the document and how it reached that host |
+| Incident response | Isolate the client host; when the client is outside the network (possible only with a beacon server published outside it), treat the document's share as exfiltrated and scope what else was taken from it |
+
+### Evidence to collect
+- The beacon request with client address, time, user agent and token
+- The file server's share access events (5140, 5145) for the decoy's folder in the hour before
+- The client host's process and logon telemetry around the request
+- The decoy's inventory entry (where it was planted and when)
+
+### Containment
+1. Isolate the client host
+2. Reset the credentials of the account that opened the share, when it is not its owner
+3. Keep the decoy and its token in place; record the touch in the deception log
+
+---
+
 ## Deception - Interaction With a Decoy Network Service
 
 **Technique:** [T1046](https://attack.mitre.org/techniques/T1046/) · **Rule:** [`T1046_decoy_service_interaction`](../../detect/detections/T1046_decoy_service_interaction/)
@@ -66,6 +88,27 @@ Preserve evidence **before** containment actions that destroy it (deleting tasks
 1. Isolate the source host
 2. Reset any real credential tried against the decoy
 3. Keep the decoy running; record the touch in the deception log
+
+---
+
+## Process Created Through WMI, by wmic or as a Shell Under the WMI Provider Host
+
+**Technique:** [T1047](https://attack.mitre.org/techniques/T1047/) · **Rule:** [`T1047_process_created_through_wmi`](../../detect/detections/T1047_process_created_through_wmi/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | Pivot to the source host for wmic, PowerShell or Impacket activity, and to every other host the same account reached over WMI or SMB in the hour |
+| Incident response | Treat as lateral movement; isolate the source and the target if the source is not a known management server, reset the account |
+
+### Evidence to collect
+- Process creation event with parent, command line and logon id
+- Network logon on the target that carried the call (4624 type 3, same logon id)
+- WMI-Activity operational records on the target (5857, 5861) when collected
+
+### Containment
+1. Isolate the source host if it is not a management server
+2. Disable or reset the account until the activity is explained
+3. Block WMI (DCOM, TCP 135 and the dynamic range) from workstations to servers
 
 ---
 
@@ -201,6 +244,106 @@ Preserve evidence **before** containment actions that destroy it (deleting tasks
 
 ---
 
+## AWS IAM Console Password Created for a User
+
+**Technique:** [T1098.001](https://attack.mitre.org/techniques/T1098/001/) · **Rule:** [`T1098.001_aws_login_profile_created`](../../detect/detections/T1098.001_aws_login_profile_created/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | List every IAM call the caller made that day and every ConsoleLogin of the user since; check the user's policies and access keys |
+| Incident response | Delete the login profile, rotate or deactivate the user's access keys, review what the user did in the console, and treat the caller's credentials as compromised when no change explains it |
+
+### Evidence to collect
+- The CloudTrail record of the CreateLoginProfile call
+- The user's ConsoleLogin records since, and its policies and access keys
+- The caller's other CloudTrail records that day
+
+### Containment
+1. Delete the login profile (aws iam delete-login-profile) and deactivate the user's access keys
+2. Deny iam:CreateLoginProfile to the caller until the review ends
+
+---
+
+## Microsoft Entra ID Credential Added to an Application or Service Principal
+
+**Technique:** [T1098.001](https://attack.mitre.org/techniques/T1098/001/) · **Rule:** [`T1098.001_entra_application_credential_added`](../../detect/detections/T1098.001_entra_application_credential_added/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | List every change the actor made that day and every sign-in of the service principal since; check the application's owners, permissions and directory roles |
+| Incident response | Remove the added credential, review what the service principal did since the change, revoke its tokens where the permissions allow it, and treat the actor's account as compromised when no change explains it |
+
+### Evidence to collect
+- The audit record of the change, with its KeyDescription old and new values
+- The service principal's sign-in records since the change
+- The actor's other audit records that day, and the application's permissions and owners
+
+### Containment
+1. Remove the added secret or certificate from the application (az ad app credential delete) or the service principal
+2. Disable the service principal until the review ends when it holds privileged permissions
+
+---
+
+## Azure Privileged Role Assignment Requested
+
+**Technique:** [T1098.003](https://attack.mitre.org/techniques/T1098/003/) · **Rule:** [`T1098.003_azure_privileged_role_assigned`](../../detect/detections/T1098.003_azure_privileged_role_assigned/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | List every role assignment and every write by the caller that day, and what the principal did with the role since |
+| Incident response | Remove the assignment, review what the principal changed in scope, and treat the caller's credentials as compromised when no change explains it |
+
+### Evidence to collect
+- The Start and ending activity log records of the assignment
+- The principal's activity in scope since the assignment
+- The caller's other activity log records that day
+
+### Containment
+1. Remove the role assignment (az role assignment delete) and any other assignment the principal received
+2. Put a deny assignment or a lock on the scope until the review ends, where the change process allows it
+
+---
+
+## Microsoft Entra ID Directory Role Assigned
+
+**Technique:** [T1098.003](https://attack.mitre.org/techniques/T1098/003/) · **Rule:** [`T1098.003_entra_directory_role_assigned`](../../detect/detections/T1098.003_entra_directory_role_assigned/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | List every role the assigner gave that day and everything the member did with the role since; check the member's credentials and sign-ins |
+| Incident response | Remove the assignment, revoke the member's sessions or the service principal's credentials, review what was done with the role, and treat the assigner's account as compromised when no change explains it |
+
+### Evidence to collect
+- The audit record of the assignment, with the role and the member
+- The member's sign-ins and audit records since the assignment
+- The assigner's other audit records that day
+
+### Containment
+1. Remove the role assignment (Microsoft Entra admin center, Roles and administrators, or Graph roleManagement/directory/roleAssignments)
+2. Revoke the member's sessions, or remove the credentials of the service principal, until the review ends
+
+---
+
+## Kubernetes cluster-admin Granted Through a Role Binding
+
+**Technique:** [T1098.006](https://attack.mitre.org/techniques/T1098/006/) · **Rule:** [`T1098.006_kubernetes_cluster_admin_binding`](../../detect/detections/T1098.006_kubernetes_cluster_admin_binding/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | List every binding of cluster-admin in the cluster, every request of the caller and of the receiving identity that day, and how the caller got the right to bind |
+| Incident response | Delete the binding, revoke the receiving identity's credentials (its service account tokens, or the user's certificate) and the caller's, and review every binding and ClusterRole changed that day |
+
+### Evidence to collect
+- The audit records of the binding and of both identities' requests that day
+- Every ClusterRoleBinding and RoleBinding of cluster-admin, with its subjects
+- The receiving identity's tokens and the pods that run under it
+
+### Containment
+1. Delete the binding that gave cluster-admin
+2. Revoke the receiving identity's tokens or certificate
+
+---
+
 ## Deception - Correct Password Presented for the Crackable Decoy Account
 
 **Technique:** [T1110.002](https://attack.mitre.org/techniques/T1110/002/) · **Rule:** [`T1110.002_crackable_decoy_correct_password`](../../detect/detections/T1110.002_crackable_decoy_correct_password/)
@@ -242,6 +385,48 @@ Preserve evidence **before** containment actions that destroy it (deleting tasks
 1. Quarantine the DLL
 2. Isolate the host if code executed
 3. Block any contacted infrastructure
+
+---
+
+## Shadow Copies, Backup Catalog or Boot Recovery Removed
+
+**Technique:** [T1490](https://attack.mitre.org/techniques/T1490/) · **Rule:** [`T1490_shadow_copy_deletion`](../../detect/detections/T1490_shadow_copy_deletion/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | Look for encryption activity (mass file writes, ransom notes) and lateral movement from the same account across the estate within the hour |
+| Incident response | Treat as ransomware in progress; isolate the host and its file shares from the network, preserve memory, protect backups that are still reachable |
+
+### Evidence to collect
+- Process creation event with command line and parent
+- The VSS service's own records in the Application log
+- Files created or renamed on the host in the following minutes
+
+### Containment
+1. Isolate the host from the network and disconnect its shares
+2. Take offline or immutable copies of backups that are still reachable
+3. Disable the account that ran the command until it is explained
+
+---
+
+## Shadow Copies Deleted From PowerShell
+
+**Technique:** [T1490](https://attack.mitre.org/techniques/T1490/) · **Rule:** [`T1490_shadow_copy_removed_from_powershell`](../../detect/detections/T1490_shadow_copy_removed_from_powershell/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | Look for encryption activity (mass file writes, ransom notes) and lateral movement from the same account across the estate within the hour |
+| Incident response | Treat as ransomware in progress; isolate the host and its file shares from the network, preserve memory, protect backups that are still reachable |
+
+### Evidence to collect
+- Process creation event with command line and parent
+- PowerShell script block records (4104) of the same process
+- Files created or renamed on the host in the following minutes
+
+### Containment
+1. Isolate the host from the network and disconnect its shares
+2. Take offline or immutable copies of backups that are still reachable
+3. Disable the account that ran the command until it is explained
 
 ---
 
@@ -288,6 +473,26 @@ Preserve evidence **before** containment actions that destroy it (deleting tasks
 
 ---
 
+## Kubernetes Secret Read Through the API Outside the Control Plane
+
+**Technique:** [T1552.007](https://attack.mitre.org/techniques/T1552/007/) · **Rule:** [`T1552.007_kubernetes_secret_read`](../../detect/detections/T1552.007_kubernetes_secret_read/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | List every request the identity made that day from the audit log, and which pods run under its service account; check its role bindings |
+| Incident response | Rotate the Secrets that were read and every credential they hold, revoke the token (delete the service account's token Secret or the pod), and review the identity's role bindings |
+
+### Evidence to collect
+- The audit records of the reads and the identity's other requests that day
+- The role bindings that gave the identity the right, and the pods that run under it
+- The list of Secrets read and what each holds
+
+### Containment
+1. Remove the role binding that gave the right to read Secrets, or delete the service account
+2. Rotate every Secret that was read
+
+---
+
 ## Deception - Service Ticket Requested for a Honey SPN Account
 
 **Technique:** [T1558.003](https://attack.mitre.org/techniques/T1558/003/) · **Rule:** [`T1558.003_honey_spn_ticket_request`](../../detect/detections/T1558.003_honey_spn_ticket_request/)
@@ -331,6 +536,27 @@ Preserve evidence **before** containment actions that destroy it (deleting tasks
 
 ---
 
+## Files Packed by an Archive Tool Into a Staging Folder, With a Password or in Volumes
+
+**Technique:** [T1560.001](https://attack.mitre.org/techniques/T1560/001/) · **Rule:** [`T1560.001_archive_staged_for_collection`](../../detect/detections/T1560.001_archive_staged_for_collection/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | Look at what the archive holds and what left the host afterwards (network connections, cloud storage clients, uploads) from the same process tree and account |
+| Incident response | Treat as collection before exfiltration; keep the archive, isolate the host if data left it, and scope the account |
+
+### Evidence to collect
+- Process creation event with command line and parent
+- The archive itself and its size, from the host
+- Network connections and file copies after the archive was written
+
+### Containment
+1. Keep the archive as evidence before removing it
+2. Block the destination if data left the host
+3. Reset the account if the activity is not explained
+
+---
+
 ## Suspicious Service Installation (PsExec-style / Command Services)
 
 **Technique:** [T1569.002](https://attack.mitre.org/techniques/T1569/002/) · **Rule:** [`T1569.002_suspicious_service_installation`](../../detect/detections/T1569.002_suspicious_service_installation/)
@@ -350,6 +576,88 @@ Preserve evidence **before** containment actions that destroy it (deleting tasks
 1. Collect the service binary
 2. Delete the service
 3. Treat the source host as compromised and investigate it
+
+---
+
+## Deception - Decoy Web Path Requested
+
+**Technique:** [T1595.003](https://attack.mitre.org/techniques/T1595/003/) · **Rule:** [`T1595.003_decoy_web_path_request`](../../detect/detections/T1595.003_decoy_web_path_request/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | Build the client's timeline on the web server (every path, status and user agent in the hour around the request) and on its own host, and find what it reached that was not a decoy |
+| Incident response | Isolate the client host when it is inside the network; for an outside address, block it at the edge and review what the server exposed to it |
+
+### Evidence to collect
+- The request with client address, time, method, status and user agent
+- Every other request of the same client to the server in the hour around it
+- The client host's process and logon telemetry around the request
+- The decoy's inventory entry (where the path is published and since when)
+
+### Containment
+1. Isolate the client host, or block the outside address
+2. Review the routes of the application the client reached with a 200
+3. Keep the decoy path in place; record the touch in the deception log
+
+---
+
+## Kubernetes Command Run Inside a Pod Through the API
+
+**Technique:** [T1609](https://attack.mitre.org/techniques/T1609/) · **Rule:** [`T1609_kubernetes_pod_exec`](../../detect/detections/T1609_kubernetes_pod_exec/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | List every request the identity made that day from the audit log, the pod's service account, mounts and the containers added to it; check the identity's role bindings |
+| Incident response | Revoke the credential that was used (the user's certificate or token, or the service account's tokens), isolate the pod (delete it or cut its network with a NetworkPolicy), and rotate what the pod could reach |
+
+### Evidence to collect
+- The audit records of the exec, attach or debug requests and the identity's other requests that day
+- The pod's spec, its containers (debug containers included) and their logs
+- The role bindings that gave the identity pods/exec, pods/attach or pods/ephemeralcontainers
+
+### Containment
+1. Remove the binding that gave the identity the right to exec, attach or add debug containers
+2. Delete or isolate the pod the commands ran in
+
+---
+
+## AWS CloudTrail Logging Stopped or Trail Deleted
+
+**Technique:** [T1685.002](https://attack.mitre.org/techniques/T1685/002/) · **Rule:** [`T1685.002_aws_cloudtrail_logging_stopped`](../../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | List every CloudTrail and S3 call the caller made that day (DescribeTrails, PutEventSelectors, PutBucketPolicy ...); check the trail's status and that its bucket still receives files |
+| Incident response | Start the trail again or recreate it, recover the gap from CloudTrail event history (90 days of management events in the account), and treat the caller's credentials as compromised when no change explains it |
+
+### Evidence to collect
+- The CloudTrail record of the StopLogging or DeleteTrail call
+- The trail's configuration before the call (bucket, regions, event selectors)
+- The caller's other CloudTrail records that day, from event history if the trail delivered none
+
+### Containment
+1. Start logging on the trail again, or recreate it from its last configuration
+2. Deny cloudtrail:StopLogging and cloudtrail:DeleteTrail to the caller (or by a service control policy) until the review ends
+
+---
+
+## Azure Diagnostic Setting Deleted
+
+**Technique:** [T1685.002](https://attack.mitre.org/techniques/T1685/002/) · **Rule:** [`T1685.002_azure_diagnostic_setting_deleted`](../../detect/detections/T1685.002_azure_diagnostic_setting_deleted/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | List every diagnostic setting the caller wrote or deleted that day and what each exported; check the destination still receives data |
+| Incident response | Restore the setting, recover what the gap lost from the 90-day activity log and the resource itself, and treat the caller's identity as compromised when no change explains it |
+
+### Evidence to collect
+- The activity log record of the delete
+- The setting's last configuration (its destination and categories)
+- The caller's other activity log records that day
+
+### Containment
+1. Restore the diagnostic setting
+2. Remove the caller's write rights on Microsoft.Insights/diagnosticSettings until the review ends
 
 ---
 
@@ -455,6 +763,48 @@ Preserve evidence **before** containment actions that destroy it (deleting tasks
 1. Block or rate-limit the client address
 2. Suspend the account used for the walk
 3. Disable the vulnerable endpoint until the ownership check is fixed
+
+---
+
+## File Encryption Burst - One Process Writing Many Documents Under an Appended Extension
+
+**Technique:** [T1486](https://attack.mitre.org/techniques/T1486/) · **Rule:** [`T1486_file_encryption_burst`](../../detect/correlations/T1486_file_encryption_burst/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | Find the process tree and the logon behind it; on a file server, find the client session whose writes these are (Security 5145, SMB session records) and look at that client |
+| Incident response | Treat as ransomware encryption in progress; isolate the host (and the client behind an SMB session), preserve memory, protect backups that are still reachable |
+
+### Evidence to collect
+- The file creation records of the window, with the writing process and account
+- The process creation record of the writing process and its parent chain
+- A sample of the written files and any note left beside them
+
+### Containment
+1. Isolate the host from the network and disconnect its shares
+2. Disable the account that ran the process until it is explained
+3. Take offline or immutable copies of backups that are still reachable
+
+---
+
+## Ransom Note Burst - One Process Leaving a Note in Many Folders
+
+**Technique:** [T1486](https://attack.mitre.org/techniques/T1486/) · **Rule:** [`T1486_ransom_note_burst`](../../detect/correlations/T1486_ransom_note_burst/)
+
+| Role | Action |
+|---|---|
+| SOC L2 | Find the process tree and the logon behind it; on a file server, find the client session whose writes these are (Security 5145, SMB session records) and look at that client |
+| Incident response | Treat as ransomware encryption in progress; isolate the host (and the client behind an SMB session), preserve memory, protect backups that are still reachable |
+
+### Evidence to collect
+- The file creation records of the window, with the writing process and account
+- The process creation record of the writing process and its parent chain
+- One note and a sample of the files beside it
+
+### Containment
+1. Isolate the host from the network and disconnect its shares
+2. Disable the account that ran the process until it is explained
+3. Take offline or immutable copies of backups that are still reachable
 
 ---
 

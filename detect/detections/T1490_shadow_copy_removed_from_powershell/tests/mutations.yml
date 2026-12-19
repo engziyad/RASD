@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../../../schemas/mutation.schema.json
+mutations:
+- name: powershell_alias_and_method
+  description: gwmi and the Delete method in lower case
+  base: 2
+  set:
+    CommandLine: powershell -c "(gwmi win32_shadowcopy).delete()"
+  should_match: true
+- name: powershell_remove_wmiobject
+  description: Remove-WmiObject on the shadow copy class
+  base: 2
+  set:
+    CommandLine: powershell -c "Get-WmiObject -Class Win32_ShadowCopy | Remove-WmiObject"
+  should_match: true
+- name: pwsh_class_in_lower_case
+  description: PowerShell resolves class names in any letter case
+  base: 3
+  set:
+    CommandLine: pwsh -c "gcim win32_shadowcopy | remove-ciminstance"
+  should_match: true
+- name: listing_is_benign
+  description: Reading the class without removing anything
+  base: 2
+  set:
+    CommandLine: powershell.exe -c "Get-WmiObject Win32_ShadowCopy | Format-List ID"
+  should_match: false

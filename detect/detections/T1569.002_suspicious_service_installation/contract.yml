@@ -32,7 +32,8 @@ detection_logic:
   severity: high
   expected_noise: low
   blind_spots:
-  - Randomised service name with the binary placed in System32
+  - A remote-execution tool told which service and file names to use (psexec -r, Impacket -service-name and -remote-binary-name); the shadow program_in_the_windows_folder reads the drop into the Windows folder under any name
+  - A program copied into System32 and installed under a name of the caller's; one 7045 record of it reads like a service of Windows itself
   - Modifying an existing service ImagePath (sc config) produces no 7045
   - WMI, WinRM and DCOM lateral movement
 coverage_depth:

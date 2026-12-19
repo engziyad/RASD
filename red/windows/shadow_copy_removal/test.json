@@ -1,0 +1,39 @@
+{
+  "id": "shadow_copy_removal",
+  "name": "Shadow copy created by the run, then deleted with vssadmin",
+  "platform": "windows",
+  "technique": "T1490",
+  "runner": "powershell",
+  "steps": [
+    {
+      "id": "shadow_copy_removal",
+      "name": "Shadow copy created by the run, then deleted with vssadmin",
+      "script": "emulate_shadow_copy_removal.ps1",
+      "detections": [
+        "T1490_shadow_copy_deletion"
+      ],
+      "needs_admin": true,
+      "opt_in": null,
+      "parameters": null,
+      "correlations": [],
+      "bind": {}
+    },
+    {
+      "id": "shadow_copy_removal_powershell",
+      "name": "Shadow copy created by the run, then removed from a PowerShell command line through Win32_ShadowCopy",
+      "script": "emulate_shadow_copy_removal_powershell.ps1",
+      "detections": [
+        "T1490_shadow_copy_removed_from_powershell"
+      ],
+      "needs_admin": true,
+      "opt_in": null,
+      "parameters": null,
+      "correlations": [],
+      "bind": {}
+    }
+  ],
+  "scripts": {
+    "cleanup": "cleanup.ps1",
+    "collect": null
+  }
+}

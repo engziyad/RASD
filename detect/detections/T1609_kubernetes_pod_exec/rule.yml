@@ -1,0 +1,49 @@
+title: Kubernetes Command Run Inside a Pod Through the API
+id: ff5fd454-ac6f-46ee-8c07-d0568416ed01
+status: experimental
+description: |
+  A command was started inside a running container through the Kubernetes API server: kubectl exec or attach (the
+  pods/exec and pods/attach subresources), or an ephemeral container added to a running pod (kubectl debug, the
+  pods/ephemeralcontainers subresource). An intruder holding a cluster credential runs code where the workloads and
+  their mounted secrets are this way, with no image to push and no new pod to schedule. The API server's audit log
+  records each request with its caller in user.username and, for exec, the command in requestURI (command=).
+  kubectl 1.31 and later open exec and attach over WebSocket, which the audit log writes as verb get; over SPDY (older
+  clients and other libraries) the verb is create, so the verb is not read at all. An exec or attach stream is written at stage
+  ResponseStarted once the server switched protocols (code 101) and again at ResponseComplete when it closes; only the
+  first is read, so each command raises one alert when it starts. A refused request is written at both stages too,
+  with a Status of status Failure (403 Forbidden), and is left out. An ephemeral container is added by a patch or an
+  update written once, at ResponseComplete.
+references:
+  - https://attack.mitre.org/techniques/T1609/
+  - https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+  - https://kubernetes.io/blog/2024/08/20/websockets-transition/
+  - https://kubernetes.io/docs/concepts/workloads/pods/ephemeral-containers/
+  - https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/
+author: Ziyad (github.com/engziyad)
+date: 2026-12-16
+tags:
+  - attack.execution
+  - attack.t1609
+logsource:
+  product: kubernetes
+  service: audit
+detection:
+  stream:                  # kubectl exec or attach, WebSocket (verb get) or SPDY (verb create): any verb, once the stream is open
+    objectRef.resource: 'pods'
+    objectRef.subresource:
+      - 'exec'
+      - 'attach'
+    stage: 'ResponseStarted'
+  debug_container:         # kubectl debug: an ephemeral container added to a running pod (a subresource of pods alone)
+    objectRef.subresource: 'ephemeralcontainers'
+    verb:
+      - 'patch'
+      - 'update'
+    stage: 'ResponseComplete'
+  refused:                 # the API server answers a refused request with a Status of status Failure
+    responseStatus.status: 'Failure'
+  condition: (stream or debug_container) and not refused
+falsepositives:
+  - An administrator debugging a workload with kubectl exec, attach or debug
+  - Tools that run commands in pods through the API by design (backup hooks, test runners, kubectl cp, which runs tar through exec)
+level: medium

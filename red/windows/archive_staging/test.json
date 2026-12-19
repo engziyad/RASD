@@ -1,0 +1,28 @@
+{
+  "id": "archive_staging",
+  "name": "Files staged and packed with the built-in tar.exe",
+  "platform": "windows",
+  "technique": "T1560.001",
+  "runner": "powershell",
+  "steps": [
+    {
+      "id": "archive_staging",
+      "name": "Files staged and packed with the built-in tar.exe",
+      "script": "emulate_archive_staging.ps1",
+      "detections": [
+        "T1560.001_archive_staged_for_collection"
+      ],
+      "needs_admin": false,
+      "opt_in": null,
+      "parameters": null,
+      "correlations": [],
+      "bind": {
+        "T1560.001_archive_staged_for_collection": "{marker}"
+      }
+    }
+  ],
+  "scripts": {
+    "cleanup": "cleanup.ps1",
+    "collect": null
+  }
+}

@@ -83,3 +83,55 @@ scenarios:
     events:
       - {at: 0, every: 1, count: 2, c-ip: '10.0.0.21', set: {cs-uri-stem: '/api/wallets/{n}'}}
       - {at: 3.5, every: 1, count: 2, c-ip: '10.0.0.21', set: {cs-uri-stem: '/api/wallets/1{n}'}}
+
+  - name: a walk under other spellings - three baskets, each number written another way
+    expect: fire
+    groups: ['10.0.0.23']
+    alerts: 1
+    start: '2026-12-10T10:01:10Z'
+    events:
+      - {at: 0, c-ip: '10.0.0.23', cs-uri-stem: '/rest/basket/./1'}
+      - {at: 1, c-ip: '10.0.0.23', cs-uri-stem: '/rest/basket/%32'}
+      - {at: 2, c-ip: '10.0.0.23', cs-uri-stem: '/rest/x7/../basket//3'}
+
+  - name: one basket under three spellings - counted as three paths
+    expect: fire
+    groups: ['10.0.0.24']
+    alerts: 1
+    known_limit: Distinct paths are counted as they were sent, so one object written three ways reaches the threshold; a browser sends one spelling
+    start: '2026-12-10T10:05:10Z'
+    events:
+      - {at: 0, c-ip: '10.0.0.24', cs-uri-stem: '/rest/basket/1'}
+      - {at: 1, c-ip: '10.0.0.24', cs-uri-stem: '/rest/basket/./1'}
+      - {at: 2, c-ip: '10.0.0.24', cs-uri-stem: '/rest/basket/%31'}
+
+  - name: a detour two segments deep on every request - not read
+    expect: silent
+    known_limit: The base rule reads a detour through one segment; a log field with the routed path closes it (behavior.yml)
+    start: '2026-12-10T10:10:10Z'
+    events:
+      - {at: 0, every: 1, count: 4, c-ip: '10.0.0.25', set: {cs-uri-stem: '/rest/basket/a/b/../../{n}'}}
+
+  - name: a walk with HEAD - three accounts, no content asked for
+    expect: fire
+    groups: ['10.0.0.26']
+    alerts: 1
+    start: '2026-12-10T15:01:10Z'
+    events:
+      - {at: 0, every: 1, count: 3, c-ip: '10.0.0.26', cs-method: HEAD, sc-status: '403', set: {cs-uri-stem: '/api/accounts/20{n}'}}
+
+  - name: GET and HEAD mixed - three objects, two methods
+    expect: fire
+    groups: ['10.0.0.27']
+    alerts: 1
+    start: '2026-12-10T15:05:10Z'
+    events:
+      - {at: 0, c-ip: '10.0.0.27', cs-uri-stem: '/rest/basket/1'}
+      - {at: 1, c-ip: '10.0.0.27', cs-method: HEAD, cs-uri-stem: '/rest/basket/2'}
+      - {at: 2, c-ip: '10.0.0.27', cs-method: head, cs-uri-stem: '/rest/basket/3'}
+
+  - name: preflights for three user records - nothing read
+    expect: silent
+    start: '2026-12-10T15:10:10Z'
+    events:
+      - {at: 0, every: 1, count: 3, c-ip: '10.0.0.28', cs-method: OPTIONS, sc-status: '204', set: {cs-uri-stem: '/api/Users/{n}'}}

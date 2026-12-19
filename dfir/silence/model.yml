@@ -47,6 +47,11 @@ witnesses:
     why: Sysmon writes a process access only when its configuration asks for it; a default installation writes none
     enable: Add a ProcessAccess rule for lsass.exe to the Sysmon configuration
     basis: vendor
+  sysmon_11:
+    proof: event
+    why: Sysmon writes a file creation only for the files its configuration includes; a quiet host may simply write no file it names
+    enable: Add FileCreate rules for document names followed by another extension and for text, HTML, HTA and RTF files named like a ransom note to the Sysmon configuration (red/lab/sysmon-rasd.xml)
+    basis: vendor
   sysmon_13:
     proof: event
     why: Sysmon writes a registry value change only for the keys its configuration includes

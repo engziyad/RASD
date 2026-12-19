@@ -2,11 +2,11 @@
 
 # Evidence Plan
 
-How every detection moves from SIEM-Ready to Validated: the lab machine, the offensive step that produces the attack, the logs to export and how `rasd evidence` binds them to the run. A status changes only when the detection's `evidence.md` is committed; nothing here is estimated.
+How every detection moves from SIEM-Ready to Verified: the lab machine, the offensive step that produces the attack, the logs to export and how `rasd evidence` binds them to the run. A status changes only when the detection's `evidence.md` is committed; nothing here is estimated.
 
-**Progress:** 22/23 detections Validated (lab evidence) · Operational Score 87/100.
+**Progress:** 32/40 detections Verified (lab evidence) · Operational Score 76/100.
 
-**A lab you do not have to build.** The Windows default run with the WinRM step, the Linux host with its decoy and the lab web application run on hosted runners that exist for one run: [`lab-run.yml`](../.github/workflows/lab-run.yml) ([how](../red/lab/README.md#a-lab-you-do-not-have-to-build)). 21 of 22 evidence files are recomputed from the raw lab runs kept in the repository on every build (5 parts of 2 runs): a rule edited until it no longer fires on its run loses its evidence ([lab runs](../purple/lab_runs/README.md)). The opt-in steps and the domain controller need a lab that is yours: those runners have no domain, and the steps that dump LSASS memory or clear the Security log never run on a machine that is not ours. A live Splunk stands beside each of them when the person who starts the run accepts its terms, and its alerts come back with the run.
+**A lab you do not have to build.** The Windows default run with the WinRM step, the Linux host with its decoy and the lab web application run on hosted runners that exist for one run: [`lab-run.yml`](../.github/workflows/lab-run.yml) ([how](../red/lab/README.md#a-lab-you-do-not-have-to-build)). 31 of 32 evidence files are recomputed from the raw lab runs kept in the repository on every build (16 parts of 4 runs): a rule edited until it no longer fires on its run loses its evidence ([lab runs](../purple/lab_runs/README.md)). The opt-in steps and the domain controller need a lab that is yours: those runners have no domain, and the steps that dump LSASS memory or clear the Security log never run on a machine that is not ours. A live Splunk stands beside each of them when the person who starts the run accepts its terms, and its alerts come back with the run.
 
 ## 1 · Windows lab VM, default run
 
@@ -16,19 +16,26 @@ A Windows VM with Sysmon ([`sysmon-rasd.xml`](../red/lab/sysmon-rasd.xml)) and t
 
 | Detection | Red test · step | Bound to the run by | Status |
 |---|---|---|---|
-| [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/) | [crackable_decoy_use](../red/active_directory/crackable_decoy_use/) · `request_crackable_decoy_ticket` | client address is the lab host | FIRED · 2026-12-05 |
+| [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/) | [crackable_decoy_use](../red/active_directory/crackable_decoy_use/) · `request_crackable_decoy_ticket` | client address is the lab host | FIRED · 2026-12-19 |
 | [T1110.002_crackable_decoy_correct_password](../detect/detections/T1110.002_crackable_decoy_correct_password/) | [crackable_decoy_use](../red/active_directory/crackable_decoy_use/) · `present_crackable_decoy_password` | client address is the lab host | FIRED · 2026-12-01 |
-| [T1078.002_honey_account_authentication](../detect/detections/T1078.002_honey_account_authentication/) | [honey_account_use](../red/active_directory/honey_account_use/) · `bind_as_honey_account` | logged on the lab host | FIRED · 2026-12-05 |
-| [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/) | [honey_account_use](../red/active_directory/honey_account_use/) · `request_honey_spn_ticket` | client address is the lab host | FIRED · 2026-12-05 |
+| [T1078.002_honey_account_authentication](../detect/detections/T1078.002_honey_account_authentication/) | [honey_account_use](../red/active_directory/honey_account_use/) · `bind_as_honey_account` | logged on the lab host | FIRED · 2026-12-19 |
+| [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/) | [honey_account_use](../red/active_directory/honey_account_use/) · `request_honey_spn_ticket` | client address is the lab host | FIRED · 2026-12-19 |
+| [T1560.001_archive_staged_for_collection](../detect/detections/T1560.001_archive_staged_for_collection/) | [archive_staging](../red/windows/archive_staging/) · `archive_staging` | logged on the lab host, carries the run token | FIRED · 2026-12-16 |
+| [T1039_decoy_document_beacon](../detect/detections/T1039_decoy_document_beacon/) | [decoy_document_open](../red/windows/decoy_document_open/) · `open_decoy_document` | logged on the lab host | FIRED · 2026-12-19 |
 | [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_test_log` | logged on the lab host, carries the run token | FIRED · 2026-12-05 |
 | [T1685.005_system_log_cleared](../detect/detections/T1685.005_system_log_cleared/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_test_log` | logged on the lab host, carries the run token | FIRED · 2026-12-05 |
-| [T1552.001_honey_file_access](../detect/detections/T1552.001_honey_file_access/) | [honey_file_access](../red/windows/honey_file_access/) · `read_honey_file` | logged on the lab host | FIRED · 2026-12-05 |
-| [T1059.001_powershell_encoded_command](../detect/detections/T1059.001_powershell_encoded_command/) | [powershell_encoded_command](../red/windows/powershell_encoded_command/) · `encoded_command` | logged on the lab host, carries the run token | FIRED · 2026-12-05 |
-| [T1547.001_registry_run_key_persistence](../detect/detections/T1547.001_registry_run_key_persistence/) | [run_key_persistence](../red/windows/run_key_persistence/) · `run_value` | logged on the lab host, carries the run token | FIRED · 2026-12-05 |
+| [T1486_file_encryption_burst](../detect/correlations/T1486_file_encryption_burst/) (correlation) | [file_encryption](../red/windows/file_encryption/) · `encrypt_run_files` | enough base events from the lab host's address in one window | FIRED · 2026-12-18 |
+| [T1486_ransom_note_burst](../detect/correlations/T1486_ransom_note_burst/) (correlation) | [file_encryption](../red/windows/file_encryption/) · `encrypt_run_files` | enough base events from the lab host's address in one window | FIRED · 2026-12-18 |
+| [T1552.001_honey_file_access](../detect/detections/T1552.001_honey_file_access/) | [honey_file_access](../red/windows/honey_file_access/) · `read_honey_file` | logged on the lab host | FIRED · 2026-12-19 |
+| [T1059.001_powershell_encoded_command](../detect/detections/T1059.001_powershell_encoded_command/) | [powershell_encoded_command](../red/windows/powershell_encoded_command/) · `encoded_command` | logged on the lab host, carries the run token | FIRED · 2026-12-19 |
+| [T1547.001_registry_run_key_persistence](../detect/detections/T1547.001_registry_run_key_persistence/) | [run_key_persistence](../red/windows/run_key_persistence/) · `run_value` | logged on the lab host, carries the run token | FIRED · 2026-12-19 |
 | [T1218.011_rundll32_suspicious_execution](../detect/detections/T1218.011_rundll32_suspicious_execution/) | [rundll32_execution](../red/windows/rundll32_execution/) · `javascript_proxy` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
 | [T1053.005_schtasks_suspicious_creation](../detect/detections/T1053.005_schtasks_suspicious_creation/) | [scheduled_task_creation](../red/windows/scheduled_task_creation/) · `schtasks` | logged on the lab host, carries the run token | FIRED · 2026-12-05 |
 | [T1053.005_powershell_scheduled_task_creation](../detect/detections/T1053.005_powershell_scheduled_task_creation/) | [scheduled_task_creation](../red/windows/scheduled_task_creation/) · `register_scheduledtask` | logged on the lab host, carries the run token | FIRED · 2026-12-05 |
 | [T1569.002_suspicious_service_installation](../detect/detections/T1569.002_suspicious_service_installation/) | [service_creation](../red/windows/service_creation/) · `create_service` | logged on the lab host, carries the run token | FIRED · 2026-12-05 |
+| [T1490_shadow_copy_deletion](../detect/detections/T1490_shadow_copy_deletion/) | [shadow_copy_removal](../red/windows/shadow_copy_removal/) · `shadow_copy_removal` | logged on the lab host | FIRED · 2026-12-18 |
+| [T1490_shadow_copy_removed_from_powershell](../detect/detections/T1490_shadow_copy_removed_from_powershell/) | [shadow_copy_removal](../red/windows/shadow_copy_removal/) · `shadow_copy_removal_powershell` | logged on the lab host | FIRED · 2026-12-17 |
+| [T1047_process_created_through_wmi](../detect/detections/T1047_process_created_through_wmi/) | [wmi_process_create](../red/windows/wmi_process_create/) · `wmi_process_create` | logged on the lab host, carries the run token | FIRED · 2026-12-16 |
 
 ## 2 · Windows lab VM, opt-in steps
 
@@ -85,8 +92,17 @@ A Linux VM with Sysmon for Linux and the `rasd_forwarder_linux` app, and for the
 
 | Detection | Red test · step | Bound to the run by | Status |
 |---|---|---|---|
+| [T1685.002_aws_cloudtrail_logging_stopped](../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/) | [aws_cloudtrail_logging_stop](../red/linux/aws_cloudtrail_logging_stop/) · `stop_and_delete` | names no host; carries the run token | pending |
+| [T1098.001_aws_login_profile_created](../detect/detections/T1098.001_aws_login_profile_created/) | [aws_iam_login_profile](../red/linux/aws_iam_login_profile/) · `login_profile` | names no host; carries the run token | pending |
+| [T1685.002_azure_diagnostic_setting_deleted](../detect/detections/T1685.002_azure_diagnostic_setting_deleted/) | [azure_diagnostic_setting_removal](../red/linux/azure_diagnostic_setting_removal/) · `create_and_delete` | names no host; carries the run token | pending |
+| [T1098.003_azure_privileged_role_assigned](../detect/detections/T1098.003_azure_privileged_role_assigned/) | [azure_role_assignment](../red/linux/azure_role_assignment/) · `role_assignment` | names no host; carries the run token | pending |
 | [T1053.003_crontab_noninteractive_install](../detect/detections/T1053.003_crontab_noninteractive_install/) | [cron_persistence](../red/linux/cron_persistence/) · `crontab_entry` | logged on the lab host | FIRED · 2026-11-24 |
 | [T1046_decoy_service_interaction](../detect/detections/T1046_decoy_service_interaction/) | [decoy_service_probe](../red/linux/decoy_service_probe/) · `probe_decoy_services` | logged on the decoy; the client address (src_host) is the lab host | FIRED · 2026-11-24 |
+| [T1098.001_entra_application_credential_added](../detect/detections/T1098.001_entra_application_credential_added/) | [entra_app_credential](../red/linux/entra_app_credential/) · `app_credential` | names no host; carries the run token | pending |
+| [T1098.003_entra_directory_role_assigned](../detect/detections/T1098.003_entra_directory_role_assigned/) | [entra_directory_role](../red/linux/entra_directory_role/) · `directory_role` | names no host; carries the run token | pending |
+| [T1098.006_kubernetes_cluster_admin_binding](../detect/detections/T1098.006_kubernetes_cluster_admin_binding/) | [k8s_cluster_admin_binding](../red/linux/k8s_cluster_admin_binding/) · `admin_binding` | names no host; carries the run token | FIRED · 2026-12-16 |
+| [T1609_kubernetes_pod_exec](../detect/detections/T1609_kubernetes_pod_exec/) | [k8s_pod_exec](../red/linux/k8s_pod_exec/) · `pod_exec` | names no host; carries the run token | FIRED · 2026-12-16 |
+| [T1552.007_kubernetes_secret_read](../detect/detections/T1552.007_kubernetes_secret_read/) | [k8s_secret_read](../red/linux/k8s_secret_read/) · `secret_read` | names no host; carries the run token | FIRED · 2026-12-16 |
 | [T1059.004_linux_suspicious_shell_execution](../detect/detections/T1059.004_linux_suspicious_shell_execution/) | [suspicious_shell_execution](../red/linux/suspicious_shell_execution/) · `shell_patterns` | logged on the lab host, carries the run token | FIRED · 2026-11-24 |
 
 ## 6 · Lab web application
@@ -100,6 +116,7 @@ A lab copy of a web application (for example OWASP Juice Shop) on localhost, wit
 | Detection | Red test · step | Bound to the run by | Status |
 |---|---|---|---|
 | [T1595.003_api_auth_probing](../detect/correlations/T1595.003_api_auth_probing/) (correlation) | [api_auth_testing](../red/web/api_auth_testing/) · `unauthenticated_calls` | enough base events from the lab host's address in one window | FIRED · 2026-11-24 |
+| [T1595.003_decoy_web_path_request](../detect/detections/T1595.003_decoy_web_path_request/) | [decoy_web_path_probe](../red/web/decoy_web_path_probe/) · `follow_robots_txt` | logged on the lab host, carries the run token | pending |
 | [T1190_object_id_enumeration](../detect/correlations/T1190_object_id_enumeration/) (correlation) | [idor_testing](../red/web/idor_testing/) · `walk_object_ids` | enough base events from the lab host's address in one window | FIRED · 2026-11-24 |
 
 ## Turn the run into evidence

@@ -1,0 +1,39 @@
+id: deception
+name: Deception-focused chain
+summary: >-
+  The attacker walks into the decoys on purpose: a honey account's credential, a honey SPN's ticket, the
+  crackable decoy's ticket, the honey file and the decoy document. Then what an intruder does next on the same
+  host: a hidden PowerShell command and a Run key. The decoy touch and the behaviour after it are read as one
+  chain.
+host: A domain-joined Windows lab host with the lab's decoys planted
+noisy: false
+stages:
+  - id: honey_account
+    phase: Credential access
+    run: {test: honey_account_use, step: bind_as_honey_account}
+  - id: honey_spn
+    phase: Credential access
+    run: {test: honey_account_use, step: request_honey_spn_ticket}
+  - id: crackable_decoy
+    phase: Credential access
+    run: {test: crackable_decoy_use, step: request_crackable_decoy_ticket}
+  - id: honey_file
+    phase: Credential access
+    run: {test: honey_file_access, step: read_honey_file}
+    as: lab_user
+    note: >-
+      The rule leaves out machine accounts: backup and antivirus read files as SYSTEM all day. Run through
+      the VM run command a step runs as SYSTEM and the read would be the machine account's, so the runner runs this
+      stage as a temporary local user named after the run marker (red/lab/RasdLabUser.ps1: a member of
+      Administrators for the run, logged on as a batch job and impersonated in the runner's own process, so no
+      profile is loaded, removed by the marker as soon as the step ends). Runs kept before 2026-12-19 ran it as
+      SYSTEM and stayed quiet by design.
+  - id: decoy_document
+    phase: Collection
+    run: {test: decoy_document_open, step: open_decoy_document}
+  - id: after_touch_execute
+    phase: Execution
+    run: {test: powershell_encoded_command, step: encoded_command}
+  - id: after_touch_persist
+    phase: Persistence
+    run: {test: run_key_persistence, step: run_value}

@@ -1,18 +1,18 @@
 {
  "automaton": {
-  "atoms": 15,
+  "atoms": 20,
   "classes": 42,
   "fields": 5,
-  "states": 666,
-  "tests": 28
+  "states": 1275,
+  "tests": 35
  },
- "automaton_sha256": "d7a420150faf7c1dbced03577cfb62c51d73529e909011c7785fa1a76964eafb",
- "digest": "9d51ade3225135523087efc29917e6cf4542d8f874e492a4aee66e22ae8bc61e",
+ "automaton_sha256": "277cb95fd359ed341cdd7307df93733866e5a53731faeb16b40829166886c636",
+ "digest": "f30667896d6a3dda7a0f0a08f9533cbb6b8695058b00e60edfb9cc178c7e689d",
  "format": 1,
  "kind": "rule",
  "rule": "T1003.001_lsass_memory_access",
  "rule_file": "detect/detections/T1003.001_lsass_memory_access/rule.yml",
- "rule_sha256": "c182e99d52bdfe7bacb101770ff7b247df72bacb34bf36976efe763bd466847b",
+ "rule_sha256": "af273fc07141abf931588f218f4148caa11bd5100e35709f65ddd4845a820a6a",
  "unicode": "15.1.0",
  "witnesses": [
   {
@@ -136,6 +136,72 @@
    },
    "fires": true,
    "name": "behaviour A file named like the Azure agent's collectors anywhere else #1"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d4c4|C:\\Windows\\System32\\KERNELBASE.dll+31a1e|C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.dll+1c2b40|C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.dll+a41c7|C:\\Windows\\SYSTEM32\\ntdll.dll+2a6b9|C:\\Windows\\System32\\KERNEL32.DLL+17344|C:\\Windows\\SYSTEM32\\ntdll.dll+526b1",
+    "GrantedAccess": "0x1fffff",
+    "SourceImage": "C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.exe",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe"
+   },
+   "fires": true,
+   "name": "behaviour The Defender for Endpoint sensor's path with any other access mask #1"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d4c4|C:\\Windows\\System32\\KERNELBASE.dll+31a1e|C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.dll+1c2b40|C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.dll+a41c7|C:\\Windows\\SYSTEM32\\ntdll.dll+2a6b9|C:\\Windows\\System32\\KERNEL32.DLL+17344|C:\\Windows\\SYSTEM32\\ntdll.dll+526b1",
+    "GrantedAccess": "0x1450",
+    "SourceImage": "C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.exe",
+    "SourceUser": "LAB\\Administrator",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe"
+   },
+   "fires": true,
+   "name": "behaviour The Defender for Endpoint sensor's path under any other account #1"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+a0834|C:\\Windows\\System32\\KERNELBASE.dll+44d4e|UNKNOWN(000001E2A4B30F41)",
+    "GrantedAccess": "0x1450",
+    "SourceImage": "C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.exe",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe"
+   },
+   "fires": true,
+   "name": "behaviour Any other call stack from The Defender for Endpoint sensor's path #1"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d4c4|C:\\Windows\\System32\\KERNELBASE.dll+31a1e|C:\\Windows\\system32\\netstat.exe+3f1c|C:\\Windows\\System32\\KERNEL32.DLL+17344|C:\\Windows\\SYSTEM32\\ntdll.dll+526b1",
+    "GrantedAccess": "0x1fffff",
+    "SourceImage": "C:\\Windows\\system32\\netstat.exe",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe"
+   },
+   "fires": true,
+   "name": "behaviour netstat.exe in System32 with any other access mask #1"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d4c4|C:\\Windows\\System32\\KERNELBASE.dll+31a1e|C:\\Windows\\system32\\netstat.exe+3f1c|C:\\Windows\\System32\\KERNEL32.DLL+17344|C:\\Windows\\SYSTEM32\\ntdll.dll+526b1",
+    "GrantedAccess": "0x1410",
+    "SourceImage": "C:\\Windows\\system32\\netstat.exe",
+    "SourceUser": "LAB\\Administrator",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe"
+   },
+   "fires": true,
+   "name": "behaviour netstat.exe in System32 under any other account #1"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+a0834|C:\\Windows\\System32\\KERNELBASE.dll+44d4e|UNKNOWN(000001E2A4B30F41)",
+    "GrantedAccess": "0x1410",
+    "SourceImage": "C:\\Windows\\system32\\netstat.exe",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe"
+   },
+   "fires": true,
+   "name": "behaviour Any other call stack from netstat.exe in System32 #1"
   },
   {
    "event": {
@@ -593,6 +659,110 @@
   },
   {
    "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d4c4|C:\\Windows\\System32\\KERNELBASE.dll+31a1e|C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.dll+1c2b40|C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.dll+1c1f02|UNKNOWN(000001F2A3B40000)|C:\\Windows\\SYSTEM32\\ntdll.dll+2a6b9|C:\\Windows\\SYSTEM32\\ntdll.dll+5f1e2|C:\\Windows\\System32\\KERNEL32.DLL+17344|C:\\Windows\\SYSTEM32\\ntdll.dll+526b1",
+    "EventID": 10,
+    "GrantedAccess": "0x1450",
+    "SourceImage": "C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.exe",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "code injected into the sensor: the same path, account and mask, and a frame that belongs to no module"
+   },
+   "fires": true,
+   "name": "true_positive #40"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d4c4|C:\\Windows\\System32\\KERNELBASE.dll+31a1e|C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.dll+1c2b40|C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.dll+1c1f02|C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.dll+a41c7|C:\\Windows\\SYSTEM32\\ntdll.dll+2a6b9|C:\\Windows\\SYSTEM32\\ntdll.dll+5f1e2|C:\\Windows\\System32\\KERNEL32.DLL+17344|C:\\Windows\\SYSTEM32\\ntdll.dll+526b1",
+    "EventID": 10,
+    "GrantedAccess": "0x1450",
+    "SourceImage": "C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\MsSense.exe",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "a file named MsSense.exe outside the sensor's folder, with the sensor's mask"
+   },
+   "fires": true,
+   "name": "true_positive #41"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d4c4|C:\\Windows\\System32\\KERNELBASE.dll+31a1e|C:\\Windows\\system32\\netstat.exe+3f1c|C:\\Windows\\System32\\dbgcore.DLL+6a8c|C:\\Windows\\system32\\netstat.exe+5d39|C:\\Windows\\System32\\KERNEL32.DLL+17344|C:\\Windows\\SYSTEM32\\ntdll.dll+526b1",
+    "EventID": 10,
+    "GrantedAccess": "0x1410",
+    "SourceImage": "C:\\Windows\\system32\\netstat.exe",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "a dump through dbgcore from inside netstat.exe"
+   },
+   "fires": true,
+   "name": "true_positive #42"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d4c4|C:\\Windows\\System32\\KERNELBASE.dll+31a1e|C:\\Windows\\system32\\netstat.exe+3f1c|C:\\Windows\\system32\\netstat.exe+2a80|C:\\Windows\\system32\\netstat.exe+5d39|C:\\Windows\\System32\\KERNEL32.DLL+17344|C:\\Windows\\SYSTEM32\\ntdll.dll+526b1",
+    "EventID": 10,
+    "GrantedAccess": "0x1410",
+    "SourceImage": "C:\\Windows\\system32\\netstat.exe",
+    "SourceUser": "LAB\\Administrator",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "netstat -b run by a signed-in administrator, not by Local System"
+   },
+   "fires": true,
+   "name": "true_positive #43"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d4c4|C:\\Windows\\System32\\KERNELBASE.dll+31a1e|C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.dll+1c2b40|C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.dll+1c1f02|C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.dll+a41c7|C:\\Windows\\SYSTEM32\\ntdll.dll+2a6b9|C:\\Windows\\SYSTEM32\\ntdll.dll+5f1e2|C:\\Windows\\System32\\KERNEL32.DLL+17344|C:\\Windows\\SYSTEM32\\ntdll.dll+526b1",
+    "EventID": 10,
+    "GrantedAccess": "0x1450",
+    "SourceImage": "C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.exe",
+    "SourceUser": "LAB\\Administrator",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "the sensor's binary started by a signed-in administrator: its path, mask and stack, another account"
+   },
+   "fires": true,
+   "name": "true_positive #44"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d4c4|C:\\Windows\\System32\\KERNELBASE.dll+31a1e|C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.dll+1c2b40|C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.dll+1c1f02|C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.dll+a41c7|C:\\Windows\\SYSTEM32\\ntdll.dll+2a6b9|C:\\Windows\\SYSTEM32\\ntdll.dll+5f1e2|C:\\Windows\\System32\\KERNEL32.DLL+17344|C:\\Windows\\SYSTEM32\\ntdll.dll+526b1",
+    "EventID": 10,
+    "GrantedAccess": "0x1fffff",
+    "SourceImage": "C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.exe",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "the sensor's path, account and stack asking for full rights instead of its own mask"
+   },
+   "fires": true,
+   "name": "true_positive #45"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d4c4|C:\\Windows\\System32\\KERNELBASE.dll+31a1e|C:\\Windows\\system32\\netstat.exe+3f1c|C:\\Windows\\system32\\netstat.exe+2a80|C:\\Windows\\system32\\netstat.exe+5d39|C:\\Windows\\System32\\KERNEL32.DLL+17344|C:\\Windows\\SYSTEM32\\ntdll.dll+526b1",
+    "EventID": 10,
+    "GrantedAccess": "0x1410",
+    "SourceImage": "C:\\Windows\\Temp\\netstat.exe",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "a netstat.exe outside System32 as Local System, with netstat's mask"
+   },
+   "fires": true,
+   "name": "true_positive #46"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d4c4|C:\\Windows\\System32\\KERNELBASE.dll+31a1e|C:\\Windows\\system32\\netstat.exe+3f1c|C:\\Windows\\system32\\netstat.exe+2a80|C:\\Windows\\system32\\netstat.exe+5d39|C:\\Windows\\System32\\KERNEL32.DLL+17344|C:\\Windows\\SYSTEM32\\ntdll.dll+526b1",
+    "EventID": 10,
+    "GrantedAccess": "0x1fffff",
+    "SourceImage": "C:\\Windows\\system32\\netstat.exe",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "netstat.exe in System32 as Local System asking for full rights"
+   },
+   "fires": true,
+   "name": "true_positive #47"
+  },
+  {
+   "event": {
     "EventID": 10,
     "GrantedAccess": "0x1410",
     "SourceImage": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.24090.11-0\\MsMpEng.exe",
@@ -788,6 +958,58 @@
    },
    "fires": false,
    "name": "true_negative #17"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d4c4|C:\\Windows\\System32\\KERNELBASE.dll+31a1e|C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.dll+1c2b40|C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.dll+1c1f02|C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.dll+a41c7|C:\\Windows\\SYSTEM32\\ntdll.dll+2a6b9|C:\\Windows\\SYSTEM32\\ntdll.dll+5f1e2|C:\\Windows\\System32\\KERNEL32.DLL+17344|C:\\Windows\\SYSTEM32\\ntdll.dll+526b1",
+    "EventID": 10,
+    "GrantedAccess": "0x1450",
+    "SourceImage": "C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.exe",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "the Defender for Endpoint sensor reading LSASS as it does all day (lab pilot, 8 December; frame offsets are placeholders, the modules and their order are as recorded)"
+   },
+   "fires": false,
+   "name": "true_negative #18"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d4c4|C:\\Windows\\System32\\KERNELBASE.dll+31a1e|C:\\Windows\\system32\\netstat.exe+3f1c|C:\\Windows\\system32\\netstat.exe+2a80|C:\\Windows\\system32\\netstat.exe+5d39|C:\\Windows\\System32\\KERNEL32.DLL+17344|C:\\Windows\\SYSTEM32\\ntdll.dll+526b1",
+    "EventID": 10,
+    "GrantedAccess": "0x1410",
+    "SourceImage": "C:\\Windows\\system32\\netstat.exe",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "netstat -b run by the Azure VM agent, naming the program behind each connection (same pilot day)"
+   },
+   "fires": false,
+   "name": "true_negative #19"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d4c4|C:\\Windows\\System32\\KERNELBASE.dll+31a1e|C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.dll+1c2b40|C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.dll+1c1f02|C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.dll+a41c7|C:\\Windows\\SYSTEM32\\ntdll.dll+2a6b9|C:\\Windows\\SYSTEM32\\ntdll.dll+5f1e2|C:\\Windows\\System32\\KERNEL32.DLL+17344|C:\\Windows\\SYSTEM32\\ntdll.dll+526b1",
+    "EventID": 10,
+    "GrantedAccess": "5200",
+    "SourceImage": "C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\Platform\\Versions\\10.8839.26080.2008-0\\MsSense.exe",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "the Defender for Endpoint sensor's read on a pipeline that stores the mask in decimal"
+   },
+   "fires": false,
+   "name": "true_negative #20"
+  },
+  {
+   "event": {
+    "CallTrace": "C:\\Windows\\SYSTEM32\\ntdll.dll+9d4c4|C:\\Windows\\System32\\KERNELBASE.dll+31a1e|C:\\Windows\\system32\\netstat.exe+3f1c|C:\\Windows\\system32\\netstat.exe+2a80|C:\\Windows\\system32\\netstat.exe+5d39|C:\\Windows\\System32\\KERNEL32.DLL+17344|C:\\Windows\\SYSTEM32\\ntdll.dll+526b1",
+    "EventID": 10,
+    "GrantedAccess": "5136",
+    "SourceImage": "C:\\Windows\\system32\\netstat.exe",
+    "SourceUser": "NT AUTHORITY\\SYSTEM",
+    "TargetImage": "C:\\Windows\\system32\\lsass.exe",
+    "_case": "netstat -b as Local System on a pipeline that stores the mask in decimal"
+   },
+   "fires": false,
+   "name": "true_negative #21"
   }
  ]
 }

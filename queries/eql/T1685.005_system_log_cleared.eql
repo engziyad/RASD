@@ -1,0 +1,3 @@
+// Windows Event Log Cleared (System Event 104) | 97e2e414-a0ff-499a-8730-58dda9c04201 | Elastic EQL on rasd-windows-system | ATT&CK v19.2 T1685.005, v18 T1070.001
+any where
+(((EventID != null and EventID == 104) and (Provider_Name != null and Provider_Name regex """[Mm][Ii][Cc][Rr][Oo][Ss][Oo][Ff][Tt]\-[Ww][Ii][Nn][Dd][Oo][Ww][Ss]\-[Ee][Vv][Ee][Nn][Tt][Ll][Oo][Gg]""")))

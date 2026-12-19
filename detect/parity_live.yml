@@ -1,0 +1,144 @@
+# Live runs of the generated queries against the tested rules on a real SIEM: the same corpus `rasd parity`
+# models, sent through the query and compared verdict by verdict (rasd livediff, kqllive, elasticlive).
+# Each entry is a run that was made and read; the detail is in docs/LIVEDIFF.md. `rules` gives each detection
+# the run covered with the sha256 (first 16) of its rule.yml as it stood at the start of that day, from git: a rule
+# whose text has changed since is shown as live on an earlier text, not on today's.
+
+runs:
+  - siem: Splunk 10.6.2.5
+    date: "2026-12-05"
+    where: lab Splunk (rasd livediff)
+    backends: [spl]
+    result: every sample and 17,519 certificate witnesses, 0 divergent; 109 patterns on 39,049 strings, 0 divergent after the PCRE model fix
+    rules:
+      T1003.001_lsass_memory_access: c182e99d52bdfe7b
+      T1021.006_wsmprovhost_suspicious_child: 7378089c22234e90
+      T1046_decoy_service_interaction: 7094addb055b9070
+      T1053.003_crontab_noninteractive_install: 2eeba445fcc2787a
+      T1053.005_powershell_scheduled_task_creation: 5441314c85b77714
+      T1053.005_schtasks_suspicious_creation: ff564f7def9cbef0
+      T1059.001_powershell_encoded_command: 8b48db74d4e4ba05
+      T1059.004_linux_suspicious_shell_execution: 216cf00b9361218a
+      T1078.002_honey_account_authentication: 1d33a445810ebad8
+      T1110.002_crackable_decoy_correct_password: d4d0a1e085e64c38
+      T1218.011_rundll32_suspicious_execution: f4b4566117766a2c
+      T1547.001_registry_run_key_persistence: 58e0af67fa834a56
+      T1552.001_honey_file_access: 6b06ad625b7f707e
+      T1558.003_honey_spn_ticket_request: d7252782558663bc
+      T1558.003_kerberoasting_rc4_tgs: a0a9ad1e6e3589d3
+      T1569.002_suspicious_service_installation: 343d79e1efcfba2c
+      T1685.005_event_log_clearing: 0e336d8c58fa0013
+      T1685.005_security_log_cleared: d36d45698a5fb806
+      T1685.005_system_log_cleared: 39b90d2c0c5a7967
+  - siem: Log Analytics (Kusto)
+    date: "2026-12-06"
+    where: lab workspace rasd-kql-lab (rasd kqllive)
+    backends: [kql]
+    result: 17,519 of 17,519 verdicts, 0 divergent, 0 errors
+    rules:
+      T1003.001_lsass_memory_access: c182e99d52bdfe7b
+      T1021.006_wsmprovhost_suspicious_child: 7378089c22234e90
+      T1046_decoy_service_interaction: 7094addb055b9070
+      T1053.003_crontab_noninteractive_install: 2eeba445fcc2787a
+      T1053.005_powershell_scheduled_task_creation: 5441314c85b77714
+      T1053.005_schtasks_suspicious_creation: ff564f7def9cbef0
+      T1059.001_powershell_encoded_command: 8b48db74d4e4ba05
+      T1059.004_linux_suspicious_shell_execution: 216cf00b9361218a
+      T1078.002_honey_account_authentication: 1d33a445810ebad8
+      T1110.002_crackable_decoy_correct_password: d4d0a1e085e64c38
+      T1218.011_rundll32_suspicious_execution: f4b4566117766a2c
+      T1547.001_registry_run_key_persistence: 58e0af67fa834a56
+      T1552.001_honey_file_access: 6b06ad625b7f707e
+      T1558.003_honey_spn_ticket_request: d7252782558663bc
+      T1558.003_kerberoasting_rc4_tgs: a0a9ad1e6e3589d3
+      T1569.002_suspicious_service_installation: 343d79e1efcfba2c
+      T1685.005_event_log_clearing: 0e336d8c58fa0013
+      T1685.005_security_log_cleared: d36d45698a5fb806
+      T1685.005_system_log_cleared: 39b90d2c0c5a7967
+  - siem: Elasticsearch 8.17.0
+    date: "2026-12-08"
+    where: lab node on the Splunk host (rasd elasticlive)
+    backends: [esql, esql_ecs]
+    result: native 17,586 of 17,586, ECS 17,307 of 17,307, 0 divergent, both controls exact
+    rules:
+      T1003.001_lsass_memory_access: c182e99d52bdfe7b
+      T1021.006_wsmprovhost_suspicious_child: 7378089c22234e90
+      T1039_decoy_document_beacon: 980c3ef8d4d628ec
+      T1046_decoy_service_interaction: 7094addb055b9070
+      T1053.003_crontab_noninteractive_install: 2eeba445fcc2787a
+      T1053.005_powershell_scheduled_task_creation: 5441314c85b77714
+      T1053.005_schtasks_suspicious_creation: ff564f7def9cbef0
+      T1059.001_powershell_encoded_command: 8b48db74d4e4ba05
+      T1059.004_linux_suspicious_shell_execution: 216cf00b9361218a
+      T1078.002_honey_account_authentication: 1d33a445810ebad8
+      T1110.002_crackable_decoy_correct_password: d4d0a1e085e64c38
+      T1218.011_rundll32_suspicious_execution: f4b4566117766a2c
+      T1547.001_registry_run_key_persistence: 58e0af67fa834a56
+      T1552.001_honey_file_access: 6b06ad625b7f707e
+      T1558.003_honey_spn_ticket_request: d7252782558663bc
+      T1558.003_kerberoasting_rc4_tgs: a0a9ad1e6e3589d3
+      T1569.002_suspicious_service_installation: 343d79e1efcfba2c
+      T1685.005_event_log_clearing: 0e336d8c58fa0013
+      T1685.005_security_log_cleared: d36d45698a5fb806
+      T1685.005_system_log_cleared: 39b90d2c0c5a7967
+  - siem: Elasticsearch 8.17.0 (CI)
+    date: "2026-12-12"
+    where: the CI job beside the build, commit 5796146 (rasd elasticlive, both schemas, both controls)
+    backends: [esql, esql_ecs, eql, eql_ecs]
+    result: ES|QL native 18,184 verdicts and ECS 17,905, EQL native 17,070 of 18,184 and ECS 16,791 of 17,905, each 1 divergent; controls exact
+    exceptions:
+      - detection: T1569.002_suspicious_service_installation
+        backends: [esql, esql_ecs, eql, eql_ecs]
+        text: "1 divergent: a pattern's closing alternation was not grouped, fixed after this run"
+      - detection: T1003.001_lsass_memory_access
+        backends: [eql, eql_ecs]
+        text: "query refused by the node, 1,114 events not compared; its folded pattern, the only one past index.max_regex_length, is sent with regex~ since"
+    rules:
+      T1003.001_lsass_memory_access: af273fc07141abf9
+      T1021.006_wsmprovhost_suspicious_child: 7378089c22234e90
+      T1039_decoy_document_beacon: 980c3ef8d4d628ec
+      T1046_decoy_service_interaction: 7094addb055b9070
+      T1053.003_crontab_noninteractive_install: 2eeba445fcc2787a
+      T1053.005_powershell_scheduled_task_creation: 5441314c85b77714
+      T1053.005_schtasks_suspicious_creation: 7b06335f6700d43f
+      T1059.001_powershell_encoded_command: 8b48db74d4e4ba05
+      T1059.004_linux_suspicious_shell_execution: 216cf00b9361218a
+      T1078.002_honey_account_authentication: 1d33a445810ebad8
+      T1110.002_crackable_decoy_correct_password: d4d0a1e085e64c38
+      T1218.011_rundll32_suspicious_execution: 0e0f993e5acc0c44
+      T1547.001_registry_run_key_persistence: 58e0af67fa834a56
+      T1552.001_honey_file_access: 6b06ad625b7f707e
+      T1558.003_honey_spn_ticket_request: d7252782558663bc
+      T1558.003_kerberoasting_rc4_tgs: a0a9ad1e6e3589d3
+      T1569.002_suspicious_service_installation: f427e99ed8f3b0cb
+      T1595.003_decoy_web_path_request: 70d2b3897842a98e
+      T1685.005_event_log_clearing: 0e336d8c58fa0013
+      T1685.005_security_log_cleared: d36d45698a5fb806
+      T1685.005_system_log_cleared: 39b90d2c0c5a7967
+  - siem: Elasticsearch 8.17.0 (CI)
+    date: "2026-12-12"
+    where: the CI job beside the build, commit 06ed4c6 (rasd elasticlive, both schemas, both controls)
+    backends: [esql, esql_ecs, eql, eql_ecs]
+    result: ES|QL and EQL native 18,216 of 18,216 verdicts (21 detections), ECS 17,905 of 17,905 (20), 0 divergent, 0 errors, controls exact
+    rules:
+      T1003.001_lsass_memory_access: af273fc07141abf9
+      T1021.006_wsmprovhost_suspicious_child: 7378089c22234e90
+      T1039_decoy_document_beacon: 980c3ef8d4d628ec
+      T1046_decoy_service_interaction: 7689a0495da064da
+      T1053.003_crontab_noninteractive_install: 2eeba445fcc2787a
+      T1053.005_powershell_scheduled_task_creation: 5441314c85b77714
+      T1053.005_schtasks_suspicious_creation: 7b06335f6700d43f
+      T1059.001_powershell_encoded_command: 8b48db74d4e4ba05
+      T1059.004_linux_suspicious_shell_execution: 216cf00b9361218a
+      T1078.002_honey_account_authentication: 1d33a445810ebad8
+      T1110.002_crackable_decoy_correct_password: d4d0a1e085e64c38
+      T1218.011_rundll32_suspicious_execution: 0e0f993e5acc0c44
+      T1547.001_registry_run_key_persistence: 58e0af67fa834a56
+      T1552.001_honey_file_access: 6b06ad625b7f707e
+      T1558.003_honey_spn_ticket_request: d7252782558663bc
+      T1558.003_kerberoasting_rc4_tgs: a0a9ad1e6e3589d3
+      T1569.002_suspicious_service_installation: f427e99ed8f3b0cb
+      T1595.003_decoy_web_path_request: 70d2b3897842a98e
+      T1685.005_event_log_clearing: 0e336d8c58fa0013
+      T1685.005_security_log_cleared: d36d45698a5fb806
+      T1685.005_system_log_cleared: 39b90d2c0c5a7967

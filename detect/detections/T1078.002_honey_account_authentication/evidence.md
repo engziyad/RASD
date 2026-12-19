@@ -3,55 +3,47 @@ rasd_evidence: 1
 detection: T1078.002_honey_account_authentication
 technique: T1078.002
 result: fired
-run_utc: '2026-12-05T05:36:00.755500Z'
+run_utc: '2026-12-19T12:08:38.775757Z'
 host: FS01
 test: honey_account_use
 step: bind_as_honey_account
-marker: rasd_4019db16
+marker: rasd_1424221f
 bound_by: host and time window
-latency_seconds: 0.228
+latency_seconds: 0.564
 matched_events: 2
 cleanup: verified
-artifacts:
-- file: klist.txt
-  sha256: e38e5fc16eccbf00ae8c104c434dbb47adce5f451fca42d24f795099f859d330
-- file: decoy-accounts.json
-  sha256: f4376753e4f63ae0bee9bdfd2a7673265d1a90b77aaebbb67e2bfede86a9fd35
+artifacts: []
 siem:
   alerts: 1
-  first_alert_utc: '2026-12-05T05:45:04Z'
+  first_alert_utc: '2026-12-19T12:15:04Z'
   alert_name: RASD - T1078.002_honey_account_authentication
-  latency_seconds: 543.245
-  pipeline_seconds: 543.017
+  latency_seconds: 385.224
+  pipeline_seconds: 384.66
   platform: 'Splunk Enterprise 10.6.2.5 (build b07ce3b48d58), Trial licence; apps:
     rasd 2.0.0, rasd_fields 2.0.0, rasd_shadow_lab; vendor add-ons: none'
 inputs:
   results:
     file: emulation-results.json
-    sha256: f684e7fa54a2afd6552e23a095f2092b4d53c1fd933b2ca70c234c0ce5a85693
+    sha256: 21e840bd27df484db1e87a567dbc98c3b7148d9c744bfa5efaf941e742df03e7
   telemetry:
   - file: lab-export.jsonl
-    sha256: b1f79a3f39f34d4ea570a38265c3a59c04637a372479c411bc2ccd38523cbd9e
+    sha256: dc0bd746063b1d39ff62b9ff648041898cec538e24a3ddb5ddb5c6084069c87a
   - file: dc-export.jsonl
-    sha256: 7c8f608c5bb8cf218b0769f8444f8f7970b0bdcfab5dddcadf54fd001f815ac0
+    sha256: dbf3bc95cc7c9ac777b8c6baf257578beab953464d980a755c15ccd39a6a8e2b
+  - file: web-export.jsonl
+    sha256: 2bde52deb19e244f7eedca3e4754ca847de564ad3b4e220b3c3bec0421258bd0
   profile: sysmon-native
-  manifest:
-    file: lab-run-manifest.json
-    sha256: 0c7e9a7dece57239f694685029132e60ad9d93dcba52a06b96ce66f1a1a406c6
-    verified:
-    - emulation-results.json
-    - lab-export.jsonl
   run:
-    file: lab-20261205-053556.zip
-    sha256: c42f3b400f4ed8b47d76248d672354be8c65f060615940d960288816ca93cd68
+    file: deception-20261219-120837.zip
+    sha256: 70209cb05ce702042326a260fa9a46aeb2afefa2e2406e06016b087567743d0a
     sha256_file: matched
-  verification: strict
+  verification: standard
   siem:
   - file: siem-alerts.csv
-    sha256: ec23a998a318ec5670bac41ef868c81b33e62ff93fdcba16e871e0fcd0a8339e
+    sha256: 4dbead3189964ce3e19b36569eb28e99d1d146e2a4ab880fcb2b8d9e4331def9
   - file: siem.json
-    sha256: 17e8e4a8f6cf115fe83c4b33452060ffe4b4847e2d64501f9cb4c4fcd02b4e4d
-operational_score: 90
+    sha256: 6b963206a6109bf5db664b2b7f94c3eb57fbe483e9cb9ee0a915a0339ff467df
+operational_score: 75
 ---
 
 # Lab evidence · Deception - Authentication Attempt With a Honey Account
@@ -60,15 +52,15 @@ operational_score: 90
 |---|---|
 | Emulation step | One LDAP bind as the honey account with a wrong password |
 | Host · user | FS01 · LAB\FS01$ |
-| Step window (UTC) | 2026-12-05T05:36:00.7555004Z → 2026-12-05T05:36:00.9898857Z |
-| First matching event (UTC) | 2026-12-05T05:36:00.983214 |
+| Step window (UTC) | 2026-12-19T12:08:38.7757576Z → 2026-12-19T12:08:39.3695166Z |
+| First matching event (UTC) | 2026-12-19T12:08:39.340015 |
 | Matching events | 2 |
-| SIEM alert | RASD - T1078.002_honey_account_authentication at 2026-12-05T05:45:04Z |
+| SIEM alert | RASD - T1078.002_honey_account_authentication at 2026-12-19T12:15:04Z |
 | SIEM | Splunk Enterprise 10.6.2.5 (build b07ce3b48d58), Trial licence; apps: rasd 2.0.0, rasd_fields 2.0.0, rasd_shadow_lab; vendor add-ons: none |
-| Telemetry latency | 0.2 s - step start → the event is logged on the host |
-| SIEM alert latency | 543 s - step start → the SIEM alert (scored) |
-| SIEM pipeline delay | 543 s - event → alert: forwarding, indexing and the wait for the scheduled search |
-| DFIR artifacts | 2 collected and hashed |
+| Telemetry latency | 0.6 s - step start → the event is logged on the host |
+| SIEM alert latency | 385 s - step start → the SIEM alert (scored) |
+| SIEM pipeline delay | 385 s - event → alert: forwarding, indexing and the wait for the scheduled search |
+| DFIR artifacts | 0 collected and hashed |
 | Cleanup | verified |
 | Alert user | svc_backup_adm |
 | Note | logged on LAB-DC01.lab.local; workstation FS01 is the emulation host |
@@ -80,9 +72,9 @@ operational_score: 90
 | Lab evidence | 35 / 35 |
 | SIEM result | 25 / 25 |
 | Detection latency | 5 / 15 |
-| DFIR evidence | 15 / 15 |
+| DFIR evidence | 0 / 15 |
 | Cleanup | 10 / 10 |
-| **Total** | **90 / 100** |
+| **Total** | **75 / 100** |
 
 ## Matching event (fields the rule reads)
 
@@ -91,7 +83,7 @@ operational_score: 90
   "Channel": "Security",
   "Provider_Name": "Microsoft-Windows-Security-Auditing",
   "EventID": 4776,
-  "TimeCreated": "2026-12-05T05:36:00.9832146Z",
+  "TimeCreated": "2026-12-19T12:08:39.3400151Z",
   "Computer": "LAB-DC01.lab.local",
   "TargetUserName": "svc_backup_adm"
 }
@@ -102,9 +94,9 @@ operational_score: 90
 Hash the raw files and compare them with `inputs` above, then re-run:
 
 ```bash
-rasd evidence --run lab-20261205-053556.zip dc-export.jsonl siem-alerts.csv siem.json siem-searches.json --strict --dry-run
-rasd evidence --results emulation-results.json --logs lab-export.jsonl dc-export.jsonl --siem-alerts siem-alerts.csv siem.json --dry-run
-rasd explain T1078.002_honey_account_authentication --event '{"Channel": "Security", "Provider_Name": "Microsoft-Windows-Security-Auditing", "EventID": 4776, "TimeCreated": "2026-12-05T05:36:00.9832146Z", "Computer": "LAB-DC01.lab.local", "TargetUserName": "svc_backup_adm"}'
+rasd evidence --run deception-20261219-120837.zip dc-export.jsonl web-export.jsonl siem-alerts.csv siem.json --dry-run
+rasd evidence --results emulation-results.json --logs lab-export.jsonl dc-export.jsonl web-export.jsonl --siem-alerts siem-alerts.csv siem.json --dry-run
+rasd explain T1078.002_honey_account_authentication --event '{"Channel": "Security", "Provider_Name": "Microsoft-Windows-Security-Auditing", "EventID": 4776, "TimeCreated": "2026-12-19T12:08:39.3400151Z", "Computer": "LAB-DC01.lab.local", "TargetUserName": "svc_backup_adm"}'
 ```
 
 <sub>Generated by RASD · Continuous Detection Assurance Framework</sub>

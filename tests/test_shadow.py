@@ -32,7 +32,7 @@ class Library(unittest.TestCase):
             self.assertTrue(r["needed"] and set(r["only"]) == set(r["closes"]), r["name"])
         closed = sum(len(r["closes"]) for r in self.report["shadows"])
         self.assertEqual(closed + len(self.report["open"]), self.report["gaps"])
-        self.assertEqual((len(self.report["shadows"]), closed, len(self.report["open"])), (13, 14, 4))
+        self.assertEqual((len(self.report["shadows"]), closed, len(self.report["open"])), (30, 46, 17))
 
     def test_generated_rules_queries_and_page_are_current(self):
         self.assertEqual(shadow.stale(self.report), [], "run: rasd shadow --write")
@@ -136,6 +136,81 @@ class Proofs(unittest.TestCase):
         det = next(d for d in shadow.load("T1110.002"))
         self.assertEqual(det["doc"]["shadows"], [])
         self.assertEqual({o["gap"] for o in det["doc"]["open"]}, set(det["gaps"]))
+
+
+class PromotedPart(unittest.TestCase):
+    """A shadow may hold a promoted part: the shadow and one more condition, raised as an alert while the rest of what the
+    shadow reads stays in observation. The four short-name shadows promote ProgramData's own alias."""
+    SCHTASKS = "C:\\Windows\\System32\\schtasks.exe"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.report = shadow.run("T1053.005_schtasks")
+        cls.det = next(d for d in shadow.load("T1053.005_schtasks"))
+        cls.sh = next(s for s in cls.det["doc"]["shadows"] if s["name"] == "short_name_in_the_path")
+
+    def test_the_four_short_name_shadows_promote_programdata_alone(self):
+        whole = shadow.run()
+        parts = {f"{r['detection']}.{r['name']}": r["promoted"] for r in whole["shadows"] if r.get("promoted")}
+        self.assertEqual(sorted(parts), sorted(f"{d}.short_name_in_the_path" for d in (
+            "T1053.005_schtasks_suspicious_creation", "T1218.011_rundll32_suspicious_execution",
+            "T1547.001_registry_run_key_persistence", "T1569.002_suspicious_service_installation")))
+        for name, part in parts.items():
+            self.assertEqual(part["problems"], [], name)
+            self.assertEqual((part["level"], part["rule"]["status"], part["rule"]["x_rasd_shadow"]["part"]), ("high", "test", "promoted"))
+            self.assertGreaterEqual(part["examples_promoted"], 1, name)
+            self.assertIsNotNone(part["fires"], name)
+        self.assertTrue(all(r["rule"]["status"] == "experimental" and r["level"] == "medium"
+                            for r in whole["shadows"] if r["name"] == "short_name_in_the_path"), "the shadows stay in observation")
+
+    def test_the_part_reads_inside_its_shadow_and_never_beside_its_rule(self):
+        row = find(self.report, "short_name_in_the_path")
+        part = row["promoted"]["rule"]
+        cmd = "schtasks.exe /create /tn Upd /tr {} /sc onlogon"
+        programdata = {"Image": self.SCHTASKS, "CommandLine": cmd.format("C:\\PROGRA~3\\upd\\u.exe")}
+        lower = {"Image": self.SCHTASKS, "CommandLine": cmd.format("c:\\progra~3\\upd\\u.exe")}
+        program_files = {"Image": self.SCHTASKS, "CommandLine": cmd.format("C:\\PROGRA~1\\Vendor\\agent.exe")}
+        long_name = {"Image": self.SCHTASKS, "CommandLine": cmd.format("C:\\ProgramData\\upd\\u.exe")}
+        for ev in (programdata, lower):                                 # ProgramData by its alias: an alert
+            self.assertTrue(matches(part, ev) and matches(row["rule"], ev) and not matches(self.det["rule"], ev))
+        self.assertTrue(matches(row["rule"], program_files))           # any other alias: observed, not raised
+        self.assertFalse(matches(part, program_files))
+        self.assertTrue(matches(self.det["rule"], long_name))          # the long name: the rule's alert, and only that
+        self.assertFalse(matches(part, long_name) or matches(row["rule"], long_name))
+        self.assertEqual(part["related"], [{"id": self.sh["id"], "type": "derived"}])
+
+    def test_its_files_sit_apart_from_the_shadows_the_boards_count(self):
+        files = {p.relative_to(shadow.ROOT).as_posix() for p in shadow.files(self.report)}
+        stem = "T1053.005_schtasks_suspicious_creation.short_name_in_the_path"
+        self.assertLessEqual({"detect/shadows/T1053.005_schtasks_suspicious_creation/short_name_in_the_path.promoted.yml",
+                              f"queries/shadows/promoted/kql/{stem}.kql", f"queries/shadows/promoted/spl/{stem}.spl"}, files)
+        self.assertFalse([f for f in files if f.startswith("queries/shadows/spl/") and "promoted" in f])
+
+    def test_a_part_that_misses_its_gap_or_is_malformed_is_refused(self):
+        det = copy.deepcopy(self.det)
+        det["usable"] = []
+        sh = copy.deepcopy(self.sh)
+        sh["promoted"]["detection"]["programdata_alias"]["CommandLine|re"] = "(?i)[\\\\/]PROGRA~9[\\\\/]"
+        row = shadow.prove(det, sh)
+        self.assertTrue(any("no example of the gap fires the promoted part" in p for p in row["problems"]), row["problems"])
+        sh = copy.deepcopy(self.sh)
+        sh["promoted"]["detection"] = {"short_name": {"CommandLine|re": "x"}, "condition": "short_name"}
+        with self.assertRaises(shadow.ShadowError):                     # redefining the shadow's own selection
+            shadow.compose_promoted(det["rule"], sh, det["id"])
+        sh = copy.deepcopy(self.sh)
+        sh["promoted"]["detection"] = {"susp_alias": {"CommandLine|re": "x"}, "condition": "susp_alias"}
+        with self.assertRaises(shadow.ShadowError) as ctx:              # 1 of susp_* in the rule's condition would take it
+            shadow.compose_promoted(det["rule"], sh, det["id"])
+        self.assertIn("susp_*", str(ctx.exception))
+        bad = copy.deepcopy(self.sh)
+        bad["promoted"] = {**bad["promoted"], "title": "ProgramData alias", "level": "urgent", "id": "not-a-uuid"}
+        bad["promoted"].pop("reads")
+        errs = shadow.static_errors("shadows.yml", bad, det["gaps"], {}, shadow.attack_reference())
+        for want in ("missing 'reads'", "id must be a random UUIDv4", "level must be low", "starts with 'Evasion - '"):
+            self.assertTrue(any(want in e for e in errs), (want, errs))
+        same = copy.deepcopy(self.sh)
+        same["promoted"]["id"] = same["id"]
+        self.assertTrue(any("already used" in e for e in shadow.static_errors("shadows.yml", same, det["gaps"], {}, {})))
 
 
 if __name__ == "__main__":

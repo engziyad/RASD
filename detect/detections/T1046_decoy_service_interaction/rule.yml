@@ -48,10 +48,14 @@ detection:
       - 5005   # portscan: Nmap FIN scan
       - 6001   # telnet: login attempt
       - 6002   # telnet: connection
+      - 8001   # mysql: login attempt
       - 9001   # mssql: login with SQL authentication
       - 9002   # mssql: login with Windows authentication
+      - 9003   # mysql: connection
       - 12001  # vnc: connection
       - 14001  # rdp: connection
+      - 16001  # git: clone request
+      - 17001  # redis: command
   filter_authorised_scanner:    # the lab's vulnerability scanner probes every host on its schedule
     src_host: '10.0.0.9'
   filter_loopback:              # the decoy's own health checks

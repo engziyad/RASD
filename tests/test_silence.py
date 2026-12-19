@@ -284,6 +284,60 @@ class Breaks(unittest.TestCase):
         idle = steady(SECURITY, 40, step=1, first=5000, eid=4624) + steady(SECURITY, 40, start=100, step=1, first=5040, eid=4624)
         self.assertEqual(sensors(sysmon + idle)[("h1", SYSMON.lower())].holes, [], "the whole host was quiet: an idle host")
 
+    def test_a_sensor_that_fell_quiet_before_a_shutdown_is_not_credited_up_to_it(self):
+        """Seen in the lab: Sysmon's driver was unloaded, the host kept writing its other logs for half an hour and
+        was then restarted. The numbers stayed whole and the shutdown is on record, so the stretch was read as time
+        off from the shutdown on, and the half hour before it as recorded."""
+        sysmon = steady(SYSMON, 40, step=1, eid=1, **PROCESS) + steady(SYSMON, 40, start=100, step=1, first=1040, eid=1, **PROCESS)
+        security = steady(SECURITY, 70, step=1, first=5000, eid=4624) + steady(SECURITY, 68, start=72, step=1, first=5070, eid=4624)
+        restart = numbered([ev(70, SYSTEM, 6006, Provider_Name=EVENTLOG), ev(70.1, SYSTEM, 13, Provider_Name=KERNEL),
+                            ev(71, SYSTEM, 12, Provider_Name=KERNEL), ev(71.1, SYSTEM, 6009, Provider_Name=EVENTLOG),
+                            ev(71.2, SYSTEM, 6005, Provider_Name=EVENTLOG)], first=9000)
+        holes = sensors(sysmon + security + restart)[("h1", SYSMON.lower())].holes
+        self.assertEqual(len(holes), 1)
+        kind, start, end = span(holes[0])
+        self.assertEqual((start, end, holes[0].severity), (39, 100, "high"), kind)
+        self.assertIn("no record for 61 min", holes[0].detail)
+        idle = steady(SECURITY, 40, step=1, first=5000, eid=4624) + steady(SECURITY, 68, start=72, step=1, first=5040, eid=4624)
+        quiet_host = sensors(sysmon + idle + restart)[("h1", SYSMON.lower())].holes
+        self.assertEqual([span(h)[1] for h in quiet_host], [70], "the whole host was quiet before it went down: time off from the shutdown")
+
+    def test_an_hour_without_a_sensor_is_not_lost_inside_a_channel_that_was_empty_all_day(self):
+        """Seen in the lab: Application carried one record all day, and its long quiet swallowed Sysmon's 55 minutes
+        into one row from the morning to the afternoon."""
+        sysmon = steady(SYSMON, 40, step=1, eid=1, **PROCESS) + steady(SYSMON, 80, start=100, step=1, first=1040, eid=1, **PROCESS)
+        security = steady(SECURITY, 180, step=1, first=5000, eid=4624)
+        rows = sil.assess(sysmon + security + [ev(170, "Application", 901, 77)])["breaks"]
+        self.assertEqual(sorted((b["channels"], int(b["seconds"])) for b in rows),
+                         [(["Application"], 10200), ([SYSMON], 3660)])
+
+    def shutdown_tail(self, late: int) -> list[dict]:
+        """A host off from 02:50 to 10:00. At the start the Event Log writes its own records, then `late` records of
+        the shutdown with the time of the shutdown, then goes on."""
+        boot = [ev(600, SYSTEM, 6009, **LOG), ev(600, SYSTEM, 6005, **LOG), ev(600, SYSTEM, 6013, **LOG)]
+        tail = [ev(170 + k / 100, SYSTEM, 7036) for k in range(late)]
+        return numbered(steady(SYSTEM, 34) + boot + tail + [ev(599.9, SYSTEM, 12, **KRN)] + steady(SYSTEM, 30, start=601), by_time=False)
+
+    def test_the_end_of_a_shutdown_written_at_the_next_start_is_not_a_clock_set_back(self):
+        """Seen in the lab at every start: eight System records numbered after the start's own and stamped two days
+        back. Read by their numbers they looked like a log replaced or a clock set back."""
+        holes = sensors(self.shutdown_tail(8))[("h1", "system")].holes
+        self.assertNotIn("restarted", [h.kind for h in holes], [h.detail for h in holes])
+
+    def test_old_times_that_go_on_past_a_shutdowns_tail_are_still_a_set_back(self):
+        holes = sensors(self.shutdown_tail(60))[("h1", "system")].holes
+        self.assertIn("restarted", [h.kind for h in holes])
+
+    def test_a_registry_record_of_sysmon_is_not_a_start_of_the_host(self):
+        """Sysmon's event 12 is a registry record. Only the System log's 12 says the host started."""
+        events = numbered(steady(SYSMON, 34, eid=1, **PROCESS) + [ev(600, SYSMON, 12)] + [ev(20 + k / 100, SYSMON, 1, **PROCESS) for k in range(8)]
+                          + steady(SYSMON, 30, start=601, eid=1, **PROCESS), by_time=False)
+        self.assertIn("restarted", [h.kind for h in sensors(events)[("h1", SYSMON.lower())].holes])
+
+    def test_old_times_with_no_start_before_them_are_still_a_set_back(self):
+        events = numbered(steady(SYSTEM, 34) + [ev(20 + k / 100, SYSTEM, 7036) for k in range(8)] + steady(SYSTEM, 30, start=172), by_time=False)
+        self.assertIn("restarted", [h.kind for h in sensors(events)[("h1", "system")].holes])
+
     def test_quiet_within_the_channels_own_rhythm_is_not_a_break(self):
         events = steady(SYSTEM, 20, first=None) + steady(SYSTEM, 20, start=107, first=None)          # one gap of 12 minutes
         self.assertEqual(sensors(events)[("h1", "system")].holes, [])
@@ -446,6 +500,32 @@ class Verdicts(unittest.TestCase):
         self.assertEqual((row["verdict"], row["alerts"]), ("fired", 1))
         self.assertEqual(res["counts"]["fired"], 1)
 
+    def test_an_alert_on_a_canary_s_own_record_is_not_a_break_of_the_quiet(self):
+        canary = ev(51, SYSTEM, 7045, None, Provider_Name="Service Control Manager", ServiceName="rasd-canary-0123456789ab",
+                    ImagePath="%SystemRoot%\\PSEXESVC.exe")
+        res = sil.assess(numbered(steady(SYSTEM, 40) + [canary]))
+        row = pair(res, SERVICE)
+        self.assertEqual((row["verdict"], row["alerts"], row["canary_alerts"]), ("attested", 0, 1))
+        self.assertTrue(row["first_canary_alert"])
+        self.assertEqual((res["counts"]["fired"], res["counts"]["canary_alerts"]), (0, 1))
+        self.assertEqual([a.get("canary") for a in res["alerts"]], ["0123456789ab"], "the alert is still listed, marked as the canary's")
+        self.assertIn("1 alert on a canary's own records, counted apart", sil.summary_line(res))
+        self.assertNotIn("canary_alerts", pair(res, SYSTEM_CLEARED))
+
+    def test_a_pair_with_a_canary_s_alert_and_another_is_judged_on_the_other(self):
+        canary = ev(51, SYSTEM, 7045, None, Provider_Name="Service Control Manager", ServiceName="rasd-canary-0123456789ab",
+                    ImagePath="%SystemRoot%\\PSEXESVC.exe")
+        real = ev(53, SYSTEM, 7045, None, **PSEXEC)
+        res = sil.assess(numbered(steady(SYSTEM, 40) + [canary, real]))
+        row = pair(res, SERVICE)
+        self.assertEqual((row["verdict"], row["alerts"], row["canary_alerts"]), ("fired", 1, 1))
+        self.assertEqual(res["counts"]["fired"], 1)
+        text = io.StringIO()
+        with contextlib.redirect_stdout(text):
+            sil.print_report(res)
+        self.assertRegex(text.getvalue(), r"FIRED\s+\S+\s+H1\s+1 alert")
+        self.assertRegex(text.getvalue(), r"CANARY\s+\S+\s+H1\s+1 alert.*the pair is fired")
+
     def test_a_rule_that_needs_a_setting_is_unattested_until_a_record_of_its_kind_shows_it_on(self):
         quiet = steady(SYSMON, 40, eid=1, **PROCESS)
         row = pair(sil.assess(quiet), LSASS)
@@ -454,6 +534,44 @@ class Verdicts(unittest.TestCase):
         shown = numbered(quiet + [ev(52, SYSMON, 10, None, **LSASS_READ)])
         row = pair(sil.assess(shown), LSASS)
         self.assertEqual((row["verdict"], row["coverage"]), ("attested", 1.0), "one record of the kind proves the whole run")
+
+    def test_a_canary_seen_written_on_the_host_stands_for_a_kind_the_export_holds_none_of(self):
+        quiet = steady(SYSMON, 40, eid=1, **PROCESS)
+        run_key = "T1547.001_registry_run_key_persistence"
+        self.assertEqual(pair(sil.assess(quiet), run_key)["reason"], "no_proof")
+        proof = {"run": "p2", "host": "lab-h1", "seen_host": "H1", "state": "alive", "logsource": "registry_set", "event_id": None}
+        row = pair(sil.assess(quiet, proofs=[proof]), run_key)
+        self.assertEqual((row["verdict"], row["grade"], row["coverage"]), ("attested", "sequence", 1.0))
+        self.assertEqual(row["proved"], {"run": "p2", "kinds": []})
+        self.assertIn("was shown by a canary on this host (run p2), not by this export", row["caveats"][-1])
+        self.assertEqual(pair(sil.assess(quiet, proofs=[proof]), LSASS)["reason"], "no_proof", "a proof speaks for its own log source")
+        self.assertEqual(pair(sil.assess(quiet, proofs=[{**proof, "seen_host": "H2"}]), run_key)["reason"], "no_proof",
+                         "and for the host that wrote it")
+
+    def test_a_canary_proves_one_event_id_and_leaves_the_others_the_rule_reads_unproven(self):
+        quiet = steady(SYSTEM, 40)
+        proof = {"run": "p2", "host": "h1", "seen_host": "H1", "state": "alive", "logsource": "windows/system", "event_id": "104"}
+        res = sil.assess(quiet, proofs=[proof])
+        self.assertNotIn("proved", pair(res, SERVICE), "the System channel proves itself: nothing was borrowed")
+        security = steady(SECURITY, 40, eid=4624)
+        row = pair(sil.assess(security, proofs=[{**proof, "logsource": "windows/security", "event_id": "4663"}]), HONEY)
+        self.assertNotIn("proved", row, "4663 is not an event the honey account rule reads")
+
+    def test_a_canary_older_than_a_change_of_settings_does_not_stand_for_the_stretch_after_it(self):
+        events = numbered(steady(SYSMON, 20, eid=1, **PROCESS) + [ev(97, SYSMON, 16, None, Configuration="new.xml")]
+                          + steady(SYSMON, 20, start=100, eid=1, **PROCESS))
+        run_key = "T1547.001_registry_run_key_persistence"
+        before = (T0 - timedelta(days=1) - datetime(1970, 1, 1)).total_seconds()
+        after = (T0 + timedelta(minutes=98) - datetime(1970, 1, 1)).total_seconds()
+        proof = {"run": "p2", "host": "h1", "seen_host": "H1", "state": "alive", "logsource": "registry_set", "event_id": None}
+        row = pair(sil.assess(events, proofs=[{**proof, "at": before}]), run_key)
+        self.assertEqual(row["verdict"], "attested")
+        self.assertAlmostEqual(row["coverage"], 97 / 195, places=2)
+        self.assertEqual([h["kind"] for h in row["holes"]], ["unproven"])
+        self.assertAlmostEqual(pair(sil.assess(events, proofs=[{**proof, "at": after}]), run_key)["coverage"], 98 / 195, places=2,
+                               msg="a canary made after the change shows the new settings, and only those")
+        self.assertAlmostEqual(pair(sil.assess(events, proofs=[proof]), run_key)["coverage"], 97 / 195, places=2,
+                               msg="a proof without a time is not carried across a change")
 
     def test_a_change_of_settings_asks_for_a_new_proof(self):
         events = numbered(steady(SYSMON, 20, eid=3) + [ev(52, SYSMON, 10, None, **LSASS_READ),
@@ -528,8 +646,12 @@ class Verdicts(unittest.TestCase):
         self.assertGreater(spec["fires"], 0)
         self.assertIn("Quoted parts inside an argument", spec["gaps"])
         self.assertIn("slip past", sil.scope_text(spec))
-        self.assertFalse(res["detections"][SERVICE]["behaviour"]["spec"])
-        self.assertIn("no behaviour spec", sil.scope_text(res["detections"][SERVICE]["behaviour"]))
+        bare = res["detections"]["T1053.003_crontab_noninteractive_install"]["behaviour"]
+        self.assertFalse(bare["spec"])
+        self.assertIn("no behaviour spec", sil.scope_text(bare))
+        service = res["detections"][SERVICE]["behaviour"]
+        self.assertTrue(service["spec"])
+        self.assertIn("A program copied into System32 and installed under a name of the caller's", service["gaps"])
         self.assertEqual(sil.scope_text({"spec": True, "fires": 1, "gaps": ["x"], "exclusions": 0}),
                          "1 variant proven on every event · 1 documented variant slips past")
 
@@ -826,14 +948,18 @@ class Soundness(unittest.TestCase):
         for name, events in (("no record numbers", bare), ("the kernel's records first", by_clock)):
             self.assertEqual([span(h) for h in sensors(events)[("h1", "system")].holes], [("down", 172, 172.45)], name)
 
-    def test_a_log_that_was_full_and_went_on_is_a_short_break_and_the_idle_hours_after_it_are_not(self):
-        """Security is full at 09:37, writes two more records, has nothing to say until a clean restart at 12:00."""
+    def test_a_log_that_was_full_and_went_quiet_while_the_host_wrote_on_is_one_break_up_to_the_restart(self):
+        """Security is full at 09:37, writes two more records and then nothing until a clean restart at 12:00, while
+        System writes every five minutes. The restart's shutdown record does not vouch for those hours: a channel
+        quiet beyond its rhythm on a host that is awake is a break whether or not a shutdown follows it."""
         events = (numbered(steady(SECURITY, 20, eid=4624, first=None) + [ev(97, SECURITY, 1104), ev(97.1, SECURITY, 1105), ev(98, SECURITY, 4624)]
                            + steady(SECURITY, 35, start=241, eid=4624, first=None), first=3000, by_time=False)
                   + numbered(steady(SYSTEM, 48, first=None)
                              + [ev(240, SYSTEM, 6006, **LOG), ev(240.08, SYSTEM, 13, **KRN), ev(240.3, SYSTEM, 12, **KRN), ev(240.5, SYSTEM, 6005, **LOG)]
                              + steady(SYSTEM, 35, start=241, first=None), first=5000, by_time=False))
-        self.assertEqual([span(h) for h in sensors(events)[("h1", "security")].holes], [("stopped", 97, 98), ("down", 240, 240.5)])
+        self.assertEqual([span(h) for h in sensors(events)[("h1", "security")].holes], [("stopped", 97, 240.5)])
+        alone = [e for e in events if e["Channel"] != SYSTEM or e["EventID"] != 7036]       # the host wrote nothing else: idle
+        self.assertEqual([span(h) for h in sensors(alone)[("h1", "security")].holes], [("stopped", 97, 98), ("down", 240, 240.5)])
 
     def test_a_log_that_was_full_is_not_answered_by_a_service_that_starts(self):
         """Security is full at 10:52, the host restarts two minutes later, and Security has no record until 19:00

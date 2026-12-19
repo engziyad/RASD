@@ -1,0 +1,2157 @@
+{
+ "what": "SigmaHQ regression samples replayed through every RASD detection (rasd datasets sigmahq)",
+ "source": {
+  "repo": "https://github.com/SigmaHQ/sigma",
+  "commit": "97a340da810a1dc0a0f937caf462c912a9923528",
+  "license": "SigmaHQ: the rules under the Detection Rule License 1.1; the samples carry no license of their own, so no value of theirs is copied here",
+  "url": "https://raw.githubusercontent.com/SigmaHQ/sigma/{commit}/{path}"
+ },
+ "fingerprints": {
+  "reader": 1,
+  "rules": "6ebf64fde939d2a511fb9facaf4b2b66916240a6ef9339f8494cf928f6b14335",
+  "catalog": "85ace5031fc2985699b8359123e2b5815c79289454e7c9bcaef80838a605c9a3"
+ },
+ "samples": {
+  "regression_data/rules/windows/builtin/security/win_security_susp_scheduled_task_delete_or_disable/7595ba94-cf3b-4471-aa03-4f6baa9e5fad.json": {
+   "sha256": "c2a39cba2f77c2ca88959a2a4d35f772e74aa86cd409bb53319f0b96923a5daf",
+   "events": 1,
+   "routed": {
+    "windows/security": 1
+   },
+   "fired": {},
+   "own": [
+    "T1053.005_powershell_scheduled_task_creation",
+    "T1053.005_schtasks_suspicious_creation"
+   ]
+  },
+  "regression_data/rules/windows/builtin/win_alert_mimikatz_keywords/06d71506-7beb-4f22-8888-e2e5e2ca7fd8.json": {
+   "sha256": "b6d781a21a03b4d249332998d0ad1a9d961d5f4260d15456531384cbbcaf4525",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1003.001_lsass_memory_access"
+   ]
+  },
+  "regression_data/rules/windows/builtin/wmi/win_wmi_activity_nteventlogfile_cleareventlog/d4f1a2b3-7c8e-4d5f-b6a9-1e0c2d3f4e5b.json": {
+   "sha256": "6c5ea6811b75b9079eafc12c4095eceda6b5cc5245f335c77dd45f301ab539d5",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1685.005_event_log_clearing",
+    "T1685.005_security_log_cleared",
+    "T1685.005_system_log_cleared"
+   ]
+  },
+  "regression_data/rules/windows/file/file_event/file_event_win_advanced_ip_scanner/fed85bf9-e075-4280-9159-fbe8a023d6fa.json": {
+   "sha256": "44d8dcfba14a1a1312dabec4114fe792d222d6e7a26586f893513fde41a1db60",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1046_decoy_service_interaction"
+   ]
+  },
+  "regression_data/rules/windows/file/file_event/file_event_win_cred_dump_tools_dropped_files/8fbf3271-1ef6-4e94-8210-03c2317947f6.json": {
+   "sha256": "9161e057efcd5a09e06766ecc2305bc3974e70c79ad8bdd5cc2a38be80acb7e6",
+   "events": 6,
+   "routed": {
+    "unrouted": 6
+   },
+   "fired": {},
+   "own": [
+    "T1003.001_lsass_memory_access"
+   ]
+  },
+  "regression_data/rules/windows/file/file_event/file_event_win_taskmgr_lsass_dump/69ca12af-119d-44ed-b50f-a47af0ebc364.json": {
+   "sha256": "765783c247ebc03ea2f390f58d35d7d4e5d98f5742af5fc0cda4340464e4d407",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1003.001_lsass_memory_access"
+   ]
+  },
+  "regression_data/rules/windows/image_load/image_load_office_taskschd_dll_load/8d1e674c-5c03-4be1-949c-4b85a472dc16.json": {
+   "sha256": "2c9ce6a691dc86edabaea5b6cbcb27c86ba4080938e9e9e12c5cd2358c8f3b4b",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1053.005_powershell_scheduled_task_creation",
+    "T1053.005_schtasks_suspicious_creation"
+   ]
+  },
+  "regression_data/rules/windows/network_connection/net_connection_win_susp_remote_powershell_session/c539afac-c12a-46ed-b1bd-5a5567c9f045.json": {
+   "sha256": "574fa9b112a51173998a33487dd42d60485aa63a2fc384692cbfa5001ec29da3",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1021.006_wsmprovhost_suspicious_child",
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/pipe_created/pipe_created_pua_remcom_default_pipe/d36f87ea-c403-44d2-aa79-1a0ac7c24456.json": {
+   "sha256": "b1c2d075855fc72a638789eaa5a1f6c85a95bf5f954baf189e88e0b7de7b690e",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1569.002_suspicious_service_installation"
+   ]
+  },
+  "regression_data/rules/windows/powershell/powershell_module/posh_pm_exploit_scripts/41025fd7-0466-4650-a813-574aaacbe7f4.json": {
+   "sha256": "b646842b479b875cc4d37ccb0b9379ea9eae769fd8803fcb77bd5f3317d06544",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/powershell/powershell_module/posh_pm_susp_invocation_specific/8ff28fdd-e2fa-4dfa-aeda-ef3d61c62090.json": {
+   "sha256": "a2238333a059a211496a81c05eb461f959a9f115e2e990de9e220123d784c2e6",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/powershell/powershell_script/posh_ps_cmdlet_invocation_via_exported_commands_array_index/4ff4ad3e-9fb5-4a70-9962-d6ea58090318.json": {
+   "sha256": "cba2ce92a4a5b8170dfe363b7430c414a621e95dc3460ae728ce0376497c1a61",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/powershell/powershell_script/posh_ps_cmdlet_scheduled_task/363eccc0-279a-4ccf-a3ab-24c2e63b11fb.json": {
+   "sha256": "f021993bfd421ffc925f6183bdecac0c3d8e73c3864885d4ca7422c95a47ede6",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1053.005_powershell_scheduled_task_creation",
+    "T1053.005_schtasks_suspicious_creation"
+   ]
+  },
+  "regression_data/rules/windows/powershell/powershell_script/posh_ps_dsinternals_cmdlets/846c7a87-8e14-4569-9d49-ecfd4276a01c.json": {
+   "sha256": "e37ae8f20670664f25884379b401f706a683a80362f01a3c177d0e4d12c0d88a",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/powershell/powershell_script/posh_ps_enable_psremoting/991a9744-f2f0-44f2-bd33-9092eba17dc3.json": {
+   "sha256": "76a01542f93b4a941d2e7eef7a33c97c7de04774e4b1e4731298ff57c9a85b88",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1021.006_wsmprovhost_suspicious_child"
+   ]
+  },
+  "regression_data/rules/windows/powershell/powershell_script/posh_ps_hktl_rubeus/3245cd30-e015-40ff-a31d-5cadd5f377ec.json": {
+   "sha256": "9cf6f7b7df7d64b662d3765621e0d048cba342e218e5c3995490db45d6fed071",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1558.003_honey_spn_ticket_request",
+    "T1558.003_kerberoasting_rc4_tgs"
+   ]
+  },
+  "regression_data/rules/windows/powershell/powershell_script/posh_ps_hktl_winpwn/851fd622-b675-4d26-b803-14bc7baa517a.json": {
+   "sha256": "db3db590ee3af7e8c2ffcb610594b8ce87f225e564f170992fd100731cd7793a",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1046_decoy_service_interaction",
+    "T1552.001_honey_file_access"
+   ]
+  },
+  "regression_data/rules/windows/powershell/powershell_script/posh_ps_invoke_command_remote/7b836d7f-179c-4ba4-90a7-a7e60afb48e6.json": {
+   "sha256": "060b932b3fcefbe334fd0994e8f7d09dd4c4b347199e7460673a57462b4b1be7",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1021.006_wsmprovhost_suspicious_child"
+   ]
+  },
+  "regression_data/rules/windows/powershell/powershell_script/posh_ps_malicious_commandlets/89819aa4-bbd6-46bc-88ec-c7f7fe30efa6.json": {
+   "sha256": "196f90df7d8c777281a65756666b6b09dbb7bd64ee901a4d2bfd3d3bd2d6f09b",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/powershell/powershell_script/posh_ps_msxml_com/78aa1347-1517-4454-9982-b338d6df8343.json": {
+   "sha256": "5ef6502f80f30834ce9a6daa0eac3c90323628497c655a66b71c6909fde448cc",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/powershell/powershell_script/posh_ps_nishang_malicious_commandlets/f772cee9-b7c2-4cb2-8f07-49870adc02e0.json": {
+   "sha256": "077a9eb36d76dccf8fc67e6376a632b6442c23300dbcb207dee5bea7ae3734a9",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/powershell/powershell_script/posh_ps_ntfs_ads_access/8c521530-5169-495d-a199-0a3a881ad24e.json": {
+   "sha256": "84b19688edfeacd6c633d93103d1229d66c179970d2dc5195022fde291a6282d",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/powershell/powershell_script/posh_ps_powerview_malicious_commandlets/dcd74b95-3f36-4ed9-9598-0490951643aa.json": {
+   "sha256": "105da696e696657ed66336fb30481e92dae0603f879c5000352ce19723a3cf4a",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/powershell/powershell_script/posh_ps_remote_session_creation/a0edd39f-a0c6-4c17-8141-261f958e8d8f.json": {
+   "sha256": "830eb6cf33103c90f634f440944baf481ca0d900f279e0337f7d8c9bce6c7fa8",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/powershell/powershell_script/posh_ps_request_kerberos_ticket/a861d835-af37-4930-bcd6-5b178bfb54df.json": {
+   "sha256": "a3a4700ae788a718ec0b2180042a83c1949c3cc92b7256ed6543689bea82199e",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1558.003_honey_spn_ticket_request",
+    "T1558.003_kerberoasting_rc4_tgs"
+   ]
+  },
+  "regression_data/rules/windows/powershell/powershell_script/posh_ps_set_policies_to_unsecure_level/61d0475c-173f-4844-86f7-f3eebae1c66b.json": {
+   "sha256": "2cf6932fb7d2c78c08496ea4c7f607053cfc4caf80e35bb24c9e9d7b5ead8c5c",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/powershell/powershell_script/posh_ps_susp_extracting/bd5971a7-626d-46ab-8176-ed643f694f68.json": {
+   "sha256": "754fb7e869579d8512aee47d159588e297aba789f28f3e0a4bd34c70d3ef82ca",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1552.001_honey_file_access"
+   ]
+  },
+  "regression_data/rules/windows/powershell/powershell_script/posh_ps_susp_getprocess_lsass/84c174ab-d3ef-481f-9c86-a50d0b8e3edb.json": {
+   "sha256": "e842a4c7360bbbbaab692ae2329f577a08046f44174b7ed9d0567ce72fffcb6b",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1003.001_lsass_memory_access"
+   ]
+  },
+  "regression_data/rules/windows/powershell/powershell_script/posh_ps_susp_invocation_specific/ae7fbf8e-f3cb-49fd-8db4-5f3bed522c71.json": {
+   "sha256": "077a9eb36d76dccf8fc67e6376a632b6442c23300dbcb207dee5bea7ae3734a9",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/powershell/powershell_script/posh_ps_susp_win32_shadowcopy_deletion/c1337eb8-921a-4b59-855b-4ba188ddcc42.json": {
+   "sha256": "748379b90e444144584cfd8d8bff5113459389ae99d3be1b56564235085d240a",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1490_shadow_copy_deletion",
+    "T1490_shadow_copy_removed_from_powershell"
+   ]
+  },
+  "regression_data/rules/windows/powershell/powershell_script/posh_ps_web_request_cmd_and_cmdlets/1139d2e2-84b1-4226-b445-354492eba8ba.json": {
+   "sha256": "f8a727b6168d1dbf4c80e3043eb2b70e7fdc580248ac208b6a4f11819c047aaa",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/powershell/powershell_script/posh_ps_win_api_susp_access/03d83090-8cba-44a0-b02f-0b756a050306.json": {
+   "sha256": "10c78719fbb12608faaba2fe6afd2fceb476194f6822996cfeb2e45596cb77ff",
+   "events": 1,
+   "routed": {
+    "unrouted": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_access/proc_access_win_susp_dbgcore_dbghelp_load/9f5c1d59-33be-4e60-bcab-85d2f566effd.json": {
+   "sha256": "9463474b0c898d78491f9c7121743a8b4db472223961aac923d8cc0aa05072c9",
+   "events": 1,
+   "routed": {
+    "process_access": 1
+   },
+   "fired": {
+    "T1003.001_lsass_memory_access": 1
+   },
+   "own": [
+    "T1003.001_lsass_memory_access"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_cmd_shadowcopy_access/c73124a7-3e89-44a3-bdc1-25fe4df754b1.json": {
+   "sha256": "c42fcfa35c4e88f8f9dd875db0a6d6d5ac83ffa7fdb02b9ed93d95862f71bc13",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1490_shadow_copy_deletion",
+    "T1490_shadow_copy_removed_from_powershell"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_conhost_headless_powershell/056c7317-9a09-4bd4-9067-d051312752ea.json": {
+   "sha256": "4ddef0a04fcbe774dd38335eeb9b25281c0a3c5c6ee58d6c8b2dd567cbb3d291",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_createdump_lolbin_execution/515c8be5-e5df-4c5e-8f6d-a4a2f05e4b48.json": {
+   "sha256": "bf8f48ab1336c38a5c545d232ed27d6d3182df8704c7834942adb9823799fdf3",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1003.001_lsass_memory_access"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_findstr_download/587254ee-a24b-4335-b3cd-065c0f1f4baa.json": {
+   "sha256": "d86243110ae8268ea62777eae8379e4e62bd28f5bb07edb9dedf924b1d8ee5f6",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1552.001_honey_file_access"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_hktl_bloodhound_sharphound/f376c8a7-a2d0-4ddc-aa0c-16c17236d962.json": {
+   "sha256": "6b1b379286f04b762dce45f25ccf3f3bfcfea93e20f37d82ce14c9c1234a5f3a",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_hktl_crackmapexec_execution_patterns/058f4380-962d-40a5-afce-50207d36d7e2.json": {
+   "sha256": "b34de51d233b73c6bae8a88ccb28f4dbab24d31909312aacf496a61f8471d723",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1047_process_created_through_wmi",
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_hktl_dumpert/2704ab9e-afe2-4854-a3b1-0c0706d03578.json": {
+   "sha256": "91efc287f2eb87992226b257b1b933a9fe0ded55bfdd0f9a9fd0d4e854654601",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1003.001_lsass_memory_access"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_hktl_hashcat/39b31e81-5f5f-4898-9c0e-2160cfc0f9bf.json": {
+   "sha256": "1b05bb410b418bb0b066413f73f15ca688906897fb26005c6e3e2e400f93a159",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1110.002_crackable_decoy_correct_password"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_hktl_mimikatz_command_line/a642964e-bead-4bed-8910-1bb4d63e3b4d.json": {
+   "sha256": "b6d781a21a03b4d249332998d0ad1a9d961d5f4260d15456531384cbbcaf4525",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1003.001_lsass_memory_access"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_hktl_winpwn/d557dc06-62e8-4468-a8e8-7984124908ce.json": {
+   "sha256": "7f4e84824399f5e3cdc3366701124b7f4c182f9428a84295d70bba77c9d94078",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1046_decoy_service_interaction",
+    "T1552.001_honey_file_access"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_hktl_wsass/589ac73f-8e12-409c-964e-31a2f5775ae2.json": {
+   "sha256": "dfe52b5b6bef7e8fb5b1d116ca54cefd3c9c995c983001d22932fd49f8014e55",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1003.001_lsass_memory_access"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_hktl_xordump/66e563f9-1cbd-4a22-a957-d8b7c0f44372.json": {
+   "sha256": "139b3a68ebd0024986a547c87d8debd0b3c6077ba57dfa00557bedbb75858ebc",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1003.001_lsass_memory_access"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_net_user_default_accounts_manipulation/5b768e71-86f2-4879-b448-81061cbae951.json": {
+   "sha256": "2dc866bc9043bb0900e033f1f0f42f59299c8535a31bb1f75bf10bd27d499973",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1560.001_archive_staged_for_collection"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_powershell_base64_encoded_cmd/ca2092a1-c273-4878-9b4b-0d60115bf5ea.json": {
+   "sha256": "5b840179ceca13ec0c1a199ae80bb1d527e14734a1df6e4d4681b5ed7c001d05",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {
+    "T1059.001_powershell_encoded_command": 1
+   },
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_powershell_base64_encoded_cmd_patterns/b9d9cc83-380b-4ba3-8d8f-60c0e7e2930c.json": {
+   "sha256": "5b840179ceca13ec0c1a199ae80bb1d527e14734a1df6e4d4681b5ed7c001d05",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {
+    "T1059.001_powershell_encoded_command": 1
+   },
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_powershell_base64_invoke/6385697e-9f1b-40bd-8817-f4a91f40508e.json": {
+   "sha256": "38f987576ee0bfb57492ab28396dfee6268e1f48c2114cb9ea230168521e284a",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {
+    "T1059.001_powershell_encoded_command": 1
+   },
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_powershell_cmdlet_invocation_via_exported_commands_array_index/0c3ebe9f-df09-4e00-be0f-73d4ca8d62f6.json": {
+   "sha256": "6620d53df0f056f88768da2e2a4e77086c417879e5f7bdd8432e94d2b277069d",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_powershell_cmdline_convertto_securestring/74403157-20f5-415d-89a7-c505779585cf.json": {
+   "sha256": "1eae2971169fd778b0994166c9036e56b984482062a0bb1435b62ba914e4b519",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_powershell_cmdline_special_characters/d7bcd677-645d-4691-a8d4-7a5602b780d1.json": {
+   "sha256": "2ef4ea4815ed180f1d4c0f5f26e676c7200d7e7c87e55e9a996eb36cb68663a7",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_powershell_download_dll/0f0450f3-8b47-441e-a31b-15a91dc243e2.json": {
+   "sha256": "e214cbf1643b585ee6e66cfdb7d067c9eed09899f2d22f1f61ee2baf74d7bf10",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_powershell_download_patterns/3b6ab547-8ec2-4991-b9d2-2b06702a48d7.json": {
+   "sha256": "6e32f8ea9fb906206d5e2123511c019e19e8824657ecf42902f5c485e2e1211b",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_powershell_dsinternals_cmdlets/43d91656-a9b2-4541-b7e2-6a9bd3a13f4e.json": {
+   "sha256": "1521648e0c3ae77923424b07fa64b90c8d7a6a1141f614ddc57b3a80a881a0ad",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_powershell_encode/fb843269-508c-4b76-8b8d-88679db22ce7.json": {
+   "sha256": "a2d1d72c645319afc5b4980d5bc19a6570eee5b1c14bd85806229ac8a7a426bf",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_powershell_exec_data_file/ee218c12-627a-4d27-9e30-d6fb2fe22ed2.json": {
+   "sha256": "3649e3dcb396ebd2e03cd6a99e895b91e2e49954a56c3bcfce4224cc507a7505",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_powershell_frombase64string/e32d4572-9826-4738-b651-95fa63747e8a.json": {
+   "sha256": "4b1508dbf545d78e0407e3b2b61f4ff796c34e1393ccedd7ee1c82b5d4a98457",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_powershell_iex_patterns/09576804-7a05-458e-a817-eb718ca91f54.json": {
+   "sha256": "ef94ef99e43750ba46e277aa49d4323c45a4237b40a0918c87bee5bd2729ca14",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_powershell_malicious_cmdlets/02030f2f-6199-49ec-b258-ea71b07e03dc.json": {
+   "sha256": "2d285ab64cff3e251f3e5194dba4612b24af84c0a44a0ec25fed6b983675d8c9",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_powershell_obfuscation_via_utf8/e312efd0-35a1-407f-8439-b8d434b438a6.json": {
+   "sha256": "e1321f99cd222838bbc233dfeb659e728b83c45e9ab35bca6230d762fc889ffa",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_powershell_script_exec_from_temp_folder/a6a39bdb-935c-4f0a-ab77-35f4bbf44d33.json": {
+   "sha256": "64c6355b0d3847a0704444ddb107c1398b77d1c275274a99d6bca6ec2da02aa7",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_powershell_set_policies_to_unsecure_level/87e3c4e8-a6a8-4ad9-bb4f-46e7ff99a180.json": {
+   "sha256": "32df906e62c9e8f2b6ebcd0e7b30e4d026ee56e7c9515d8bb3c4e327e5bca7e0",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {
+    "T1059.001_powershell_encoded_command": 1
+   },
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_powershell_susp_download_patterns/e6c54d94-498c-4562-a37c-b469d8e9a275.json": {
+   "sha256": "035e30eb47141d871809de4011ed33a8b8b5a0a6df47a7ea57042e5fbf03c628",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_powershell_susp_parameter_variation/36210e0d-5b19-485d-a087-c096088885f0.json": {
+   "sha256": "41a8156f9ba50b9664ee7633c21badaa55d15ad6092556791d7123e1de966bd9",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {
+    "T1059.001_powershell_encoded_command": 1
+   },
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_pua_advanced_ip_scanner/bef37fa2-f205-4a7b-b484-0759bfd5f86f.json": {
+   "sha256": "41708c4300c0a37f8cf99093d96c4620736e72e4c2b2823d2f7923cee93ba830",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1046_decoy_service_interaction"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_pua_advanced_port_scanner/54773c5f-f1cc-4703-9126-2f797d96a69d.json": {
+   "sha256": "93665eb7888dc65eb1744a36639c64e10a57203d73b7b5e4224533371268fd03",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1046_decoy_service_interaction"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_pua_memprocfs/8a1b2c3d-4e5f-6789-abcd-ef1234567890.json": {
+   "sha256": "6579fb53e9bb55ab7bb9e794c551fa71e9d520f46246db7e0af860f6985d5412",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1003.001_lsass_memory_access"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_pua_trufflehog/44030449-b0df-4c94-aae1-502359ab28ee.json": {
+   "sha256": "6772af64e75537d0b8dd396785fa5be4e51b2513bc784c6dd260c3860ad93f14",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1552.001_honey_file_access"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_reg_add_run_key/de587dce-915e-4218-aac4-835ca6af6f70.json": {
+   "sha256": "1673bbae7e72fbdbb29ab805fac72ed85c1ccb541bd9f919dc16e3d2b78651e9",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1547.001_registry_run_key_persistence"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_reg_system_restore_modification/7c06ab9b-b1d2-4ba9-b06e-09491ded20d9.json": {
+   "sha256": "2154e15f9019934e20dc0fcb91cfc4a3ce1e09d532f8c373dc37fb18e8492b03",
+   "events": 4,
+   "routed": {
+    "process_creation": 4
+   },
+   "fired": {},
+   "own": [
+    "T1490_shadow_copy_deletion",
+    "T1490_shadow_copy_removed_from_powershell"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_renamed_createdump/1a1ed54a-2ba4-4221-94d5-01dee560d71e.json": {
+   "sha256": "4d0fe782a16638c286429e19fd615c7cb82652e21300f55413916d981000a762",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1003.001_lsass_memory_access"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_renamed_schtasks_execution/f91e51c9-f344-4b32-969b-0b6f6b8537d4.json": {
+   "sha256": "f95ec5f26b949e176d079b273b4ed1186ae32c83dad2bec0221707e25f3de3a2",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1053.005_powershell_scheduled_task_creation",
+    "T1053.005_schtasks_suspicious_creation"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_rundll32_process_dump_via_comsvcs/646ea171-dded-4578-8a4d-65e9822892e3.json": {
+   "sha256": "2755be2b48a84a877e2c9627b0fb905b89ad5e221a9607704f4c35e75e626b59",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1003.001_lsass_memory_access"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_rundll32_susp_activity/e593cf51-88db-4ee1-b920-37e89012a3c9.json": {
+   "sha256": "3a8f2c7b440111ffc39ec3c5e12a5d16f8d88f825772666997f5f0c5025b795e",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1218.011_rundll32_suspicious_execution"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_rundll32_unc_path/5cdb711b-5740-4fb2-ba88-f7945027afac.json": {
+   "sha256": "edb7ac29bd6941986f7a67f0294e6a58ca6c7dc1e63dfcdfbd45258be7c972f8",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1218.011_rundll32_suspicious_execution"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_rundll32_uncommon_dll_extension/c3a99af4-35a9-4668-879e-c09aeb4f2bdf.json": {
+   "sha256": "307ee7a230fa029dfe97d14f04d2bd8f7c8e26a5ef49f7fceca80f00a5cdaa20",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {
+    "T1218.011_rundll32_suspicious_execution": 1
+   },
+   "own": [
+    "T1218.011_rundll32_suspicious_execution"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_schtasks_reg_loader_encoded/c4eeeeae-89f4-43a7-8b48-8d1bdfa66c78.json": {
+   "sha256": "91d5572fc647494603a4d2638cd706efd3782e4be277e39a53b12db5dca2e6ea",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {
+    "T1053.005_schtasks_suspicious_creation": 1
+   },
+   "own": [
+    "T1053.005_powershell_scheduled_task_creation",
+    "T1053.005_schtasks_suspicious_creation",
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_schtasks_schedule_type/24c8392b-aa3c-46b7-a545-43f71657fe98.json": {
+   "sha256": "697ad3f3f3f4e8a50d4b388840b12b7425b9f2ce3bdedc55e1c269b2253e316d",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {
+    "T1053.005_schtasks_suspicious_creation": 1
+   },
+   "own": [
+    "T1053.005_powershell_scheduled_task_creation",
+    "T1053.005_schtasks_suspicious_creation"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_schtasks_susp_pattern/f2c64357-b1d2-41b7-849f-34d2682c0fad.json": {
+   "sha256": "c37e2691f55792c979c365c6376ce5ea3f15ccaf615f2d77e135fd584958b852",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {
+    "T1053.005_schtasks_suspicious_creation": 1
+   },
+   "own": [
+    "T1053.005_powershell_scheduled_task_creation",
+    "T1053.005_schtasks_suspicious_creation"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_schtasks_system/89ca78fd-b37c-4310-b3d3-81a023f83936.json": {
+   "sha256": "c37e2691f55792c979c365c6376ce5ea3f15ccaf615f2d77e135fd584958b852",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {
+    "T1053.005_schtasks_suspicious_creation": 1
+   },
+   "own": [
+    "T1053.005_powershell_scheduled_task_creation",
+    "T1053.005_schtasks_suspicious_creation"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_susp_automated_collection/f576a613-2392-4067-9d1a-9345fb58d8d1.json": {
+   "sha256": "4cc2fc9d5c62c31f53b1b402ffa7621b2b38bc2a696d3555d72dd6a03c478ad8",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1552.001_honey_file_access"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_susp_data_exfiltration_via_cli/7d1aaf3d-4304-425c-b7c3-162055e0b3ab.json": {
+   "sha256": "f5eda357e0a153e0112d4e92751b70d6ba71a28a487acb41c421b144cb97a21a",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_susp_lsass_dmp_cli_keywords/ffa6861c-4461-4f59-8a41-578c39f3f23e.json": {
+   "sha256": "6282c1a1626035bf96917756e7bb7b0e5b21ed210a73b1a59a4392d1e8a2f602",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1003.001_lsass_memory_access"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_susp_sensitive_file_access_shadowcopy/f57f8d16-1f39-4dcb-a604-6c73d9b54b3d.json": {
+   "sha256": "63f6bce835ac9144fa48ec649c2ea797fce595f8b471b8b21ac184a0452a7012",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1490_shadow_copy_deletion",
+    "T1490_shadow_copy_removed_from_powershell"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_susp_shell_spawn_susp_program/3a6586ad-127a-4d3b-a677-1e6eacdf8fde.json": {
+   "sha256": "4235eedb3f15278749840c0e6a694c71558f4f3dba11482c52354ae1a660c349",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_susp_web_request_cmd_and_cmdlets/9fc51a3c-81b3-4fa7-b35f-7c02cf10fd2d.json": {
+   "sha256": "2eb1d7009b18ba01b85866da9dce9444cdfccf311eee6c97bd5a02e9e647d69c",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {
+    "T1021.006_wsmprovhost_suspicious_child": 1
+   },
+   "own": [
+    "T1059.001_powershell_encoded_command"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_sysinternals_procdump/2e65275c-8288-4ab4-aeb7-6274f58b6b20.json": {
+   "sha256": "b11264679088208d812a47e5ee9ba12ef4a09d020d445834162f68887cf67c66",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1003.001_lsass_memory_access"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_sysinternals_procdump_lsass/5afee48e-67dd-4e03-a783-f74259dcf998.json": {
+   "sha256": "6282c1a1626035bf96917756e7bb7b0e5b21ed210a73b1a59a4392d1e8a2f602",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1003.001_lsass_memory_access"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_user_shell_folders_registry_modification/8f3ab69a-aa22-4943-aa58-e0a52fdf6818.json": {
+   "sha256": "a370973b257cf1b22233c2e4a1f49744e2d3deb625326df448033fb960b6ec04",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1547.001_registry_run_key_persistence"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_wbadmin_delete_all_backups/639c9081-f482-47d3-a0bd-ddee3d4ecd76.json": {
+   "sha256": "e30a0443dc62f77d307b05711a6f4e6fdfacfd83d1b634acd43098453ca2916c",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {
+    "T1490_shadow_copy_deletion": 1
+   },
+   "own": [
+    "T1490_shadow_copy_deletion",
+    "T1490_shadow_copy_removed_from_powershell"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_werfaultsecure_abuse/1f0b4cac-9c81-41f4-95d0-8475ff46b3e2.json": {
+   "sha256": "564e8ece6a9d48742931e9b7df2ec610b191c942f1af2a1da2c73aae01dbb5e7",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1003.001_lsass_memory_access"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_winrar_uncommon_folder_execution/4ede543c-e098-43d9-a28f-dd784a13132f.json": {
+   "sha256": "dad21003940a7102645331b4a219136c1db2b6b51001f3f2365cb0acd26435b3",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1560.001_archive_staged_for_collection"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_winrshost_command_execution/79df3f68-dccb-48e9-9171-b75cbc37c51d.json": {
+   "sha256": "eac14e4e87ca343d233748b5287b31668665aacc66d3f703df32e8d6226e13f6",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {
+    "T1021.006_wsmprovhost_suspicious_child": 1
+   },
+   "own": [
+    "T1021.006_wsmprovhost_suspicious_child"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_wmic_namespace_defender/51cbac1e-eee3-4a90-b1b7-358efb81fa0a.json": {
+   "sha256": "9fe1134efd9d6191d941a5960e2c02169e810efd988ce1281250548c3cb5056f",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1047_process_created_through_wmi"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_wmic_process_creation/526be59f-a573-4eea-b5f7-f0973207634d.json": {
+   "sha256": "7c0ce207306f625b30f085170753cffaf6b4d44f8896b731626d900aac5af79f",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {
+    "T1047_process_created_through_wmi": 1
+   },
+   "own": [
+    "T1047_process_created_through_wmi"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_computersystem/9d7ca793-f6bd-471c-8d0f-11e68b2f0d2f.json": {
+   "sha256": "72e12a3b3bbe72bea409f59fc96496855fd5d3e7138d5004ba064e8e1013d94a",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1047_process_created_through_wmi"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_csproduct/3e3ceccd-6c06-48b8-b5ff-ab1d25db8c1d.json": {
+   "sha256": "bd1c9cbbcee71acf3c572bb13044810699627b2e7bf48a7c59735e2e60a1d876",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1047_process_created_through_wmi"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_hotfix/dfd2fcb7-8bd5-4daa-b132-5adb61d6ad45.json": {
+   "sha256": "2efb4e7eecee26079234498665f0842066201b19de2df353176bde2dad0ffe91",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1047_process_created_through_wmi"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_process/221b251a-357a-49a9-920a-271802777cc0.json": {
+   "sha256": "6839f0ad5fbed1517ba93dc1ee896b1c4f82539900381b37d3d9b7bc1924bad0",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1047_process_created_through_wmi"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_product/15434e33-5027-4914-88d5-3d4145ec25a9.json": {
+   "sha256": "e714b5a3a7ca5126a91fd393ea412a2d3f117e38a27f130119459a94754a3ccd",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1047_process_created_through_wmi"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_product_class/e568650b-5dcd-4658-8f34-ded0b1e13992.json": {
+   "sha256": "2727cf6386aeade9df2d32ad8ea881a5056e41c058202e3d82ec1be321dd4467",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1047_process_created_through_wmi"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_service/76f55eaa-d27f-4213-9d45-7b0e4b60bbae.json": {
+   "sha256": "3b7f78906df5d0c454801235c3e3f10bd88e51d8978b9e8df0b3d71127d4b42a",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1047_process_created_through_wmi"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_unquoted_service_search/68bcd73b-37ef-49cb-95fc-edc809730be6.json": {
+   "sha256": "a5823daa6b5af73636b2fe99d2ac0e72012a9703c772609baa818d63a11b1d1d",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1047_process_created_through_wmi"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_volume/c79da740-5030-45ec-a2e0-479e824a562c.json": {
+   "sha256": "000bff87c58ac5e4714487935f614ab56be33becba3276ebb041d64b5683219f",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1047_process_created_through_wmi"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_wmic_remote_execution/7773b877-5abb-4a3e-b9c9-fd0369b59b00.json": {
+   "sha256": "ab7d9b521c985e1cf8677bcc20f640136d8c2e69c035b7c1d744b4f4071e5be0",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {
+    "T1047_process_created_through_wmi": 1
+   },
+   "own": [
+    "T1047_process_created_through_wmi"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_wmic_service_manipulation/0b7163dc-7eee-4960-af17-c0cd517f92da.json": {
+   "sha256": "5743123b1b393e70e800a96b0bf78c9fb6eb95211b73a72b4cb3e8a1e66b49ed",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1047_process_created_through_wmi"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_wmic_service_startup_change/c0514f28-fdae-42df-b886-06e2b2bc5b37.json": {
+   "sha256": "20926629c77d26d2eb0fec56d99cfb792f67cbc9e93a735e0f352eb930ea21d3",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1047_process_created_through_wmi"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_wmic_stdregprov_reg_modification/c453ab7a-1f5c-4716-a3b4-dea8135fb43a.json": {
+   "sha256": "c2c90b7a839db6b288d98e303499ddff612c8abd70d640f2b42bbdedac591f69",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1047_process_created_through_wmi"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_wmic_susp_process_creation/3c89a1e8-0fba-449e-8f1b-8409d6267ec8.json": {
+   "sha256": "356dab2f0fe560b50a127ea5cb8403da800354f53b181d8fbd9cbf65ed7a6bb0",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {
+    "T1047_process_created_through_wmi": 1
+   },
+   "own": [
+    "T1047_process_created_through_wmi"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_wmic_terminate_application/49d9671b-0a0a-4c09-8280-d215bfd30662.json": {
+   "sha256": "e233b85b752449375b4095d99550415d13f60eec15eb3646ad7902442da09345",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1047_process_created_through_wmi"
+   ]
+  },
+  "regression_data/rules/windows/process_creation/proc_creation_win_wmic_uninstall_application/b53317a0-8acf-4fd1-8de8-a5401e776b96.json": {
+   "sha256": "6a970f32a9621d8e145cd0d602c1c04e1de92d3a2494ccc186fcb558a9bab549",
+   "events": 1,
+   "routed": {
+    "process_creation": 1
+   },
+   "fired": {},
+   "own": [
+    "T1047_process_created_through_wmi"
+   ]
+  },
+  "regression_data/rules/windows/registry/registry_set/registry_set_asep_reg_keys_modification_currentcontrolset/f674e36a-4b91-431e-8aef-f8a96c2aca35.json": {
+   "sha256": "b2b44cad7a356caa77feab80c6b715bf7fa4ad53e15fbacf84456eadd2aee664",
+   "events": 1,
+   "routed": {
+    "registry_set": 1
+   },
+   "fired": {},
+   "own": [
+    "T1547.001_registry_run_key_persistence"
+   ]
+  },
+  "regression_data/rules/windows/registry/registry_set/registry_set_asep_reg_keys_modification_currentversion_nt/cbf93e5d-ca6c-4722-8bea-e9119007c248.json": {
+   "sha256": "b56671e4f6c7846f520db9edfa4e01f89f00f167d732c591421b81d3db81079b",
+   "events": 1,
+   "routed": {
+    "registry_set": 1
+   },
+   "fired": {},
+   "own": [
+    "T1547.001_registry_run_key_persistence"
+   ]
+  },
+  "regression_data/rules/windows/registry/registry_set/registry_set_asep_reg_keys_modification_wow6432node_currentversion/480421f9-417f-4d3b-9552-fd2728443ec8.json": {
+   "sha256": "8da9dd7bbb133b68215dcb03a8ee24925de7b1eed94308aacbcd69bb49845952",
+   "events": 1,
+   "routed": {
+    "registry_set": 1
+   },
+   "fired": {},
+   "own": [
+    "T1547.001_registry_run_key_persistence"
+   ]
+  },
+  "regression_data/rules/windows/registry/registry_set/registry_set_disable_system_restore/5de03871-5d46-4539-a82d-3aa992a69a83.json": {
+   "sha256": "5251d9881309c0e056cc05be328e4585aa2f60a8fe8cba0a440652d8cbb0f002",
+   "events": 4,
+   "routed": {
+    "registry_set": 4
+   },
+   "fired": {},
+   "own": [
+    "T1490_shadow_copy_deletion",
+    "T1490_shadow_copy_removed_from_powershell"
+   ]
+  },
+  "regression_data/rules/windows/registry/registry_set/registry_set_install_root_or_ca_certificat/d223b46b-5621-4037-88fe-fda32eead684.json": {
+   "sha256": "34bba1192140c8cff055e27c6d3cb9aaded5a747bacb2ac4790e3fa9ef193a5b",
+   "events": 1,
+   "routed": {
+    "registry_set": 1
+   },
+   "fired": {},
+   "own": [
+    "T1490_shadow_copy_deletion",
+    "T1490_shadow_copy_removed_from_powershell"
+   ]
+  },
+  "regression_data/rules/windows/registry/registry_set/registry_set_susp_run_key_img_folder/02ee49e2-e294-4d0f-9278-f5b3212fc588.json": {
+   "sha256": "b60b4d32e87d75f1700e7ac60b49b4de59bee97186e982d6c849972d87df9216",
+   "events": 1,
+   "routed": {
+    "registry_set": 1
+   },
+   "fired": {
+    "T1547.001_registry_run_key_persistence": 1
+   },
+   "own": [
+    "T1547.001_registry_run_key_persistence"
+   ]
+  },
+  "regression_data/rules/windows/registry/registry_set/registry_set_susp_user_shell_folders/9c226817-8dc9-46c2-a58d-66655aafd7dc.json": {
+   "sha256": "017e977207592c5a2edd35f4710ee2889a4a92509b19d9c7bf191700b77e18bb",
+   "events": 1,
+   "routed": {
+    "registry_set": 1
+   },
+   "fired": {},
+   "own": [
+    "T1547.001_registry_run_key_persistence"
+   ]
+  }
+ },
+ "detections": {
+  "T1003.001_lsass_memory_access": {
+   "samples": 17,
+   "fired": 1,
+   "quiet": [
+    {
+     "sample": "regression_data/rules/windows/builtin/win_alert_mimikatz_keywords/06d71506-7beb-4f22-8888-e2e5e2ca7fd8.json",
+     "sigma_rule": "Mimikatz Use",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/file/file_event/file_event_win_cred_dump_tools_dropped_files/8fbf3271-1ef6-4e94-8210-03c2317947f6.json",
+     "sigma_rule": "Cred Dump Tools Dropped Files",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/file/file_event/file_event_win_taskmgr_lsass_dump/69ca12af-119d-44ed-b50f-a47af0ebc364.json",
+     "sigma_rule": "LSASS Process Memory Dump Creation Via Taskmgr.EXE",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_script/posh_ps_susp_getprocess_lsass/84c174ab-d3ef-481f-9c86-a50d0b8e3edb.json",
+     "sigma_rule": "PowerShell Get-Process LSASS in ScriptBlock",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_createdump_lolbin_execution/515c8be5-e5df-4c5e-8f6d-a4a2f05e4b48.json",
+     "sigma_rule": "CreateDump Process Dump",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_hktl_dumpert/2704ab9e-afe2-4854-a3b1-0c0706d03578.json",
+     "sigma_rule": "HackTool - Dumpert Process Dumper Execution",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_hktl_mimikatz_command_line/a642964e-bead-4bed-8910-1bb4d63e3b4d.json",
+     "sigma_rule": "HackTool - Mimikatz Execution",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_hktl_wsass/589ac73f-8e12-409c-964e-31a2f5775ae2.json",
+     "sigma_rule": "HackTool - WSASS Execution",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_hktl_xordump/66e563f9-1cbd-4a22-a957-d8b7c0f44372.json",
+     "sigma_rule": "HackTool - XORDump Execution",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_pua_memprocfs/8a1b2c3d-4e5f-6789-abcd-ef1234567890.json",
+     "sigma_rule": "PUA - Memory Dump Mount Via MemProcFS",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_renamed_createdump/1a1ed54a-2ba4-4221-94d5-01dee560d71e.json",
+     "sigma_rule": "Renamed CreateDump Utility Execution",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_rundll32_process_dump_via_comsvcs/646ea171-dded-4578-8a4d-65e9822892e3.json",
+     "sigma_rule": "Process Memory Dump Via Comsvcs.DLL",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_susp_lsass_dmp_cli_keywords/ffa6861c-4461-4f59-8a41-578c39f3f23e.json",
+     "sigma_rule": "LSASS Dump Keyword In CommandLine",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_sysinternals_procdump/2e65275c-8288-4ab4-aeb7-6274f58b6b20.json",
+     "sigma_rule": "Procdump Execution",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_sysinternals_procdump_lsass/5afee48e-67dd-4e03-a783-f74259dcf998.json",
+     "sigma_rule": "Potential LSASS Process Dump Via Procdump",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_werfaultsecure_abuse/1f0b4cac-9c81-41f4-95d0-8475ff46b3e2.json",
+     "sigma_rule": "PPL Tampering Via WerFaultSecure",
+     "cause": "no event of its log source"
+    }
+   ],
+   "elsewhere": 0
+  },
+  "T1021.006_wsmprovhost_suspicious_child": {
+   "samples": 4,
+   "fired": 1,
+   "quiet": [
+    {
+     "sample": "regression_data/rules/windows/network_connection/net_connection_win_susp_remote_powershell_session/c539afac-c12a-46ed-b1bd-5a5567c9f045.json",
+     "sigma_rule": "Potential Remote PowerShell Session Initiated",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_script/posh_ps_enable_psremoting/991a9744-f2f0-44f2-bd33-9092eba17dc3.json",
+     "sigma_rule": "Enable Windows Remote Management",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_script/posh_ps_invoke_command_remote/7b836d7f-179c-4ba4-90a7-a7e60afb48e6.json",
+     "sigma_rule": "Execute Invoke-command on Remote Host",
+     "cause": "no event of its log source"
+    }
+   ],
+   "elsewhere": 1
+  },
+  "T1046_decoy_service_interaction": {
+   "samples": 5,
+   "fired": 0,
+   "quiet": [
+    {
+     "sample": "regression_data/rules/windows/file/file_event/file_event_win_advanced_ip_scanner/fed85bf9-e075-4280-9159-fbe8a023d6fa.json",
+     "sigma_rule": "Advanced IP Scanner - File Event",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_script/posh_ps_hktl_winpwn/851fd622-b675-4d26-b803-14bc7baa517a.json",
+     "sigma_rule": "HackTool - WinPwn Execution - ScriptBlock",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_hktl_winpwn/d557dc06-62e8-4468-a8e8-7984124908ce.json",
+     "sigma_rule": "HackTool - WinPwn Execution",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_pua_advanced_ip_scanner/bef37fa2-f205-4a7b-b484-0759bfd5f86f.json",
+     "sigma_rule": "PUA - Advanced IP Scanner Execution",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_pua_advanced_port_scanner/54773c5f-f1cc-4703-9126-2f797d96a69d.json",
+     "sigma_rule": "PUA - Advanced Port Scanner Execution",
+     "cause": "no event of its log source"
+    }
+   ],
+   "elsewhere": 0
+  },
+  "T1047_process_created_through_wmi": {
+   "samples": 19,
+   "fired": 3,
+   "quiet": [
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_hktl_crackmapexec_execution_patterns/058f4380-962d-40a5-afce-50207d36d7e2.json",
+     "sigma_rule": "HackTool - CrackMapExec Execution Patterns",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_namespace_defender/51cbac1e-eee3-4a90-b1b7-358efb81fa0a.json",
+     "sigma_rule": "Potential Windows Defender Tampering Via Wmic.EXE",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_computersystem/9d7ca793-f6bd-471c-8d0f-11e68b2f0d2f.json",
+     "sigma_rule": "Computer System Reconnaissance Via Wmic.EXE",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_csproduct/3e3ceccd-6c06-48b8-b5ff-ab1d25db8c1d.json",
+     "sigma_rule": "Hardware Model Reconnaissance Via Wmic.EXE",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_hotfix/dfd2fcb7-8bd5-4daa-b132-5adb61d6ad45.json",
+     "sigma_rule": "Windows Hotfix Updates Reconnaissance Via Wmic.EXE",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_process/221b251a-357a-49a9-920a-271802777cc0.json",
+     "sigma_rule": "Potential Process Reconnaissance via Wmic.EXE",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_product/15434e33-5027-4914-88d5-3d4145ec25a9.json",
+     "sigma_rule": "Potential Product Reconnaissance Via Wmic.EXE",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_product_class/e568650b-5dcd-4658-8f34-ded0b1e13992.json",
+     "sigma_rule": "Potential Product Class Reconnaissance Via Wmic.EXE",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_service/76f55eaa-d27f-4213-9d45-7b0e4b60bbae.json",
+     "sigma_rule": "Service Reconnaissance Via Wmic.EXE",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_unquoted_service_search/68bcd73b-37ef-49cb-95fc-edc809730be6.json",
+     "sigma_rule": "Potential Unquoted Service Path Reconnaissance Via Wmic.EXE",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_recon_volume/c79da740-5030-45ec-a2e0-479e824a562c.json",
+     "sigma_rule": "System Disk And Volume Reconnaissance Via Wmic.EXE",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_service_manipulation/0b7163dc-7eee-4960-af17-c0cd517f92da.json",
+     "sigma_rule": "Service Started/Stopped Via Wmic.EXE",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_service_startup_change/c0514f28-fdae-42df-b886-06e2b2bc5b37.json",
+     "sigma_rule": "Service Startup Type Change Via Wmic.EXE",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_stdregprov_reg_modification/c453ab7a-1f5c-4716-a3b4-dea8135fb43a.json",
+     "sigma_rule": "Registry Manipulation via WMI Stdregprov",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_terminate_application/49d9671b-0a0a-4c09-8280-d215bfd30662.json",
+     "sigma_rule": "Application Termination Attempt via Wmic.EXE",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_wmic_uninstall_application/b53317a0-8acf-4fd1-8de8-a5401e776b96.json",
+     "sigma_rule": "Application Removed Via Wmic.EXE",
+     "cause": "events reached the rule and did not match"
+    }
+   ],
+   "elsewhere": 0
+  },
+  "T1053.005_powershell_scheduled_task_creation": {
+   "samples": 8,
+   "fired": 0,
+   "quiet": [
+    {
+     "sample": "regression_data/rules/windows/builtin/security/win_security_susp_scheduled_task_delete_or_disable/7595ba94-cf3b-4471-aa03-4f6baa9e5fad.json",
+     "sigma_rule": "Important Scheduled Task Deleted/Disabled",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/image_load/image_load_office_taskschd_dll_load/8d1e674c-5c03-4be1-949c-4b85a472dc16.json",
+     "sigma_rule": "Microsoft Office Application Loading Task Scheduler DLL",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_script/posh_ps_cmdlet_scheduled_task/363eccc0-279a-4ccf-a3ab-24c2e63b11fb.json",
+     "sigma_rule": "Powershell Create Scheduled Task",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_renamed_schtasks_execution/f91e51c9-f344-4b32-969b-0b6f6b8537d4.json",
+     "sigma_rule": "Renamed Schtasks Execution",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_schtasks_reg_loader_encoded/c4eeeeae-89f4-43a7-8b48-8d1bdfa66c78.json",
+     "sigma_rule": "Scheduled Task Executing Encoded Payload from Registry",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_schtasks_schedule_type/24c8392b-aa3c-46b7-a545-43f71657fe98.json",
+     "sigma_rule": "Suspicious Schtasks Schedule Types",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_schtasks_susp_pattern/f2c64357-b1d2-41b7-849f-34d2682c0fad.json",
+     "sigma_rule": "Suspicious Command Patterns In Scheduled Task Creation",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_schtasks_system/89ca78fd-b37c-4310-b3d3-81a023f83936.json",
+     "sigma_rule": "Schtasks Creation Or Modification With SYSTEM Privileges",
+     "cause": "events reached the rule and did not match"
+    }
+   ],
+   "elsewhere": 0
+  },
+  "T1053.005_schtasks_suspicious_creation": {
+   "samples": 8,
+   "fired": 4,
+   "quiet": [
+    {
+     "sample": "regression_data/rules/windows/builtin/security/win_security_susp_scheduled_task_delete_or_disable/7595ba94-cf3b-4471-aa03-4f6baa9e5fad.json",
+     "sigma_rule": "Important Scheduled Task Deleted/Disabled",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/image_load/image_load_office_taskschd_dll_load/8d1e674c-5c03-4be1-949c-4b85a472dc16.json",
+     "sigma_rule": "Microsoft Office Application Loading Task Scheduler DLL",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_script/posh_ps_cmdlet_scheduled_task/363eccc0-279a-4ccf-a3ab-24c2e63b11fb.json",
+     "sigma_rule": "Powershell Create Scheduled Task",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_renamed_schtasks_execution/f91e51c9-f344-4b32-969b-0b6f6b8537d4.json",
+     "sigma_rule": "Renamed Schtasks Execution",
+     "cause": "events reached the rule and did not match"
+    }
+   ],
+   "elsewhere": 0
+  },
+  "T1059.001_powershell_encoded_command": {
+   "samples": 41,
+   "fired": 5,
+   "quiet": [
+    {
+     "sample": "regression_data/rules/windows/network_connection/net_connection_win_susp_remote_powershell_session/c539afac-c12a-46ed-b1bd-5a5567c9f045.json",
+     "sigma_rule": "Potential Remote PowerShell Session Initiated",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_module/posh_pm_exploit_scripts/41025fd7-0466-4650-a813-574aaacbe7f4.json",
+     "sigma_rule": "Malicious PowerShell Scripts - PoshModule",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_module/posh_pm_susp_invocation_specific/8ff28fdd-e2fa-4dfa-aeda-ef3d61c62090.json",
+     "sigma_rule": "Suspicious PowerShell Invocations - Specific - PowerShell Module",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_script/posh_ps_cmdlet_invocation_via_exported_commands_array_index/4ff4ad3e-9fb5-4a70-9962-d6ea58090318.json",
+     "sigma_rule": "PowerShell Dynamic Module Invocation Via ExportedCommands Array Index - PS Script",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_script/posh_ps_dsinternals_cmdlets/846c7a87-8e14-4569-9d49-ecfd4276a01c.json",
+     "sigma_rule": "DSInternals Suspicious PowerShell Cmdlets - ScriptBlock",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_script/posh_ps_malicious_commandlets/89819aa4-bbd6-46bc-88ec-c7f7fe30efa6.json",
+     "sigma_rule": "Malicious PowerShell Commandlets - ScriptBlock",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_script/posh_ps_msxml_com/78aa1347-1517-4454-9982-b338d6df8343.json",
+     "sigma_rule": "Powershell MsXml COM Object",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_script/posh_ps_nishang_malicious_commandlets/f772cee9-b7c2-4cb2-8f07-49870adc02e0.json",
+     "sigma_rule": "Malicious Nishang PowerShell Commandlets",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_script/posh_ps_ntfs_ads_access/8c521530-5169-495d-a199-0a3a881ad24e.json",
+     "sigma_rule": "NTFS Alternate Data Stream",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_script/posh_ps_powerview_malicious_commandlets/dcd74b95-3f36-4ed9-9598-0490951643aa.json",
+     "sigma_rule": "PowerView PowerShell Cmdlets - ScriptBlock",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_script/posh_ps_remote_session_creation/a0edd39f-a0c6-4c17-8141-261f958e8d8f.json",
+     "sigma_rule": "PowerShell Remote Session Creation",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_script/posh_ps_set_policies_to_unsecure_level/61d0475c-173f-4844-86f7-f3eebae1c66b.json",
+     "sigma_rule": "Change PowerShell Policies to an Insecure Level - PowerShell",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_script/posh_ps_susp_invocation_specific/ae7fbf8e-f3cb-49fd-8db4-5f3bed522c71.json",
+     "sigma_rule": "Suspicious PowerShell Invocations - Specific",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_script/posh_ps_web_request_cmd_and_cmdlets/1139d2e2-84b1-4226-b445-354492eba8ba.json",
+     "sigma_rule": "Usage Of Web Request Commands And Cmdlets - ScriptBlock",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_script/posh_ps_win_api_susp_access/03d83090-8cba-44a0-b02f-0b756a050306.json",
+     "sigma_rule": "Potential WinAPI Calls Via PowerShell Scripts",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_conhost_headless_powershell/056c7317-9a09-4bd4-9067-d051312752ea.json",
+     "sigma_rule": "Powershell Executed From Headless ConHost Process",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_hktl_bloodhound_sharphound/f376c8a7-a2d0-4ddc-aa0c-16c17236d962.json",
+     "sigma_rule": "HackTool - Bloodhound/Sharphound Execution",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_hktl_crackmapexec_execution_patterns/058f4380-962d-40a5-afce-50207d36d7e2.json",
+     "sigma_rule": "HackTool - CrackMapExec Execution Patterns",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_powershell_cmdlet_invocation_via_exported_commands_array_index/0c3ebe9f-df09-4e00-be0f-73d4ca8d62f6.json",
+     "sigma_rule": "PowerShell Dynamic Module Invocation Via ExportedCommands Array Index",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_powershell_cmdline_convertto_securestring/74403157-20f5-415d-89a7-c505779585cf.json",
+     "sigma_rule": "ConvertTo-SecureString Cmdlet Usage Via CommandLine",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_powershell_cmdline_special_characters/d7bcd677-645d-4691-a8d4-7a5602b780d1.json",
+     "sigma_rule": "Potential PowerShell Command Line Obfuscation",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_powershell_download_dll/0f0450f3-8b47-441e-a31b-15a91dc243e2.json",
+     "sigma_rule": "Potential DLL File Download Via PowerShell Invoke-WebRequest",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_powershell_download_patterns/3b6ab547-8ec2-4991-b9d2-2b06702a48d7.json",
+     "sigma_rule": "PowerShell Download Pattern",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_powershell_dsinternals_cmdlets/43d91656-a9b2-4541-b7e2-6a9bd3a13f4e.json",
+     "sigma_rule": "DSInternals Suspicious PowerShell Cmdlets",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_powershell_encode/fb843269-508c-4b76-8b8d-88679db22ce7.json",
+     "sigma_rule": "Suspicious Execution of Powershell with Base64",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_powershell_exec_data_file/ee218c12-627a-4d27-9e30-d6fb2fe22ed2.json",
+     "sigma_rule": "Powershell Inline Execution From A File",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_powershell_frombase64string/e32d4572-9826-4738-b651-95fa63747e8a.json",
+     "sigma_rule": "Base64 Encoded PowerShell Command Detected",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_powershell_iex_patterns/09576804-7a05-458e-a817-eb718ca91f54.json",
+     "sigma_rule": "Suspicious PowerShell IEX Execution Patterns",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_powershell_malicious_cmdlets/02030f2f-6199-49ec-b258-ea71b07e03dc.json",
+     "sigma_rule": "Malicious PowerShell Commandlets - ProcessCreation",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_powershell_obfuscation_via_utf8/e312efd0-35a1-407f-8439-b8d434b438a6.json",
+     "sigma_rule": "Potential PowerShell Obfuscation Via WCHAR/CHAR",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_powershell_script_exec_from_temp_folder/a6a39bdb-935c-4f0a-ab77-35f4bbf44d33.json",
+     "sigma_rule": "Potentially Suspicious Powershell Script Execution From Temp Folder",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_powershell_susp_download_patterns/e6c54d94-498c-4562-a37c-b469d8e9a275.json",
+     "sigma_rule": "Suspicious PowerShell Download and Execute Pattern",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_schtasks_reg_loader_encoded/c4eeeeae-89f4-43a7-8b48-8d1bdfa66c78.json",
+     "sigma_rule": "Scheduled Task Executing Encoded Payload from Registry",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_susp_data_exfiltration_via_cli/7d1aaf3d-4304-425c-b7c3-162055e0b3ab.json",
+     "sigma_rule": "Potential Data Exfiltration Activity Via CommandLine Tools",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_susp_shell_spawn_susp_program/3a6586ad-127a-4d3b-a677-1e6eacdf8fde.json",
+     "sigma_rule": "Windows Shell/Scripting Processes Spawning Suspicious Programs",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_susp_web_request_cmd_and_cmdlets/9fc51a3c-81b3-4fa7-b35f-7c02cf10fd2d.json",
+     "sigma_rule": "Usage Of Web Request Commands And Cmdlets",
+     "cause": "events reached the rule and did not match"
+    }
+   ],
+   "elsewhere": 0
+  },
+  "T1110.002_crackable_decoy_correct_password": {
+   "samples": 1,
+   "fired": 0,
+   "quiet": [
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_hktl_hashcat/39b31e81-5f5f-4898-9c0e-2160cfc0f9bf.json",
+     "sigma_rule": "HackTool - Hashcat Password Cracker Execution",
+     "cause": "no event of its log source"
+    }
+   ],
+   "elsewhere": 0
+  },
+  "T1218.011_rundll32_suspicious_execution": {
+   "samples": 3,
+   "fired": 1,
+   "quiet": [
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_rundll32_susp_activity/e593cf51-88db-4ee1-b920-37e89012a3c9.json",
+     "sigma_rule": "Potentially Suspicious Rundll32 Activity",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_rundll32_unc_path/5cdb711b-5740-4fb2-ba88-f7945027afac.json",
+     "sigma_rule": "Rundll32 UNC Path Execution",
+     "cause": "events reached the rule and did not match"
+    }
+   ],
+   "elsewhere": 0
+  },
+  "T1490_shadow_copy_deletion": {
+   "samples": 7,
+   "fired": 1,
+   "quiet": [
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_script/posh_ps_susp_win32_shadowcopy_deletion/c1337eb8-921a-4b59-855b-4ba188ddcc42.json",
+     "sigma_rule": "Deletion of Volume Shadow Copies via WMI with PowerShell - PS Script",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_cmd_shadowcopy_access/c73124a7-3e89-44a3-bdc1-25fe4df754b1.json",
+     "sigma_rule": "Copy From VolumeShadowCopy Via Cmd.EXE",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_reg_system_restore_modification/7c06ab9b-b1d2-4ba9-b06e-09491ded20d9.json",
+     "sigma_rule": "System Restore Registry Modification via CommandLine",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_susp_sensitive_file_access_shadowcopy/f57f8d16-1f39-4dcb-a604-6c73d9b54b3d.json",
+     "sigma_rule": "Sensitive File Access Via Volume Shadow Copy Backup",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/registry/registry_set/registry_set_disable_system_restore/5de03871-5d46-4539-a82d-3aa992a69a83.json",
+     "sigma_rule": "Registry Disable System Restore",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/registry/registry_set/registry_set_install_root_or_ca_certificat/d223b46b-5621-4037-88fe-fda32eead684.json",
+     "sigma_rule": "New Root or CA or AuthRoot Certificate to Store",
+     "cause": "no event of its log source"
+    }
+   ],
+   "elsewhere": 0
+  },
+  "T1490_shadow_copy_removed_from_powershell": {
+   "samples": 7,
+   "fired": 0,
+   "quiet": [
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_script/posh_ps_susp_win32_shadowcopy_deletion/c1337eb8-921a-4b59-855b-4ba188ddcc42.json",
+     "sigma_rule": "Deletion of Volume Shadow Copies via WMI with PowerShell - PS Script",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_cmd_shadowcopy_access/c73124a7-3e89-44a3-bdc1-25fe4df754b1.json",
+     "sigma_rule": "Copy From VolumeShadowCopy Via Cmd.EXE",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_reg_system_restore_modification/7c06ab9b-b1d2-4ba9-b06e-09491ded20d9.json",
+     "sigma_rule": "System Restore Registry Modification via CommandLine",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_susp_sensitive_file_access_shadowcopy/f57f8d16-1f39-4dcb-a604-6c73d9b54b3d.json",
+     "sigma_rule": "Sensitive File Access Via Volume Shadow Copy Backup",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_wbadmin_delete_all_backups/639c9081-f482-47d3-a0bd-ddee3d4ecd76.json",
+     "sigma_rule": "All Backups Deleted Via Wbadmin.EXE",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/registry/registry_set/registry_set_disable_system_restore/5de03871-5d46-4539-a82d-3aa992a69a83.json",
+     "sigma_rule": "Registry Disable System Restore",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/registry/registry_set/registry_set_install_root_or_ca_certificat/d223b46b-5621-4037-88fe-fda32eead684.json",
+     "sigma_rule": "New Root or CA or AuthRoot Certificate to Store",
+     "cause": "no event of its log source"
+    }
+   ],
+   "elsewhere": 0
+  },
+  "T1547.001_registry_run_key_persistence": {
+   "samples": 7,
+   "fired": 1,
+   "quiet": [
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_reg_add_run_key/de587dce-915e-4218-aac4-835ca6af6f70.json",
+     "sigma_rule": "Potential Persistence Attempt Via Run Keys Using Reg.EXE",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_user_shell_folders_registry_modification/8f3ab69a-aa22-4943-aa58-e0a52fdf6818.json",
+     "sigma_rule": "User Shell Folders Registry Modification via CommandLine",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/registry/registry_set/registry_set_asep_reg_keys_modification_currentcontrolset/f674e36a-4b91-431e-8aef-f8a96c2aca35.json",
+     "sigma_rule": "CurrentControlSet Autorun Keys Modification",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/registry/registry_set/registry_set_asep_reg_keys_modification_currentversion_nt/cbf93e5d-ca6c-4722-8bea-e9119007c248.json",
+     "sigma_rule": "CurrentVersion NT Autorun Keys Modification",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/registry/registry_set/registry_set_asep_reg_keys_modification_wow6432node_currentversion/480421f9-417f-4d3b-9552-fd2728443ec8.json",
+     "sigma_rule": "Wow6432Node Windows NT CurrentVersion Autorun Keys Modification",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/registry/registry_set/registry_set_susp_user_shell_folders/9c226817-8dc9-46c2-a58d-66655aafd7dc.json",
+     "sigma_rule": "Modify User Shell Folders Startup Value",
+     "cause": "events reached the rule and did not match"
+    }
+   ],
+   "elsewhere": 0
+  },
+  "T1552.001_honey_file_access": {
+   "samples": 6,
+   "fired": 0,
+   "quiet": [
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_script/posh_ps_hktl_winpwn/851fd622-b675-4d26-b803-14bc7baa517a.json",
+     "sigma_rule": "HackTool - WinPwn Execution - ScriptBlock",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_script/posh_ps_susp_extracting/bd5971a7-626d-46ab-8176-ed643f694f68.json",
+     "sigma_rule": "Extracting Information with PowerShell",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_findstr_download/587254ee-a24b-4335-b3cd-065c0f1f4baa.json",
+     "sigma_rule": "Remote File Download Via Findstr.EXE",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_hktl_winpwn/d557dc06-62e8-4468-a8e8-7984124908ce.json",
+     "sigma_rule": "HackTool - WinPwn Execution",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_pua_trufflehog/44030449-b0df-4c94-aae1-502359ab28ee.json",
+     "sigma_rule": "PUA - TruffleHog Execution",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_susp_automated_collection/f576a613-2392-4067-9d1a-9345fb58d8d1.json",
+     "sigma_rule": "Automated Collection Command Prompt",
+     "cause": "no event of its log source"
+    }
+   ],
+   "elsewhere": 0
+  },
+  "T1558.003_honey_spn_ticket_request": {
+   "samples": 2,
+   "fired": 0,
+   "quiet": [
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_script/posh_ps_hktl_rubeus/3245cd30-e015-40ff-a31d-5cadd5f377ec.json",
+     "sigma_rule": "HackTool - Rubeus Execution - ScriptBlock",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_script/posh_ps_request_kerberos_ticket/a861d835-af37-4930-bcd6-5b178bfb54df.json",
+     "sigma_rule": "Suspicious Kerberos Ticket Request via PowerShell Script - ScriptBlock",
+     "cause": "no event of its log source"
+    }
+   ],
+   "elsewhere": 0
+  },
+  "T1558.003_kerberoasting_rc4_tgs": {
+   "samples": 2,
+   "fired": 0,
+   "quiet": [
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_script/posh_ps_hktl_rubeus/3245cd30-e015-40ff-a31d-5cadd5f377ec.json",
+     "sigma_rule": "HackTool - Rubeus Execution - ScriptBlock",
+     "cause": "no event of its log source"
+    },
+    {
+     "sample": "regression_data/rules/windows/powershell/powershell_script/posh_ps_request_kerberos_ticket/a861d835-af37-4930-bcd6-5b178bfb54df.json",
+     "sigma_rule": "Suspicious Kerberos Ticket Request via PowerShell Script - ScriptBlock",
+     "cause": "no event of its log source"
+    }
+   ],
+   "elsewhere": 0
+  },
+  "T1560.001_archive_staged_for_collection": {
+   "samples": 2,
+   "fired": 0,
+   "quiet": [
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_net_user_default_accounts_manipulation/5b768e71-86f2-4879-b448-81061cbae951.json",
+     "sigma_rule": "Suspicious Manipulation Of Default Accounts Via Net.EXE",
+     "cause": "events reached the rule and did not match"
+    },
+    {
+     "sample": "regression_data/rules/windows/process_creation/proc_creation_win_winrar_uncommon_folder_execution/4ede543c-e098-43d9-a28f-dd784a13132f.json",
+     "sigma_rule": "WinRAR Execution in Non-Standard Folder",
+     "cause": "events reached the rule and did not match"
+    }
+   ],
+   "elsewhere": 0
+  },
+  "T1569.002_suspicious_service_installation": {
+   "samples": 1,
+   "fired": 0,
+   "quiet": [
+    {
+     "sample": "regression_data/rules/windows/pipe_created/pipe_created_pua_remcom_default_pipe/d36f87ea-c403-44d2-aa79-1a0ac7c24456.json",
+     "sigma_rule": "PUA - RemCom Default Named Pipe",
+     "cause": "no event of its log source"
+    }
+   ],
+   "elsewhere": 0
+  },
+  "T1685.005_event_log_clearing": {
+   "samples": 1,
+   "fired": 0,
+   "quiet": [
+    {
+     "sample": "regression_data/rules/windows/builtin/wmi/win_wmi_activity_nteventlogfile_cleareventlog/d4f1a2b3-7c8e-4d5f-b6a9-1e0c2d3f4e5b.json",
+     "sigma_rule": "Failed Event Log Clear Via WMI NTEventLogFile ClearEventLog",
+     "cause": "no event of its log source"
+    }
+   ],
+   "elsewhere": 0
+  },
+  "T1685.005_security_log_cleared": {
+   "samples": 1,
+   "fired": 0,
+   "quiet": [
+    {
+     "sample": "regression_data/rules/windows/builtin/wmi/win_wmi_activity_nteventlogfile_cleareventlog/d4f1a2b3-7c8e-4d5f-b6a9-1e0c2d3f4e5b.json",
+     "sigma_rule": "Failed Event Log Clear Via WMI NTEventLogFile ClearEventLog",
+     "cause": "no event of its log source"
+    }
+   ],
+   "elsewhere": 0
+  },
+  "T1685.005_system_log_cleared": {
+   "samples": 1,
+   "fired": 0,
+   "quiet": [
+    {
+     "sample": "regression_data/rules/windows/builtin/wmi/win_wmi_activity_nteventlogfile_cleareventlog/d4f1a2b3-7c8e-4d5f-b6a9-1e0c2d3f4e5b.json",
+     "sigma_rule": "Failed Event Log Clear Via WMI NTEventLogFile ClearEventLog",
+     "cause": "no event of its log source"
+    }
+   ],
+   "elsewhere": 0
+  }
+ }
+}

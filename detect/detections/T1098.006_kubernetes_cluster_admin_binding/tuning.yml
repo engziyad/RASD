@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../../schemas/tuning.schema.json
+detection_id: T1098.006_kubernetes_cluster_admin_binding
+expected_noise: low
+noise_sources:
+- The cluster's installer binding cluster-admin to the administrators' group once, at cluster creation
+- Operators and platform tools that install themselves with cluster-admin
+tunings:
+- id: refused_requests
+  status: applied
+  kind: filter
+  selection: refused
+  scope: global
+  residual_risk: low
+  reason: A refused binding gave nothing; the refusal is read in triage as probing.
+- id: api_server_reconciliation
+  status: applied
+  kind: filter
+  selection: bootstrap
+  scope: global
+  residual_risk: low
+  reason: The API server reconciles its default bindings as system:apiserver at every start; that identity exists only inside its own process.
+never_tune:
+- Do not exclude a user, group or service account that may bind roles. An administrator's stolen credential giving cluster-admin to a new identity is the technique; allow an installer in the SIEM by caller, subject and binding name together, with its change record.
+review:
+  owner: detection-engineering
+  cadence_days: 90

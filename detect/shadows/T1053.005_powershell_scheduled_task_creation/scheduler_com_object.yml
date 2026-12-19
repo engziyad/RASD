@@ -3,12 +3,14 @@ title: Variant - Scheduled Task Registered Through the Task Scheduler COM Object
 id: 82ff5327-e1de-4e15-a295-833b894fae5a
 status: experimental
 description: A PowerShell command line that creates the Schedule.Service COM object and calls RegisterTaskDefinition,
-  which registers a task without any of the ScheduledTasks cmdlets the rule reads.
+  which registers a task without any of the ScheduledTasks cmdlets the rule reads. The ProgID is read with any backticks
+  inside it.
 references:
 - https://attack.mitre.org/techniques/T1053/005/
 - https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/register-scheduledtask
 author: Ziyad (github.com/engziyad)
 date: '2026-12-01'
+modified: '2026-12-10'
 tags:
 - attack.persistence
 - attack.execution
@@ -40,9 +42,8 @@ detection:
   susp_payload_path:
     CommandLine|re: (?i)[\\/](AppData|ProgramData|Users[\\/]Public|Windows[\\/]Temp|Downloads)[\\/]
   com_object:
-    CommandLine|contains|all:
-    - Schedule.Service
-    - RegisterTaskDefinition
+    CommandLine|contains: RegisterTaskDefinition
+    CommandLine|re: (?i)S\x60*c\x60*h\x60*e\x60*d\x60*u\x60*l\x60*e\x60*\.\x60*S\x60*e\x60*r\x60*v\x60*i\x60*c\x60*e
   condition: (selection_img and com_object) and not ((selection_img and selection_register and 1 of susp_*))
 falsepositives:
 - Older administration scripts written for PowerShell 2.0, before the ScheduledTasks module existed
@@ -52,5 +53,7 @@ related:
   type: derived
 x_rasd_shadow:
   of: T1053.005_powershell_scheduled_task_creation
-  closes: Task Scheduler COM object
+  closes:
+  - Task Scheduler COM object
+  - Task Scheduler COM object, backtick inside the ProgID
   kind: variant

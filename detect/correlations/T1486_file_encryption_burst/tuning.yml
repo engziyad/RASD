@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=../../../schemas/tuning.schema.json
+detection_id: T1486_file_encryption_burst
+expected_noise: low
+noise_sources:
+- A sanctioned tool that encrypts or signs documents in bulk under an extension of its own (.gpg, .pgp, .axx, .aes)
+- A migration or archiving job that writes each document again under a suffix of its own
+tunings:
+- id: working_copies
+  status: applied
+  selection: filter_working_copy
+  reason: Editors, sync clients and browsers write a document's working copy or an unfinished download under .tmp, .temp, .crdownload,
+    .part, .partial or .download, and Explorer writes a shortcut to each recent document as .lnk.
+- id: backup_copies
+  status: applied
+  selection: filter_backup_copy
+  reason: Applications and administrators keep a document's previous version as .bak, .old, .orig or .backup.
+- id: packed_or_signed
+  status: applied
+  selection: filter_packed_or_signed
+  reason: Compression tools write a document packed alone as .gz, .bz2, .xz, .zip or .7z, and signing tools write a detached
+    signature or checksum beside it (.sig, .asc, .p7s, .sha256).
+- id: numbered_volumes
+  status: applied
+  selection: filter_numbered_volume
+  reason: Archivers split a large archive into numbered volumes (archive.7z.001, .002 ...), dozens of files in a minute.
+- id: sanctioned_encryption_tool
+  status: proposed
+  scope: environment
+  residual_risk: medium
+  reason: A records system encrypts each exported document with GnuPG before it leaves the host, every night.
+  filter:
+    Image|endswith: \gpg.exe
+  alternative: Suppress in the SIEM by host, process path and the export folder the job writes to; an intruder's encryptor runs
+    from any path.
+never_tune:
+- 'Never filter by appended extension one family at a time: every family picks its own, and a new one appears each month.'
+- 'Never filter by process name alone: ransomware runs as a renamed binary, as PowerShell, or as the file server''s System process
+  over SMB.'
+review:
+  owner: detection-engineering
+  cadence_days: 90

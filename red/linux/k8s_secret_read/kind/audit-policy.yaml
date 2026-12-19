@@ -1,0 +1,11 @@
+# Every request at level Metadata, every stage kept: the runs' reads, execs and the objects they create, the
+# controllers' own requests and the RequestReceived records the rules must leave quiet. Role bindings at level Request
+# (the body names the role bound, roleRef; a binding holds no secret), so a grant of cluster-admin can be read.
+apiVersion: audit.k8s.io/v1
+kind: Policy
+rules:
+  - level: Request
+    resources:
+      - group: rbac.authorization.k8s.io
+        resources: [clusterrolebindings, rolebindings]
+  - level: Metadata

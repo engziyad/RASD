@@ -110,6 +110,12 @@ class KeptRuns(unittest.TestCase):
         self.assertEqual([p["name"] for p in doc["parts"]], ["lab-linux"])
         self.assertEqual(doc["note"], "made for the test", "a note is kept until another one replaces it")
 
+    def test_a_part_the_store_could_not_read_back_is_refused(self):
+        """16 Dec 2026: a campaign run named ransomware-20261216T114405Z.zip was kept, and then not read as a part."""
+        with self.assertRaises(evidence.RunError):
+            self.keep(self.zip_run(name="ransomware-20261216T114405Z"))
+        self.assertFalse((self.store / "hosted-1").exists())
+
     def test_a_name_that_could_leave_the_store_is_refused(self):
         for name in ("../outside", "Hosted", "", "a/b", ".hidden"):
             with self.assertRaises(evidence.RunError, msg=name):
@@ -421,6 +427,8 @@ class KeptRuns(unittest.TestCase):
         part = evidence.kept_parts(self.store)[0][0]
         self.assertEqual(evidence.unasked_alerts(part, [DETECTION], [DETECTION, other]), {other: 2},
                          "a search that is not a detection of the library is nobody's false positive")
+        # a detection a step of the run asked for stays asked when its evidence cites another kept run (19 Dec 2026)
+        self.assertEqual(evidence.unasked_alerts(part, [], [DETECTION, other]), {other: 2})
         self.assertEqual(evidence.live_siem(self.store, entries)["unasked"], {other: 2})
         self.assertEqual(evidence.live_siem(self.store, entries)["alerted"], 1)
         row = next(line for line in evidence.page(self.store, entries).splitlines() if line.startswith("| `lab-linux`"))
@@ -515,12 +523,34 @@ class RepositoryStore(unittest.TestCase):
 
     def test_raw_runs_are_never_normalised_and_never_ignored(self):
         attributes = (ROOT / ".gitattributes").read_text(encoding="utf-8")
-        self.assertIn("purple/lab_runs/** -text", attributes)
         ignore = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
-        self.assertIn("!/purple/lab_runs/**", ignore)
-        self.assertGreater(ignore.index("!/purple/lab_runs/**"), ignore.index("lab-*.zip"),
-                           "the exception has to come after the patterns it lifts")
+        # the decoy lifecycle store too: its first push left web-export.jsonl out (16 Dec 2026), and CI failed on it
+        for store in ("purple/lab_runs", "purple/lifecycle_runs"):
+            self.assertIn(f"{store}/** -text", attributes)
+            self.assertIn(f"!/{store}/**", ignore)
+            for pattern in ("lab-*.zip", "web-export.jsonl", "dc-export.jsonl", "lab-export.jsonl"):
+                self.assertGreater(ignore.index(f"!/{store}/**"), ignore.index(pattern),
+                                   "the exception has to come after the patterns it lifts")
 
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StepExpectations(unittest.TestCase):
+    """What a kept step is read against: its own list, else what its offensive test's step names today, else its technique."""
+
+    def test_a_step_recorded_as_a_gap_is_read_with_its_tests_step_today(self):
+        # 17 Dec 2026: the shadow copy stage of the kept ransomware run (16 Dec) recorded no detection. Its offensive test's
+        # step now names T1490_shadow_copy_deletion alone, so the PowerShell rule of the same technique is not expected there
+        from common import load_detections
+        dets = load_detections()
+        step = {"technique": "T1490", "test": "shadow_copy_removal", "step": "shadow_copy_removal", "detections": []}
+        self.assertEqual([d.id for d in evidence.expected_detections(step, dets)], ["T1490_shadow_copy_deletion"])
+        step["detections"] = ["T1490_shadow_copy_removed_from_powershell"]
+        self.assertEqual([d.id for d in evidence.expected_detections(step, dets)], ["T1490_shadow_copy_removed_from_powershell"])
+        stage = {"technique": "T1486", "test": "file_encryption", "step": "file_encryption", "detections": []}
+        self.assertEqual(evidence.expected_detections(stage, dets), [])
+        legacy = {"technique": "T1490"}
+        self.assertEqual(sorted(d.id for d in evidence.expected_detections(legacy, dets)),
+                         ["T1490_shadow_copy_deletion", "T1490_shadow_copy_removed_from_powershell"])

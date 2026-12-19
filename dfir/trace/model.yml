@@ -74,6 +74,14 @@ artifacts:
     basis: vendor
     source: https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon
     limits: The account (SourceUser) is recorded from Sysmon 13.30 on
+  sysmon_11:
+    name: Sysmon 11 (FileCreate)
+    store: sysmon_log
+    logsource: file_event
+    answers: [ran, when, who, how]
+    basis: vendor
+    source: https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon
+    limits: Only for the files the Sysmon configuration includes; a rename writes no record
   sysmon_12:
     name: Sysmon 12 (registry object created or deleted)
     store: sysmon_log

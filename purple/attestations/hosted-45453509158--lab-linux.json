@@ -7,7 +7,7 @@
       "host": "runnervmeozm8",
       "latency_seconds": 0.029,
       "result": "fired",
-      "rule_sha256": "7106c42441b3b7ff712bc336af5552a43727b7fdbc50e2698efb5817a8def2f4",
+      "rule_sha256": "220e6323e033cff21326ccbe1f8c95c18c41f59ba7a133d8abb698195c12c057",
       "run_utc": "2026-11-24T17:56:54.395000Z",
       "siem_alerts": 1,
       "siem_latency_seconds": 487.605,
@@ -46,7 +46,7 @@
       "test": "suspicious_shell_execution"
     }
   },
-  "conclusions_sha256": "c2abfd5030e0f3b41e42a9b6efc7e5b12f264f6ca0c435f6eaedae079d486d1d",
+  "conclusions_sha256": "d30bc2cdd73df87a4ef02f1c8a0fc9aec45304ca4736407d97619076610e9010",
   "environment": {
     "rasd_version": "2.0.0",
     "splunk_apps": "6ae11c7ca75d5279ac252715c69dada07d7e99428ea3fe9886e1f51c62204a7f",

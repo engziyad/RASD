@@ -46,10 +46,11 @@ detection:
   susp_writable_path:      # '\' or '/' separators: Windows accepts both
     CommandLine|re: '(?i)[\\/](AppData|ProgramData|Users[\\/]Public|Windows[\\/]Temp|Downloads)[\\/]'
   susp_system_remote:
-    # both flags, in any order, any quoting: /RU SYSTEM | "SYSTEM" | "NT AUTHORITY\SYSTEM"
+    # both flags, in any order, each switch and the account plain or wrapped whole in quotes:
+    # /RU SYSTEM | "/RU" "SYSTEM" | /RU "NT AUTHORITY\SYSTEM"
     CommandLine|re|all:
-      - '(?i)(^|\s)[/-]s\s+\S+'
-      - '(?i)(^|\s)[/-]ru\s+"?(nt authority\\system|system)"?(\s|$)'
+      - '(?i)(^|\s)"?[/-]s"?\s+\S+'
+      - '(?i)(^|\s)"?[/-]ru"?\s+"?(nt authority\\system|system)"?(\s|$)'
   condition: selection_img and selection_create and 1 of susp_*
 falsepositives:
   - IT automation that schedules PowerShell maintenance scripts

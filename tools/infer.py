@@ -37,6 +37,7 @@ import functools
 import json
 import sys
 from datetime import datetime, timedelta
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -49,8 +50,9 @@ import shadow
 import silence
 from common import BOLD, DIM, GREEN, PURPLE, RED, RESET, ROOT, VERSION, YELLOW, load_jsonl, md_text
 from convert import logsource_key
-from replay import HOST_FIELDS, first, load_assets, parse_time, route
+from replay import HOST_FIELDS, canary_of, first, hit_text, load_assets, parse_time, route
 from sigma_engine import compile_rule
+import techniques
 
 MODEL = PURPLE / "inference" / "model.yml"
 README = PURPLE / "inference" / "README.md"
@@ -136,30 +138,56 @@ def implied(stage: str, host: str, res: dict, m: dict) -> list[dict]:
     return out
 
 
+SHADOWS_ALSO = (ROOT / "intel" / "mappings" / "attack_enterprise.json",)     # `rasd shadow` holds each shadow's tags against it
+
+
+def proven_shadows() -> list[dict]:
+    """The shadow rules `rasd shadow` proves, each with the known gaps it closes. Proving them reads no export."""
+    return [{"detection": row["detection"], "name": row["name"], "title": row["title"], "rule": row["rule"], "closes": list(row["closes"])}
+            for row in shadow.run()["shadows"] if not row["problems"]]
+
+
 @functools.lru_cache(maxsize=1)
 def shadow_rules() -> dict[tuple[str, str], dict]:
-    """The composed shadow rules, by the rule and the known gap each closes."""
+    """The composed shadow rules, by the rule and the known gap each closes. They are kept between runs as the
+    library's certificate is: proving them again was most of this tool's time."""
     out = {}
-    for row in shadow.run()["shadows"]:
-        if not row["problems"]:
-            entry = {"name": row["name"], "title": row["title"], "rule": row["rule"],
-                     "match": compile_rule(row["rule"]), "source": logsource_key(row["rule"])}
-            out.update({(row["detection"], gap): entry for gap in row["closes"]})
+    for row in blindpath.kept("shadows", proven_shadows, SHADOWS_ALSO):
+        entry = {"name": row["name"], "title": row["title"], "rule": row["rule"],
+                 "match": compile_rule(row["rule"]), "source": logsource_key(row["rule"])}
+        out.update({(row["detection"], gap): entry for gap in row["closes"]})
     return out
 
 
-def shadow_hits(sh: dict, events: list[dict], host: str, lo: datetime, hi: datetime) -> list[dict]:
-    hits = []
-    for ev in events:
-        if route(ev) != sh["source"] or str(first(ev, HOST_FIELDS)).lower() != host.lower():
-            continue
-        t = parse_time(ev)
-        if t and lo <= t <= hi and sh["match"](ev):
-            hits.append({"time": t.strftime(STAMP), "record": str(ev.get("CommandLine") or ev.get("Image") or ev.get("EventID") or "")[:200]})
-    return hits
+class Records:
+    """The records of an export by log source and host, each with its time, read once."""
+
+    def __init__(self, events: list[dict]):
+        self.by: dict[tuple[str, str], list[tuple[datetime, dict]]] = {}
+        for ev in events:
+            source, t = route(ev), parse_time(ev)
+            if source and t:
+                self.by.setdefault((source, str(first(ev, HOST_FIELDS)).lower()), []).append((t, ev))
+
+    def at(self, source: str, host: str) -> list[tuple[datetime, dict]]:
+        return self.by.get((source, host.lower()), [])
 
 
-def explain(leg: dict, host: str, lo: datetime, hi: datetime, res: dict, quiet: dict, events: list[dict]) -> dict:
+def shadow_reads(sh: dict, events: list[dict] | Records, host: str, lo: datetime, hi: datetime) -> tuple[list[dict], int]:
+    """The records of a host a shadow fires on in a window, and beside them the number it fires on that are a
+    canary's own: a test's record is no trace of a step taken, so it is counted and not shown as one."""
+    rows = (events if isinstance(events, Records) else Records(events)).at(sh["source"], host)
+    fired = [(t, ev) for t, ev in rows if lo <= t <= hi and sh["match"](ev)]
+    ours = sum(1 for _t, ev in fired if canary_of({"_event": ev}))
+    return ([{"time": t.strftime(STAMP), "record": hit_text(sh.get("rule") or {}, ev)} for t, ev in fired
+             if not canary_of({"_event": ev})], ours)
+
+
+def shadow_hits(sh: dict, events: list[dict] | Records, host: str, lo: datetime, hi: datetime) -> list[dict]:
+    return shadow_reads(sh, events, host, lo, hi)[0]
+
+
+def explain(leg: dict, host: str, lo: datetime, hi: datetime, res: dict, quiet: dict, events: list[dict] | Records) -> dict:
     """What is proven about one unseen step on one host."""
     cell = next((c for c in res["cells"] if c["host"] == host and c["stage"] == leg["stage"]), None)
     ways = {w["id"]: w for w in res["ways"]}
@@ -176,33 +204,46 @@ def explain(leg: dict, host: str, lo: datetime, hi: datetime, res: dict, quiet: 
         for wid in step["ways"]:
             w = ways[wid]
             sh = shadow_rules().get((w["rule"], w["variant"]))
-            hits = shadow_hits(sh, events, host, lo, hi) if sh else []
-            out["ways"].append({"step": step["step"], "rule": w["rule"], "variant": w["variant"], "needs": w["needs"], "fix": w["fix"],
-                                "shadow": {"name": sh["name"], "title": sh["title"], "hits": hits} if sh else None})
+            hits, ours = shadow_reads(sh, events, host, lo, hi) if sh else ([], 0)
+            out["ways"].append({"step": step["step"], "rule": w["rule"], "variant": w["variant"], "kind": w["kind"], "label": w["label"],
+                                "needs": w["needs"], "fix": w["fix"],
+                                "shadow": {"name": sh["name"], "title": sh["title"], "hits": hits, "canary_hits": ours} if sh else None})
     return out
 
 
 def assess(events: list[dict], quiet: dict, res: dict, m: dict | None = None, route_model: blindpath.Model | None = None,
-           *, rule: str | None = None, host: str | None = None, window_hours: float | None = None) -> dict:
-    """`quiet` is the answer of rasd silence for the export and `res` that of rasd blindpath."""
+           *, rule: str | None = None, host: str | None = None, window_hours: float | None = None, extra: Sequence[Any] = ()) -> dict:
+    """`quiet` is the answer of rasd silence for the export and `res` that of rasd blindpath. `extra` are rules from
+    outside the library, when both answers were made with them: an alert of one implies the steps before the
+    behaviour it is seen to watch."""
     m, route_model = m or load_model(), route_model or blindpath.load_model()
     book = blindpath.book()
+    if extra:
+        book = blindpath.book_with(extra)
+        route_model, _joined = blindpath.watching(route_model, book, extra)
     stage_of = stages_of(route_model)
     hours = float(window_hours if window_hours is not None else m["window_hours"])
     alerts = []
+    canaries = sum(1 for a in quiet.get("alerts") or [] if a.get("canary"))
     for a in quiet.get("alerts") or []:
+        if a.get("canary"):
+            continue                    # a rule that fired on `rasd canary`'s own record is no step of an intrusion
         on = acting_host(a, book, res["hosts"])
         alerts.append({"rule": a["rule"], "time": datetime.strptime(a["time"], STAMP), "host": on, "seen_on": a.get("host"),
-                       "stage": stage_of.get(a["rule"]), "summary": a.get("summary", "")})
+                       "stage": stage_of.get(a["rule"]), "summary": a.get("summary", ""), "yours": bool(a.get("yours"))})
     titles = {s["id"]: s["title"] for s in res["stages"]}
+    records = Records(events)
     out = []
     for a in alerts:
         if (rule and rule.lower() not in a["rule"].lower()) or (host and host.lower() not in str(a["host"] or a["seen_on"]).lower()):
             continue
         row: dict[str, Any] = {"rule": a["rule"], "time": a["time"].strftime(STAMP), "host": a["host"] or a["seen_on"],
                                "stage": a["stage"], "stage_title": titles.get(a["stage"] or "", ""), "summary": a["summary"], "before": []}
+        if a["yours"]:
+            row["yours"] = True
         if a["stage"] is None:
-            row["note"] = "a decoy with no stage on the route: it implies no earlier step"
+            row["note"] = ("a rule of yours that fires on no act the route walks: it implies no earlier step" if a["yours"] else
+                           "a decoy with no stage on the route: it implies no earlier step")
         elif a["host"] is None:
             row["note"] = "the host the step was taken on is not a host of this export"
         else:
@@ -215,7 +256,7 @@ def assess(events: list[dict], quiet: dict, res: dict, m: dict | None = None, ro
                 if sight:
                     step["by"] = [{"rule": x["rule"], "time": x["time"].strftime(STAMP), "host": x["host"]} for x in sight[:5]]
                 else:
-                    step["on"] = [explain(leg, h, lo, a["time"], res, quiet, events) for h in leg["hosts"]]
+                    step["on"] = [explain(leg, h, lo, a["time"], res, quiet, records) for h in leg["hosts"]]
                 row["before"].append(step)
         out.append(row)
     steps = [s for r in out for s in r["before"]]
@@ -225,13 +266,14 @@ def assess(events: list[dict], quiet: dict, res: dict, m: dict | None = None, ro
         "format": FORMAT, "rasd": VERSION, "claim": m["claim"], "limits": m["limits"], "window_hours": hours,
         "window": res["window"], "records": res["records"], "hosts": res["hosts"], "alerts": out,
         "counts": {
-            "alerts": len(out), "implying": sum(1 for r in out if r["before"]), "steps": len(steps),
+            "alerts": len(out), "canary_alerts": canaries, "implying": sum(1 for r in out if r["before"]), "steps": len(steps),
             "seen": len(steps) - len(unseen), "unseen": len(unseen),
             "with_break": sum(1 for s in unseen if any(p["breaks"] for p in s["on"])),
             "with_way": sum(1 for s in unseen if any(p["ways"] or p["dark"] for p in s["on"])),
             "no_way_known": sum(1 for s in unseen if all(p["verdict"] == "held" and not p["breaks"] for p in s["on"])),
             "unwatched": sum(1 for s in unseen if all(p["verdict"] == "unwatched" for p in s["on"])),
             "shadow_hits": sum(len(w["shadow"]["hits"]) for p in places for w in p["ways"] if w["shadow"]),
+            "shadow_canary_hits": sum(w["shadow"].get("canary_hits", 0) for p in places for w in p["ways"] if w["shadow"]),
         },
     }
 
@@ -269,11 +311,14 @@ def place_lines(p: dict) -> list[str]:
     for d in p["dark"]:
         lines.append(f"dark: the export holds no record `{d['rule']}` reads from there ({d['why']})")
     for w in p["ways"]:
-        text = f"passes unseen: {w['variant']} (`{w['rule']}`)" + (f", needs {w['needs']}" if w["needs"] else "")
+        # a paced witness is named by its pace: its variant is the rule's own true positive, which the rule reads
+        what = w["label"] if w.get("kind") == "pace" and w.get("label") else w["variant"]
+        text = f"passes unseen: {what} (`{w['rule']}`)" + (f", needs {w['needs']}" if w["needs"] else "")
         if w["shadow"]:
-            hits = w["shadow"]["hits"]
+            hits, ours = w["shadow"]["hits"], w["shadow"].get("canary_hits", 0)
             text += (f" · shadow `{w['shadow']['name']}` FIRES on {len(hits)} record(s) in the window, first {hits[0]['time'][5:]}: {hits[0]['record']}"
-                     if hits else f" · shadow `{w['shadow']['name']}` is quiet on this export")
+                     if hits else f" · shadow `{w['shadow']['name']}` is quiet there in the window")
+            text += f" ({ours} more on a canary's own records, left out)" if ours else ""
         else:
             text += " · no shadow closes it"
         lines.append(text)
@@ -287,9 +332,13 @@ def place_lines(p: dict) -> list[str]:
 
 def summary_line(res: dict) -> str:
     c = res["counts"]
-    return (f"{c['alerts']} alerts · {c['implying']} imply earlier steps · {c['steps']} implied steps: {c['seen']} seen, {c['unseen']} not seen "
+    one = {True: ("alert", "implies", "step"), False: ("alerts", "imply", "steps")}
+    return (f"{c['alerts']} {one[c['alerts'] == 1][0]} · {c['implying']} {one[c['implying'] == 1][1]} earlier steps · "
+            f"{c['steps']} implied {one[c['steps'] == 1][2]}: {c['seen']} seen, {c['unseen']} not seen "
             f"({c['with_break']} with a break in the record, {c['with_way']} with a proven way past the rules, {c['no_way_known']} with no way known, "
-            f"{c['unwatched']} unwatched) · {c['shadow_hits']} shadow hit(s)")
+            f"{c['unwatched']} unwatched) · {c['shadow_hits']} shadow hit(s)"
+            + (f" · {c['shadow_canary_hits']} shadow hit(s) on canary records left out" if c.get("shadow_canary_hits") else "")
+            + (f" · {c['canary_alerts']} alert(s) on canary records left out" if c.get("canary_alerts") else ""))
 
 
 def render(res: dict) -> str:
@@ -327,7 +376,7 @@ def print_report(res: dict) -> None:
     print(f"{DIM}{res['records']} records · {len(res['hosts'])} hosts · {res['window']['start']} to {res['window']['end']} UTC · "
           f"an earlier alert counts for {res['window_hours']:g} h{RESET}\n")
     for r in res["alerts"]:
-        print(f"{BOLD}{r['time'][5:]}  {_short(str(r['host']))}  {r['rule']}{RESET}  {DIM}{r['stage_title']}{RESET}")
+        print(f"{BOLD}{r['time'][5:]}  {_short(str(r['host']))}  {r['rule']}{' (yours)' if r.get('yours') else ''}{RESET}  {DIM}{r['stage_title']}{RESET}")
         if not r["before"]:
             print(f"    {DIM}{r.get('note') or 'implies nothing earlier: it is the first leg of the route'}{RESET}")
             continue
@@ -342,6 +391,12 @@ def print_report(res: dict) -> None:
                 for line in place_lines(p):
                     print(f"                - {line}")
     print(f"\n{summary_line(res)}")
+    y = res.get("yours")
+    if y:
+        print(f"of the alerts, {y['alerts']} came from your own rules" + (f"; on the route: {', '.join(y['on_route'])}" if y["on_route"] else
+                                                                          "; none of them fires on an act the route walks"))
+        for u in y["not_read"]:
+            print(f"  {DIM}not read  {u['detection']} (yours): {u['why']}{RESET}")
     print(f"\n{DIM}{res['claim']}.{RESET}")
     for limit in res["limits"]:
         print(f"{DIM}  - {limit}{RESET}")
@@ -350,7 +405,8 @@ def print_report(res: dict) -> None:
 # --------------------------------------------------------------------------- #
 # The sample fleet, and the CLI
 # --------------------------------------------------------------------------- #
-def load(paths: list[str], profile: str | None, assets_path: str | None, origins: list[str], targets: list[str]) -> tuple[list[dict], dict, dict]:
+def load(paths: list[str], profile: str | None, assets_path: str | None, origins: list[str], targets: list[str],
+         extra: Sequence[Any] = (), start: str | None = None, end: str | None = None) -> tuple[list[dict], dict, dict]:
     raw = []
     for p in paths:
         if not Path(p).exists():
@@ -361,10 +417,11 @@ def load(paths: list[str], profile: str | None, assets_path: str | None, origins
         raise InferError(f"{assets_path}: no such file")
     assets = load_assets(assets_path)
     try:
-        quiet = silence.assess(events, assets=assets, profile=used)
+        quiet = silence.assess(events, assets=assets, profile=used, extra=extra, start=silence.when(start, "from"),
+                               end=silence.when(end, "to"))
     except silence.SilenceError as err:
         raise InferError(str(err)) from err
-    return events, quiet, blindpath.assess(quiet, assets=assets, origins=origins, targets=targets)
+    return events, quiet, blindpath.assess(quiet, assets=assets, origins=origins, targets=targets, extra=extra)
 
 
 def sample_result() -> dict:
@@ -382,6 +439,10 @@ def main() -> int:
     ap.add_argument("--rule", help="only alerts of rules whose id contains this text")
     ap.add_argument("--host", help="only alerts on hosts whose name contains this text")
     ap.add_argument("--hours", type=float, help="how far back an earlier alert counts as sight (default: the model's window_hours)")
+    ap.add_argument("--from", dest="start", help="start of the window (UTC), default the first record")
+    ap.add_argument("--to", dest="end", help="end of the window (UTC), default the last record")
+    ap.add_argument("--rules", nargs="+", default=[], metavar="PATH",
+                    help="Sigma rules of your own, files or folders: their alerts are read with the library's")
     ap.add_argument("--json", help="write the answer as JSON to this file")
     ap.add_argument("--strict", action="store_true", help="exit 1 when an implied step was not seen")
     ap.add_argument("--check", action="store_true", help="the model against the route; the results page of the sample fleet current")
@@ -411,12 +472,24 @@ def main() -> int:
         raise InferError("no export given: rasd infer EXPORT.jsonl [--assets assets.csv]")
     if args.hours is not None and not 0 < args.hours <= 24 * 30:
         raise InferError("--hours is between 0 and 720")
-    events, quiet, res = load(args.logs, args.profile, args.assets, args.origin, args.target)
-    answer = assess(events, quiet, res, m, route_model, rule=args.rule, host=args.host, window_hours=args.hours)
+    own: list[Any] = []
+    unread: list[dict] = []
+    if args.rules:
+        import ownrules
+        try:
+            own, unread = ownrules.load(args.rules)
+        except ownrules.OwnRulesError as err:
+            raise InferError(str(err)) from err
+    events, quiet, res = load(args.logs, args.profile, args.assets, args.origin, args.target, own, args.start, args.end)
+    answer = assess(events, quiet, res, m, route_model, rule=args.rule, host=args.host, window_hours=args.hours, extra=own)
+    if args.rules:
+        answer["yours"] = {"rules": [d.id for d in own], "alerts": sum(1 for r in answer["alerts"] if r.get("yours")),
+                           "on_route": sorted({r["rule"] for r in answer["alerts"] if r.get("yours") and r["stage"]}), "not_read": unread}
     print_report(answer)
     if args.json:
         Path(args.json).write_text(json.dumps(answer, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8", newline="\n")
         print(f"wrote {args.json}")
+    print(techniques.after("infer", answer, " ".join([*args.logs, *(["--rules", *args.rules] if args.rules else [])])))
     return 1 if args.strict and answer["counts"]["unseen"] else 0
 
 

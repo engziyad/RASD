@@ -1,0 +1,80 @@
+# yaml-language-server: $schema=../../../schemas/contract.schema.json
+detection_id: T1098.003_azure_privileged_role_assigned
+name: Azure Privileged Role Assignment Requested
+maturity: tested
+owner: detection-engineering
+primary_technique: attack.t1098.003
+related_techniques:
+- attack.t1078.004
+data_contract:
+  required_logsource:
+    product: azure
+    service: activitylogs
+  required_events:
+  - Azure activity log (Administrative), Microsoft.Authorization/roleAssignments/write, the record that starts the operation, with its request body
+  required_fields:
+  - operationName
+  - resultType
+  - properties.requestbody
+  optional_fields:
+  - resourceId
+  - callerIpAddress
+  - correlationId
+  - identity
+  telemetry_risk:
+    activity_log_not_exported: critical
+    subscription_not_covered: high
+detection_logic:
+  type: single-event
+  confidence: medium
+  severity: medium
+  expected_noise: medium
+  blind_spots:
+  - A custom role that holds the same rights (Microsoft.Authorization/roleAssignments/write, or every action), named by a definition ID of the tenant's own
+  - A request Resource Manager refused after the Start record was written is reported too; the Success or Failure record of the same correlationId tells whether the role was given
+  - Rights given another way than a role assignment, such as a Global Administrator elevating to User Access Administrator at the root scope (elevateAccess), Microsoft Entra ID directory roles (the Entra role rule reads those), or a resource's own access policies (Key Vault access policies)
+  - A management group's activity log, which the subscription's diagnostic setting does not export
+coverage_depth:
+  level: partial
+  reason: 'Outcome-based for the four built-in roles that hold or give every right (Owner, Contributor, User Access Administrator, Role Based Access Control Administrator) at any scope a subscription logs. Custom roles, elevated access and resource access policies are not read'
+risk_model:
+  base_score: 50
+  increase_if:
+  - condition: outside_business_hours
+    add: 10
+  decrease_if:
+  - condition: approved_change_window
+    subtract: 20
+validation:
+  mutation_tests_required: true
+  lab_emulation_available: true
+  siem_backends:
+  - splunk
+  - kql
+triage:
+  first_checks:
+  - Read the role, the principal and the scope from properties.requestbody (RoleDefinitionId, PrincipalId, PrincipalType, Scope) and the caller from identity and callerIpAddress
+  - Find the record that ends the operation (same correlationId) to see whether the role was given or refused
+  - Check for a change record or a deployment that names the principal, the role and the scope
+  escalate_if:
+  - The role was given and no change record or deployment covers it
+  - The principal is a guest, a new service principal or managed identity, or an account created the same day
+  - The scope is a subscription or a management group, or the role is User Access Administrator or Role Based Access Control Administrator
+response:
+  l1_action: Name the role, the principal, the scope and the caller from the request body and identity; read the ending record of the same correlationId
+  l2_action: List every role assignment and every write by the caller that day, and what the principal did with the role since
+  ir_action: Remove the assignment, review what the principal changed in scope, and treat the caller's credentials as compromised when no change explains it
+  evidence:
+  - The Start and ending activity log records of the assignment
+  - The principal's activity in scope since the assignment
+  - The caller's other activity log records that day
+  containment:
+  - Remove the role assignment (az role assignment delete) and any other assignment the principal received
+  - Put a deny assignment or a lock on the scope until the review ends, where the change process allows it
+governance:
+  evidence_type:
+  - detection rule
+  - test results
+  - generated SIEM query
+  - ATT&CK mapping
+  - response playbook

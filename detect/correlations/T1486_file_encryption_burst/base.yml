@@ -1,0 +1,59 @@
+title: Document Written Under an Appended Extension
+id: ba207a24-cbd9-4a01-85cf-809f711b77d5
+name: document_written_under_appended_extension
+status: test
+description: |
+  A process writes a file whose name is a document's full name with one more extension after it
+  (budget.xlsx.locked, doc01.txt.rasdlock, invoice.pdf.id-1A2B.[mail].dharma): what file-encrypting
+  ransomware leaves for each file it encrypts when it writes the encrypted copy as a new file. Sysmon
+  writes event 11 (FileCreate) for the new file, Defender a FileCreated record. The extensions that
+  browsers, editors, backup, archive and signing tools add after a document's own (.tmp, .crdownload,
+  .part, .bak, .gz, .zip, .lnk, .sig, numbered volumes) are left out. This is the base rule of the file
+  encryption burst correlation and never alerts on its own: one such file is an accident.
+references:
+  - https://attack.mitre.org/techniques/T1486/
+  - https://learn.microsoft.com/sysinternals/downloads/sysmon
+  - https://learn.microsoft.com/defender-xdr/advanced-hunting-devicefileevents-table
+author: Ziyad (github.com/engziyad)
+date: 2026-12-17
+tags:
+  - attack.impact
+  - attack.t1486
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    TargetFilename|re: '(?i)\.(?:docx?|docm|dotx|xlsx?|xlsm|xlsb|pptx?|pptm|pdf|rtf|odt|ods|odp|txt|csv|jpe?g|png|gif|bmp|tiff?|psd|dwg|zip|rar|7z|sql|mdb|accdb|sqlite|bak|pst|ost|vhdx?|vmdk|eml|msg)\.[^\\/]+$'
+  filter_working_copy:
+    TargetFilename|endswith:
+      - '.tmp'
+      - '.temp'
+      - '.crdownload'
+      - '.part'
+      - '.partial'
+      - '.download'
+      - '.lnk'
+  filter_backup_copy:
+    TargetFilename|endswith:
+      - '.bak'
+      - '.old'
+      - '.orig'
+      - '.backup'
+  filter_packed_or_signed:
+    TargetFilename|endswith:
+      - '.gz'
+      - '.bz2'
+      - '.xz'
+      - '.zip'
+      - '.7z'
+      - '.sig'
+      - '.asc'
+      - '.p7s'
+      - '.sha256'
+  filter_numbered_volume:
+    TargetFilename|re: '\.[0-9]+$'
+  condition: selection and not 1 of filter_*
+falsepositives:
+  - Every tool that writes a document again under a suffix of its own - which is why this rule only feeds the correlation
+level: informational

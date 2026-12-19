@@ -90,6 +90,7 @@ def iter_generated(n: int, dets, seed: int = 7):
                 channel = {"process_creation": "Microsoft-Windows-Sysmon/Operational",
                            "process_access": "Microsoft-Windows-Sysmon/Operational",
                            "registry_set": "Microsoft-Windows-Sysmon/Operational",
+                           "file_event": "Microsoft-Windows-Sysmon/Operational",
                            "windows/security": "Security",
                            "windows/system": "System",
                            "linux/process_creation": "Linux-Sysmon/Operational"}.get(logsource_key(d.rule))

@@ -1,0 +1,11 @@
+# Shadow rules of T1098.001_entra_application_credential_added: one for each known gap of behavior.yml that a second
+# rule can close. rasd shadow composes the deployed rule as (the widened condition) and not (the rule's own condition),
+# and proves it closes the gap, never repeats the rule's alert and stays quiet on the rule's exclusions (docs/SHADOWS.md).
+shadows: []
+open:
+  - gap: A federated identity credential added to an application or a service principal
+    reason: >-
+      A second rule on Update application or Update service principal would fire on every change to every
+      application: the activity names the object, not what changed. What changed is an entry of
+      properties.targetResources[].modifiedProperties, a list a rule's flat fields cannot select from, so the
+      closer is a hunt that expands the list (queries/hunts/entra_federated_credential_added).

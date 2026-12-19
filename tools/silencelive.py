@@ -63,15 +63,34 @@ if (-not $drv) { $drv = "SysmonDrv" }
 $t0 = Now; fltmc unload $drv | Out-Null; Start-Sleep -Seconds 2
 $off = -not (fltmc filters | Select-String -Pattern $drv -Quiet)
 Start-Sleep -Seconds %(sysmon_gap)d
-# fltmc load answers 0x80070420 (already running) once the filter is out of the list, and the host stays blind.
-# The driver service has to be stopped and started again, and the restore is checked, not assumed.
+# After the unload, fltmc load answers 0x80070420 (the driver service still counts as running) and the host
+# stays blind. The restore tries two rungs: load the filter; stop and start the driver service. A rung works
+# only when a new process shows up as a fresh Sysmon event 1, not when the filter is merely back in the list.
+# If neither works the host restarts itself, which loads the driver again. A third rung, reinstalling Sysmon
+# in place, was run in the lab on 2026-12-08 against Sysmon 15.22 and removed: its service is a protected
+# process, the uninstaller is refused ("DeleteService failed: Access is denied"), the installer then refuses
+# a service that is "already registered", and the restart no longer helps (docs/SILENCELIVE.md).
+function Sees {
+  $mark = "rasd-sysmon-probe-" + [guid]::NewGuid().ToString("N").Substring(0, 8)
+  cmd.exe /c "echo $mark" | Out-Null
+  foreach ($i in 1..10) {
+    Start-Sleep -Seconds 1
+    $hit = Get-WinEvent -FilterHashtable @{ LogName = "Microsoft-Windows-Sysmon/Operational"; Id = 1; StartTime = (Get-Date).AddSeconds(-30) } -ErrorAction SilentlyContinue |
+      Where-Object { $_.Message -like "*$mark*" } | Select-Object -First 1
+    if ($hit) { return $true }
+  }
+  return $false
+}
+$recovery = "none"
 fltmc load $drv | Out-Null
-if (-not (fltmc filters | Select-String -Pattern $drv -Quiet)) { sc.exe stop $drv | Out-Null; Start-Sleep -Seconds 3; sc.exe start $drv | Out-Null; fltmc load $drv | Out-Null }
-if (-not (fltmc filters | Select-String -Pattern $drv -Quiet)) { Restart-Service ($svc = (Get-Service | Where-Object { $_.Name -like "Sysmon*" -and $_.ServiceType -ne "KernelDriver" } | Select-Object -First 1).Name) -Force -ErrorAction Continue }
-$back = [bool](fltmc filters | Select-String -Pattern $drv -Quiet)
-# a driver that will not load again leaves the host blind for good: the host restarts once the cuts are done
+if (Sees) { $recovery = "filter loaded" }
+if ($recovery -eq "none") {
+  sc.exe stop $drv | Out-Null; Start-Sleep -Seconds 3; sc.exe start $drv | Out-Null; fltmc load $drv | Out-Null
+  if (Sees) { $recovery = "driver service restarted" }
+}
+$back = $recovery -ne "none"
 $t1 = Now
-$cuts += @{ cut = "sysmon"; channel = "Microsoft-Windows-Sysmon/Operational"; start = $t0; end = $t1; effective = [bool]$off; restored = $back }
+$cuts += @{ cut = "sysmon"; channel = "Microsoft-Windows-Sysmon/Operational"; start = $t0; end = $t1; effective = [bool]$off; restored = $back; recovery = $recovery }
 Start-Sleep -Seconds %(settle)d
 $t0 = Now; wevtutil cl Security; $t1 = Now
 $cuts += @{ cut = "clear"; channel = "Security"; start = $t0; end = $t1; effective = $true }
@@ -85,7 +104,7 @@ Stop-Job $job; Remove-Job $job
 auditpol /restore /file:C:\Windows\Temp\rasd-audit-orig.csv | Out-Null
 Remove-Item $watch, C:\Windows\Temp\rasd-audit-orig.csv, C:\Windows\Temp\rasd-audit.csv -Force -ErrorAction SilentlyContinue
 $cuts | ConvertTo-Json -Compress
-if (-not $back) { shutdown.exe /r /t 120 /c "rasd silencelive: the Sysmon driver did not load again" }
+if (-not $back) { shutdown.exe /r /t 120 /c "rasd silencelive: Sysmon could not be brought back without a restart" }
 '''.replace("%(sysmon_gap)d", str(SYSMON_GAP)).replace("%(gap)d", str(GAP)).replace("%(settle)d", str(SETTLE))
 
 
@@ -104,6 +123,8 @@ def cut(args: argparse.Namespace) -> int:
         print(f"{c['cut']:<7} {c['channel']:<40} {c['end'] - c['start']:>4}s  {c['start']}..{c['end']}")
         if c.get("restored") is False:
             print(f"WARNING: {c['cut']} was not restored on {args.host}: the host restarts itself in two minutes to recover")
+        elif c.get("recovery"):
+            print(f"        restored without a restart: {c['recovery']}, confirmed by a fresh Sysmon event 1")
     return 0
 
 

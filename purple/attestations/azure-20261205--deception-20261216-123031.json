@@ -1,0 +1,93 @@
+{
+  "conclusions": {
+    "T1039_decoy_document_beacon": {
+      "bound_by": "host and time window; client address",
+      "cleanup": "verified",
+      "evidence_sha256": "4b089673b62378330feccbe5537f096a77067ea173256b523df9faf305b633bd",
+      "host": "FS01",
+      "latency_seconds": 1.309,
+      "result": "fired",
+      "rule_sha256": "4426e59b1a72f3f40effe34fbd2d58af105d228896a3200affcd50718956895e",
+      "run_utc": "2026-12-16T12:30:40.690543Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "open_decoy_document",
+      "test": "decoy_document_open"
+    },
+    "T1059.001_powershell_encoded_command": {
+      "bound_by": "run token",
+      "cleanup": "verified",
+      "evidence_sha256": "6d60da139f9f9b3c878543cf2718930fe942dfe58b0a4fce3842ec62028f49d3",
+      "host": "FS01",
+      "latency_seconds": 0.06,
+      "result": "fired",
+      "rule_sha256": "01acc2751b1ad4c602442e9a405ed8d0450b150ea9a2e4572e7c384e29892afd",
+      "run_utc": "2026-12-16T12:30:48.445642Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "encoded_command",
+      "test": "powershell_encoded_command"
+    },
+    "T1078.002_honey_account_authentication": {
+      "bound_by": "host and time window",
+      "cleanup": "verified",
+      "evidence_sha256": "db5c59e1f742444f1e44fc56667f18ce427232db04ad10e418b97514cbdb4782",
+      "host": "FS01",
+      "latency_seconds": 0.345,
+      "result": "fired",
+      "rule_sha256": "b36270bc0e9efdd6dc9dfbea030085c7838d6d5dbf543745d98205f352a31ad6",
+      "run_utc": "2026-12-16T12:30:31.858929Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "bind_as_honey_account",
+      "test": "honey_account_use"
+    },
+    "T1547.001_registry_run_key_persistence": {
+      "bound_by": "run token",
+      "cleanup": "verified",
+      "evidence_sha256": "539b608aa9e41c5d67c0267f817c067da93d86faad7c7854713cf31b50816fff",
+      "host": "FS01",
+      "latency_seconds": 0.037,
+      "result": "fired",
+      "rule_sha256": "3b442c3e0b0e67bbdf172fe4d5a93979232b524b827f9f1e7a4fe9a666ec2e7a",
+      "run_utc": "2026-12-16T12:30:50.873526Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "run_value",
+      "test": "run_key_persistence"
+    },
+    "T1558.003_honey_spn_ticket_request": {
+      "bound_by": "host and time window; client address",
+      "cleanup": "verified",
+      "evidence_sha256": "11cece2d38b2bf174a60794a911e563ad1e3029829cb6c7c2c659d097680886a",
+      "host": "FS01",
+      "latency_seconds": 0.137,
+      "result": "fired",
+      "rule_sha256": "e4c0f8b50a989eca2900c5e8cd7e71003e4470d931edc93cdf693f21dbdcac9b",
+      "run_utc": "2026-12-16T12:30:34.247798Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "request_honey_spn_ticket",
+      "test": "honey_account_use"
+    }
+  },
+  "conclusions_sha256": "222eff25b401d1e7a29965a4f9f87c336f4d2f82947618bb2a8da8fee457a6dc",
+  "environment": {
+    "rasd_version": "2.0.0",
+    "splunk_apps": "e1c58c3a64c55070229045c7fde6c72536aa3b13b5b1ed0791ae5a403a01e06e",
+    "sysmon_linux": "241bea907f49be61bcb0b92a44268812a67df501d067996e2bc0188983936361",
+    "sysmon_windows": "ea268b6df4f00b2fb48c015762c265a296bf5aa5d6e0c1a686ea9284e797e83e"
+  },
+  "files": {
+    "deception-20261216-123031/dc-export.jsonl": "6ee92e787df482a9c713b091d0866cf0a014f5ea0c176232e9d46571b9a89244",
+    "deception-20261216-123031/deception-20261216-123031.zip": "0ee69eeec10bf78116418b565bb13e3439bbfa62e0941dd2d0c37f393aef5fa1",
+    "deception-20261216-123031/web-export.jsonl": "593f3b9f808f1600e901280ef6e12b89386b2df94dbcd5ecd7061eb1a737f750"
+  },
+  "rasd_attest": 1,
+  "subject": "azure-20261205/deception-20261216-123031"
+}

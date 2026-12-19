@@ -24,7 +24,7 @@ Names from outside the mapping are kept as published, in ATT&CK v18 terms: `T107
 | Public datasets | fires on 1 of 1 recordings |
 | Held-out public files | fires on 2 of 2 |
 | Query parity on these events | `rasd parity` evaluates the generated KQL, SPL and Defender queries on every committed extract event of this log source, with RASD's model of each language's semantics (not on a SIEM) |
-| Validated (lab evidence) | fired on its attack step in a lab on 2026-12-05, and Splunk Enterprise 10.6.2.5 raised its alert ([evidence](evidence.md)) |
+| Verified (lab evidence) | fired on its attack step in a lab on 2026-12-05, and Splunk Enterprise 10.6.2.5 raised its alert ([evidence](evidence.md)) |
 | SIEM replay | pending ([replay checklist](../../../docs/PUBLIC_DATA_VALIDATION.md#siem-replay-checklist)) |
 | Production | pending |
 
@@ -32,7 +32,7 @@ Names from outside the mapping are kept as published, in ATT&CK v18 terms: `T107
 
 | Dataset | Source | Recorded (UTC) | Events routed | Alerts | New evidence | First alert (UTC) | Host |
 |---|---|---|---:|---:|---|---|---|
-| [T1070.001/atomic_red_team/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1070.001/atomic_red_team/windows-sysmon.log) | Splunk Attack Data (Apache-2.0) | 2020-10-09 09:08:38 | 5,879 | 2 | 2 | 2020-10-09 09:10:56 | win-dc-1796611.attackrange.local |
+| [T1070.001/atomic_red_team/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1070.001/atomic_red_team/windows-sysmon.log) | Splunk Attack Data (Apache-2.0) | 2020-10-09 09:08:38 | 6,101 | 2 | 2 | 2020-10-09 09:10:56 | win-dc-1796611.attackrange.local |
 
 ## Held-out files
 

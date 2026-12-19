@@ -1,0 +1,28 @@
+{
+  "id": "k8s_pod_exec",
+  "name": "Kubernetes commands run inside a pod through the API, over WebSocket, over SPDY and in a debug container",
+  "platform": "linux",
+  "technique": "T1609",
+  "runner": "bash",
+  "steps": [
+    {
+      "id": "pod_exec",
+      "name": "Create a namespace named after the marker with a pod, run id in it as the admin over WebSocket and over SPDY and with a service account's token, have a token without the right refused, add a debug container, then delete the namespace",
+      "script": "emulate_pod_exec.sh",
+      "detections": [
+        "T1609_kubernetes_pod_exec"
+      ],
+      "needs_admin": null,
+      "opt_in": null,
+      "parameters": null,
+      "correlations": [],
+      "bind": {
+        "T1609_kubernetes_pod_exec": "rasd-{hex}"
+      }
+    }
+  ],
+  "scripts": {
+    "cleanup": "cleanup.sh",
+    "collect": "collect_artifacts.sh"
+  }
+}

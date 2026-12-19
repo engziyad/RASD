@@ -24,7 +24,7 @@ Public data replayed through the tested rule, not lab evidence: the maturity lev
 | Public datasets | fires on 7 of 7 recordings |
 | Held-out public files | fires on 2 of 2 |
 | Query parity on these events | `rasd parity` evaluates the generated KQL, SPL and Defender queries on every committed extract event of this log source, with RASD's model of each language's semantics (not on a SIEM) |
-| Validated (lab evidence) | fired on its attack step in a lab on 2026-12-05, and Splunk Enterprise 10.6.2.5 raised its alert ([evidence](evidence.md)) |
+| Verified (lab evidence) | fired on its attack step in a lab on 2026-12-19, and Splunk Enterprise 10.6.2.5 raised its alert ([evidence](evidence.md)) |
 | SIEM replay | pending ([replay checklist](../../../docs/PUBLIC_DATA_VALIDATION.md#siem-replay-checklist)) |
 | Production | pending |
 
@@ -32,13 +32,13 @@ Public data replayed through the tested rule, not lab evidence: the maturity lev
 
 | Dataset | Source | Recorded (UTC) | Events routed | Alerts | New evidence | First alert (UTC) | Host |
 |---|---|---|---:|---:|---|---|---|
-| [T1547.001/atomic_red_team/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1547.001/atomic_red_team/windows-sysmon.log) | Splunk Attack Data (Apache-2.0) | 2020-11-27 08:45:27 | 5,890 | 1 | 1 | 2020-11-27 08:47:42 | win-dc-942.attackrange.local |
-| [empire_persistence_registry_modification_run_keys_elevated_user](https://github.com/OTRF/Security-Datasets/blob/d9d40ef123d2c87d5d3df28c96bcab4f0faccc87/datasets/atomic/windows/persistence/host/empire_persistence_registry_modification_run_keys_elevated_user.zip) | OTRF Security-Datasets (MIT) | 2020-07-22 04:18:46 | 436 | 1 | 1 | 2020-07-22 04:19:04 | WORKSTATION5.mordor.local |
-| [empire_persistence_registry_modification_run_keys_standard_user](https://github.com/OTRF/Security-Datasets/blob/d9d40ef123d2c87d5d3df28c96bcab4f0faccc87/datasets/atomic/windows/persistence/host/empire_persistence_registry_modification_run_keys_standard_user.zip) | OTRF Security-Datasets (MIT) | 2020-09-04 07:06:09 | 26,849 | 1 | 1 | 2020-09-04 07:06:21 | WORKSTATION5.theshire.local |
-| [automatedtestingtools/malware/DE_timestomp_and_dll_sideloading_and_RunPersist](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/AutomatedTestingTools/Malware/DE_timestomp_and_dll_sideloading_and_RunPersist.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-04-27 15:57:25 | 6 | 1 | 1 | 2019-04-27 15:57:53 | - |
+| [T1547.001/atomic_red_team/windows-sysmon](https://github.com/splunk/attack_data/blob/eac2f8f675ec31a6618003399dcc53641524e673/datasets/attack_techniques/T1547.001/atomic_red_team/windows-sysmon.log) | Splunk Attack Data (Apache-2.0) | 2020-11-27 08:45:27 | 6,130 | 1 | 1 | 2020-11-27 08:47:42 | win-dc-942.attackrange.local |
+| [empire_persistence_registry_modification_run_keys_elevated_user](https://github.com/OTRF/Security-Datasets/blob/d9d40ef123d2c87d5d3df28c96bcab4f0faccc87/datasets/atomic/windows/persistence/host/empire_persistence_registry_modification_run_keys_elevated_user.zip) | OTRF Security-Datasets (MIT) | 2020-07-22 04:18:46 | 438 | 1 | 1 | 2020-07-22 04:19:04 | WORKSTATION5.mordor.local |
+| [empire_persistence_registry_modification_run_keys_standard_user](https://github.com/OTRF/Security-Datasets/blob/d9d40ef123d2c87d5d3df28c96bcab4f0faccc87/datasets/atomic/windows/persistence/host/empire_persistence_registry_modification_run_keys_standard_user.zip) | OTRF Security-Datasets (MIT) | 2020-09-04 07:06:09 | 26,950 | 1 | 1 | 2020-09-04 07:06:21 | WORKSTATION5.theshire.local |
+| [automatedtestingtools/malware/DE_timestomp_and_dll_sideloading_and_RunPersist](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/AutomatedTestingTools/Malware/DE_timestomp_and_dll_sideloading_and_RunPersist.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-04-27 15:57:25 | 10 | 1 | 1 | 2019-04-27 15:57:53 | - |
 | [automatedtestingtools/malware/sideloading_injection_persistence_run_key](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/AutomatedTestingTools/Malware/sideloading_injection_persistence_run_key.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2020-10-15 13:17:02 | 6 | 1 | 1 | 2020-10-15 13:17:02 | - |
 | [persistence/evasion_persis_hidden_run_keyvalue_sysmon_13](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/Persistence/evasion_persis_hidden_run_keyvalue_sysmon_13.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2020-07-04 14:18:58 | 1 | 1 | 1 | 2020-07-04 14:18:58 | - |
-| [automatedtestingtools/PanacheSysmon_vs_AtomicRedTeam01](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/AutomatedTestingTools/PanacheSysmon_vs_AtomicRedTeam01.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-07-19 14:42:51 | 542 | 1 | 1 | 2019-07-19 14:45:19 | - |
+| [automatedtestingtools/PanacheSysmon_vs_AtomicRedTeam01](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES/blob/4ceed2f4706daf601c212a8f91c113dd85349a2c/AutomatedTestingTools/PanacheSysmon_vs_AtomicRedTeam01.evtx) | EVTX-ATTACK-SAMPLES (GPL-3.0) | 2019-07-19 14:42:51 | 546 | 1 | 1 | 2019-07-19 14:45:19 | - |
 
 ## Held-out files
 

@@ -1,0 +1,7 @@
+steps:
+  - id: curl asks for the old configuration export, by hand
+    host: FS01.lab.local
+    start: 2026-12-10T19:28:52Z
+    end: 2026-12-10T19:29:04Z
+    marker: step=fetch.2
+    expect: [fetch]

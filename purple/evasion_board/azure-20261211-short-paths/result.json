@@ -1,0 +1,232 @@
+{
+ "window": [
+  1796982391.63742,
+  1796982681.134049
+ ],
+ "searches": {
+  "T1053.005_schtasks_suspicious_creation.rule": 1,
+  "T1053.005_schtasks_suspicious_creation.short_name_in_the_path": 1,
+  "T1547.001_registry_run_key_persistence.rule": 1,
+  "T1547.001_registry_run_key_persistence.short_name_in_the_path": 1,
+  "T1569.002_suspicious_service_installation.rule": 1,
+  "T1569.002_suspicious_service_installation.short_name_in_the_path": 1
+ },
+ "steps": [
+  {
+   "id": "shortpaths.task_long_name",
+   "rule": "T1053.005_schtasks_suspicious_creation",
+   "shadow": null,
+   "kind": "core",
+   "marker": "rasd-canary-6a9275d8c43f",
+   "token": null,
+   "command_line": "\"C:\\Windows\\System32\\schtasks.exe\" /create /tn rasd-canary-6a9275d8c43f_t1 /tr C:\\ProgramData\\rasd-canary-6a9275d8c43f\\agent.exe /sc once /st 23:59 /f",
+   "exit_code": 0,
+   "stderr": "",
+   "stopped": false,
+   "refused": null,
+   "saw": null,
+   "start_utc": "2026-12-11T09:48:31.6374206Z",
+   "end_utc": "2026-12-11T09:48:32.0135689Z",
+   "cleaned": true,
+   "host": "FS01",
+   "rule_fired": true,
+   "shadow_fired": null,
+   "shadows": {
+    "short_name_in_the_path": false
+   },
+   "as_expected": true
+  },
+  {
+   "id": "shortpaths.task_short_name",
+   "rule": "T1053.005_schtasks_suspicious_creation",
+   "shadow": "short_name_in_the_path",
+   "kind": "evasion",
+   "marker": "rasd-canary-6a9275d8c43f",
+   "token": null,
+   "command_line": "\"C:\\Windows\\System32\\schtasks.exe\" /create /tn rasd-canary-6a9275d8c43f_t2 /tr C:\\PROGRA~3\\rasd-canary-6a9275d8c43f\\agent.exe /sc once /st 23:59 /f",
+   "exit_code": 0,
+   "stderr": "",
+   "stopped": false,
+   "refused": null,
+   "saw": "C:\\PROGRA~3 is C:\\ProgramData",
+   "start_utc": "2026-12-11T09:48:38.1692206Z",
+   "end_utc": "2026-12-11T09:48:38.3254203Z",
+   "cleaned": true,
+   "host": "FS01",
+   "rule_fired": false,
+   "shadow_fired": true,
+   "shadows": {
+    "short_name_in_the_path": true
+   },
+   "as_expected": true
+  },
+  {
+   "id": "shortpaths.task_program_files",
+   "rule": "T1053.005_schtasks_suspicious_creation",
+   "shadow": null,
+   "kind": "benign",
+   "marker": "rasd-canary-6a9275d8c43f",
+   "token": null,
+   "command_line": "\"C:\\Windows\\System32\\schtasks.exe\" /create /tn rasd-canary-6a9275d8c43f_t3 /tr \"\\\"C:\\Program Files\\Common Files\\rasd-canary-6a9275d8c43f\\agent.exe\\\"\" /sc once /st 23:59 /f",
+   "exit_code": 0,
+   "stderr": "",
+   "stopped": false,
+   "refused": null,
+   "saw": null,
+   "start_utc": "2026-12-11T09:48:44.4076488Z",
+   "end_utc": "2026-12-11T09:48:44.5013973Z",
+   "cleaned": true,
+   "host": "FS01",
+   "rule_fired": false,
+   "shadow_fired": null,
+   "shadows": {
+    "short_name_in_the_path": false
+   },
+   "as_expected": true
+  },
+  {
+   "id": "shortpaths.value_long_name",
+   "rule": "T1547.001_registry_run_key_persistence",
+   "shadow": null,
+   "kind": "core",
+   "marker": "rasd-canary-6a9275d8c43f",
+   "token": "rasd-canary-6a9275d8c43f_r1",
+   "command_line": "\"C:\\Windows\\System32\\reg.exe\" add HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run /v rasd-canary-6a9275d8c43f_r1 /t REG_SZ /d C:\\ProgramData\\rasd-canary-6a9275d8c43f\\agent.exe /f",
+   "exit_code": 0,
+   "stderr": "",
+   "stopped": false,
+   "refused": null,
+   "saw": null,
+   "start_utc": "2026-12-11T09:48:50.5884889Z",
+   "end_utc": "2026-12-11T09:48:50.6352959Z",
+   "cleaned": true,
+   "host": "FS01",
+   "rule_fired": true,
+   "shadow_fired": null,
+   "shadows": {
+    "short_name_in_the_path": false
+   },
+   "as_expected": true
+  },
+  {
+   "id": "shortpaths.value_short_name",
+   "rule": "T1547.001_registry_run_key_persistence",
+   "shadow": "short_name_in_the_path",
+   "kind": "evasion",
+   "marker": "rasd-canary-6a9275d8c43f",
+   "token": "rasd-canary-6a9275d8c43f_r2",
+   "command_line": "\"C:\\Windows\\System32\\reg.exe\" add HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run /v rasd-canary-6a9275d8c43f_r2 /t REG_SZ /d C:\\PROGRA~3\\rasd-canary-6a9275d8c43f\\agent.exe /f",
+   "exit_code": 0,
+   "stderr": "",
+   "stopped": false,
+   "refused": null,
+   "saw": null,
+   "start_utc": "2026-12-11T09:48:56.6937914Z",
+   "end_utc": "2026-12-11T09:48:56.7405986Z",
+   "cleaned": true,
+   "host": "FS01",
+   "rule_fired": false,
+   "shadow_fired": true,
+   "shadows": {
+    "short_name_in_the_path": true
+   },
+   "as_expected": true
+  },
+  {
+   "id": "shortpaths.value_program_files",
+   "rule": "T1547.001_registry_run_key_persistence",
+   "shadow": null,
+   "kind": "benign",
+   "marker": "rasd-canary-6a9275d8c43f",
+   "token": "rasd-canary-6a9275d8c43f_r3",
+   "command_line": "\"C:\\Windows\\System32\\reg.exe\" add HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run /v rasd-canary-6a9275d8c43f_r3 /t REG_SZ /d \"\\\"C:\\Program Files\\Common Files\\rasd-canary-6a9275d8c43f\\agent.exe\\\" /background\" /f",
+   "exit_code": 0,
+   "stderr": "",
+   "stopped": false,
+   "refused": null,
+   "saw": null,
+   "start_utc": "2026-12-11T09:49:02.7952878Z",
+   "end_utc": "2026-12-11T09:49:02.8421831Z",
+   "cleaned": true,
+   "host": "FS01",
+   "rule_fired": false,
+   "shadow_fired": null,
+   "shadows": {
+    "short_name_in_the_path": false
+   },
+   "as_expected": true
+  },
+  {
+   "id": "shortpaths.service_long_name",
+   "rule": "T1569.002_suspicious_service_installation",
+   "shadow": null,
+   "kind": "core",
+   "marker": "rasd-canary-6a9275d8c43f",
+   "token": "rasd-canary-6a9275d8c43f_v1",
+   "command_line": "\"C:\\Windows\\System32\\sc.exe\" create rasd-canary-6a9275d8c43f_v1 binPath= C:\\ProgramData\\rasd-canary-6a9275d8c43f\\agent.exe start= demand",
+   "exit_code": 0,
+   "stderr": "",
+   "stopped": false,
+   "refused": null,
+   "saw": null,
+   "start_utc": "2026-12-11T09:49:08.8933116Z",
+   "end_utc": "2026-12-11T09:49:08.9400811Z",
+   "cleaned": true,
+   "host": "FS01",
+   "rule_fired": true,
+   "shadow_fired": null,
+   "shadows": {
+    "short_name_in_the_path": false
+   },
+   "as_expected": true
+  },
+  {
+   "id": "shortpaths.service_short_name",
+   "rule": "T1569.002_suspicious_service_installation",
+   "shadow": "short_name_in_the_path",
+   "kind": "evasion",
+   "marker": "rasd-canary-6a9275d8c43f",
+   "token": "rasd-canary-6a9275d8c43f_v2",
+   "command_line": "\"C:\\Windows\\System32\\sc.exe\" create rasd-canary-6a9275d8c43f_v2 binPath= C:\\PROGRA~3\\rasd-canary-6a9275d8c43f\\agent.exe start= demand",
+   "exit_code": 0,
+   "stderr": "",
+   "stopped": false,
+   "refused": null,
+   "saw": null,
+   "start_utc": "2026-12-11T09:49:14.9945403Z",
+   "end_utc": "2026-12-11T09:49:15.0414088Z",
+   "cleaned": true,
+   "host": "FS01",
+   "rule_fired": false,
+   "shadow_fired": true,
+   "shadows": {
+    "short_name_in_the_path": true
+   },
+   "as_expected": true
+  },
+  {
+   "id": "shortpaths.service_program_files",
+   "rule": "T1569.002_suspicious_service_installation",
+   "shadow": null,
+   "kind": "benign",
+   "marker": "rasd-canary-6a9275d8c43f",
+   "token": "rasd-canary-6a9275d8c43f_v3",
+   "command_line": "\"C:\\Windows\\System32\\sc.exe\" create rasd-canary-6a9275d8c43f_v3 binPath= \"\\\"C:\\Program Files\\Common Files\\rasd-canary-6a9275d8c43f\\agent.exe\\\" /service\" start= demand",
+   "exit_code": 0,
+   "stderr": "",
+   "stopped": false,
+   "refused": null,
+   "saw": null,
+   "start_utc": "2026-12-11T09:49:21.1028630Z",
+   "end_utc": "2026-12-11T09:49:21.1340498Z",
+   "cleaned": true,
+   "host": "FS01",
+   "rule_fired": false,
+   "shadow_fired": null,
+   "shadows": {
+    "short_name_in_the_path": false
+   },
+   "as_expected": true
+  }
+ ]
+}

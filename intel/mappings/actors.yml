@@ -7,8 +7,30 @@
 # The T1046, T1078.002 and T1552.001 rows (the deception detections' techniques) were confirmed on
 # 2026-10-28 against the procedure examples of the technique pages, not the group pages.
 # The T1110.002 row was confirmed on 2026-12-01 against the procedure examples of the technique page.
+# The T1039 rows (APT28, Fox Kitten) were confirmed on 2026-12-06 against the procedure examples of the technique page.
+# The T1685.002 row (APT29) was confirmed on 2026-12-13 against the procedure examples of the technique page.
+# The T1098.001 row (APT29) was confirmed on 2026-12-13 against the procedure examples of the technique page.
+# The T1098.003 rows (APT29, LAPSUS$, Scattered Spider, Storm-0501) were confirmed on 2026-12-13 against the procedure
+# examples of the technique page.
+# The T1552.007 row (Peirates, software: the technique page names no group) was confirmed on 2026-12-13 against the
+# procedure examples of the technique page.
+# The T1609 rows (TeamTNT, Peirates) were confirmed on 2026-12-16 against the procedure examples of the technique page;
+# the T1098.006 page lists no procedure example.
+# The T1486 rows (Medusa Group, Scattered Spider) were confirmed on 2026-12-17 against the procedure examples of the
+# technique page.
 # Technique IDs follow ATT&CK v19.2, like the rules; the v18 aliases are in attack_v18_aliases.yml.
 last_checked: 2026-10-13
+# Techniques RASD detects whose ATT&CK page lists no procedure example: the chain's CTI item is answered by the page
+# itself, read on the date given; tools/chain.py fails once an actor is curated for one of them.
+no_procedure_examples:
+  - id: T1098.006
+    checked: 2026-12-16
+    source: https://attack.mitre.org/techniques/T1098/006/
+    note: >-
+      The page cites one attack as a reference, Aqua Nautilus' "First-Ever Attack Leveraging Kubernetes RBAC to
+      Backdoor Clusters" (2023): a ClusterRole of the attacker's own with near-admin rights, bound to a service account
+      in kube-system. That is the rule's known gap "The same rights under another role's name", not a binding of
+      cluster-admin.
 actors:
   - group: OilRig
     id: G0049
@@ -66,6 +88,12 @@ actors:
         note: net group "Domain admins" /DOMAIN, and Get-ADComputer to collect account names
       - id: T1078.002
         note: Administrative accounts, including Domain Admin, to move laterally within a victim network
+      - id: T1490
+        note: WMIC and vssadmin to manually delete volume shadow copies
+      - id: T1047
+        note: WMI and LDAP queries for network discovery and to move laterally
+      - id: T1560.001
+        note: Archived data into ZIP files on compromised machines
   - group: APT28
     id: G0007
     source: https://attack.mitre.org/groups/G0007/
@@ -81,6 +109,8 @@ actors:
         note: A modified, obfuscated reGeorg web shell for persistence
       - id: T1083
         note: Forfiles to locate PDF, Excel and Word documents
+      - id: T1039
+        note: Collected files from network shared drives
   - group: Lazarus Group
     id: G0032
     source: https://attack.mitre.org/groups/G0032/
@@ -116,6 +146,12 @@ actors:
         note: Web shells on exploited Microsoft Exchange servers
       - id: T1606
         note: In the SolarWinds compromise (C0024), SAML tokens forged with stolen signing certificates and an OWA cookie generated from a stolen key (T1606.002, T1606.001)
+      - id: T1685.002
+        note: Purview Audit disabled on targeted accounts before stealing email from Microsoft 365 tenants (a Microsoft 365 audit change, which the Azure diagnostic setting rule does not read)
+      - id: T1098.001
+        note: In the SolarWinds compromise (C0024), credentials added to OAuth applications and service principals (the Entra ID change the application credential rule reads; the AWS console password rule does not)
+      - id: T1098.003
+        note: In the SolarWinds compromise (C0024), company administrator rights granted to a newly created service principal
   - group: APT41
     id: G0096
     source: https://attack.mitre.org/groups/G0096/
@@ -156,6 +192,8 @@ actors:
         note: Web shells on compromised hosts to maintain access
       - id: T1083
         note: WizTree to list network files and directories
+      - id: T1039
+        note: Searched network shares to access sensitive documents
       - id: T1552.001
         note: Accessed files to gain valid credentials
       - id: T1046
@@ -191,3 +229,49 @@ actors:
     techniques:
       - id: T1110.002
         note: Password hashes extracted from ntds.dit and cracked offline
+  - group: LAPSUS$
+    id: G1004
+    source: https://attack.mitre.org/groups/G1004/
+    context: Data theft and extortion group that took over cloud and identity tenants of the organisations it targeted
+    techniques:
+      - id: T1098.003
+        note: Added the global admin role to accounts it had created in the targeted organisations' cloud instances
+  - group: Scattered Spider
+    id: G1015
+    source: https://attack.mitre.org/groups/G1015/
+    context: Financially motivated group known for social engineering of help desks and cloud identity takeovers
+    techniques:
+      - id: T1098.003
+        note: Assigned user access admin roles to gain Tenant Root Group management permissions in Azure
+      - id: T1486
+        note: Used BlackCat and DragonForce ransomware to encrypt files, including on VMware ESXi servers
+  - group: Medusa Group
+    id: G1051
+    source: https://attack.mitre.org/groups/G1051/
+    context: Ransomware-as-a-service operators behind the Medusa ransomware
+    techniques:
+      - id: T1486
+        note: Encrypts files with AES-256 and appends the .medusa extension to each encrypted file
+  - group: Storm-0501
+    id: G1053
+    source: https://attack.mitre.org/groups/G1053/
+    context: Financially motivated group that moved from on-premises intrusions to hybrid cloud ransomware and data theft
+    techniques:
+      - id: T1098.003
+        note: Elevated access to Azure resources with elevateAccess and roleAssignments/write, gaining User Access Administrator and Owner on the victims' subscriptions
+  - group: Peirates
+    id: S0683
+    source: https://attack.mitre.org/software/S0683/
+    context: Kubernetes penetration tool (InGuardians) run from inside a compromised pod; software, as the T1552.007 page names no group
+    techniques:
+      - id: T1552.007
+        note: Queries the Kubernetes API for secrets with the service account token of the pod it runs in
+      - id: T1609
+        note: Runs commands in pods with kubectl or through the Kubernetes API
+  - group: TeamTNT
+    id: G0139
+    source: https://attack.mitre.org/groups/G0139/
+    context: Cloud and container focused cryptojacking group
+    techniques:
+      - id: T1609
+        note: Ran its Hildegard malware by executing commands in running containers and through the kubelet API run command (the kubelet road never reaches the API server's audit log)

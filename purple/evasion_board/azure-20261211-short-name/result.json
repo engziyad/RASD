@@ -1,0 +1,84 @@
+{
+ "window": [
+  1796968580.200149,
+  1796968877.431082
+ ],
+ "searches": {
+  "T1218.011_rundll32_suspicious_execution.rule": 1,
+  "T1218.011_rundll32_suspicious_execution.short_name_in_the_path": 1
+ },
+ "steps": [
+  {
+   "id": "shortname.public_folder",
+   "rule": "T1218.011_rundll32_suspicious_execution",
+   "shadow": null,
+   "kind": "core",
+   "marker": "rasd-canary-1c3e67f89db5",
+   "token": null,
+   "command_line": "\"C:\\Windows\\System32\\rundll32.exe\" C:\\Users\\Public\\rasd-canary-1c3e67f89db5.dll,Start",
+   "exit_code": -1,
+   "stderr": "",
+   "stopped": true,
+   "refused": null,
+   "saw": null,
+   "start_utc": "2026-12-11T05:58:20.2001499Z",
+   "end_utc": "2026-12-11T05:58:35.2886170Z",
+   "cleaned": true,
+   "host": "FS01",
+   "rule_fired": true,
+   "shadow_fired": null,
+   "shadows": {
+    "short_name_in_the_path": false
+   },
+   "as_expected": true
+  },
+  {
+   "id": "shortname.programdata",
+   "rule": "T1218.011_rundll32_suspicious_execution",
+   "shadow": "short_name_in_the_path",
+   "kind": "evasion",
+   "marker": "rasd-canary-1c3e67f89db5",
+   "token": null,
+   "command_line": "\"C:\\Windows\\System32\\rundll32.exe\" C:\\PROGRA~3\\rasd-canary-1c3e67f89db5.dll,Start",
+   "exit_code": -1,
+   "stderr": "",
+   "stopped": true,
+   "refused": null,
+   "saw": "C:\\PROGRA~3 is C:\\ProgramData",
+   "start_utc": "2026-12-11T05:58:41.3442220Z",
+   "end_utc": "2026-12-11T05:58:56.3703429Z",
+   "cleaned": true,
+   "host": "FS01",
+   "rule_fired": false,
+   "shadow_fired": true,
+   "shadows": {
+    "short_name_in_the_path": true
+   },
+   "as_expected": true
+  },
+  {
+   "id": "shortname.long_name",
+   "rule": "T1218.011_rundll32_suspicious_execution",
+   "shadow": null,
+   "kind": "benign",
+   "marker": "rasd-canary-1c3e67f89db5",
+   "token": null,
+   "command_line": "\"C:\\Windows\\System32\\rundll32.exe\" \"C:\\Program Files\\Common Files\\rasd-canary-1c3e67f89db5.dll\",Start",
+   "exit_code": -1,
+   "stderr": "",
+   "stopped": true,
+   "refused": null,
+   "saw": null,
+   "start_utc": "2026-12-11T05:59:02.3998802Z",
+   "end_utc": "2026-12-11T05:59:17.4310829Z",
+   "cleaned": true,
+   "host": "FS01",
+   "rule_fired": false,
+   "shadow_fired": null,
+   "shadows": {
+    "short_name_in_the_path": false
+   },
+   "as_expected": true
+  }
+ ]
+}

@@ -41,12 +41,21 @@ Checks
   schedule    --scheduler FILE, the SIEM's own record of scheduled runs: a search that did not run, or
               was skipped, is a rule that did not look
 
+Rules of your own
+  --rules PATH [...]: each Sigma rule given is judged beside the library's, from the log source, the event
+  ids and the fields it reads, and marked (yours). An export given as the baseline is measured for it
+  too. A saved baseline counted the fields of the rules it was saved with: for a field of yours it saw
+  and did not count, the verdict says so and compares nothing (save it again with --rules). The
+  scheduler's record is not read for a rule of yours, since no search of the library's app runs it,
+  and a delay is measured against the wait of the library's searches, the only wait known here.
+
 Usage
   rasd health --sample
   rasd health last-week.jsonl --save-baseline health-baseline.json
   rasd health today.jsonl --baseline health-baseline.json
   rasd health today.jsonl --baseline last-week.jsonl --profile auto --scheduler scheduler.jsonl --json health.json
   rasd health today.jsonl --baseline health-baseline.json --until 2026-11-09T06:00:00Z --strict
+  rasd health today.jsonl --baseline last-week.jsonl --rules my-rules/
   rasd health --write          regenerate the watchdogs and their page (part of rasd build)
   rasd health --check          the generated files match the library (CI)
 """
@@ -58,15 +67,18 @@ import json
 import re
 import sys
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import BOLD, DIM, GREEN, RED, RESET, ROOT, YELLOW, load_detections, load_jsonl, read_text, write_output
 from convert import MAPPINGS, kql_eventdata, logsource_key
 import doctor
 import profiles
+import techniques
 from replay import HOST_FIELDS, TIME_FIELDS, parse_time, route
 
 FORMAT = 1
@@ -78,6 +90,7 @@ SAMPLE_BASELINE, SAMPLE_TODAY, SAMPLE_SCHEDULER = SAMPLE / "baseline.json", SAMP
 INGEST_FIELDS = ("_indextime", "event.ingested", "_TimeReceived", "IngestionTime", "ingest_time")
 WEEK = 168                       # hours: the rhythm a baseline of a week or more is read by
 MIN_EXPECTED = 20                # events the baseline saw at those hours before an empty stretch means anything
+FEW_SAMPLES = 3                  # an hour the baseline holds fewer times than this is no rhythm yet for an empty stretch
 MIN_VOLUME = 50                  # events the baseline saw at those hours before a drop is judged
 DROP = 0.25                      # volume: below this share of what the baseline saw at those hours
 FIELD_DROP = 20.0                # points of coverage a field may lose
@@ -117,6 +130,9 @@ class Need:
     allowance: int                       # seconds the scheduled search waits before it reads a slice
     search: str                          # the saved search that runs it
     period: int = 300                    # seconds between two scheduled runs of it
+    kinds: tuple[str, str, tuple[str, ...]] | None = None   # (source, field, values): on a log that names its kinds with
+                                         # another field than EventID (a decoy's logtype), the kinds the rule reads
+    yours: bool = False                  # a rule given with --rules: no saved search of the library's app runs it
 
     @property
     def feeds(self) -> tuple[str, ...]:
@@ -136,7 +152,9 @@ def _minutes(offset: str) -> int:
     return int(m.group(1))
 
 
-def needs(filter_: str | None = None) -> list[Need]:
+def needs(filter_: str | None = None, extra: Sequence[Any] = ()) -> list[Need]:
+    """What each detection needs to be fed. `extra` are rules from outside the library (tools/ownrules.py): each is
+    read the same way, from its log source, the event ids of its selections and the fields it reads."""
     import splunk_app                                   # imported here: splunk_app schedules the watchdogs
     from correlation_engine import load_correlations           # imported here: correlation_engine imports replay
     single = _minutes(splunk_app.WINDOW_END) * 60
@@ -144,19 +162,40 @@ def needs(filter_: str | None = None) -> list[Need]:
     if not every:
         raise ValueError(f"cannot read {splunk_app.SCHEDULE} as a number of minutes between two runs")
     out: list[Need] = []
-    entries = [(d.id, d.title, d.rule, d.contract, single, int(every.group(1)) * 60) for d in load_detections(filter_)]
-    entries += [(c.id, c.title, c.base, c.contract, splunk_app.CORRELATION_LAG * 60, c.params.timespan)
+    entries = [(d.id, d.title, d.rule, d.contract, single, int(every.group(1)) * 60, False) for d in load_detections(filter_)]
+    entries += [(c.id, c.title, c.base, c.contract, splunk_app.CORRELATION_LAG * 60, c.params.timespan, False)
                 for c in load_correlations(filter_)]
-    for det_id, title, rule, contract, allowance, period in entries:
+    entries += [(d.id, d.title, d.rule, d.contract, single, int(every.group(1)) * 60, True) for d in extra
+                if not filter_ or filter_ in d.id]
+    for det_id, title, rule, contract, allowance, period, yours in entries:
         dc = contract.get("data_contract") or {}
         required = tuple(str(f) for f in dc.get("required_fields") or [])
         risk = dc.get("telemetry_risk") or {}
         critical = frozenset(f for f in required if str(risk.get(f"missing_{f.lower()}", "critical")).lower() == "critical")
         ids = tuple(sorted(doctor.rule_event_ids(rule), key=lambda i: (len(i), i)))
         scopes = {k: frozenset(v) for k, v in doctor.field_event_ids(rule).items()}
+        kind, read = doctor.rule_kinds(rule)
+        kinds = (logsource_key(rule), kind, tuple(sorted(read, key=lambda i: (len(i), i)))) if kind != "EventID" and read else None
         out.append(Need(det_id, title, logsource_key(rule), ids, required, scopes, critical, allowance,
-                        f"{splunk_app.ALERT_PREFIX}{det_id}", period))
+                        f"{splunk_app.ALERT_PREFIX}{det_id}", period, kinds, yours))
     return out
+
+
+def read_kinds(wanted: list[Need]) -> dict[str, tuple[str, tuple[str, ...]]]:
+    """log source -> (field, values): the records of that source the library reads, where every rule on it names
+    its kinds with a field of the log's own. A decoy's log holds its services starting beside the touches a rule
+    reads; only the touches are its feed."""
+    out: dict[str, tuple[str, set[str]]] = {}
+    whole: set[str] = set()
+    for n in wanted:
+        if n.ids:
+            continue
+        if n.kinds is None:
+            whole.add(n.source)
+        else:
+            out.setdefault(n.source, (n.kinds[1], set()))[1].update(n.kinds[2])
+    return {src: (field, tuple(sorted(values, key=lambda i: (len(i), i)))) for src, (field, values) in sorted(out.items())
+            if src not in whole}
 
 
 def feed_fields(wanted: list[Need]) -> dict[str, list[str]]:
@@ -237,24 +276,62 @@ def occurrences(start: datetime, end: datetime) -> list[float]:
     return out
 
 
-def rates(flow: Flow, base: Measure) -> list[float]:
+def stretches(flow: Flow) -> list[int]:
+    """The events of each unbroken stretch of hours of the week in which a flow came."""
+    groups: list[list[int]] = []
+    for b in sorted(b for b, n in flow.hours.items() if n):
+        if groups and groups[-1][-1] == b - 1:
+            groups[-1].append(b)
+        else:
+            groups.append([b])
+    if len(groups) > 1 and groups[0][0] == 0 and groups[-1][-1] == WEEK - 1:
+        groups[0] = groups.pop() + groups[0]             # Sunday night runs on into Monday
+    return [sum(flow.hours[b] for b in g) for g in groups]
+
+
+def usual_mean(flow: Flow, base: Measure) -> float:
+    """Events per hour of a kind that is absent from most hours, counted so that one burst cannot move it: each
+    stretch of hours it filled counts for no more than its usual stretch. A kind that came in one stretch only is
+    one sample of when it comes and none of how much, and counts once."""
+    sizes = sorted(stretches(flow))
+    if len(sizes) < 2:
+        return len(sizes) / base.hours
+    usual = sizes[(len(sizes) - 1) // 2]
+    return sum(min(n, usual) for n in sizes) / base.hours
+
+
+def rates(flow: Flow, base: Measure, steady: bool = False) -> list[float]:
     """Events per hour the baseline shows at each hour of the week: read by hour of the week when the
-    baseline spans one, by hour of the day when it is shorter."""
+    baseline spans one, by hour of the day when it is shorter.
+
+    steady: an hour the baseline holds only once or twice is one sample, and one burst in it (a restart, a
+    test) would be taken for that hour's rhythm ever after. Such an hour is read at no more than the flow's
+    usual hour across the baseline, or at no more than its usual mean when the kind has no usual hour."""
     occ = base.occurrences
     if base.hours >= WEEK:
-        return [flow.hours.get(b, 0) / occ[b] if occ[b] else 0.0 for b in range(WEEK)]
-    by_day = []
-    for hour in range(24):
-        span = sum(occ[day * 24 + hour] for day in range(7))
-        by_day.append(sum(flow.hours.get(day * 24 + hour, 0) for day in range(7)) / span if span else 0.0)
-    return [by_day[b % 24] for b in range(WEEK)]
+        seen = occ
+        out = [flow.hours.get(b, 0) / occ[b] if occ[b] else 0.0 for b in range(WEEK)]
+    else:
+        by_day, spans = [], []
+        for hour in range(24):
+            span = sum(occ[day * 24 + hour] for day in range(7))
+            spans.append(span)
+            by_day.append(sum(flow.hours.get(day * 24 + hour, 0) for day in range(7)) / span if span else 0.0)
+        seen = [spans[b % 24] for b in range(WEEK)]
+        out = [by_day[b % 24] for b in range(WEEK)]
+    if steady and base.hours:
+        # the usual hour, which one burst cannot move; a kind too rare to have one is read at its usual mean
+        usual = sorted(r for b, r in enumerate(out[:WEEK if base.hours >= WEEK else 24]) if seen[b])
+        overall = (usual[len(usual) // 2] if usual else 0.0) or usual_mean(flow, base)
+        out = [min(r, overall) if seen[b] < FEW_SAMPLES else r for b, r in enumerate(out)]
+    return out
 
 
-def expected(flow: Flow, base: Measure, start: datetime, end: datetime) -> float:
+def expected(flow: Flow, base: Measure, start: datetime, end: datetime, steady: bool = False) -> float:
     """Events the baseline saw of this flow over the same hours as the stretch from start to end."""
     if end <= start:
         return 0.0
-    per_hour = rates(flow, base)
+    per_hour = rates(flow, base, steady)
     return sum(r * o for r, o in zip(per_hour, occurrences(start, end), strict=True))
 
 
@@ -319,6 +396,7 @@ def measure(events: list[dict], wanted: list[Need], profile: str = profiles.NATI
         else:
             whole.add(n.source)
     fields = feed_fields(wanted)
+    only = read_kinds(wanted)
     m = Measure(profile=profile)
     feed_times: dict[str, dict[str, list[datetime]]] = {}
     carrier_times: dict[str, dict[str, list[datetime]]] = {}
@@ -341,7 +419,8 @@ def measure(events: list[dict], wanted: list[Need], profile: str = profiles.NATI
         if not src:
             continue
         eid = str(flat.get("EventID", flat.get("event.code", "")))
-        keys = ([src] if src in whole else []) + ([f"{src}#{eid}"] if eid in by_id.get(src, ()) else [])
+        read = src in whole and (src not in only or doctor.kind_of(flat, only[src][0]) in only[src][1])
+        keys = ([src] if read else []) + ([f"{src}#{eid}"] if eid in by_id.get(src, ()) else [])
         arrived = next((to_time(flat[f]) for f in INGEST_FIELDS if flat.get(f) is not None), None) if keys else None
         if arrived:
             m.lags.setdefault(f"{channel}|{host}", []).append((arrived - when).total_seconds())
@@ -493,6 +572,7 @@ class Verdict:
     verdict: str
     feeds: tuple[str, ...]
     findings: list[Finding] = field(default_factory=list)
+    yours: bool = False
 
 
 def human(seconds: float) -> str:
@@ -529,7 +609,7 @@ def quiet_hosts(flows: dict[str, Flow], seen: dict[str, Flow], base: Measure, cu
             continue
         now = seen.get(host)
         since = now.last if now and now.last else cur.start
-        missing = expected(flow, base, since, cur.end)
+        missing = expected(flow, base, since, cur.end, steady=True)
         if missing >= MIN_EXPECTED:
             out[host] = (now.last if now else None, missing)
     return out
@@ -570,7 +650,7 @@ def _silence(feed: str, quiet: dict, total: int, cur: Measure) -> Finding:
 
 
 def judge(n: Need, base: Measure, cur: Measure, scheduler: dict[str, dict] | None = None) -> Verdict:
-    v = Verdict(n.detection, "healthy", n.feeds)
+    v = Verdict(n.detection, "healthy", n.feeds, yours=n.yours)
     if cur.start is None or cur.end is None or base.start is None:
         v.verdict = "unknown"
         v.findings.append(Finding("note", "note", "the export has no dated event"))
@@ -596,7 +676,7 @@ def judge(n: Need, base: Measure, cur: Measure, scheduler: dict[str, dict] | Non
         comparable += 1
         b, c = base.feeds[feed], cur.feeds.get(feed, empty)
         # hosts whose own events are frequent enough to be judged by; the others are judged by their channel
-        judged = {h for h, flow in b.hosts.items() if expected(flow, base, cur.start, cur.end) >= MIN_EXPECTED}
+        judged = {h for h, flow in b.hosts.items() if expected(flow, base, cur.start, cur.end, steady=True) >= MIN_EXPECTED}
         thin = set(b.hosts) - judged
         quiet = quiet_hosts(b.hosts, c.hosts, base, cur, judged)
         if thin and carried:
@@ -605,10 +685,12 @@ def judge(n: Need, base: Measure, cur: Measure, scheduler: dict[str, dict] | Non
             v.findings.append(_silence(feed, quiet, len(b.hosts), cur))
             blind_feeds += len(quiet) == len(b.hosts)
         elif thin and not judged:
-            v.findings.append(Finding("note", "note", f"{label(feed)}: too rare to judge by its own volume ({b.events} in the "
-                                                      f"baseline); judged by its channel, {channel or 'which the baseline does not name'}"))
+            came = sum(len(stretches(flow)) for flow in b.hosts.values())
+            held = f"{b.events} in the baseline" + (f", in {came} stretches of hours" if b.events >= MIN_EXPECTED else "")
+            v.findings.append(Finding("note", "note", f"{label(feed)}: too rare to judge by its own volume ({held}); "
+                                                      f"judged by its channel, {channel or 'which the baseline does not name'}"))
         steady = [h for h in b.hosts if h not in quiet]
-        saw = sum(expected(b.hosts[h], base, cur.start, cur.end) for h in steady)
+        saw = sum(expected(b.hosts[h], base, cur.start, cur.end, steady=True) for h in steady)
         now = sum(c.hosts[h].events for h in steady if h in c.hosts)
         if steady and saw >= MIN_VOLUME and now < DROP * saw:
             v.findings.append(Finding(
@@ -621,6 +703,11 @@ def judge(n: Need, base: Measure, cur: Measure, scheduler: dict[str, dict] | Non
         base_total = sum(base.feeds[f].events for f in pool)
         cur_total = sum(cur.feeds[f].events for f in pool if f in cur.feeds)
         if not base_total or not cur_total:
+            continue
+        if n.yours and any(name in base.feeds[f].names and name not in base.feeds[f].present for f in pool):
+            # a baseline saved before this rule was given counted only the fields of the rules it was saved with
+            v.findings.append(Finding("note", "note", f"field {name}: the saved baseline did not count it, so how often it is "
+                                                      "filled is not compared (save the baseline again with --rules)"))
             continue
         was = 100 * sum(base.feeds[f].present.get(name, 0) for f in pool) / base_total
         filled = 100 * sum(cur.feeds[f].present.get(name, 0) for f in pool if f in cur.feeds) / cur_total
@@ -661,9 +748,14 @@ def judge(n: Need, base: Measure, cur: Measure, scheduler: dict[str, dict] | Non
             "delay", "blind" if all(share >= LATE[1] for share in shares.values()) else "degraded",
             f"{channel} from {host}: {100 * late:.0f}% of its events reach the index more than {human(n.allowance)} after they "
             f"happen (95% within {human(_quantile(cur.lags[key], 0.95))}" + (f"; the baseline: {human(before['p95'])}" if before else "")
-            + f"): the scheduled search reads each slice {human(n.allowance)} after it closes and never sees them",
+            + (f"): a search that reads each slice {human(n.allowance)} after it closes, as the library's do, never sees them; the "
+               "wait of your own search is not read" if n.yours else
+               f"): the scheduled search reads each slice {human(n.allowance)} after it closes and never sees them"),
             "a forwarder backlog or a clock that is off: fix it, or give the searches a longer wait"))
-    if scheduler is not None:
+    if scheduler is not None and n.yours:
+        v.findings.append(Finding("note", "note", "its schedule is not read: the search that runs this rule is yours, "
+                                                  "not one of the library's app"))
+    elif scheduler is not None:
         runs = scheduler.get(n.search)
         if runs is None:
             v.findings.append(Finding("schedule", "blind", f"no run of '{n.search}' in the scheduler's record",
@@ -698,7 +790,8 @@ def to_json(base: Measure, cur: Measure, verdicts: list[Verdict]) -> dict:
                         "profile": cur.profile},
             "summary": dict(Counter(v.verdict for v in verdicts)),
             "detections": [{"detection": v.detection, "verdict": v.verdict, "feeds": list(v.feeds),
-                            "findings": [{"check": f.check, "level": f.level, "text": f.text, "fix": f.fix} for f in v.findings]}
+                            "findings": [{"check": f.check, "level": f.level, "text": f.text, "fix": f.fix} for f in v.findings],
+                            **({"yours": True} if v.yours else {})}
                            for v in verdicts]}
 
 
@@ -713,7 +806,7 @@ def causes(verdicts: list[Verdict]) -> list[tuple[Finding, list[tuple[str, str]]
                                                     entry[0].text))
 
 
-def show(base: Measure, cur: Measure, verdicts: list[Verdict], detail: bool = False) -> None:
+def show(base: Measure, cur: Measure, verdicts: list[Verdict], detail: bool = False, unread: Sequence[dict] = ()) -> None:
     colour = {"healthy": GREEN, "degraded": YELLOW, "blind": RED, "unknown": DIM}
     print(f"{BOLD}RASD-Health · baseline {human(base.hours * 3600)} ({base.events} events, {len(base.hosts)} hosts) → "
           f"current {human(cur.hours * 3600)} ({cur.events} events, {len(cur.hosts)} hosts) · profile {cur.profile}{RESET}\n")
@@ -725,22 +818,28 @@ def show(base: Measure, cur: Measure, verdicts: list[Verdict], detail: bool = Fa
             print(f"  {colour[worst]}{f.check:<10}{RESET} {f.text}")
             if f.fix:
                 print(f"  {'':<10} {DIM}→ {f.fix}{RESET}")
+            mine = {v.detection for v in verdicts if v.yours}
             for level in ("blind", "degraded"):
-                names = [d for d, lv in touched if lv == level]
+                names = [d + (" (yours)" if d in mine else "") for d, lv in touched if lv == level]
                 if names:
                     print(f"  {'':<10} {colour[level]}{level.upper()}{RESET} {', '.join(names)}")
         print()
     print(f"{BOLD}Verdicts{RESET}")
     for v in verdicts:
         checks = list(dict.fromkeys(f.check for f in v.findings if f.level != "note"))
-        print(f"  {colour[v.verdict]}{v.verdict.upper():<9}{RESET} {v.detection:<48} {DIM}{', '.join(checks)}{RESET}")
-        if detail or v.verdict == "unknown":
+        name = v.detection + (" (yours)" if v.yours else "")
+        print(f"  {colour[v.verdict]}{v.verdict.upper():<9}{RESET} {name:<48} {DIM}{', '.join(checks)}{RESET}")
+        if detail or v.verdict == "unknown" or v.yours:
             for f in v.findings:
                 if f.level == "note":
                     print(f"            {DIM}{f.text}{RESET}")
+    for u in unread:
+        print(f"  {DIM}NOT READ  {u['detection'] + ' (yours)':<48} {u['why']}{RESET}")
     tally = Counter(v.verdict for v in verdicts)
+    yours = sum(1 for v in verdicts if v.yours)
     print(f"\n{BOLD}{tally.get('blind', 0)} blind · {tally.get('degraded', 0)} degraded · {tally.get('healthy', 0)} healthy · "
-          f"{tally.get('unknown', 0)} unknown{RESET}")
+          f"{tally.get('unknown', 0)} unknown{RESET}" + (f" · {yours} of them yours" if yours else "")
+          + (f" · {len(unread)} of yours not read" if unread else ""))
     if cur.undated:
         print(f"{DIM}{cur.undated} events without a readable time were left out{RESET}")
 
@@ -820,9 +919,12 @@ def _carrier_test(clause: str) -> str:
 def spl_feeds(wanted: list[Need], window: str, mark: str = "") -> list[str]:
     """One streaming subsearch per log source, each event labelled with the feed it belongs to."""
     eid = _spl_field("EventID")
+    only = read_kinds(wanted)
     legs = []
     for source, info in _sources(wanted).items():
         base = " ".join(str(MAPPINGS["spl"]["logsources"][source]).split())
+        if source in only:
+            base += f' {_spl_field(only[source][0])} IN ({", ".join(only[source][1])})'
         if info["whole"] or not info["ids"]:
             legs.append(f'[search {base} {window} | eval feed="{source}"{mark}]')
         if info["ids"]:
@@ -932,9 +1034,12 @@ def kql_carriers(wanted: list[Need]) -> list[dict]:
 
 
 def kql_feeds(wanted: list[Need], when: str, tail: str) -> list[str]:
+    only = read_kinds(wanted)
     legs = []
     for source, info in _sources(wanted).items():
         base = " ".join(str(MAPPINGS["kql"]["logsources"][source]).split())
+        if source in only:
+            base += f' | where {_kql_field(only[source][0])} in ({", ".join(only[source][1])})'
         host = (((MAPPINGS.get("health") or {}).get("kql_hosts")) or {}).get(source, "Computer")
         if info["whole"] or not info["ids"]:
             legs.append(f'({base} | where {when} | extend feed = "{source}", host_ = tostring({host}){tail})')
@@ -978,6 +1083,9 @@ def kql_watchdogs(wanted: list[Need]) -> dict[str, str]:
             continue
         columns = [_kql_field(f) for f in names]
         base = " ".join(str(MAPPINGS["kql"]["logsources"][source]).split())
+        if source in read_kinds(wanted):
+            field, values = read_kinds(wanted)[source]
+            base += f' | where {_kql_field(field)} in ({", ".join(values)})'
         extend = " ".join(kql_eventdata({"detection": {"selection": dict.fromkeys(names, "x")}}, source,
                                         MAPPINGS["kql"].get("fields") or {}).split())
         counts = ", ".join(f"{c}_ = countif(isnotempty({c}))" for c in columns)
@@ -1236,6 +1344,8 @@ def main() -> int:
     ap.add_argument("--until", metavar="TIME", help="when the export was taken, if later than its newest event (UTC)")
     ap.add_argument("--profile", help="telemetry profile from profiles/ (or 'auto') the exports are written in")
     ap.add_argument("--filter", help="only the detections whose id contains this text")
+    ap.add_argument("--rules", nargs="+", default=[], metavar="PATH",
+                    help="Sigma rules of your own, files or folders: each is judged beside the library's")
     ap.add_argument("--json", metavar="FILE", help="also write the verdicts as JSON")
     ap.add_argument("--strict", action="store_true", help="exit 1 when a detection is blind or degraded")
     ap.add_argument("--detail", action="store_true", help="also print, per detection, how each kind of event was judged")
@@ -1243,10 +1353,20 @@ def main() -> int:
     ap.add_argument("--write", action="store_true", help="regenerate the watchdogs and their page")
     ap.add_argument("--check", action="store_true", help="fail when the generated files are out of date (CI)")
     args = ap.parse_args()
-    wanted = needs(args.filter)
+    own: list = []
+    unread: list[dict] = []
+    if args.rules:
+        import ownrules                                 # imported here: ownrules is loaded only when a rule is given
+        try:
+            own, unread = ownrules.load(args.rules)
+        except ownrules.OwnRulesError as e:
+            raise HealthError(str(e)) from e
+    wanted = needs(args.filter, own)
     if args.write or args.check:
         if args.logs or args.baseline:
             ap.error("--write and --check take no export")
+        if args.rules:
+            ap.error("--write and --check are for the library's watchdogs: they take no rules of your own")
         if args.write:
             for path, text in render(needs()).items():
                 write_output(path, text)
@@ -1288,10 +1408,14 @@ def main() -> int:
     cur = load(logs, wanted, args.profile, until)
     scheduler = read_scheduler(scheduler_path) if scheduler_path else None
     verdicts = assess(base, cur, wanted, scheduler)
-    show(base, cur, verdicts, args.detail)
+    show(base, cur, verdicts, args.detail, unread)
     if args.json:
-        write_output(args.json, json.dumps(to_json(base, cur, verdicts), indent=2) + "\n")
+        doc = to_json(base, cur, verdicts)
+        if args.rules:
+            doc["not_read"] = unread
+        write_output(args.json, json.dumps(doc, indent=2) + "\n")
     bad = any(v.verdict in ("blind", "degraded") for v in verdicts)
+    print(techniques.after("health", {"verdicts": [v.verdict for v in verdicts]}, " ".join(str(p) for p in logs)))
     return 1 if args.strict and bad else 0
 
 

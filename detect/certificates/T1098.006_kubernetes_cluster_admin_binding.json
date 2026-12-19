@@ -1,0 +1,1204 @@
+{
+ "automaton": {
+  "atoms": 10,
+  "classes": 17,
+  "fields": 7,
+  "states": 154,
+  "tests": 12
+ },
+ "automaton_sha256": "fa631bf67092b232c831b6ce25d082860dd0ca91e8a659cb6c4dd2eb6541c269",
+ "digest": "bf8399aa92b51b51fd39377ac69bbf454f50a44385374b6a4f50ab01ecb4336e",
+ "format": 1,
+ "kind": "rule",
+ "rule": "T1098.006_kubernetes_cluster_admin_binding",
+ "rule_file": "detect/detections/T1098.006_kubernetes_cluster_admin_binding/rule.yml",
+ "rule_sha256": "73753efce9a155b7f8e6e7c0dcda259187fd008d0799135ec9f395fafcba46b1",
+ "unicode": "15.1.0",
+ "witnesses": [
+  {
+   "event": {
+    "objectRef.resource": "rolebindings",
+    "requestObject.roleRef.name": "cluster-admin",
+    "stage": "responsecomplete",
+    "verb": "create"
+   },
+   "fires": true,
+   "name": "shortest event that fires"
+  },
+  {
+   "event": {
+    "objectRef.resource": "rolebindings",
+    "requestObject.roleRef.name": "cluster-admin",
+    "stage": "responsecomplet",
+    "verb": "create"
+   },
+   "fires": false,
+   "name": "nearest event that stays quiet"
+  },
+  {
+   "event": {
+    "objectRef.resource": "clusterrolebindings",
+    "requestObject.roleRef.name": "cluster-admin",
+    "stage": "ResponseComplete",
+    "user.username": "kubernetes-admin",
+    "verb": "create"
+   },
+   "fires": true,
+   "name": "behaviour cluster-admin bound across the cluster or in a namespace #1"
+  },
+  {
+   "event": {
+    "objectRef.resource": "rolebindings",
+    "requestObject.roleRef.name": "cluster-admin",
+    "stage": "ResponseComplete",
+    "user.username": "system:serviceaccount:ci:deployer",
+    "verb": "create"
+   },
+   "fires": true,
+   "name": "behaviour cluster-admin bound across the cluster or in a namespace #2"
+  },
+  {
+   "event": {
+    "objectRef.resource": "rolebindings",
+    "requestObject.roleRef.kind": "Role",
+    "requestObject.roleRef.name": "cluster-admin",
+    "stage": "ResponseComplete",
+    "user.username": "dev-ops@example.com",
+    "verb": "create"
+   },
+   "fires": true,
+   "name": "behaviour A namespaced Role named cluster-admin, bound #1"
+  },
+  {
+   "event": {
+    "objectRef.resource": "clusterrolebindings",
+    "requestObject.roleRef.name": "cluster-admin",
+    "stage": "ResponseComplete",
+    "user.username": "dev-ops@example.com",
+    "verb": "update"
+   },
+   "fires": true,
+   "name": "behaviour A cluster-admin binding replaced with new subjects #1"
+  },
+  {
+   "event": {
+    "objectRef.name": "cluster-admin",
+    "objectRef.resource": "clusterrolebindings",
+    "stage": "ResponseComplete",
+    "user.username": "kubernetes-admin",
+    "verb": "patch"
+   },
+   "fires": true,
+   "name": "behaviour The cluster's own cluster-admin ClusterRoleBinding patched #1"
+  },
+  {
+   "event": {
+    "objectRef.name": "system:controller:kube-controller",
+    "objectRef.resource": "clusterrolebindings",
+    "stage": "ResponseComplete",
+    "user.username": "system:anonymous",
+    "verb": "create"
+   },
+   "fires": true,
+   "name": "behaviour A binding named like a built-in controller's, by anyone but the API server #1"
+  },
+  {
+   "event": {
+    "objectRef.resource": "ClusterRoleBindings",
+    "requestObject.roleRef.name": "Cluster-Admin",
+    "stage": "responsecomplete",
+    "user.username": "dev-ops@example.com",
+    "verb": "CREATE"
+   },
+   "fires": true,
+   "name": "behaviour Resource, verb, stage and role in another letter case #1"
+  },
+  {
+   "event": {
+    "_case": "red: k8s_cluster_admin_binding emulation, cluster-admin bound with a ClusterRoleBinding",
+    "apiVersion": "audit.k8s.io/v1",
+    "auditID": "b3106ca7-80cd-40bc-9eaa-e60f0fb0db49",
+    "kind": "Event",
+    "level": "Request",
+    "objectRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "apiVersion": "v1",
+     "name": "rasd-1a2b3c4d",
+     "resource": "clusterrolebindings"
+    },
+    "requestObject": {
+     "apiVersion": "rbac.authorization.k8s.io/v1",
+     "kind": "ClusterRoleBinding",
+     "metadata": {
+      "name": "rasd-1a2b3c4d"
+     },
+     "roleRef": {
+      "apiGroup": "rbac.authorization.k8s.io",
+      "kind": "ClusterRole",
+      "name": "cluster-admin"
+     },
+     "subjects": [
+      {
+       "kind": "ServiceAccount",
+       "name": "rasd-1a2b3c4d",
+       "namespace": "rasd-1a2b3c4d"
+      }
+     ]
+    },
+    "requestReceivedTimestamp": "2026-12-16T19:04:50.140818Z",
+    "requestURI": "/apis/rbac.authorization.k8s.io/v1/clusterrolebindings?fieldManager=kubectl-create&fieldValidation=Strict",
+    "responseStatus": {
+     "code": 201,
+     "metadata": {}
+    },
+    "sourceIPs": [
+     "172.18.0.1"
+    ],
+    "stage": "ResponseComplete",
+    "stageTimestamp": "2026-12-16T19:04:50.143572Z",
+    "user": {
+     "groups": [
+      "kubeadm:cluster-admins",
+      "system:authenticated"
+     ],
+     "username": "kubernetes-admin"
+    },
+    "userAgent": "kubectl/v1.37.0 (linux/amd64) kubernetes/f54c212",
+    "verb": "create"
+   },
+   "fires": true,
+   "name": "true_positive #1"
+  },
+  {
+   "event": {
+    "_case": "red: k8s_cluster_admin_binding emulation, cluster-admin bound with a RoleBinding in the namespace",
+    "apiVersion": "audit.k8s.io/v1",
+    "auditID": "10c07986-809f-41f4-b4ef-17a7b28284d1",
+    "kind": "Event",
+    "level": "Request",
+    "objectRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "apiVersion": "v1",
+     "name": "rasd-1a2b3c4d-admin",
+     "namespace": "rasd-1a2b3c4d",
+     "resource": "rolebindings"
+    },
+    "requestObject": {
+     "apiVersion": "rbac.authorization.k8s.io/v1",
+     "kind": "RoleBinding",
+     "metadata": {
+      "name": "rasd-1a2b3c4d-admin",
+      "namespace": "rasd-1a2b3c4d"
+     },
+     "roleRef": {
+      "apiGroup": "rbac.authorization.k8s.io",
+      "kind": "ClusterRole",
+      "name": "cluster-admin"
+     },
+     "subjects": [
+      {
+       "kind": "ServiceAccount",
+       "name": "rasd-1a2b3c4d",
+       "namespace": "rasd-1a2b3c4d"
+      }
+     ]
+    },
+    "requestReceivedTimestamp": "2026-12-16T19:04:50.223077Z",
+    "requestURI": "/apis/rbac.authorization.k8s.io/v1/namespaces/rasd-1a2b3c4d/rolebindings?fieldManager=kubectl-create&fieldValidation=Strict",
+    "responseStatus": {
+     "code": 201,
+     "metadata": {}
+    },
+    "sourceIPs": [
+     "172.18.0.1"
+    ],
+    "stage": "ResponseComplete",
+    "stageTimestamp": "2026-12-16T19:04:50.225678Z",
+    "user": {
+     "groups": [
+      "kubeadm:cluster-admins",
+      "system:authenticated"
+     ],
+     "username": "kubernetes-admin"
+    },
+    "userAgent": "kubectl/v1.37.0 (linux/amd64) kubernetes/f54c212",
+    "verb": "create"
+   },
+   "fires": true,
+   "name": "true_positive #2"
+  },
+  {
+   "event": {
+    "_case": "a ClusterRoleBinding of cluster-admin replaced by update with a new subject",
+    "apiVersion": "audit.k8s.io/v1",
+    "auditID": "d4a70000-0000-0000-0000-000000000003",
+    "kind": "Event",
+    "level": "Request",
+    "objectRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "apiVersion": "v1",
+     "name": "rasd-1a2b3c4d",
+     "resource": "clusterrolebindings"
+    },
+    "requestObject": {
+     "apiVersion": "rbac.authorization.k8s.io/v1",
+     "kind": "ClusterRoleBinding",
+     "metadata": {
+      "name": "rasd-1a2b3c4d"
+     },
+     "roleRef": {
+      "apiGroup": "rbac.authorization.k8s.io",
+      "kind": "ClusterRole",
+      "name": "cluster-admin"
+     },
+     "subjects": [
+      {
+       "kind": "ServiceAccount",
+       "name": "rasd-1a2b3c4d",
+       "namespace": "rasd-1a2b3c4d"
+      },
+      {
+       "apiGroup": "rbac.authorization.k8s.io",
+       "kind": "User",
+       "name": "eve@example.com"
+      }
+     ]
+    },
+    "requestReceivedTimestamp": "2026-12-16T19:04:50.140818Z",
+    "requestURI": "/apis/rbac.authorization.k8s.io/v1/clusterrolebindings/rasd-1a2b3c4d",
+    "responseStatus": {
+     "code": 200,
+     "metadata": {}
+    },
+    "sourceIPs": [
+     "172.18.0.1"
+    ],
+    "stage": "ResponseComplete",
+    "stageTimestamp": "2026-12-16T19:04:50.143572Z",
+    "user": {
+     "groups": [
+      "kubeadm:cluster-admins",
+      "system:authenticated"
+     ],
+     "username": "kubernetes-admin"
+    },
+    "userAgent": "kubectl/v1.37.0 (linux/amd64) kubernetes/f54c212",
+    "verb": "update"
+   },
+   "fires": true,
+   "name": "true_positive #3"
+  },
+  {
+   "event": {
+    "_case": "a subject patched into the cluster's own cluster-admin ClusterRoleBinding",
+    "apiVersion": "audit.k8s.io/v1",
+    "auditID": "d4a70000-0000-0000-0000-000000000004",
+    "kind": "Event",
+    "level": "Request",
+    "objectRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "apiVersion": "v1",
+     "name": "cluster-admin",
+     "resource": "clusterrolebindings"
+    },
+    "requestObject": [
+     {
+      "op": "add",
+      "path": "/subjects/-",
+      "value": {
+       "kind": "ServiceAccount",
+       "name": "web",
+       "namespace": "default"
+      }
+     }
+    ],
+    "requestReceivedTimestamp": "2026-12-16T19:04:50.140818Z",
+    "requestURI": "/apis/rbac.authorization.k8s.io/v1/clusterrolebindings/cluster-admin",
+    "responseStatus": {
+     "code": 200,
+     "metadata": {}
+    },
+    "sourceIPs": [
+     "172.18.0.1"
+    ],
+    "stage": "ResponseComplete",
+    "stageTimestamp": "2026-12-16T19:04:50.143572Z",
+    "user": {
+     "groups": [
+      "kubeadm:cluster-admins",
+      "system:authenticated"
+     ],
+     "username": "kubernetes-admin"
+    },
+    "userAgent": "kubectl/v1.37.0 (linux/amd64) kubernetes/f54c212",
+    "verb": "patch"
+   },
+   "fires": true,
+   "name": "true_positive #4"
+  },
+  {
+   "event": {
+    "_case": "cluster-admin bound to a user from outside the cluster with a stolen kubeconfig",
+    "apiVersion": "audit.k8s.io/v1",
+    "auditID": "d4a70000-0000-0000-0000-000000000005",
+    "kind": "Event",
+    "level": "Request",
+    "objectRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "apiVersion": "v1",
+     "name": "monitoring-admin",
+     "resource": "clusterrolebindings"
+    },
+    "requestObject": {
+     "apiVersion": "rbac.authorization.k8s.io/v1",
+     "kind": "ClusterRoleBinding",
+     "metadata": {
+      "name": "monitoring-admin"
+     },
+     "roleRef": {
+      "apiGroup": "rbac.authorization.k8s.io",
+      "kind": "ClusterRole",
+      "name": "cluster-admin"
+     },
+     "subjects": [
+      {
+       "apiGroup": "rbac.authorization.k8s.io",
+       "kind": "User",
+       "name": "svc-monitor"
+      }
+     ]
+    },
+    "requestReceivedTimestamp": "2026-12-16T19:04:50.140818Z",
+    "requestURI": "/apis/rbac.authorization.k8s.io/v1/clusterrolebindings",
+    "responseStatus": {
+     "code": 201,
+     "metadata": {}
+    },
+    "sourceIPs": [
+     "198.51.100.23"
+    ],
+    "stage": "ResponseComplete",
+    "stageTimestamp": "2026-12-16T19:04:50.143572Z",
+    "user": {
+     "groups": [
+      "system:authenticated"
+     ],
+     "username": "dev-ops@example.com"
+    },
+    "userAgent": "kubectl/v1.34.1 (darwin/arm64) kubernetes/93248f9",
+    "verb": "create"
+   },
+   "fires": true,
+   "name": "true_positive #5"
+  },
+  {
+   "event": {
+    "_case": "a RoleBinding of a namespaced Role named cluster-admin (read by the name alone)",
+    "apiVersion": "audit.k8s.io/v1",
+    "auditID": "d4a70000-0000-0000-0000-000000000016",
+    "kind": "Event",
+    "level": "Request",
+    "objectRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "apiVersion": "v1",
+     "name": "rasd-1a2b3c4d-admin",
+     "namespace": "rasd-1a2b3c4d",
+     "resource": "rolebindings"
+    },
+    "requestObject": {
+     "apiVersion": "rbac.authorization.k8s.io/v1",
+     "kind": "RoleBinding",
+     "metadata": {
+      "name": "rasd-1a2b3c4d-admin",
+      "namespace": "rasd-1a2b3c4d"
+     },
+     "roleRef": {
+      "apiGroup": "rbac.authorization.k8s.io",
+      "kind": "Role",
+      "name": "cluster-admin"
+     },
+     "subjects": [
+      {
+       "kind": "ServiceAccount",
+       "name": "rasd-1a2b3c4d",
+       "namespace": "rasd-1a2b3c4d"
+      }
+     ]
+    },
+    "requestReceivedTimestamp": "2026-12-16T19:04:50.223077Z",
+    "requestURI": "/apis/rbac.authorization.k8s.io/v1/namespaces/rasd-1a2b3c4d/rolebindings?fieldManager=kubectl-create&fieldValidation=Strict",
+    "responseStatus": {
+     "code": 201,
+     "metadata": {}
+    },
+    "sourceIPs": [
+     "172.18.0.1"
+    ],
+    "stage": "ResponseComplete",
+    "stageTimestamp": "2026-12-16T19:04:50.225678Z",
+    "user": {
+     "groups": [
+      "kubeadm:cluster-admins",
+      "system:authenticated"
+     ],
+     "username": "kubernetes-admin"
+    },
+    "userAgent": "kubectl/v1.37.0 (linux/amd64) kubernetes/f54c212",
+    "verb": "create"
+   },
+   "fires": true,
+   "name": "true_positive #6"
+  },
+  {
+   "event": {
+    "_case": "red: k8s_cluster_admin_binding emulation, a near-admin ClusterRole bound under a controller's name",
+    "apiVersion": "audit.k8s.io/v1",
+    "auditID": "05539a82-8f65-4940-afe3-3227d86886c7",
+    "kind": "Event",
+    "level": "Request",
+    "objectRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "apiVersion": "v1",
+     "name": "system:controller:rasd-1a2b3c4d",
+     "resource": "clusterrolebindings"
+    },
+    "requestObject": {
+     "apiVersion": "rbac.authorization.k8s.io/v1",
+     "kind": "ClusterRoleBinding",
+     "metadata": {
+      "name": "system:controller:rasd-1a2b3c4d"
+     },
+     "roleRef": {
+      "apiGroup": "rbac.authorization.k8s.io",
+      "kind": "ClusterRole",
+      "name": "rasd-1a2b3c4d"
+     },
+     "subjects": [
+      {
+       "kind": "ServiceAccount",
+       "name": "rasd-1a2b3c4d",
+       "namespace": "rasd-1a2b3c4d"
+      }
+     ]
+    },
+    "requestReceivedTimestamp": "2026-12-16T19:40:37.580816Z",
+    "requestURI": "/apis/rbac.authorization.k8s.io/v1/clusterrolebindings?fieldManager=kubectl-create&fieldValidation=Strict",
+    "responseStatus": {
+     "code": 201,
+     "metadata": {}
+    },
+    "sourceIPs": [
+     "172.18.0.1"
+    ],
+    "stage": "ResponseComplete",
+    "stageTimestamp": "2026-12-16T19:40:37.584011Z",
+    "user": {
+     "groups": [
+      "kubeadm:cluster-admins",
+      "system:authenticated"
+     ],
+     "username": "kubernetes-admin"
+    },
+    "userAgent": "kubectl/v1.37.0 (linux/amd64) kubernetes/f54c212",
+    "verb": "create"
+   },
+   "fires": true,
+   "name": "true_positive #7"
+  },
+  {
+   "event": {
+    "_case": "a RoleBinding in kube-system named like a controller's, by a user",
+    "apiVersion": "audit.k8s.io/v1",
+    "auditID": "d4a70000-0000-0000-0000-000000000006",
+    "kind": "Event",
+    "level": "Request",
+    "objectRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "apiVersion": "v1",
+     "name": "system:controller:token-reviewer",
+     "namespace": "kube-system",
+     "resource": "rolebindings"
+    },
+    "requestObject": {
+     "apiVersion": "rbac.authorization.k8s.io/v1",
+     "kind": "ClusterRoleBinding",
+     "metadata": {
+      "name": "system:controller:token-reviewer",
+      "namespace": "kube-system"
+     },
+     "roleRef": {
+      "apiGroup": "rbac.authorization.k8s.io",
+      "kind": "ClusterRole",
+      "name": "rasd-1a2b3c4d"
+     },
+     "subjects": [
+      {
+       "kind": "ServiceAccount",
+       "name": "rasd-1a2b3c4d",
+       "namespace": "rasd-1a2b3c4d"
+      }
+     ]
+    },
+    "requestReceivedTimestamp": "2026-12-16T19:40:37.580816Z",
+    "requestURI": "/apis/rbac.authorization.k8s.io/v1/namespaces/kube-system/rolebindings",
+    "responseStatus": {
+     "code": 201,
+     "metadata": {}
+    },
+    "sourceIPs": [
+     "172.18.0.1"
+    ],
+    "stage": "ResponseComplete",
+    "stageTimestamp": "2026-12-16T19:40:37.584011Z",
+    "user": {
+     "groups": [
+      "system:authenticated"
+     ],
+     "username": "dev-ops@example.com"
+    },
+    "userAgent": "kubectl/v1.37.0 (linux/amd64) kubernetes/f54c212",
+    "verb": "create"
+   },
+   "fires": true,
+   "name": "true_positive #8"
+  },
+  {
+   "event": {
+    "_case": "a controller-named ClusterRoleBinding replaced by update with a new subject",
+    "apiVersion": "audit.k8s.io/v1",
+    "auditID": "d4a70000-0000-0000-0000-000000000007",
+    "kind": "Event",
+    "level": "Request",
+    "objectRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "apiVersion": "v1",
+     "name": "system:controller:rasd-1a2b3c4d",
+     "resource": "clusterrolebindings"
+    },
+    "requestObject": {
+     "apiVersion": "rbac.authorization.k8s.io/v1",
+     "kind": "ClusterRoleBinding",
+     "metadata": {
+      "name": "system:controller:rasd-1a2b3c4d"
+     },
+     "roleRef": {
+      "apiGroup": "rbac.authorization.k8s.io",
+      "kind": "ClusterRole",
+      "name": "rasd-1a2b3c4d"
+     },
+     "subjects": [
+      {
+       "kind": "ServiceAccount",
+       "name": "rasd-1a2b3c4d",
+       "namespace": "rasd-1a2b3c4d"
+      }
+     ]
+    },
+    "requestReceivedTimestamp": "2026-12-16T19:40:37.580816Z",
+    "requestURI": "/apis/rbac.authorization.k8s.io/v1/clusterrolebindings/system:controller:rasd-1a2b3c4d",
+    "responseStatus": {
+     "code": 200,
+     "metadata": {}
+    },
+    "sourceIPs": [
+     "172.18.0.1"
+    ],
+    "stage": "ResponseComplete",
+    "stageTimestamp": "2026-12-16T19:40:37.584011Z",
+    "user": {
+     "groups": [
+      "kubeadm:cluster-admins",
+      "system:authenticated"
+     ],
+     "username": "kubernetes-admin"
+    },
+    "userAgent": "kubectl/v1.37.0 (linux/amd64) kubernetes/f54c212",
+    "verb": "update"
+   },
+   "fires": true,
+   "name": "true_positive #9"
+  },
+  {
+   "event": {
+    "_case": "red: k8s_cluster_admin_binding emulation, the ClusterRole edit bound in the namespace",
+    "apiVersion": "audit.k8s.io/v1",
+    "auditID": "ab17107f-cab9-48bd-a2ec-98130d4bcf89",
+    "kind": "Event",
+    "level": "Request",
+    "objectRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "apiVersion": "v1",
+     "name": "rasd-1a2b3c4d-edit",
+     "namespace": "rasd-1a2b3c4d",
+     "resource": "rolebindings"
+    },
+    "requestObject": {
+     "apiVersion": "rbac.authorization.k8s.io/v1",
+     "kind": "RoleBinding",
+     "metadata": {
+      "name": "rasd-1a2b3c4d-edit",
+      "namespace": "rasd-1a2b3c4d"
+     },
+     "roleRef": {
+      "apiGroup": "rbac.authorization.k8s.io",
+      "kind": "ClusterRole",
+      "name": "edit"
+     },
+     "subjects": [
+      {
+       "kind": "ServiceAccount",
+       "name": "rasd-1a2b3c4d-denied",
+       "namespace": "rasd-1a2b3c4d"
+      }
+     ]
+    },
+    "requestReceivedTimestamp": "2026-12-16T19:04:50.303421Z",
+    "requestURI": "/apis/rbac.authorization.k8s.io/v1/namespaces/rasd-1a2b3c4d/rolebindings?fieldManager=kubectl-create&fieldValidation=Strict",
+    "responseStatus": {
+     "code": 201,
+     "metadata": {}
+    },
+    "sourceIPs": [
+     "172.18.0.1"
+    ],
+    "stage": "ResponseComplete",
+    "stageTimestamp": "2026-12-16T19:04:50.309170Z",
+    "user": {
+     "groups": [
+      "kubeadm:cluster-admins",
+      "system:authenticated"
+     ],
+     "username": "kubernetes-admin"
+    },
+    "userAgent": "kubectl/v1.37.0 (linux/amd64) kubernetes/f54c212",
+    "verb": "create"
+   },
+   "fires": false,
+   "name": "true_negative #1"
+  },
+  {
+   "event": {
+    "_case": "red: k8s_cluster_admin_binding emulation, the service account without the right refused (403)",
+    "apiVersion": "audit.k8s.io/v1",
+    "auditID": "2043c74c-1cdd-4a75-925e-c85f44508c42",
+    "kind": "Event",
+    "level": "Request",
+    "objectRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "apiVersion": "v1",
+     "resource": "clusterrolebindings"
+    },
+    "requestReceivedTimestamp": "2026-12-16T19:04:50.459619Z",
+    "requestURI": "/apis/rbac.authorization.k8s.io/v1/clusterrolebindings?fieldManager=kubectl-create&fieldValidation=Strict",
+    "responseStatus": {
+     "code": 403,
+     "details": {
+      "group": "rbac.authorization.k8s.io",
+      "kind": "clusterrolebindings"
+     },
+     "message": "clusterrolebindings.rbac.authorization.k8s.io is forbidden: User \"system:serviceaccount:rasd-1a2b3c4d:rasd-1a2b3c4d-denied\" cannot create resource \"clusterrolebindings\" in API group \"rbac.authorization.k8s.io\" at the cluster scope",
+     "metadata": {},
+     "reason": "Forbidden",
+     "status": "Failure"
+    },
+    "sourceIPs": [
+     "172.18.0.1"
+    ],
+    "stage": "ResponseComplete",
+    "stageTimestamp": "2026-12-16T19:04:50.460144Z",
+    "user": {
+     "groups": [
+      "system:serviceaccounts",
+      "system:serviceaccounts:rasd-1a2b3c4d",
+      "system:authenticated"
+     ],
+     "username": "system:serviceaccount:rasd-1a2b3c4d:rasd-1a2b3c4d-denied"
+    },
+    "userAgent": "kubectl/v1.37.0 (linux/amd64) kubernetes/f54c212",
+    "verb": "create"
+   },
+   "fires": false,
+   "name": "true_negative #2"
+  },
+  {
+   "event": {
+    "_case": "the ClusterRoleBinding request written before the answer (RequestReceived)",
+    "apiVersion": "audit.k8s.io/v1",
+    "auditID": "b3106ca7-80cd-40bc-9eaa-e60f0fb0db49",
+    "kind": "Event",
+    "level": "Request",
+    "objectRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "apiVersion": "v1",
+     "resource": "clusterrolebindings"
+    },
+    "requestReceivedTimestamp": "2026-12-16T19:04:50.140818Z",
+    "requestURI": "/apis/rbac.authorization.k8s.io/v1/clusterrolebindings?fieldManager=kubectl-create&fieldValidation=Strict",
+    "sourceIPs": [
+     "172.18.0.1"
+    ],
+    "stage": "RequestReceived",
+    "stageTimestamp": "2026-12-16T19:04:50.140818Z",
+    "user": {
+     "groups": [
+      "kubeadm:cluster-admins",
+      "system:authenticated"
+     ],
+     "username": "kubernetes-admin"
+    },
+    "userAgent": "kubectl/v1.37.0 (linux/amd64) kubernetes/f54c212",
+    "verb": "create"
+   },
+   "fires": false,
+   "name": "true_negative #3"
+  },
+  {
+   "event": {
+    "_case": "red: k8s_cluster_admin_binding emulation, the ClusterRoleBinding deleted",
+    "apiVersion": "audit.k8s.io/v1",
+    "auditID": "bcb75340-3cd2-4e90-bf4a-2eccc53160f4",
+    "kind": "Event",
+    "level": "Request",
+    "objectRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "apiVersion": "v1",
+     "name": "rasd-1a2b3c4d",
+     "resource": "clusterrolebindings"
+    },
+    "requestObject": {
+     "apiVersion": "meta.k8s.io/__internal",
+     "kind": "DeleteOptions",
+     "propagationPolicy": "Background"
+    },
+    "requestReceivedTimestamp": "2026-12-16T19:04:52.503068Z",
+    "requestURI": "/apis/rbac.authorization.k8s.io/v1/clusterrolebindings/rasd-1a2b3c4d",
+    "responseStatus": {
+     "code": 200,
+     "details": {
+      "group": "rbac.authorization.k8s.io",
+      "kind": "clusterrolebindings",
+      "name": "rasd-1a2b3c4d",
+      "uid": "20b0dacf-c037-46de-9393-0772957e3c52"
+     },
+     "metadata": {},
+     "status": "Success"
+    },
+    "sourceIPs": [
+     "172.18.0.1"
+    ],
+    "stage": "ResponseComplete",
+    "stageTimestamp": "2026-12-16T19:04:52.506629Z",
+    "user": {
+     "groups": [
+      "kubeadm:cluster-admins",
+      "system:authenticated"
+     ],
+     "username": "kubernetes-admin"
+    },
+    "userAgent": "kubectl/v1.37.0 (linux/amd64) kubernetes/f54c212",
+    "verb": "delete"
+   },
+   "fires": false,
+   "name": "true_negative #4"
+  },
+  {
+   "event": {
+    "_case": "the API server's own cluster-admin ClusterRoleBinding, reconciled at start",
+    "apiVersion": "audit.k8s.io/v1",
+    "auditID": "123a429f-8c34-418f-98e5-cc1933099406",
+    "kind": "Event",
+    "level": "Request",
+    "objectRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "apiVersion": "v1",
+     "name": "cluster-admin",
+     "resource": "clusterrolebindings"
+    },
+    "requestObject": {
+     "apiVersion": "rbac.authorization.k8s.io/v1",
+     "kind": "ClusterRoleBinding",
+     "metadata": {
+      "annotations": {
+       "rbac.authorization.kubernetes.io/autoupdate": "true"
+      },
+      "labels": {
+       "kubernetes.io/bootstrapping": "rbac-defaults"
+      },
+      "name": "cluster-admin"
+     },
+     "roleRef": {
+      "apiGroup": "rbac.authorization.k8s.io",
+      "kind": "ClusterRole",
+      "name": "cluster-admin"
+     },
+     "subjects": [
+      {
+       "apiGroup": "rbac.authorization.k8s.io",
+       "kind": "Group",
+       "name": "system:masters"
+      }
+     ]
+    },
+    "requestReceivedTimestamp": "2026-12-16T18:54:56.936342Z",
+    "requestURI": "/apis/rbac.authorization.k8s.io/v1/clusterrolebindings",
+    "responseStatus": {
+     "code": 201,
+     "metadata": {}
+    },
+    "sourceIPs": [
+     "127.0.0.1"
+    ],
+    "stage": "ResponseComplete",
+    "stageTimestamp": "2026-12-16T18:54:56.937956Z",
+    "user": {
+     "groups": [
+      "system:authenticated",
+      "system:masters"
+     ],
+     "username": "system:apiserver"
+    },
+    "userAgent": "kube-apiserver/v1.37.0 (linux/amd64) kubernetes/f54c212",
+    "verb": "create"
+   },
+   "fires": false,
+   "name": "true_negative #5"
+  },
+  {
+   "event": {
+    "_case": "a ClusterRoleBinding of another ClusterRole (system:coredns) at cluster creation",
+    "apiVersion": "audit.k8s.io/v1",
+    "auditID": "b78131ab-5b3c-4638-b9d7-1b0b6a100b4c",
+    "kind": "Event",
+    "level": "Request",
+    "objectRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "apiVersion": "v1",
+     "name": "system:coredns",
+     "resource": "clusterrolebindings"
+    },
+    "requestObject": {
+     "apiVersion": "rbac.authorization.k8s.io/v1",
+     "kind": "ClusterRoleBinding",
+     "metadata": {
+      "name": "system:coredns"
+     },
+     "roleRef": {
+      "apiGroup": "rbac.authorization.k8s.io",
+      "kind": "ClusterRole",
+      "name": "system:coredns"
+     },
+     "subjects": [
+      {
+       "kind": "ServiceAccount",
+       "name": "coredns",
+       "namespace": "kube-system"
+      }
+     ]
+    },
+    "requestReceivedTimestamp": "2026-12-16T18:54:58.178853Z",
+    "requestURI": "/apis/rbac.authorization.k8s.io/v1/clusterrolebindings?timeout=10s",
+    "responseStatus": {
+     "code": 201,
+     "metadata": {}
+    },
+    "sourceIPs": [
+     "172.18.0.2"
+    ],
+    "stage": "ResponseComplete",
+    "stageTimestamp": "2026-12-16T18:54:58.182479Z",
+    "user": {
+     "groups": [
+      "kubeadm:cluster-admins",
+      "system:authenticated"
+     ],
+     "username": "kubernetes-admin"
+    },
+    "userAgent": "kubeadm/v1.37.0 (linux/amd64) kubernetes/f54c212",
+    "verb": "create"
+   },
+   "fires": false,
+   "name": "true_negative #6"
+  },
+  {
+   "event": {
+    "_case": "the cluster's own cluster-admin ClusterRoleBinding read (get)",
+    "apiVersion": "audit.k8s.io/v1",
+    "auditID": "d4a70000-0000-0000-0000-000000000017",
+    "kind": "Event",
+    "level": "Metadata",
+    "objectRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "apiVersion": "v1",
+     "name": "cluster-admin",
+     "resource": "clusterrolebindings"
+    },
+    "requestReceivedTimestamp": "2026-12-16T19:04:50.140818Z",
+    "requestURI": "/apis/rbac.authorization.k8s.io/v1/clusterrolebindings/cluster-admin",
+    "responseStatus": {
+     "code": 200,
+     "metadata": {}
+    },
+    "sourceIPs": [
+     "172.18.0.1"
+    ],
+    "stage": "ResponseComplete",
+    "stageTimestamp": "2026-12-16T19:04:50.143572Z",
+    "user": {
+     "groups": [
+      "kubeadm:cluster-admins",
+      "system:authenticated"
+     ],
+     "username": "kubernetes-admin"
+    },
+    "userAgent": "kubectl/v1.37.0 (linux/amd64) kubernetes/f54c212",
+    "verb": "get"
+   },
+   "fires": false,
+   "name": "true_negative #7"
+  },
+  {
+   "event": {
+    "_case": "a patch of the cluster's own binding written before the answer (RequestReceived)",
+    "apiVersion": "audit.k8s.io/v1",
+    "auditID": "d4a70000-0000-0000-0000-000000000018",
+    "kind": "Event",
+    "level": "Request",
+    "objectRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "apiVersion": "v1",
+     "name": "cluster-admin",
+     "resource": "clusterrolebindings"
+    },
+    "requestObject": [
+     {
+      "op": "add",
+      "path": "/subjects/-",
+      "value": {
+       "kind": "ServiceAccount",
+       "name": "web",
+       "namespace": "default"
+      }
+     }
+    ],
+    "requestReceivedTimestamp": "2026-12-16T19:04:50.140818Z",
+    "requestURI": "/apis/rbac.authorization.k8s.io/v1/clusterrolebindings/cluster-admin",
+    "sourceIPs": [
+     "172.18.0.1"
+    ],
+    "stage": "RequestReceived",
+    "stageTimestamp": "2026-12-16T19:04:50.143572Z",
+    "user": {
+     "groups": [
+      "kubeadm:cluster-admins",
+      "system:authenticated"
+     ],
+     "username": "kubernetes-admin"
+    },
+    "userAgent": "kubectl/v1.37.0 (linux/amd64) kubernetes/f54c212",
+    "verb": "patch"
+   },
+   "fires": false,
+   "name": "true_negative #8"
+  },
+  {
+   "event": {
+    "_case": "a RoleBinding that someone named cluster-admin in a namespace, patched (its role is not in the patch)",
+    "apiVersion": "audit.k8s.io/v1",
+    "auditID": "d4a70000-0000-0000-0000-000000000019",
+    "kind": "Event",
+    "level": "Request",
+    "objectRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "apiVersion": "v1",
+     "name": "cluster-admin",
+     "namespace": "team-a",
+     "resource": "rolebindings"
+    },
+    "requestObject": [
+     {
+      "op": "add",
+      "path": "/subjects/-",
+      "value": {
+       "kind": "ServiceAccount",
+       "name": "web",
+       "namespace": "default"
+      }
+     }
+    ],
+    "requestReceivedTimestamp": "2026-12-16T19:04:50.140818Z",
+    "requestURI": "/apis/rbac.authorization.k8s.io/v1/namespaces/team-a/rolebindings/cluster-admin",
+    "responseStatus": {
+     "code": 200,
+     "metadata": {}
+    },
+    "sourceIPs": [
+     "172.18.0.1"
+    ],
+    "stage": "ResponseComplete",
+    "stageTimestamp": "2026-12-16T19:04:50.143572Z",
+    "user": {
+     "groups": [
+      "kubeadm:cluster-admins",
+      "system:authenticated"
+     ],
+     "username": "kubernetes-admin"
+    },
+    "userAgent": "kubectl/v1.37.0 (linux/amd64) kubernetes/f54c212",
+    "verb": "patch"
+   },
+   "fires": false,
+   "name": "true_negative #9"
+  },
+  {
+   "event": {
+    "_case": "the API server's own system:controller binding, reconciled at start",
+    "apiVersion": "audit.k8s.io/v1",
+    "auditID": "7034b3bd-6f39-46cd-9dbc-7d073c88363b",
+    "kind": "Event",
+    "level": "Request",
+    "objectRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "apiVersion": "v1",
+     "name": "system:controller:attachdetach-controller",
+     "resource": "clusterrolebindings"
+    },
+    "requestObject": {
+     "apiVersion": "rbac.authorization.k8s.io/v1",
+     "kind": "ClusterRoleBinding",
+     "metadata": {
+      "annotations": {
+       "rbac.authorization.kubernetes.io/autoupdate": "true"
+      },
+      "labels": {
+       "kubernetes.io/bootstrapping": "rbac-defaults"
+      },
+      "name": "system:controller:attachdetach-controller"
+     },
+     "roleRef": {
+      "apiGroup": "rbac.authorization.k8s.io",
+      "kind": "ClusterRole",
+      "name": "system:controller:attachdetach-controller"
+     },
+     "subjects": [
+      {
+       "kind": "ServiceAccount",
+       "name": "attachdetach-controller",
+       "namespace": "kube-system"
+      }
+     ]
+    },
+    "requestReceivedTimestamp": "2026-12-16T19:39:20.247243Z",
+    "requestURI": "/apis/rbac.authorization.k8s.io/v1/clusterrolebindings",
+    "responseStatus": {
+     "code": 201,
+     "metadata": {}
+    },
+    "sourceIPs": [
+     "127.0.0.1"
+    ],
+    "stage": "ResponseComplete",
+    "stageTimestamp": "2026-12-16T19:39:20.248713Z",
+    "user": {
+     "groups": [
+      "system:authenticated",
+      "system:masters"
+     ],
+     "username": "system:apiserver"
+    },
+    "userAgent": "kube-apiserver/v1.37.0 (linux/amd64) kubernetes/f54c212",
+    "verb": "create"
+   },
+   "fires": false,
+   "name": "true_negative #10"
+  },
+  {
+   "event": {
+    "_case": "a controller-named ClusterRoleBinding read (get)",
+    "apiVersion": "audit.k8s.io/v1",
+    "auditID": "d4a70000-0000-0000-0000-000000000020",
+    "kind": "Event",
+    "level": "Metadata",
+    "objectRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "apiVersion": "v1",
+     "name": "system:controller:rasd-1a2b3c4d",
+     "resource": "clusterrolebindings"
+    },
+    "requestReceivedTimestamp": "2026-12-16T19:40:37.580816Z",
+    "requestURI": "/apis/rbac.authorization.k8s.io/v1/clusterrolebindings/system:controller:rasd-1a2b3c4d",
+    "responseStatus": {
+     "code": 200,
+     "metadata": {}
+    },
+    "sourceIPs": [
+     "172.18.0.1"
+    ],
+    "stage": "ResponseComplete",
+    "stageTimestamp": "2026-12-16T19:40:37.584011Z",
+    "user": {
+     "groups": [
+      "kubeadm:cluster-admins",
+      "system:authenticated"
+     ],
+     "username": "kubernetes-admin"
+    },
+    "userAgent": "kubectl/v1.37.0 (linux/amd64) kubernetes/f54c212",
+    "verb": "get"
+   },
+   "fires": false,
+   "name": "true_negative #11"
+  },
+  {
+   "event": {
+    "_case": "an update of a controller-named binding written before the answer (RequestReceived)",
+    "apiVersion": "audit.k8s.io/v1",
+    "auditID": "d4a70000-0000-0000-0000-000000000021",
+    "kind": "Event",
+    "level": "Request",
+    "objectRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "apiVersion": "v1",
+     "name": "system:controller:rasd-1a2b3c4d",
+     "resource": "clusterrolebindings"
+    },
+    "requestObject": {
+     "apiVersion": "rbac.authorization.k8s.io/v1",
+     "kind": "ClusterRoleBinding",
+     "metadata": {
+      "name": "system:controller:rasd-1a2b3c4d"
+     },
+     "roleRef": {
+      "apiGroup": "rbac.authorization.k8s.io",
+      "kind": "ClusterRole",
+      "name": "rasd-1a2b3c4d"
+     },
+     "subjects": [
+      {
+       "kind": "ServiceAccount",
+       "name": "rasd-1a2b3c4d",
+       "namespace": "rasd-1a2b3c4d"
+      }
+     ]
+    },
+    "requestReceivedTimestamp": "2026-12-16T19:40:37.580816Z",
+    "requestURI": "/apis/rbac.authorization.k8s.io/v1/clusterrolebindings/system:controller:rasd-1a2b3c4d",
+    "sourceIPs": [
+     "172.18.0.1"
+    ],
+    "stage": "RequestReceived",
+    "stageTimestamp": "2026-12-16T19:40:37.584011Z",
+    "user": {
+     "groups": [
+      "kubeadm:cluster-admins",
+      "system:authenticated"
+     ],
+     "username": "kubernetes-admin"
+    },
+    "userAgent": "kubectl/v1.37.0 (linux/amd64) kubernetes/f54c212",
+    "verb": "update"
+   },
+   "fires": false,
+   "name": "true_negative #12"
+  }
+ ]
+}

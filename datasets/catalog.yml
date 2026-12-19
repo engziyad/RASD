@@ -61,6 +61,16 @@ sources:
     url: https://raw.githubusercontent.com/sbousseaden/EVTX-ATTACK-SAMPLES/{commit}/{path}
     lfs: false
     redistribute: false
+  invictus-aws-dataset:
+    title: Invictus IR aws_dataset
+    home: https://github.com/invictus-ir/aws_dataset
+    repo: https://github.com/invictus-ir/aws_dataset
+    commit: 4667aa9c26330bc3317ed8bd526f4b83cff13602
+    license: MIT
+    license_file: datasets/LICENSES/invictus-aws-dataset.txt
+    url: https://raw.githubusercontent.com/invictus-ir/aws_dataset/{commit}/{path}
+    lfs: false
+    redistribute: true
 datasets:
 - id: splunk/T1003.001/atomic_red_team/createdump_windows-sysmon
   source: splunk-attack-data
@@ -445,6 +455,13 @@ datasets:
   expect:
   - T1059.001_powershell_encoded_command
   - T1003.001_lsass_memory_access
+  also:
+    T1047_process_created_through_wmi:
+      kind: harness
+      reason: 'the lab''s test harness: AtomicTestHarnesses starts each PowerShell command-line variation through Win32_Process.Create,
+        so every one runs under WmiPrvSE.exe. That is WMI execution, done by the harness to launch the recorded technique, not the
+        technique itself. An estate whose tooling starts PowerShell over WMI sees the same alert; tune by the tool''s source host and
+        exact command line, never by the parent'
 - id: splunk/T1059.004/linux_discovery_tools/sysmon_linux
   source: splunk-attack-data
   path: datasets/attack_techniques/T1059.004/linux_discovery_tools/sysmon_linux.log
@@ -1439,6 +1456,7 @@ datasets:
   title: comsvcs.dll MiniDump run by rundll32 from a VBScript
   expect:
   - T1218.011_rundll32_suspicious_execution
+  - T1047_process_created_through_wmi
   quiet:
     T1003.001_lsass_memory_access:
       kind: negative
@@ -1647,6 +1665,7 @@ datasets:
   expect:
   - T1547.001_registry_run_key_persistence
   - T1003.001_lsass_memory_access
+  - T1490_shadow_copy_deletion
 - id: evtx/automatedtestingtools/panache_sysmon_vs_EDRTestingScript
   source: evtx-attack-samples
   path: AutomatedTestingTools/panache_sysmon_vs_EDRTestingScript.evtx
@@ -2208,6 +2227,13 @@ datasets:
       reason: A PowerShell remoting session was opened but started no process. The README lists 'Cmdlet-only sessions - commands that
         stay inside PowerShell start no child process' as a gap. The ATH children launched through WmiPrvSE.exe are local WMI execution,
         which the README also leaves to other rules.
+  also:
+    T1047_process_created_through_wmi:
+      kind: harness
+      reason: 'the lab''s test harness: AtomicTestHarnesses starts each PowerShell command-line variation through Win32_Process.Create,
+        so every one runs under WmiPrvSE.exe. That is WMI execution, done by the harness to launch the recorded technique, not the
+        technique itself. An estate whose tooling starts PowerShell over WMI sees the same alert; tune by the tool''s source host and
+        exact command line, never by the parent'
 - id: splunk/T1059.001/msix_powershell/windows-sysmon
   source: splunk-attack-data
   path: datasets/attack_techniques/T1059.001/msix_powershell/windows-sysmon.log
@@ -2659,6 +2685,10 @@ datasets:
       reason: The ARTService ImagePath contains "cmd.exe /c" and PowerShell (susp_path), so its 7045 would be in scope, but the file
         has no 7045/4697.
   also:
+    T1047_process_created_through_wmi:
+      kind: harness
+      reason: 'the lab''s test harness: a renamed PowerShell (C:\Temp\notps.exe) asks wmic to create notepad.exe, an Atomic Red Team
+        WMI test run on the same host around the recorded service installation, not part of it'
     T1021.006_wsmprovhost_suspicious_child:
       kind: harness
       reason: 'the lab''s test harness: Ansible''s WinRM connection starts every task as cmd /C PowerShell ... -EncodedCommand under
@@ -3058,6 +3088,13 @@ datasets:
       kind: blind-spot
       reason: 'A PowerShell remoting session was opened but started no child process: documented gap "Cmdlet-only sessions". (The rule
         also reads Sysmon EID 1 only; this file has 4688.)'
+  also:
+    T1047_process_created_through_wmi:
+      kind: harness
+      reason: 'the lab''s test harness: AtomicTestHarnesses starts each PowerShell command-line variation through Win32_Process.Create,
+        so every one runs under WmiPrvSE.exe. That is WMI execution, done by the harness to launch the recorded technique, not the
+        technique itself. An estate whose tooling starts PowerShell over WMI sees the same alert; tune by the tool''s source host and
+        exact command line, never by the parent'
 - id: splunk/T1059.001/hidden_powershell/hidden_windows-security.log
   source: splunk-attack-data
   path: datasets/attack_techniques/T1059.001/hidden_powershell/hidden_windows-security.log
@@ -3194,6 +3231,13 @@ datasets:
       kind: blind-spot
       reason: 'The remoting session started no child process: documented gap "Cmdlet-only sessions". (The rule also reads Sysmon EID
         1 only; this file has 4688.)'
+  also:
+    T1047_process_created_through_wmi:
+      kind: harness
+      reason: 'the lab''s test harness: AtomicTestHarnesses starts each PowerShell command-line variation through Win32_Process.Create,
+        so every one runs under WmiPrvSE.exe. That is WMI execution, done by the harness to launch the recorded technique, not the
+        technique itself. An estate whose tooling starts PowerShell over WMI sees the same alert; tune by the tool''s source host and
+        exact command line, never by the parent'
 - id: splunk/T1059.001/powershell_xml_requests/windows-security.log
   source: splunk-attack-data
   path: datasets/attack_techniques/T1059.001/powershell_xml_requests/windows-security.log
@@ -4004,7 +4048,391 @@ datasets:
       kind: harness
       reason: 'the 1102 the capture tool''s wevtutil cl Security wrote while setting up the recording: its own set-up, not the recorded
         test'
+- id: invictus/cloudtrail/20230710T1205Z_SjF3IkuNXJkoHyar
+  source: invictus-aws-dataset
+  path: CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1205Z_SjF3IkuNXJkoHyar.json
+  sha256: 00338bd79cddbbb3254008b586839013580a78c63c188462049df80e8bf238ca
+  size: 37502
+  format: cloudtrail-json
+  profile: sysmon-native
+  technique: T1685.002
+  title: 'Stratus Red Team cloudtrail-stop: StopLogging refused, the trail it names does not exist'
+  quiet:
+    T1685.002_aws_cloudtrail_logging_stopped:
+      kind: scope
+      reason: 'the one StopLogging call (stratus-red-team-ct-stop-trail-..., 12:01:27Z) was refused with TrailNotFoundException:
+        the trail the technique''s warm-up should have made is not in the recording, so no trail stopped; the rule reads calls that
+        succeeded. The file''s CreateTrail and StartLogging are the harness setting up the lifecycle technique''s trail'
+- id: invictus/cloudtrail/20230710T1205Z_UljXNp9xLp8nsAGc
+  source: invictus-aws-dataset
+  path: CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1205Z_UljXNp9xLp8nsAGc.json
+  sha256: b80a0b30ed930378cabe224a74194ab0f287a87b351ffe89ee052d58a279bf5a
+  size: 87236
+  format: cloudtrail-json
+  profile: sysmon-native
+  technique: T1685.002
+  title: 'Stratus Red Team cloudtrail-event-selectors: management events excluded from a logging trail; two refused StopLogging calls'
+  quiet:
+    T1685.002_aws_cloudtrail_logging_stopped:
+      kind: gap
+      reason: 'PutEventSelectors (12:00:08Z, succeeded) rewrote the trail''s selectors to ReadOnly with includeManagementEvents false:
+        the trail keeps logging and stops recording management events, the blind spot the contract names. The two StopLogging calls
+        (12:00:42Z, 12:01:23Z) were refused with TrailNotFoundException and stopped nothing'
+      next: cloudtrail_event_selectors_narrowed
+- id: invictus/cloudtrail/20230710T1205Z_zs3JGxETHr59VpkX
+  source: invictus-aws-dataset
+  path: CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1205Z_zs3JGxETHr59VpkX.json
+  sha256: d7f2e8aaae9084f6bad66dac3488a892a30750067981ad5659441f8539a7ed5c
+  size: 253171
+  format: cloudtrail-json
+  profile: sysmon-native
+  technique: T1685.002
+  title: 'Stratus Red Team cloudtrail-delete (refused) and cloudtrail-lifecycle-rule: a one-day expiry on the trail''s bucket'
+  quiet:
+    T1685.002_aws_cloudtrail_logging_stopped:
+      kind: gap
+      reason: 'PutBucketLifecycle (12:00:35Z, succeeded) set an expiry on the trail''s S3 bucket, so delivered files are deleted:
+        a bucket change the contract names as a blind spot, on s3.amazonaws.com, not a CloudTrail call. The DeleteTrail call
+        (11:59:02Z) was refused with TrailNotFoundException and deleted nothing'
+      next: cloudtrail_bucket_expiry
+- id: invictus/cloudtrail/20230710T1210Z_6CICdbJQM3beT7n3
+  source: invictus-aws-dataset
+  path: CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1210Z_6CICdbJQM3beT7n3.json
+  sha256: 4272d7d4c3c745da389ab51064c805fcc2131fe7b806ddfc90a500c89fcfa3cb
+  size: 304844
+  format: cloudtrail-json
+  profile: sysmon-native
+  technique: T1685.002
+  title: 'Stratus Red Team cleanup: Terraform deletes the event-selectors technique''s trail'
+  also:
+    T1685.002_aws_cloudtrail_logging_stopped:
+      kind: harness
+      reason: 'the harness: Terraform (terraform-provider-aws) deleted stratus-red-team-ctes-trail-... at 12:08:04Z when Stratus
+        cleaned up the event-selectors technique. A real DeleteTrail that succeeded, the call the rule is written for; an estate
+        whose pipelines delete trails sees the same alert (the documented false positive), told apart by the change record'
+- id: invictus/cloudtrail/20230710T1215Z_nBsuPO1qSTEVerMD
+  source: invictus-aws-dataset
+  path: CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1215Z_nBsuPO1qSTEVerMD.json
+  sha256: c23afa21160ea63ce343ff4a5581b5dbf65edfb5fda19128074e680ceef03c93
+  size: 261535
+  format: cloudtrail-json
+  profile: sysmon-native
+  technique: T1685.002
+  title: 'Stratus Red Team cleanup: Terraform deletes the lifecycle-rule technique''s trail'
+  also:
+    T1685.002_aws_cloudtrail_logging_stopped:
+      kind: harness
+      reason: 'the harness: Terraform deleted stratus-red-team-ctlr-trail-... at 12:08:04Z when Stratus cleaned up the
+        lifecycle-rule technique. A real DeleteTrail that succeeded; an estate whose pipelines delete trails sees the same alert'
+- id: invictus/cloudtrail/20230710T1230Z_04rtp9DpvIpSZzMr
+  source: invictus-aws-dataset
+  path: CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1230Z_04rtp9DpvIpSZzMr.json
+  sha256: b0efaf3c69b7a922c9ea92fee5378a4664206a6720f3e71c06a87ddf5819322f
+  size: 25150
+  format: cloudtrail-json
+  profile: sysmon-native
+  technique: T1098.001
+  title: 'Stratus Red Team iam-create-user-login-profile: a console password created for an existing IAM user'
+  expect:
+  - T1098.001_aws_login_profile_created
+- id: invictus/cloudtrail/20230710T1230Z_ZtUNbBkwAu98FPZb
+  source: invictus-aws-dataset
+  path: CloudTrail/218007301253_CloudTrail_us-east-1_20230710T1230Z_ZtUNbBkwAu98FPZb.json
+  sha256: 9e9b3b0466fbc58e1c4f63230a46227ff066693aa51dc555ae6122a832aa6aa1
+  size: 95167
+  format: cloudtrail-json
+  profile: sysmon-native
+  technique: T1098.001
+  title: 'Stratus Red Team persistence techniques: an administrator user with an access key, a backdoored role, an access key for another user'
+  also:
+    T1098.001_aws_login_profile_created:
+      kind: harness
+      where:
+        userAgent:
+        - HashiCorp/1.0 Terraform
+      reason: 'the harness: Terraform (terraform-provider-aws) gave stratus-red-team-nmfalu-... a console password at 12:23:06Z,
+        setting up the user that the console-login technique signs in with (its ConsoleLogin follows at 12:23:15Z). A real
+        CreateLoginProfile that succeeded, the call the rule is written for; an estate whose pipelines manage console users sees
+        the same alert'
+  quiet:
+    T1098.001_aws_login_profile_created:
+      kind: gap
+      reason: 'the file''s other additional credentials are access keys, not console passwords: CreateAccessKey for
+        stratus-red-team-backdoor-u-user (12:24:29Z) and for malicious-iam-user (12:24:50Z), both by Stratus and both succeeded,
+        a blind spot the contract names'
+      next: aws_access_key_for_another_user
+- id: splunk/T1552.007/kube_audit_get_secret
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1552.007/kube_audit_get_secret/kube_audit_get_secret.json
+  sha256: a4ce2301ef2e3baf72b7f70c439b3f8de4770721f09b9d1e81370146b6cb030b
+  size: 797
+  format: k8s-audit-json
+  profile: sysmon-native
+  technique: T1552.007
+  title: 'EKS audit record: kubernetes-admin reads the Secret my-secret with kubectl, served'
+  expect:
+  - T1552.007_kubernetes_secret_read
+- id: splunk/T1204/kubernetes_privileged_pod
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1204/kubernetes_privileged_pod/kubernetes_privileged_pod.json
+  sha256: 7d82ba47ac8df48a7c2256406e4afe32f43dc0836c8aaeca876079831bb51e6e
+  size: 5107
+  format: k8s-audit-json
+  profile: sysmon-native
+  technique: T1204
+  title: 'EKS audit record: a privileged pod created by kubernetes-admin with kubectl apply'
+- id: splunk/T1053.007/kubernetes_audit_cron_job_creation
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1053.007/kubernetes_audit_cron_job_creation/kubernetes_audit_cron_job_creation.json
+  sha256: 9826b39d9c2d2998f7313414980429af6600ee8db118cec80dabb81461ee5974
+  size: 4498
+  format: k8s-audit-json
+  profile: sysmon-native
+  technique: T1053.007
+  title: 'EKS audit record: a CronJob created by kubernetes-admin with kubectl apply'
+- id: splunk/T1204/kubernetes_audit_daemonset_created
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1204/kubernetes_audit_daemonset_created/kubernetes_audit_daemonset_created.json
+  sha256: ed7b4fc9ab8c5b26db18bd241e413893f2e21e52e34a9259c0123407dcc49895
+  size: 7076
+  format: k8s-audit-json
+  profile: sysmon-native
+  technique: T1204
+  title: 'EKS audit record: a DaemonSet created in kube-system by kubernetes-admin'
+- id: splunk/T1204/kube_audit_create_node_port_service
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1204/kube_audit_create_node_port_service/kube_audit_create_node_port_service.json
+  sha256: f9ec01557254081193a491bc0f67c5e21474272f699f83572357ac32020cb863
+  size: 3167
+  format: k8s-audit-json
+  profile: sysmon-native
+  technique: T1204
+  title: 'EKS audit record: a NodePort service created by kubernetes-admin'
+- id: splunk/T1204/kubernetes_unauthorized_access
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1204/kubernetes_unauthorized_access/kubernetes_unauthorized_access.json
+  sha256: dff87213032a06345d98bac6b26f7486080e17b9e744f38b2bf6553bc0bae65f
+  size: 1357
+  format: k8s-audit-json
+  profile: sysmon-native
+  technique: T1204
+  title: 'EKS audit record: a Job create refused (403 Forbidden) for k8s-test-user'
+- id: splunk/T1526/kubernetes_audit_pull_image
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1526/kubernetes_audit_pull_image/kubernetes_audit_pull_image.json
+  sha256: 475f2dd4d793bb9d32dbfab2ce49968010b13edc9c35ae09e9f989134ae3a8ba
+  size: 2727
+  format: k8s-audit-json
+  profile: sysmon-native
+  technique: T1526
+  title: 'EKS audit record: a kubelet (system:node) writes the Event of an image pull'
+- id: splunk/T1046/kubernetes_scanning
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1046/kubernetes_scanning/kubernetes_scanning.json
+  sha256: c79a28e5b8ce12898af556e09417e01aa929fd11c7a840754ce7ba65eceb13db
+  size: 5053
+  format: k8s-audit-json
+  profile: sysmon-native
+  technique: T1046
+  title: 'EKS audit records: internet scanners probe the API endpoint as system:anonymous, each refused 403'
+  quiet:
+    T1046_decoy_service_interaction:
+      kind: scope
+      reason: 'the rule reads the decoy host''s own records (OpenCanary); this file is the API server''s audit log of internet scanners
+        probing a cluster endpoint as system:anonymous, which no decoy logged'
+- id: splunk/T1098.001/azure_ad_service_principal_credentials
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1098.001/azure_ad_service_principal_credentials/azure-audit.log
+  sha256: 0a6de8d20356feb056af2d90a17d82012348236f70b67b60a57f680016b7326e
+  size: 1850
+  format: azure-json
+  profile: sysmon-native
+  technique: T1098.001
+  title: 'Entra ID audit record, as a diagnostic setting exports it: a client secret added to the application test-app by a user'
+  expect:
+  - T1098.001_entra_application_credential_added
+- id: splunk/T1098.001/azure_ad_federated_identity_credential
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1098.001/azure_ad_federated_identity_credential/azure-audit.log
+  sha256: 68a71da7b6ee2370fd29439c2590620061973f11f2938261b98e489017653425
+  size: 2998
+  format: azure-json
+  profile: sysmon-native
+  technique: T1098.001
+  title: 'Entra ID audit records: Update service principal on prod-deployment-sp, once renaming it and once adding a federated identity
+    credential that trusts GitHub Actions tokens of another repository'
+  quiet:
+    T1098.001_entra_application_credential_added:
+      kind: blind-spot
+      reason: 'the credential is a federated identity credential, written as Update service principal with a FederatedIdentityCredentials
+        entry among the changed properties, a blind spot the contract names; the hunt entra_federated_credential_added reads it'
+- id: splunk/T1136.003/azure_ad_add_service_principal
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1136.003/azure_ad_add_service_principal/azure-audit.log
+  sha256: e5af4497a72403f91f612bd507bfd808f68dfe608052cce69cddd84746fbfd6b
+  size: 19549
+  format: azure-json
+  profile: sysmon-native
+  technique: T1136.003
+  title: 'Entra ID audit records: service principals added by an administrator and by the directory itself (Add service principal),
+    one of them failed'
+- id: splunk/T1098/azure_ad_add_serviceprincipal_owner
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1098/azure_ad_add_serviceprincipal_owner/azure-audit.log
+  sha256: 6946347f2fa7a052851e95deedf57346b469291450feae594c6eeed126000af8
+  size: 42449
+  format: azure-json
+  profile: sysmon-native
+  technique: T1098
+  title: 'Entra ID audit records: owners added to applications by an administrator (Add owner to application)'
+- id: splunk/T1098.003/azure_ad_assign_privileged_role
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1098.003/azure_ad_assign_privileged_role/azure-audit.log
+  sha256: ab75d612bf81678393f1f26d53ae8fe884098ebace05306af8ee2a8d575bfcda
+  size: 5555
+  format: azure-json
+  profile: sysmon-native
+  technique: T1098.003
+  title: 'Entra ID audit records: User Administrator, Privileged Authentication Administrator and Application Administrator assigned
+    to a user (Add member to role)'
+  expect:
+  - T1098.003_entra_directory_role_assigned
+- id: splunk/T1098.003/azure_ad_assign_global_administrator
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1098.003/azure_ad_assign_global_administrator/azure-audit.log
+  sha256: ac21b7bdf60d28cbbd9237a399985b7cf7e2b351bacff026b4f9a8a28e135912
+  size: 32893
+  format: azure-json
+  profile: sysmon-native
+  technique: T1098.003
+  title: 'Entra ID audit records: sixteen directory roles assigned to users and service principals by administrators, Global
+    Administrator among them (Add member to role)'
+  expect:
+  - T1098.003_entra_directory_role_assigned
+- id: splunk/T1098.003/azure_ad_privileged_role_serviceprincipal
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1098.003/azure_ad_privileged_role_serviceprincipal/azure-audit.log
+  sha256: 6adc41923c5206e35a9640ba0df8922def2914e2d952dc95774f1fe45362849b
+  size: 180130
+  format: azure-json
+  profile: sysmon-native
+  technique: T1098.003
+  title: 'Entra ID audit and sign-in records: Privileged Role Administrator assigned to a user and to a service principal outside
+    PIM, an eligible assignment made and removed through PIM, with the PIM service''s own records of each'
+  expect:
+  - T1098.003_entra_directory_role_assigned
+- id: splunk/T1098.003/azure_ad_pim_role_activated
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1098.003/azure_ad_pim_role_activated/azure-audit.log
+  sha256: 3f3d6e74d3fe107946e40000dd67acced5c34dc049d1b473865ccdd837fd9a3f
+  size: 434317
+  format: azure-json
+  profile: sysmon-native
+  technique: T1098.003
+  title: 'Entra ID audit and sign-in records: Global Administrator made eligible for a user through PIM and then activated, with
+    password resets around it'
+  expect:
+  - T1098.003_entra_directory_role_assigned
+- id: splunk/T1556.006/azure_ad_temporary_access_pass
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1556.006/azure_ad_temporary_access_pass/azure-audit.log
+  sha256: 95c51d3d30174a423c2e9522af278d565cbf882f1dc0b0cbf7e5e7a5aec4593d
+  size: 1394
+  format: azure-json
+  profile: sysmon-native
+  technique: T1556.006
+  title: 'Entra ID audit record: a Temporary Access Pass created for a user (Create Temporary Access Pass method for user)'
+- id: splunk/T1490/atomic_red_team/windows-sysmon
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1490/atomic_red_team/windows-sysmon.log
+  sha256: b2d2d3e6a15185fa73e7ace39dd57a3d499f65a462f7101b215161e1ccbb8e96
+  size: 510708
+  format: windows-xml
+  profile: sysmon-native
+  technique: T1490
+  title: 'Recovery removed with Atomic Red Team: vssadmin, wmic and PowerShell deleting shadow copies, wbadmin deleting the catalog
+    and system state backups, bcdedit turning recovery off and ignoring boot failures'
+  splunk:
+    sourcetype: XmlWinEventLog
+    source: XmlWinEventLog:Microsoft-Windows-Sysmon/Operational
+  expect:
+  - T1490_shadow_copy_deletion
+  - T1490_shadow_copy_removed_from_powershell
+- id: splunk/T1047/atomic_red_team/windows-sysmon
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1047/atomic_red_team/windows-sysmon.log
+  sha256: 64651720e10813aa57d0f25ce149005ab06039b1974dbc09818b1fb45fbbc196
+  size: 11815541
+  format: windows-xml
+  profile: sysmon-native
+  technique: T1047
+  title: 'WMI with Atomic Red Team: wmic reading users, patches, processes and services, and notepad.exe started through process
+    call create, locally and with /node (the target''s notepad.exe under WmiPrvSE.exe is the rule''s known gap; the wmic calls are read)'
+  splunk:
+    sourcetype: XmlWinEventLog
+    source: XmlWinEventLog:Microsoft-Windows-Sysmon/Operational
+  expect:
+  - T1047_process_created_through_wmi
+  also:
+    T1059.001_powershell_encoded_command:
+      kind: harness
+      reason: 'the lab''s test harness: Ansible runs every task over WinRM as encoded PowerShell - the WinRM launcher (cmd /C PowerShell
+        ... -EncodedCommand), its module bootstrap, host setup tasks, and Invoke-AtomicTest three times: the prerequisites, the recorded
+        attack and the cleanup. The alert on the second is how the recorded attack was started; the others are the harness. An estate
+        managed with Ansible sees the same alerts (benign positives). Tuning by the automation account would hide the attack too, because
+        the harness ran it as the same administrator: tune by the bootstrap''s exact command line and keep alerting on what it runs'
+    T1021.006_wsmprovhost_suspicious_child:
+      kind: harness
+      reason: 'the lab''s test harness: Ansible''s WinRM connection starts every task as cmd /C PowerShell ... -EncodedCommand under
+        winrshost.exe, the task that launched the recorded attack included. An estate managed with Ansible over WinRM sees the same
+        alerts (benign positives); scope a tuning to the automation host and the launcher''s exact command line, never to the account
+        the attack also ran as'
+- id: splunk/T1560.001/archive_utility/windows-sysmon
+  source: splunk-attack-data
+  path: datasets/attack_techniques/T1560.001/archive_utility/windows-sysmon.log
+  sha256: 38048475c0ec9937dde51d05dda90005fa86616779acc966daaf932c2bbd181e
+  size: 24954216
+  format: windows-xml
+  profile: sysmon-native
+  technique: T1560.001
+  title: 'Archives built for removal: 7-Zip splitting into volumes from a rundll32 process with no arguments, a renamed 7-Zip and a
+    renamed RAR encrypting with passwords'
+  splunk:
+    sourcetype: XmlWinEventLog
+    source: XmlWinEventLog:Microsoft-Windows-Sysmon/Operational
+  expect:
+  - T1560.001_archive_staged_for_collection
+  - T1218.011_rundll32_suspicious_execution
+- id: splunk/malware/lockbit_ransomware/sysmon
+  source: splunk-attack-data
+  path: datasets/malware/lockbit_ransomware/sysmon.log
+  sha256: 7b8265b968d100892fa3ed597c099dd772425e7f16d4ffe66a0cfed12f2d40bd
+  size: 16706353
+  format: windows-xml
+  profile: sysmon-native
+  technique: T1486
+  title: 'LockBit ransomware run in Splunk''s attack range: its binary (C:\Temp\ConfirmEmail.exe) opens LSASS with full access and leaves
+    a note in every folder it reaches (749 cHpfiXA9s.README.txt)'
+  splunk:
+    sourcetype: XmlWinEventLog
+    source: XmlWinEventLog:Microsoft-Windows-Sysmon/Operational
+  expect:
+  - T1003.001_lsass_memory_access
+  - T1486_ransom_note_burst
+  quiet:
+    T1486_file_encryption_burst:
+      kind: blind-spot
+      reason: 'the recording holds no file created under the family''s extension (.cHpfiXA9s): the encrypted files were renamed in place,
+        and Sysmon writes no record for a rename (a blind spot the correlation documents); the binary''s 749 notes (cHpfiXA9s.README.txt,
+        one per folder, in under three minutes) raise T1486_ransom_note_burst instead'
 gaps:
+  T1486_file_encryption_burst: 'No catalogued public recording holds file-encrypting ransomware that writes each encrypted copy as
+    a new file where FileCreate is logged: the LockBit recording of Splunk Attack Data renames its files in place and holds only its
+    notes (quiet, a documented blind spot). The lab run (red/windows/file_encryption, kept in purple/lab_runs/azure-20261205,
+    part ransomware-20261217-194504) is the evidence path.'
+  T1098.003_azure_privileged_role_assigned: No public dataset holds an Azure activity log record of a role assignment (the Azure
+    files in the public sources are Entra ID audit and sign-in records); the lab run (red/linux/azure_role_assignment, in the lab
+    subscription) is the evidence path.
   T1595.003_api_auth_probing: 'No public dataset holds web or API access logs of credential probing against an API: the public web datasets
     checked (Splunk Attack Data nginx and Apache files) are single exploit requests, not a probing sequence, and the T1190 files in
     the catalog hold the exploited servers'' process and file telemetry, not access logs. The lab run (red/web) is the evidence path.'
@@ -4021,9 +4449,46 @@ gaps:
     (red/active_directory/crackable_decoy_use, against the deployed decoy) is the evidence path.
   T1552.001_honey_file_access: No public dataset holds 4663 object-access events for the decoy file paths of deceive/decoys.yml,
     which exist only where the decoys are deployed. The lab run (red/windows/honey_file_access) is the evidence path.
+  T1039_decoy_document_beacon: The rule fires only on the token paths of the decoy documents of deceive/decoys.yml, which exist in no
+    public web log. The lab run (red/windows/decoy_document_open) is the evidence path.
+  T1595.003_decoy_web_path_request: The rule fires only on the decoy web paths of deceive/decoys.yml, which no public web log was
+    recorded against. The lab run (red/web/decoy_web_path_probe, against the server that publishes the path) is the evidence path.
   T1046_decoy_service_interaction: No public dataset holds OpenCanary records, and the rule reads the inventory's decoy host only.
     The lab run (red/linux/decoy_service_probe, against the decoy host) is the evidence path.
+  T1685.002_azure_diagnostic_setting_deleted: 'No public dataset checked holds the activity log record of a deleted diagnostic
+    setting: Splunk Attack Data holds Azure activity logs of automation accounts and runbooks (T1078.004, T1136.003) and no
+    diagnostic setting operation, and OTRF Security-Datasets holds no Azure activity log. No catalogued recording routes to the
+    Azure activity log. The lab run (red/linux/azure_diagnostic_setting_removal) is the evidence path.'
+  T1609_kubernetes_pod_exec: 'No catalogued public recording holds an exec, attach or debug container request: the Kubernetes audit
+    files of the catalog (Splunk Attack Data, EKS) are a Secret read, a privileged pod, a CronJob, a DaemonSet, a NodePort service,
+    unauthorized requests, an image pull and a scan. The lab run (red/linux/k8s_pod_exec on a kind cluster, kept in
+    purple/lab_runs/cloudvm-20261216 and run again by the kind job of every CI build) is the evidence path.'
+  T1098.006_kubernetes_cluster_admin_binding: 'No catalogued public recording holds a role binding with its request body: the
+    Kubernetes audit files of the catalog (Splunk Attack Data, EKS) bind no role. The lab run (red/linux/k8s_cluster_admin_binding
+    on a kind cluster, role bindings audited at level Request, kept in purple/lab_runs/cloudvm-20261216 and run again by the kind
+    job of every CI build) is the evidence path.'
 next:
+- id: aws_access_key_for_another_user
+  technique: T1098.001
+  detection: T1098.001_aws_login_profile_created
+  rule: IAM CreateAccessKey that succeeded where requestParameters.userName names another user than the caller (userIdentity.userName),
+    or a user created in the same session
+  evidence:
+  - invictus/cloudtrail/20230710T1230Z_ZtUNbBkwAu98FPZb
+- id: cloudtrail_event_selectors_narrowed
+  technique: T1685.002
+  detection: T1685.002_aws_cloudtrail_logging_stopped
+  rule: CloudTrail PutEventSelectors or PutAdvancedEventSelectors that succeeded and leave management events out (includeManagementEvents
+    false, readWriteType ReadOnly, or an advanced selector without the Management category)
+  evidence:
+  - invictus/cloudtrail/20230710T1205Z_UljXNp9xLp8nsAGc
+- id: cloudtrail_bucket_expiry
+  technique: T1685.002
+  detection: T1685.002_aws_cloudtrail_logging_stopped
+  rule: S3 PutBucketLifecycle with an expiration, or PutBucketPolicy, on a bucket a trail delivers to (the trail's bucket from its CreateTrail
+    or DescribeTrails)
+  evidence:
+  - invictus/cloudtrail/20230710T1205Z_zs3JGxETHr59VpkX
 - id: cron_directory_write
   technique: T1053.003
   detection: T1053.003_crontab_noninteractive_install

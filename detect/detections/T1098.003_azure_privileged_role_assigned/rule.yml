@@ -1,0 +1,43 @@
+title: Azure Privileged Role Assignment Requested
+id: 88c25bf2-36fd-4431-994a-40b0a21c73cf
+status: experimental
+description: |
+  An Azure role assignment that gives Owner, Contributor, User Access Administrator or Role Based Access Control
+  Administrator was requested on a management group, a subscription, a resource group or a resource. Owner and
+  Contributor hold every right over the resources in scope; User Access Administrator and Role Based Access Control
+  Administrator may give any role to anyone, which is how an intruder who holds one turns it into the others. Resource
+  Manager writes the request as Microsoft.Authorization/roleAssignments/write in the subscription's activity log: the
+  record that starts the operation (resultType Start) carries the request body with the role's definition ID; the
+  records that end it do not. The rule reads the Start record, as Microsoft's own query for privileged role
+  assignments does.
+references:
+  - https://attack.mitre.org/techniques/T1098/003/
+  - https://learn.microsoft.com/azure/role-based-access-control/role-assignments-alert
+  - https://learn.microsoft.com/azure/role-based-access-control/built-in-roles
+  - https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/integrations/azure/privilege_escalation_azure_rbac_administrator_roles_assigned
+author: Ziyad (github.com/engziyad)
+date: 2026-12-13
+tags:
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1098.003
+logsource:
+  product: azure
+  service: activitylogs
+detection:
+  selection:
+    operationName: 'MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE'
+    resultType:               # the resource logs schema writes Start, the REST schema Started
+      - 'Start'
+      - 'Started'
+  privileged_role:
+    properties.requestbody|contains:
+      - '8e3af657-a8ff-443c-a75c-2fe8c4bcb635'    # Owner
+      - 'b24988ac-6180-42a0-ab88-20f7382dd24c'    # Contributor
+      - '18d7d88d-d35e-4fb5-a5c3-7773c20a72d9'    # User Access Administrator
+      - 'f58310d9-a9f6-439a-9e8d-f62e7b41a168'    # Role Based Access Control Administrator
+  condition: selection and privileged_role
+falsepositives:
+  - A deployment pipeline or an administrator giving a privileged role, with a change record
+  - A request Resource Manager refused afterwards, whose Start record was already written
+level: medium

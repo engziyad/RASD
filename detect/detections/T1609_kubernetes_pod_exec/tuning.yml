@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../../schemas/tuning.schema.json
+detection_id: T1609_kubernetes_pod_exec
+expected_noise: medium
+noise_sources:
+- Administrators debugging workloads with kubectl exec, attach and debug
+- Tools that run commands in pods through the API by design (backup hooks, test runners, kubectl cp)
+tunings:
+- id: refused_requests
+  status: applied
+  kind: filter
+  selection: refused
+  scope: global
+  residual_risk: low
+  reason: A refused exec, attach or debug container ran nothing; the refusal is read in triage as probing.
+never_tune:
+- Do not exclude a workload service account or a namespace in the rule. A token taken from a compromised pod running commands in another pod is the technique's main road; allow a known tool in the SIEM by identity, namespace and command together, with its change record.
+review:
+  owner: detection-engineering
+  cadence_days: 90

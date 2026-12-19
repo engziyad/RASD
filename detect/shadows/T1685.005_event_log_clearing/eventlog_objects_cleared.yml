@@ -5,11 +5,12 @@ status: experimental
 description: A PowerShell command line that lists the classic event logs with Get-EventLog -List and calls .Clear()
   on the objects, which empties each log without any of the cmdlet or method names the rule reads. The switch is
   read with any of the dashes PowerShell accepts before a parameter name (the hyphen, the en dash, the em dash and
-  the horizontal bar) or a slash.
+  the horizontal bar) or a slash, and the cmdlet name with any backticks inside it.
 references:
 - https://attack.mitre.org/techniques/T1685/005/
 author: Ziyad (github.com/engziyad)
 date: '2026-12-01'
+modified: '2026-12-10'
 tags:
 - attack.defense-impairment
 - attack.t1685.005
@@ -38,12 +39,12 @@ detection:
   selection_wmi:
     CommandLine|contains: cleareventlog
   eventlog_clear:
-    CommandLine|contains|all:
-    - Get-EventLog
-    - .Clear()
+    CommandLine|contains: .Clear()
     CommandLine|re: (?i)[-/–—―]List
-  condition: (selection_ps_img and eventlog_clear) and not ((all of selection_wevtutil_* or all of selection_ps_*
-    or selection_wmi))
+  eventlog_cmdlet:
+    CommandLine|re: (?i)G\x60*e\x60*t\x60*\-\x60*E\x60*v\x60*e\x60*n\x60*t\x60*L\x60*o\x60*g
+  condition: (selection_ps_img and eventlog_clear and eventlog_cmdlet) and not ((all of selection_wevtutil_* or
+    all of selection_ps_* or selection_wmi))
 falsepositives:
 - A maintenance script that empties the classic logs on test machines
 level: high
@@ -52,5 +53,7 @@ related:
   type: derived
 x_rasd_shadow:
   of: T1685.005_event_log_clearing
-  closes: EventLog.Clear on the objects of Get-EventLog -List
+  closes:
+  - EventLog.Clear on the objects of Get-EventLog -List
+  - EventLog.Clear on the objects of Get-EventLog -List, backtick inside the cmdlet name
   kind: variant

@@ -37,3 +37,112 @@ closers:
       job:
         CommandLine|contains: Register-ScheduledJob
       condition: job
+  - detection: T1595.003_decoy_web_path_request
+    gap: A detour two segments deep
+    kind: normalize
+    transform: routed_url_path
+    where: >-
+      the web server's own log format. A field that holds the path the server routed (%U in Apache httpd's
+      LogFormat, $uri in nginx's log_format), mapped as cs-uri-stem, is read by the rule whatever the request
+      line looked like. The library's apps read the log as it arrives and cannot apply it.
+  - detection: T1039_decoy_document_beacon
+    gap: A detour two segments deep
+    kind: normalize
+    transform: routed_url_path
+    where: >-
+      the beacon server's own log format, as for the decoy web path: a field that holds the path the server
+      routed, mapped as cs-uri-stem. The library's apps read the log as it arrives and cannot apply it.
+  - detection: T1569.002_suspicious_service_installation
+    gap: A program copied into System32 and installed under a name of the caller's
+    kind: no_signal
+    reason: >-
+      One 7045 record of it reads like a service of Windows itself: the folder is where the system's own services
+      live and the names are the caller's. A service name or program a host has not had before tells it, and so
+      does the file's creation in System32 over the network (Sysmon event 11 by the System process); neither is
+      in the record this rule reads.
+  - detection: T1021.006_wsmprovhost_suspicious_child
+    gap: Another program under the session host
+    kind: hunt
+    query: winrm_session_programs
+    filter:
+      session_host:
+        ParentImage|endswith:
+          - '\wsmprovhost.exe'
+          - '\winrshost.exe'
+      condition: session_host
+  - detection: T1021.006_wsmprovhost_suspicious_child
+    gap: PowerShell with its command in the clear
+    kind: hunt
+    query: winrm_session_programs
+    filter:
+      session_host:
+        ParentImage|endswith:
+          - '\wsmprovhost.exe'
+          - '\winrshost.exe'
+      condition: session_host
+  - detection: T1218.011_rundll32_suspicious_execution
+    gap: A copy of comsvcs.dll under another name
+    kind: no_signal
+    reason: >-
+      The process record of a copy holds nothing of comsvcs: the library's name is the caller's and an export
+      called by number looks like any other. The copy's original name is in the image-load record (Sysmon
+      event 7; a lab host wrote it for the copy, purple/evasion_board/azure-20261211-rundll32), which no rule
+      of the library reads, and the dump's read of LSASS is in the access record that
+      T1003.001_lsass_memory_access reads.
+  - detection: T1552.007_kubernetes_secret_read
+    gap: The token of a controller's service account in kube-system
+    kind: no_signal
+    reason: >-
+      A read with a controller's token is written exactly as the controller's own read: the same service account,
+      verb and resource, and a user agent the client chooses. Only the source address tells them apart, and which
+      addresses are the control plane's is the cluster's own fact, so the closer is a list kept in the SIEM: the
+      controllers' service accounts or the control plane's addresses, and any other kube-system read of Secrets reported.
+  - detection: T1098.006_kubernetes_cluster_admin_binding
+    gap: A patch of subjects into another cluster-admin binding
+    kind: no_signal
+    reason: >-
+      A patch record carries the change alone: the subjects added, no roleRef. Which bindings hold cluster-admin is
+      the cluster's state (kubectl get clusterrolebindings,rolebindings -A with roleRef.name cluster-admin), so the
+      closer is that list kept in the SIEM and joined to the name and namespace of every patched binding.
+  - detection: T1098.006_kubernetes_cluster_admin_binding
+    gap: The same rights under another role's name
+    kind: no_signal
+    reason: >-
+      The binding's record names the role, never its rules. A ClusterRole that allows every verb on every resource is
+      written in its own create or update record (clusterroles, requestObject.rules), so the closer reads that record
+      and keeps the names of such roles in the SIEM, joined to roleRef.name of every binding. A binding that also
+      borrows a built-in controller's name, as the attack ATT&CK cites did, is read by the rule itself.
+  - detection: T1098.001_entra_application_credential_added
+    gap: A federated identity credential added to an application or a service principal
+    kind: hunt
+    query: entra_federated_credential_added
+    filter:
+      change:
+        properties.activityDisplayName:
+          - 'Update application'
+          - 'Update service principal'
+        properties.result: 'success'
+      condition: change
+  - detection: T1098.003_entra_directory_role_assigned
+    gap: A member added to a group that holds a role
+    kind: no_signal
+    reason: >-
+      The record of a member added to a group names the group and the member, not whether the group may hold roles or
+      which roles it holds. Role-assignable groups are the tenant's own list (isAssignableToRole on the group), so the
+      closer is that list kept in the SIEM and joined to the group's identifier in the record.
+  - detection: T1098.003_azure_privileged_role_assigned
+    gap: A custom role that holds the same rights
+    kind: no_signal
+    reason: >-
+      The record names the role by its definition ID alone, and a custom role's ID is the tenant's own; what it allows
+      is in its definition (az role definition list --custom-role-only), not in the record. The closer is the list of
+      the tenant's custom roles that allow roleAssignments/write or every action, kept in the SIEM and joined to the
+      definition ID in the request body.
+  - detection: T1047_process_created_through_wmi
+    gap: Another program started directly under the provider host
+    kind: hunt
+    query: wmi_provider_host_children
+    filter:
+      provider_host:
+        ParentImage|endswith: '\WmiPrvSE.exe'
+      condition: provider_host

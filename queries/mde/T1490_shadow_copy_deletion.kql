@@ -1,0 +1,6 @@
+// Shadow Copies, Backup Catalog or Boot Recovery Removed | 183426ba-07e1-4197-acc4-734d49ffd85c | Microsoft Defender XDR advanced hunting
+DeviceProcessEvents
+| extend Image = iff(isempty(FolderPath), FileName, iff(isempty(FileName) or trim_end(@"[\\/]+", FolderPath) endswith FileName, FolderPath, strcat(trim_end(@"[\\/]+", FolderPath), @"\", FileName))),
+    OriginalFileName = tostring(ProcessVersionInfoOriginalFileName),
+    CommandLine = tostring(ProcessCommandLine)
+| where (((Image endswith @"\vssadmin.exe" or OriginalFileName =~ @"VSSADMIN.EXE") and CommandLine matches regex @"(?i)\s""?delete""?\s+""?shadows") or ((Image endswith @"\wmic.exe" or OriginalFileName =~ @"wmic.exe") and (CommandLine contains @"shadowcopy" and CommandLine contains @"delete")) or ((Image endswith @"\wbadmin.exe" or OriginalFileName =~ @"WBADMIN.EXE") and CommandLine matches regex @"(?i)\s""?delete""?\s+""?(catalog|systemstatebackup|backup)") or ((Image endswith @"\bcdedit.exe" or OriginalFileName =~ @"bcdedit.exe") and CommandLine matches regex @"(?i)(recoveryenabled""?\s+""?(no|off|false|0)|bootstatuspolicy""?\s+""?ignoreallfailures)"))

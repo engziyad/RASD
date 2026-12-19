@@ -1,0 +1,46 @@
+{
+  "conclusions": {
+    "T1486_file_encryption_burst": {
+      "bound_by": "host and time window; client address",
+      "cleanup": "verified",
+      "evidence_sha256": "8276774317d929b226d1582cec1f6d58a1aff60d28c232ba4ffef82b90503038",
+      "host": "FS01",
+      "latency_seconds": 0.573,
+      "result": "fired",
+      "rule_sha256": "7bc43e082698073fa041e81b6ce3bf85bc1f2718b72e1bb4bc2ffdc26f385abc",
+      "run_utc": "2026-12-18T11:37:14.946450Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "encrypt_run_files",
+      "test": "file_encryption"
+    },
+    "T1486_ransom_note_burst": {
+      "bound_by": "host and time window; client address",
+      "cleanup": "verified",
+      "evidence_sha256": "9b9b0a10ca9e9e64a79c813af7056e75e29c0f12cf034924da48bbfcc9098cb5",
+      "host": "FS01",
+      "latency_seconds": 0.699,
+      "result": "fired",
+      "rule_sha256": "5e3bb909833755b75bf91c8d957a4c5d40b19042c51f4b3417835eaca385fcb0",
+      "run_utc": "2026-12-18T11:37:14.946450Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "encrypt_run_files",
+      "test": "file_encryption"
+    }
+  },
+  "conclusions_sha256": "1757c358c686a7d9e6a1b0760685e3ce328045647cd65310c77c063139b77d22",
+  "environment": {
+    "rasd_version": "2.0.0",
+    "splunk_apps": "07725984f9c3b0a571e7984c685aa8df1e9eb4b19a71355e836ad6710cf463ed",
+    "sysmon_linux": "241bea907f49be61bcb0b92a44268812a67df501d067996e2bc0188983936361",
+    "sysmon_windows": "caf8bda95801d5a26ef0e85c03f39eac9042fcfbc20a26c90c348da72d3d008c"
+  },
+  "files": {
+    "lab-20261218-113713/lab-20261218-113713.zip": "a63da0c11485b30c4cc370bee752459ee4dafed83c41cefba08438caff30b58d"
+  },
+  "rasd_attest": 1,
+  "subject": "azure-20261205/lab-20261218-113713"
+}

@@ -2,7 +2,7 @@
 
 # Auto-Elevating Program's Shell Command Hijacked in the User Hive
 
-> **Candidate.** Drafted by a language model for RASD-Agent and kept because every gate of `rasd grow` accepted it. No person has reviewed it, no lab run has validated it, and the core's scores, proofs and certificates do not count it. [How the lane works](../../../docs/GROW.md).
+> **Candidate.** Drafted by a language model for RASD-Agent and kept because every gate of `rasd grow` accepted it. No person has reviewed it, no lab run has verified it, and the core's scores, proofs and certificates do not count it. [How the lane works](../../../docs/GROW.md).
 
 | | |
 |---|---|

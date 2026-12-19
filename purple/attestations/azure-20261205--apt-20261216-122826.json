@@ -1,0 +1,107 @@
+{
+  "conclusions": {
+    "T1021.006_wsmprovhost_suspicious_child": {
+      "bound_by": "run token",
+      "cleanup": "verified",
+      "evidence_sha256": "1a8ca2e635f06e4789d82544e0057142a2893b2a8f49fcdcae24abd71ffaa20a",
+      "host": "FS01",
+      "latency_seconds": 0.513,
+      "result": "fired",
+      "rule_sha256": "ca56b79b1da561cc322ef196fcf0de285c32749dc5e6bea3a38df36af0eb6d3f",
+      "run_utc": "2026-12-16T12:28:38.756282Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "invoke_command",
+      "test": "winrm_access_validation"
+    },
+    "T1053.005_schtasks_suspicious_creation": {
+      "bound_by": "run token",
+      "cleanup": "verified",
+      "evidence_sha256": "2ae73526f79b59c9e3a1a60a86c8727adef6e83610fc4321bffbde65ae00facb",
+      "host": "FS01",
+      "latency_seconds": 0.073,
+      "result": "fired",
+      "rule_sha256": "d79fcb79e49b9a16eb78397c59aac22caaf3278614a7deace893a713ce046b57",
+      "run_utc": "2026-12-16T12:28:32.159845Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "schtasks",
+      "test": "scheduled_task_creation"
+    },
+    "T1059.001_powershell_encoded_command": {
+      "bound_by": "run token",
+      "cleanup": "verified",
+      "evidence_sha256": "db0c6e1759b80017cb9f460288aa6aa3935f343ba2e0cd3254f9c9b40bec04bf",
+      "host": "FS01",
+      "latency_seconds": 0.124,
+      "result": "fired",
+      "rule_sha256": "01acc2751b1ad4c602442e9a405ed8d0450b150ea9a2e4572e7c384e29892afd",
+      "run_utc": "2026-12-16T12:28:27.456573Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "encoded_command",
+      "test": "powershell_encoded_command"
+    },
+    "T1547.001_registry_run_key_persistence": {
+      "bound_by": "run token",
+      "cleanup": "verified",
+      "evidence_sha256": "6c4a2e1582cc6a0c8d5ceca4f15b8fb4a8c396657bca995caac0904d44b95f9b",
+      "host": "FS01",
+      "latency_seconds": 0.043,
+      "result": "fired",
+      "rule_sha256": "3b442c3e0b0e67bbdf172fe4d5a93979232b524b827f9f1e7a4fe9a666ec2e7a",
+      "run_utc": "2026-12-16T12:28:30.078255Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "run_value",
+      "test": "run_key_persistence"
+    },
+    "T1558.003_kerberoasting_rc4_tgs": {
+      "bound_by": "host and time window; client address",
+      "cleanup": "verified",
+      "evidence_sha256": "59aca28ab42081dae65144c882a0e7d0a9be3fbaac7b672f3935a68485cdf5e2",
+      "host": "FS01",
+      "latency_seconds": 0.306,
+      "result": "fired",
+      "rule_sha256": "abf80013bf1fd604354fc46a28e538a926ee86cd5b6026d211f0d82ba0b11c9a",
+      "run_utc": "2026-12-16T12:28:34.341275Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "request_tgs",
+      "test": "kerberoasting"
+    },
+    "T1560.001_archive_staged_for_collection": {
+      "bound_by": "host and time window",
+      "cleanup": "verified",
+      "evidence_sha256": "a200ed4d6fed1d82d3d890fabc604bd4c599a57f92b8d4a8716f24c10fd7e28e",
+      "host": "FS01",
+      "latency_seconds": 0.117,
+      "result": "fired",
+      "rule_sha256": "dabfb210d93235624c5d1cf6306620a62f873ad920da2f7fa74d5a9f3361939d",
+      "run_utc": "2026-12-16T12:28:41.445409Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "archive_staging",
+      "test": "archive_staging"
+    }
+  },
+  "conclusions_sha256": "da5d40b6e12b44b8290bf496f4b95c34f0caddc6e1d26549d3cb5dbe6e3d9cad",
+  "environment": {
+    "rasd_version": "2.0.0",
+    "splunk_apps": "e1c58c3a64c55070229045c7fde6c72536aa3b13b5b1ed0791ae5a403a01e06e",
+    "sysmon_linux": "241bea907f49be61bcb0b92a44268812a67df501d067996e2bc0188983936361",
+    "sysmon_windows": "ea268b6df4f00b2fb48c015762c265a296bf5aa5d6e0c1a686ea9284e797e83e"
+  },
+  "files": {
+    "apt-20261216-122826/apt-20261216-122826.zip": "b2d73df348dab846977bcb988727e7502a117b857ecbb24642e1418362d12bd1",
+    "apt-20261216-122826/dc-export.jsonl": "eb699a61c07e7e744ef62ca722a8626e492049a23390ef2dcdecf12ab812f360"
+  },
+  "rasd_attest": 1,
+  "subject": "azure-20261205/apt-20261216-122826"
+}

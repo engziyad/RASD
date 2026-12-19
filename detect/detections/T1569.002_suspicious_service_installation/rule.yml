@@ -27,6 +27,7 @@ detection:
     ImagePath|contains:
       - '%COMSPEC%'
       - 'powershell'
+      - 'pwsh'               # PowerShell 7
       - 'mshta'
       - 'rundll32'
       - '\ADMIN$\'
@@ -50,7 +51,8 @@ detection:
     ImagePath|re: '(?i)^(%SystemRoot%|[A-Za-z]:\\Windows)\\[A-Za-z]{8}\.exe$'
   filter_defender_driver:  # Defender's own kernel drivers, installed from its protected Definition Updates / Platform folders
     # (public data: MpKslDrv.sys under ProgramData\Microsoft\Windows Defender\Definition Updates\{GUID}\)
-    ImagePath|re: '(?i)^[a-z]:\\ProgramData\\Microsoft\\Windows Defender\\(Definition Updates|Platform)\\[^\\]+\\[^\\]+\.sys$'
+    # the two last parts are plain names: no blank, quote or slash, so a command line cannot be written to fit
+    ImagePath|re: '(?i)^[a-z]:\\ProgramData\\Microsoft\\Windows Defender\\(Definition Updates|Platform)\\[^\\/\s"]+\\[^\\/\s"]+\.sys$'
   condition: selection_event and 1 of susp_* and not filter_defender_driver
 falsepositives:
   - Sysinternals PsExec used by administrators (correlate with change tickets)

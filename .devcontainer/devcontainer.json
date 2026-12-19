@@ -1,0 +1,6 @@
+{
+  "name": "RASD",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "postCreateCommand": "pip install -e '.[datasets]' && rasd status",
+  "containerEnv": { "NO_BANNER": "1" }
+}

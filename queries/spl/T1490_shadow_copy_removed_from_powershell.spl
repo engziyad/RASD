@@ -1,0 +1,2 @@
+index=sysmon source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
+| where (((match('Image', "(?i)\\\\powershell\\.exe$") OR match('Image', "(?i)\\\\pwsh\\.exe$")) OR (lower('OriginalFileName')="powershell.exe" OR lower('OriginalFileName')="pwsh.dll")) AND match('CommandLine', "(?i)Win32_ShadowCopy") AND (match('CommandLine', "(?i)\\.Delete\\(") OR match('CommandLine', "(?i)Remove\\-CimInstance") OR match('CommandLine', "(?i)Remove\\-WmiObject")))

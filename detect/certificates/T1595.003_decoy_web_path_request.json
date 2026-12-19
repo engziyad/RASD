@@ -1,0 +1,307 @@
+{
+ "automaton": {
+  "atoms": 2,
+  "classes": 12,
+  "fields": 2,
+  "states": 26,
+  "tests": 2
+ },
+ "automaton_sha256": "22fd65bb0f04a1dd8074d18d9273133708c455e545e0b52c4b3be1ac132d8e62",
+ "digest": "7b484dc8ea4532964d9c3df2367490174a25b059855d17796be8260266460280",
+ "format": 1,
+ "kind": "rule",
+ "rule": "T1595.003_decoy_web_path_request",
+ "rule_file": "detect/detections/T1595.003_decoy_web_path_request/rule.yml",
+ "rule_sha256": "70d2b3897842a98ead0c79a9e62bd2dd5c8b3128ed808c6074558d4bb7970023",
+ "unicode": "15.1.0",
+ "witnesses": [
+  {
+   "event": {
+    "cs-uri-stem": "/api/v1/backup"
+   },
+   "fires": true,
+   "name": "shortest event that fires"
+  },
+  {
+   "event": {
+    "cs-uri-stem": "/api/v1/backu"
+   },
+   "fires": false,
+   "name": "nearest event that stays quiet"
+  },
+  {
+   "event": {
+    "c-ip": "192.168.56.132",
+    "cs-method": "GET",
+    "cs-uri-stem": "/api/v1/backup"
+   },
+   "fires": true,
+   "name": "behaviour The decoy path requested as it is published #1"
+  },
+  {
+   "event": {
+    "c-ip": "10.0.0.33",
+    "cs-method": "HEAD",
+    "cs-uri-stem": "/API/V1/Backup/export.zip"
+   },
+   "fires": true,
+   "name": "behaviour The decoy path requested as it is published #2"
+  },
+  {
+   "event": {
+    "c-ip": "10.0.0.33",
+    "cs-uri-stem": "/api/v1/%62ackup"
+   },
+   "fires": false,
+   "name": "behaviour Characters of the path percent-encoded #1"
+  },
+  {
+   "event": {
+    "c-ip": "10.0.0.33",
+    "cs-uri-stem": "/%61%70%69/%76%31/%62%61%63%6b%75%70"
+   },
+   "fires": false,
+   "name": "behaviour Characters of the path percent-encoded #2"
+  },
+  {
+   "event": {
+    "c-ip": "10.0.0.33",
+    "cs-uri-stem": "//api/v1/backup"
+   },
+   "fires": false,
+   "name": "behaviour Empty segments and self-references in the path #1"
+  },
+  {
+   "event": {
+    "c-ip": "10.0.0.33",
+    "cs-uri-stem": "/api/v1/./backup"
+   },
+   "fires": false,
+   "name": "behaviour Empty segments and self-references in the path #2"
+  },
+  {
+   "event": {
+    "c-ip": "10.0.0.33",
+    "cs-uri-stem": "/x7/../api/v1/backup"
+   },
+   "fires": false,
+   "name": "behaviour A detour through one segment and back #1"
+  },
+  {
+   "event": {
+    "c-ip": "10.0.0.33",
+    "cs-uri-stem": "/api/v1/qZ3k9/../backup"
+   },
+   "fires": false,
+   "name": "behaviour A detour through one segment and back #2"
+  },
+  {
+   "event": {
+    "c-ip": "10.0.0.33",
+    "cs-uri-stem": "//api/v1/./x7/%2e%2E/%62ackup"
+   },
+   "fires": false,
+   "name": "behaviour Those spellings together #1"
+  },
+  {
+   "event": {
+    "c-ip": "10.0.0.33",
+    "cs-uri-stem": "/api/v1/a/b/../../backup"
+   },
+   "fires": false,
+   "name": "behaviour A detour two segments deep #1"
+  },
+  {
+   "event": {
+    "_case": "the path robots.txt tells crawlers to stay out of, requested by hand",
+    "c-ip": "192.168.56.132",
+    "cs-host": "intranet01.lab.local",
+    "cs-method": "GET",
+    "cs-referer": "-",
+    "cs-uri-query": "",
+    "cs-uri-stem": "/api/v1/backup",
+    "cs-user-agent": "curl/8.5.0",
+    "sc-bytes": 13,
+    "sc-status": 401
+   },
+   "fires": true,
+   "name": "true_positive #1"
+  },
+  {
+   "event": {
+    "_case": "a content-discovery tool trying a name under the decoy path",
+    "c-ip": "10.0.0.33",
+    "cs-host": "intranet01.lab.local",
+    "cs-method": "GET",
+    "cs-referer": "-",
+    "cs-uri-query": "",
+    "cs-uri-stem": "/api/v1/backup/export.zip",
+    "cs-user-agent": "gobuster/3.6",
+    "sc-bytes": 13,
+    "sc-status": 401
+   },
+   "fires": true,
+   "name": "true_positive #2"
+  },
+  {
+   "event": {
+    "_case": "a HEAD request, to learn the answer without the content",
+    "c-ip": "10.0.0.33",
+    "cs-host": "intranet01.lab.local",
+    "cs-method": "HEAD",
+    "cs-referer": "-",
+    "cs-uri-query": "",
+    "cs-uri-stem": "/api/v1/backup",
+    "cs-user-agent": "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0",
+    "sc-bytes": 0,
+    "sc-status": 401
+   },
+   "fires": true,
+   "name": "true_positive #3"
+  },
+  {
+   "event": {
+    "_case": "a credential tried on the decoy route",
+    "c-ip": "10.0.0.33",
+    "cs-host": "intranet01.lab.local",
+    "cs-method": "POST",
+    "cs-referer": "-",
+    "cs-uri-query": "",
+    "cs-uri-stem": "/api/v1/backup",
+    "cs-user-agent": "python-requests/2.32.3",
+    "sc-bytes": 13,
+    "sc-status": 401
+   },
+   "fires": true,
+   "name": "true_positive #4"
+  },
+  {
+   "event": {
+    "_case": "the path in upper case, on a server that never had the route",
+    "c-ip": "203.0.113.77",
+    "cs-host": "intranet01.lab.local",
+    "cs-method": "GET",
+    "cs-referer": "-",
+    "cs-uri-query": "format=zip",
+    "cs-uri-stem": "/API/V1/BACKUP",
+    "cs-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "sc-bytes": 10,
+    "sc-status": 404
+   },
+   "fires": true,
+   "name": "true_positive #5"
+  },
+  {
+   "event": {
+    "_case": "red: decoy web path probe emulation",
+    "c-ip": "192.168.56.132",
+    "cs-host": "192.168.56.130",
+    "cs-method": "GET",
+    "cs-referer": "-",
+    "cs-uri-query": "",
+    "cs-uri-stem": "/api/v1/backup",
+    "cs-user-agent": "RASD-Red/rasd_1a2b3c4d",
+    "sc-bytes": 13,
+    "sc-status": 401
+   },
+   "fires": true,
+   "name": "true_positive #6"
+  },
+  {
+   "event": {
+    "_case": "robots.txt itself: reading the file is what every crawler does",
+    "c-ip": "10.0.0.33",
+    "cs-host": "intranet01.lab.local",
+    "cs-method": "GET",
+    "cs-referer": "-",
+    "cs-uri-query": "",
+    "cs-uri-stem": "/robots.txt",
+    "cs-user-agent": "curl/8.5.0",
+    "sc-bytes": 39,
+    "sc-status": 200
+   },
+   "fires": false,
+   "name": "true_negative #1"
+  },
+  {
+   "event": {
+    "_case": "the portal's front page",
+    "c-ip": "10.0.0.21",
+    "cs-host": "intranet01.lab.local",
+    "cs-method": "GET",
+    "cs-referer": "-",
+    "cs-uri-query": "",
+    "cs-uri-stem": "/",
+    "cs-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "sc-bytes": 98,
+    "sc-status": 200
+   },
+   "fires": false,
+   "name": "true_negative #2"
+  },
+  {
+   "event": {
+    "_case": "the authorised scanner reaches the decoy path while crawling",
+    "c-ip": "10.0.0.9",
+    "cs-host": "intranet01.lab.local",
+    "cs-method": "GET",
+    "cs-referer": "-",
+    "cs-uri-query": "",
+    "cs-uri-stem": "/api/v1/backup",
+    "cs-user-agent": "Mozilla/5.0 (compatible; Nessus)",
+    "sc-bytes": 13,
+    "sc-status": 401
+   },
+   "fires": false,
+   "name": "true_negative #3"
+  },
+  {
+   "event": {
+    "_case": "another route of the same API",
+    "c-ip": "10.0.0.21",
+    "cs-host": "intranet01.lab.local",
+    "cs-method": "GET",
+    "cs-referer": "-",
+    "cs-uri-query": "",
+    "cs-uri-stem": "/api/v1/status",
+    "cs-user-agent": "curl/8.5.0",
+    "sc-bytes": 10,
+    "sc-status": 404
+   },
+   "fires": false,
+   "name": "true_negative #4"
+  },
+  {
+   "event": {
+    "_case": "a path that only begins like the decoy",
+    "c-ip": "10.0.0.21",
+    "cs-host": "intranet01.lab.local",
+    "cs-method": "GET",
+    "cs-referer": "-",
+    "cs-uri-query": "",
+    "cs-uri-stem": "/api/v1/back",
+    "cs-user-agent": "curl/8.5.0",
+    "sc-bytes": 10,
+    "sc-status": 404
+   },
+   "fires": false,
+   "name": "true_negative #5"
+  },
+  {
+   "event": {
+    "_case": "the decoy path named in a query string of another page",
+    "c-ip": "10.0.0.21",
+    "cs-host": "intranet01.lab.local",
+    "cs-method": "GET",
+    "cs-referer": "-",
+    "cs-uri-query": "q=/api/v1/backup",
+    "cs-uri-stem": "/search",
+    "cs-user-agent": "curl/8.5.0",
+    "sc-bytes": 10,
+    "sc-status": 404
+   },
+   "fires": false,
+   "name": "true_negative #6"
+  }
+ ]
+}

@@ -1,0 +1,72 @@
+# yaml-language-server: $schema=../../../../schemas/mutation.schema.json
+mutations:
+- name: resource_in_upper_case
+  base: 1
+  set:
+    objectRef.resource: Secrets
+  should_match: true
+- name: verb_in_upper_case
+  base: 3
+  set:
+    verb: LIST
+  should_match: true
+- name: read_refused_forbidden
+  base: 1
+  set:
+    responseStatus.status: Failure
+  should_match: false
+- name: request_received_stage
+  base: 3
+  set:
+    stage: RequestReceived
+  should_match: false
+- name: stage_in_lower_case
+  base: 1
+  set:
+    stage: responsecomplete
+  should_match: true
+- name: secret_patched_not_read
+  base: 1
+  set:
+    verb: patch
+  should_match: false
+- name: node_identity
+  base: 2
+  set:
+    user.username: system:node:rasd-lab-worker
+  should_match: false
+- name: kube_system_lookalike_namespace
+  base: 2
+  set:
+    user.username: system:serviceaccount:kube-systemx:runner
+  should_match: true
+- name: kube_system_controller
+  base: 2
+  set:
+    user.username: system:serviceaccount:kube-system:generic-garbage-collector
+  should_match: false
+- name: node_prefix_in_another_case
+  base: 1
+  set:
+    user.username: System:Node:rasd-lab-worker
+  should_match: true
+- name: controller_manager_in_another_case
+  base: 1
+  set:
+    user.username: System:Kube-Controller-Manager
+  should_match: true
+- name: kube_system_prefix_in_another_case
+  base: 1
+  set:
+    user.username: system:serviceaccount:Kube-System:namespace-controller
+  should_match: true
+- name: api_server_loopback_identity
+  base: 4
+  set:
+    user.username: system:apiserver
+  should_match: false
+- name: api_server_lookalike_in_upper_case
+  base: 4
+  set:
+    user.username: System:Apiserver
+  should_match: true

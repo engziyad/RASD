@@ -659,7 +659,7 @@ def coverage_findings(repo) -> list[Finding]:
         evidence=f"ATT&CK Enterprise lists far more techniques than RASD detects; the core grows one proven rule at a time, and the backlog "
                  f"ranks the next {len(repo.backlog)}. Uncovered tactics: {', '.join(uncovered) or 'none'}. The candidates of RASD-Agent's "
                  f"lane are not counted here.",
-        action="Fund the lab run first (evidence turns SIEM-Ready into Validated), then the backlog in its order; "
+        action="Fund the lab run first (evidence turns SIEM-Ready into Verified), then the backlog in its order; "
                "docs/WRITING_DETECTIONS.md is the bar every new rule meets.", weight=0,
         data={"detections": n, "techniques": len(techs), "tactics": len(covered_tactics), "uncovered_tactics": uncovered}))
     return out
@@ -732,8 +732,7 @@ def environment_counsel(logs: list[Path], profile: str | None, noisy_per_day: fl
         if best != profiles.NATIVE and scores[best] > scores[profiles.NATIVE]:
             out.append(Finding(id=f"profile.{slug(best)}", priority=1, pillar="telemetry", roles=("analyst",),
                                title=f"The export looks like the {best} profile; read it with --profile {best}",
-                               evidence=f"{scores[best]} of {min(len(raw), 500)} sampled events reach a RASD log source with it, "
-                                        f"{scores[profiles.NATIVE]} without.",
+                               evidence=profiles.fit_text(best, scores, len(raw)).capitalize() + ".",
                                action=f"rasd advise --logs {label} --profile {best}", weight=scores[best], data={"profile": best}))
     diag = doctor.diagnose(events, [*dets, *[SimpleNamespace(id=c.id, rule=c.base, contract=c.contract) for c in corrs]], used)
     from chain import data_sources
@@ -749,6 +748,8 @@ def environment_counsel(logs: list[Path], profile: str | None, noisy_per_day: fl
             fixes = "; ".join(r["fixes"])
         elif r["events"] == 0:
             fixes = f"Forward {reads} into the export; the 'Telemetry required' section of {where} names the collector and audit setting."
+        elif r["verdict"] == "QUIET":
+            fixes = f"Its log arrives and nothing of the kind happened in the export: {doctor.PROVE}; {where} names the audit setting under 'Telemetry required'."
         elif any("never appears" in i for i in r["issues"]):
             fixes = f"Enable the audit policy that writes {reads} on the hosts that matter; {where} names it under 'Telemetry required'."
         else:
@@ -759,6 +760,7 @@ def environment_counsel(logs: list[Path], profile: str | None, noisy_per_day: fl
             evidence=f"{r['events']} events of log source {r['logsource']} in the export; " + ("; ".join(r["issues"]) or "no issue recorded"),
             action=fixes, weight=1 if r["verdict"] == "BLIND" else 0.5, data={"detection": r["detection"], "verdict": r["verdict"]}))
     alerts, stats = replay.replay(events, dets, {}, None, corrs)
+    alerts, _tests = replay.apart(alerts)            # a canary's alert is the test firing: neither noise nor a storyline
     fc = replay.forecast(alerts, stats, [*dets, *corrs], noisy_per_day)
     by_id = {d.id: d for d in dets}
     for row in fc:
@@ -811,7 +813,8 @@ def environment_counsel(logs: list[Path], profile: str | None, noisy_per_day: fl
     tally = Counter(r["verdict"] for r in diag)
     summary = {"events": len(events), "profile": used, "routed": stats["routed"], "unrouted": stats["unrouted"],
                "alerts": len(alerts), "storylines": len(stories),
-               "telemetry": {"ready": tally.get("READY", 0), "degraded": tally.get("DEGRADED", 0), "blind": tally.get("BLIND", 0)},
+               "telemetry": {"ready": tally.get("READY", 0), "degraded": tally.get("DEGRADED", 0), "quiet": tally.get("QUIET", 0),
+                             "blind": tally.get("BLIND", 0)},
                "noisy": sorted(r["rule"] for r in fc if r["verdict"].startswith("noisy")),
                "silent": sorted(r["rule"] for r in fc if r["verdict"] == "silent")}
     return out, summary
@@ -2003,7 +2006,7 @@ def main() -> int:
         print()
         print_console(env_view, args.role, f"Counsel on your telemetry · {s['events']} events ({s['profile']}) · {s['alerts']} alerts · "
                                            f"telemetry {s['telemetry']['ready']} ready, {s['telemetry']['degraded']} degraded, "
-                                           f"{s['telemetry']['blind']} blind")
+                                           f"{s['telemetry'].get('quiet', 0)} quiet, {s['telemetry']['blind']} blind")
     if args.all and (view["set_aside"] or view["deferred"]):
         print(f"\n{BOLD}Set aside and deferred{RESET}")
         for x in [*view["set_aside"], *view["deferred"]]:

@@ -1,0 +1,121 @@
+id: k8s_pod_exec
+name: Kubernetes commands run inside a pod through the API, over WebSocket, over SPDY and in a debug container
+platform: linux
+mitre:
+  technique: T1609
+  technique_name: "Container Administration Command"
+  tactics: [execution]
+objective: >
+  Do what an intruder holding a cluster credential does to run code where the workloads are: run a command inside a
+  running pod through the API server. The run creates its own namespace in a lab cluster, named after the run marker,
+  with one pod, a service account that may exec into pods and one that may not. It runs `id` in the pod as the cluster
+  admin over WebSocket (kubectl's default since 1.31, written to the audit log as verb get) and over SPDY (verb create),
+  runs it again with a ten-minute token of the first service account, lets the second one try and be refused, and adds
+  an ephemeral debug container to the pod with kubectl debug. Then it deletes the namespace, so nothing that existed
+  before the run is changed. The four commands that ran and the debug container must fire the rule; the refused
+  request must not.
+prerequisites:
+  - Linux lab host with kubectl, its kubectl pointed at a lab cluster with rights to create namespaces
+  - "RASD_K8S_LAB_CONTEXT: the kubectl context of the lab cluster; the run refuses any other context"
+  - "The pod's image (RASD_K8S_IMAGE, by default registry.k8s.io/e2e-test-images/busybox:1.36.1-1) reachable from the cluster's nodes"
+  - The lab cluster's API server audit log with pods at level Metadata or above, delivered to the SIEM or readable by collect_artifacts.sh (RASD_K8S_AUDIT_LOG, or RASD_KIND_NODE on a kind cluster)
+safety:
+  - Runs only with --lab-confirmed on a disposable lab host you own, marked by /etc/rasd-lab-host (red/lab/README.md, Lab guard)
+  - Runs only when kubectl's current context is the one in RASD_K8S_LAB_CONTEXT
+  - Everything the run makes is in its own namespace, named after the run marker and labelled rasd-run=<marker>; a namespace of that name that already exists stops the run
+  - The command run in the pod is `id`; the tokens live ten minutes and are never written to disk
+  - cleanup.sh deletes the namespace only when it carries the run's label, and confirms it is gone
+execution:
+  - "python3 red/run_red.py --test k8s_pod_exec --lab-confirmed"
+  - "Export the audit records of the run window from the SIEM (kube:apiserver:audit, AKSAudit) or collect them from the audit log, then rasd evidence"
+  - collect_artifacts.sh saves the audit records that name the run's namespace
+  - cleanup.sh deletes the namespace by the marker name if it is still there
+steps:
+  - id: pod_exec
+    name: Create a namespace named after the marker with a pod, run id in it as the admin over WebSocket and over SPDY and with a service account's token, have a token without the right refused, add a debug container, then delete the namespace
+    script: emulate_pod_exec.sh
+    detections: [T1609_kubernetes_pod_exec]
+    bind:
+      T1609_kubernetes_pod_exec: 'rasd-{hex}'
+scripts:
+  cleanup: cleanup.sh
+  collect: collect_artifacts.sh
+telemetry:
+  - source: Kubernetes audit
+    event: "create namespaces, pods, serviceaccounts, roles, rolebindings"
+    description: The run's own namespace and the objects in it created
+    fields:
+      verb: 'create'
+      objectRef.namespace: 'rasd-<marker hex>'
+  - source: Kubernetes audit
+    event: "get pods/exec, stage ResponseStarted, code 101 (WebSocket)"
+    description: id run in the pod by the cluster admin over WebSocket
+    fields:
+      verb: 'get'
+      objectRef.resource: 'pods'
+      objectRef.subresource: 'exec'
+      objectRef.namespace: 'rasd-<marker hex>'
+      stage: 'ResponseStarted'
+    used_by: [T1609_kubernetes_pod_exec]
+  - source: Kubernetes audit
+    event: "create pods/exec, stage ResponseStarted, code 101 (SPDY)"
+    description: id run in the pod by the cluster admin over SPDY, and by the service account's token
+    fields:
+      verb: 'create'
+      objectRef.resource: 'pods'
+      objectRef.subresource: 'exec'
+      objectRef.namespace: 'rasd-<marker hex>'
+      stage: 'ResponseStarted'
+    used_by: [T1609_kubernetes_pod_exec]
+  - source: Kubernetes audit
+    event: "pods/exec by system:serviceaccount:<ns>:<ns>-denied, stage ResponseComplete, status Failure, code 403"
+    description: The service account without the right refused; no ResponseStarted record, so the rule stays quiet
+    fields:
+      objectRef.subresource: 'exec'
+      responseStatus.status: 'Failure'
+  - source: Kubernetes audit
+    event: "patch pods/ephemeralcontainers, stage ResponseComplete, code 200"
+    description: A debug container added to the running pod
+    fields:
+      verb: 'patch'
+      objectRef.resource: 'pods'
+      objectRef.subresource: 'ephemeralcontainers'
+      objectRef.namespace: 'rasd-<marker hex>'
+    used_by: [T1609_kubernetes_pod_exec]
+logging:
+  - "The API server started with --audit-policy-file and --audit-log-path (or a managed cluster's audit log exported: AKS diagnostic setting kube-audit, EKS control plane logging audit), pods at level Metadata or above with the ResponseStarted stage kept, delivered to the SIEM (Splunk kube:apiserver:audit, Microsoft Sentinel AKSAudit, Elastic Kubernetes integration audit_logs)"
+dfir_artifacts:
+  - artifact: API server audit log
+    location: the file named by --audit-log-path on each control plane node, or the managed cluster's exported audit log (AKSAudit, CloudWatch Logs /aws/eks/<cluster>/cluster)
+    collect: grep -F '"exec"' /var/log/kubernetes/kube-apiserver-audit.log | jq -c 'select(.objectRef.subresource=="exec" or .objectRef.subresource=="attach" or .objectRef.subresource=="ephemeralcontainers")'
+    purpose: Who ran a command in which pod and container, the command itself (requestURI, command=), from where and when
+  - artifact: The pod and its containers
+    location: the cluster
+    collect: kubectl -n <namespace> get pod <pod> -o json && kubectl -n <namespace> logs <pod> --all-containers
+    purpose: What the pod runs, its service account and mounts, the debug containers added to it and what they printed
+cleanup:
+  actions:
+    - Deletes the namespace named after the marker, with the pod, service accounts, role and role binding in it, when it carries the run's label
+  verify: kubectl get namespace rasd-<marker hex> finds nothing
+sample_output:
+  console: |
+    [T1609] Create a namespace named after the marker with a pod, run id in it as the admin over WebSocket and over SPDY and with a service account's token, have a token without the right refused, add a debug container, then delete the namespace
+    created namespace rasd-1a2b3c4d with a running pod, a service account that may exec into pods and one that may not
+    ran id in pod rasd-1a2b3c4d as the cluster admin over WebSocket
+    ran id in pod rasd-1a2b3c4d as the cluster admin over SPDY
+    ran id in pod rasd-1a2b3c4d with the service account's token
+    the service account without the right was refused
+    added an ephemeral debug container to pod rasd-1a2b3c4d
+    deleting namespace rasd-1a2b3c4d
+    [cleanup] verified: no namespace named rasd-1a2b3c4d
+  events:
+    - detection: T1609_kubernetes_pod_exec
+      case: "red: k8s_pod_exec emulation, id run in the pod by the cluster admin over WebSocket"
+    - detection: T1609_kubernetes_pod_exec
+      case: "red: k8s_pod_exec emulation, id run in the pod by the cluster admin over SPDY"
+    - detection: T1609_kubernetes_pod_exec
+      case: "red: k8s_pod_exec emulation, id run in the pod with a service account's token"
+    - detection: T1609_kubernetes_pod_exec
+      case: "red: k8s_pod_exec emulation, an ephemeral debug container added to the pod"
+dfir_playbook: dfir/playbooks/container_execution.md
+purple_scenario: purple/scenarios/T1609_kubernetes_pod_exec.md

@@ -1,0 +1,95 @@
+[
+  {
+    "technique": "T1552.007",
+    "test": "k8s_secret_read",
+    "step": "secret_read",
+    "name": "Create a namespace named after the marker with a Secret and a service account, read the Secret as the admin and list Secrets with the service account's token, then delete the namespace",
+    "detections": [
+      "T1552.007_kubernetes_secret_read"
+    ],
+    "correlations": [],
+    "status": "executed",
+    "reason": null,
+    "host": "vm",
+    "host_ips": [
+      "192.0.2.2"
+    ],
+    "user": "root",
+    "marker": "rasd_584a6bc8",
+    "bind": {
+      "T1552.007_kubernetes_secret_read": "rasd-{hex}"
+    },
+    "utc_start": "2026-12-16T19:39:42.948Z",
+    "utc_end": "2026-12-16T19:39:45.832Z",
+    "error": null,
+    "cleanup": "verified",
+    "artifacts": [
+      {
+        "path": "/tmp/rasd-kind/reports/lab-kubernetes/k8s_secret_read/k8s-audit-rasd_584a6bc8.jsonl",
+        "sha256": "ad4a0983307c9e6769a28f411ebda542a842b191acd1605dcef8267cba71ad9d"
+      }
+    ]
+  },
+  {
+    "technique": "T1609",
+    "test": "k8s_pod_exec",
+    "step": "pod_exec",
+    "name": "Create a namespace named after the marker with a pod, run id in it as the admin over WebSocket and over SPDY and with a service account's token, have a token without the right refused, add a debug container, then delete the namespace",
+    "detections": [
+      "T1609_kubernetes_pod_exec"
+    ],
+    "correlations": [],
+    "status": "executed",
+    "reason": null,
+    "host": "vm",
+    "host_ips": [
+      "192.0.2.2"
+    ],
+    "user": "root",
+    "marker": "rasd_85335778",
+    "bind": {
+      "T1609_kubernetes_pod_exec": "rasd-{hex}"
+    },
+    "utc_start": "2026-12-16T19:39:51.097Z",
+    "utc_end": "2026-12-16T19:39:54.549Z",
+    "error": null,
+    "cleanup": "verified",
+    "artifacts": [
+      {
+        "path": "/tmp/rasd-kind/reports/lab-kubernetes/k8s_pod_exec/k8s-audit-rasd_85335778.jsonl",
+        "sha256": "6f25c37defaa56e6290406ad96024e1772a4602e94e9227e449fcc8c38bbaefa"
+      }
+    ]
+  },
+  {
+    "technique": "T1098.006",
+    "test": "k8s_cluster_admin_binding",
+    "step": "admin_binding",
+    "name": "Create a namespace named after the marker with two service accounts, bind cluster-admin to one with a ClusterRoleBinding and a RoleBinding, bind edit to the other, have its own cluster-admin binding refused, then delete everything",
+    "detections": [
+      "T1098.006_kubernetes_cluster_admin_binding"
+    ],
+    "correlations": [],
+    "status": "executed",
+    "reason": null,
+    "host": "vm",
+    "host_ips": [
+      "192.0.2.2"
+    ],
+    "user": "root",
+    "marker": "rasd_0344e9b5",
+    "bind": {
+      "T1098.006_kubernetes_cluster_admin_binding": "rasd-{hex}"
+    },
+    "utc_start": "2026-12-16T19:40:36.853Z",
+    "utc_end": "2026-12-16T19:40:39.948Z",
+    "error": null,
+    "cleanup": "verified",
+    "artifacts": [
+      {
+        "path": "/tmp/rasd-kind/reports/lab-kubernetes/k8s_cluster_admin_binding/k8s-audit-rasd_0344e9b5.jsonl",
+        "sha256": "9e35e73081598586f280867db52f9a5394d3ed1ef1a1310586ac22e5a1d57fe6"
+      }
+    ]
+  }
+]

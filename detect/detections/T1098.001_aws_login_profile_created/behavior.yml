@@ -1,0 +1,66 @@
+# Behaviour spec: the CloudTrail record of a console password created for an IAM user.
+# rasd certify proves the rule fires on every event of each variant (docs/CERTIFY.md).
+behaviour: >-
+  IAM records CreateLoginProfile as a management event of the event source iam.amazonaws.com whenever a console
+  password is created for an IAM user, whichever client asked (console, CLI, SDK, infrastructure as code); the call
+  that succeeded carries no errorCode, a refused one carries the error (AccessDenied, EntityAlreadyExists,
+  NoSuchEntity, PasswordPolicyViolation).
+
+sources:
+  - id: record-contents
+    title: AWS CloudTrail User Guide, CloudTrail record contents (eventSource, eventName, errorCode present only when the request failed)
+    url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-record-contents.html
+  - id: create-login-profile
+    title: AWS IAM API Reference, CreateLoginProfile (creates a password for the specified IAM user, giving it access to the console)
+    url: https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateLoginProfile.html
+  - id: splunk-escu
+    title: Splunk Security Content, AWS Defense Evasion Stop Logging Cloudtrail (the cloudtrail sourcetype searched with errorCode = success for a call that succeeded)
+    url: https://github.com/splunk/security_content/blob/develop/detections/cloud/aws_defense_evasion_stop_logging_cloudtrail.yml
+  - id: invictus-dataset
+    title: Invictus Incident Response, aws_dataset (CloudTrail of a Stratus Red Team run, 2023-07-10; CreateLoginProfile by Stratus and by Terraform, both succeeded)
+    url: https://github.com/invictus-ir/aws_dataset
+
+variants:
+  - name: Console password created, the call succeeded
+    why: CreateLoginProfile gives an IAM user a console password; its record has the event source and name and no errorCode [create-login-profile, record-contents]; the public recording holds it from Stratus Red Team and from Terraform [invictus-dataset].
+    sources: [create-login-profile, record-contents, invictus-dataset]
+    event:
+      eventSource: 'iam\.amazonaws\.com'
+      eventName: 'CreateLoginProfile'
+      errorCode: null              # CloudTrail writes no errorCode on a call that succeeded
+    examples:
+      - eventSource: iam.amazonaws.com
+        eventName: CreateLoginProfile
+
+  - name: Event source and name in another letter case
+    why: CloudTrail writes the names as above; exports and SIEM pipelines that fold case do not keep it [record-contents].
+    sources: [record-contents]
+    event:
+      eventSource: '{i:iam.amazonaws.com}'
+      eventName: '{i:CreateLoginProfile}'
+      errorCode: null
+    examples:
+      - eventSource: IAM.amazonaws.com
+        eventName: createloginprofile
+
+  - name: A successful call as the Splunk Add-on for AWS writes it
+    why: Splunk's published searches on the aws:cloudtrail sourcetype select a call that succeeded by errorCode = success, the value the add-on writes where CloudTrail writes none [splunk-escu].
+    sources: [splunk-escu, record-contents]
+    event:
+      eventSource: 'iam\.amazonaws\.com'
+      eventName: 'CreateLoginProfile'
+      errorCode: '{i:success}'
+    examples:
+      - eventSource: iam.amazonaws.com
+        eventName: CreateLoginProfile
+        errorCode: success
+
+  - name: A refused call
+    expect: quiet
+    why: A call IAM refused carries errorCode (AccessDenied for a caller without the right, EntityAlreadyExists for a user that already has a password, NoSuchEntity for a user that does not exist) and created nothing [record-contents, create-login-profile].
+    reason: Only a call that succeeded is selected; a refused attempt is the caller's intent, read in triage.
+    sources: [record-contents, create-login-profile]
+    event:
+      eventSource: 'iam\.amazonaws\.com'
+      eventName: 'CreateLoginProfile'
+      errorCode: 'AccessDenied|EntityAlreadyExists|NoSuchEntity|PasswordPolicyViolation'

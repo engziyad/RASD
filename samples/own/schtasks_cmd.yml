@@ -1,0 +1,19 @@
+title: Scheduled Task That Starts A Command Shell
+id: 0a1b2c3d-1111-4222-8333-444455556666
+status: test
+description: schtasks creates a task whose action starts cmd with a command. A rule as it might arrive from outside the library.
+author: example
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    Image|endswith: '\schtasks.exe'
+  selection_cli:
+    CommandLine|contains|all:
+      - ' /create'
+      - 'cmd.exe /c'
+  condition: all of selection_*
+falsepositives:
+  - Installers that schedule a batch file
+level: medium

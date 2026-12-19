@@ -1,0 +1,470 @@
+{
+ "automaton": {
+  "atoms": 10,
+  "classes": 31,
+  "fields": 3,
+  "states": 154,
+  "tests": 16
+ },
+ "automaton_sha256": "6cb1fc5fdb478cf6383e8e2c89da1bec52bc88e35c80ce07dce6a685171076fa",
+ "digest": "bdb7418fae3051d86a9abd60885fde2c0e86d81d08e3ba3469d4d2dc722bef58",
+ "format": 1,
+ "kind": "rule",
+ "rule": "T1560.001_archive_staged_for_collection",
+ "rule_file": "detect/detections/T1560.001_archive_staged_for_collection/rule.yml",
+ "rule_sha256": "cf836f0dc5d799979941139df9194bb598123d9bc5a7700845176656773ba741",
+ "unicode": "15.1.0",
+ "witnesses": [
+  {
+   "event": {
+    "CommandLine": "/perflogs/",
+    "Image": "\\tar.exe"
+   },
+   "fires": true,
+   "name": "shortest event that fires"
+  },
+  {
+   "event": {
+    "CommandLine": "/perflog/",
+    "Image": "\\tar.exe"
+   },
+   "fires": false,
+   "name": "nearest event that stays quiet"
+  },
+  {
+   "event": {
+    "CommandLine": "\"C:\\Windows\\system32\\tar.exe\" -a -c -f C:\\ProgramData\\rasd_1a2b3c4d\\archive_staging\\stage-rasd_1a2b3c4d.zip -C C:\\ProgramData\\rasd_1a2b3c4d\\archive_staging\\data .",
+    "Image": "C:\\Windows\\System32\\tar.exe"
+   },
+   "fires": true,
+   "name": "behaviour tar writing an archive into a staging folder #1"
+  },
+  {
+   "event": {
+    "CommandLine": "tar.exe -czf C:\\Users\\Public\\d.tgz \\\\fs01\\finance",
+    "Image": "C:\\Windows\\System32\\tar.exe"
+   },
+   "fires": true,
+   "name": "behaviour tar writing an archive into a staging folder #2"
+  },
+  {
+   "event": {
+    "CommandLine": "7z.exe u archive.7z *txt -pblue",
+    "Image": "C:\\Program Files\\7-Zip\\7z.exe"
+   },
+   "fires": true,
+   "name": "behaviour 7-Zip or RAR adding files with a password or in volumes #1"
+  },
+  {
+   "event": {
+    "CommandLine": "C:\\Users\\Administrator\\Documents\\7z.exe a -v500m -mx9 -r0 .\\file1.zip",
+    "Image": "C:\\Users\\Administrator\\Documents\\7z.exe"
+   },
+   "fires": true,
+   "name": "behaviour 7-Zip or RAR adding files with a password or in volumes #2"
+  },
+  {
+   "event": {
+    "CommandLine": "c:\\temp\\not7z.exe u archive.7z *txt -pblue",
+    "Image": "C:\\Temp\\not7z.exe",
+    "OriginalFileName": "7z.exe"
+   },
+   "fires": true,
+   "name": "behaviour A copied and renamed 7-Zip or RAR, read by its PE name, adding files with a password or in volumes #1"
+  },
+  {
+   "event": {
+    "CommandLine": "c:\\temp\\notrar.exe a -hpblue hello.rar",
+    "Image": "C:\\Temp\\notrar.exe",
+    "OriginalFileName": "WinRAR.exe"
+   },
+   "fires": true,
+   "name": "behaviour A copied and renamed 7-Zip or RAR, read by its PE name, adding files with a password or in volumes #2"
+  },
+  {
+   "event": {
+    "CommandLine": "7za.exe a C:\\ProgramData\\x.7z C:\\Users\\jdoe\\Desktop\\*.docx",
+    "Image": "C:\\ProgramData\\7za.exe"
+   },
+   "fires": true,
+   "name": "behaviour 7-Zip or RAR adding files into a staging folder #1"
+  },
+  {
+   "event": {
+    "CommandLine": "tar.exe -czf C:\\Users\\Pu\"\"blic\\d.tgz \\\\fs01\\finance",
+    "Image": "C:\\Windows\\System32\\tar.exe"
+   },
+   "fires": false,
+   "name": "behaviour tar writing an archive into a staging folder, quoted part inside an argument #1"
+  },
+  {
+   "event": {
+    "CommandLine": "Rar.exe a C:\\Perf\"\"Logs\\p.rar C:\\Users\\jdoe\\Documents",
+    "Image": "C:\\Program Files\\WinRAR\\Rar.exe"
+   },
+   "fires": false,
+   "name": "behaviour 7-Zip or RAR adding files into a staging folder, with a password or in volumes, quoted part inside an argument #1"
+  },
+  {
+   "event": {
+    "CommandLine": "Rar.exe a -hp\"\"blue hello.rar",
+    "Image": "C:\\Program Files\\WinRAR\\Rar.exe"
+   },
+   "fires": false,
+   "name": "behaviour 7-Zip or RAR adding files into a staging folder, with a password or in volumes, quoted part inside an argument #2"
+  },
+  {
+   "event": {
+    "CommandLine": "tar.exe -xf C:\\Downloads\\tool.zip -C C:\\ProgramData\\Tool",
+    "Image": "C:\\Windows\\System32\\tar.exe",
+    "OriginalFileName": "bsdtar"
+   },
+   "fires": false,
+   "name": "behaviour tar extracting into a staging folder #1"
+  },
+  {
+   "event": {
+    "CommandLine": "\"C:\\Windows\\system32\\tar.exe\" -a -c -f C:\\ProgramData\\rasd_1a2b3c4d\\archive_staging\\stage-rasd_1a2b3c4d.zip -C C:\\ProgramData\\rasd_1a2b3c4d\\archive_staging\\data .",
+    "Computer": "LAB-WS01.lab.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\tar.exe",
+    "OriginalFileName": "bsdtar",
+    "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "User": "LAB\\labuser",
+    "_case": "red: archive_staging emulation"
+   },
+   "fires": true,
+   "name": "true_positive #1"
+  },
+  {
+   "event": {
+    "CommandLine": "tar.exe -czf C:\\Users\\Public\\d.tgz \\\\fs01\\finance",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\tar.exe",
+    "OriginalFileName": "bsdtar",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\jdoe",
+    "_case": "tar packing a share's documents into the public profile"
+   },
+   "fires": true,
+   "name": "true_positive #2"
+  },
+  {
+   "event": {
+    "CommandLine": "tar --create --file C:\\Windows\\Temp\\out.tar C:\\Users\\jdoe\\Documents",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\tar.exe",
+    "OriginalFileName": "bsdtar",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\jdoe",
+    "_case": "tar with the long create option into the Windows temporary folder"
+   },
+   "fires": true,
+   "name": "true_positive #3"
+  },
+  {
+   "event": {
+    "CommandLine": "C:\\Users\\Administrator\\Documents\\7z.exe a -v500m -mx9 -r0 .\\file1.zip",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Users\\Administrator\\Documents\\7z.exe",
+    "OriginalFileName": "7z.exe",
+    "ParentImage": "C:\\Windows\\SysWOW64\\rundll32.exe",
+    "User": "CORP\\jdoe",
+    "_case": "7-Zip splitting an archive into volumes (public T1560.001 recording)"
+   },
+   "fires": true,
+   "name": "true_positive #4"
+  },
+  {
+   "event": {
+    "CommandLine": "c:\\temp\\not7z.exe  u archive.7z *txt -pblue",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Temp\\not7z.exe",
+    "OriginalFileName": "7z.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\jdoe",
+    "_case": "renamed 7-Zip updating an archive with a password (public T1560.001 recording)"
+   },
+   "fires": true,
+   "name": "true_positive #5"
+  },
+  {
+   "event": {
+    "CommandLine": "c:\\temp\\notrar.exe  a -hpblue hello.rar",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Temp\\notrar.exe",
+    "OriginalFileName": "WinRAR.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\jdoe",
+    "_case": "renamed RAR encrypting names and data with -hp (public T1560.001 recording)"
+   },
+   "fires": true,
+   "name": "true_positive #6"
+  },
+  {
+   "event": {
+    "CommandLine": "7za.exe a C:\\ProgramData\\x.7z C:\\Users\\jdoe\\Desktop\\*.docx",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\ProgramData\\7za.exe",
+    "OriginalFileName": "7za.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\jdoe",
+    "_case": "7-Zip standalone packing into ProgramData"
+   },
+   "fires": true,
+   "name": "true_positive #7"
+  },
+  {
+   "event": {
+    "CommandLine": "7zr.exe a C:\\Users\\jdoe\\AppData\\Local\\Temp\\a.7z C:\\Users\\jdoe\\Documents",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Users\\jdoe\\AppData\\Local\\Temp\\7zr.exe",
+    "OriginalFileName": "7zr.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\jdoe",
+    "_case": "7zr into the user's temporary folder"
+   },
+   "fires": true,
+   "name": "true_positive #8"
+  },
+  {
+   "event": {
+    "CommandLine": "Rar.exe a C:\\PerfLogs\\p.rar C:\\Users\\jdoe\\Documents",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Program Files\\WinRAR\\Rar.exe",
+    "OriginalFileName": "rar.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\jdoe",
+    "_case": "rar into PerfLogs"
+   },
+   "fires": true,
+   "name": "true_positive #9"
+  },
+  {
+   "event": {
+    "CommandLine": "WinRAR.exe a -ibck C:\\$Recycle.Bin\\r.rar C:\\Users\\jdoe\\Documents",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Program Files\\WinRAR\\WinRAR.exe",
+    "OriginalFileName": "WinRAR.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\jdoe",
+    "_case": "WinRAR into the recycle bin"
+   },
+   "fires": true,
+   "name": "true_positive #10"
+  },
+  {
+   "event": {
+    "CommandLine": "tar  -cf C:\\ProgramData\\t.tar C:\\Users",
+    "Computer": "FS02.corp.local",
+    "EventID": 4688,
+    "Image": "C:\\Windows\\System32\\tar.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\jdoe",
+    "_case": "Security 4688 of tar into ProgramData (no PE name in that event)"
+   },
+   "fires": true,
+   "name": "true_positive #11"
+  },
+  {
+   "event": {
+    "CommandLine": "7z.exe a out.7z C:\\data -psecret",
+    "Computer": "FS02.corp.local",
+    "EventID": 4688,
+    "Image": "C:\\Program Files\\7-Zip\\7z.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\jdoe",
+    "_case": "Security 4688 of 7-Zip with a password"
+   },
+   "fires": true,
+   "name": "true_positive #12"
+  },
+  {
+   "event": {
+    "CommandLine": "7za.exe a -v100m out.7z C:\\data",
+    "Computer": "FS02.corp.local",
+    "EventID": 4688,
+    "Image": "C:\\Tools\\7za.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\jdoe",
+    "_case": "Security 4688 of 7za in volumes"
+   },
+   "fires": true,
+   "name": "true_positive #13"
+  },
+  {
+   "event": {
+    "CommandLine": "7zr.exe a C:\\Windows\\Temp\\o.7z C:\\data",
+    "Computer": "FS02.corp.local",
+    "EventID": 4688,
+    "Image": "C:\\Tools\\7zr.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\jdoe",
+    "_case": "Security 4688 of 7zr into Windows temp"
+   },
+   "fires": true,
+   "name": "true_positive #14"
+  },
+  {
+   "event": {
+    "CommandLine": "rar.exe a -pS3cret out.rar C:\\data",
+    "Computer": "FS02.corp.local",
+    "EventID": 4688,
+    "Image": "C:\\Program Files\\WinRAR\\Rar.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\jdoe",
+    "_case": "Security 4688 of rar with a password"
+   },
+   "fires": true,
+   "name": "true_positive #15"
+  },
+  {
+   "event": {
+    "CommandLine": "WinRAR.exe a -hpS3cret out.rar C:\\data",
+    "Computer": "FS02.corp.local",
+    "EventID": 4688,
+    "Image": "C:\\Program Files\\WinRAR\\WinRAR.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\jdoe",
+    "_case": "Security 4688 of WinRAR with headers encrypted"
+   },
+   "fires": true,
+   "name": "true_positive #16"
+  },
+  {
+   "event": {
+    "CommandLine": "tar.exe -xf C:\\Downloads\\tool.zip -C C:\\ProgramData\\Tool",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\tar.exe",
+    "OriginalFileName": "bsdtar",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\jdoe",
+    "_case": "tar extracting an archive into ProgramData"
+   },
+   "fires": false,
+   "name": "true_negative #1"
+  },
+  {
+   "event": {
+    "CommandLine": "tar -tvf C:\\Windows\\Temp\\logs.tar",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\tar.exe",
+    "OriginalFileName": "bsdtar",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\jdoe",
+    "_case": "tar listing an archive in the temporary folder"
+   },
+   "fires": false,
+   "name": "true_negative #2"
+  },
+  {
+   "event": {
+    "CommandLine": "tar -czf C:\\Users\\jdoe\\Projects\\site.tgz C:\\Users\\jdoe\\Projects\\site",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\tar.exe",
+    "OriginalFileName": "bsdtar",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\jdoe",
+    "_case": "tar creating an archive in the user's own folder"
+   },
+   "fires": false,
+   "name": "true_negative #3"
+  },
+  {
+   "event": {
+    "CommandLine": "7z.exe x C:\\Users\\jdoe\\Downloads\\a.7z -oC:\\Users\\jdoe\\AppData\\Local\\Temp\\a",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Program Files\\7-Zip\\7z.exe",
+    "OriginalFileName": "7z.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\jdoe",
+    "_case": "7-Zip extracting into the temporary folder"
+   },
+   "fires": false,
+   "name": "true_negative #4"
+  },
+  {
+   "event": {
+    "CommandLine": "7z.exe a C:\\Users\\jdoe\\Backups\\notes.7z C:\\Users\\jdoe\\Notes",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Program Files\\7-Zip\\7z.exe",
+    "OriginalFileName": "7z.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\jdoe",
+    "_case": "7-Zip packing into the user's own folder in the clear"
+   },
+   "fires": false,
+   "name": "true_negative #5"
+  },
+  {
+   "event": {
+    "CommandLine": "rar.exe l -p C:\\Users\\jdoe\\a.rar",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Program Files\\WinRAR\\Rar.exe",
+    "OriginalFileName": "rar.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\jdoe",
+    "_case": "rar listing an archive with a password prompt"
+   },
+   "fires": false,
+   "name": "true_negative #6"
+  },
+  {
+   "event": {
+    "CommandLine": "robocopy.exe \\\\fs01\\it C:\\ProgramData\\it /E",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\Robocopy.exe",
+    "OriginalFileName": "robocopy.exe",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\jdoe",
+    "_case": "Robocopy copying into ProgramData with a share path"
+   },
+   "fires": false,
+   "name": "true_negative #7"
+  },
+  {
+   "event": {
+    "CommandLine": "findstr /i \" -cf C:\\ProgramData\\\" C:\\Scripts\\pack.cmd",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\findstr.exe",
+    "OriginalFileName": "FINDSTR.EXE",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\jdoe",
+    "_case": "findstr searching a script for a tar create command into ProgramData"
+   },
+   "fires": false,
+   "name": "true_negative #8"
+  },
+  {
+   "event": {
+    "CommandLine": "findstr /c:\" a -pS3cret\" C:\\Scripts\\pack.cmd",
+    "Computer": "FS02.corp.local",
+    "EventID": 1,
+    "Image": "C:\\Windows\\System32\\findstr.exe",
+    "OriginalFileName": "FINDSTR.EXE",
+    "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\jdoe",
+    "_case": "findstr searching for an archive password switch"
+   },
+   "fires": false,
+   "name": "true_negative #9"
+  }
+ ]
+}

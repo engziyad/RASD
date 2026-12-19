@@ -1,0 +1,65 @@
+title: Kubernetes cluster-admin Granted Through a Role Binding
+id: d4a7b6dd-77b9-4105-85e9-a235bd04bbb7
+status: experimental
+description: |
+  The ClusterRole cluster-admin, every right on every resource, was given to an identity: a ClusterRoleBinding or a
+  RoleBinding naming it was created or replaced, or subjects were patched into the cluster's own cluster-admin
+  ClusterRoleBinding. An intruder holding a cluster credential binds it to a service account or user of their own to
+  keep the cluster after the first credential is revoked. The binding's role is in the request body (requestObject.roleRef),
+  written by an audit policy at level Request or above for role bindings; a roleRef cannot be changed after creation,
+  so a create, or an update that carries the whole object, names it. A patch of subjects carries no roleRef, and is read
+  only on the binding the cluster creates for itself, named cluster-admin. The role is read by its name alone: the
+  Elastic Kubernetes integration keeps requestObject.roleRef.name and not its kind, and a namespaced Role that someone
+  named cluster-admin is worth the same look. A binding of any role given a built-in controller's name
+  (system:controller:*) is read too: only the API server makes those, and the attack ATT&CK cites for this technique
+  bound a near-admin ClusterRole of its own under system:controller:kube-controller so as not to name cluster-admin.
+  Refused requests (status Failure) and the API server's own default bindings, reconciled as system:apiserver at every
+  start, are left out.
+references:
+  - https://attack.mitre.org/techniques/T1098/006/
+  - https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+  - https://kubernetes.io/docs/concepts/security/rbac-good-practices/
+  - https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+  - https://www.aquasec.com/blog/leveraging-kubernetes-rbac-to-backdoor-clusters/
+author: Ziyad (github.com/engziyad)
+date: 2026-12-16
+tags:
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1098.006
+logsource:
+  product: kubernetes
+  service: audit
+detection:
+  binding:                 # a binding created or replaced that names cluster-admin (the role's name alone: see the description)
+    objectRef.resource:
+      - 'clusterrolebindings'
+      - 'rolebindings'
+    verb:
+      - 'create'
+      - 'update'
+    stage: 'ResponseComplete'
+    requestObject.roleRef.name: 'cluster-admin'
+  own_binding_changed:     # subjects patched into the cluster's own cluster-admin ClusterRoleBinding (a patch names no role)
+    objectRef.resource: 'clusterrolebindings'
+    objectRef.name|cased: 'cluster-admin'
+    verb: 'patch'
+    stage: 'ResponseComplete'
+  controller_lookalike:    # a binding named like a built-in controller's (system:controller:*), which only the API server makes
+    objectRef.resource:
+      - 'clusterrolebindings'
+      - 'rolebindings'
+    verb:
+      - 'create'
+      - 'update'
+    stage: 'ResponseComplete'
+    objectRef.name|startswith|cased: 'system:controller:'
+  refused:                 # the API server answers a refused request with a Status of status Failure
+    responseStatus.status: 'Failure'
+  bootstrap:               # the API server reconciling its default bindings at start (identities are case-sensitive)
+    user.username|cased: 'system:apiserver'
+  condition: (binding or own_binding_changed or controller_lookalike) and not refused and not bootstrap
+falsepositives:
+  - The cluster's installer binding cluster-admin to its administrators' group once, when the cluster is created (kubeadm's kubeadm:cluster-admins)
+  - An operator or platform tool that installs itself with cluster-admin (a GitOps controller, a service mesh, a backup tool)
+level: high

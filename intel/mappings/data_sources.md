@@ -22,12 +22,25 @@ The telemetry each technique leaves, from the offensive tests' expected telemetr
 | Sysmon (target) | 1 · ProcessCreate | cmd.exe started by the session host to run the remote command | yes |
 | Sysmon (source) | 3 · NetworkConnect | Connection to the target on TCP 5985 (HTTP) or 5986 (HTTPS) | no |
 
+## [T1039](https://attack.mitre.org/techniques/T1039/)
+
+| Source | Event | What it shows | Rule uses it |
+|---|---|---|---|
+| Web access log (beacon server) | GET of the document's token path | The request the rendered document makes for its letterhead image, logged by the beacon server with the opener's address | yes |
+
 ## [T1046](https://attack.mitre.org/techniques/T1046/)
 
 | Source | Event | What it shows | Rule uses it |
 |---|---|---|---|
 | OpenCanary (decoy host) | 4000 · SSH new connection | The TCP connection to the decoy's SSH service, with the client address | yes |
 | OpenCanary (decoy host) | 3001 · HTTP POST login attempt | The credential guess on the portal; logdata.USERNAME carries the run marker, which binds the record to this run | yes |
+
+## [T1047](https://attack.mitre.org/techniques/T1047/)
+
+| Source | Event | What it shows | Rule uses it |
+|---|---|---|---|
+| Sysmon | 1 · ProcessCreate | cmd.exe whose parent is WmiPrvSE.exe | yes |
+| Microsoft-Windows-WMI-Activity/Operational | 5857 / 5861 · provider and consumer activity | WMI's own record of the provider that carried out the call, when the channel is collected | no |
 
 ## [T1053.003](https://attack.mitre.org/techniques/T1053/003/)
 
@@ -86,6 +99,38 @@ The telemetry each technique leaves, from the offensive tests' expected telemetr
 | Directory Service (domain controller) | 1644 · LDAP search statistics | Filter, base, scope and client IP of each search (only with Field Engineering logging) | no |
 | Security (domain controller) | 4662 · An operation was performed on an object | Object reads, only where a SACL audits them (for example a honeypot account) | no |
 
+## [T1098.001](https://attack.mitre.org/techniques/T1098/001/)
+
+| Source | Event | What it shows | Rule uses it |
+|---|---|---|---|
+| AWS CloudTrail | iam.amazonaws.com CreateUser | The run's own IAM user created | no |
+| AWS CloudTrail | iam.amazonaws.com CreateLoginProfile, no errorCode | The console password created for that user | yes |
+| AWS CloudTrail | iam.amazonaws.com DeleteLoginProfile and DeleteUser | The password and the user removed | no |
+| Microsoft Entra ID audit log | Add application · ApplicationManagement, Core Directory | The run's own application registered | no |
+| Microsoft Entra ID audit log | Update application – Certificates and secrets management · result success | The client secret added to the application, its key in KeyDescription | yes |
+| Microsoft Entra ID audit log | Delete application, Hard delete application | The application deleted, then purged from the deleted items | no |
+
+## [T1098.003](https://attack.mitre.org/techniques/T1098/003/)
+
+| Source | Event | What it shows | Rule uses it |
+|---|---|---|---|
+| Azure activity log | MICROSOFT.MANAGEDIDENTITY/USERASSIGNEDIDENTITIES/WRITE | The run's own identity created in the lab resource group | no |
+| Azure activity log | MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE · Start, with the request body | Contributor requested for the run's identity on the lab resource group, the marker as the description | yes |
+| Azure activity log | MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/DELETE, MICROSOFT.MANAGEDIDENTITY/USERASSIGNEDIDENTITIES/DELETE | The assignment removed, then the identity deleted | no |
+| Microsoft Entra ID audit log | Add application, Add service principal · ApplicationManagement, Core Directory | The run's own application and its service principal registered | no |
+| Microsoft Entra ID audit log | Add member to role · RoleManagement, Core Directory, result success | The Directory Readers role assigned to the run's service principal, the role in Role.DisplayName | yes |
+| Microsoft Entra ID audit log | Remove member from role, Delete application, Hard delete application | The role removed, then the application deleted and purged | no |
+
+## [T1098.006](https://attack.mitre.org/techniques/T1098/006/)
+
+| Source | Event | What it shows | Rule uses it |
+|---|---|---|---|
+| Kubernetes audit | create clusterrolebindings, stage ResponseComplete, code 201, requestObject.roleRef ClusterRole cluster-admin | cluster-admin bound to the run's service account across the cluster | yes |
+| Kubernetes audit | create rolebindings, stage ResponseComplete, code 201, requestObject.roleRef ClusterRole cluster-admin | cluster-admin bound to the same service account inside the run's namespace | yes |
+| Kubernetes audit | create clusterrolebindings named system:controller:&lt;ns&gt;, requestObject.roleRef ClusterRole &lt;ns&gt; | A near-admin ClusterRole of the run's own bound under a built-in controller's name, as the attack the technique page cites did | yes |
+| Kubernetes audit | create rolebindings, requestObject.roleRef ClusterRole edit | The edit role bound in the namespace; not cluster-admin, so the rule stays quiet | no |
+| Kubernetes audit | create clusterrolebindings by system:serviceaccount:&lt;ns&gt;:&lt;ns&gt;-denied, status Failure, code 403 | The service account without the right refused; the rule stays quiet | no |
+
 ## [T1110.002](https://attack.mitre.org/techniques/T1110/002/)
 
 | Source | Event | What it shows | Rule uses it |
@@ -115,6 +160,23 @@ The telemetry each technique leaves, from the offensive tests' expected telemetr
 | Sysmon | 1 · ProcessCreate | rundll32.exe started with a javascript: argument | yes |
 | Sysmon | 7 · ImageLoad | mshtml.dll and jscript9.dll loaded into rundll32 (if image-load logging is enabled) | no |
 
+## [T1486](https://attack.mitre.org/techniques/T1486/)
+
+| Source | Event | What it shows | Rule uses it |
+|---|---|---|---|
+| Sysmon | 11 · FileCreate | One file per document, named after it with .rasdlock appended, written by the encrypting process | yes |
+| Sysmon | 11 · FileCreate | The note of one name left in each of the twenty folders, written by the encrypting process | yes |
+| Sysmon | 23 · FileDelete | The plain copy removed after encryption, when the configuration archives deletions | no |
+
+## [T1490](https://attack.mitre.org/techniques/T1490/)
+
+| Source | Event | What it shows | Rule uses it |
+|---|---|---|---|
+| Sysmon | 1 · ProcessCreate | vssadmin.exe with the delete shadows command line | yes |
+| Sysmon | 1 · ProcessCreate | powershell.exe whose command line reads Win32_ShadowCopy and removes the run's copy | yes |
+| Security | 4688 · A new process has been created | The same process with its command line, when command-line auditing is on | no |
+| Application | 8224 · VSS service shut down after idle | The Volume Shadow Copy service records its own work after the deletion | no |
+
 ## [T1505.003](https://attack.mitre.org/techniques/T1505/003/)
 
 | Source | Event | What it shows | Rule uses it |
@@ -135,12 +197,28 @@ The telemetry each technique leaves, from the offensive tests' expected telemetr
 | Security | 4663 · An attempt was made to access an object | The read of the decoy through its audit entry, logged on the host that holds the file | yes |
 | Security | 4656 · A handle to an object was requested | The handle open that precedes the read (when Audit Handle Manipulation is on); the rule reads 4663, not this | no |
 
+## [T1552.007](https://attack.mitre.org/techniques/T1552/007/)
+
+| Source | Event | What it shows | Rule uses it |
+|---|---|---|---|
+| Kubernetes audit | create namespaces, secrets, serviceaccounts, roles, rolebindings | The run's own namespace and the objects in it created | no |
+| Kubernetes audit | get secrets, stage ResponseComplete, no Failure status | The run's Secret read by the cluster admin | yes |
+| Kubernetes audit | list secrets by system:serviceaccount:&lt;ns&gt;:&lt;ns&gt;, stage ResponseComplete | The namespace's Secrets listed with the service account's token | yes |
+| Kubernetes audit | delete namespaces, and the namespace controller's list of the namespace's Secrets | The namespace removed; the controller's reads are its work and stay quiet | no |
+
 ## [T1558.003](https://attack.mitre.org/techniques/T1558/003/)
 
 | Source | Event | What it shows | Rule uses it |
 |---|---|---|---|
 | Security (domain controller) | 4769 · A Kerberos service ticket was requested | Service ticket issued for the SPN's account, logged on the DC | yes |
 | Security (domain controller) | 4769 · A Kerberos service ticket was requested | One per service account of the list, seconds apart, all with this host as the client; any encryption type counts | yes |
+
+## [T1560.001](https://attack.mitre.org/techniques/T1560/001/)
+
+| Source | Event | What it shows | Rule uses it |
+|---|---|---|---|
+| Sysmon | 1 · ProcessCreate | tar.exe with -a -c -f and the archive's path in ProgramData | yes |
+| Sysmon | 11 · FileCreate | The archive written by tar.exe | no |
 
 ## [T1569.002](https://attack.mitre.org/techniques/T1569/002/)
 
@@ -157,6 +235,8 @@ The telemetry each technique leaves, from the offensive tests' expected telemetr
 |---|---|---|---|
 | Web server / reverse proxy access log | HTTP request · 401 / 403 | A burst of rejected requests across many API paths from one client | yes |
 | Application log | authentication failure | Token validation errors (missing header, invalid signature), when the application logs them | no |
+| Web access log (the server that publishes the decoy path) | GET of the decoy path | The request for the path robots.txt hides, logged with the client's address; the user agent carries the run marker, which binds the record to this run | yes |
+| Web access log (the server that publishes the decoy path) | GET of robots.txt | The read that came before it; the rule does not fire on it, and it is the first thing to look for around an alert | no |
 
 ## [T1606](https://attack.mitre.org/techniques/T1606/)
 
@@ -164,6 +244,26 @@ The telemetry each technique leaves, from the offensive tests' expected telemetr
 |---|---|---|---|
 | Web server / reverse proxy access log | HTTP request · 401 after 200 for the same path | The same client and path accepted once, then rejected for forged tokens | no |
 | Application log | token validation failure | Signature or algorithm errors, when the application logs them | no |
+
+## [T1609](https://attack.mitre.org/techniques/T1609/)
+
+| Source | Event | What it shows | Rule uses it |
+|---|---|---|---|
+| Kubernetes audit | create namespaces, pods, serviceaccounts, roles, rolebindings | The run's own namespace and the objects in it created | no |
+| Kubernetes audit | get pods/exec, stage ResponseStarted, code 101 (WebSocket) | id run in the pod by the cluster admin over WebSocket | yes |
+| Kubernetes audit | create pods/exec, stage ResponseStarted, code 101 (SPDY) | id run in the pod by the cluster admin over SPDY, and by the service account's token | yes |
+| Kubernetes audit | pods/exec by system:serviceaccount:&lt;ns&gt;:&lt;ns&gt;-denied, stage ResponseComplete, status Failure, code 403 | The service account without the right refused; no ResponseStarted record, so the rule stays quiet | no |
+| Kubernetes audit | patch pods/ephemeralcontainers, stage ResponseComplete, code 200 | A debug container added to the running pod | yes |
+
+## [T1685.002](https://attack.mitre.org/techniques/T1685/002/)
+
+| Source | Event | What it shows | Rule uses it |
+|---|---|---|---|
+| AWS CloudTrail | cloudtrail.amazonaws.com CreateTrail and StartLogging | The run's own trail created and started | no |
+| AWS CloudTrail | cloudtrail.amazonaws.com StopLogging, no errorCode | The trail stopped | yes |
+| AWS CloudTrail | cloudtrail.amazonaws.com DeleteTrail, no errorCode | The trail deleted | yes |
+| Azure activity log | MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/WRITE · Start and Success | The run's own setting written on the lab resource | no |
+| Azure activity log | MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE · Start and Success | The same setting deleted | yes |
 
 ## [T1685.005](https://attack.mitre.org/techniques/T1685/005/)
 

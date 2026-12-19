@@ -1,0 +1,208 @@
+# Behaviour spec: the Kubernetes API server's audit record of the ClusterRole cluster-admin given through a binding.
+# rasd certify proves the rule fires on every event of each variant (docs/CERTIFY.md).
+behaviour: >-
+  RBAC gives a role to identities through a binding: a ClusterRoleBinding for the whole cluster or a RoleBinding for
+  one namespace, each naming one role in roleRef (kind Role or ClusterRole, and its name) and the identities in
+  subjects. The ClusterRole cluster-admin allows every verb on every resource. A binding's roleRef cannot be changed
+  once it exists; its subjects can, by an update that sends the whole object or a patch that sends only the change. The
+  API server writes the request body as requestObject when the audit policy keeps role bindings at level Request or
+  above, the caller in user.username, and the answer at ResponseComplete: code 201 or 200 for a binding made, a Status
+  of status Failure, reason Forbidden, code 403 for one refused. At every start the API server reconciles its default
+  bindings, the cluster-admin ClusterRoleBinding of the group system:masters among them, as system:apiserver.
+
+sources:
+  - id: rbac
+    title: Kubernetes documentation, Using RBAC Authorization (RoleBinding and ClusterRoleBinding, roleRef immutable after creation, the cluster-admin ClusterRole and its default binding to system:masters, auto-reconciliation of default bindings at start)
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+  - id: rbac-good-practices
+    title: Kubernetes documentation, Role Based Access Control Good Practices (cluster-admin grants unrestricted access; minimise its use)
+    url: https://kubernetes.io/docs/concepts/security/rbac-good-practices/
+  - id: k8s-auditing
+    title: Kubernetes documentation, Auditing (levels Metadata, Request, RequestResponse; the Request level logs the request body)
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+  - id: attack-t1098-006
+    title: MITRE ATT&CK, T1098.006 Account Manipulation, Additional Container Cluster Roles (a RoleBinding or ClusterRoleBinding created to bind a Role or ClusterRole to an account of the adversary)
+    url: https://attack.mitre.org/techniques/T1098/006/
+  - id: aqua-rbac-buster
+    title: Aqua Nautilus, First-Ever Attack Leveraging Kubernetes RBAC to Backdoor Clusters (2023, cited by the T1098.006 page) - a ClusterRole with near admin-level privileges, a service account kube-controller in kube-system, and a ClusterRoleBinding named system:controller:kube-controller, chosen because binding cluster-admin to a new user may set off alarms
+    url: https://www.aquasec.com/blog/leveraging-kubernetes-rbac-to-backdoor-clusters/
+  - id: elastic-k8s-fields
+    title: Elastic integrations, kubernetes package, audit_logs data stream fields (kubernetes.audit.requestObject.roleRef.name is mapped as keyword; roleRef.kind is not mapped under requestObject)
+    url: https://github.com/elastic/integrations/blob/main/packages/kubernetes/data_stream/audit_logs/fields/fields.yml
+  - id: lab-kind-v1-37
+    title: RASD lab, kind v0.33.0 with Kubernetes v1.37.0, role bindings audited at level Request (2026-12-16) - kubectl create clusterrolebinding and create rolebinding written as create at RequestReceived (no name in objectRef yet) and ResponseComplete (code 201) with requestObject.roleRef {apiGroup, kind ClusterRole, name}; a binding refused by RBAC written with status Failure, code 403; at cluster creation the API server writes its cluster-admin ClusterRoleBinding as system:apiserver and kubeadm its kubeadm:cluster-admins binding as kubernetes-super-admin
+    url: https://github.com/engziyad/RASD/tree/assurance-model/red/linux/k8s_cluster_admin_binding
+
+variants:
+  - name: cluster-admin bound across the cluster or in a namespace
+    why: A ClusterRoleBinding or a RoleBinding naming the ClusterRole cluster-admin in roleRef gives its subjects every right, across the cluster or in the namespace [rbac, rbac-good-practices, attack-t1098-006]; the request body is written at level Request, the answer at ResponseComplete [k8s-auditing, lab-kind-v1-37].
+    sources: [rbac, rbac-good-practices, attack-t1098-006, k8s-auditing, lab-kind-v1-37]
+    event:
+      objectRef.resource: 'clusterrolebindings|rolebindings'
+      verb: 'create'
+      stage: 'ResponseComplete'
+      requestObject.roleRef.name: 'cluster-admin'
+      responseStatus.status: null
+      user.username: {match: ['.+'], not: ['system:apiserver']}
+    examples:
+      - objectRef.resource: clusterrolebindings
+        verb: create
+        stage: ResponseComplete
+        requestObject.roleRef.name: cluster-admin
+        user.username: kubernetes-admin
+      - objectRef.resource: rolebindings
+        verb: create
+        stage: ResponseComplete
+        requestObject.roleRef.name: cluster-admin
+        user.username: system:serviceaccount:ci:deployer
+
+  - name: A namespaced Role named cluster-admin, bound
+    why: A RoleBinding may name a Role of its own namespace, and a Role may be given any name [rbac]; the Elastic Kubernetes integration keeps roleRef.name and not roleRef.kind [elastic-k8s-fields].
+    sources: [rbac, elastic-k8s-fields]
+    event:
+      objectRef.resource: 'rolebindings'
+      verb: 'create'
+      stage: 'ResponseComplete'
+      requestObject.roleRef.kind: 'Role'
+      requestObject.roleRef.name: 'cluster-admin'
+      responseStatus.status: null
+      user.username: {match: ['.+'], not: ['system:apiserver']}
+    examples:
+      - objectRef.resource: rolebindings
+        verb: create
+        stage: ResponseComplete
+        requestObject.roleRef.kind: Role
+        requestObject.roleRef.name: cluster-admin
+        user.username: dev-ops@example.com
+
+  - name: A cluster-admin binding replaced with new subjects
+    why: An update sends the whole binding, roleRef included, so a subject added to any cluster-admin binding by update still names the role [rbac, k8s-auditing].
+    sources: [rbac, k8s-auditing]
+    event:
+      objectRef.resource: 'clusterrolebindings|rolebindings'
+      verb: 'update'
+      stage: 'ResponseComplete'
+      requestObject.roleRef.name: 'cluster-admin'
+      responseStatus.status: null
+      user.username: {match: ['.+'], not: ['system:apiserver']}
+    examples:
+      - objectRef.resource: clusterrolebindings
+        verb: update
+        stage: ResponseComplete
+        requestObject.roleRef.name: cluster-admin
+        user.username: dev-ops@example.com
+
+  - name: The cluster's own cluster-admin ClusterRoleBinding patched
+    why: The default ClusterRoleBinding named cluster-admin binds the role to system:masters [rbac]; a patch that adds a subject to it sends only the change, with no roleRef [rbac, k8s-auditing], so it is read by the binding's name (an update sends roleRef and is read as any other binding).
+    sources: [rbac, k8s-auditing]
+    event:
+      objectRef.resource: 'clusterrolebindings'
+      objectRef.name: 'cluster-admin'
+      verb: 'patch'
+      stage: 'ResponseComplete'
+      responseStatus.status: null
+      user.username: {match: ['.+'], not: ['system:apiserver']}
+    examples:
+      - objectRef.resource: clusterrolebindings
+        objectRef.name: cluster-admin
+        verb: patch
+        stage: ResponseComplete
+        user.username: kubernetes-admin
+
+  - name: A binding named like a built-in controller's, by anyone but the API server
+    why: The built-in controllers' roles and bindings are named system:controller:<controller> and made by the API server at start [rbac, lab-kind-v1-37]; the attack the technique page cites bound its own near-admin ClusterRole as system:controller:kube-controller so as not to name cluster-admin [aqua-rbac-buster].
+    sources: [rbac, lab-kind-v1-37, aqua-rbac-buster]
+    event:
+      objectRef.resource: 'clusterrolebindings|rolebindings'
+      objectRef.name: 'system:controller:[a-z-]+'
+      verb: 'create|update'
+      stage: 'ResponseComplete'
+      responseStatus.status: null
+      user.username: {match: ['.+'], not: ['system:apiserver']}
+    examples:
+      - objectRef.resource: clusterrolebindings
+        objectRef.name: system:controller:kube-controller
+        verb: create
+        stage: ResponseComplete
+        user.username: system:anonymous
+
+  - name: Resource, verb, stage and role in another letter case
+    why: The API server writes them as above; pipelines that fold case do not keep it [k8s-auditing].
+    sources: [k8s-auditing]
+    event:
+      objectRef.resource: '{i:clusterrolebindings}|{i:rolebindings}'
+      verb: '{i:create}|{i:update}'
+      stage: '{i:ResponseComplete}'
+      requestObject.roleRef.name: '{i:cluster-admin}'
+      responseStatus.status: null
+      user.username: {match: ['.+'], not: ['system:apiserver']}
+    examples:
+      - objectRef.resource: ClusterRoleBindings
+        verb: CREATE
+        stage: responsecomplete
+        requestObject.roleRef.name: Cluster-Admin
+        user.username: dev-ops@example.com
+
+  - name: A binding of another role
+    expect: quiet
+    why: Bindings of admin, edit, view and the system roles are written the same way with another roleRef.name [rbac, lab-kind-v1-37].
+    reason: Only cluster-admin is every right on every resource; the rest are the cluster's daily work and the installer's.
+    sources: [rbac, lab-kind-v1-37]
+    event:
+      objectRef.resource: 'clusterrolebindings|rolebindings'
+      objectRef.name: '[a-z][a-z0-9-]*'
+      verb: 'create'
+      stage: 'ResponseComplete'
+      requestObject.roleRef.name: 'admin|edit|view|system:coredns'
+
+  - name: A binding refused, or written before its answer
+    expect: quiet
+    why: A refused binding is answered with a Status of status Failure, code 403 [k8s-auditing, lab-kind-v1-37]; RequestReceived is the request before the answer [k8s-auditing].
+    reason: A refused binding gave nothing; the same request is read once, at ResponseComplete.
+    sources: [k8s-auditing, lab-kind-v1-37]
+    event:
+      objectRef.resource: 'clusterrolebindings|rolebindings'
+      verb: 'create'
+      stage: 'ResponseComplete'
+      requestObject.roleRef.name: 'cluster-admin'
+      responseStatus.status: 'Failure'
+
+  - name: The API server's own default bindings
+    expect: quiet
+    why: At every start the API server reconciles its default bindings, the cluster-admin ClusterRoleBinding and the controllers' system:controller:* bindings included, as system:apiserver [rbac, lab-kind-v1-37].
+    reason: Its loopback identity exists only inside the API server's process.
+    sources: [rbac, lab-kind-v1-37]
+    event:
+      objectRef.resource: 'clusterrolebindings|rolebindings'
+      objectRef.name: 'cluster-admin|system:controller:[a-z-]+'
+      verb: 'create|update'
+      stage: 'ResponseComplete'
+      requestObject.roleRef.name: 'cluster-admin|system:controller:[a-z-]+'
+      user.username: 'system:apiserver'
+
+  - name: A patch of subjects into another cluster-admin binding
+    expect: bypass
+    why: A patch sends only the change, with no roleRef [rbac, k8s-auditing], and a binding of cluster-admin may have any name.
+    reason: The record holds no role to read. Which bindings hold cluster-admin is the cluster's state, kept in the SIEM as a list refreshed from the cluster; a patch of any binding on that list is the closer.
+    sources: [rbac, k8s-auditing]
+    event:
+      objectRef.resource: 'clusterrolebindings|rolebindings'
+      objectRef.name: 'ops-[0-9]+-admins'
+      verb: 'patch'
+      stage: 'ResponseComplete'
+      responseStatus.status: null
+      user.username: {match: ['.+'], not: ['system:apiserver']}
+
+  - name: The same rights under another role's name
+    expect: bypass
+    why: A ClusterRole whose rules allow every verb on every resource is cluster-admin under another name, and its binding names that other role [rbac, rbac-good-practices].
+    reason: The binding's record holds the role's name, not its rules; the rules are in the ClusterRole's own create or update record, read by the closer. A binding that also borrows a controller's name is read (the variant above).
+    sources: [rbac, rbac-good-practices]
+    event:
+      objectRef.resource: 'clusterrolebindings|rolebindings'
+      objectRef.name: 'ops-[a-z]+'
+      verb: 'create'
+      stage: 'ResponseComplete'
+      requestObject.roleRef.name: 'ops-[a-z]+'
+      responseStatus.status: null
+      user.username: {match: ['.+'], not: ['system:apiserver']}
