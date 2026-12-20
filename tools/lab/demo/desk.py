@@ -417,8 +417,15 @@ class Page:
         conn = http.client.HTTPConnection("127.0.0.1", 9222, timeout=5)
         conn.request("GET", "/json")
         tabs = [t for t in json.loads(conn.getresponse().read()) if t.get("type") == "page"]
-        self.ws = websocket.create_connection(tabs[0]["webSocketDebuggerUrl"], timeout=30)
         self.n = 0
+        self.ws = None
+        for t in tabs:
+            ws = websocket.create_connection(t["webSocketDebuggerUrl"], timeout=30)
+            self.ws = ws
+            if self.js("document.visibilityState === 'visible'"):
+                return
+            ws.close()
+        self.ws = websocket.create_connection(tabs[0]["webSocketDebuggerUrl"], timeout=30)
 
     def js(self, expr: str):
         self.n += 1

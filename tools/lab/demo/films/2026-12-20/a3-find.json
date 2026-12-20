@@ -21,7 +21,7 @@
   },
   {
    "do": "type",
-   "text": "index=sysmon host=FS01 EventCode=1 earliest=-30m (vssadmin OR wevtutil OR \"-enc\" OR rasdlock) | table _time ParentImage Image CommandLine",
+   "text": "index=sysmon host=FS01 EventCode=1 earliest=-60m (vssadmin OR wevtutil OR \"-enc\" OR rasdlock) | table _time ParentImage Image CommandLine",
    "speed": 1.4
   },
   {
@@ -60,7 +60,7 @@
   },
   {
    "do": "type",
-   "text": "index=rasd_alerts earliest=-40m rasd_alert=* | table _time detection alert_hosts result_count | sort _time",
+   "text": "index=rasd_alerts earliest=-60m rasd_alert=* | table _time detection alert_hosts result_count | sort _time",
    "speed": 1.4
   },
   {
