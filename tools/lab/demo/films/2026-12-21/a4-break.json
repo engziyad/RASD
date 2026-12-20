@@ -3,7 +3,7 @@
  "steps": [
   {
    "do": "cue",
-   "label": "Break \u00b7 the intruder again",
+   "label": "Break · the intruder again",
    "text": "A new shadow copy, then removed with the command words broken by quotes"
   },
   {
@@ -71,8 +71,21 @@
   },
   {
    "do": "cue",
-   "label": "Break \u00b7 Sysmon saw it",
+   "label": "Break · Sysmon saw it",
    "text": "The process is in the SIEM, word for word"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "127.0.0.1:8001/en-US/app/search/search"
+  },
+  {
+   "do": "wait",
+   "s": 6
   },
   {
    "do": "focus",
@@ -114,7 +127,7 @@
   },
   {
    "do": "cue",
-   "label": "Break \u00b7 and the rule?",
+   "label": "Break · and the rule?",
    "text": "Two schedules later: no shadow-copy alert for it",
    "status": "MISSED"
   },
