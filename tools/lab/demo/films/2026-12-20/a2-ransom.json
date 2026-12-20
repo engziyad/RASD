@@ -12,6 +12,31 @@
    "where": "body"
   },
   {
+   "do": "wait",
+   "s": 1.2
+  },
+  {
+   "do": "type",
+   "text": "cls"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 1
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 1.2
+  },
+  {
    "do": "type",
    "text": "hostname; whoami"
   },
@@ -27,6 +52,10 @@
    "do": "focus",
    "win": "FreeRDP",
    "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 1.2
   },
   {
    "do": "type",
@@ -61,6 +90,10 @@
    "where": "body"
   },
   {
+   "do": "wait",
+   "s": 1.2
+  },
+  {
    "do": "type",
    "text": "cls"
   },
@@ -76,6 +109,10 @@
    "do": "focus",
    "win": "FreeRDP",
    "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 1.2
   },
   {
    "do": "type",
@@ -100,6 +137,10 @@
    "where": "body"
   },
   {
+   "do": "wait",
+   "s": 1.2
+  },
+  {
    "do": "type",
    "text": "cls"
   },
@@ -117,6 +158,10 @@
    "where": "body"
   },
   {
+   "do": "wait",
+   "s": 1.2
+  },
+  {
    "do": "type",
    "text": "Get-MpComputerStatus | Select-Object AMRunningMode, RealTimeProtectionEnabled, AntivirusSignatureLastUpdated"
   },
@@ -132,6 +177,10 @@
    "do": "focus",
    "win": "FreeRDP",
    "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 1.2
   },
   {
    "do": "type",

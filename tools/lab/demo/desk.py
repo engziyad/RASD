@@ -382,6 +382,7 @@ def focus(pattern: str, where: str = "title", timeout: float = 20) -> dict:
     move(tx, ty)
     click()
     sh("xdotool", "windowactivate", "--sync", win["id"], check=False)
+    time.sleep(0.6)
     return win
 
 
