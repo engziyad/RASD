@@ -45,6 +45,7 @@ import time
 import http.client
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 DISPLAY = os.environ.get("DESK_DISPLAY", ":3")
 W, H = 1920, int(os.environ.get("DESK_HEIGHT", "944"))
@@ -418,7 +419,7 @@ class Page:
         conn.request("GET", "/json")
         tabs = [t for t in json.loads(conn.getresponse().read()) if t.get("type") == "page"]
         self.n = 0
-        self.ws = None
+        self.ws: Any = None
         for t in tabs:
             ws = websocket.create_connection(t["webSocketDebuggerUrl"], timeout=30)
             self.ws = ws
