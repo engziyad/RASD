@@ -1,0 +1,10 @@
+{"kicker": "The scenario", "title": "Ransomware at Corvane Financial (simulated)",
+ "name_width": 230, "chars": 86, "size": 27,
+ "rows": [
+  {"name": "The lab", "text": "An isolated Azure lab: a domain controller, the file server FS01 with Sysmon and Microsoft Defender, a web server carrying decoys, Kali as the intruder, and a Splunk SIEM fed by every host."},
+  {"name": "1  Plant", "text": "From Kali the intruder scans FS01 and touches a decoy, then opens Remote Desktop with a stolen administrator's password and runs the ransomware profile: encoded PowerShell, shadow copies removed, files encrypted, a log cleared."},
+  {"name": "2  Find", "text": "Sysmon on the server, the SIEM's alerts, and RASD Evidence binding each alert to the run that caused it."},
+  {"name": "3  Break", "text": "The intruder removes a shadow copy again, with the command words broken by quotes. The rule stays quiet."},
+  {"name": "4  Fix", "text": "RASD Certify shows the gap, RASD Shadow writes the rule that closes it, it goes into Splunk, and the same trick is caught."},
+  {"name": "5  Decide", "text": "Silence, Blindpath, Infer and Health on the day's logs, then one decision per detection."}
+ ]}

@@ -10,6 +10,9 @@ the knight) is never redrawn here - it plays once, as RASD draws it, in the sign
   python3 brand.py act      --out a.png --no "I" --title "The intrusion" --summary "..."
   python3 brand.py lower    --out l.png --label "DETECTION" --text "..." [--status PASS|ALERT|BLIND] [--note "..."]
   python3 brand.py closing  --out c.png
+  python3 brand.py board    --out b.png --rows rows.json   a page of rows: what RASD is, its techniques, the
+                                                          scenario, what each technique did
+  python3 brand.py band     --out s.png --label "..." --text "..." [--status PASS] [--height 136]
 
 Renders 1920x1080 PNGs with rsvg-convert. Lower-thirds are transparent above the bottom strip so they
 overlay a scene; title, act and closing cards are full frames.
@@ -75,7 +78,7 @@ def title_card(title: str, subtitle: str, kicker: str) -> str:
   <rect x="0" y="0" width="{W}" height="4" fill="url(#steelfade)"/>
   {wordmark(260, 360, 1.4)}
   <text x="262" y="500" font-family="{F}" font-weight="600" font-size="22" letter-spacing="6"
-        fill="{TEAL}">{esc(kicker).upper()}</text>
+        fill="{TEAL}">{esc(str(kicker).upper())}</text>
   <text x="260" y="580" font-family="{F}" font-weight="800" font-size="76" fill="{INK}">{esc(title)}</text>
   <text x="262" y="648" font-family="{F}" font-weight="400" font-size="30" fill="{SUB}">{esc(subtitle)}</text>
   <rect x="262" y="700" width="120" height="3" fill="{STEEL}"/>
@@ -87,7 +90,7 @@ def act_card(no: str, title: str, summary: str) -> str:
     inner = f'''
   {wordmark(260, 190, 0.85)}
   <text x="260" y="470" font-family="{F}" font-weight="800" font-size="30" letter-spacing="10"
-        fill="{STEEL}">ACT {esc(no).upper()}</text>
+        fill="{STEEL}">ACT {esc(str(no).upper())}</text>
   <text x="260" y="560" font-family="{F}" font-weight="800" font-size="66" fill="{INK}">{esc(title)}</text>
   <text x="262" y="624" font-family="{F}" font-weight="400" font-size="28" fill="{SUB}">{esc(summary)}</text>
   <rect x="262" y="676" width="90" height="3" fill="{TEAL}"/>
@@ -104,14 +107,14 @@ def lower_third(label: str, text: str, status: str | None, note: str | None) -> 
   <rect x="1560" y="{strip_y + 44}" width="300" height="56" rx="6" fill="none" stroke="{color}" stroke-width="2"/>
   <circle cx="1592" cy="{strip_y + 72}" r="7" fill="{color}"/>
   <text x="1612" y="{strip_y + 80}" font-family="{F}" font-weight="700" font-size="26"
-        letter-spacing="3" fill="{color}">{esc(status).upper()}</text>'''
+        letter-spacing="3" fill="{color}">{esc(str(status).upper())}</text>'''
     note_t = f'<text x="60" y="{strip_y + 150}" font-family="{F}" font-weight="400" font-size="24" fill="{SUB}">{esc(note)}</text>' if note else ""
     inner = f'''
   <rect x="0" y="{strip_y}" width="{W}" height="{H - strip_y}" fill="{PANEL}" fill-opacity="0.94"/>
   <rect x="0" y="{strip_y}" width="{W}" height="2" fill="{HAIR}"/>
   <rect x="0" y="{strip_y}" width="8" height="{H - strip_y}" fill="{STEEL}"/>
   <text x="60" y="{strip_y + 58}" font-family="{F}" font-weight="700" font-size="22" letter-spacing="5"
-        fill="{TEAL}">{esc(label).upper()}</text>
+        fill="{TEAL}">{esc(str(label).upper())}</text>
   <text x="60" y="{strip_y + 108}" font-family="{F}" font-weight="600" font-size="36" fill="{INK}">{esc(text)}</text>
   {note_t}
   {chip}
@@ -131,9 +134,98 @@ def closing_card() -> str:
     return frame(inner)
 
 
-def render(svg: str, out: str) -> None:
+def wrap(text: str, width: int) -> list[str]:
+    lines: list[str] = []
+    cur = ""
+    for word in str(text).split():
+        if cur and len(cur) + 1 + len(word) > width:
+            lines.append(cur)
+            cur = word
+        else:
+            cur = f"{cur} {word}".strip()
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def board_card(spec: dict) -> str:
+    """A page of rows under a kicker and a title. Each row: a name in steel, its text in white, an
+    optional result in green or red; long texts wrap, and the rows share the page's height."""
+    rows = spec.get("rows", [])
+    kicker, title, foot = spec.get("kicker", ""), spec.get("title", ""), spec.get("foot", "")
+    top = 150 if title else 110
+    head = ""
+    if kicker:
+        head += f'''<text x="140" y="{top - 52}" font-family="{F}" font-weight="700" font-size="22" letter-spacing="6"
+        fill="{TEAL}">{esc(str(kicker).upper())}</text>'''
+    if title:
+        head += f'''<text x="138" y="{top + 8}" font-family="{F}" font-weight="800" font-size="54" fill="{INK}">{esc(title)}</text>'''
+    name_w = int(spec.get("name_width", 360))
+    chars = int(spec.get("chars", 70))
+    size = int(spec.get("size", 28))
+    line_h = int(size * 1.32)
+    blocks = []
+    for r in rows:
+        lines = wrap(r.get("text", ""), chars)
+        res = wrap(r.get("result", ""), chars) if r.get("result") else []
+        blocks.append((r, lines, res, max(1, len(lines) + len(res)) * line_h + int(size * 0.9)))
+    avail = (H - 120 - (70 if foot else 0)) - (top + 60)
+    need = sum(b[3] for b in blocks)
+    scale = min(1.0, avail / need) if need else 1.0
+    y = top + 60 + int(size * scale)
+    body = ""
+    for r, lines, res, _hgt in blocks:
+        fs = max(18, int(size * scale))
+        lh = int(fs * 1.32)
+        body += f'''<rect x="140" y="{y - fs + 2}" width="4" height="{fs}" fill="{STEEL}"/>
+  <text x="160" y="{y}" font-family="{F}" font-weight="700" font-size="{fs}" fill="{STEEL}">{esc(r.get("name", ""))}</text>'''
+        yy = y
+        for ln in lines:
+            body += f'''<text x="{160 + name_w}" y="{yy}" font-family="{F}" font-weight="500" font-size="{fs}" fill="{INK}">{esc(ln)}</text>'''
+            yy += lh
+        colour = {"pass": GREEN, "fail": RED, "open": SLATE}.get(str(r.get("tone", "pass")), GREEN)
+        for ln in res:
+            body += f'''<text x="{160 + name_w}" y="{yy}" font-family="{F}" font-weight="600" font-size="{fs}" fill="{colour}">{esc(ln)}</text>'''
+            yy += lh
+        y = yy + int(fs * 0.9)
+    tail = ""
+    if foot:
+        tail = f'''<text x="140" y="{H - 90}" font-family="{F}" font-weight="400" font-size="26" fill="{SUB}">{esc(foot)}</text>'''
+    inner = f'''
+  <rect x="0" y="0" width="{W}" height="4" fill="url(#steelfade)"/>
+  {wordmark(W - 420, 70, 0.6, tagline=False)}
+  {head}
+  {body}
+  {tail}
+'''
+    return frame(inner)
+
+
+def band(label: str, text: str, status: str | None, height: int = 136) -> str:
+    """The caption band under the desktop: a strip of its own, never laid over the recording."""
+    chip = ""
+    if status:
+        color = {"PASS": GREEN, "ALERT": RED, "BLIND": SLATE, "MISSED": RED}.get(status.upper(), STEEL)
+        chip = f'''
+  <rect x="1580" y="{height / 2 - 26}" width="290" height="52" rx="6" fill="none" stroke="{color}" stroke-width="2"/>
+  <circle cx="1610" cy="{height / 2}" r="7" fill="{color}"/>
+  <text x="1630" y="{height / 2 + 9}" font-family="{F}" font-weight="700" font-size="25" letter-spacing="3"
+        fill="{color}">{esc(str(status).upper())}</text>'''
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{height}" viewBox="0 0 {W} {height}">
+  <rect width="{W}" height="{height}" fill="{BG}"/>
+  <rect x="0" y="0" width="{W}" height="2" fill="{HAIR}"/>
+  <rect x="0" y="0" width="8" height="{height}" fill="{STEEL}"/>
+  <text x="48" y="{height / 2 - 14}" font-family="{F}" font-weight="700" font-size="21" letter-spacing="5"
+        fill="{TEAL}">{esc(str(label).upper())}</text>
+  <text x="48" y="{height / 2 + 30}" font-family="{F}" font-weight="600" font-size="33" fill="{INK}">{esc(text)}</text>
+  {chip}
+</svg>'''
+
+
+def render(svg: str, out: str, size: tuple[int, int] = (W, H)) -> None:
     Path(out).parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["rsvg-convert", "-w", str(W), "-h", str(H), "-o", out], input=svg.encode("utf-8"), check=True)
+    subprocess.run(["rsvg-convert", "-w", str(size[0]), "-h", str(size[1]), "-o", out], input=svg.encode("utf-8"),
+                   check=True)
 
 
 def main() -> int:
@@ -153,7 +245,14 @@ def main() -> int:
     lo.add_argument("--status")
     lo.add_argument("--note")
     c = sub.add_parser("closing")
-    for p in (t, a, lo, c):
+    b = sub.add_parser("board")
+    b.add_argument("--rows", required=True, help="a JSON file: kicker, title, rows [{name, text, result, tone}], foot")
+    bd = sub.add_parser("band")
+    bd.add_argument("--label", required=True)
+    bd.add_argument("--text", required=True)
+    bd.add_argument("--status")
+    bd.add_argument("--height", type=int, default=136)
+    for p in (t, a, lo, c, b, bd):
         p.add_argument("--out", required=True)
     args = ap.parse_args()
     if args.kind == "title":
@@ -162,6 +261,13 @@ def main() -> int:
         svg = act_card(args.no, args.title, args.summary)
     elif args.kind == "lower":
         svg = lower_third(args.label, args.text, args.status, args.note)
+    elif args.kind == "board":
+        import json
+        svg = board_card(json.loads(Path(args.rows).read_text(encoding="utf-8")))
+    elif args.kind == "band":
+        render(band(args.label, args.text, args.status, args.height), args.out, (W, args.height))
+        print(args.out)
+        return 0
     else:
         svg = closing_card()
     render(svg, args.out)

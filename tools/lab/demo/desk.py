@@ -441,11 +441,33 @@ FIND_JS = r"""
   const e = els[nth || 0]; if (!e) return null;
   e.scrollIntoView({block: 'nearest'});
   const r = e.getBoundingClientRect();
-  return {x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height,
-          ox: window.screenX + (window.outerWidth - window.innerWidth) / 2,
-          oy: window.screenY + (window.outerHeight - window.innerHeight)};
+  return {x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height};
 })(%s, %s, %d)
 """
+
+
+OFFSET: dict[str, int] = {}
+
+
+def calibrate(p: Page) -> tuple[int, int]:
+    """Where the page's viewport sits on the screen, measured: the pointer is put on a known spot of
+    the screen and the page is asked where the mouse event landed."""
+    if OFFSET:
+        return OFFSET["x"], OFFSET["y"]
+    p.js("window.__deskm = null; window.addEventListener('mousemove', e => { window.__deskm = [e.clientX, e.clientY]; }, true); 1")
+    win = window("Google Chrome")
+    sx = (win["x"] + win["w"] // 2) if win else W // 2
+    sy = (win["y"] + win["h"] // 2) if win else H // 2
+    for dx in (0, 3, 0):
+        subprocess.run(["xdotool", "mousemove", str(sx + dx), str(sy)], env=env())
+        time.sleep(0.25)
+    got = p.js("window.__deskm")
+    if got:
+        OFFSET.update(x=sx - int(got[0]), y=sy - int(got[1]))
+    else:
+        r = p.js("[window.screenX + (window.outerWidth - window.innerWidth) / 2, window.screenY + window.outerHeight - window.innerHeight]")
+        OFFSET.update(x=int(r[0]), y=int(r[1]))
+    return OFFSET["x"], OFFSET["y"]
 
 
 def element(p: Page, sel: str | None, text: str | None, nth: int = 0, timeout: float = 30) -> tuple[int, int]:
@@ -453,9 +475,10 @@ def element(p: Page, sel: str | None, text: str | None, nth: int = 0, timeout: f
     while time.time() < end:
         r = p.js(FIND_JS % (json.dumps(sel), json.dumps(text), nth))
         if r:
+            ox, oy = calibrate(p)
             jx = RND.uniform(-0.2, 0.2) * min(r["w"], 160)
             jy = RND.uniform(-0.15, 0.15) * min(r["h"], 30)
-            return int(r["ox"] + r["x"] + jx), int(r["oy"] + r["y"] + jy)
+            return int(ox + r["x"] + jx), int(oy + r["y"] + jy)
         time.sleep(0.5)
     raise SystemExit(f"no element {sel or ''} {text or ''} on the page")
 
@@ -638,6 +661,9 @@ def main() -> int:
         return play(rest[0], *(rest[1:2] or [None]))
     if cmd == "probe":
         return probe(" ".join(rest))
+    if cmd == "calibrate":
+        print(calibrate(page()))
+        return 0
     if cmd == "shot" and rest:
         return shot(rest[0])
     if cmd == "run" and len(rest) >= 2:
