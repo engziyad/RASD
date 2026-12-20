@@ -45,6 +45,31 @@ def _ev_start(e: dict[str, Any]) -> float | None:
     return None
 
 
+WORDS_PER_SECOND = 3.0
+
+
+def reading_time(cap: dict[str, Any]) -> float:
+    """Seconds a caption needs on screen: its label and text at three words a second, plus one."""
+    words = len(f"{cap.get('label', '')} {cap.get('text', '')}".split())
+    return round(words / WORDS_PER_SECOND + 1.2, 1)
+
+
+def pace(caps: list[dict[str, Any]], end: float) -> tuple[list[dict[str, Any]], float]:
+    """Give every caption its reading time, in order, never two at once. A caption that would be cut
+    short by the next one pushes it later; what runs past the scene's end becomes a hold, seconds the
+    scene's last frame is kept on screen so the last caption can be read."""
+    out: list[dict[str, Any]] = []
+    free = 0.0
+    for cap in sorted(caps, key=lambda c: float(c["at"])):
+        at = max(float(cap["at"]), free)
+        until = max(float(cap["until"]), at + reading_time(cap))
+        out.append({**cap, "at": round(at, 1), "until": round(until, 1)})
+        free = until + 0.1
+    last = max((float(c["until"]) for c in out), default=0.0)
+    hold = round(max(0.0, last + 0.3 - end), 1)
+    return out, hold
+
+
 def captioned(scene: str, rec: Path, specs: list[list[Any]]) -> tuple[dict[str, Any] | None, list[str]]:
     """The scene item with its captions, and the matches no recorded step carried."""
     tl_path = rec / f"{scene}.timeline.json"
@@ -76,7 +101,11 @@ def captioned(scene: str, rec: Path, specs: list[list[Any]]) -> tuple[dict[str, 
         if until - at < 2.2:
             until = min(end - 0.2, at + 4.0)
         caps.append({"at": round(at, 1), "until": round(until, 1), **cap})
-    return {"scene": scene, "captions": caps}, missed
+    caps, hold = pace(caps, end)
+    item: dict[str, Any] = {"scene": scene, "captions": caps}
+    if hold:
+        item["hold"] = hold
+    return item, missed
 
 
 def build(film: dict[str, Any], rec: Path) -> tuple[list[dict[str, Any]], list[str]]:

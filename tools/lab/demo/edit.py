@@ -88,6 +88,8 @@ def scene_segment(item, rec: Path, tmp: Path, idx: int) -> Path:
     base = f"[0:v]scale={W}:{H},setsar=1,fps={FPS}"
     if trim:
         base += f",trim=start={trim[0]}:end={trim[1]},setpts=PTS-STARTPTS"
+    if item.get("hold"):
+        base += f",tpad=stop_mode=clone:stop_duration={float(item['hold'])}"
     chains = [base + "[v0]"]
     last = "v0"
     for i, cap in enumerate(caps, start=1):

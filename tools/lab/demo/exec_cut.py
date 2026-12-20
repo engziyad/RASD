@@ -17,6 +17,8 @@ import json
 import subprocess
 from pathlib import Path
 
+from build_filmscript import pace
+
 W, H, FPS = 1920, 1080, 60
 LEAD = 4.5        # seconds kept at 1x after a command is entered (keeps its caption readable)
 TAIL = 1.5        # seconds kept at 1x before a command finishes (keeps the result land)
@@ -178,7 +180,11 @@ def main() -> int:
         caps = []
         for c in item.get("captions", []):
             caps.append({**c, "at": remap(c["at"], segs), "until": min(remap(c["until"], segs), round(new_dur - 0.1, 3))})
-        new_script.append({"scene": scene, "captions": caps})
+        caps, hold = pace(caps, new_dur)
+        fast_item: dict = {"scene": scene, "captions": caps}
+        if hold:
+            fast_item["hold"] = hold
+        new_script.append(fast_item)
         print(f"{scene}: {scene_dur:.1f}s -> {new_dur:.1f}s  ({len(segs)} segments)")
 
     Path(args.fast_script).write_text(json.dumps(new_script, indent=1) + "\n")
