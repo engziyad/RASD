@@ -8,7 +8,8 @@
 #   export RASD_LAB_STORAGE=<the lab storage account>
 #   export RASD_FILM=2026-12-19      # optional: a film's cuts, evidence and parts instead of the 6 December files
 #
-# With RASD_FILM it ends by printing a read-only link (12h, signed under your login) to each cut,
+# The parts go first and the cuts last, so the cuts' lines are the ones the VM agent's output keeps
+# (it shows only its last 4 KB). With RASD_FILM it ends by printing a read-only link (12h, signed under your login) to each cut,
 # which opens the film directly on a phone.
 #   curl -s https://raw.githubusercontent.com/engziyad/rasd/<branch>/tools/lab/demo/deliver.sh | bash
 set -uo pipefail
@@ -31,7 +32,7 @@ if [ "$state" != "PowerState/running" ]; then
 fi
 
 if [ -n "${RASD_FILM:-}" ]; then
-  PAIRS="/var/lib/rasd-demo/$RASD_FILM/out:rec/$RASD_FILM /var/lib/rasd-demo/$RASD_FILM/parts:rec/$RASD_FILM/parts"
+  PAIRS="/var/lib/rasd-demo/$RASD_FILM/parts:rec/$RASD_FILM/parts /var/lib/rasd-demo/$RASD_FILM/out:rec/$RASD_FILM"
   FILES='$(ls)'
 else
   PAIRS="/var/lib/rasd-demo:rec"; FILES='RASD-demonstration.mp4 RASD-executive.mp4 RASD-deliverables.tgz'
