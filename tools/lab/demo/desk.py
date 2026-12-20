@@ -1,0 +1,657 @@
+#!/usr/bin/env python3
+"""desk.py - an analyst's desktop in the lab, filmed while it is used (lab only).
+
+The film of a person at his computer: a real XFCE desktop on an X display of the recording station,
+with a visible mouse that travels between real windows: terminals whose shells run the commands,
+the attacker's console on lab-kali, the file server's own Windows desktop over Remote Desktop, and a
+browser on the lab SIEM's web interface and RASD's pages. ffmpeg records the display as it happens.
+Nothing on the desktop is drawn or composed; the captions of the film are added afterwards in a band
+of their own below the desktop, so they never cover it.
+
+  desk.py up                 the display, the desktop, the terminals and the browser
+  desk.py play SCRIPT.json   perform a script of steps on the desktop while recording it
+  desk.py probe [TEXT]       the visible controls of the browser's page, with their place on screen
+  desk.py shot PATH          one still of the desktop (a check)
+  desk.py down
+
+A script is a list of steps, each a dict with one verb ("do"):
+  cue        the caption for the band from now on: label, text, status
+  mouse      move to x, y (or to a window's title bar with win), optionally click
+  focus      click into a window found by its title (regular expression)
+  run        type a command in a terminal session (analyst, kali) and wait for its prompt
+  type       type text into whatever has the keyboard, key by key
+  key        press keys (xdotool names), e.g. ctrl+l, Return, super+r
+  click      click a browser element by CSS selector or by its visible text
+  url        go to an address in the browser through its address bar
+  wait_page  wait until the browser's page holds a text or a selector
+  scroll     the mouse wheel at the pointer, n clicks up or down
+  wait       pause, s seconds
+  wait_file  wait for a file on the station to appear (a run arriving from a headless host)
+  sh         start a program on the station the way its launcher would (a window opening)
+  secret     type a value read on the station (env file or container env) without recording it
+Every step lands in <name>.timeline.json with its video time; cues become the film's captions.
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import random
+import re
+import subprocess
+import sys
+import time
+import http.client
+from datetime import datetime, timezone
+from pathlib import Path
+
+DISPLAY = os.environ.get("DESK_DISPLAY", ":3")
+W, H = 1920, int(os.environ.get("DESK_HEIGHT", "944"))
+FPS = int(os.environ.get("DESK_FPS", "30"))
+OUT = Path(os.environ.get("DESK_OUT", "/var/lib/rasd-demo/desk"))
+HOME = Path.home()
+SOCK = "desk"
+SPLUNK_WEB = os.environ.get("DESK_SPLUNK", "http://127.0.0.1:8001")
+KALI = os.environ.get("DESK_KALI", "kali@192.168.56.128")
+STATE = HOME / ".desk-state.json"
+WALL = HOME / ".desk-wall.png"
+
+BG, INK, STEEL, TEAL = "#0A0C10", "#E6EAF0", "#4C9AFF", "#39C5CF"
+
+TMUX_CONF = """\
+set -g status off
+set -g escape-time 0
+set -g default-terminal "screen-256color"
+set -g history-limit 200000
+set -g allow-rename on
+setw -g automatic-rename off
+set -g set-titles off
+set -g mouse off
+"""
+
+BASHRC = r"""
+[ -f ~/.bashrc ] && . ~/.bashrc
+export PS1='\[\e[38;5;75m\]\u@\h\[\e[0m\]:\[\e[38;5;80m\]\w\[\e[0m\]\$ '
+__desk_n=0
+__desk_ready() { __desk_n=$((__desk_n+1)); printf '\033]2;READY:%s\033\\' "$__desk_n"; }
+PROMPT_COMMAND=__desk_ready
+"""
+
+TERMINALRC = f"""[Configuration]
+FontName=DejaVu Sans Mono 13
+ColorForeground=#D6DCE4
+ColorBackground={BG}
+ColorCursor={STEEL}
+ColorPalette=#0A0C10;#FF5C5C;#3DDC97;#F2D45C;#4C9AFF;#B392F0;#39C5CF;#C9D1D9;#4A5361;#FF7A7A;#5FF2B0;#FFE27A;#7AB8FF;#CBB2FF;#6EE7F0;#F0F3F6
+MiscMenubarDefault=TRUE
+MiscToolbarDefault=FALSE
+ScrollingBar=TERMINAL_SCROLLBAR_NONE
+MiscConfirmClose=FALSE
+MiscCursorBlinks=TRUE
+TitleMode=TERMINAL_TITLE_HIDE
+MiscShowUnsafePasteDialog=FALSE
+"""
+
+
+def env() -> dict:
+    e = dict(os.environ)
+    e["DISPLAY"] = DISPLAY
+    st = load_state()
+    if st.get("dbus"):
+        e["DBUS_SESSION_BUS_ADDRESS"] = st["dbus"]
+    return e
+
+
+def sh(*cmd: str, check: bool = True) -> str:
+    p = subprocess.run(list(cmd), capture_output=True, text=True, env=env())
+    if check and p.returncode:
+        raise SystemExit(f"failed: {' '.join(cmd)}\n{p.stderr[-800:]}")
+    return p.stdout
+
+
+def bg(*cmd: str, log: str = "/dev/null") -> int:
+    with open(log, "ab") as f:
+        return subprocess.Popen(list(cmd), stdout=f, stderr=f, env=env(), start_new_session=True).pid
+
+
+def load_state() -> dict:
+    try:
+        return json.loads(STATE.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def save_state(st: dict) -> None:
+    STATE.write_text(json.dumps(st, indent=1))
+
+
+def tmux(*args: str, check: bool = True) -> str:
+    return sh("tmux", "-L", SOCK, "-f", str(HOME / ".desk-tmux.conf"), *args, check=check)
+
+
+# --------------------------------------------------------------------------- #
+# the desktop
+# --------------------------------------------------------------------------- #
+def xfconf_seed() -> None:
+    base = HOME / ".config/xfce4/xfconf/xfce-perchannel-xml"
+    base.mkdir(parents=True, exist_ok=True)
+    panel = Path("/etc/xdg/xfce4/panel/default.xml")
+    if panel.exists() and not (base / "xfce4-panel.xml").exists():
+        (base / "xfce4-panel.xml").write_text(panel.read_text())
+    (base / "xsettings.xml").write_text("""<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xsettings" version="1.0">
+  <property name="Net" type="empty">
+    <property name="ThemeName" type="string" value="Adwaita-dark"/>
+    <property name="IconThemeName" type="string" value="Adwaita"/>
+  </property>
+  <property name="Gtk" type="empty">
+    <property name="FontName" type="string" value="DejaVu Sans 11"/>
+    <property name="MonospaceFontName" type="string" value="DejaVu Sans Mono 13"/>
+  </property>
+  <property name="Xft" type="empty">
+    <property name="Antialias" type="int" value="1"/>
+    <property name="HintStyle" type="string" value="hintslight"/>
+    <property name="RGBA" type="string" value="rgb"/>
+  </property>
+</channel>
+""")
+    (base / "xfwm4.xml").write_text("""<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfwm4" version="1.0">
+  <property name="general" type="empty">
+    <property name="theme" type="string" value="Default"/>
+    <property name="title_font" type="string" value="DejaVu Sans Bold 10"/>
+    <property name="use_compositing" type="bool" value="false"/>
+    <property name="workspace_count" type="int" value="1"/>
+  </property>
+</channel>
+""")
+    term = HOME / ".config/xfce4/terminal"
+    term.mkdir(parents=True, exist_ok=True)
+    (term / "terminalrc").write_text(TERMINALRC)
+    (HOME / ".desk-tmux.conf").write_text(TMUX_CONF)
+    (HOME / ".desk-bashrc").write_text(BASHRC)
+
+
+def wallpaper() -> None:
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#0C0F15"/><stop offset="1" stop-color="#06080B"/></linearGradient></defs>
+  <rect width="{W}" height="{H}" fill="url(#g)"/>
+  <rect x="{W - 330}" y="{H - 150}" width="5" height="34" fill="{STEEL}"/>
+  <text x="{W - 312}" y="{H - 122}" font-family="DejaVu Sans" font-weight="bold" font-size="34"
+        letter-spacing="2" fill="#2A3140">RASD</text>
+  <text x="{W - 312}" y="{H - 98}" font-family="DejaVu Sans" font-size="12" letter-spacing="4"
+        fill="#2A3140">CORVANE FINANCIAL · SOC LAB</text>
+</svg>"""
+    src = HOME / ".desk-wall.svg"
+    src.write_text(svg)
+    sh("rsvg-convert", "-o", str(WALL), str(src))
+
+
+def launchers() -> None:
+    d = HOME / "Desktop"
+    d.mkdir(exist_ok=True)
+    for old in d.glob("*.desktop"):
+        old.unlink()
+    items = {
+        "splunk": ("Splunk (lab SIEM)", f"google-chrome {SPLUNK_WEB}", "web-browser"),
+        "terminal": ("Terminal", "xfce4-terminal", "utilities-terminal"),
+        "rasd": ("RASD", f"xdg-open {HOME}/case", "folder"),
+    }
+    for name, (title, cmd, icon) in items.items():
+        f = d / f"{name}.desktop"
+        f.write_text(f"[Desktop Entry]\nType=Application\nName={title}\nExec={cmd}\nIcon={icon}\nTerminal=false\n")
+        f.chmod(0o755)
+
+
+def display_up(st: dict) -> None:
+    if st.get("xvfb") and Path(f"/proc/{st['xvfb']}").exists():
+        return
+    st["xvfb"] = subprocess.Popen(["Xvfb", DISPLAY, "-screen", "0", f"{W}x{H}x24", "-nolisten", "tcp", "-ac"],
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                  start_new_session=True).pid
+    time.sleep(1.5)
+    out = subprocess.run(["dbus-launch", "--sh-syntax"], capture_output=True, text=True,
+                         env={**os.environ, "DISPLAY": DISPLAY}).stdout
+    m = re.search(r"DBUS_SESSION_BUS_ADDRESS='([^']+)'", out)
+    st["dbus"] = m.group(1) if m else ""
+    save_state(st)
+
+
+def desktop_up(st: dict) -> None:
+    if st.get("xfwm4") and Path(f"/proc/{st['xfwm4']}").exists():
+        return
+    st["xfconfd"] = bg("/usr/lib/x86_64-linux-gnu/xfce4/xfconf/xfconfd")
+    time.sleep(0.8)
+    st["xfsettingsd"] = bg("xfsettingsd", "--replace")
+    st["xfwm4"] = bg("xfwm4", "--replace")
+    time.sleep(1.5)
+    st["panel"] = bg("xfce4-panel")
+    st["xfdesktop"] = bg("xfdesktop")
+    time.sleep(3)
+    for prop in sh("xfconf-query", "-c", "xfce4-desktop", "-l", check=False).split():
+        if prop.endswith("/last-image"):
+            sh("xfconf-query", "-c", "xfce4-desktop", "-p", prop, "-s", str(WALL), check=False)
+        if prop.endswith("/image-style"):
+            sh("xfconf-query", "-c", "xfce4-desktop", "-p", prop, "-s", "5", check=False)
+    for mon in ("screen", "0", "default"):
+        p = f"/backdrop/screen0/monitor{mon}/workspace0/last-image"
+        sh("xfconf-query", "-c", "xfce4-desktop", "-p", p, "-n", "-t", "string", "-s", str(WALL), check=False)
+    sh("xfdesktop", "--reload", check=False)
+    save_state(st)
+
+
+def sessions_up() -> None:
+    have = tmux("list-sessions", "-F", "#{session_name}", check=False).split()
+    case = HOME / "case"
+    case.mkdir(exist_ok=True)
+    if "analyst" not in have:
+        tmux("new-session", "-d", "-s", "analyst", "-c", str(case), "-x", "150", "-y", "40",
+             "bash", "--rcfile", str(HOME / ".desk-bashrc"), "-i")
+    if "kali" not in have:
+        tmux("new-session", "-d", "-s", "kali", "-x", "130", "-y", "36",
+             "ssh", "-tt", "-X", "-o", "StrictHostKeyChecking=accept-new", "-o", "ConnectTimeout=10",
+             "-o", "ServerAliveInterval=30", KALI, "bash --rcfile ~/.demo-bashrc -i")
+    for s in ("analyst", "kali"):
+        wait_ready(s, -1, 40)
+
+
+def terminal(title: str, session: str, geom: str) -> int:
+    return bg("xfce4-terminal", "--disable-server", f"--title={title}", f"--geometry={geom}",
+              "-x", "tmux", "-L", SOCK, "-f", str(HOME / ".desk-tmux.conf"), "attach", "-t", session)
+
+
+def up() -> int:
+    st = load_state()
+    xfconf_seed()
+    wallpaper()
+    launchers()
+    display_up(st)
+    desktop_up(st)
+    sessions_up()
+    save_state(st)
+    print(json.dumps({k: v for k, v in st.items() if k != "dbus"}))
+    return 0
+
+
+def down() -> int:
+    st = load_state()
+    tmux("kill-server", check=False)
+    for k in ("chrome", "panel", "xfdesktop", "xfwm4", "xfsettingsd", "xfconfd", "xvfb"):
+        if st.get(k):
+            subprocess.run(["kill", str(st[k])], capture_output=True)
+    subprocess.run(["pkill", "-f", "user-data-dir=" + str(HOME / ".desk-chrome")], capture_output=True)
+    subprocess.run(["pkill", "-f", f"Xvfb {DISPLAY}"], capture_output=True)
+    STATE.unlink(missing_ok=True)
+    return 0
+
+
+def chrome(url: str = "about:blank") -> int:
+    prof = HOME / ".desk-chrome"
+    return bg("google-chrome", f"--user-data-dir={prof}", "--no-first-run", "--no-default-browser-check",
+              "--remote-debugging-port=9222", "--remote-allow-origins=*", "--disable-gpu",
+              "--disable-features=Translate,ChromeWhatsNewUI", "--password-store=basic",
+              "--disable-session-crashed-bubble", "--hide-crash-restore-bubble", "--start-maximized",
+              "--window-size=1920,906", "--window-position=0,0", url, log=str(HOME / ".desk-chrome.log"))
+
+
+# --------------------------------------------------------------------------- #
+# the hands: mouse and keyboard
+# --------------------------------------------------------------------------- #
+RND = random.Random(1219)
+
+
+def pointer() -> tuple[int, int]:
+    out = sh("xdotool", "getmouselocation", "--shell")
+    v = dict(line.split("=", 1) for line in out.split() if "=" in line)
+    return int(v["X"]), int(v["Y"])
+
+
+def move(x: float, y: float, speed: float = 1.0) -> None:
+    x0, y0 = pointer()
+    dist = math.hypot(x - x0, y - y0)
+    if dist < 2:
+        return
+    dur = min(1.1, 0.25 + dist / 1900) / speed
+    n = max(8, int(dur * 60))
+    cx = (x0 + x) / 2 + RND.uniform(-0.12, 0.12) * dist
+    cy = (y0 + y) / 2 + RND.uniform(-0.12, 0.12) * dist
+    for i in range(1, n + 1):
+        t = i / n
+        e = t * t * (3 - 2 * t)
+        bx = (1 - e) ** 2 * x0 + 2 * (1 - e) * e * cx + e * e * x
+        by = (1 - e) ** 2 * y0 + 2 * (1 - e) * e * cy + e * e * y
+        subprocess.run(["xdotool", "mousemove", str(int(bx)), str(int(by))], env=env())
+        time.sleep(dur / n)
+
+
+def click(button: int = 1, double: bool = False) -> None:
+    time.sleep(RND.uniform(0.08, 0.18))
+    sh("xdotool", "click", *(["--repeat", "2", "--delay", "120"] if double else []), str(button))
+    time.sleep(RND.uniform(0.12, 0.25))
+
+
+def keys(spec: str) -> None:
+    for k in spec.split():
+        sh("xdotool", "key", "--clearmodifiers", k)
+        time.sleep(RND.uniform(0.09, 0.2))
+
+
+def type_text(text: str, speed: float = 1.0) -> None:
+    for i, ch in enumerate(text):
+        if ch == "\n":
+            sh("xdotool", "key", "Return")
+        else:
+            sh("xdotool", "type", "--delay", "0", "--", ch)
+        d = RND.uniform(0.035, 0.09)
+        if ch == " " and RND.random() < 0.22:
+            d += RND.uniform(0.1, 0.3)
+        if ch in "|;&=" and i + 1 < len(text):
+            d += 0.1
+        time.sleep(d / speed)
+
+
+def window(pattern: str) -> dict | None:
+    ids = sh("xdotool", "search", "--onlyvisible", "--name", pattern, check=False).split()
+    if not ids:
+        return None
+    wid = ids[-1]
+    out = sh("xdotool", "getwindowgeometry", "--shell", wid)
+    v = dict(line.split("=", 1) for line in out.split() if "=" in line)
+    return {"id": wid, "x": int(v["X"]), "y": int(v["Y"]), "w": int(v["WIDTH"]), "h": int(v["HEIGHT"])}
+
+
+def focus(pattern: str, where: str = "title", timeout: float = 20) -> dict:
+    end = time.time() + timeout
+    win = None
+    while time.time() < end and not win:
+        win = window(pattern)
+        if not win:
+            time.sleep(0.4)
+    if not win:
+        raise SystemExit(f"no window titled like {pattern!r}")
+    if where == "title":
+        tx, ty = win["x"] + win["w"] * RND.uniform(0.35, 0.6), max(4, win["y"] - 12)
+    else:
+        tx, ty = win["x"] + win["w"] * RND.uniform(0.4, 0.6), win["y"] + win["h"] * RND.uniform(0.45, 0.6)
+    move(tx, ty)
+    click()
+    sh("xdotool", "windowactivate", "--sync", win["id"], check=False)
+    return win
+
+
+# --------------------------------------------------------------------------- #
+# terminals: knowing when a command is done
+# --------------------------------------------------------------------------- #
+def ready_count(session: str) -> int:
+    t = tmux("display-message", "-p", "-t", session, "#{pane_title}", check=False).strip()
+    m = re.fullmatch(r"READY:(\d+)", t)
+    return int(m.group(1)) if m else -1
+
+
+def wait_ready(session: str, after: int, timeout: float) -> bool:
+    end = time.time() + timeout
+    while time.time() < end:
+        if ready_count(session) > after:
+            return True
+        time.sleep(0.2)
+    return False
+
+
+def capture(session: str) -> str:
+    return tmux("capture-pane", "-p", "-J", "-t", session, check=False)
+
+
+# --------------------------------------------------------------------------- #
+# the browser, read through its debugging port; the clicks are the mouse's
+# --------------------------------------------------------------------------- #
+class Page:
+    def __init__(self) -> None:
+        import websocket
+        conn = http.client.HTTPConnection("127.0.0.1", 9222, timeout=5)
+        conn.request("GET", "/json")
+        tabs = [t for t in json.loads(conn.getresponse().read()) if t.get("type") == "page"]
+        self.ws = websocket.create_connection(tabs[0]["webSocketDebuggerUrl"], timeout=30)
+        self.n = 0
+
+    def js(self, expr: str):
+        self.n += 1
+        self.ws.send(json.dumps({"id": self.n, "method": "Runtime.evaluate",
+                                 "params": {"expression": expr, "returnByValue": True, "awaitPromise": True}}))
+        while True:
+            msg = json.loads(self.ws.recv())
+            if msg.get("id") == self.n:
+                res = msg.get("result", {}).get("result", {})
+                return res.get("value")
+
+
+def page() -> Page:
+    return Page()
+
+
+FIND_JS = r"""
+(function(sel, text, nth){
+  const vis = e => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e);
+    return r.width > 2 && r.height > 2 && s.visibility !== 'hidden' && s.display !== 'none' && r.bottom > 0 && r.top < innerHeight; };
+  let els = [];
+  if (sel) els = Array.from(document.querySelectorAll(sel)).filter(vis);
+  else els = Array.from(document.querySelectorAll('a,button,input,textarea,select,label,span,div,li,td,th,h1,h2,h3'))
+      .filter(e => vis(e) && (e.innerText || e.value || '').trim() === text);
+  if (text && sel) els = els.filter(e => (e.innerText || e.value || '').includes(text));
+  const e = els[nth || 0]; if (!e) return null;
+  e.scrollIntoView({block: 'nearest'});
+  const r = e.getBoundingClientRect();
+  return {x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height,
+          ox: window.screenX + (window.outerWidth - window.innerWidth) / 2,
+          oy: window.screenY + (window.outerHeight - window.innerHeight)};
+})(%s, %s, %d)
+"""
+
+
+def element(p: Page, sel: str | None, text: str | None, nth: int = 0, timeout: float = 30) -> tuple[int, int]:
+    end = time.time() + timeout
+    while time.time() < end:
+        r = p.js(FIND_JS % (json.dumps(sel), json.dumps(text), nth))
+        if r:
+            jx = RND.uniform(-0.2, 0.2) * min(r["w"], 160)
+            jy = RND.uniform(-0.15, 0.15) * min(r["h"], 30)
+            return int(r["ox"] + r["x"] + jx), int(r["oy"] + r["y"] + jy)
+        time.sleep(0.5)
+    raise SystemExit(f"no element {sel or ''} {text or ''} on the page")
+
+
+PROBE_JS = r"""
+Array.from(document.querySelectorAll('a,button,input,textarea,select,[role=button],[role=menuitem],[role=tab]'))
+ .filter(e => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && r.top < innerHeight && r.bottom > 0; })
+ .map(e => { const r = e.getBoundingClientRect();
+   return [e.tagName.toLowerCase(), (e.id ? '#' + e.id : ''), (e.getAttribute('name') || ''), (e.getAttribute('data-test') || ''),
+           (e.innerText || e.value || e.getAttribute('aria-label') || e.placeholder || '').trim().slice(0, 40),
+           Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' | '); })
+ .filter(s => !%s || s.toLowerCase().includes(%s.toLowerCase())).slice(0, 80).join('\n')
+"""
+
+
+def probe(text: str = "") -> int:
+    p = page()
+    print(p.js("location.href + ' | ' + document.title"))
+    print(p.js(PROBE_JS % (json.dumps(text), json.dumps(text))))
+    return 0
+
+
+# --------------------------------------------------------------------------- #
+# playing a script while recording
+# --------------------------------------------------------------------------- #
+def utc() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+
+
+def secret_value(spec: str) -> str:
+    kind, _, name = spec.partition(":")
+    if kind == "splunk":
+        c = subprocess.run(["docker", "ps", "--filter", "name=splunk", "--format", "{{.Names}}"],
+                           capture_output=True, text=True).stdout.split()[0]
+        return subprocess.run(["docker", "exec", c, "printenv", "SPLUNK_PASSWORD"],
+                              capture_output=True, text=True).stdout.strip()
+    if kind == "file":
+        path, _, key = name.partition("#")
+        for line in Path(path).read_text().splitlines():
+            if line.startswith(key + "="):
+                return line.split("=", 1)[1]
+    raise SystemExit(f"no secret {kind}")
+
+
+def play(script_path: str, name: str | None = None) -> int:
+    script = json.loads(Path(script_path).read_text())
+    name = name or script.get("name") or Path(script_path).stem
+    OUT.mkdir(parents=True, exist_ok=True)
+    mp4, part = OUT / f"{name}.mp4", OUT / f"{name}.part.mp4"
+    rec = subprocess.Popen(
+        ["ffmpeg", "-y", "-loglevel", "error", "-f", "x11grab", "-framerate", str(FPS), "-video_size", f"{W}x{H}",
+         "-draw_mouse", "1", "-thread_queue_size", "1024", "-i", f"{DISPLAY}.0+0,0",
+         "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p", "-g", str(2 * FPS),
+         "-movflags", "+faststart", str(part)], stdin=subprocess.PIPE, env=env())
+    t0 = time.time()
+    tl: list[dict] = [{"event": "start", "utc": utc(), "t": 0.0, "fps": FPS, "size": [W, H]}]
+    transcript: list[str] = []
+    p: Page | None = None
+    ok = True
+    try:
+        for i, st in enumerate(script["steps"]):
+            do = st["do"]
+            ev = {"event": do, "step": i, "utc": utc(), "t": round(time.time() - t0, 2)}
+            if do == "cue":
+                ev.update({k: st[k] for k in ("label", "text", "status") if k in st})
+            elif do == "mouse":
+                if st.get("win"):
+                    w = window(st["win"])
+                    if w:
+                        move(w["x"] + w["w"] * st.get("fx", 0.5), w["y"] + w["h"] * st.get("fy", 0.5))
+                else:
+                    move(st["x"], st["y"])
+                if st.get("click"):
+                    click(double=st.get("double", False), button=st.get("button", 1))
+            elif do == "focus":
+                focus(st["win"], st.get("where", "title"), st.get("timeout", 20))
+            elif do == "run":
+                s = st["session"]
+                if st.get("win"):
+                    focus(st["win"], "body")
+                n = ready_count(s)
+                type_text(st["cmd"], st.get("speed", 1.0))
+                time.sleep(RND.uniform(0.35, 0.7))
+                keys("Return")
+                ev["cmd"] = st["cmd"]
+                ev["enter"] = round(time.time() - t0, 2)
+                done = wait_ready(s, n, st.get("timeout", 900))
+                ev["done"] = round(time.time() - t0, 2)
+                ev["ok"] = done
+                transcript.append(f"===== {s} · {utc()}\n$ {st['cmd']}\n{capture(s)}")
+                time.sleep(st.get("hold", 2.0))
+                ok = ok and done
+            elif do == "type":
+                type_text(st["text"], st.get("speed", 1.0))
+            elif do == "secret":
+                for ch in secret_value(st["from"]):
+                    subprocess.run(["xdotool", "type", "--delay", "0", "--", ch], env=env())
+                    time.sleep(RND.uniform(0.03, 0.07))
+            elif do == "key":
+                keys(st["keys"])
+            elif do in ("click", "url", "wait_page"):
+                p = p or page()
+                if do == "click":
+                    x, y = element(p, st.get("sel"), st.get("text"), st.get("nth", 0), st.get("timeout", 30))
+                    move(x, y)
+                    click(double=st.get("double", False))
+                elif do == "url":
+                    keys("ctrl+l")
+                    type_text(st["url"], 1.6)
+                    keys("Return")
+                else:
+                    end = time.time() + st.get("timeout", 120)
+                    cond = (f"!!document.querySelector({json.dumps(st['sel'])})" if st.get("sel")
+                            else f"document.body && document.body.innerText.includes({json.dumps(st['text'])})")
+                    while time.time() < end and not p.js(cond):
+                        if st.get("reload_every") and int(time.time() - t0) % st["reload_every"] == 0:
+                            keys("F5")
+                        time.sleep(1)
+            elif do == "scroll":
+                n = st.get("n", 3)
+                for _ in range(abs(n)):
+                    sh("xdotool", "click", "5" if n > 0 else "4")
+                    time.sleep(RND.uniform(0.08, 0.16))
+            elif do == "wait":
+                time.sleep(st["s"])
+            elif do == "wait_file":
+                end = time.time() + st.get("timeout", 900)
+                base = {f: f.stat().st_mtime for f in Path(st["dir"]).glob(st.get("glob", "*"))}
+                while time.time() < end:
+                    now = {f: f.stat().st_mtime for f in Path(st["dir"]).glob(st.get("glob", "*"))}
+                    if any(f not in base or now[f] > base[f] for f in now):
+                        break
+                    time.sleep(1)
+            elif do == "sh":
+                pid = bg("bash", "-lc", st["cmd"])
+                ev["pid"] = pid
+                if st.get("wait_win"):
+                    end = time.time() + st.get("timeout", 30)
+                    while time.time() < end and not window(st["wait_win"]):
+                        time.sleep(0.4)
+            if do == "click" or do == "url":
+                p = None
+            tl.append(ev)
+            print(json.dumps(ev), flush=True)
+    finally:
+        tl.append({"event": "end", "utc": utc(), "t": round(time.time() - t0, 2)})
+        try:
+            rec.communicate(b"q", timeout=60)
+        except subprocess.TimeoutExpired:
+            rec.kill()
+        if part.exists():
+            part.replace(mp4)
+        (OUT / f"{name}.timeline.json").write_text(json.dumps(tl, indent=1) + "\n")
+        (OUT / f"{name}.transcript.txt").write_text("\n".join(transcript) + "\n")
+    return 0 if ok else 1
+
+
+def shot(path: str) -> int:
+    sh("ffmpeg", "-y", "-loglevel", "error", "-f", "x11grab", "-video_size", f"{W}x{H}", "-draw_mouse", "1",
+       "-i", f"{DISPLAY}.0+0,0", "-frames:v", "1", path)
+    print(path)
+    return 0
+
+
+def main() -> int:
+    cmd, rest = (sys.argv[1], sys.argv[2:]) if len(sys.argv) > 1 else ("", [])
+    if cmd == "up":
+        return up()
+    if cmd == "down":
+        return down()
+    if cmd == "chrome":
+        st = load_state()
+        st["chrome"] = chrome(*(rest[:1] or [SPLUNK_WEB]))
+        save_state(st)
+        return 0
+    if cmd == "terminal" and len(rest) >= 3:
+        terminal(rest[0], rest[1], rest[2])
+        return 0
+    if cmd == "play" and rest:
+        return play(rest[0], *(rest[1:2] or [None]))
+    if cmd == "probe":
+        return probe(" ".join(rest))
+    if cmd == "shot" and rest:
+        return shot(rest[0])
+    if cmd == "run" and len(rest) >= 2:
+        n = ready_count(rest[0])
+        tmux("send-keys", "-t", rest[0], "-l", "--", rest[1])
+        tmux("send-keys", "-t", rest[0], "Enter")
+        print("done" if wait_ready(rest[0], n, 900) else "timed out")
+        return 0
+    if cmd == "windows":
+        print(sh("wmctrl", "-lG", check=False))
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
