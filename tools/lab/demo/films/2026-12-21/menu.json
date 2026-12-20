@@ -1,0 +1,13 @@
+{"kicker": "The eight techniques", "title": "Each one answers one question",
+ "name_width": 250, "chars": 80, "size": 30,
+ "rows": [
+  {"name": "Certify", "text": "Can this rule be walked around?"},
+  {"name": "Shadow", "text": "What closes a gap a rule is proven to have?"},
+  {"name": "Blindpath", "text": "Where can an intruder walk with no alert?"},
+  {"name": "Deceive", "text": "What catches whoever walks where the rules are blind?"},
+  {"name": "Evidence", "text": "Did the alert fire when the attack really ran?"},
+  {"name": "Health", "text": "Is every detection still fed today?"},
+  {"name": "Silence", "text": "Is this quiet evidence, or a sensor that was not recording?"},
+  {"name": "Infer", "text": "An alert fired. What came before it, and what passed unseen?"}
+ ],
+ "foot": "rasd scan runs them together  ·  rasd status gives one decision per detection"}

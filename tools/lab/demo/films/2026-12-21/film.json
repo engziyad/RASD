@@ -1,0 +1,14 @@
+{"items": [
+  {"clip": "/var/lib/rasd-demo/2026-12-19/rec/signature.mp4"},
+  {"board": "about.json", "seconds": 14},
+  {"board": "menu.json", "seconds": 16},
+  {"board": "scenario.json", "seconds": 30},
+  {"act": "a1-plant"},
+  {"act": "a2-ransom"},
+  {"act": "a3-find"},
+  {"act": "a4-break"},
+  {"act": "a5-fix"},
+  {"act": "a6-decide"},
+  {"board": "summary.json", "seconds": 32},
+  {"card": "closing", "seconds": 6}
+]}

@@ -1,0 +1,21 @@
+{"kicker": "What each technique did on this intrusion", "title": "Eight questions, answered with evidence",
+ "name_width": 240, "chars": 84, "size": 24,
+ "rows": [
+  {"name": "Evidence", "text": "Bound the alerts to the run that caused them, across 51 SIEM alerts",
+   "result": "Stages fired on their own events; Defender blocked the LSASS credential dump", "tone": "pass"},
+  {"name": "Certify", "text": "Walked 10 variants of the shadow-copy rule to see which slip past",
+   "result": "5 caught, 3 gaps found (quoted command words), 2 exclusions proven quiet", "tone": "found"},
+  {"name": "Shadow", "text": "Wrote and shipped the rule that closes those gaps as a Splunk alert",
+   "result": "3 of 3 gaps closed; the evasion repeated and the new alert fired", "tone": "pass"},
+  {"name": "Deceive", "text": "Listed every decoy and the rule that reads it; Kali tripped the canary",
+   "result": "11 decoys, all aligned; the decoy alerts fired from the probe", "tone": "pass"},
+  {"name": "Infer", "text": "Asked what each alert implies was done before it",
+   "result": "28 alerts, 4 implied earlier steps, and all 4 were seen", "tone": "pass"},
+  {"name": "Silence", "text": "Asked whether each quiet detection was proof or a dead sensor",
+   "result": "26 of 58 pairs attested, 16 fired; the rest flagged, with the fix", "tone": "found"},
+  {"name": "Blindpath", "text": "Walked the attack routes over the day's export and the asset list",
+   "result": "4 routes mapped; 2 can still be walked unseen, with the change that ends them", "tone": "found"},
+  {"name": "Health", "text": "Compared today's feed against an earlier incident export",
+   "result": "26 healthy, 0 blind, 0 degraded", "tone": "pass"}
+ ],
+ "foot": "Green: proven on this run   ·   Cyan: a gap RASD found and reported, each with the fix it proposes"}

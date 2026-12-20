@@ -183,7 +183,7 @@ def board_card(spec: dict) -> str:
         for ln in lines:
             body += f'''<text x="{160 + name_w}" y="{yy}" font-family="{F}" font-weight="500" font-size="{fs}" fill="{INK}">{esc(ln)}</text>'''
             yy += lh
-        colour = {"pass": GREEN, "fail": RED, "open": SLATE}.get(str(r.get("tone", "pass")), GREEN)
+        colour = {"pass": GREEN, "fail": RED, "open": SLATE, "found": TEAL}.get(str(r.get("tone", "pass")), GREEN)
         for ln in res:
             body += f'''<text x="{160 + name_w}" y="{yy}" font-family="{F}" font-weight="600" font-size="{fs}" fill="{colour}">{esc(ln)}</text>'''
             yy += lh

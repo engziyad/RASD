@@ -1,0 +1,197 @@
+{
+ "name": "a5-fix",
+ "steps": [
+  {
+   "do": "cue",
+   "label": "Fix \u00b7 RASD Certify",
+   "text": "Can this rule be walked around? Yes: a quoted part inside a command word"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "cd /opt/rasd && rasd certify --filter T1490_shadow_copy_deletion",
+   "win": "analyst@soc - RASD",
+   "hold": 10,
+   "timeout": 300
+  },
+  {
+   "do": "cue",
+   "label": "Fix \u00b7 RASD Shadow",
+   "text": "The second rule that fires only where the first is blind, proven apart from it"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd shadow --filter T1490_shadow_copy_deletion -v",
+   "win": "analyst@soc - RASD",
+   "hold": 10,
+   "timeout": 400
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "head -c 600 queries/shadows/spl/T1490_shadow_copy_deletion.quote_inside_recovery_words.spl; echo",
+   "win": "analyst@soc - RASD",
+   "hold": 6,
+   "timeout": 900
+  },
+  {
+   "do": "cue",
+   "label": "Fix \u00b7 into the SIEM",
+   "text": "The shadow's SPL, deployed as a scheduled alert every five minutes"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "curl -sk -u admin:$SPLUNK_PASSWORD $SPLUNK_URL/servicesNS/admin/search/saved/searches -d name='RASD Shadow - T1490 quoted recovery words' --data-urlencode search@queries/shadows/spl/T1490_shadow_copy_deletion.quote_inside_recovery_words.spl -d is_scheduled=1 -d cron_schedule='*/5 * * * *' -d dispatch.earliest_time=-6m -d dispatch.latest_time=now -d alert_type='number of events' -d alert_comparator='greater than' -d alert_threshold=0 -d alert.track=1 -o /dev/null -w '%{http_code}\\n'",
+   "win": "analyst@soc - RASD",
+   "hold": 4,
+   "timeout": 900
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "click",
+   "text": "Alerts"
+  },
+  {
+   "do": "wait",
+   "s": 6
+  },
+  {
+   "do": "cue",
+   "label": "Fix \u00b7 the same trick, once more",
+   "text": "The intruder repeats it on FS01"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 1.2
+  },
+  {
+   "do": "wait",
+   "s": 1.2
+  },
+  {
+   "do": "type",
+   "text": "Invoke-CimMethod -ClassName Win32_ShadowCopy -MethodName Create -Arguments @{Volume='C:\\'} | Select-Object ReturnValue"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 6
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 1.2
+  },
+  {
+   "do": "wait",
+   "s": 1.2
+  },
+  {
+   "do": "type",
+   "text": "cmd /c 'vssadmin del\"\"ete sha\"dows\" /for=C: /oldest /quiet'"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "cue",
+   "label": "Fix \u00b7 caught",
+   "text": "The shadow's alert lands in Splunk's triggered alerts",
+   "status": "ALERT"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "127.0.0.1:8001/en-US/app/search/search"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "click",
+   "sel": ".ace_editor"
+  },
+  {
+   "do": "js",
+   "expr": "(function(){const t=document.querySelector('.ace_text-input'); if(t){t.focus(); return 'focused'} return 'none'})()"
+  },
+  {
+   "do": "wait",
+   "s": 0.4
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+a BackSpace"
+  },
+  {
+   "do": "type",
+   "text": "| rest /servicesNS/-/-/alerts/fired_alerts splunk_server=local | search title=\"RASD Shadow*\" | table title triggered_alert_count",
+   "speed": 1.4
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait_page",
+   "text": "RASD Shadow - T1490",
+   "rerun": "[aria-label=\"Search Button\"]",
+   "every": 30,
+   "timeout": 720
+  },
+  {
+   "do": "wait",
+   "s": 8
+  }
+ ]
+}

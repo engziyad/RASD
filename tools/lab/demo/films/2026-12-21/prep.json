@@ -1,0 +1,34 @@
+{
+ "name": "prep",
+ "steps": [
+  {
+   "do": "prep",
+   "cmd": "true"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "127.0.0.1:8001/en-US/app/search/search"
+  },
+  {
+   "do": "wait",
+   "s": 8
+  },
+  {
+   "do": "click",
+   "text": "Skip",
+   "timeout": 5,
+   "optional": true
+  },
+  {
+   "do": "click",
+   "sel": "[aria-label=\"Close AI assistant popover\"]",
+   "timeout": 5,
+   "optional": true
+  }
+ ]
+}

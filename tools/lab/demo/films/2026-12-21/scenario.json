@@ -1,0 +1,12 @@
+{"kicker": "The scenario", "title": "An intrusion at Corvane Financial (simulated)",
+ "name_width": 210, "chars": 90, "size": 25,
+ "rows": [
+  {"name": "The lab", "text": "An isolated Azure lab: a domain controller, the file server FS01 (Sysmon + Microsoft Defender), a web server carrying decoys, Kali as the intruder, a network sensor (Suricata + Zeek), and a Splunk SIEM fed by every host."},
+  {"name": "1  Web", "text": "From Kali the intruder probes the bank's web app and touches a decoy service and a decoy document."},
+  {"name": "2  Domain", "text": "Against the domain controller: Kerberoasting for service tickets, and a sign-in to a planted honey account."},
+  {"name": "3  Endpoint", "text": "Remote Desktop into FS01: persistence in the run key and a scheduled task, a reach for LSASS that Defender blocks, and the bank's files staged for collection."},
+  {"name": "4  Impact", "text": "The ransomware profile: shadow copies removed, files encrypted, a ransom note dropped, a log cleared."},
+  {"name": "5  Find", "text": "Sysmon, Defender, the network sensor and the SIEM's alerts, with RASD Evidence binding each alert to the run that caused it."},
+  {"name": "6  Break & fix", "text": "The intruder removes a shadow copy again with the command words broken by quotes; the rule stays quiet. Certify shows the gap, Shadow writes the rule that closes it, it goes into Splunk, the trick is caught."},
+  {"name": "7  Decide", "text": "Silence, Blindpath, Infer, Health and Deceive on the day's logs, then one decision per detection."}
+ ]}
