@@ -16,6 +16,35 @@
    "s": 1.2
   },
   {
+   "do": "wait",
+   "s": 1.2
+  },
+  {
+   "do": "type",
+   "text": "cls"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 1
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 1.2
+  },
+  {
+   "do": "wait",
+   "s": 1.2
+  },
+  {
    "do": "type",
    "text": "cls"
   },
@@ -58,6 +87,10 @@
    "s": 1.2
   },
   {
+   "do": "wait",
+   "s": 1.2
+  },
+  {
    "do": "type",
    "text": "cd C:\\RASD-camp; .\\run-film.ps1 -Campaign ransomware"
   },
@@ -94,6 +127,10 @@
    "s": 1.2
   },
   {
+   "do": "wait",
+   "s": 1.2
+  },
+  {
    "do": "type",
    "text": "cls"
   },
@@ -109,6 +146,10 @@
    "do": "focus",
    "win": "FreeRDP",
    "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 1.2
   },
   {
    "do": "wait",
@@ -141,6 +182,10 @@
    "s": 1.2
   },
   {
+   "do": "wait",
+   "s": 1.2
+  },
+  {
    "do": "type",
    "text": "cls"
   },
@@ -162,6 +207,10 @@
    "s": 1.2
   },
   {
+   "do": "wait",
+   "s": 1.2
+  },
+  {
    "do": "type",
    "text": "Get-MpComputerStatus | Select-Object AMRunningMode, RealTimeProtectionEnabled, AntivirusSignatureLastUpdated"
   },
@@ -177,6 +226,10 @@
    "do": "focus",
    "win": "FreeRDP",
    "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 1.2
   },
   {
    "do": "wait",

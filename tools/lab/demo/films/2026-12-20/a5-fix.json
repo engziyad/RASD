@@ -93,6 +93,10 @@
    "s": 1.2
   },
   {
+   "do": "wait",
+   "s": 1.2
+  },
+  {
    "do": "type",
    "text": "Invoke-CimMethod -ClassName Win32_ShadowCopy -MethodName Create -Arguments @{Volume='C:\\'} | Select-Object ReturnValue"
   },
@@ -108,6 +112,10 @@
    "do": "focus",
    "win": "FreeRDP",
    "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 1.2
   },
   {
    "do": "wait",

