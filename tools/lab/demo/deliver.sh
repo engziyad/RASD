@@ -6,7 +6,10 @@
 # Afterwards download them from: portal -> Storage browser -> containers -> ops -> rec/.
 #
 #   export RASD_LAB_STORAGE=<the lab storage account>
-#   export RASD_FILM=2026-12-19      # optional: a film's parts and manifest instead of the 6 December files
+#   export RASD_FILM=2026-12-19      # optional: a film's cuts, evidence and parts instead of the 6 December files
+#
+# With RASD_FILM it ends by printing a read-only link (12h, signed under your login) to each cut,
+# which opens the film directly on a phone.
 #   curl -s https://raw.githubusercontent.com/engziyad/rasd/<branch>/tools/lab/demo/deliver.sh | bash
 set -uo pipefail
 ACC="${RASD_LAB_STORAGE:?the lab storage account name}"; CT=ops; RG=rasd-lab; VM=lab-splunk
@@ -28,21 +31,26 @@ if [ "$state" != "PowerState/running" ]; then
 fi
 
 if [ -n "${RASD_FILM:-}" ]; then
-  SRC="/var/lib/rasd-demo/$RASD_FILM/parts"; DEST="rec/$RASD_FILM"; FILES='$(ls)'
+  PAIRS="/var/lib/rasd-demo/$RASD_FILM/out:rec/$RASD_FILM /var/lib/rasd-demo/$RASD_FILM/parts:rec/$RASD_FILM/parts"
+  FILES='$(ls)'
 else
-  SRC="/var/lib/rasd-demo"; DEST="rec"; FILES='RASD-demonstration.mp4 RASD-executive.mp4 RASD-deliverables.tgz'
+  PAIRS="/var/lib/rasd-demo:rec"; FILES='RASD-demonstration.mp4 RASD-executive.mp4 RASD-deliverables.tgz'
 fi
-echo ">> uploading from $VM:$SRC to $CT/$DEST/ ..."
+echo ">> uploading from $VM to $CT/rec/ ..."
 REMOTE=$(cat <<REOF
 set -u
 BASE='$BASE'
 SAS='$SAS'
-cd '$SRC' || { echo "no $SRC"; exit 1; }
-for f in $FILES; do
-  [ -f "\$f" ] || { echo "MISSING \$f"; continue; }
-  code=\$(curl -s -o /dev/null -w '%{http_code}' --max-time 600 -X PUT \
-    -H 'x-ms-blob-type: BlockBlob' --data-binary @"\$f" "\$BASE/$DEST/\$f?\$SAS")
-  echo "PUT $DEST/\$f -> \$code  (\$(stat -c %s "\$f") bytes)"
+for pair in $PAIRS; do
+  src=\${pair%%:*}; dest=\${pair#*:}
+  cd "\$src" || { echo "no \$src"; continue; }
+  for f in $FILES; do
+    [ -f "\$f" ] || { echo "MISSING \$f"; continue; }
+    code=\$(curl -s -o /dev/null -w '%{http_code}' --max-time 900 -X PUT \
+      -H 'x-ms-blob-type: BlockBlob' -H 'x-ms-blob-content-type: '\$(case "\$f" in *.mp4) echo video/mp4;; *) echo application/octet-stream;; esac) \
+      --data-binary @"\$f" "\$BASE/\$dest/\$f?\$SAS")
+    echo "PUT \$dest/\$f -> \$code  (\$(stat -c %s "\$f") bytes)"
+  done
 done
 REOF
 )
@@ -54,7 +62,16 @@ if [ "$started" = yes ]; then
   az vm deallocate -g "$RG" -n "$VM" --no-wait -o none
 fi
 
-if echo "$out" | grep -q ' -> 201'; then
+if [ -n "${RASD_FILM:-}" ] && echo "$out" | grep -q ' -> 201'; then
+  LEXP=$(date -u -d '+12 hours' '+%Y-%m-%dT%H:%MZ')
+  echo
+  for f in $(echo "$out" | sed -n "s#^PUT rec/$RASD_FILM/\([^/ ]*\.mp4\) -> 201.*#\1#p"); do
+    url=$(az storage blob generate-sas --account-name "$ACC" -c "$CT" -n "rec/$RASD_FILM/$f" \
+          --permissions r --expiry "$LEXP" --auth-mode login --as-user --full-uri -o tsv) || continue
+    printf '%s\n%s\n\n' "$f" "$url"
+  done
+  echo ">> tap a link above to watch or save the film (valid until $LEXP)"
+elif echo "$out" | grep -q ' -> 201'; then
   echo
   echo ">> done. download the uploaded files from:"
   echo "   portal -> Storage browser -> containers -> ops -> rec/"
