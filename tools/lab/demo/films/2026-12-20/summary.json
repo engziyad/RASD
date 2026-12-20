@@ -1,0 +1,21 @@
+{"kicker": "What each technique did in this run", "title": "Planted, found, broken, fixed, proven",
+ "name_width": 250, "chars": 84, "size": 25,
+ "rows": [
+  {"name": "Evidence", "text": "Replayed the four ransomware stages run on FS01 against Splunk's alerts",
+   "result": "6 of 6 detections FIRED, each alert seen in about six minutes, cleanup verified"},
+  {"name": "Certify", "text": "Tried 10 variants of vssadmin delete shadows against the base rule",
+   "result": "5 caught, 3 known gaps found (quoted words slip past), 2 exclusions quiet", "tone": "open"},
+  {"name": "Shadow", "text": "Shipped the rule that closes those gaps as a Splunk alert every five minutes",
+   "result": "3 of 3 gaps closed; the same evasion repeated and the shadow alert fired at 18:50"},
+  {"name": "Deceive", "text": "Listed the decoys and the rule that reads each one; Kali probed the canary",
+   "result": "11 decoys, 7 detections; the decoy service alert fired from the probe"},
+  {"name": "Silence", "text": "Checked whether the last 90 minutes of quiet were proof or a dead sensor",
+   "result": "Flagged FS01's Sysmon outage 17:20 to 17:38; 29 of 58 pairs attested", "tone": "open"},
+  {"name": "Blindpath", "text": "Walked the attack routes over the same export and the asset list",
+   "result": "2 routes can still be walked unseen, with the changes that end them", "tone": "open"},
+  {"name": "Infer", "text": "Asked what each alert implies came before it",
+   "result": "7 alerts, 1 implied step, and that step was seen"},
+  {"name": "Health", "text": "Compared today's feed with this morning's incident export",
+   "result": "26 healthy, 0 blind, 0 degraded (14 with no data to judge)"}
+ ],
+ "foot": "Green: proven in this run  ·  Grey: an open finding RASD reported, with the fix it proposes"}

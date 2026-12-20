@@ -9,6 +9,6 @@
   {"act": "a4-break"},
   {"act": "a5-fix"},
   {"act": "a6-decide"},
-  {"board": "summary.json", "seconds": 26},
+  {"board": "summary.json", "seconds": 32},
   {"card": "closing", "seconds": 6}
 ]}
