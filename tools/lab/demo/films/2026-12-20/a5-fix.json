@@ -134,6 +134,14 @@
    "where": "body"
   },
   {
+   "do": "url",
+   "url": "127.0.0.1:8001/en-US/app/search/search"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
    "do": "click",
    "sel": ".ace_text-input"
   },
