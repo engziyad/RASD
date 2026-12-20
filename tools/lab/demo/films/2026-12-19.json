@@ -86,7 +86,7 @@
    [
     "emulation library",
     {
-     "label": "Purple team · RASD red library",
+     "label": "Adversary emulation · RASD red library",
      "text": "Each move comes from RASD's own lab-guarded emulation library"
     }
    ],
@@ -94,8 +94,7 @@
     "T1059.004",
     {
      "label": "Execution · T1059.004 / T1053.003 / T1046",
-     "text": "A shell, cron persistence, a service probe: each writes telemetry",
-     "status": "ALERT"
+     "text": "A shell, cron persistence, a service probe: each writes telemetry"
     }
    ],
    [
