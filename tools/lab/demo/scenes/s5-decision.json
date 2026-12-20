@@ -1,0 +1,17 @@
+{
+  "title": "Act IV - the decision, re-verifiable (on the station)",
+  "session": "soc",
+  "lead": 2.5,
+  "steps": [
+    {"mark": "one record per detection: its verdict, what proves it, the reason for every gap, the next action"},
+    {"cmd": "rasd status", "hold": 9.0, "timeout": 120, "label": "Foundation - Assurance - Decision, in one place"},
+    {"keys": "C-l", "hold": 1.0},
+    {"mark": "the evidence is not a screenshot to trust - it is a bundle anyone can recompute"},
+    {"cmd": "ls purple/attestations/ | head -5", "hold": 3.5, "label": "the kept attestations"},
+    {"cmd": "rasd attest verify purple/attestations/azure-20261205--lab-20261205-053556.json", "hold": 8.0, "timeout": 120, "label": "re-hash the files, re-derive every conclusion, print the digest of the conclusion itself"},
+    {"keys": "C-l", "hold": 1.0},
+    {"mark": "measured, from this run"},
+    {"cmd": "rasd attest latency", "hold": 7.0, "timeout": 120, "label": "the lab and SIEM latency across every run"}
+  ],
+  "tail": 3.0
+}

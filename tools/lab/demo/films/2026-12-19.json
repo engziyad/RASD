@@ -1,0 +1,234 @@
+{
+ "film": "2026-12-19",
+ "about": "Ransomware at Corvane Financial (simulated): a foothold on a Linux host, the ransomware profile on the headless file server, the lab SIEM's alerts stage by stage, and RASD's proof and decision on that one run. RASD as merged in main on 19 December 2026. Draft: its scenes are checked on the first live take.",
+ "scenes_dir": "scenes/2026-12-19",
+ "title": {
+  "card": "title",
+  "kicker": "Technical demonstration",
+  "title": "The Silent Guardian",
+  "subtitle": "One ransomware run, every stage proven on a live SIEM",
+  "seconds": 4.5
+ },
+ "order": [
+  "signature",
+  "r1-foothold",
+  "r2-ransomware",
+  "r3-siem",
+  "r4-proof",
+  "r5-assurance",
+  "r6-decision"
+ ],
+ "cards": {
+  "r1-foothold": [
+   {
+    "card": "act",
+    "no": "I",
+    "title": "The foothold",
+    "summary": "A simulated bank, an intruder on its server network",
+    "seconds": 3.5
+   }
+  ],
+  "r2-ransomware": [
+   {
+    "card": "act",
+    "no": "II",
+    "title": "Ransomware on the file server",
+    "summary": "Four stages, every object the run's own",
+    "seconds": 3.5
+   }
+  ],
+  "r3-siem": [
+   {
+    "card": "act",
+    "no": "III",
+    "title": "The SIEM answers",
+    "summary": "Each stage's alert, as the SIEM raises it",
+    "seconds": 3.5
+   }
+  ],
+  "r4-proof": [
+   {
+    "card": "act",
+    "no": "IV",
+    "title": "Proof, stage by stage",
+    "summary": "Kept only where the rule really fired",
+    "seconds": 3.5
+   }
+  ],
+  "r5-assurance": [
+   {
+    "card": "act",
+    "no": "V",
+    "title": "Ready for production?",
+    "summary": "Strength, resistance, DFIR, public evidence",
+    "seconds": 3.5
+   }
+  ],
+  "r6-decision": [
+   {
+    "card": "act",
+    "no": "VI",
+    "title": "The decision",
+    "summary": "What works, and what is still open",
+    "seconds": 3.5
+   }
+  ]
+ },
+ "captions": {
+  "r1-foothold": [
+   [
+    "intruder holds a Linux host",
+    {
+     "label": "Scenario · Corvane Financial (simulated)",
+     "text": "An intruder holds a Linux host on the bank's server network"
+    }
+   ],
+   [
+    "emulation library",
+    {
+     "label": "Adversary emulation · RASD red library",
+     "text": "Each move comes from RASD's own lab-guarded emulation library"
+    }
+   ],
+   [
+    "T1059.004",
+    {
+     "label": "Execution · T1059.004 / T1053.003 / T1046",
+     "text": "A shell, cron persistence, a service probe: each writes telemetry"
+    }
+   ],
+   [
+    "every step, and the detection",
+    {
+     "label": "Telemetry",
+     "text": "Every step is bound to the detection it is meant to raise"
+    }
+   ],
+   [
+    "administrator session on the file server",
+    {
+     "label": "Headless Windows",
+     "text": "The file server has no screen: its own telemetry tells the story"
+    }
+   ]
+  ],
+  "r2-ransomware": [
+   [
+    "the ransomware profile:",
+    {
+     "label": "Ransomware profile · rasd campaign",
+     "text": "Execution, recovery removed, encryption, traces cleared"
+    }
+   ],
+   [
+    "the plan:",
+    {
+     "label": "Detection chain",
+     "text": "For each stage: the telemetry it writes and the rule it must raise"
+    }
+   ],
+   [
+    "run starts on lab-fs01",
+    {
+     "label": "Lab safety",
+     "text": "One run marker, only the run's own files, a key kept to recover them"
+    }
+   ],
+   [
+    "arrive.py wait",
+    {
+     "label": "The run",
+     "text": "The server's own record of each stage, its status and its cleanup",
+     "status": "PASS"
+    }
+   ]
+  ],
+  "r3-siem": [
+   [
+    "scheduled searches now raise",
+    {
+     "label": "SIEM integration · live Splunk",
+     "text": "The lab SIEM's scheduled searches run on the run's real events"
+    }
+   ],
+   [
+    "splunk_lab.py wait",
+    {
+     "label": "Detection",
+     "text": "Each stage's alert lands as its search runs",
+     "status": "ALERT"
+    }
+   ],
+   [
+    "splunk_lab.py export",
+    {
+     "label": "SIEM result",
+     "text": "The SIEM's own record of every alert, kept beside the run",
+     "status": "PASS"
+    }
+   ]
+  ],
+  "r4-proof": [
+   [
+    "an alert is a claim",
+    {
+     "label": "Evidence validation · rasd evidence",
+     "text": "The run, the server's telemetry and the SIEM's alerts, joined"
+    }
+   ],
+   [
+    "--dry-run",
+    {
+     "label": "Proof per stage",
+     "text": "Fired on the server's own events, alerted by the SIEM, cleaned up",
+     "status": "PASS"
+    }
+   ],
+   [
+    "export-window.py",
+    {
+     "label": "Threat hunting",
+     "text": "The whole window out of the SIEM, every record whole"
+    }
+   ]
+  ],
+  "r5-assurance": [
+   [
+    "one record per detection decides",
+    {
+     "label": "Operational readiness · rasd readiness",
+     "text": "Each rule: where it may be deployed, and why"
+    }
+   ],
+   [
+    "rasd silence",
+    {
+     "label": "Blind-spot proof · rasd silence",
+     "text": "Quiet counts only when the sensor is proven awake",
+     "status": "BLIND"
+    }
+   ],
+   [
+    "rasd blindpath",
+    {
+     "label": "Unseen routes · rasd blindpath",
+     "text": "The legs an intruder could still walk unseen, and the fixes",
+     "status": "BLIND"
+    }
+   ]
+  ],
+  "r6-decision": [
+   [
+    "what is still open",
+    {
+     "label": "Decision · rasd gap-analysis",
+     "text": "Every open gap, worst first, with its next step"
+    }
+   ]
+  ]
+ },
+ "closing": {
+  "card": "closing",
+  "seconds": 6
+ }
+}

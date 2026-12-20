@@ -1,0 +1,10 @@
+{
+  "title": "Act VI - the decision, with what is still open (on the station)",
+  "session": "soc",
+  "lead": 2.5,
+  "steps": [
+    {"mark": "what is still open, worst first - said as plainly as what works"},
+    {"cmd": "rasd gap-analysis | head -30", "hold": 9.0, "timeout": 300, "label": "every open gap, worst first, with the next step"}
+  ],
+  "tail": 3.0
+}

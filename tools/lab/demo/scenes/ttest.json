@@ -1,0 +1,11 @@
+{
+  "title": "signal self-test",
+  "session": "soc",
+  "lead": 1.0,
+  "steps": [
+    {"session": "soc", "cmd": "echo soc-session-ok; date -u +%H:%M:%S", "hold": 1.0},
+    {"session": "kali", "settle": 1.0, "cmd": "echo kali-session-ok; hostname", "hold": 1.0},
+    {"session": "soc", "cmd": "echo back-on-soc", "hold": 1.0}
+  ],
+  "tail": 1.0
+}

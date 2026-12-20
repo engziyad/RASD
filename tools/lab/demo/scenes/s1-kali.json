@@ -1,0 +1,61 @@
+{
+  "title": "Act I - the intrusion, on the attacker's console (recorded on lab-kali)",
+  "session": "soc",
+  "prep": [
+    {
+      "session": "soc",
+      "cmd": "cd ~/RASD 2>/dev/null || cd /opt/rasd; rm -rf ~/op/run; mkdir -p ~/op"
+    }
+  ],
+  "lead": 2.5,
+  "steps": [
+    {
+      "mark": "Corvane Financial (simulated) - a foothold on a Linux application host"
+    },
+    {
+      "cmd": "whoami; hostname; ip -4 -o addr show 2>/dev/null | awk '{print $2, $4}' | grep -v '127.0.0.1'",
+      "hold": 3.0,
+      "label": "where the intruder stands"
+    },
+    {
+      "keys": "C-l",
+      "hold": 0.6
+    },
+    {
+      "mark": "the intruder's Linux tradecraft, replayed from RASD's own emulation library (inert, lab-guarded)"
+    },
+    {
+      "cmd": "python3 red/run_red.py --list --platform linux",
+      "hold": 3.5,
+      "label": "RASD red library: the Linux tests"
+    },
+    {
+      "keys": "C-l",
+      "hold": 0.6
+    },
+    {
+      "cmd": "python3 red/run_red.py --lab-confirmed --target http://192.168.56.131 --platform linux --out-dir ~/op/run",
+      "hold": 6.0,
+      "timeout": 300,
+      "label": "T1059.004 shell, T1053.003 cron persistence, T1046 decoy probe"
+    },
+    {
+      "cmd": "jq -r '.[] | \"\\(.status)  \\(.test)  ->  \\(.detections | join(\",\"))\"' ~/op/run/emulation-results.json 2>/dev/null || cat ~/op/run/emulation-results.json",
+      "hold": 5.0,
+      "label": "every step, and the detection each is meant to raise"
+    },
+    {
+      "keys": "C-l",
+      "hold": 1.0
+    },
+    {
+      "mark": "the intruder crosses into the Windows domain - those hosts have no screen to film; their genuine remote-execution evidence and real alerts are read back on the SIEM in Act II"
+    },
+    {
+      "cmd": "echo 'Windows/AD steps committed via red/lab/Invoke-RasdEmulation.ps1 on lab-fs01 / lab-dc01 (headless):'; echo '  Kerberoast of the decoy SPN, decoy logon, honey-file read, LSASS (blocked by Defender), Security + System log clear'",
+      "hold": 6.0,
+      "label": "the rest of the chain, named"
+    }
+  ],
+  "tail": 2.5
+}

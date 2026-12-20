@@ -1,0 +1,17 @@
+{
+  "title": "Act III (cont.) - and where is it blind? (on the station)",
+  "session": "soc",
+  "lead": 2.5,
+  "steps": [
+    {"mark": "the hardest thing to prove: the intruder unloaded the Sysmon driver, so a sensor that still reads 'running' went blind"},
+    {"cmd": "rasd silence ~/case/incident.jsonl --profile auto", "hold": 8.0, "timeout": 180, "label": "a channel's quiet, broken because the host kept writing elsewhere - absence is evidence only when something proves the sensor was awake"},
+    {"keys": "C-l", "hold": 1.0},
+    {"mark": "the routes no coverage map would show: from each origin to each target, the legs an intruder walks with no alert"},
+    {"cmd": "rasd blindpath ~/case/incident.jsonl --assets ~/case/assets.csv --html ~/case/blindpath.html", "hold": 6.0, "timeout": 180, "label": "every unseen leg, proven by a witness or a dark sensor"},
+    {"page": "file:///home/analyst/case/blindpath.html", "label": "the blind routes, and the fewest changes that close them", "moves": [["hold", 4], ["wheel", 6, 0.7], ["hold", 3], ["wheel", 5, 0.7], ["hold", 3]]},
+    {"keys": "C-l", "hold": 1.0},
+    {"mark": "from one real alert, the whole story: the steps the route puts before it, and for each silent one, why"},
+    {"cmd": "rasd infer ~/case/incident.jsonl --assets ~/case/assets.csv", "hold": 8.0, "timeout": 180, "label": "an analyst reads one alert as a storyline, not a dot"}
+  ],
+  "tail": 2.5
+}
