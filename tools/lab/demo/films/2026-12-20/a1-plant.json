@@ -67,6 +67,11 @@
    "s": 4
   },
   {
+   "do": "cue",
+   "label": "Plant \u00b7 an administrator's shell",
+   "text": "On FS01's own desktop: PowerShell, run as administrator"
+  },
+  {
    "do": "key",
    "keys": "super+r"
   },
@@ -80,11 +85,11 @@
   },
   {
    "do": "key",
-   "keys": "Return"
+   "keys": "ctrl+shift+Return"
   },
   {
    "do": "wait",
-   "s": 6
+   "s": 8
   },
   {
    "do": "key",

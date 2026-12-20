@@ -3,52 +3,6 @@
  "steps": [
   {
    "do": "cue",
-   "label": "Plant \u00b7 an administrator's shell",
-   "text": "On FS01's own desktop: PowerShell, run as administrator"
-  },
-  {
-   "do": "focus",
-   "win": "FreeRDP",
-   "where": "body"
-  },
-  {
-   "do": "key",
-   "keys": "alt+F4"
-  },
-  {
-   "do": "wait",
-   "s": 2
-  },
-  {
-   "do": "key",
-   "keys": "super+r"
-  },
-  {
-   "do": "wait",
-   "s": 2
-  },
-  {
-   "do": "type",
-   "text": "powershell"
-  },
-  {
-   "do": "key",
-   "keys": "ctrl+shift+Return"
-  },
-  {
-   "do": "wait",
-   "s": 7
-  },
-  {
-   "do": "key",
-   "keys": "super+Up"
-  },
-  {
-   "do": "wait",
-   "s": 2
-  },
-  {
-   "do": "cue",
    "label": "Plant \u00b7 ransomware on FS01",
    "text": "RASD's ransomware profile, lab-guarded: four stages, only the run's own files"
   },
@@ -107,16 +61,8 @@
    "where": "body"
   },
   {
-   "do": "key",
-   "keys": "super+r"
-  },
-  {
-   "do": "wait",
-   "s": 2
-  },
-  {
    "do": "type",
-   "text": "eventvwr.msc /c:Microsoft-Windows-Sysmon/Operational"
+   "text": "cls"
   },
   {
    "do": "key",
@@ -124,34 +70,46 @@
   },
   {
    "do": "wait",
-   "s": 14
+   "s": 1
   },
   {
-   "do": "mouse",
+   "do": "focus",
    "win": "FreeRDP",
-   "fx": 0.45,
-   "fy": 0.35
+   "where": "body"
   },
   {
-   "do": "scroll",
-   "n": 3
-  },
-  {
-   "do": "wait",
-   "s": 5
+   "do": "type",
+   "text": "Get-WinEvent -LogName Microsoft-Windows-Sysmon/Operational -MaxEvents 400 | Where-Object { $_.Id -eq 1 -and $_.Message -match 'vssadmin|wevtutil|-enc|rasdlock' } | Select-Object -First 8 TimeCreated, @{n='CommandLine';e={($_.Message -split [char]10 | Select-String '^CommandLine').ToString().Substring(13)}} | Format-Table -Wrap"
   },
   {
    "do": "key",
-   "keys": "alt+F4"
+   "keys": "Return"
   },
   {
    "do": "wait",
-   "s": 2
+   "s": 12
   },
   {
    "do": "cue",
    "label": "Find \u00b7 Microsoft Defender on FS01",
    "text": "Real-time protection on; what Defender itself said of the run"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "type",
+   "text": "cls"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 1
   },
   {
    "do": "focus",
