@@ -60,7 +60,7 @@
   },
   {
    "do": "type",
-   "text": "index=rasd_alerts earliest=-40m | table _time ss_name alert_hosts result_count | sort _time",
+   "text": "index=rasd_alerts earliest=-40m rasd_alert=* | table _time detection alert_hosts result_count | sort _time",
    "speed": 1.4
   },
   {

@@ -3,6 +3,52 @@
  "steps": [
   {
    "do": "cue",
+   "label": "Plant \u00b7 an administrator's shell",
+   "text": "On FS01's own desktop: PowerShell, run as administrator"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "alt+F4"
+  },
+  {
+   "do": "wait",
+   "s": 2
+  },
+  {
+   "do": "key",
+   "keys": "super+r"
+  },
+  {
+   "do": "wait",
+   "s": 2
+  },
+  {
+   "do": "type",
+   "text": "powershell"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+shift+Return"
+  },
+  {
+   "do": "wait",
+   "s": 7
+  },
+  {
+   "do": "key",
+   "keys": "super+Up"
+  },
+  {
+   "do": "wait",
+   "s": 2
+  },
+  {
+   "do": "cue",
    "label": "Plant \u00b7 ransomware on FS01",
    "text": "RASD's ransomware profile, lab-guarded: four stages, only the run's own files"
   },

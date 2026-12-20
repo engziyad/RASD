@@ -113,7 +113,7 @@
   },
   {
    "do": "type",
-   "text": "index=rasd_alerts earliest=-8m ss_name=\"*T1490*\" | table _time ss_name alert_hosts",
+   "text": "index=rasd_alerts earliest=-8m detection=\"T1490*\" | table _time detection alert_hosts result_count",
    "speed": 1.4
   },
   {
