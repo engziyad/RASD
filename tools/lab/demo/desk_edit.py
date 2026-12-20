@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""desk_edit.py - cut a desktop film: the recorded acts, their captions in a band of their own below the
+desktop, and the pages before and after them (lab only).
+
+  desk_edit.py --film films/2026-12-20/film.json --rec REC --out FILM.mp4 [--fast]
+
+film.json lists the film in order:
+  {"clip": PATH}                       a recording played as it is (RASD's signature)
+  {"board": "about.json", "seconds": 12}   a page of rows rendered by brand.py board
+  {"act": "a1-plant"}                  a desktop recording, REC/<act>.mp4 with REC/<act>.timeline.json
+  {"card": "closing", "seconds": 6}    a brand card
+
+A desktop recording keeps its full picture: it is placed at the top of the frame and the captions
+(the cues of its timeline) are drawn in the band under it, so nothing is laid over the desktop. With
+--fast, every stretch where the desktop only waits (a command running, a search re-run, a pause of the
+script) longer than LONG seconds plays faster, its first and last seconds kept at real speed, and the
+band shows FAST-FORWARD with the factor for as long as it lasts. Writes FILM.timestamp_index.md.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+W, H, FPS = 1920, 1080, 30
+DESK_H = 944
+BAND_H = H - DESK_H
+HERE = Path(__file__).resolve().parent
+BRAND = [sys.executable, str(HERE / "brand.py")]
+VENC = ["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-r", str(FPS), "-an"]
+FONT = subprocess.run(["fc-match", "-f", "%{file}", "Inter:bold"], capture_output=True, text=True).stdout or "Inter"
+LONG, KEEP, MAX_SPEED = 10.0, 3.0, 16.0
+WAITS = {"wait", "wait_file", "wait_page", "run"}
+
+
+def run(cmd: list) -> str:
+    p = subprocess.run([str(c) for c in cmd], capture_output=True, text=True)
+    if p.returncode:
+        raise SystemExit(f"failed: {' '.join(str(c) for c in cmd)}\n{p.stderr[-1500:]}")
+    return p.stdout
+
+
+def duration(path: Path) -> float:
+    return float(run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path]).strip())
+
+
+def still(png: Path, secs: float, out: Path) -> Path:
+    fade = min(0.5, secs / 4)
+    vf = f"format=yuv420p,fade=t=in:st=0:d={fade}:color=0x0A0C10,fade=t=out:st={secs - fade}:d={fade}:color=0x0A0C10"
+    run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-framerate", FPS, "-i", png, "-vf", vf, "-t", secs,
+         *VENC, out])
+    return out
+
+
+def board(item: dict, base: Path, tmp: Path, idx: int) -> Path:
+    png = tmp / f"board{idx:02d}.png"
+    run([*BRAND, "board", "--rows", base / item["board"], "--out", png])
+    return still(png, float(item.get("seconds", 10)), tmp / f"seg{idx:02d}.mp4")
+
+
+def card(item: dict, tmp: Path, idx: int) -> Path:
+    png = tmp / f"card{idx:02d}.png"
+    args = [*BRAND, item["card"], "--out", png]
+    for k in ("title", "subtitle", "kicker", "no", "summary"):
+        if k in item:
+            args += [f"--{k}", str(item[k])]
+    run(args)
+    return still(png, float(item.get("seconds", 6)), tmp / f"seg{idx:02d}.mp4")
+
+
+def clip(item: dict, tmp: Path, idx: int) -> Path:
+    out = tmp / f"seg{idx:02d}.mp4"
+    run(["ffmpeg", "-y", "-loglevel", "error", "-i", item["clip"], "-vf", f"scale={W}:{H},fps={FPS},format=yuv420p",
+         *VENC, out])
+    return out
+
+
+def stretches(tl: list[dict], end: float) -> list[tuple[float, float, float]]:
+    """(start, end, speed) pieces covering the act: the long waits faster, everything else at 1x."""
+    steps = [e for e in tl if "step" in e]
+    waits = []
+    for i, e in enumerate(steps):
+        nxt = steps[i + 1]["t"] if i + 1 < len(steps) else end
+        a = e.get("enter", e["t"]) if e["event"] == "run" else e["t"]
+        b = e.get("done", nxt) if e["event"] == "run" else nxt
+        if e["event"] in WAITS and b - a > LONG:
+            waits.append((a + KEEP, b - KEEP))
+    pieces: list[tuple[float, float, float]] = []
+    cur = 0.0
+    for a, b in sorted(waits):
+        if a > cur:
+            pieces.append((cur, a, 1.0))
+        speed = min(MAX_SPEED, max(2.0, (b - a) / 4.0))
+        pieces.append((a, b, round(speed, 1)))
+        cur = b
+    if cur < end:
+        pieces.append((cur, end, 1.0))
+    return pieces
+
+
+def remap(t: float, pieces: list[tuple[float, float, float]]) -> float:
+    out = 0.0
+    for a, b, s in pieces:
+        if t >= b:
+            out += (b - a) / s
+        elif t > a:
+            return out + (t - a) / s
+        else:
+            break
+    return out
+
+
+def act(item: dict, rec: Path, tmp: Path, idx: int, fast: bool, index: list, offset: float) -> Path:
+    name = item["act"]
+    src = rec / f"{name}.mp4"
+    tl = json.loads((rec / f"{name}.timeline.json").read_text())
+    end = duration(src)
+    pieces = stretches(tl, end) if fast else [(0.0, end, 1.0)]
+    if fast and len(pieces) > 1:
+        parts = []
+        for k, (a, b, s) in enumerate(pieces):
+            pp = tmp / f"p{idx:02d}_{k:03d}.mp4"
+            run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{a:.3f}", "-to", f"{b:.3f}", "-i", src,
+                 "-vf", f"setpts=PTS/{s},fps={FPS}", *VENC, pp])
+            parts.append(pp)
+        lst = tmp / f"p{idx:02d}.txt"
+        lst.write_text("".join(f"file '{p}'\n" for p in parts))
+        body = tmp / f"body{idx:02d}.mp4"
+        run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", body])
+    else:
+        body = src
+    new_end = remap(end, pieces)
+    cues = [e for e in tl if e.get("event") == "cue"]
+    inputs: list = ["-i", body]
+    chain = [f"[0:v]fps={FPS},pad={W}:{H}:0:0:color=0x0A0C10[v0]"]
+    last = "v0"
+    for k, c in enumerate(cues):
+        a = remap(c["t"], pieces)
+        b = remap(cues[k + 1]["t"], pieces) if k + 1 < len(cues) else new_end
+        png = tmp / f"band{idx:02d}_{k:02d}.png"
+        args = [*BRAND, "band", "--label", c.get("label", ""), "--text", c.get("text", ""), "--out", png]
+        if c.get("status"):
+            args += ["--status", c["status"]]
+        run(args)
+        inputs += ["-i", png]
+        chain.append(f"[{last}][{k + 1}:v]overlay=0:{DESK_H}:enable='between(t,{a:.2f},{b:.2f})'[v{k + 1}]")
+        last = f"v{k + 1}"
+        index.append({"t": offset + a, "label": c.get("label"), "text": c.get("text"), "status": c.get("status")})
+    for k, (a, b, s) in enumerate(pieces):
+        if s > 1:
+            ra, rb = remap(a, pieces), remap(b, pieces)
+            chain.append(f"[{last}]drawtext=fontfile={FONT}:text='FAST-FORWARD  {s:g}x':x=1180:y={DESK_H + 52}:"
+                         f"fontsize=30:fontcolor=0x4C9AFF:enable='between(t,{ra:.2f},{rb:.2f})'[f{k}]")
+            last = f"f{k}"
+    out = tmp / f"seg{idx:02d}.mp4"
+    run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", ";".join(chain), "-map", f"[{last}]",
+         *VENC, out])
+    return out
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--film", required=True)
+    ap.add_argument("--rec", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--fast", action="store_true")
+    args = ap.parse_args()
+    film_path = Path(args.film)
+    film = json.loads(film_path.read_text())
+    rec, out = Path(args.rec), Path(args.out)
+    tmp = Path(tempfile.mkdtemp(prefix="deskfilm_"))
+    segs: list[Path] = []
+    index: list[dict] = []
+    offset = 0.0
+    for idx, item in enumerate(film["items"]):
+        start = offset
+        if "board" in item:
+            seg = board(item, film_path.parent, tmp, idx)
+            index.append({"t": start, "label": "page", "text": json.loads((film_path.parent / item["board"]).read_text()).get("title", "")})
+        elif "card" in item:
+            seg = card(item, tmp, idx)
+            index.append({"t": start, "label": "card", "text": item["card"]})
+        elif "clip" in item:
+            seg = clip(item, tmp, idx)
+            index.append({"t": start, "label": "clip", "text": Path(item["clip"]).stem})
+        else:
+            seg = act(item, rec, tmp, idx, args.fast, index, start)
+        segs.append(seg)
+        offset += duration(seg)
+        print(f"{idx:02d} {start:8.1f}s  {seg.name}", flush=True)
+    lst = tmp / "film.txt"
+    lst.write_text("".join(f"file '{s}'\n" for s in segs))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy",
+         "-movflags", "+faststart", out])
+    total = duration(out)
+    md = [f"# {out.name}", "", f"Length {int(total // 60)}:{int(total % 60):02d}.", "", "| Time | On screen |", "|---|---|"]
+    for e in index:
+        chip = f" **{e['status']}**" if e.get("status") else ""
+        md.append(f"| {int(e['t'] // 60):02d}:{int(e['t'] % 60):02d} | {e.get('label')}: {e.get('text')}{chip} |")
+    out.with_suffix(".timestamp_index.md").write_text("\n".join(md) + "\n")
+    print(f"final {out} {total:.1f}s")
+    subprocess.run(["rm", "-rf", str(tmp)])
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
