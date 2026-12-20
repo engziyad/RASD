@@ -16,6 +16,14 @@
    "sel": ".ace_editor"
   },
   {
+   "do": "js",
+   "expr": "(function(){const t=document.querySelector('.ace_text-input'); if(t){t.focus(); return 'focused'} return 'none'})()"
+  },
+  {
+   "do": "wait",
+   "s": 0.4
+  },
+  {
    "do": "key",
    "keys": "ctrl+a BackSpace"
   },
@@ -53,6 +61,14 @@
   {
    "do": "click",
    "sel": ".ace_editor"
+  },
+  {
+   "do": "js",
+   "expr": "(function(){const t=document.querySelector('.ace_text-input'); if(t){t.focus(); return 'focused'} return 'none'})()"
+  },
+  {
+   "do": "wait",
+   "s": 0.4
   },
   {
    "do": "key",

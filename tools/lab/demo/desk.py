@@ -28,6 +28,7 @@ A script is a list of steps, each a dict with one verb ("do"):
   wait       pause, s seconds
   wait_file  wait for a file on the station to appear (a run arriving from a headless host)
   sh         start a program on the station the way its launcher would (a window opening)
+  js         run an expression in the browser's page (to give the keyboard to a box the mouse clicked)
   secret     type a value read on the station (env file or container env) without recording it
   prep       a command on the station that sets the scene and is not part of the story
 Every step lands in <name>.timeline.json with its video time; cues become the film's captions.
@@ -617,6 +618,9 @@ def step(st: dict, i: int, t0: float, tl: list, transcript: list, p: Page | None
             time.sleep(RND.uniform(0.03, 0.07))
     elif do == "key":
         keys(st["keys"])
+    elif do == "js":
+        p = p or page()
+        ev["value"] = str(p.js(st["expr"]))[:200]
     elif do in ("click", "url", "wait_page"):
         p = p or page()
         if do == "click":
