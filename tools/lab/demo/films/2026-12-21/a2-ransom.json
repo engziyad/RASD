@@ -3,8 +3,25 @@
  "steps": [
   {
    "do": "cue",
-   "label": "Plant \u00b7 ransomware on FS01",
+   "label": "Plant · ransomware on FS01",
    "text": "RASD's ransomware profile, lab-guarded: four stages, only the run's own files"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 2.5
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "wait",
+   "s": 1.5
   },
   {
    "do": "focus",
@@ -114,7 +131,7 @@
   },
   {
    "do": "cue",
-   "label": "Find \u00b7 on the server itself",
+   "label": "Find · on the server itself",
    "text": "Sysmon recorded every stage on FS01"
   },
   {
@@ -169,7 +186,7 @@
   },
   {
    "do": "cue",
-   "label": "Find \u00b7 Microsoft Defender on FS01",
+   "label": "Find · Microsoft Defender on FS01",
    "text": "Real-time protection on; what Defender itself said of the run"
   },
   {

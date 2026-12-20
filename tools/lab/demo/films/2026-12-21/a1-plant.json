@@ -107,14 +107,6 @@
   {
    "do": "wait",
    "s": 8
-  },
-  {
-   "do": "key",
-   "keys": "super+Up"
-  },
-  {
-   "do": "wait",
-   "s": 2
   }
  ]
 }
