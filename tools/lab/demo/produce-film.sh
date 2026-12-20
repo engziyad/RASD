@@ -2,6 +2,10 @@
 # produce-film.sh <film> - record, cut and check one film on the recording station (lab only).
 #
 #   sudo -u analyst bash /opt/rasd/tools/lab/demo/produce-film.sh 2026-12-19
+#   sudo -u analyst env RETAKE="r1-foothold" bash /opt/rasd/tools/lab/demo/produce-film.sh 2026-12-19
+#
+# RETAKE names the scenes to record again; every other scene keeps the take already in rec/, and the
+# cuts, the quality gate and the parts are built again from the whole set.
 #
 # Reads tools/lab/demo/films/<film>.json: records the signature and every scene in its order, builds
 # the full cut (real time) and the executive cut (long waits compressed, each marked FAST-FORWARD on
@@ -41,7 +45,12 @@ fi
 
 status "film $FILM: stage up ($(git rev-parse --short HEAD))"
 python3 tools/lab/demo/stage.py up >> "$LOG" 2>&1 || { status "FAILED stage up"; exit 1; }
+RETAKE="${RETAKE:-}"
 for scene in $ORDER; do
+    if [ -n "$RETAKE" ] && ! printf ' %s ' "$RETAKE" | grep -q " $scene "; then
+        if [ -f "$STAGE_OUT/$scene.mp4" ]; then status "kept $scene"; continue; fi
+        status "FAILED $scene: no earlier take to keep"; continue
+    fi
     status "record $scene"
     if [ "$scene" = signature ]; then
         timeout 300 python3 tools/lab/demo/stage.py signature signature >> "$LOG" 2>&1

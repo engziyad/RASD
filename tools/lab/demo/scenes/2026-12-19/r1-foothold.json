@@ -11,7 +11,7 @@
     {"cmd": "whoami; hostname; ip -4 -o addr show | awk '{print $2, $4}' | grep -v 127.0.0.1", "hold": 3.0, "label": "where the intruder stands"},
     {"keys": "C-l", "hold": 0.6},
     {"mark": "first moves, from RASD's own lab-guarded emulation library: a shell, persistence, a look at the services next door"},
-    {"cmd": "python3 red/run_red.py --lab-confirmed --target http://192.168.56.131 --platform linux --out-dir ~/op/run", "hold": 6.0, "timeout": 420, "label": "T1059.004 shell, T1053.003 cron persistence, T1046 service probe"},
+    {"cmd": "python3 red/run_red.py --lab-confirmed --target http://192.168.56.131 --test suspicious_shell_execution cron_persistence privilege_escalation_checks decoy_service_probe --out-dir ~/op/run", "hold": 6.0, "timeout": 420, "label": "T1059.004 shell, T1053.003 cron persistence, T1046 service probe"},
     {"cmd": "python3 tools/lab/demo/summarize.py ~/op/run/emulation-results.json", "hold": 5.0, "label": "every step, and the detection each is meant to raise"},
     {"keys": "C-l", "hold": 1.0},
     {"mark": "next the intruder holds an administrator session on the file server - the ransomware profile's starting point; that server has no screen, so what it does is read from its own telemetry"}
