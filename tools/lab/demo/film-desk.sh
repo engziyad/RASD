@@ -15,6 +15,7 @@ D=/opt/rasd/tools/lab/demo
 F="$D/films/$FILM"
 OUT="/var/lib/rasd-demo/$FILM"
 export DESK_OUT="$OUT/rec"
+export DISPLAY="${DESK_DISPLAY:-:3}"
 mkdir -p "$DESK_OUT" /var/lib/rasd-demo/inbox
 LOG="$OUT/film.log"
 status() { echo "$(date -u +%H:%M:%SZ)  $*" >> "$LOG"; }
