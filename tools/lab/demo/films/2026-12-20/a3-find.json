@@ -13,7 +13,7 @@
   },
   {
    "do": "click",
-   "sel": ".ace_text-input"
+   "sel": ".ace_editor"
   },
   {
    "do": "key",
@@ -52,7 +52,7 @@
   },
   {
    "do": "click",
-   "sel": ".ace_text-input"
+   "sel": ".ace_editor"
   },
   {
    "do": "key",
