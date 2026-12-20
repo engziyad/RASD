@@ -1,0 +1,98 @@
+{
+ "name": "a1-plant",
+ "steps": [
+  {
+   "do": "cue",
+   "label": "Plant \u00b7 the intruder's console",
+   "text": "Kali, on the bank's server network, looks at the file server first"
+  },
+  {
+   "do": "focus",
+   "win": "kali - attacker console",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "kali",
+   "cmd": "nmap -Pn -sT -p 135,445,3389,5985 192.168.56.132",
+   "win": "kali - attacker console",
+   "hold": 4,
+   "timeout": 900
+  },
+  {
+   "do": "cue",
+   "label": "Plant \u00b7 a decoy on the web server",
+   "text": "RASD plants decoys; touching one is an alert of its own"
+  },
+  {
+   "do": "run",
+   "session": "kali",
+   "cmd": "python3 red/run_red.py --lab-confirmed --target http://192.168.56.131 --test decoy_service_probe --out-dir ~/op/recon",
+   "win": "kali - attacker console",
+   "hold": 4,
+   "timeout": 300
+  },
+  {
+   "do": "cue",
+   "label": "Plant \u00b7 into the file server",
+   "text": "With an administrator's password taken earlier: Remote Desktop to FS01"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "type",
+   "text": "xfreerdp /v:192.168.56.132 /u:itadmin /p:\"$(cat ~/.loot/fs01)\" /cert:ignore /size:1600x840 >/dev/null 2>&1 &"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 40
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "key",
+   "keys": "super+r"
+  },
+  {
+   "do": "wait",
+   "s": 2
+  },
+  {
+   "do": "type",
+   "text": "powershell"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 6
+  },
+  {
+   "do": "key",
+   "keys": "super+Up"
+  },
+  {
+   "do": "wait",
+   "s": 2
+  }
+ ]
+}

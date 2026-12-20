@@ -1,0 +1,124 @@
+{
+ "name": "a3-find",
+ "steps": [
+  {
+   "do": "cue",
+   "label": "Find \u00b7 hunting in the SIEM",
+   "text": "The run's commands, straight from Sysmon in Splunk"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "click",
+   "sel": ".ace_text-input"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+a BackSpace"
+  },
+  {
+   "do": "type",
+   "text": "index=sysmon host=FS01 EventCode=1 earliest=-30m (vssadmin OR wevtutil OR \"-enc\" OR rasdlock) | table _time ParentImage Image CommandLine",
+   "speed": 1.4
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 8
+  },
+  {
+   "do": "scroll",
+   "n": 4
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "cue",
+   "label": "Find \u00b7 the SIEM's alerts",
+   "text": "Each stage's scheduled search raises its alert as it runs"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "click",
+   "sel": ".ace_text-input"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+a BackSpace"
+  },
+  {
+   "do": "type",
+   "text": "index=rasd_alerts earliest=-40m | table _time ss_name alert_hosts result_count | sort _time",
+   "speed": 1.4
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 6
+  },
+  {
+   "do": "wait_page",
+   "text": "T1685.005_system_log_cleared",
+   "rerun": "[aria-label=\"Search Button\"]",
+   "every": 30,
+   "timeout": 900
+  },
+  {
+   "do": "wait",
+   "s": 6
+  },
+  {
+   "do": "cue",
+   "label": "Find \u00b7 RASD Evidence",
+   "text": "Did each alert fire on this run's own events? Bound by host, time and marker"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rm -rf ~/case/run2 && mkdir -p ~/case/run2 && unzip -oq $(ls -t /var/lib/rasd-demo/inbox/ransomware-*.zip | head -1) -d ~/case/run2 && ls ~/case/run2",
+   "win": "analyst@soc - RASD",
+   "hold": 3,
+   "timeout": 900
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "python3 /opt/rasd/red/lab/splunk_lab.py export --url \"$SPLUNK_URL\" --results ~/case/run2/emulation-results.json --out ~/case/run2/siem-alerts.csv",
+   "win": "analyst@soc - RASD",
+   "hold": 3,
+   "timeout": 900
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd evidence --run ~/case/run2 --siem-alerts ~/case/run2/siem-alerts.csv --dry-run",
+   "win": "analyst@soc - RASD",
+   "hold": 10,
+   "timeout": 900
+  }
+ ]
+}

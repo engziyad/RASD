@@ -29,6 +29,7 @@ A script is a list of steps, each a dict with one verb ("do"):
   wait_file  wait for a file on the station to appear (a run arriving from a headless host)
   sh         start a program on the station the way its launcher would (a window opening)
   secret     type a value read on the station (env file or container env) without recording it
+  prep       a command on the station that sets the scene and is not part of the story
 Every step lands in <name>.timeline.json with its video time; cues become the film's captions.
 """
 from __future__ import annotations
@@ -370,6 +371,10 @@ def focus(pattern: str, where: str = "title", timeout: float = 20) -> dict:
             time.sleep(0.4)
     if not win:
         raise SystemExit(f"no window titled like {pattern!r}")
+    active = sh("xdotool", "getactivewindow", check=False).strip()
+    if active != win["id"]:
+        sh("xdotool", "windowactivate", "--sync", win["id"], check=False)
+        time.sleep(0.35)
     if where == "title":
         tx, ty = win["x"] + win["w"] * RND.uniform(0.35, 0.6), max(4, win["y"] - 12)
     else:
@@ -538,91 +543,18 @@ def play(script_path: str, name: str | None = None) -> int:
     transcript: list[str] = []
     p: Page | None = None
     ok = True
+    time.sleep(float(script.get("lead", 1.5)))
     try:
         for i, st in enumerate(script["steps"]):
-            do = st["do"]
-            ev = {"event": do, "step": i, "utc": utc(), "t": round(time.time() - t0, 2)}
-            if do == "cue":
-                ev.update({k: st[k] for k in ("label", "text", "status") if k in st})
-            elif do == "mouse":
-                if st.get("win"):
-                    w = window(st["win"])
-                    if w:
-                        move(w["x"] + w["w"] * st.get("fx", 0.5), w["y"] + w["h"] * st.get("fy", 0.5))
-                else:
-                    move(st["x"], st["y"])
-                if st.get("click"):
-                    click(double=st.get("double", False), button=st.get("button", 1))
-            elif do == "focus":
-                focus(st["win"], st.get("where", "title"), st.get("timeout", 20))
-            elif do == "run":
-                s = st["session"]
-                if st.get("win"):
-                    focus(st["win"], "body")
-                n = ready_count(s)
-                type_text(st["cmd"], st.get("speed", 1.0))
-                time.sleep(RND.uniform(0.35, 0.7))
-                keys("Return")
-                ev["cmd"] = st["cmd"]
-                ev["enter"] = round(time.time() - t0, 2)
-                done = wait_ready(s, n, st.get("timeout", 900))
-                ev["done"] = round(time.time() - t0, 2)
-                ev["ok"] = done
-                transcript.append(f"===== {s} · {utc()}\n$ {st['cmd']}\n{capture(s)}")
-                time.sleep(st.get("hold", 2.0))
-                ok = ok and done
-            elif do == "type":
-                type_text(st["text"], st.get("speed", 1.0))
-            elif do == "secret":
-                for ch in secret_value(st["from"]):
-                    subprocess.run(["xdotool", "type", "--delay", "0", "--", ch], env=env())
-                    time.sleep(RND.uniform(0.03, 0.07))
-            elif do == "key":
-                keys(st["keys"])
-            elif do in ("click", "url", "wait_page"):
-                p = p or page()
-                if do == "click":
-                    x, y = element(p, st.get("sel"), st.get("text"), st.get("nth", 0), st.get("timeout", 30))
-                    move(x, y)
-                    click(double=st.get("double", False))
-                elif do == "url":
-                    keys("ctrl+l")
-                    type_text(st["url"], 1.6)
-                    keys("Return")
-                else:
-                    end = time.time() + st.get("timeout", 120)
-                    cond = (f"!!document.querySelector({json.dumps(st['sel'])})" if st.get("sel")
-                            else f"document.body && document.body.innerText.includes({json.dumps(st['text'])})")
-                    while time.time() < end and not p.js(cond):
-                        if st.get("reload_every") and int(time.time() - t0) % st["reload_every"] == 0:
-                            keys("F5")
-                        time.sleep(1)
-            elif do == "scroll":
-                n = st.get("n", 3)
-                for _ in range(abs(n)):
-                    sh("xdotool", "click", "5" if n > 0 else "4")
-                    time.sleep(RND.uniform(0.08, 0.16))
-            elif do == "wait":
-                time.sleep(st["s"])
-            elif do == "wait_file":
-                end = time.time() + st.get("timeout", 900)
-                base = {f: f.stat().st_mtime for f in Path(st["dir"]).glob(st.get("glob", "*"))}
-                while time.time() < end:
-                    now = {f: f.stat().st_mtime for f in Path(st["dir"]).glob(st.get("glob", "*"))}
-                    if any(f not in base or now[f] > base[f] for f in now):
-                        break
-                    time.sleep(1)
-            elif do == "sh":
-                pid = bg("bash", "-lc", st["cmd"])
-                ev["pid"] = pid
-                if st.get("wait_win"):
-                    end = time.time() + st.get("timeout", 30)
-                    while time.time() < end and not window(st["wait_win"]):
-                        time.sleep(0.4)
-            if do == "click" or do == "url":
+            try:
+                p = step(st, i, t0, tl, transcript, p)
+            except SystemExit as e:
+                if not st.get("optional"):
+                    ok = False
+                    tl.append({"event": "failed", "step": i, "why": str(e)[:200], "t": round(time.time() - t0, 2)})
+                    print(json.dumps(tl[-1]), flush=True)
+                    break
                 p = None
-            tl.append(ev)
-            print(json.dumps(ev), flush=True)
     finally:
         tl.append({"event": "end", "utc": utc(), "t": round(time.time() - t0, 2)})
         try:
@@ -633,7 +565,104 @@ def play(script_path: str, name: str | None = None) -> int:
             part.replace(mp4)
         (OUT / f"{name}.timeline.json").write_text(json.dumps(tl, indent=1) + "\n")
         (OUT / f"{name}.transcript.txt").write_text("\n".join(transcript) + "\n")
+    ok = ok and all(e.get("ok", True) for e in tl)
     return 0 if ok else 1
+
+
+def step(st: dict, i: int, t0: float, tl: list, transcript: list, p: Page | None) -> Page | None:
+    do = st["do"]
+    ev = {"event": do, "step": i, "utc": utc(), "t": round(time.time() - t0, 2)}
+    if do == "cue":
+        ev.update({k: st[k] for k in ("label", "text", "status") if k in st})
+    elif do == "mouse":
+        if st.get("win"):
+            w = window(st["win"])
+            if w:
+                move(w["x"] + w["w"] * st.get("fx", 0.5), w["y"] + w["h"] * st.get("fy", 0.5))
+        else:
+            move(st["x"], st["y"])
+        if st.get("click"):
+            click(double=st.get("double", False), button=st.get("button", 1))
+    elif do == "focus":
+        focus(st["win"], st.get("where", "title"), st.get("timeout", 20))
+    elif do == "run":
+        s = st["session"]
+        if st.get("win"):
+            focus(st["win"], "body")
+        n = ready_count(s)
+        type_text(st["cmd"], st.get("speed", 1.0))
+        time.sleep(RND.uniform(0.35, 0.7))
+        keys("Return")
+        ev["cmd"] = st["cmd"]
+        ev["enter"] = round(time.time() - t0, 2)
+        done = wait_ready(s, n, st.get("timeout", 900))
+        ev["done"] = round(time.time() - t0, 2)
+        ev["ok"] = done
+        transcript.append(f"===== {s} · {utc()}\n$ {st['cmd']}\n{capture(s)}")
+        time.sleep(st.get("hold", 2.0))
+    elif do == "type":
+        type_text(st["text"], st.get("speed", 1.0))
+    elif do == "secret":
+        for ch in secret_value(st["from"]):
+            subprocess.run(["xdotool", "type", "--delay", "0", "--", ch], env=env())
+            time.sleep(RND.uniform(0.03, 0.07))
+    elif do == "key":
+        keys(st["keys"])
+    elif do in ("click", "url", "wait_page"):
+        p = p or page()
+        if do == "click":
+            x, y = element(p, st.get("sel"), st.get("text"), st.get("nth", 0), st.get("timeout", 30))
+            move(x, y)
+            click(double=st.get("double", False))
+        elif do == "url":
+            keys("ctrl+l")
+            type_text(st["url"], 1.6)
+            keys("Return")
+        else:
+            end = time.time() + st.get("timeout", 120)
+            cond = (f"!!document.querySelector({json.dumps(st['sel'])})" if st.get("sel")
+                    else f"document.body && document.body.innerText.includes({json.dumps(st['text'])})")
+            last = time.time()
+            while time.time() < end and not p.js(cond):
+                if st.get("reload_key") and time.time() - last > st.get("every", 30):
+                    keys(st["reload_key"])
+                    last = time.time()
+                if st.get("rerun") and time.time() - last > st.get("every", 30):
+                    x, y = element(p, st["rerun"], None, timeout=10)
+                    move(x, y)
+                    click()
+                    last = time.time()
+                time.sleep(1)
+            ev["found"] = bool(p.js(cond))
+    elif do == "scroll":
+        n = st.get("n", 3)
+        for _ in range(abs(n)):
+            sh("xdotool", "click", "5" if n > 0 else "4")
+            time.sleep(RND.uniform(0.08, 0.16))
+    elif do == "wait":
+        time.sleep(st["s"])
+    elif do == "wait_file":
+        end = time.time() + st.get("timeout", 900)
+        base = {f: f.stat().st_mtime for f in Path(st["dir"]).glob(st.get("glob", "*"))}
+        while time.time() < end:
+            now = {f: f.stat().st_mtime for f in Path(st["dir"]).glob(st.get("glob", "*"))}
+            if any(f not in base or now[f] > base[f] for f in now):
+                break
+            time.sleep(1)
+    elif do == "prep":
+        subprocess.run(["bash", "-lc", st["cmd"]], env=env(), capture_output=True, timeout=st.get("timeout", 120))
+    elif do == "sh":
+        pid = bg("bash", "-lc", st["cmd"])
+        ev["pid"] = pid
+        if st.get("wait_win"):
+            end = time.time() + st.get("timeout", 30)
+            while time.time() < end and not window(st["wait_win"]):
+                time.sleep(0.4)
+    if do == "click" or do == "url":
+        p = None
+    tl.append(ev)
+    print(json.dumps(ev), flush=True)
+    return p
 
 
 def shot(path: str) -> int:
@@ -658,7 +687,7 @@ def main() -> int:
         terminal(rest[0], rest[1], rest[2])
         return 0
     if cmd == "play" and rest:
-        return play(rest[0], *(rest[1:2] or [None]))
+        return play(rest[0], rest[1] if len(rest) > 1 else None)
     if cmd == "probe":
         return probe(" ".join(rest))
     if cmd == "calibrate":

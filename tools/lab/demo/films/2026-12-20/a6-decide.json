@@ -1,0 +1,163 @@
+{
+ "name": "a6-decide",
+ "steps": [
+  {
+   "do": "cue",
+   "label": "Decide \u00b7 the day's logs",
+   "text": "The whole window out of the SIEM, every record whole"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "python3 tools/lab/demo/export-window.py --since=-90m --out ~/case/today.jsonl",
+   "win": "analyst@soc - RASD",
+   "hold": 4,
+   "timeout": 900
+  },
+  {
+   "do": "cue",
+   "label": "Decide \u00b7 RASD Silence",
+   "text": "Is this quiet evidence, or a sensor that was not recording?"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd silence ~/case/today.jsonl --profile auto --html ~/case/silence.html | tail -25",
+   "win": "analyst@soc - RASD",
+   "hold": 8,
+   "timeout": 900
+  },
+  {
+   "do": "cue",
+   "label": "Decide \u00b7 RASD Blindpath",
+   "text": "Where can an intruder still walk with no alert, and the fewest fixes"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd blindpath ~/case/today.jsonl --assets ~/case/assets.csv --html ~/case/blindpath.html | tail -25",
+   "win": "analyst@soc - RASD",
+   "hold": 8,
+   "timeout": 900
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "file:///home/analyst/case/blindpath.html"
+  },
+  {
+   "do": "wait",
+   "s": 6
+  },
+  {
+   "do": "scroll",
+   "n": 6
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "scroll",
+   "n": 6
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "cue",
+   "label": "Decide \u00b7 RASD Infer",
+   "text": "An alert fired: what came before it, and what passed unseen?"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd infer ~/case/today.jsonl --assets ~/case/assets.csv | tail -30",
+   "win": "analyst@soc - RASD",
+   "hold": 8,
+   "timeout": 900
+  },
+  {
+   "do": "cue",
+   "label": "Decide \u00b7 RASD Health",
+   "text": "Is every detection still fed today, against this morning's export?"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd health ~/case/today.jsonl --baseline ~/case/incident.jsonl | tail -25",
+   "win": "analyst@soc - RASD",
+   "hold": 8,
+   "timeout": 900
+  },
+  {
+   "do": "cue",
+   "label": "Decide \u00b7 RASD Deceive",
+   "text": "The decoys RASD plants, each with the rule that reads it"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd deceive | head -30",
+   "win": "analyst@soc - RASD",
+   "hold": 8,
+   "timeout": 900
+  },
+  {
+   "do": "cue",
+   "label": "Decide \u00b7 one decision per detection",
+   "text": "What is ready, what is still open, and why"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd gap-analysis | head -30",
+   "win": "analyst@soc - RASD",
+   "hold": 12,
+   "timeout": 900
+  }
+ ]
+}
