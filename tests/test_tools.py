@@ -756,25 +756,27 @@ class EvidenceBinding(unittest.TestCase):
         self.assertIn("skip (missing lab setting", rows["azure_role_assignment"])
 
     def test_red_check_reads_lab_settings_and_the_isolated_lab(self):
+        from correlation_engine import load_correlations
         dets = {d.id: d for d in load_detections()}
+        corrs = {c.id: c for c in load_correlations()}
         tests = {t["id"]: t for t in red.load_tests()}
         azure, enc = tests["azure_role_assignment"], tests["file_encryption"]
-        self.assertEqual(red.check_test(azure, dets), [])
-        self.assertEqual(red.check_test(enc, dets), [])
+        self.assertEqual(red.check_test(azure, dets, corrs), [])
+        self.assertEqual(red.check_test(enc, dets, corrs), [])
         azure["steps"][0]["lab_settings"] = ["RASD_AZURE_LAB_SUBSCRIPTION", "lab_group"]
-        self.assertTrue(any("must be an environment variable named RASD_" in e for e in red.check_test(azure, dets)))
+        self.assertTrue(any("must be an environment variable named RASD_" in e for e in red.check_test(azure, dets, corrs)))
         azure["steps"][0]["lab_settings"] = ["RASD_AZURE_LAB_SUBSCRIPTION", "RASD_AZURE_LAB_REGION"]
-        self.assertTrue(any("RASD_AZURE_LAB_REGION is not read by emulate_role_assignment.sh" in e for e in red.check_test(azure, dets)))
+        self.assertTrue(any("RASD_AZURE_LAB_REGION is not read by emulate_role_assignment.sh" in e for e in red.check_test(azure, dets, corrs)))
         enc["steps"][0]["lab_settings"] = ["RASD_LAB_HOST"]
-        self.assertTrue(any("Linux and web tests only" in e for e in red.check_test(enc, dets)))
+        self.assertTrue(any("Linux and web tests only" in e for e in red.check_test(enc, dets, corrs)))
         del enc["steps"][0]["lab_settings"]
         enc["steps"][0]["isolated_lab_only"] = False
-        errs = red.check_test(enc, dets)
+        errs = red.check_test(enc, dets, corrs)
         self.assertTrue(any("isolated_lab_only is true or absent" in e for e in errs))
         self.assertTrue(any("a step of the impact tactic deletes or encrypts" in e for e in errs))
         enc["steps"][0]["isolated_lab_only"] = True
         enc["steps"][0]["script"] = "cleanup.ps1"          # an existing script that does not refuse a hosted runner
-        self.assertTrue(any("must call Assert-RasdIsolatedLab" in e for e in red.check_test(enc, dets)))
+        self.assertTrue(any("must call Assert-RasdIsolatedLab" in e for e in red.check_test(enc, dets, corrs)))
         import operate
         fenced = operate.red_tests()
         for det in ("T1490_shadow_copy_deletion", "T1490_shadow_copy_removed_from_powershell", "T1486_file_encryption_burst"):
