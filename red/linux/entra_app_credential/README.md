@@ -6,7 +6,7 @@
 | **Tactics** | persistence, privilege-escalation |
 | **Platform** | linux · runner: bash |
 | **Status** | Detect: **covered** |
-| **Requires** | standard user |
+| **Requires** | standard user · lab settings `RASD_ENTRA_LAB_TENANT` |
 
 ## Objective
 
@@ -37,7 +37,7 @@ Do what an intruder holding an account that may manage applications does to keep
 
 | Step | Script | Needs | Expected detections |
 |---|---|---|---|
-| Register an application named after the marker, add a client secret to it, then delete and purge the application | [`emulate_app_credential.sh`](emulate_app_credential.sh) | - | [`T1098.001_entra_application_credential_added`](../../../detect/detections/T1098.001_entra_application_credential_added/) |
+| Register an application named after the marker, add a client secret to it, then delete and purge the application | [`emulate_app_credential.sh`](emulate_app_credential.sh) | `RASD_ENTRA_LAB_TENANT` | [`T1098.001_entra_application_credential_added`](../../../detect/detections/T1098.001_entra_application_credential_added/) |
 
 ## Links
 
@@ -61,7 +61,7 @@ Script: [`cleanup.sh`](cleanup.sh) (exit code 0 only when the host is verified c
 ## Run
 
 ```bash
-python3 red/run_red.py --test entra_app_credential --lab-confirmed
+RASD_ENTRA_LAB_TENANT=<entra lab tenant> python3 red/run_red.py --test entra_app_credential --lab-confirmed
 ```
 
 ---

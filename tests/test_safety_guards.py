@@ -91,6 +91,66 @@ class Guards(unittest.TestCase):
             self.assertIn("$Marker", params.group(1), path)
             self.assertNotIn("$Path", params.group(1), path)
 
+    def test_impact_steps_run_only_in_the_isolated_lab(self):
+        """A step of the impact tactic deletes or encrypts (shadow copies, files of its own): it is marked
+        isolated_lab_only, its script refuses a hosted CI runner after the lab guard, and both Windows runners and the
+        Python runner skip it on one. A machine lent for one run is never the isolated lab, even marked as a lab host."""
+        fences = {".ps1": ("Assert-RasdLab", "Assert-RasdIsolatedLab"), ".sh": ("rasd_assert_lab", "rasd_assert_isolated_lab")}
+        impact = 0
+        for t in sorted(RED.glob("*/*/test.yml")):
+            doc = yaml.safe_load(t.read_text(encoding="utf-8"))
+            if "impact" not in ((doc.get("mitre") or {}).get("tactics") or []):
+                for s in doc.get("steps") or []:
+                    self.assertNotIn("isolated_lab_only", s, f"{t.parent.name}/{s['id']}: only impact steps are marked")
+                continue
+            for s in doc.get("steps") or []:
+                impact += 1
+                with self.subTest(step=f"{t.parent.name}/{s['id']}"):
+                    self.assertIs(s.get("isolated_lab_only"), True)
+                    text = (t.parent / s["script"]).read_text(encoding="utf-8")
+                    lab, isolated = fences[Path(s["script"]).suffix]
+                    self.assertIn(isolated, text)
+                    self.assertLess(text.index(lab), text.index(isolated))
+        self.assertGreaterEqual(impact, 3)          # file encryption, shadow copies through vssadmin and PowerShell
+        for name in ("Invoke-RasdEmulation.ps1", "Invoke-RasdCampaign.ps1"):
+            text = (RED / name).read_text(encoding="utf-8")
+            self.assertIn("(Test-IsolatedLabOnly $", text, name)
+            self.assertIn("Get-RasdHostedRunner", text, name)
+        camps = __import__("json").loads((ROOT / "purple" / "campaigns" / "campaigns.json").read_text(encoding="utf-8"))
+        marked = {(c["id"], s["id"]) for c in camps for s in c["stages"] if s.get("isolated_lab_only")}
+        self.assertEqual(marked, {("ransomware", "inhibit_recovery"), ("ransomware", "encrypt")})
+
+    def test_the_three_hosted_runner_tests_agree(self):
+        """Get-RasdHostedRunner, rasd_hosted_runner and run_red.hosted_runner name the same machines: GITHUB_ACTIONS=true
+        on a runner that is not self-hosted, or a hosted image's ImageOS. The bash and Python ones are run here."""
+        import shutil
+        import subprocess
+        import sys
+        sys.path.insert(0, str(RED))
+        import run_red
+        cases = [({}, False), ({"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted"}, True),
+                 ({"GITHUB_ACTIONS": "true"}, True), ({"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "self-hosted"}, False),
+                 ({"ImageOS": "ubuntu24"}, True), ({"GITHUB_ACTIONS": "false", "RUNNER_ENVIRONMENT": "github-hosted"}, False)]
+        base = {k: v for k, v in os.environ.items() if k.upper() not in ("GITHUB_ACTIONS", "RUNNER_ENVIRONMENT", "IMAGEOS")}
+        guard = (RED / "linux" / "lab_guard.sh").as_posix()
+        bash = shutil.which("bash") if os.name != "nt" else None       # the Linux guard is run where Linux tests run
+        for extra, hosted in cases:
+            with self.subTest(env=extra):
+                self.assertEqual(run_red.hosted_runner(extra) is not None, hosted)
+                if not bash:
+                    continue
+                sh = subprocess.run([bash, "-c", f"source '{guard}'; rasd_hosted_runner"], env={**base, **extra},
+                                    capture_output=True, text=True)
+                self.assertEqual(sh.returncode == 0, hosted, sh.stdout)
+                refused = subprocess.run([bash, "-c", f"source '{guard}'; rasd_assert_isolated_lab; echo passed"],
+                                         env={**base, **extra}, capture_output=True, text=True)
+                self.assertEqual(refused.returncode, 2 if hosted else 0, refused.stderr)
+                if hosted:
+                    self.assertIn("runs only in the isolated lab you own", refused.stderr)
+        ps = (RED / "lab" / "RasdLabGuard.ps1").read_text(encoding="utf-8")
+        for needle in ("$env:GITHUB_ACTIONS -eq 'true'", "$env:RUNNER_ENVIRONMENT -ne 'self-hosted'", "'ImageOS'"):
+            self.assertIn(needle, ps)
+
     def test_no_script_names_a_real_domain_as_a_lab(self):
         guard = (RED / "lab" / "RasdLabGuard.ps1").read_text(encoding="utf-8")
         suffixes = re.search(r"RasdLabSuffixes = @\((.*?)\)", guard).group(1)

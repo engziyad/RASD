@@ -29,6 +29,7 @@ steps:
   - id: login_profile
     name: Create an IAM user named after the marker in the lab account, give it a console password, then remove both
     script: emulate_login_profile.sh
+    lab_settings: [RASD_AWS_LAB_ACCOUNT]
     detections: [T1098.001_aws_login_profile_created]
     bind:
       T1098.001_aws_login_profile_created: '{marker}'

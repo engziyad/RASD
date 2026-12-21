@@ -88,7 +88,12 @@ function Get-List($obj, [string] $name) {
 function Get-AsUser($s) {
     if ($s.PSObject.Properties['as_user'] -and $s.as_user) { [string]$s.as_user } else { $null }
 }
+function Test-IsolatedLabOnly($s) {
+    # a stage of the impact tactic (it deletes or encrypts); an older campaigns.json has no such key
+    [bool]($s.PSObject.Properties['isolated_lab_only'] -and $s.isolated_lab_only)
+}
 function Get-SkipReason($s) {
+    if ((Test-IsolatedLabOnly $s) -and ($hosted = Get-RasdHostedRunner)) { return "isolated lab only: this machine is $hosted" }
     if ($s.opt_in -and -not $OptIn[$s.opt_in]) { return "opt-in: add -$($s.opt_in)" }
     if (($s.needs_admin -or (Get-AsUser $s)) -and -not $IsAdmin -and $onWindows) { return 'requires an elevated session' }
     $missing = @(Get-List $s 'parameters' | Where-Object { -not $Available[$_] })

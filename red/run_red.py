@@ -16,6 +16,11 @@ Lab use only. Nothing runs unless this machine is marked as a lab (/etc/rasd-lab
 and macOS, the machine variable RASD_LAB_HOST on Windows - see red/lab/README.md, Lab guard), and
 web tests also refuse any target that resolves to a public address.
 
+A step that names lab settings (lab_settings in its test.yml: the environment variables that name the lab's own
+subscription, tenant, account or cluster context) is skipped while any of them is unset, and the record says which;
+a step of the impact tactic (isolated_lab_only) is skipped on a hosted CI runner, a machine lent for one run, and its
+script refuses one too.
+
 --dry-run prints which steps would run or be skipped, and why - including a web target the
 lab guard refuses and whether this machine is marked - and runs nothing, like
 Invoke-RasdEmulation.ps1 -DryRun.
@@ -26,6 +31,8 @@ Usage
   python3 red/run_red.py --test cron_persistence --lab-confirmed
   python3 red/run_red.py --platform web --lab-confirmed --target http://127.0.0.1:3000
   RASD_LAB_EMAIL=... RASD_LAB_PASSWORD=... python3 red/run_red.py --test idor_testing --lab-confirmed --target http://127.0.0.1:3000
+  python3 red/run_red.py --test decoy_web_path_probe --lab-confirmed --decoy-target http://192.168.56.130
+  RASD_K8S_LAB_CONTEXT=kind-rasd-lab python3 red/run_red.py --test k8s_secret_read --lab-confirmed
 """
 from __future__ import annotations
 
@@ -40,6 +47,7 @@ import secrets
 import socket
 import subprocess
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 
 for _stream in (sys.stdout, sys.stderr):    # UTF-8 on every platform: a Windows pipe takes the ANSI code page
@@ -49,6 +57,11 @@ for _stream in (sys.stdout, sys.stderr):    # UTF-8 on every platform: a Windows
 RED = Path(__file__).resolve().parent
 PLATFORMS = ("web", "linux")
 EXIT_MANUAL = 3
+# a step's parameters, the runner's option for each, and the option the step's script takes: a decoy probe is
+# pointed at the decoy web server (tools/lab/beacon_web.py --decoy), not at the lab application
+OPTION = {"Target": "--target", "DecoyTarget": "--decoy-target"}
+SCRIPT_FLAG = {"Target": "--target", "DecoyTarget": "--target"}
+TARGETS = ("Target", "DecoyTarget")
 
 
 def host_ips() -> list[str]:
@@ -142,13 +155,48 @@ def address_toward(url: str | None) -> str | None:
         return None
 
 
-def plan_state(step: dict, available: dict, refused: str | None) -> str:
+def hosted_runner(env: Mapping[str, str] | None = None) -> str | None:
+    """Why this machine is a hosted CI runner, lent for one run, or None. The same test as Get-RasdHostedRunner
+    (red/lab/RasdLabGuard.ps1) and rasd_hosted_runner (red/linux/lab_guard.sh): GITHUB_ACTIONS=true on a runner that
+    is not self-hosted, or the image name a hosted runner image sets (ImageOS)."""
+    e: Mapping[str, str] = os.environ if env is None else env
+    if e.get("GITHUB_ACTIONS") == "true" and e.get("RUNNER_ENVIRONMENT") != "self-hosted":
+        return f"a GitHub-hosted runner (GITHUB_ACTIONS=true, RUNNER_ENVIRONMENT={e.get('RUNNER_ENVIRONMENT') or 'unset'})"
+    image = (e.get("ImageOS") or "").strip()
+    return f"a hosted runner image (ImageOS={image})" if image else None
+
+
+def skip_reason(step: dict, available: dict, env: Mapping[str, str] | None = None) -> str | None:
+    """Why a step does not run here, or None: an isolated-lab step on a hosted runner, a lab setting not set, a
+    parameter not given."""
+    e: Mapping[str, str] = os.environ if env is None else env
+    if step.get("isolated_lab_only") and (hosted := hosted_runner(e)):
+        return f"isolated lab only: this machine is {hosted}"
+    unset = [n for n in step.get("lab_settings") or [] if not (e.get(n) or "").strip()]
+    if unset:
+        return "missing lab setting: " + ", ".join(unset)
     missing = [p for p in step.get("parameters") or [] if not available.get(p)]
-    if "Target" in missing and refused:
-        return f"refused ({refused})"
     if missing:
-        return "skip (missing parameter: " + ", ".join(f"--{p.lower()}" for p in missing) + ")"
-    return "run"
+        return "missing parameter: " + ", ".join(OPTION.get(p, f"--{p.lower()}") for p in missing)
+    return None
+
+
+def own_target(step: dict, available: dict) -> str | None:
+    """The address a step sends to: the decoy web server for a step that takes DecoyTarget, else the lab target."""
+    params = step.get("parameters") or []
+    return available.get("DecoyTarget") if "DecoyTarget" in params else available.get("Target")
+
+
+def plan_state(step: dict, available: dict, refused: str | dict | None, env: Mapping[str, str] | None = None) -> str:
+    """refused: why the guard refuses each target given ({"Target": ..., "DecoyTarget": ...}; a plain text is the
+    lab target's)."""
+    why = refused if isinstance(refused, dict) else {"Target": refused}
+    missing = [p for p in step.get("parameters") or [] if not available.get(p)]
+    for p in TARGETS:
+        if p in missing and why.get(p):
+            return f"refused ({why[p]})"
+    reason = skip_reason(step, available, env)
+    return f"skip ({reason})" if reason else "run"
 
 
 def sha256(path: Path) -> str:
@@ -163,6 +211,8 @@ def main() -> int:
     ap.add_argument("--technique", nargs="*", default=[], help="ATT&CK IDs")
     ap.add_argument("--lab-confirmed", action="store_true")
     ap.add_argument("--target", help="web tests: base URL of the lab application")
+    ap.add_argument("--decoy-target", help="the decoy web path probe: base URL of the server that publishes the decoy web "
+                                           "paths (tools/lab/beacon_web.py --decoy), e.g. http://127.0.0.1:8081")
     ap.add_argument("--out-dir", help="results folder (default red/results/<timestamp>)")
     ap.add_argument("--dry-run", action="store_true", help="show which steps would run or be skipped, run nothing")
     args = ap.parse_args()
@@ -182,24 +232,29 @@ def main() -> int:
         print("No test selected: use --test, --platform or --technique (see --list).", file=sys.stderr)
         return 2
 
-    refused = target_refusal(args.target) if args.target else None
-    available = {"Target": None if refused else args.target}
+    given = {"Target": args.target, "DecoyTarget": args.decoy_target}
+    why = {p: target_refusal(url) for p, url in given.items() if url}
+    available = {p: None if why.get(p) else url for p, url in given.items()}
     unmarked = host_problems()
+    # a refused target stops a run that would send to it: the lab target for any web test, the decoy server for
+    # the steps that take it
+    stops = [f"{OPTION[p]}: {why[p]}" for p in TARGETS if why.get(p) and any(
+        (t["platform"] == "web" and p == "Target") or any(p in (s.get("parameters") or []) for s in t["steps"]) for t in selected)]
 
     if args.dry_run:
         for t in selected:
             for s in t["steps"]:
-                print(f"{t['id']:<28} {s['id']:<24} {plan_state(s, available, refused)}")
+                print(f"{t['id']:<28} {s['id']:<24} {plan_state(s, available, why)}")
         print("\nlab guard: " + ("this machine is marked as a lab" if not unmarked else
                                   "a real run would refuse - " + "; ".join(unmarked)))
         print("(dry run: nothing was executed)")
-        return 2 if refused and any(t["platform"] == "web" for t in selected) else 0
+        return 2 if stops else 0
     if unmarked:
         print("Refusing to run: this machine is not marked as a RASD lab.\n  - " + "\n  - ".join(unmarked)
               + "\nSee red/lab/README.md (Lab guard).", file=sys.stderr)
         return 2
-    if refused and any(t["platform"] == "web" for t in selected):
-        print(f"Refusing: {refused}", file=sys.stderr)
+    if stops:
+        print("Refusing: " + "; ".join(stops), file=sys.stderr)
         return 2
 
     marker = "rasd_" + secrets.token_hex(4)
@@ -221,21 +276,22 @@ def main() -> int:
                    "host": platform.node(), "host_ips": ips, "user": getpass.getuser(), "marker": marker,
                    "bind": s.get("bind") or {},
                    "utc_start": None, "utc_end": None, "error": None, "cleanup": "not-run", "artifacts": []}
-            if t["platform"] == "web" and target_is_loopback(available.get("Target")):
+            own = own_target(s, available)
+            if t["platform"] == "web" and target_is_loopback(own):
                 rec["host_ips"] = ips + ["127.0.0.1", "::1"]     # the app's log sees this run as loopback
-            elif "Target" in (s.get("parameters") or []):
-                toward = address_toward(available.get("Target"))
+            elif set(TARGETS) & set(s.get("parameters") or []):
+                toward = address_toward(own)
                 if toward and toward not in ips:
                     rec["host_ips"] = [*ips, toward]             # the target's log sees this run as that address
-            missing = [p for p in s.get("parameters") or [] if not available.get(p)]
-            if missing:
-                rec["reason"] = "missing parameter: " + ", ".join(f"--{p.lower()}" for p in missing)
+            reason = skip_reason(s, available)
+            if reason:
+                rec["reason"] = reason
                 print(f"[{t['id']}] skipped - {rec['reason']}")
                 results.append(rec)
                 continue
             extra = ["--lab-confirmed"]
             for p in s.get("parameters") or []:
-                extra += [f"--{p.lower()}", str(available[p])]   # present: missing parameters skip the step
+                extra += [SCRIPT_FLAG.get(p, f"--{p.lower()}"), str(available[p])]   # present: missing parameters skip the step
             print(f"[{t.get('technique') or 'posture'}] {s['name']}")
             rec["utc_start"] = utc_now()
             proc = subprocess.run(command(t, s["script"], marker, extra), env=env)

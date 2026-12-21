@@ -13,6 +13,8 @@
       "needs_admin": null,
       "opt_in": null,
       "parameters": null,
+      "lab_settings": null,
+      "isolated_lab_only": false,
       "correlations": [],
       "bind": {}
     }

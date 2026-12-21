@@ -34,6 +34,7 @@ steps:
   - id: pod_exec
     name: Create a namespace named after the marker with a pod, run id in it as the admin over WebSocket and over SPDY and with a service account's token, have a token without the right refused, add a debug container, then delete the namespace
     script: emulate_pod_exec.sh
+    lab_settings: [RASD_K8S_LAB_CONTEXT]
     detections: [T1609_kubernetes_pod_exec]
     bind:
       T1609_kubernetes_pod_exec: 'rasd-{hex}'

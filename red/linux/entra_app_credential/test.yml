@@ -30,6 +30,7 @@ steps:
   - id: app_credential
     name: Register an application named after the marker, add a client secret to it, then delete and purge the application
     script: emulate_app_credential.sh
+    lab_settings: [RASD_ENTRA_LAB_TENANT]
     detections: [T1098.001_entra_application_credential_added]
     bind:
       T1098.001_entra_application_credential_added: '{marker}'

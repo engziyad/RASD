@@ -34,6 +34,7 @@ steps:
   - id: admin_binding
     name: Create a namespace named after the marker with two service accounts, bind cluster-admin to one with a ClusterRoleBinding and a RoleBinding, bind edit to the other, bind a near-admin ClusterRole under a controller's name, have a cluster-admin binding refused, then delete everything
     script: emulate_admin_binding.sh
+    lab_settings: [RASD_K8S_LAB_CONTEXT]
     detections: [T1098.006_kubernetes_cluster_admin_binding]
     bind:
       T1098.006_kubernetes_cluster_admin_binding: 'rasd-{hex}'

@@ -16,8 +16,11 @@ name: RASD lab run
 # as before, and the SIEM part of the Operational Score stays at zero for the evidence it makes.
 #
 # What a runner is not: joined to a domain. The Active Directory tests are skipped.
-# Credential access and the Security-log clear never run here. The WinRM test opens its session on the
-# lab host itself, and the decoy host is a container on the Linux lab host's own bridge network.
+# Credential access and the Security-log clear never run here, nor do the steps that delete or encrypt (the impact
+# tactic, isolated_lab_only: the runners skip them on a hosted runner and their scripts refuse one), and the cloud
+# and cluster tests are skipped for want of the lab settings that name their subscription, tenant or context.
+# The WinRM test opens its session on the lab host itself, and the decoy host is a container on the Linux lab
+# host's own bridge network.
 
 on:
   workflow_dispatch:
@@ -321,6 +324,9 @@ jobs:
     env:
       JUICE_SHOP_IMAGE: bkimminich/juice-shop:v17.1.1
       TARGET: http://127.0.0.1:3000
+      # the decoy web server RASD-Deceive's web path lives on (tools/lab/beacon_web.py), beside the application
+      DECOY_TARGET: http://127.0.0.1:8081
+      DECOY_PATH: /api/v1/backup
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5   # v4.3.1
         with:
@@ -363,6 +369,20 @@ jobs:
             python3 red/lab/splunk_lab.py ready --url "$SPLUNK_URL" --search "index=web sourcetype=access_combined $probe"
           fi
 
+      - name: Start the decoy web server on localhost
+        run: |
+          # its log is written where the live Splunk reads the web logs (access.log*), or beside the run without one
+          log="${SPLUNK_URL:+$RUNNER_TEMP/siem/feed/web/access.log-decoy}"
+          log="${log:-$RUNNER_TEMP/decoy-access.log}"
+          echo "DECOY_LOG=$log" >> "$GITHUB_ENV"
+          nohup python3 tools/lab/beacon_web.py --bind 127.0.0.1 --port 8081 --log "$log" --decoy "$DECOY_PATH" \
+            > "$RUNNER_TEMP/decoy-server.txt" 2>&1 &
+          for _ in $(seq 1 30); do
+            if curl --silent --fail --output /dev/null "$DECOY_TARGET/robots.txt"; then break; fi
+            sleep 1
+          done
+          curl --silent --fail "$DECOY_TARGET/robots.txt"
+
       - name: Create the lab test account
         run: |
           email="lab.user01@lab.local"
@@ -377,12 +397,12 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: The plan
-        run: python3 red/run_red.py --platform web --lab-confirmed --target "$TARGET" --dry-run
+        run: python3 red/run_red.py --platform web --lab-confirmed --target "$TARGET" --decoy-target "$DECOY_TARGET" --dry-run
 
       - name: Lab run
         run: |
           set -o pipefail
-          python3 red/run_red.py --platform web --lab-confirmed --target "$TARGET" --out-dir "$RUNNER_TEMP/lab-web" | tee "$RUNNER_TEMP/web-run.txt"
+          python3 red/run_red.py --platform web --lab-confirmed --target "$TARGET" --decoy-target "$DECOY_TARGET" --out-dir "$RUNNER_TEMP/lab-web" | tee "$RUNNER_TEMP/web-run.txt"
 
       - name: Export the access log of the run
         if: always()
@@ -390,6 +410,7 @@ jobs:
           marker=$(awk '/^run marker:/ {print $3; exit}' "$RUNNER_TEMP/web-run.txt")
           docker cp rasd-lab-app:/juice-shop/logs "$RUNNER_TEMP/app-logs"
           cat "$RUNNER_TEMP"/app-logs/access.log* > "$RUNNER_TEMP/access.log"
+          if [ -s "${DECOY_LOG:-}" ]; then cat "$DECOY_LOG" >> "$RUNNER_TEMP/access.log"; fi     # the decoy server's requests
           python3 red/web/export_access_log.py --input "$RUNNER_TEMP/access.log" --marker "$marker" --out "$RUNNER_TEMP/web-export.jsonl"
           sha256sum "$RUNNER_TEMP/web-export.jsonl" | sed "s#$RUNNER_TEMP/##" > "$RUNNER_TEMP/web-export.jsonl.sha256"
 

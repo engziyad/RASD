@@ -17,6 +17,8 @@
       "parameters": [
         "Spn"
       ],
+      "lab_settings": null,
+      "isolated_lab_only": false,
       "correlations": [],
       "bind": {}
     },
@@ -30,6 +32,8 @@
       "parameters": [
         "SpnList"
       ],
+      "lab_settings": null,
+      "isolated_lab_only": false,
       "correlations": [
         "T1558.003_kerberoasting_volume"
       ],

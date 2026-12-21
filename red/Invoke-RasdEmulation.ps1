@@ -159,7 +159,13 @@ function Get-Correlations($step) {
 }
 function Get-Parameters($step) { if ($step.parameters) { @($step.parameters) } else { @() } }
 
+function Test-IsolatedLabOnly($step) {
+    # a step of the impact tactic (it deletes or encrypts); an older test.json copy has no such key
+    [bool]($step.PSObject.Properties['isolated_lab_only'] -and $step.isolated_lab_only)
+}
+
 function Get-SkipReason($step) {
+    if ((Test-IsolatedLabOnly $step) -and ($hosted = Get-RasdHostedRunner)) { return "isolated lab only: this machine is $hosted" }
     if ($step.opt_in -and -not $OptIn[$step.opt_in]) { return "opt-in: add -$($step.opt_in)" }
     if ($step.needs_admin -and -not $IsAdmin -and $onWindows) { return 'requires an elevated session' }
     $missing = @(Get-Parameters $step | Where-Object { -not $Available[$_] })

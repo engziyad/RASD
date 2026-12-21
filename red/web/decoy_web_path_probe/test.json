@@ -15,8 +15,10 @@
       "needs_admin": null,
       "opt_in": null,
       "parameters": [
-        "Target"
+        "DecoyTarget"
       ],
+      "lab_settings": null,
+      "isolated_lab_only": false,
       "correlations": [],
       "bind": {
         "T1595.003_decoy_web_path_request": "{marker}"

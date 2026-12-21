@@ -6,7 +6,7 @@
 | **Tactics** | persistence, privilege-escalation |
 | **Platform** | linux · runner: bash |
 | **Status** | Detect: **covered** |
-| **Requires** | standard user |
+| **Requires** | standard user · lab settings `RASD_AZURE_LAB_SUBSCRIPTION`, `RASD_AZURE_LAB_RESOURCE_GROUP` |
 
 ## Objective
 
@@ -37,7 +37,7 @@ Do what an intruder holding User Access Administrator or Owner on a subscription
 
 | Step | Script | Needs | Expected detections |
 |---|---|---|---|
-| Create a managed identity named after the marker, give it Contributor on the lab resource group, then remove the role and the identity | [`emulate_role_assignment.sh`](emulate_role_assignment.sh) | - | [`T1098.003_azure_privileged_role_assigned`](../../../detect/detections/T1098.003_azure_privileged_role_assigned/) |
+| Create a managed identity named after the marker, give it Contributor on the lab resource group, then remove the role and the identity | [`emulate_role_assignment.sh`](emulate_role_assignment.sh) | `RASD_AZURE_LAB_SUBSCRIPTION`, `RASD_AZURE_LAB_RESOURCE_GROUP` | [`T1098.003_azure_privileged_role_assigned`](../../../detect/detections/T1098.003_azure_privileged_role_assigned/) |
 
 ## Links
 
@@ -61,7 +61,7 @@ Script: [`cleanup.sh`](cleanup.sh) (exit code 0 only when the host is verified c
 ## Run
 
 ```bash
-python3 red/run_red.py --test azure_role_assignment --lab-confirmed
+RASD_AZURE_LAB_SUBSCRIPTION=<azure lab subscription> RASD_AZURE_LAB_RESOURCE_GROUP=<azure lab resource group> python3 red/run_red.py --test azure_role_assignment --lab-confirmed
 ```
 
 ---

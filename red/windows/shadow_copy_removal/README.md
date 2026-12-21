@@ -6,7 +6,7 @@
 | **Tactics** | impact |
 | **Platform** | windows · runner: powershell |
 | **Status** | Detect: **covered** |
-| **Requires** | administrator |
+| **Requires** | administrator · the isolated lab only (never a hosted runner) |
 
 ## Objective
 
@@ -34,8 +34,8 @@ Remove a host's recovery point the way ransomware does just before it encrypts, 
 
 | Step | Script | Needs | Expected detections |
 |---|---|---|---|
-| Shadow copy created by the run, then deleted with vssadmin | [`emulate_shadow_copy_removal.ps1`](emulate_shadow_copy_removal.ps1) | admin | [`T1490_shadow_copy_deletion`](../../../detect/detections/T1490_shadow_copy_deletion/) |
-| Shadow copy created by the run, then removed from a PowerShell command line through Win32\_ShadowCopy | [`emulate_shadow_copy_removal_powershell.ps1`](emulate_shadow_copy_removal_powershell.ps1) | admin | [`T1490_shadow_copy_removed_from_powershell`](../../../detect/detections/T1490_shadow_copy_removed_from_powershell/) |
+| Shadow copy created by the run, then deleted with vssadmin | [`emulate_shadow_copy_removal.ps1`](emulate_shadow_copy_removal.ps1) | admin, isolated lab only | [`T1490_shadow_copy_deletion`](../../../detect/detections/T1490_shadow_copy_deletion/) |
+| Shadow copy created by the run, then removed from a PowerShell command line through Win32\_ShadowCopy | [`emulate_shadow_copy_removal_powershell.ps1`](emulate_shadow_copy_removal_powershell.ps1) | admin, isolated lab only | [`T1490_shadow_copy_removed_from_powershell`](../../../detect/detections/T1490_shadow_copy_removed_from_powershell/) |
 
 ## Links
 

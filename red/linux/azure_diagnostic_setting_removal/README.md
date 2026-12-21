@@ -6,7 +6,7 @@
 | **Tactics** | defense-impairment |
 | **Platform** | linux · runner: bash |
 | **Status** | Detect: **covered** |
-| **Requires** | standard user |
+| **Requires** | standard user · lab settings `RASD_AZURE_RESOURCE_ID`, `RASD_AZURE_WORKSPACE_ID` |
 
 ## Objective
 
@@ -36,7 +36,7 @@ Do what an intruder with write rights on a subscription does to blind its SIEM: 
 
 | Step | Script | Needs | Expected detections |
 |---|---|---|---|
-| Create a diagnostic setting named after the marker on a lab resource, then delete it | [`emulate_diagnostic_setting.sh`](emulate_diagnostic_setting.sh) | - | [`T1685.002_azure_diagnostic_setting_deleted`](../../../detect/detections/T1685.002_azure_diagnostic_setting_deleted/) |
+| Create a diagnostic setting named after the marker on a lab resource, then delete it | [`emulate_diagnostic_setting.sh`](emulate_diagnostic_setting.sh) | `RASD_AZURE_RESOURCE_ID`, `RASD_AZURE_WORKSPACE_ID` | [`T1685.002_azure_diagnostic_setting_deleted`](../../../detect/detections/T1685.002_azure_diagnostic_setting_deleted/) |
 
 ## Links
 
@@ -60,7 +60,7 @@ Script: [`cleanup.sh`](cleanup.sh) (exit code 0 only when the host is verified c
 ## Run
 
 ```bash
-python3 red/run_red.py --test azure_diagnostic_setting_removal --lab-confirmed
+RASD_AZURE_RESOURCE_ID=<azure resource id> RASD_AZURE_WORKSPACE_ID=<azure workspace id> python3 red/run_red.py --test azure_diagnostic_setting_removal --lab-confirmed
 ```
 
 ---

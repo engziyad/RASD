@@ -17,6 +17,8 @@
       "parameters": [
         "Target"
       ],
+      "lab_settings": null,
+      "isolated_lab_only": false,
       "correlations": [],
       "bind": {
         "T1021.006_wsmprovhost_suspicious_child": "{marker}"

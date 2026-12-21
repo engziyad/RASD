@@ -82,3 +82,32 @@ function Assert-RasdLab {
                "`nSee red/lab/README.md (Lab guard).")
     }
 }
+
+function Get-RasdHostedRunner {
+    <# Why this machine is a hosted CI runner, lent for one run, or $null. The same test as rasd_hosted_runner
+       (red/linux/lab_guard.sh) and hosted_runner (red/run_red.py): GITHUB_ACTIONS=true on a runner that is not
+       self-hosted, or the image name a hosted runner image sets (ImageOS). #>
+    [OutputType([string])]
+    param()
+    if ($env:GITHUB_ACTIONS -eq 'true' -and $env:RUNNER_ENVIRONMENT -ne 'self-hosted') {
+        $kind = if ($env:RUNNER_ENVIRONMENT) { $env:RUNNER_ENVIRONMENT } else { 'unset' }
+        return "a GitHub-hosted runner (GITHUB_ACTIONS=true, RUNNER_ENVIRONMENT=$kind)"
+    }
+    $image = Get-RasdMachineVariable 'ImageOS'
+    if (-not $image -and $env:ImageOS) { $image = ([string]$env:ImageOS).Trim() }
+    if ($image) { return "a hosted runner image (ImageOS=$image)" }
+    return $null
+}
+
+function Assert-RasdIsolatedLab {
+    <# Throws on a hosted CI runner. A step that deletes or encrypts (the ATT&CK impact tactic: shadow copies,
+       files of its own) runs only in the isolated lab its owner keeps, never on a machine lent for one run,
+       even one a workflow marked as a lab host. Call it after Assert-RasdLab. #>
+    param([switch] $DryRun)
+    if ($DryRun) { return }
+    $hosted = Get-RasdHostedRunner
+    if ($hosted) {
+        throw ("Refusing to run: this step deletes or encrypts, so it runs only in the isolated lab you own; this machine is $hosted." +
+               "`nSee red/lab/README.md (Lab guard).")
+    }
+}

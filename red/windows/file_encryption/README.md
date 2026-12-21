@@ -6,7 +6,7 @@
 | **Tactics** | impact |
 | **Platform** | windows · runner: powershell |
 | **Status** | Detect: **covered** |
-| **Requires** | standard user |
+| **Requires** | standard user · the isolated lab only (never a hosted runner) |
 
 ## Objective
 
@@ -33,7 +33,7 @@ Encrypt files the way ransomware that writes each encrypted copy as a new file d
 
 | Step | Script | Needs | Expected detections |
 |---|---|---|---|
-| Files the run created encrypted with AES-256, key kept for recovery | [`emulate_file_encryption.ps1`](emulate_file_encryption.ps1) | - | [`T1486_file_encryption_burst`](../../../detect/correlations/T1486_file_encryption_burst/) (correlation)<br>[`T1486_ransom_note_burst`](../../../detect/correlations/T1486_ransom_note_burst/) (correlation) |
+| Files the run created encrypted with AES-256, key kept for recovery | [`emulate_file_encryption.ps1`](emulate_file_encryption.ps1) | isolated lab only | [`T1486_file_encryption_burst`](../../../detect/correlations/T1486_file_encryption_burst/) (correlation)<br>[`T1486_ransom_note_burst`](../../../detect/correlations/T1486_ransom_note_burst/) (correlation) |
 
 ## Links
 

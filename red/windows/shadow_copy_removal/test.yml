@@ -27,11 +27,13 @@ steps:
     name: Shadow copy created by the run, then deleted with vssadmin
     script: emulate_shadow_copy_removal.ps1
     needs_admin: true
+    isolated_lab_only: true
     detections: [T1490_shadow_copy_deletion]
   - id: shadow_copy_removal_powershell
     name: Shadow copy created by the run, then removed from a PowerShell command line through Win32_ShadowCopy
     script: emulate_shadow_copy_removal_powershell.ps1
     needs_admin: true
+    isolated_lab_only: true
     detections: [T1490_shadow_copy_removed_from_powershell]
 scripts:
   cleanup: cleanup.ps1

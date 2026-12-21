@@ -6,7 +6,7 @@
 | **Tactics** | persistence, privilege-escalation |
 | **Platform** | linux · runner: bash |
 | **Status** | Detect: **covered** |
-| **Requires** | standard user |
+| **Requires** | standard user · lab settings `RASD_AWS_LAB_ACCOUNT` |
 
 ## Objective
 
@@ -37,7 +37,7 @@ Do what an intruder holding an AWS access key does to keep a way in that survive
 
 | Step | Script | Needs | Expected detections |
 |---|---|---|---|
-| Create an IAM user named after the marker in the lab account, give it a console password, then remove both | [`emulate_login_profile.sh`](emulate_login_profile.sh) | - | [`T1098.001_aws_login_profile_created`](../../../detect/detections/T1098.001_aws_login_profile_created/) |
+| Create an IAM user named after the marker in the lab account, give it a console password, then remove both | [`emulate_login_profile.sh`](emulate_login_profile.sh) | `RASD_AWS_LAB_ACCOUNT` | [`T1098.001_aws_login_profile_created`](../../../detect/detections/T1098.001_aws_login_profile_created/) |
 
 ## Links
 
@@ -61,7 +61,7 @@ Script: [`cleanup.sh`](cleanup.sh) (exit code 0 only when the host is verified c
 ## Run
 
 ```bash
-python3 red/run_red.py --test aws_iam_login_profile --lab-confirmed
+RASD_AWS_LAB_ACCOUNT=<aws lab account> python3 red/run_red.py --test aws_iam_login_profile --lab-confirmed
 ```
 
 ---

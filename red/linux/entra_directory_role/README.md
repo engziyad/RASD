@@ -6,7 +6,7 @@
 | **Tactics** | persistence, privilege-escalation |
 | **Platform** | linux · runner: bash |
 | **Status** | Detect: **covered** |
-| **Requires** | standard user |
+| **Requires** | standard user · lab settings `RASD_ENTRA_LAB_TENANT` |
 
 ## Objective
 
@@ -37,7 +37,7 @@ Do what an intruder holding a role that may assign roles does to keep administra
 
 | Step | Script | Needs | Expected detections |
 |---|---|---|---|
-| Register an application named after the marker, give its service principal the Directory Readers role, then remove the role and delete and purge the application | [`emulate_directory_role.sh`](emulate_directory_role.sh) | - | [`T1098.003_entra_directory_role_assigned`](../../../detect/detections/T1098.003_entra_directory_role_assigned/) |
+| Register an application named after the marker, give its service principal the Directory Readers role, then remove the role and delete and purge the application | [`emulate_directory_role.sh`](emulate_directory_role.sh) | `RASD_ENTRA_LAB_TENANT` | [`T1098.003_entra_directory_role_assigned`](../../../detect/detections/T1098.003_entra_directory_role_assigned/) |
 
 ## Links
 
@@ -61,7 +61,7 @@ Script: [`cleanup.sh`](cleanup.sh) (exit code 0 only when the host is verified c
 ## Run
 
 ```bash
-python3 red/run_red.py --test entra_directory_role --lab-confirmed
+RASD_ENTRA_LAB_TENANT=<entra lab tenant> python3 red/run_red.py --test entra_directory_role --lab-confirmed
 ```
 
 ---

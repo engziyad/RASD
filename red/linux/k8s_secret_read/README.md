@@ -6,7 +6,7 @@
 | **Tactics** | credential-access |
 | **Platform** | linux · runner: bash |
 | **Status** | Detect: **covered** |
-| **Requires** | standard user |
+| **Requires** | standard user · lab settings `RASD_K8S_LAB_CONTEXT` |
 
 ## Objective
 
@@ -37,7 +37,7 @@ Do what an intruder holding a cluster credential does to collect the next ones: 
 
 | Step | Script | Needs | Expected detections |
 |---|---|---|---|
-| Create a namespace named after the marker with a Secret and a service account, read the Secret as the admin and list Secrets with the service account's token, then delete the namespace | [`emulate_secret_read.sh`](emulate_secret_read.sh) | - | [`T1552.007_kubernetes_secret_read`](../../../detect/detections/T1552.007_kubernetes_secret_read/) |
+| Create a namespace named after the marker with a Secret and a service account, read the Secret as the admin and list Secrets with the service account's token, then delete the namespace | [`emulate_secret_read.sh`](emulate_secret_read.sh) | `RASD_K8S_LAB_CONTEXT` | [`T1552.007_kubernetes_secret_read`](../../../detect/detections/T1552.007_kubernetes_secret_read/) |
 
 ## Links
 
@@ -61,7 +61,7 @@ Script: [`cleanup.sh`](cleanup.sh) (exit code 0 only when the host is verified c
 ## Run
 
 ```bash
-python3 red/run_red.py --test k8s_secret_read --lab-confirmed
+RASD_K8S_LAB_CONTEXT=<k8s lab context> python3 red/run_red.py --test k8s_secret_read --lab-confirmed
 ```
 
 ---

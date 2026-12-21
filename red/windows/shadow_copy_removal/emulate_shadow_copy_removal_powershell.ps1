@@ -18,6 +18,7 @@ $ErrorActionPreference = 'Stop'
 if (-not $LabConfirmed) { throw 'Refusing to run without -LabConfirmed.' }
 . (Join-Path $PSScriptRoot '..\..\lab\RasdLabGuard.ps1')
 Assert-RasdLab
+Assert-RasdIsolatedLab      # deletes or encrypts: the isolated lab only, never a hosted runner
 
 $dir = Join-Path $env:ProgramData "$Marker\shadow_copy_removal"
 New-Item -ItemType Directory -Path $dir -Force | Out-Null

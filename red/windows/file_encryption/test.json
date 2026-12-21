@@ -13,6 +13,8 @@
       "needs_admin": null,
       "opt_in": null,
       "parameters": null,
+      "lab_settings": null,
+      "isolated_lab_only": true,
       "correlations": [
         "T1486_file_encryption_burst",
         "T1486_ransom_note_burst"

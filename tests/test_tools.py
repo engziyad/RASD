@@ -724,6 +724,62 @@ class EvidenceBinding(unittest.TestCase):
         text = (ROOT / "red" / "Invoke-RasdEmulation.ps1").read_text(encoding="utf-8")
         self.assertRegex(text, r"targets = @\(if \(\(Get-Parameters \$s\) -contains 'Target' -and \$Target\) \{ \$Target \}\)")
 
+    def test_runner_skips_a_step_whose_lab_settings_are_unset(self):
+        """A cloud or cluster test names the lab's own resource in an environment variable: without it the step is
+        skipped and the record says which setting is missing, instead of an error from the script."""
+        sys.path.insert(0, str(ROOT / "red"))
+        import run_red
+        step = {"id": "s", "lab_settings": ["RASD_K8S_LAB_CONTEXT"]}
+        self.assertEqual(run_red.skip_reason(step, {}, {}), "missing lab setting: RASD_K8S_LAB_CONTEXT")
+        self.assertEqual(run_red.skip_reason(step, {}, {"RASD_K8S_LAB_CONTEXT": "  "}), "missing lab setting: RASD_K8S_LAB_CONTEXT")
+        self.assertIsNone(run_red.skip_reason(step, {}, {"RASD_K8S_LAB_CONTEXT": "kind-rasd-lab"}))
+        both = {"id": "s", "lab_settings": ["RASD_K8S_LAB_CONTEXT"], "parameters": ["Target"]}
+        self.assertEqual(run_red.skip_reason(both, {"Target": None}, {"RASD_K8S_LAB_CONTEXT": "kind-rasd-lab"}),
+                         "missing parameter: --target")
+        impact = {"id": "s", "isolated_lab_only": True}
+        hosted = {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted"}
+        self.assertTrue(run_red.skip_reason(impact, {}, hosted).startswith("isolated lab only: this machine is a GitHub-hosted runner"))
+        self.assertIsNone(run_red.skip_reason(impact, {}, {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "self-hosted"}))
+        env = {k: v for k, v in os.environ.items() if not k.startswith("RASD_")}
+        run = [sys.executable, str(ROOT / "red" / "run_red.py"), "--test", "k8s_secret_read", "azure_role_assignment",
+               "--lab-confirmed", "--dry-run"]
+        plan = subprocess.run(run, capture_output=True, text=True, encoding="utf-8", env=env)
+        self.assertEqual(plan.returncode, 0, plan.stderr)
+        rows = {line.split()[0]: line for line in plan.stdout.splitlines() if line.startswith(("k8s_", "azure_"))}
+        self.assertIn("skip (missing lab setting: RASD_K8S_LAB_CONTEXT)", rows["k8s_secret_read"])
+        self.assertIn("skip (missing lab setting: RASD_AZURE_LAB_SUBSCRIPTION, RASD_AZURE_LAB_RESOURCE_GROUP)",
+                      rows["azure_role_assignment"])
+        plan = subprocess.run(run, capture_output=True, text=True, encoding="utf-8",
+                              env={**env, "RASD_K8S_LAB_CONTEXT": "kind-rasd-lab"})
+        rows = {line.split()[0]: line for line in plan.stdout.splitlines() if line.startswith(("k8s_", "azure_"))}
+        self.assertTrue(rows["k8s_secret_read"].rstrip().endswith(" run"), rows["k8s_secret_read"])
+        self.assertIn("skip (missing lab setting", rows["azure_role_assignment"])
+
+    def test_red_check_reads_lab_settings_and_the_isolated_lab(self):
+        dets = {d.id: d for d in load_detections()}
+        tests = {t["id"]: t for t in red.load_tests()}
+        azure, enc = tests["azure_role_assignment"], tests["file_encryption"]
+        self.assertEqual(red.check_test(azure, dets), [])
+        self.assertEqual(red.check_test(enc, dets), [])
+        azure["steps"][0]["lab_settings"] = ["RASD_AZURE_LAB_SUBSCRIPTION", "lab_group"]
+        self.assertTrue(any("must be an environment variable named RASD_" in e for e in red.check_test(azure, dets)))
+        azure["steps"][0]["lab_settings"] = ["RASD_AZURE_LAB_SUBSCRIPTION", "RASD_AZURE_LAB_REGION"]
+        self.assertTrue(any("RASD_AZURE_LAB_REGION is not read by emulate_role_assignment.sh" in e for e in red.check_test(azure, dets)))
+        enc["steps"][0]["lab_settings"] = ["RASD_LAB_HOST"]
+        self.assertTrue(any("Linux and web tests only" in e for e in red.check_test(enc, dets)))
+        del enc["steps"][0]["lab_settings"]
+        enc["steps"][0]["isolated_lab_only"] = False
+        errs = red.check_test(enc, dets)
+        self.assertTrue(any("isolated_lab_only is true or absent" in e for e in errs))
+        self.assertTrue(any("a step of the impact tactic deletes or encrypts" in e for e in errs))
+        enc["steps"][0]["isolated_lab_only"] = True
+        enc["steps"][0]["script"] = "cleanup.ps1"          # an existing script that does not refuse a hosted runner
+        self.assertTrue(any("must call Assert-RasdIsolatedLab" in e for e in red.check_test(enc, dets)))
+        import operate
+        fenced = operate.red_tests()
+        for det in ("T1490_shadow_copy_deletion", "T1490_shadow_copy_removed_from_powershell", "T1486_file_encryption_burst"):
+            self.assertEqual([t["unfenced"] for t in fenced[det]], [[]], det)
+
     def test_red_check_requires_the_mirrored_event_to_carry_the_token(self):
         dets = {d.id: d for d in load_detections()}
         test = next(t for t in red.load_tests() if t["id"] == "service_creation")

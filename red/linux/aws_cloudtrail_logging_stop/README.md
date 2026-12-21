@@ -6,7 +6,7 @@
 | **Tactics** | defense-impairment |
 | **Platform** | linux · runner: bash |
 | **Status** | Detect: **covered** |
-| **Requires** | standard user |
+| **Requires** | standard user · lab settings `RASD_AWS_LAB_ACCOUNT` |
 
 ## Objective
 
@@ -36,7 +36,7 @@ Do what an intruder with CloudTrail rights in an AWS account does to blind its S
 
 | Step | Script | Needs | Expected detections |
 |---|---|---|---|
-| Create a trail named after the marker in the lab account, start it, stop it, then delete it | [`emulate_cloudtrail_stop.sh`](emulate_cloudtrail_stop.sh) | - | [`T1685.002_aws_cloudtrail_logging_stopped`](../../../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/) |
+| Create a trail named after the marker in the lab account, start it, stop it, then delete it | [`emulate_cloudtrail_stop.sh`](emulate_cloudtrail_stop.sh) | `RASD_AWS_LAB_ACCOUNT` | [`T1685.002_aws_cloudtrail_logging_stopped`](../../../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/) |
 
 ## Links
 
@@ -61,7 +61,7 @@ Script: [`cleanup.sh`](cleanup.sh) (exit code 0 only when the host is verified c
 ## Run
 
 ```bash
-python3 red/run_red.py --test aws_cloudtrail_logging_stop --lab-confirmed
+RASD_AWS_LAB_ACCOUNT=<aws lab account> python3 red/run_red.py --test aws_cloudtrail_logging_stop --lab-confirmed
 ```
 
 ---

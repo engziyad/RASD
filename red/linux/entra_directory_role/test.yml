@@ -30,6 +30,7 @@ steps:
   - id: directory_role
     name: Register an application named after the marker, give its service principal the Directory Readers role, then remove the role and delete and purge the application
     script: emulate_directory_role.sh
+    lab_settings: [RASD_ENTRA_LAB_TENANT]
     detections: [T1098.003_entra_directory_role_assigned]
     bind:
       T1098.003_entra_directory_role_assigned: '{marker}'

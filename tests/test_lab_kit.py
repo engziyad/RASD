@@ -120,6 +120,19 @@ class LabWorkflow(unittest.TestCase):
         for name in ("linux", "web"):
             self.assertIn("/etc/rasd-lab-host", script_of(self.jobs[name]), name)
 
+    def test_the_impact_steps_and_the_cloud_tests_never_run_on_a_hosted_runner(self):
+        """The hosted lab runs every default step, so what keeps the steps that delete or encrypt off it is the
+        runners' own check of the machine (isolated_lab_only), and what keeps the cloud and cluster tests off it is
+        that no lab setting is given there: the workflow must not touch the variables the check reads or set one."""
+        impact = [f"{t['id']}/{s['id']}" for t in red.load_tests() for s in t["steps"] if s.get("isolated_lab_only")]
+        self.assertGreaterEqual(len(impact), 3)
+        for name in ("GITHUB_ACTIONS", "RUNNER_ENVIRONMENT", "ImageOS"):
+            self.assertNotRegex(self.text, rf"\b{name}\s*[:=]", f"the hosted lab must not set {name}")
+        settings = {n for t in red.load_tests() for s in t["steps"] for n in s.get("lab_settings") or []}
+        self.assertTrue(settings)
+        for name in settings:
+            self.assertNotIn(name, self.text, f"{name} names a lab resource: never given to a hosted runner")
+
     def test_the_opt_in_steps_never_run_on_a_hosted_runner(self):
         switches = sorted({s["opt_in"] for t in red.load_tests() for s in t["steps"] if s.get("opt_in")})
         self.assertEqual(switches, ["IncludeCredentialAccess", "IncludeSecurityLogClear", "IncludeSensorTampering"],

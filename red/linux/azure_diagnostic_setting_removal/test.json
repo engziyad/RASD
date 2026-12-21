@@ -15,6 +15,11 @@
       "needs_admin": null,
       "opt_in": null,
       "parameters": null,
+      "lab_settings": [
+        "RASD_AZURE_RESOURCE_ID",
+        "RASD_AZURE_WORKSPACE_ID"
+      ],
+      "isolated_lab_only": false,
       "correlations": [],
       "bind": {
         "T1685.002_azure_diagnostic_setting_deleted": "{marker}"

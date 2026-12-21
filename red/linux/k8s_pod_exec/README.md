@@ -6,7 +6,7 @@
 | **Tactics** | execution |
 | **Platform** | linux · runner: bash |
 | **Status** | Detect: **covered** |
-| **Requires** | standard user |
+| **Requires** | standard user · lab settings `RASD_K8S_LAB_CONTEXT` |
 
 ## Objective
 
@@ -38,7 +38,7 @@ Do what an intruder holding a cluster credential does to run code where the work
 
 | Step | Script | Needs | Expected detections |
 |---|---|---|---|
-| Create a namespace named after the marker with a pod, run id in it as the admin over WebSocket and over SPDY and with a service account's token, have a token without the right refused, add a debug container, then delete the namespace | [`emulate_pod_exec.sh`](emulate_pod_exec.sh) | - | [`T1609_kubernetes_pod_exec`](../../../detect/detections/T1609_kubernetes_pod_exec/) |
+| Create a namespace named after the marker with a pod, run id in it as the admin over WebSocket and over SPDY and with a service account's token, have a token without the right refused, add a debug container, then delete the namespace | [`emulate_pod_exec.sh`](emulate_pod_exec.sh) | `RASD_K8S_LAB_CONTEXT` | [`T1609_kubernetes_pod_exec`](../../../detect/detections/T1609_kubernetes_pod_exec/) |
 
 ## Links
 
@@ -62,7 +62,7 @@ Script: [`cleanup.sh`](cleanup.sh) (exit code 0 only when the host is verified c
 ## Run
 
 ```bash
-python3 red/run_red.py --test k8s_pod_exec --lab-confirmed
+RASD_K8S_LAB_CONTEXT=<k8s lab context> python3 red/run_red.py --test k8s_pod_exec --lab-confirmed
 ```
 
 ---

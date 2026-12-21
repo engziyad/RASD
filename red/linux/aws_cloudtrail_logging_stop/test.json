@@ -15,6 +15,10 @@
       "needs_admin": null,
       "opt_in": null,
       "parameters": null,
+      "lab_settings": [
+        "RASD_AWS_LAB_ACCOUNT"
+      ],
+      "isolated_lab_only": false,
       "correlations": [],
       "bind": {
         "T1685.002_aws_cloudtrail_logging_stopped": "{marker}"

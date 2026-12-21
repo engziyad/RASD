@@ -77,9 +77,23 @@ foreach ($c in (Get-Content -LiteralPath $Cases -Raw | ConvertFrom-Json)) {
 """
 
 
-def run_pwsh(*args, cwd=ROOT, timeout=120):
+def run_pwsh(*args, cwd=ROOT, timeout=120, env=None):
     return subprocess.run([PWSH, "-NoLogo", "-NoProfile", "-NonInteractive", *args], cwd=cwd,
-                          capture_output=True, text=True, timeout=timeout)
+                          capture_output=True, text=True, timeout=timeout, env=env)
+
+
+def lab_env(**hosted):
+    """This process's environment with the CI runner's own variables taken out (in any case: Windows keeps them upper
+    case), plus the ones given: a test runs the same on a laptop and on a GitHub runner."""
+    env = {k: v for k, v in os.environ.items() if k.upper() not in ("GITHUB_ACTIONS", "RUNNER_ENVIRONMENT", "IMAGEOS")}
+    return {**env, **hosted}
+
+
+def machine_is_hosted() -> str:
+    """What Get-RasdHostedRunner says with the runner's variables taken out of the process: on a hosted Windows image
+    ImageOS is also a machine variable, which no child environment removes, so that machine stays hosted."""
+    r = run_pwsh("-Command", f". '{ROOT / 'red' / 'lab' / 'RasdLabGuard.ps1'}'; Get-RasdHostedRunner", env=lab_env())
+    return r.stdout.strip()
 
 
 @unittest.skipUnless(PWSH, "pwsh not installed (set RASD_PWSH)")
@@ -195,6 +209,46 @@ class PowerShellScripts(unittest.TestCase):
             self.assertIn(f"Refusing to run without -{switch}", off.stdout + off.stderr)
         runner = (ROOT / "red" / "Invoke-RasdEmulation.ps1").read_text(encoding="utf-8")
         self.assertIn("$splat[$s.opt_in] = $true", runner)
+
+    def test_impact_steps_are_planned_for_the_isolated_lab_only(self):
+        """The shadow copy and encryption steps delete or encrypt: both runners plan them on a machine that is not a
+        hosted runner and skip them on a GitHub-hosted one, naming why; a self-hosted runner in the lab runs them."""
+        hosted = lab_env(GITHUB_ACTIONS="true", RUNNER_ENVIRONMENT="github-hosted")
+        lab = "skip (isolated lab only: this machine is " + machine_is_hosted() if machine_is_hosted() else "run"
+        for env, want in ((lab_env(), lab), (lab_env(GITHUB_ACTIONS="true", RUNNER_ENVIRONMENT="self-hosted"), lab),
+                          (hosted, "skip (isolated lab only: this machine is a GitHub-hosted runner"),
+                          (lab_env(ImageOS="win22"), "skip (isolated lab only: this machine is a hosted runner image (ImageOS=")):
+            plan = run_pwsh("-Command", f"& '{ROOT / 'red' / 'Invoke-RasdEmulation.ps1'}' -Test shadow_copy_removal, file_encryption "
+                            "-LabConfirmed -DryRun", env=env)
+            self.assertEqual(plan.returncode, 0, plan.stderr)
+            rows = [line for line in plan.stdout.splitlines() if line.startswith(("shadow_copy_removal", "file_encryption"))]
+            self.assertEqual(len(rows), 3, plan.stdout)
+            for row in rows:
+                self.assertIn(want, row)
+        camp = run_pwsh("-File", str(ROOT / "red" / "Invoke-RasdCampaign.ps1"), "-Campaign", "ransomware", "-LabConfirmed", "-DryRun",
+                        env=hosted)
+        self.assertEqual(camp.returncode, 0, camp.stderr)
+        stages = {line.split()[1]: line for line in camp.stdout.splitlines() if line.strip()[:1].isdigit()}
+        self.assertIn("isolated lab only", stages["inhibit_recovery"])
+        self.assertIn("isolated lab only", stages["encrypt"])
+        self.assertNotIn("isolated lab only", stages["execute"])        # the chain's other stages are not held back
+
+    def test_the_isolated_lab_guard_refuses_a_hosted_runner(self):
+        guard = ROOT / "red" / "lab" / "RasdLabGuard.ps1"
+        lab = bool(machine_is_hosted())            # a hosted Windows image: refused even with its variables taken out
+        for env, refused in ((lab_env(GITHUB_ACTIONS="true", RUNNER_ENVIRONMENT="github-hosted"), True),
+                             (lab_env(GITHUB_ACTIONS="true"), True), (lab_env(ImageOS="ubuntu24"), True),
+                             (lab_env(GITHUB_ACTIONS="true", RUNNER_ENVIRONMENT="self-hosted"), lab), (lab_env(), lab)):
+            r = run_pwsh("-Command", f". '{guard}'; Assert-RasdIsolatedLab; 'passed'", env=env)
+            if refused:
+                self.assertNotEqual(r.returncode, 0, env)
+                self.assertIn("runs only in the isolated lab you own", r.stdout + r.stderr)
+            else:
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertEqual(r.stdout.strip(), "passed")
+        dry = run_pwsh("-Command", f". '{guard}'; Assert-RasdIsolatedLab -DryRun; 'planned'",
+                       env=lab_env(GITHUB_ACTIONS="true", RUNNER_ENVIRONMENT="github-hosted"))
+        self.assertEqual(dry.stdout.strip(), "planned")
 
     def test_lab_run_dry_run_plans_without_running(self):
         r = run_pwsh("-File", str(ROOT / "red" / "lab" / "Invoke-RasdLabRun.ps1"), "-LabConfirmed", "-DryRun",

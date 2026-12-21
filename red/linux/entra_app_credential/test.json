@@ -15,6 +15,10 @@
       "needs_admin": null,
       "opt_in": null,
       "parameters": null,
+      "lab_settings": [
+        "RASD_ENTRA_LAB_TENANT"
+      ],
+      "isolated_lab_only": false,
       "correlations": [],
       "bind": {
         "T1098.001_entra_application_credential_added": "{marker}"

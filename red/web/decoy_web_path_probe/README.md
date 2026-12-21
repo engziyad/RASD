@@ -27,15 +27,16 @@ Do what someone mapping a web server does first: read its robots.txt and request
 
 ## Execution
 
-1. python3 red/run\_red.py --test decoy\_web\_path\_probe --lab-confirmed --target http://192.168.56.130
-2. The step prints the status of robots.txt and of each path it disallows, and saves them as JSON for the runner
-3. Export the server's access log for the run window (red/web/export\_access\_log.py), then rasd evidence
+1. python3 red/run\_red.py --test decoy\_web\_path\_probe --lab-confirmed --decoy-target http://192.168.56.130
+2. Run with the other web tests, --target names the lab application and --decoy-target the decoy web server: the probe reads the decoy server's robots.txt, never the application's
+3. The step prints the status of robots.txt and of each path it disallows, and saves them as JSON for the runner
+4. Export the server's access log for the run window (red/web/export\_access\_log.py), then rasd evidence
 
 ### Steps and the detections they must trigger
 
 | Step | Script | Needs | Expected detections |
 |---|---|---|---|
-| Read robots.txt and request each path it tells crawlers to stay out of | [`probe_decoy_path.py`](probe_decoy_path.py) | `Target` | [`T1595.003_decoy_web_path_request`](../../../detect/detections/T1595.003_decoy_web_path_request/) |
+| Read robots.txt and request each path it tells crawlers to stay out of | [`probe_decoy_path.py`](probe_decoy_path.py) | `DecoyTarget` | [`T1595.003_decoy_web_path_request`](../../../detect/detections/T1595.003_decoy_web_path_request/) |
 
 ## Links
 
@@ -59,7 +60,7 @@ Script: [`cleanup.sh`](cleanup.sh) (exit code 0 only when the host is verified c
 ## Run
 
 ```bash
-python3 red/run_red.py --test decoy_web_path_probe --lab-confirmed --target <target>
+python3 red/run_red.py --test decoy_web_path_probe --lab-confirmed --decoy-target <decoy web server>
 ```
 
 ---

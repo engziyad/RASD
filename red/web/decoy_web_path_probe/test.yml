@@ -20,14 +20,15 @@ safety:
   - Read-only GET requests, one for robots.txt and one for each path it names, twenty paths at most
   - Nothing is sent to a path the server's own robots.txt does not name
 execution:
-  - "python3 red/run_red.py --test decoy_web_path_probe --lab-confirmed --target http://192.168.56.130"
+  - "python3 red/run_red.py --test decoy_web_path_probe --lab-confirmed --decoy-target http://192.168.56.130"
+  - "Run with the other web tests, --target names the lab application and --decoy-target the decoy web server: the probe reads the decoy server's robots.txt, never the application's"
   - The step prints the status of robots.txt and of each path it disallows, and saves them as JSON for the runner
   - "Export the server's access log for the run window (red/web/export_access_log.py), then rasd evidence"
 steps:
   - id: follow_robots_txt
     name: Read robots.txt and request each path it tells crawlers to stay out of
     script: probe_decoy_path.py
-    parameters: [Target]
+    parameters: [DecoyTarget]
     detections: [T1595.003_decoy_web_path_request]
     bind:
       T1595.003_decoy_web_path_request: '{marker}'

@@ -21,7 +21,8 @@ Scores (each computed elsewhere, read here)
 
 Safety and evidence links
   Every detection's offensive tests are read with the scripts their steps run: a test whose script lacks the typed
-  acknowledgement, the lab guard or the run marker is a blocker, and so is a detection no offensive test reaches.
+  acknowledgement, the lab guard or the run marker is a blocker, so is a step of the impact tactic whose script does
+  not refuse a hosted runner (the isolated lab only), and so is a detection no offensive test reaches.
   Only a kept lab run (rasd evidence) can make a detection more than Lab Only: the Verified rule, unchanged.
 
 Deployment recommendation
@@ -114,7 +115,8 @@ def readiness() -> list[dict]:
                 short.append("no offensive test reaches it")
             for t in tests:
                 if t["unfenced"]:
-                    short.append(f"red test {t['test']} is not fenced (-LabConfirmed, lab guard, run marker): {', '.join(t['unfenced'])}")
+                    short.append(f"red test {t['test']} is not fenced (-LabConfirmed, lab guard, run marker, and the isolated "
+                                 f"lab for an impact step): {', '.join(t['unfenced'])}")
             siems = query_forms(parity.get(det)) if kind == "detection" else None
             if kind == "detection" and siems is None:
                 short.append("no parity record (rasd parity --write)")
@@ -135,7 +137,8 @@ FENCE = {".ps1": ("Refusing to run without -LabConfirmed.", "Assert-RasdLab", "^
 
 def red_tests() -> dict[str, list[dict]]:
     """For each detection, the offensive tests that must trigger it, with the scripts each step runs and whether every
-    one of them carries the three fences: the typed acknowledgement, the lab guard and the run marker."""
+    one of them carries the three fences: the typed acknowledgement, the lab guard and the run marker; a step of the
+    impact tactic (isolated_lab_only) carries a fourth, the refusal of a hosted runner."""
     import red
     out: dict[str, list[dict]] = {}
     for t in red.load_tests():
@@ -145,7 +148,9 @@ def red_tests() -> dict[str, list[dict]]:
         for step in t.get("steps") or []:
             path = t["_folder"] / step["script"]
             text = path.read_text(encoding="utf-8") if path.exists() else ""
-            if not text or not all(x in text for x in FENCE.get(path.suffix, ("never",))):
+            fences = FENCE.get(path.suffix, ("never",)) + ((red.ISOLATED_FENCE.get(path.suffix, "never"),)
+                                                           if step.get("isolated_lab_only") else ())
+            if not text or not all(x in text for x in fences):
                 open_.append(step["script"])
         for det in red.covers(t):
             out.setdefault(det, []).append({"test": t["id"], "unfenced": open_})

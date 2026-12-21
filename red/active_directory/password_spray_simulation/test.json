@@ -15,6 +15,8 @@
       "parameters": [
         "UserList"
       ],
+      "lab_settings": null,
+      "isolated_lab_only": false,
       "correlations": [
         "T1110.003_password_spray_burst"
       ],

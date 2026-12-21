@@ -127,6 +127,7 @@ def resolve(camp: dict, tests: dict, stages: dict, dets: dict) -> tuple[list[dic
                        events=events, gap=None, folder=folder.relative_to(ROOT).as_posix(), script=step["script"],
                        cleanup=(test.get("scripts") or {}).get("cleanup"), collect=(test.get("scripts") or {}).get("collect"),
                        needs_admin=bool(step.get("needs_admin")), opt_in=step.get("opt_in"),
+                       isolated_lab_only=bool(step.get("isolated_lab_only")),
                        parameters=list(step.get("parameters") or []), bind=step.get("bind"))
             if not events and not rec["correlations"]:
                 errs.append(f"{camp['id']}/{st['id']}: no sample event to replay")
@@ -146,7 +147,8 @@ def resolve(camp: dict, tests: dict, stages: dict, dets: dict) -> tuple[list[dic
                        telemetry=[f"{t['source']} {t['event']}" for t in sd.get("telemetry") or []],
                        events=list(sd.get("events") or []), gap=" ".join(str(sd.get("gap", "")).split()) or None,
                        folder=folder.relative_to(ROOT).as_posix(), script=sd["script"], cleanup=sd["cleanup"],
-                       collect=None, needs_admin=bool(sd.get("needs_admin")), opt_in=None, parameters=[], bind=None)
+                       collect=None, needs_admin=bool(sd.get("needs_admin")), opt_in=None,
+                       isolated_lab_only=bool(sd.get("isolated_lab_only")), parameters=[], bind=None)
             if not rec["expected"] and not rec["gap"]:
                 errs.append(f"red/campaigns/{sd['id']}: no detection and no gap written down")
             if not rec["events"]:
@@ -204,7 +206,7 @@ def build() -> tuple[list[dict], list[str]]:
 
 def machine(camps: list[dict]) -> str:
     keep = ("n", "id", "phase", "kind", "ref", "test", "step", "name", "technique", "expected", "correlations", "fired", "verified", "gap",
-            "folder", "script", "cleanup", "collect", "needs_admin", "opt_in", "parameters", "bind", "as_user")
+            "folder", "script", "cleanup", "collect", "needs_admin", "opt_in", "isolated_lab_only", "parameters", "bind", "as_user")
     doc = [{"id": c["id"], "name": c["name"], "noisy": bool(c.get("noisy")),
             "stages": [{k: s.get(k) for k in keep} for s in c["stages"]]} for c in camps]
     return json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
@@ -238,7 +240,8 @@ def render(camps: list[dict]) -> str:
                   "| # | Phase | Stage | ATT&CK | Expected telemetry | Detection chain | Needs |", "|---|---|---|---|---|---|---|"]
         for s in c["stages"]:
             needs = ((["admin"] if s["needs_admin"] or s.get("as_user") else []) + ([f"-{s['opt_in']}"] if s["opt_in"] else [])
-                     + [f"-{p}" for p in s["parameters"]] + (["runs as a temporary lab user"] if s.get("as_user") else []))
+                     + [f"-{p}" for p in s["parameters"]] + (["runs as a temporary lab user"] if s.get("as_user") else [])
+                     + (["the isolated lab only"] if s.get("isolated_lab_only") else []))
             got = ", ".join(f"`{d}`" + (" (Verified)" if d in s["verified"] else "") for d in s["fired"]) or (
                 "correlation " + ", ".join(f"`{x}`" + (" (Verified)" if verified(x) else "") for x in s["correlations"])
                 if s["correlations"] else "**gap**: nothing fires")

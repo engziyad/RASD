@@ -16,6 +16,8 @@
       "needs_admin": true,
       "opt_in": "IncludeCredentialAccess",
       "parameters": null,
+      "lab_settings": null,
+      "isolated_lab_only": false,
       "correlations": [],
       "bind": {
         "T1218.011_rundll32_suspicious_execution": "{marker}"

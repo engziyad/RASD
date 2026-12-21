@@ -31,6 +31,7 @@
         "collect": "collect_artifacts.ps1",
         "needs_admin": false,
         "opt_in": null,
+        "isolated_lab_only": false,
         "parameters": [],
         "bind": {
           "T1059.001_powershell_encoded_command": "base64-utf16le:Write-Output '{marker}'"
@@ -64,6 +65,7 @@
         "collect": "collect_artifacts.ps1",
         "needs_admin": false,
         "opt_in": null,
+        "isolated_lab_only": false,
         "parameters": [],
         "bind": {
           "T1547.001_registry_run_key_persistence": "{marker}"
@@ -97,6 +99,7 @@
         "collect": "collect_artifacts.ps1",
         "needs_admin": false,
         "opt_in": null,
+        "isolated_lab_only": false,
         "parameters": [],
         "bind": {
           "T1053.005_schtasks_suspicious_creation": "{marker}"
@@ -130,6 +133,7 @@
         "collect": "collect_artifacts.ps1",
         "needs_admin": false,
         "opt_in": null,
+        "isolated_lab_only": false,
         "parameters": [
           "Spn"
         ],
@@ -165,6 +169,7 @@
         "collect": "collect_artifacts.ps1",
         "needs_admin": true,
         "opt_in": "IncludeCredentialAccess",
+        "isolated_lab_only": false,
         "parameters": [],
         "bind": {
           "T1218.011_rundll32_suspicious_execution": "{marker}"
@@ -198,6 +203,7 @@
         "collect": null,
         "needs_admin": false,
         "opt_in": null,
+        "isolated_lab_only": false,
         "parameters": [
           "Target"
         ],
@@ -233,6 +239,7 @@
         "collect": null,
         "needs_admin": false,
         "opt_in": null,
+        "isolated_lab_only": false,
         "parameters": [],
         "bind": {
           "T1560.001_archive_staged_for_collection": "{marker}"
@@ -273,6 +280,7 @@
         "collect": "collect_artifacts.ps1",
         "needs_admin": false,
         "opt_in": null,
+        "isolated_lab_only": false,
         "parameters": [],
         "bind": null,
         "as_user": null
@@ -304,6 +312,7 @@
         "collect": "collect_artifacts.ps1",
         "needs_admin": false,
         "opt_in": null,
+        "isolated_lab_only": false,
         "parameters": [],
         "bind": null,
         "as_user": null
@@ -337,6 +346,7 @@
         "collect": "collect_artifacts.ps1",
         "needs_admin": false,
         "opt_in": null,
+        "isolated_lab_only": false,
         "parameters": [],
         "bind": null,
         "as_user": null
@@ -368,6 +378,7 @@
         "collect": "collect_artifacts.ps1",
         "needs_admin": false,
         "opt_in": null,
+        "isolated_lab_only": false,
         "parameters": [],
         "bind": null,
         "as_user": "lab_user"
@@ -399,6 +410,7 @@
         "collect": "collect_artifacts.ps1",
         "needs_admin": false,
         "opt_in": null,
+        "isolated_lab_only": false,
         "parameters": [],
         "bind": null,
         "as_user": null
@@ -430,6 +442,7 @@
         "collect": "collect_artifacts.ps1",
         "needs_admin": false,
         "opt_in": null,
+        "isolated_lab_only": false,
         "parameters": [],
         "bind": {
           "T1059.001_powershell_encoded_command": "base64-utf16le:Write-Output '{marker}'"
@@ -463,6 +476,7 @@
         "collect": "collect_artifacts.ps1",
         "needs_admin": false,
         "opt_in": null,
+        "isolated_lab_only": false,
         "parameters": [],
         "bind": {
           "T1547.001_registry_run_key_persistence": "{marker}"
@@ -503,6 +517,7 @@
         "collect": "collect_artifacts.ps1",
         "needs_admin": false,
         "opt_in": null,
+        "isolated_lab_only": false,
         "parameters": [],
         "bind": {
           "T1059.001_powershell_encoded_command": "base64-utf16le:Write-Output '{marker}'"
@@ -536,6 +551,7 @@
         "collect": null,
         "needs_admin": false,
         "opt_in": null,
+        "isolated_lab_only": false,
         "parameters": [],
         "bind": {
           "T1047_process_created_through_wmi": "{marker}"
@@ -569,6 +585,7 @@
         "collect": "collect_artifacts.ps1",
         "needs_admin": false,
         "opt_in": null,
+        "isolated_lab_only": false,
         "parameters": [],
         "bind": {
           "T1053.005_powershell_scheduled_task_creation": "{marker}"
@@ -602,6 +619,7 @@
         "collect": "collect_artifacts.ps1",
         "needs_admin": false,
         "opt_in": null,
+        "isolated_lab_only": false,
         "parameters": [],
         "bind": {
           "T1547.001_registry_run_key_persistence": "{marker}"
@@ -635,6 +653,7 @@
         "collect": "collect_artifacts.ps1",
         "needs_admin": true,
         "opt_in": null,
+        "isolated_lab_only": false,
         "parameters": [],
         "bind": {
           "T1569.002_suspicious_service_installation": "{marker}"
@@ -675,6 +694,7 @@
         "collect": "collect_artifacts.ps1",
         "needs_admin": false,
         "opt_in": null,
+        "isolated_lab_only": false,
         "parameters": [],
         "bind": {
           "T1059.001_powershell_encoded_command": "base64-utf16le:Write-Output '{marker}'"
@@ -708,6 +728,7 @@
         "collect": null,
         "needs_admin": true,
         "opt_in": null,
+        "isolated_lab_only": true,
         "parameters": [],
         "bind": null,
         "as_user": null
@@ -736,6 +757,7 @@
         "collect": null,
         "needs_admin": false,
         "opt_in": null,
+        "isolated_lab_only": true,
         "parameters": [],
         "bind": null,
         "as_user": null
@@ -770,6 +792,7 @@
         "collect": "collect_artifacts.ps1",
         "needs_admin": true,
         "opt_in": null,
+        "isolated_lab_only": false,
         "parameters": [],
         "bind": {
           "T1685.005_event_log_clearing": "R{hex}",

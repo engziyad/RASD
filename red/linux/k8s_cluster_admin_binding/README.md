@@ -6,7 +6,7 @@
 | **Tactics** | persistence, privilege-escalation |
 | **Platform** | linux · runner: bash |
 | **Status** | Detect: **covered** |
-| **Requires** | standard user |
+| **Requires** | standard user · lab settings `RASD_K8S_LAB_CONTEXT` |
 
 ## Objective
 
@@ -37,7 +37,7 @@ Do what an intruder holding a cluster credential does to keep the cluster: give 
 
 | Step | Script | Needs | Expected detections |
 |---|---|---|---|
-| Create a namespace named after the marker with two service accounts, bind cluster-admin to one with a ClusterRoleBinding and a RoleBinding, bind edit to the other, bind a near-admin ClusterRole under a controller's name, have a cluster-admin binding refused, then delete everything | [`emulate_admin_binding.sh`](emulate_admin_binding.sh) | - | [`T1098.006_kubernetes_cluster_admin_binding`](../../../detect/detections/T1098.006_kubernetes_cluster_admin_binding/) |
+| Create a namespace named after the marker with two service accounts, bind cluster-admin to one with a ClusterRoleBinding and a RoleBinding, bind edit to the other, bind a near-admin ClusterRole under a controller's name, have a cluster-admin binding refused, then delete everything | [`emulate_admin_binding.sh`](emulate_admin_binding.sh) | `RASD_K8S_LAB_CONTEXT` | [`T1098.006_kubernetes_cluster_admin_binding`](../../../detect/detections/T1098.006_kubernetes_cluster_admin_binding/) |
 
 ## Links
 
@@ -61,7 +61,7 @@ Script: [`cleanup.sh`](cleanup.sh) (exit code 0 only when the host is verified c
 ## Run
 
 ```bash
-python3 red/run_red.py --test k8s_cluster_admin_binding --lab-confirmed
+RASD_K8S_LAB_CONTEXT=<k8s lab context> python3 red/run_red.py --test k8s_cluster_admin_binding --lab-confirmed
 ```
 
 ---

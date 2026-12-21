@@ -27,6 +27,7 @@ steps:
   - id: encrypt_run_files
     name: Files the run created encrypted with AES-256, key kept for recovery
     script: emulate_file_encryption.ps1
+    isolated_lab_only: true
     detections: []
     correlations: [T1486_file_encryption_burst, T1486_ransom_note_burst]
 scripts:
