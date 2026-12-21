@@ -133,6 +133,13 @@ class LabWorkflow(unittest.TestCase):
         for name in settings:
             self.assertNotIn(name, self.text, f"{name} names a lab resource: never given to a hosted runner")
 
+    def test_the_evidence_job_can_sign_what_it_keeps(self):
+        """The evidence job rebuilds the pages, and the build attests every kept run, signing a new one into the
+        ledger: without the attest extra its first run after attestation began failed there (run 50869658427)."""
+        script = script_of(self.jobs["evidence"])
+        self.assertIn('pip install -e ".[attest]"', script)
+        self.assertIn("rasd build", script)
+
     def test_the_opt_in_steps_never_run_on_a_hosted_runner(self):
         switches = sorted({s["opt_in"] for t in red.load_tests() for s in t["steps"] if s.get("opt_in")})
         self.assertEqual(switches, ["IncludeCredentialAccess", "IncludeSecurityLogClear", "IncludeSensorTampering"],

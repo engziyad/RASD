@@ -464,7 +464,8 @@ jobs:
           cache: pip
 
       - name: Install the rasd command
-        run: pip install -e .
+        # with the attest extra: the rebuild below attests every kept run, and a new run is signed into the ledger
+        run: pip install -e ".[attest]"
 
       - name: Read the runs
         env:
