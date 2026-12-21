@@ -45,9 +45,13 @@
   },
   {
    "do": "cue",
-   "label": "Health \u00b7 re-read the feed",
-   "text": "The day's export taken again, now that the feed is dark",
+   "label": "Health \u00b7 the feed goes dark",
+   "text": "Given a minute, nothing new arrives from the file server",
    "side": "def"
+  },
+  {
+   "do": "wait",
+   "s": 135
   },
   {
    "do": "focus",
@@ -61,7 +65,7 @@
   {
    "do": "run",
    "session": "analyst",
-   "cmd": "python3 tools/lab/demo/export-window.py --since=-20m --out ~/case/now.jsonl 2>&1 | tail -2",
+   "cmd": "python3 /opt/rasd/tools/lab/demo/export-window.py --since=-2m --out /home/analyst/case/now.jsonl 2>&1 | tail -2",
    "win": "analyst@soc - RASD",
    "hold": 6,
    "timeout": 900
@@ -69,7 +73,7 @@
   {
    "do": "cue",
    "label": "Health \u00b7 RASD",
-   "text": "Today's feed against the baseline \u2014 the detections it can no longer see",
+   "text": "The narrow window now against the full baseline \u2014 the detections it can no longer see",
    "side": "def"
   },
   {
@@ -84,7 +88,7 @@
   {
    "do": "run",
    "session": "analyst",
-   "cmd": "rasd health ~/case/now.jsonl --baseline ~/case/today.jsonl | tail -18",
+   "cmd": "rasd health /home/analyst/case/now.jsonl --baseline /home/analyst/case/today.jsonl | tail -18",
    "win": "analyst@soc - RASD",
    "hold": 11,
    "timeout": 900
