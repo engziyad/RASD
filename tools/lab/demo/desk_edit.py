@@ -162,6 +162,7 @@ def act(item: dict, rec: Path, tmp: Path, idx: int, fast: bool, index: list, off
 
 
 def main() -> int:
+    global LONG
     ap = argparse.ArgumentParser()
     ap.add_argument("--film", required=True)
     ap.add_argument("--rec", required=True)
@@ -169,7 +170,6 @@ def main() -> int:
     ap.add_argument("--fast", action="store_true")
     ap.add_argument("--long", type=float, default=LONG, help="only waits longer than this many seconds are sped up")
     args = ap.parse_args()
-    global LONG
     LONG = args.long
     film_path = Path(args.film)
     film = json.loads(film_path.read_text())
