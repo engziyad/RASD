@@ -229,7 +229,6 @@ def desktop_up(st: dict) -> None:
     st["xfsettingsd"] = bg("xfsettingsd", "--replace")
     st["xfwm4"] = bg("xfwm4", "--replace")
     time.sleep(1.5)
-    st["panel"] = bg("xfce4-panel")
     st["xfdesktop"] = bg("xfdesktop")
     time.sleep(3)
     for prop in sh("xfconf-query", "-c", "xfce4-desktop", "-l", check=False).split():
@@ -583,7 +582,7 @@ def step(st: dict, i: int, t0: float, tl: list, transcript: list, p: Page | None
     do = st["do"]
     ev = {"event": do, "step": i, "utc": utc(), "t": round(time.time() - t0, 2)}
     if do == "cue":
-        ev.update({k: st[k] for k in ("label", "text", "status") if k in st})
+        ev.update({k: st[k] for k in ("label", "text", "status", "side") if k in st})
     elif do == "mouse":
         if st.get("win"):
             w = window(st["win"])

@@ -201,8 +201,13 @@ def board_card(spec: dict) -> str:
     return frame(inner)
 
 
-def band(label: str, text: str, status: str | None, height: int = 136) -> str:
-    """The caption band under the desktop: a strip of its own, never laid over the recording."""
+def band(label: str, text: str, status: str | None, height: int = 136, side: str = "def") -> str:
+    """The caption band under the desktop: a strip of its own, never laid over the recording.
+
+    side marks who is acting: "atk" (the attacker) draws the strip's accent in red, "def"
+    (the defender running RASD) keeps the blue identity."""
+    accent = RED if side == "atk" else STEEL
+    label_col = RED if side == "atk" else TEAL
     chip = ""
     if status:
         color = {"PASS": GREEN, "ALERT": RED, "BLIND": SLATE, "MISSED": RED}.get(status.upper(), STEEL)
@@ -214,9 +219,9 @@ def band(label: str, text: str, status: str | None, height: int = 136) -> str:
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{height}" viewBox="0 0 {W} {height}">
   <rect width="{W}" height="{height}" fill="{BG}"/>
   <rect x="0" y="0" width="{W}" height="2" fill="{HAIR}"/>
-  <rect x="0" y="0" width="8" height="{height}" fill="{STEEL}"/>
+  <rect x="0" y="0" width="8" height="{height}" fill="{accent}"/>
   <text x="48" y="{height / 2 - 14}" font-family="{F}" font-weight="700" font-size="21" letter-spacing="5"
-        fill="{TEAL}">{esc(str(label).upper())}</text>
+        fill="{label_col}">{esc(str(label).upper())}</text>
   <text x="48" y="{height / 2 + 30}" font-family="{F}" font-weight="600" font-size="33" fill="{INK}">{esc(text)}</text>
   {chip}
 </svg>'''
@@ -251,6 +256,7 @@ def main() -> int:
     bd.add_argument("--label", required=True)
     bd.add_argument("--text", required=True)
     bd.add_argument("--status")
+    bd.add_argument("--side", default="def")
     bd.add_argument("--height", type=int, default=136)
     for p in (t, a, lo, c, b, bd):
         p.add_argument("--out", required=True)
@@ -265,7 +271,7 @@ def main() -> int:
         import json
         svg = board_card(json.loads(Path(args.rows).read_text(encoding="utf-8")))
     elif args.kind == "band":
-        render(band(args.label, args.text, args.status, args.height), args.out, (W, args.height))
+        render(band(args.label, args.text, args.status, args.height, args.side), args.out, (W, args.height))
         print(args.out)
         return 0
     else:

@@ -144,6 +144,8 @@ def act(item: dict, rec: Path, tmp: Path, idx: int, fast: bool, index: list, off
         args = [*BRAND, "band", "--label", c.get("label", ""), "--text", c.get("text", ""), "--out", png]
         if c.get("status"):
             args += ["--status", c["status"]]
+        if c.get("side"):
+            args += ["--side", c["side"]]
         run(args)
         inputs += ["-i", png]
         chain.append(f"[{last}][{k + 1}:v]overlay=0:{DESK_H}:enable='between(t,{a:.2f},{b:.2f})'[v{k + 1}]")
