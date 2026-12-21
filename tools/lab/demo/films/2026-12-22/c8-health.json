@@ -46,12 +46,12 @@
   {
    "do": "cue",
    "label": "Health \u00b7 the feed goes dark",
-   "text": "Given a minute, nothing new arrives from the file server",
+   "text": "Given a couple of minutes, nothing new arrives from the file server",
    "side": "def"
   },
   {
    "do": "wait",
-   "s": 135
+   "s": 150
   },
   {
    "do": "focus",
@@ -65,7 +65,7 @@
   {
    "do": "run",
    "session": "analyst",
-   "cmd": "python3 /opt/rasd/tools/lab/demo/export-window.py --since=-2m --out /home/analyst/case/now.jsonl 2>&1 | tail -2",
+   "cmd": "python3 /opt/rasd/tools/lab/demo/export-window.py --since=-1m --out /home/analyst/case/now.jsonl 2>&1 | tail -2",
    "win": "analyst@soc - RASD",
    "hold": 6,
    "timeout": 900
@@ -73,7 +73,7 @@
   {
    "do": "cue",
    "label": "Health \u00b7 RASD",
-   "text": "The narrow window now against the full baseline \u2014 the detections it can no longer see",
+   "text": "Is every detection still fed? The feeds RASD confirms live, and the ones it cannot vouch for",
    "side": "def"
   },
   {
@@ -96,9 +96,8 @@
   {
    "do": "cue",
    "label": "Health \u00b7 proof",
-   "text": "The dead feed is flagged blind against the baseline, before it is missed",
-   "side": "def",
-   "status": "BLIND"
+   "text": "27 confirmed fed, 13 it cannot confirm \u2014 a quiet detection counts as safe only where its feed is proven live",
+   "side": "def"
   },
   {
    "do": "focus",

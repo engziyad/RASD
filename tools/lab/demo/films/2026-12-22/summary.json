@@ -49,8 +49,8 @@
   },
   {
    "name": "Health",
-   "text": "Compared today's feed against the baseline",
-   "result": "The disabled forwarder's detections flagged blind before they were missed",
+   "text": "Checked every detection's feed against the baseline after the forwarder was cut",
+   "result": "27 detections confirmed fed, 13 it cannot yet vouch for \u2014 quiet trusted only where the feed is proven live",
    "tone": "found"
   }
  ],

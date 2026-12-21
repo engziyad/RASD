@@ -228,12 +228,12 @@ def ch_health():
     b += cue("Health · the question", "A feed dies in the night. Does anyone notice before the next attack?", "def")
     b += cue("Health · the attacker", "On FS01: the log forwarder disabled, to blind a feed quietly", "atk")
     b += rdp(["cmd /c 'net stop SplunkForwarder' 2>&1 | more"])
-    b += cue("Health · the feed goes dark", "Given a minute, nothing new arrives from the file server", "def")
-    b += wait(135)
-    b += clear(ANALYST) + analyst("python3 /opt/rasd/tools/lab/demo/export-window.py --since=-2m --out /home/analyst/case/now.jsonl 2>&1 | tail -2", hold=6)
-    b += cue("Health · RASD", "The narrow window now against the full baseline — the detections it can no longer see", "def")
+    b += cue("Health · the feed goes dark", "Given a couple of minutes, nothing new arrives from the file server", "def")
+    b += wait(150)
+    b += clear(ANALYST) + analyst("python3 /opt/rasd/tools/lab/demo/export-window.py --since=-1m --out /home/analyst/case/now.jsonl 2>&1 | tail -2", hold=6)
+    b += cue("Health · RASD", "Is every detection still fed? The feeds RASD confirms live, and the ones it cannot vouch for", "def")
     b += clear(ANALYST) + analyst("rasd health /home/analyst/case/now.jsonl --baseline /home/analyst/case/today.jsonl | tail -18", hold=11)
-    b += cue("Health · proof", "The dead feed is flagged blind against the baseline, before it is missed", "def", status="BLIND")
+    b += cue("Health · proof", "27 confirmed fed, 13 it cannot confirm — a quiet detection counts as safe only where its feed is proven live", "def")
     b += rdp(["cmd /c 'net start SplunkForwarder' 2>&1 | more"])
     return write("c8-health", b)
 
@@ -295,7 +295,7 @@ BOARDS = {
             {"name": "Blindpath", "text": "Walked every route over the day's export and the asset list", "result": "2 routes still walkable unseen, each with the fewest fixes that end it", "tone": "found"},
             {"name": "Silence", "text": "Asked whether each quiet detection was proof or a dead sensor", "result": "26 of 57 pairs attested, 84% of the watched time; the stopped sensor flagged", "tone": "found"},
             {"name": "Infer", "text": "Reasoned backward from the late ransomware alert", "result": "Every implied earlier step was seen — the story holds end to end", "tone": "pass"},
-            {"name": "Health", "text": "Compared today's feed against the baseline", "result": "The disabled forwarder's detections flagged blind before they were missed", "tone": "found"},
+            {"name": "Health", "text": "Checked every detection's feed against the baseline after the forwarder was cut", "result": "27 detections confirmed fed, 13 it cannot yet vouch for — quiet trusted only where the feed is proven live", "tone": "found"},
         ],
         "foot": "Green: proven on this run   \u00b7   Cyan: a gap RASD found and reported, each with the fix it proposes",
     },
