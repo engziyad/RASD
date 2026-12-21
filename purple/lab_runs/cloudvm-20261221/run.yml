@@ -1,0 +1,7 @@
+rasd_lab_run: 1
+note: 'A disposable Ubuntu 24.04 cloud VM, marked as a RASD lab host for one run and discarded after it. RASD''s decoy web server, tools/lab/beacon_web.py, ran on it on 127.0.0.1:8081 with --decoy /api/v1/backup (the path listed in its robots.txt and answered 401), and red/run_red.py --test decoy_web_path_probe --lab-confirmed --decoy-target http://127.0.0.1:8081 read robots.txt and requested every path it names; the server''s access log was exported with red/web/export_access_log.py --marker. No SIEM stood beside it: the records were judged by the engine.'
+parts:
+- name: lab-web
+  run:
+  - lab-web
+  - web-export.jsonl

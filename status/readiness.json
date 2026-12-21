@@ -1295,15 +1295,13 @@
     "kind": "detection",
     "strength": 49,
     "resistance": 100,
-    "dfir": 70,
+    "dfir": 90,
     "public": null,
     "not_applicable": [],
-    "lab": "none",
-    "recommendation": "Lab Only",
+    "lab": "fired",
+    "recommendation": "Staging",
     "short_of": [
-      "no kept lab run has fired it",
-      "strength 49 < 70",
-      "dfir 70 < 80"
+      "strength 49 < 70"
     ],
     "query_forms": {
       "identical": [

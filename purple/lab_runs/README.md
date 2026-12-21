@@ -56,6 +56,20 @@ Read it yourself, from the repository root:
 rasd evidence --run purple/lab_runs/cloudvm-20261216/lab-kubernetes/lab-kubernetes purple/lab_runs/cloudvm-20261216/lab-kubernetes/audit.jsonl --dry-run
 ```
 
+## cloudvm-20261221
+
+A disposable Ubuntu 24.04 cloud VM, marked as a RASD lab host for one run and discarded after it. RASD's decoy web server, tools/lab/beacon_web.py, ran on it on 127.0.0.1:8081 with --decoy /api/v1/backup (the path listed in its robots.txt and answered 401), and red/run_red.py --test decoy_web_path_probe --lab-confirmed --decoy-target http://127.0.0.1:8081 read robots.txt and requested every path it names; the server's access log was exported with red/web/export_access_log.py --marker. No SIEM stood beside it: the records were judged by the engine.
+
+| Part | Read as | Files | Size | Evidence it carries | Live SIEM |
+|---|---|---:|---:|---|---|
+| `lab-web` | standard | 4 | 2 KB | 1: [T1595.003_decoy_web_path_request](../../detect/detections/T1595.003_decoy_web_path_request/evidence.md) | - |
+
+Read it yourself, from the repository root:
+
+```bash
+rasd evidence --run purple/lab_runs/cloudvm-20261221/lab-web/lab-web purple/lab_runs/cloudvm-20261221/lab-web/web-export.jsonl --dry-run
+```
+
 ## hosted-45453509158
 
 GitHub-hosted runners (windows-2022 and ubuntu-24.04), each marked as a RASD lab host for one run and discarded after it. No domain. A Splunk Enterprise stood beside each lab host for the run, started by a person who accepted its terms, with the RASD apps in it and no vendor add-on; the siem.json of each part says which Splunk it was. Workflow run https://github.com/engziyad/RASD/actions/runs/45453509158 at commit 84e404e0219b02e76cd947807f0f9d54acff705a.

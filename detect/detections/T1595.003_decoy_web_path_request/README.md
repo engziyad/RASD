@@ -6,7 +6,7 @@
 | **ATT&CK** | [T1595.003](https://attack.mitre.org/techniques/T1595/003/) Active Scanning: Wordlist Scanning (reconnaissance) · related: [T1594](https://attack.mitre.org/techniques/T1594/) Search Victim-Owned Websites (reconnaissance) |
 | **Severity** | `high` |
 | **Maturity** | **SIEM-Ready** ([model](../../../docs/RASD_MATURITY_MODEL.md)) |
-| **Engineering Score** | 100/100 · operational pending - [run the lab](../../../docs/OPERATIONAL_VALIDATION.md) |
+| **Engineering Score** | 100/100 · operational 60/100 |
 | **Tests** | 6 true positive · 6 true negative · 11 technique mutations |
 | **Proof** | 100% of rule mutants killed · fuzzer resistance 100% over 36 variants (34 of them read by a shadow rule, not by the rule) |
 | **Behaviour proof** | 1 of 7 variants proven for every event · 5 known gaps, each with an engine-confirmed event · 1 exclusion proven quiet ([certificate](../../../docs/CERTIFICATES.md#t1595003-deception---decoy-web-path-requested)) |

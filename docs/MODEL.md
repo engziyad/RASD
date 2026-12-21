@@ -67,7 +67,7 @@ A link carries one grade, and a chain is as strong as its weakest link.
 
 ## Where the library stands
 
-23 of 40 chains witnessed end to end in a lab; 0 of 40 watched where they run. Of 200 links: 34 open, 8 claimed, 25 modelled, 133 witnessed.
+23 of 40 chains witnessed end to end in a lab; 0 of 40 watched where they run. Of 200 links: 34 open, 7 claimed, 24 modelled, 135 witnessed.
 
 | Detection | Verdict | Seen | Delivered | Matched | Carried | Raised | Weakest link |
 |---|---|---|---|---|---|---|---|
@@ -98,7 +98,7 @@ A link carries one grade, and a chain is as strong as its weakest link.
 | `T1558.003_kerberoasting_rc4_tgs` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
 | `T1560.001_archive_staged_for_collection` | Partially Verified | witnessed | open | witnessed | modelled | open | Raised |
 | `T1569.002_suspicious_service_installation` | Verified | witnessed | witnessed | witnessed | witnessed | witnessed | none in the lab |
-| `T1595.003_decoy_web_path_request` | Unverified | claimed | open | modelled | modelled | open | Raised |
+| `T1595.003_decoy_web_path_request` | Partially Verified | witnessed | open | witnessed | modelled | open | Raised |
 | `T1609_kubernetes_pod_exec` | Partially Verified | witnessed | open | witnessed | modelled | open | Raised |
 | `T1685.002_aws_cloudtrail_logging_stopped` | Unverified | claimed | open | modelled | modelled | open | Raised |
 | `T1685.002_azure_diagnostic_setting_deleted` | Unverified | claimed | open | modelled | modelled | open | Raised |

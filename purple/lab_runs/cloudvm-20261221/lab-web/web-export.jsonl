@@ -1,0 +1,2 @@
+{"TimeCreated": "2026-12-21T15:12:44Z", "c-ip": "127.0.0.1", "cs-username": "-", "cs-method": "GET", "cs-uri-stem": "/robots.txt", "cs-uri-query": "", "sc-status": "200", "sc-bytes": "39", "cs-referer": "-", "cs-user-agent": "RASD-Red/rasd_72e5731f"}
+{"TimeCreated": "2026-12-21T15:12:44Z", "c-ip": "127.0.0.1", "cs-username": "-", "cs-method": "GET", "cs-uri-stem": "/api/v1/backup", "cs-uri-query": "", "sc-status": "401", "sc-bytes": "13", "cs-referer": "-", "cs-user-agent": "RASD-Red/rasd_72e5731f"}

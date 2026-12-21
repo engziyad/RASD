@@ -1,0 +1,35 @@
+[
+  {
+    "technique": "T1595.003",
+    "test": "decoy_web_path_probe",
+    "step": "follow_robots_txt",
+    "name": "Read robots.txt and request each path it tells crawlers to stay out of",
+    "detections": [
+      "T1595.003_decoy_web_path_request"
+    ],
+    "correlations": [],
+    "status": "executed",
+    "reason": null,
+    "host": "vm",
+    "host_ips": [
+      "192.0.2.2",
+      "127.0.0.1",
+      "::1"
+    ],
+    "user": "root",
+    "marker": "rasd_72e5731f",
+    "bind": {
+      "T1595.003_decoy_web_path_request": "{marker}"
+    },
+    "utc_start": "2026-12-21T15:12:44.319Z",
+    "utc_end": "2026-12-21T15:12:44.802Z",
+    "error": null,
+    "cleanup": "verified",
+    "artifacts": [
+      {
+        "path": "/tmp/claude-0/-home-claude-rasd/f950f13c-eb3b-5417-93d5-cb0218e904b1/scratchpad/decoyrun/lab-web/decoy_web_path_probe/decoy_web_path_probe-findings.json",
+        "sha256": "5c514df6f13b74bcd6c607fd3ee49ce40959ecb4123801b2fb5087cea8505b69"
+      }
+    ]
+  }
+]

@@ -33,7 +33,7 @@ Measured from the start of the emulation step. *Telemetry* is the time until the
 | T1558.003_kerberoasting_rc4_tgs | 0.104 s | 539.769 s | 539.665 s | 5/15 |
 | T1560.001_archive_staged_for_collection | 0.117 s | not provided | - | 0/15 |
 | T1569.002_suspicious_service_installation | 0.219 s | 491.01 s | 490.792 s | 5/15 |
-| T1595.003_decoy_web_path_request | pending | pending | - | - |
+| T1595.003_decoy_web_path_request | 0.0 s | not provided | - | 0/15 |
 | T1609_kubernetes_pod_exec | 0.858 s | not provided | - | 0/15 |
 | T1685.002_aws_cloudtrail_logging_stopped | pending | pending | - | - |
 | T1685.002_azure_diagnostic_setting_deleted | pending | pending | - | - |

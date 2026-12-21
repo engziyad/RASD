@@ -1,0 +1,33 @@
+{
+  "conclusions": {
+    "T1595.003_decoy_web_path_request": {
+      "bound_by": "run token; client address",
+      "cleanup": "verified",
+      "evidence_sha256": "8ab711e795db0bde4f6f11dbc77f1a28b6429b3ae45840852a6cb1244db67751",
+      "host": "vm",
+      "latency_seconds": 0.0,
+      "result": "fired",
+      "rule_sha256": "06781362dd01f326f929e42ca1a4b9394b63b81f50744c751b00e13b2c19414f",
+      "run_utc": "2026-12-21T15:12:44.319000Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "follow_robots_txt",
+      "test": "decoy_web_path_probe"
+    }
+  },
+  "conclusions_sha256": "f2383549a4aebc55bd769cdce871c21b2769ec5d38870aca055258581f61db57",
+  "environment": {
+    "rasd_version": "2.0.0",
+    "splunk_apps": "b9db2f44face713b6243f6ae5d73d172a351225a4f5f18022d5e5f148555bc3b",
+    "sysmon_linux": "241bea907f49be61bcb0b92a44268812a67df501d067996e2bc0188983936361",
+    "sysmon_windows": "caf8bda95801d5a26ef0e85c03f39eac9042fcfbc20a26c90c348da72d3d008c"
+  },
+  "files": {
+    "lab-web/lab-web/decoy_web_path_probe/decoy_web_path_probe-findings.json": "5c514df6f13b74bcd6c607fd3ee49ce40959ecb4123801b2fb5087cea8505b69",
+    "lab-web/lab-web/emulation-results.json": "f8ae8917097c9798d255742e6912eff4b6eb773088d458426dae8924c0dadd28",
+    "lab-web/web-export.jsonl": "3b996d0a729ae56d1024b83ad449b4aeaff776d427caee7aa1e37b97b3472fd8"
+  },
+  "rasd_attest": 1,
+  "subject": "cloudvm-20261221/lab-web"
+}

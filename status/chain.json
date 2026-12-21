@@ -1,6 +1,6 @@
 {
  "rasd_chain": 1,
- "as_of": "2026-12-19",
+ "as_of": "2026-12-21",
  "question": "When a detection is quiet, is that evidence that nothing happened?",
  "summary": {
   "detections": 40,
@@ -8,9 +8,9 @@
   "cells": {
    "broken": 0,
    "open": 34,
-   "claimed": 8,
-   "modelled": 25,
-   "witnessed": 133,
+   "claimed": 7,
+   "modelled": 24,
+   "witnessed": 135,
    "standing": 0
   },
   "witnessed_end_to_end": 23,
@@ -964,12 +964,12 @@
   },
   {
    "id": "T1595.003_decoy_web_path_request",
-   "verdict": "Unverified",
+   "verdict": "Partially Verified",
    "links": {
     "seen": {
-     "grade": "claimed",
-     "why": "its telemetry contract names the record; no lab host has recorded its step yet",
-     "proof": "detect/detections/T1595.003_decoy_web_path_request/contract.yml"
+     "grade": "witnessed",
+     "why": "a lab host recorded its attack step: fired on vm at 2026-12-21 15:12 UTC, step decoy_web_path_probe/follow_robots_txt, bound by run token; client address",
+     "proof": "detect/detections/T1595.003_decoy_web_path_request/evidence.md"
     },
     "delivered": {
      "grade": "open",
@@ -977,9 +977,9 @@
      "proof": null
     },
     "matched": {
-     "grade": "modelled",
-     "why": "survived tests, mutations, evasion fuzzer, exact automaton; no real attack step has met it",
-     "proof": "detect/detections/T1595.003_decoy_web_path_request/tests/"
+     "grade": "witnessed",
+     "why": "the rule matched the record of its real attack step",
+     "proof": "detect/detections/T1595.003_decoy_web_path_request/evidence.md"
     },
     "carried": {
      "grade": "modelled",
@@ -988,13 +988,13 @@
     },
     "raised": {
      "grade": "open",
-     "why": "no kept lab run has run its step yet",
-     "proof": "docs/EVIDENCE_PLAN.md"
+     "why": "fired on vm at 2026-12-21 15:12 UTC, step decoy_web_path_probe/follow_robots_txt, bound by run token; client address",
+     "proof": "detect/detections/T1595.003_decoy_web_path_request/evidence.md"
     }
    },
    "weakest": "raised",
    "weakest_grade": "open",
-   "quiet": "Not evidence yet: Raised is open. No kept lab run has run its step yet.",
+   "quiet": "Not evidence yet: Raised is open. Fired on vm at 2026-12-21 15:12 UTC, step decoy_web_path_probe/follow_robots_txt, bound by run token; client address.",
    "unmapped_stages": []
   },
   {

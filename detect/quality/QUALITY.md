@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Engineering Score** | **100/100** average across 40 detections (34 single-event rules, 6 correlations) |
-| **Operational Score** | **76/100** average across 32 Verified detections (lab evidence) |
+| **Operational Score** | **76/100** average across 33 Verified detections (lab evidence) |
 
 ## Engineering Score
 
@@ -96,7 +96,7 @@ Scored on the same areas from what `rasd correlate` proves: scenarios and parame
 | [Files Packed by an Archive Tool Into a Staging Folder, With a Password or in Volumes](../detections/T1560.001_archive_staged_for_collection/evidence.md) | **45** | 35 | 0 | 0 | 0 | 10 |
 | [Suspicious Service Installation (PsExec-style / Command Services)](../detections/T1569.002_suspicious_service_installation/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
 | [API Probing - One Client Rejected on Many Distinct Paths](../correlations/T1595.003_api_auth_probing/evidence.md) | **90** | 35 | 25 | 5 | 15 | 10 |
-| [Deception - Decoy Web Path Requested](../detections/T1595.003_decoy_web_path_request/) | pending | - | - | - | - | - |
+| [Deception - Decoy Web Path Requested](../detections/T1595.003_decoy_web_path_request/evidence.md) | **60** | 35 | 0 | 0 | 15 | 10 |
 | [Kubernetes Command Run Inside a Pod Through the API](../detections/T1609_kubernetes_pod_exec/evidence.md) | **60** | 35 | 0 | 0 | 15 | 10 |
 | [AWS CloudTrail Logging Stopped or Trail Deleted](../detections/T1685.002_aws_cloudtrail_logging_stopped/) | pending | - | - | - | - | - |
 | [Azure Diagnostic Setting Deleted](../detections/T1685.002_azure_diagnostic_setting_deleted/) | pending | - | - | - | - | - |
