@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -uo pipefail
+RG=rasd-lab
+SHA=b98e969d95297d2b3634021d76bc08ddc04e9f3d
+echo ">> starting the lab machines (splunk, kali, fs01) ..."
+for vm in lab-splunk lab-kali lab-fs01; do az vm start -g "$RG" -n "$vm" >/dev/null 2>&1 & done
+wait
+echo ">> machines up. re-recording Certify and Infer on the station."
+echo ">> this runs on the lab and takes ~15 minutes - it will look idle, please leave it."
+az vm run-command invoke -g "$RG" -n lab-splunk --command-id RunShellScript \
+   --scripts "curl -sL https://raw.githubusercontent.com/engziyad/RASD/$SHA/tools/lab/demo/reshoot.sh | bash" \
+   --query 'value[0].message' -o tsv
+echo ">> re-shoot finished above. delivering the updated cuts ..."
+curl -s "https://raw.githubusercontent.com/engziyad/RASD/$SHA/tools/lab/demo/deliver.sh" | RASD_LAB_STORAGE=rasdlabf0b64c RASD_FILM=2026-12-22 bash
