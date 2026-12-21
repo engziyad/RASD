@@ -1,0 +1,51 @@
+{
+ "name": "c9-close",
+ "steps": [
+  {
+   "do": "cue",
+   "label": "Decide \u00b7 the whole framework",
+   "text": "All eight, once, over the day's logs \u2014 one decision per detection",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd scan ~/case/today.jsonl --assets ~/case/assets.csv | tail -30",
+   "win": "analyst@soc - RASD",
+   "hold": 14,
+   "timeout": 1200
+  },
+  {
+   "do": "cue",
+   "label": "Decide \u00b7 the loop closes",
+   "text": "A decision becomes an indicator; the SOC acts, and the next run checks it again",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd gap-analysis | head -24",
+   "win": "analyst@soc - RASD",
+   "hold": 12,
+   "timeout": 900
+  }
+ ]
+}

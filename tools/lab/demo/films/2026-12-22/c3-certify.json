@@ -1,0 +1,64 @@
+{
+ "name": "c3-certify",
+ "steps": [
+  {
+   "do": "cue",
+   "label": "Certify \u00b7 the question",
+   "text": "A rule is written. Can an intruder walk around it?",
+   "side": "def"
+  },
+  {
+   "do": "cue",
+   "label": "Certify \u00b7 RASD",
+   "text": "The rule compiled to an automaton, then ten documented spellings replayed through it",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd certify --filter T1490_shadow_copy_deletion",
+   "win": "analyst@soc - RASD",
+   "hold": 12,
+   "timeout": 900
+  },
+  {
+   "do": "cue",
+   "label": "Certify \u00b7 the engineering",
+   "text": "12 atoms, 248 states, 28 classes \u2014 which spellings fire, which slip past",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd certify --filter T1490_shadow_copy_deletion --json 2>/dev/null | python3 -m json.tool | head -40",
+   "win": "analyst@soc - RASD",
+   "hold": 12,
+   "timeout": 900
+  },
+  {
+   "do": "cue",
+   "label": "Certify \u00b7 the verdict",
+   "text": "5 spellings fire, 3 slip past (a quoted part inside a command word), 2 exclusions stay quiet",
+   "side": "def",
+   "status": "BLIND"
+  }
+ ]
+}

@@ -1,0 +1,25 @@
+{
+ "kicker": "The scenario",
+ "title": "A duel at Corvane Financial (simulated)",
+ "name_width": 190,
+ "chars": 92,
+ "size": 25,
+ "rows": [
+  {
+   "name": "The board",
+   "text": "An isolated Azure lab: a domain controller, the file server FS01 (Sysmon + Microsoft Defender), a web server carrying decoys, Kali as the intruder, a Suricata + Zeek sensor, and a Splunk SIEM fed by every host."
+  },
+  {
+   "name": "Red",
+   "text": "An attacker who, at each turn, throws a real move built to defeat one detection: a decoy probe, a credential dump, a rule evasion, a quiet route to the domain controller, a stopped sensor, a disabled feed."
+  },
+  {
+   "name": "Blue",
+   "text": "The defender, who answers each move with the RASD technique built for that question, shows its engineering, and proves the verdict against the live SIEM."
+  },
+  {
+   "name": "The rule",
+   "text": "Nothing is narrated over stored output. Every attack runs for real; every detection is proven, or its gap is found and closed, on screen."
+  }
+ ]
+}

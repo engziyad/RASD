@@ -1,0 +1,54 @@
+{
+ "items": [
+  {
+   "board": "about.json",
+   "seconds": 15
+  },
+  {
+   "board": "menu.json",
+   "seconds": 18
+  },
+  {
+   "board": "scenario.json",
+   "seconds": 26
+  },
+  {
+   "act": "c0-open"
+  },
+  {
+   "act": "c1-deceive"
+  },
+  {
+   "act": "c2-evidence"
+  },
+  {
+   "act": "c3-certify"
+  },
+  {
+   "act": "c4-shadow"
+  },
+  {
+   "act": "c5-blindpath"
+  },
+  {
+   "act": "c6-silence"
+  },
+  {
+   "act": "c7-infer"
+  },
+  {
+   "act": "c8-health"
+  },
+  {
+   "act": "c9-close"
+  },
+  {
+   "board": "summary.json",
+   "seconds": 34
+  },
+  {
+   "card": "closing",
+   "seconds": 6
+  }
+ ]
+}

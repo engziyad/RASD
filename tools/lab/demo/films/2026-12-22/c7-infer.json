@@ -1,0 +1,89 @@
+{
+ "name": "c7-infer",
+ "steps": [
+  {
+   "do": "cue",
+   "label": "Infer \u00b7 the question",
+   "text": "Only the late alert fired. What came before it, and what passed unseen?",
+   "side": "def"
+  },
+  {
+   "do": "cue",
+   "label": "Infer \u00b7 the alert",
+   "text": "The ransomware impact alert \u2014 files encrypted, a note dropped",
+   "side": "atk"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "127.0.0.1:8001/en-US/app/search/search"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "click",
+   "sel": ".ace_editor"
+  },
+  {
+   "do": "js",
+   "expr": "(function(){const t=document.querySelector('.ace_text-input'); if(t){t.focus(); return 'focused'} return 'none'})()"
+  },
+  {
+   "do": "wait",
+   "s": 0.4
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+a BackSpace"
+  },
+  {
+   "do": "type",
+   "text": "index=rasd_alerts earliest=-6h (file_encryption OR ransom_note OR shadow_copy) | table _time detection | sort _time",
+   "speed": 1.4
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 8
+  },
+  {
+   "do": "cue",
+   "label": "Infer \u00b7 RASD",
+   "text": "Reasoning backward from the alert \u2014 the earlier steps it implies, each seen, unseen, or record-broken",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd infer ~/case/today.jsonl --assets ~/case/assets.csv | head -34",
+   "win": "analyst@soc - RASD",
+   "hold": 12,
+   "timeout": 900
+  },
+  {
+   "do": "cue",
+   "label": "Infer \u00b7 proof",
+   "text": "Every implied earlier step was seen \u2014 the story holds end to end",
+   "side": "def",
+   "status": "PASS"
+  }
+ ]
+}

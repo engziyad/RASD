@@ -1,0 +1,25 @@
+{
+ "kicker": "What RASD is",
+ "title": "Continuous Detection Assurance Framework",
+ "name_width": 300,
+ "chars": 78,
+ "rows": [
+  {
+   "name": "The question",
+   "text": "Does a detection really work, or is it only written down?"
+  },
+  {
+   "name": "Foundation",
+   "text": "Each detection as a Sigma rule with its telemetry contract, the attack step that reaches it, and its triage, response and DFIR playbook."
+  },
+  {
+   "name": "Assurance",
+   "text": "Everything that tries to break it: tests, mutations, evasion spellings, public attack data, and lab runs read back from a live SIEM."
+  },
+  {
+   "name": "Decision",
+   "text": "One record per detection: its verdict, what proves it, the reason for every gap and the next action."
+  }
+ ],
+ "foot": "Foundation \u2192 Assurance \u2192 Decision"
+}

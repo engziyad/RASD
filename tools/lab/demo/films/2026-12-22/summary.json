@@ -1,0 +1,58 @@
+{
+ "kicker": "What each technique did on this intrusion",
+ "title": "Eight questions, answered with evidence",
+ "name_width": 240,
+ "chars": 84,
+ "size": 23,
+ "rows": [
+  {
+   "name": "Deceive",
+   "text": "Listed every decoy with its rule and red test; Kali tripped the canary",
+   "result": "11 decoys, 7 detections, 6 red tests \u2014 all aligned; the probe fired the decoy alerts",
+   "tone": "pass"
+  },
+  {
+   "name": "Evidence",
+   "text": "Bound each emulated step to the SIEM alert on its own events",
+   "result": "Steps fired on their own events; Microsoft Defender blocked the LSASS dump",
+   "tone": "pass"
+  },
+  {
+   "name": "Certify",
+   "text": "Compiled the shadow-copy rule to a 248-state automaton and replayed 10 spellings",
+   "result": "5 fire, 3 gaps (a quoted part inside a command word), 2 exclusions proven quiet",
+   "tone": "found"
+  },
+  {
+   "name": "Shadow",
+   "text": "Wrote and shipped the rule that fires only where the base rule is blind",
+   "result": "3 of 3 gaps closed; the evasion repeated and the new alert fired; SPL and KQL agree",
+   "tone": "pass"
+  },
+  {
+   "name": "Blindpath",
+   "text": "Walked every route over the day's export and the asset list",
+   "result": "2 routes still walkable unseen, each with the fewest fixes that end it",
+   "tone": "found"
+  },
+  {
+   "name": "Silence",
+   "text": "Asked whether each quiet detection was proof or a dead sensor",
+   "result": "26 of 57 pairs attested, 84% of the watched time; the stopped sensor flagged",
+   "tone": "found"
+  },
+  {
+   "name": "Infer",
+   "text": "Reasoned backward from the late ransomware alert",
+   "result": "Every implied earlier step was seen \u2014 the story holds end to end",
+   "tone": "pass"
+  },
+  {
+   "name": "Health",
+   "text": "Compared today's feed against the baseline",
+   "result": "The disabled forwarder's detections flagged blind before they were missed",
+   "tone": "found"
+  }
+ ],
+ "foot": "Green: proven on this run   \u00b7   Cyan: a gap RASD found and reported, each with the fix it proposes"
+}

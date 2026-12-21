@@ -1,0 +1,111 @@
+{
+ "name": "c1-deceive",
+ "steps": [
+  {
+   "do": "cue",
+   "label": "Deceive \u00b7 the question",
+   "text": "Are the decoys real tripwires, each wired to a rule and a test?",
+   "side": "def"
+  },
+  {
+   "do": "cue",
+   "label": "Deceive \u00b7 the attacker",
+   "text": "From Kali: a reach for the backup API and a knock on an unknown service",
+   "side": "atk"
+  },
+  {
+   "do": "run",
+   "session": "kali",
+   "cmd": "curl -s -m5 -o /dev/null -w 'GET /api/v1/backup -> %{http_code}\\n' http://192.168.56.131/api/v1/backup",
+   "win": "kali - attacker console",
+   "hold": 4,
+   "timeout": 600
+  },
+  {
+   "do": "run",
+   "session": "kali",
+   "cmd": "nc -vz -w3 192.168.56.131 8080 2>&1 | tail -1; echo 'knocked lab-canary-01'",
+   "win": "kali - attacker console",
+   "hold": 5,
+   "timeout": 600
+  },
+  {
+   "do": "cue",
+   "label": "Deceive \u00b7 the tripwire fires",
+   "text": "Each touch raises its decoy alert in the SIEM",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "127.0.0.1:8001/en-US/app/search/search"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "click",
+   "sel": ".ace_editor"
+  },
+  {
+   "do": "js",
+   "expr": "(function(){const t=document.querySelector('.ace_text-input'); if(t){t.focus(); return 'focused'} return 'none'})()"
+  },
+  {
+   "do": "wait",
+   "s": 0.4
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+a BackSpace"
+  },
+  {
+   "do": "type",
+   "text": "index=rasd_alerts earliest=-6h (decoy OR honey OR canary) | stats count by detection | sort detection",
+   "speed": 1.4
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 8
+  },
+  {
+   "do": "cue",
+   "label": "Deceive \u00b7 RASD",
+   "text": "Every decoy, the rule that reads it, and the red test that proves it",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd deceive | head -28",
+   "win": "analyst@soc - RASD",
+   "hold": 12,
+   "timeout": 900
+  },
+  {
+   "do": "cue",
+   "label": "Deceive \u00b7 proof",
+   "text": "11 decoys, 7 detections, 6 red tests \u2014 inventory, rules and tests agree",
+   "side": "def",
+   "status": "PASS"
+  }
+ ]
+}

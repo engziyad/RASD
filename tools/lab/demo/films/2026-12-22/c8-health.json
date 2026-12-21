@@ -1,0 +1,130 @@
+{
+ "name": "c8-health",
+ "steps": [
+  {
+   "do": "cue",
+   "label": "Health \u00b7 the question",
+   "text": "A feed dies in the night. Does anyone notice before the next attack?",
+   "side": "def"
+  },
+  {
+   "do": "cue",
+   "label": "Health \u00b7 the attacker",
+   "text": "On FS01: the log forwarder disabled, to blind a feed quietly",
+   "side": "atk"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 2.2
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 1.3
+  },
+  {
+   "do": "type",
+   "text": "cmd /c 'net stop SplunkForwarder' 2>&1 | more"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 3.0
+  },
+  {
+   "do": "cue",
+   "label": "Health \u00b7 re-read the feed",
+   "text": "The day's export taken again, now that the feed is dark",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "python3 tools/lab/demo/export-window.py --since=-20m --out ~/case/now.jsonl 2>&1 | tail -2",
+   "win": "analyst@soc - RASD",
+   "hold": 6,
+   "timeout": 900
+  },
+  {
+   "do": "cue",
+   "label": "Health \u00b7 RASD",
+   "text": "Today's feed against the baseline \u2014 the detections it can no longer see",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd health ~/case/now.jsonl --baseline ~/case/today.jsonl | tail -18",
+   "win": "analyst@soc - RASD",
+   "hold": 11,
+   "timeout": 900
+  },
+  {
+   "do": "cue",
+   "label": "Health \u00b7 proof",
+   "text": "The dead feed is flagged blind against the baseline, before it is missed",
+   "side": "def",
+   "status": "BLIND"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 2.2
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 1.3
+  },
+  {
+   "do": "type",
+   "text": "cmd /c 'net start SplunkForwarder' 2>&1 | more"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 3.0
+  }
+ ]
+}

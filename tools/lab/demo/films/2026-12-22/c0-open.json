@@ -1,0 +1,51 @@
+{
+ "name": "c0-open",
+ "steps": [
+  {
+   "do": "cue",
+   "label": "RASD \u00b7 the framework",
+   "text": "Foundation, Assurance, Decision \u2014 and how a technique is chosen",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "python3 -m rasd --help",
+   "win": "analyst@soc - RASD",
+   "hold": 11,
+   "timeout": 900
+  },
+  {
+   "do": "cue",
+   "label": "RASD \u00b7 one, or all",
+   "text": "A technique runs on its own; rasd scan runs the framework end to end",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "python3 -m rasd techniques certify | head -24",
+   "win": "analyst@soc - RASD",
+   "hold": 10,
+   "timeout": 900
+  }
+ ]
+}

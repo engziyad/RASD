@@ -1,0 +1,245 @@
+{
+ "name": "c4-shadow",
+ "steps": [
+  {
+   "do": "cue",
+   "label": "Shadow \u00b7 the question",
+   "text": "The evasion defeats the base rule. Can RASD still catch it?",
+   "side": "def"
+  },
+  {
+   "do": "cue",
+   "label": "Shadow \u00b7 the attacker",
+   "text": "On FS01: the shadow copy removed with the command words broken by quotes",
+   "side": "atk"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 2.2
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 1.3
+  },
+  {
+   "do": "type",
+   "text": "cmd /c 'vssadmin del\"\"ete sha\"dows\" /for=C: /oldest /quiet'"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 3.0
+  },
+  {
+   "do": "cue",
+   "label": "Shadow \u00b7 the base rule is blind",
+   "text": "Sysmon recorded it, but the base rule matches nothing",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "127.0.0.1:8001/en-US/app/search/search"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "click",
+   "sel": ".ace_editor"
+  },
+  {
+   "do": "js",
+   "expr": "(function(){const t=document.querySelector('.ace_text-input'); if(t){t.focus(); return 'focused'} return 'none'})()"
+  },
+  {
+   "do": "wait",
+   "s": 0.4
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+a BackSpace"
+  },
+  {
+   "do": "type",
+   "text": "index=sysmon host=FS01 earliest=-15m EventCode=1 vssadmin | table _time CommandLine",
+   "speed": 1.4
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 8
+  },
+  {
+   "do": "cue",
+   "label": "Shadow \u00b7 RASD",
+   "text": "A second rule that fires only where the base is proven blind \u2014 358 states, SPL and KQL agree",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd shadow --filter T1490_shadow_copy_deletion -v | tail -16",
+   "win": "analyst@soc - RASD",
+   "hold": 11,
+   "timeout": 900
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "head -c 500 queries/shadows/spl/T1490_shadow_copy_deletion.quote_inside_recovery_words.spl; echo",
+   "win": "analyst@soc - RASD",
+   "hold": 7,
+   "timeout": 900
+  },
+  {
+   "do": "cue",
+   "label": "Shadow \u00b7 deployed",
+   "text": "The shadow's SPL goes into Splunk as a scheduled alert",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "curl -sk -u admin:$SPLUNK_PASSWORD $SPLUNK_URL/servicesNS/admin/search/saved/searches -d name='RASD Shadow - T1490 quoted recovery words' --data-urlencode search@queries/shadows/spl/T1490_shadow_copy_deletion.quote_inside_recovery_words.spl -d is_scheduled=1 -d cron_schedule='*/5 * * * *' -d dispatch.earliest_time=-6m -d dispatch.latest_time=now -d alert_type='number of events' -d alert_comparator='greater than' -d alert_threshold=0 -d alert.track=1 -o /dev/null -w '%{http_code}\\n'",
+   "win": "analyst@soc - RASD",
+   "hold": 5,
+   "timeout": 900
+  },
+  {
+   "do": "cue",
+   "label": "Shadow \u00b7 the attacker tries again",
+   "text": "The same quoted trick, once more on FS01",
+   "side": "atk"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 2.2
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 1.3
+  },
+  {
+   "do": "type",
+   "text": "cmd /c 'vssadmin del\"\"ete sha\"dows\" /for=C: /oldest /quiet'"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 3.0
+  },
+  {
+   "do": "cue",
+   "label": "Shadow \u00b7 caught",
+   "text": "The shadow's alert lands in Splunk's triggered alerts",
+   "side": "def",
+   "status": "ALERT"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "127.0.0.1:8001/en-US/app/search/search"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "click",
+   "sel": ".ace_editor"
+  },
+  {
+   "do": "js",
+   "expr": "(function(){const t=document.querySelector('.ace_text-input'); if(t){t.focus(); return 'focused'} return 'none'})()"
+  },
+  {
+   "do": "wait",
+   "s": 0.4
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+a BackSpace"
+  },
+  {
+   "do": "type",
+   "text": "| rest /servicesNS/-/-/alerts/fired_alerts splunk_server=local | search title=\"RASD Shadow*\" | table title triggered_alert_count",
+   "speed": 1.4
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 8
+  },
+  {
+   "do": "wait_page",
+   "text": "RASD Shadow - T1490",
+   "rerun": "[aria-label=\"Search Button\"]",
+   "every": 30,
+   "timeout": 720
+  },
+  {
+   "do": "wait",
+   "s": 8
+  }
+ ]
+}

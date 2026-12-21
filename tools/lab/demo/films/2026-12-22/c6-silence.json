@@ -1,0 +1,174 @@
+{
+ "name": "c6-silence",
+ "steps": [
+  {
+   "do": "cue",
+   "label": "Silence \u00b7 the question",
+   "text": "A detection stayed quiet. Is that proof nothing happened, or a dead sensor?",
+   "side": "def"
+  },
+  {
+   "do": "cue",
+   "label": "Silence \u00b7 the attacker",
+   "text": "On FS01: Sysmon stopped, to go dark",
+   "side": "atk"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 2.2
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 1.3
+  },
+  {
+   "do": "type",
+   "text": "cmd /c 'net stop Sysmon64' 2>&1 | more"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 3.0
+  },
+  {
+   "do": "cue",
+   "label": "Silence \u00b7 RASD",
+   "text": "Attested quiet separated from unattested \u2014 the outage read as a blind spot, not safety",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd silence ~/case/today.jsonl --profile auto --html ~/case/silence.html | tail -18",
+   "win": "analyst@soc - RASD",
+   "hold": 11,
+   "timeout": 900
+  },
+  {
+   "do": "cue",
+   "label": "Silence \u00b7 the engineering",
+   "text": "The attestation model over every detection-host pair, with the breaks in the record",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "file:///home/analyst/case/silence.html"
+  },
+  {
+   "do": "wait",
+   "s": 6
+  },
+  {
+   "do": "scroll",
+   "n": 4
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "scroll",
+   "n": 4
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "scroll",
+   "n": 4
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "scroll",
+   "n": 4
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "scroll",
+   "n": 4
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "scroll",
+   "n": 4
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "cue",
+   "label": "Silence \u00b7 proof",
+   "text": "26 pairs attested, 16 quiet without proof \u2014 the real outage is flagged",
+   "side": "def",
+   "status": "BLIND"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 2.2
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 1.3
+  },
+  {
+   "do": "type",
+   "text": "cmd /c 'net start Sysmon64' 2>&1 | more"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 3.0
+  }
+ ]
+}

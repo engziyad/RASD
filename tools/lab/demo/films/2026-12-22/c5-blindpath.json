@@ -1,0 +1,122 @@
+{
+ "name": "c5-blindpath",
+ "steps": [
+  {
+   "do": "cue",
+   "label": "Blindpath \u00b7 the question",
+   "text": "Can the attacker reach the domain controller without raising one alert?",
+   "side": "def"
+  },
+  {
+   "do": "cue",
+   "label": "Blindpath \u00b7 the attacker",
+   "text": "From Kali: a route probed toward the crown jewel",
+   "side": "atk"
+  },
+  {
+   "do": "run",
+   "session": "kali",
+   "cmd": "for p in 88 135 389 445 3268; do nc -vz -w2 192.168.56.200 $p 2>&1 | tail -1; done",
+   "win": "kali - attacker console",
+   "hold": 6,
+   "timeout": 600
+  },
+  {
+   "do": "cue",
+   "label": "Blindpath \u00b7 RASD",
+   "text": "Every route over the day's export and the asset list \u2014 the legs no rule would see",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd blindpath ~/case/today.jsonl --assets ~/case/assets.csv --html ~/case/blindpath.html | tail -20",
+   "win": "analyst@soc - RASD",
+   "hold": 10,
+   "timeout": 900
+  },
+  {
+   "do": "cue",
+   "label": "Blindpath \u00b7 the engineering",
+   "text": "RASD's own route map: per-leg sensor coverage, and the fewest fixes that close it",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "file:///home/analyst/case/blindpath.html"
+  },
+  {
+   "do": "wait",
+   "s": 6
+  },
+  {
+   "do": "scroll",
+   "n": 4
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "scroll",
+   "n": 4
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "scroll",
+   "n": 4
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "scroll",
+   "n": 4
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "scroll",
+   "n": 4
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "scroll",
+   "n": 4
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "cue",
+   "label": "Blindpath \u00b7 proof",
+   "text": "2 routes can still be walked unseen; the plan ends them, tripwires guard the rest",
+   "side": "def",
+   "status": "BLIND"
+  }
+ ]
+}
