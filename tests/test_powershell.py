@@ -239,7 +239,9 @@ class PowerShellScripts(unittest.TestCase):
         for env, refused in ((lab_env(GITHUB_ACTIONS="true", RUNNER_ENVIRONMENT="github-hosted"), True),
                              (lab_env(GITHUB_ACTIONS="true"), True), (lab_env(ImageOS="ubuntu24"), True),
                              (lab_env(GITHUB_ACTIONS="true", RUNNER_ENVIRONMENT="self-hosted"), lab), (lab_env(), lab)):
-            r = run_pwsh("-Command", f". '{guard}'; Assert-RasdIsolatedLab; 'passed'", env=env)
+            # the refusal is printed as its plain message: pwsh's error view wraps and colours it on a CI runner
+            r = run_pwsh("-Command", f". '{guard}'; try {{ Assert-RasdIsolatedLab; 'passed' }} "
+                         "catch { [Console]::Out.WriteLine($_.Exception.Message); exit 1 }", env=env)
             if refused:
                 self.assertNotEqual(r.returncode, 0, env)
                 self.assertIn("runs only in the isolated lab you own", r.stdout + r.stderr)
