@@ -2,44 +2,44 @@
 
 # Independent witnesses
 
-A detection is reproduced when a second lab, built on other machines, fires it again from its own telemetry. This page is what `rasd evidence --check` finds today in the 5 run(s) kept in this folder: each one is read again on every build, so a detection loses a witness here in the same build its rule stops firing on that run.
+A detection is reproduced when a second lab, built on other machines, fires it again from its own telemetry. This page is what `rasd evidence --check` finds today in the 6 run(s) kept in this folder: each one is read again on every build, so a detection loses a witness here in the same build its rule stops firing on that run.
 
-**10 of 32 detection(s) fire in two independent labs.** The rest fire in one; their evidence is a single recording.
+**19 of 32 detection(s) fire in two independent labs.** The rest fire in one; their evidence is a single recording.
 
-| Detection | `azure-20261205` | `cloudvm-20261216` | `cloudvm-20261221` | `hosted-45453509158` | `hosted-49157217113` | Labs |
-|---|---|---|---|---|---|---:|
-| [T1021.006_wsmprovhost_suspicious_child](../../detect/detections/T1021.006_wsmprovhost_suspicious_child/evidence.md) | fires | - | - | fires | - | 2 |
-| [T1053.005_powershell_scheduled_task_creation](../../detect/detections/T1053.005_powershell_scheduled_task_creation/evidence.md) | fires | - | - | fires | - | 2 |
-| [T1053.005_schtasks_suspicious_creation](../../detect/detections/T1053.005_schtasks_suspicious_creation/evidence.md) | fires | - | - | fires | - | 2 |
-| [T1059.001_powershell_encoded_command](../../detect/detections/T1059.001_powershell_encoded_command/evidence.md) | fires | - | - | fires | - | 2 |
-| [T1547.001_registry_run_key_persistence](../../detect/detections/T1547.001_registry_run_key_persistence/evidence.md) | fires | - | - | fires | - | 2 |
-| [T1552.001_honey_file_access](../../detect/detections/T1552.001_honey_file_access/evidence.md) | fires | - | - | fires | - | 2 |
-| [T1552.007_kubernetes_secret_read](../../detect/detections/T1552.007_kubernetes_secret_read/evidence.md) | - | fires | - | - | fires | 2 |
-| [T1569.002_suspicious_service_installation](../../detect/detections/T1569.002_suspicious_service_installation/evidence.md) | fires | - | - | fires | - | 2 |
-| [T1685.005_event_log_clearing](../../detect/detections/T1685.005_event_log_clearing/evidence.md) | fires | - | - | fires | - | 2 |
-| [T1685.005_system_log_cleared](../../detect/detections/T1685.005_system_log_cleared/evidence.md) | fires | - | - | fires | - | 2 |
-| [T1039_decoy_document_beacon](../../detect/detections/T1039_decoy_document_beacon/evidence.md) | fires | - | - | - | - | 1 |
-| [T1046_decoy_service_interaction](../../detect/detections/T1046_decoy_service_interaction/evidence.md) | - | - | - | fires | - | 1 |
-| [T1047_process_created_through_wmi](../../detect/detections/T1047_process_created_through_wmi/evidence.md) | fires | - | - | - | - | 1 |
-| [T1053.003_crontab_noninteractive_install](../../detect/detections/T1053.003_crontab_noninteractive_install/evidence.md) | - | - | - | fires | - | 1 |
-| [T1059.004_linux_suspicious_shell_execution](../../detect/detections/T1059.004_linux_suspicious_shell_execution/evidence.md) | - | - | - | fires | - | 1 |
-| [T1078.002_honey_account_authentication](../../detect/detections/T1078.002_honey_account_authentication/evidence.md) | fires | - | - | - | - | 1 |
-| [T1098.006_kubernetes_cluster_admin_binding](../../detect/detections/T1098.006_kubernetes_cluster_admin_binding/evidence.md) | - | fires | - | - | - | 1 |
-| [T1110.003_password_spray_burst](../../detect/correlations/T1110.003_password_spray_burst/evidence.md) | fires | - | - | - | - | 1 |
-| [T1190_object_id_enumeration](../../detect/correlations/T1190_object_id_enumeration/evidence.md) | - | - | - | fires | - | 1 |
-| [T1218.011_rundll32_suspicious_execution](../../detect/detections/T1218.011_rundll32_suspicious_execution/evidence.md) | - | - | - | fires | - | 1 |
-| [T1486_file_encryption_burst](../../detect/correlations/T1486_file_encryption_burst/evidence.md) | fires | - | - | - | - | 1 |
-| [T1486_ransom_note_burst](../../detect/correlations/T1486_ransom_note_burst/evidence.md) | fires | - | - | - | - | 1 |
-| [T1490_shadow_copy_deletion](../../detect/detections/T1490_shadow_copy_deletion/evidence.md) | fires | - | - | - | - | 1 |
-| [T1490_shadow_copy_removed_from_powershell](../../detect/detections/T1490_shadow_copy_removed_from_powershell/evidence.md) | fires | - | - | - | - | 1 |
-| [T1558.003_honey_spn_ticket_request](../../detect/detections/T1558.003_honey_spn_ticket_request/evidence.md) | fires | - | - | - | - | 1 |
-| [T1558.003_kerberoasting_rc4_tgs](../../detect/detections/T1558.003_kerberoasting_rc4_tgs/evidence.md) | fires | - | - | - | - | 1 |
-| [T1558.003_kerberoasting_volume](../../detect/correlations/T1558.003_kerberoasting_volume/evidence.md) | fires | - | - | - | - | 1 |
-| [T1560.001_archive_staged_for_collection](../../detect/detections/T1560.001_archive_staged_for_collection/evidence.md) | fires | - | - | - | - | 1 |
-| [T1595.003_api_auth_probing](../../detect/correlations/T1595.003_api_auth_probing/evidence.md) | - | - | - | fires | - | 1 |
-| [T1595.003_decoy_web_path_request](../../detect/detections/T1595.003_decoy_web_path_request/evidence.md) | - | - | fires | - | - | 1 |
-| [T1609_kubernetes_pod_exec](../../detect/detections/T1609_kubernetes_pod_exec/evidence.md) | - | fires | - | - | - | 1 |
-| [T1685.005_security_log_cleared](../../detect/detections/T1685.005_security_log_cleared/evidence.md) | fires | - | - | - | - | 1 |
+| Detection | `azure-20261205` | `cloudvm-20261216` | `cloudvm-20261221` | `hosted-45453509158` | `hosted-49157217113` | `hosted-50869658427` | Labs |
+|---|---|---|---|---|---|---|---:|
+| [T1021.006_wsmprovhost_suspicious_child](../../detect/detections/T1021.006_wsmprovhost_suspicious_child/evidence.md) | fires | - | - | fires | - | fires | 3 |
+| [T1053.005_powershell_scheduled_task_creation](../../detect/detections/T1053.005_powershell_scheduled_task_creation/evidence.md) | fires | - | - | fires | - | fires | 3 |
+| [T1053.005_schtasks_suspicious_creation](../../detect/detections/T1053.005_schtasks_suspicious_creation/evidence.md) | fires | - | - | fires | - | fires | 3 |
+| [T1059.001_powershell_encoded_command](../../detect/detections/T1059.001_powershell_encoded_command/evidence.md) | fires | - | - | fires | - | fires | 3 |
+| [T1547.001_registry_run_key_persistence](../../detect/detections/T1547.001_registry_run_key_persistence/evidence.md) | fires | - | - | fires | - | fires | 3 |
+| [T1552.001_honey_file_access](../../detect/detections/T1552.001_honey_file_access/evidence.md) | fires | - | - | fires | - | fires | 3 |
+| [T1569.002_suspicious_service_installation](../../detect/detections/T1569.002_suspicious_service_installation/evidence.md) | fires | - | - | fires | - | fires | 3 |
+| [T1685.005_event_log_clearing](../../detect/detections/T1685.005_event_log_clearing/evidence.md) | fires | - | - | fires | - | fires | 3 |
+| [T1685.005_system_log_cleared](../../detect/detections/T1685.005_system_log_cleared/evidence.md) | fires | - | - | fires | - | fires | 3 |
+| [T1046_decoy_service_interaction](../../detect/detections/T1046_decoy_service_interaction/evidence.md) | - | - | - | fires | - | fires | 2 |
+| [T1047_process_created_through_wmi](../../detect/detections/T1047_process_created_through_wmi/evidence.md) | fires | - | - | - | - | fires | 2 |
+| [T1053.003_crontab_noninteractive_install](../../detect/detections/T1053.003_crontab_noninteractive_install/evidence.md) | - | - | - | fires | - | fires | 2 |
+| [T1059.004_linux_suspicious_shell_execution](../../detect/detections/T1059.004_linux_suspicious_shell_execution/evidence.md) | - | - | - | fires | - | fires | 2 |
+| [T1190_object_id_enumeration](../../detect/correlations/T1190_object_id_enumeration/evidence.md) | - | - | - | fires | - | fires | 2 |
+| [T1218.011_rundll32_suspicious_execution](../../detect/detections/T1218.011_rundll32_suspicious_execution/evidence.md) | - | - | - | fires | - | fires | 2 |
+| [T1552.007_kubernetes_secret_read](../../detect/detections/T1552.007_kubernetes_secret_read/evidence.md) | - | fires | - | - | fires | - | 2 |
+| [T1560.001_archive_staged_for_collection](../../detect/detections/T1560.001_archive_staged_for_collection/evidence.md) | fires | - | - | - | - | fires | 2 |
+| [T1595.003_api_auth_probing](../../detect/correlations/T1595.003_api_auth_probing/evidence.md) | - | - | - | fires | - | fires | 2 |
+| [T1595.003_decoy_web_path_request](../../detect/detections/T1595.003_decoy_web_path_request/evidence.md) | - | - | fires | - | - | fires | 2 |
+| [T1039_decoy_document_beacon](../../detect/detections/T1039_decoy_document_beacon/evidence.md) | fires | - | - | - | - | - | 1 |
+| [T1078.002_honey_account_authentication](../../detect/detections/T1078.002_honey_account_authentication/evidence.md) | fires | - | - | - | - | - | 1 |
+| [T1098.006_kubernetes_cluster_admin_binding](../../detect/detections/T1098.006_kubernetes_cluster_admin_binding/evidence.md) | - | fires | - | - | - | - | 1 |
+| [T1110.003_password_spray_burst](../../detect/correlations/T1110.003_password_spray_burst/evidence.md) | fires | - | - | - | - | - | 1 |
+| [T1486_file_encryption_burst](../../detect/correlations/T1486_file_encryption_burst/evidence.md) | fires | - | - | - | - | - | 1 |
+| [T1486_ransom_note_burst](../../detect/correlations/T1486_ransom_note_burst/evidence.md) | fires | - | - | - | - | - | 1 |
+| [T1490_shadow_copy_deletion](../../detect/detections/T1490_shadow_copy_deletion/evidence.md) | fires | - | - | - | - | - | 1 |
+| [T1490_shadow_copy_removed_from_powershell](../../detect/detections/T1490_shadow_copy_removed_from_powershell/evidence.md) | fires | - | - | - | - | - | 1 |
+| [T1558.003_honey_spn_ticket_request](../../detect/detections/T1558.003_honey_spn_ticket_request/evidence.md) | fires | - | - | - | - | - | 1 |
+| [T1558.003_kerberoasting_rc4_tgs](../../detect/detections/T1558.003_kerberoasting_rc4_tgs/evidence.md) | fires | - | - | - | - | - | 1 |
+| [T1558.003_kerberoasting_volume](../../detect/correlations/T1558.003_kerberoasting_volume/evidence.md) | fires | - | - | - | - | - | 1 |
+| [T1609_kubernetes_pod_exec](../../detect/detections/T1609_kubernetes_pod_exec/evidence.md) | - | fires | - | - | - | - | 1 |
+| [T1685.005_security_log_cleared](../../detect/detections/T1685.005_security_log_cleared/evidence.md) | fires | - | - | - | - | - | 1 |
 
 The labs, as each run's `run.yml` describes them:
 
@@ -48,5 +48,6 @@ The labs, as each run's `run.yml` describes them:
 - `cloudvm-20261221`: A disposable Ubuntu 24.04 cloud VM, marked as a RASD lab host for one run and discarded after it. RASD's decoy web server, tools/lab/beacon_web.py, ran on it on 127.0.0.1:8081 with --decoy /api/v1/backup (the path listed in its robots.txt and answered 401), and red/run_red.py --test decoy_web_path_probe --lab-confirmed --decoy-target http://127.0.0.1:8081 read robots.txt and requested every path it names; the server's access log was exported with red/web/export_access_log.py --marker. No SIEM stood beside it: the records were judged by the engine.
 - `hosted-45453509158`: GitHub-hosted runners (windows-2022 and ubuntu-24.04), each marked as a RASD lab host for one run and discarded after it. No domain. A Splunk Enterprise stood beside each lab host for the run, started by a person who accepted its terms, with the RASD apps in it and no vendor add-on; the siem.json of each part says which Splunk it was. Workflow run https://github.com/engziyad/RASD/actions/runs/45453509158 at commit 84e404e0219b02e76cd947807f0f9d54acff705a.
 - `hosted-49157217113`: A GitHub-hosted runner (ubuntu-latest) marked as a RASD lab host for one run and discarded after it, with a kind v0.33.0 cluster (Kubernetes v1.37.0) made inside it for the run; the API server's audit log, at level Metadata (no request or response bodies), copied from the control-plane container. No SIEM stood beside it: the records were judged by the engine, and the CI job that ran it also judged them with red/linux/k8s_secret_read/kind/judge.py (PASS).
+- `hosted-50869658427`: GitHub-hosted runners (windows-2022 and ubuntu-24.04), each marked as a RASD lab host for one run and discarded after it. No domain and no SIEM. Workflow run https://github.com/engziyad/RASD/actions/runs/50869658427 at commit 6c63cec414513f2953e9f422523edd384d9c1c66.
 
 <sub>Generated by RASD · Continuous Detection Assurance Framework</sub>

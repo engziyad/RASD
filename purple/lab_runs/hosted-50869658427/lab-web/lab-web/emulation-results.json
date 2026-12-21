@@ -1,0 +1,184 @@
+[
+  {
+    "technique": "T1595.003",
+    "test": "api_auth_testing",
+    "step": "unauthenticated_calls",
+    "name": "Call protected endpoints with no token, a malformed token and a foreign-signed JWT",
+    "detections": [],
+    "correlations": [
+      "T1595.003_api_auth_probing"
+    ],
+    "status": "executed",
+    "reason": null,
+    "host": "ip-10-0-143-115",
+    "host_ips": [
+      "10.0.143.115",
+      "127.0.0.1",
+      "::1"
+    ],
+    "user": "runner",
+    "marker": "rasd_1f11b0ea",
+    "bind": {},
+    "utc_start": "2026-12-21T18:29:46.474Z",
+    "utc_end": "2026-12-21T18:29:50.192Z",
+    "error": null,
+    "cleanup": "verified",
+    "artifacts": [
+      {
+        "path": "/home/runner/work/_temp/lab-web/api_auth_testing/api_auth_testing-findings.json",
+        "sha256": "4bd1abb9e3fb2baf2e84081f00288e49765a67d18dd425752cb9e33b3220a796"
+      }
+    ]
+  },
+  {
+    "technique": "T1595.003",
+    "test": "decoy_web_path_probe",
+    "step": "follow_robots_txt",
+    "name": "Read robots.txt and request each path it tells crawlers to stay out of",
+    "detections": [
+      "T1595.003_decoy_web_path_request"
+    ],
+    "correlations": [],
+    "status": "executed",
+    "reason": null,
+    "host": "ip-10-0-143-115",
+    "host_ips": [
+      "10.0.143.115",
+      "127.0.0.1",
+      "::1"
+    ],
+    "user": "runner",
+    "marker": "rasd_1f11b0ea",
+    "bind": {
+      "T1595.003_decoy_web_path_request": "{marker}"
+    },
+    "utc_start": "2026-12-21T18:29:50.194Z",
+    "utc_end": "2026-12-21T18:29:50.661Z",
+    "error": null,
+    "cleanup": "verified",
+    "artifacts": [
+      {
+        "path": "/home/runner/work/_temp/lab-web/decoy_web_path_probe/decoy_web_path_probe-findings.json",
+        "sha256": "932aee325f8fc477195d0979536bf0ab54d8fa7ac9a2c9e0166c822799ca6483"
+      }
+    ]
+  },
+  {
+    "technique": "T1505.003",
+    "test": "file_upload_testing",
+    "step": "restricted_uploads",
+    "name": "Upload .exe, .pdf.exe, spoofed-type and oversized text files",
+    "detections": [],
+    "correlations": [],
+    "status": "executed",
+    "reason": null,
+    "host": "ip-10-0-143-115",
+    "host_ips": [
+      "10.0.143.115",
+      "127.0.0.1",
+      "::1"
+    ],
+    "user": "runner",
+    "marker": "rasd_1f11b0ea",
+    "bind": {},
+    "utc_start": "2026-12-21T18:29:50.664Z",
+    "utc_end": "2026-12-21T18:29:51.537Z",
+    "error": null,
+    "cleanup": "manual",
+    "artifacts": [
+      {
+        "path": "/home/runner/work/_temp/lab-web/file_upload_testing/file_upload_testing-findings.json",
+        "sha256": "0b017ed00541016c531260f7e6a3dde45c39861eb845a3d70f92c5245a8c564e"
+      }
+    ]
+  },
+  {
+    "technique": "T1190",
+    "test": "idor_testing",
+    "step": "walk_object_ids",
+    "name": "Read other users' objects with one account's token (IDs 1-5)",
+    "detections": [],
+    "correlations": [
+      "T1190_object_id_enumeration"
+    ],
+    "status": "executed",
+    "reason": null,
+    "host": "ip-10-0-143-115",
+    "host_ips": [
+      "10.0.143.115",
+      "127.0.0.1",
+      "::1"
+    ],
+    "user": "runner",
+    "marker": "rasd_1f11b0ea",
+    "bind": {},
+    "utc_start": "2026-12-21T18:29:51.539Z",
+    "utc_end": "2026-12-21T18:29:52.886Z",
+    "error": null,
+    "cleanup": "verified",
+    "artifacts": [
+      {
+        "path": "/home/runner/work/_temp/lab-web/idor_testing/idor_testing-findings.json",
+        "sha256": "d74480494e189470a557a1d36cf7ff9746aac60d71cb1813cdf7541bc822d296"
+      }
+    ]
+  },
+  {
+    "technique": "T1606",
+    "test": "jwt_testing",
+    "step": "forged_tokens",
+    "name": "Replay the genuine token, an alg none token and a tampered token",
+    "detections": [],
+    "correlations": [],
+    "status": "executed",
+    "reason": null,
+    "host": "ip-10-0-143-115",
+    "host_ips": [
+      "10.0.143.115",
+      "127.0.0.1",
+      "::1"
+    ],
+    "user": "runner",
+    "marker": "rasd_1f11b0ea",
+    "bind": {},
+    "utc_start": "2026-12-21T18:29:52.888Z",
+    "utc_end": "2026-12-21T18:29:53.780Z",
+    "error": null,
+    "cleanup": "verified",
+    "artifacts": [
+      {
+        "path": "/home/runner/work/_temp/lab-web/jwt_testing/jwt_testing-findings.json",
+        "sha256": "929e90f8c1214ab7a090599cca8821f92291a9e4d9fb41b8ac529c82395594c4"
+      }
+    ]
+  },
+  {
+    "technique": null,
+    "test": "security_headers_testing",
+    "step": "header_review",
+    "name": "Fetch the start page and review security headers and cookie flags",
+    "detections": [],
+    "correlations": [],
+    "status": "executed",
+    "reason": null,
+    "host": "ip-10-0-143-115",
+    "host_ips": [
+      "10.0.143.115",
+      "127.0.0.1",
+      "::1"
+    ],
+    "user": "runner",
+    "marker": "rasd_1f11b0ea",
+    "bind": {},
+    "utc_start": "2026-12-21T18:29:53.782Z",
+    "utc_end": "2026-12-21T18:29:54.044Z",
+    "error": null,
+    "cleanup": "verified",
+    "artifacts": [
+      {
+        "path": "/home/runner/work/_temp/lab-web/security_headers_testing/security_headers_testing-findings.json",
+        "sha256": "0afbffa88d1aa6a91fb07e0fd314b33c96ae984a3483cd219f50f393dd384ae0"
+      }
+    ]
+  }
+]

@@ -32,7 +32,7 @@
    "level": "high",
    "folder": "detect/detections/T1003.001_lsass_memory_access",
    "verdict": "Blocked",
-   "why": "Its step is opt-in (it dumps LSASS memory), so it runs only on a lab VM of your own, from a snapshot; the run hosted-45453509158/lab-windows recorded for lsass_memory_access/comsvcs_minidump: skipped, \"opt-in: add -IncludeCredentialAccess\".",
+   "why": "Its step is opt-in (it dumps LSASS memory), so it runs only on a lab VM of your own, from a snapshot; the run hosted-50869658427/lab-windows recorded for lsass_memory_access/comsvcs_minidump: skipped, \"opt-in: add -IncludeCredentialAccess\".",
    "critical": true,
    "blocker": "opt-in",
    "next": "On a lab VM of your own, from a snapshot: add `-IncludeCredentialAccess -IncludeSecurityLogClear` to `red/lab/Invoke-RasdLabRun.ps1 -LabConfirmed`, then give the run and its SIEM alert export to `rasd evidence --run`",
@@ -106,8 +106,8 @@
      "stage": "Lab run",
      "layer": "lab",
      "state": "blocked",
-     "detail": "its step is opt-in (it dumps LSASS memory), so it runs only on a lab VM of your own, from a snapshot; the run hosted-45453509158/lab-windows recorded for lsass_memory_access/comsvcs_minidump: skipped, \"opt-in: add -IncludeCredentialAccess\"",
-     "proof": "purple/lab_runs/hosted-45453509158/lab-windows"
+     "detail": "its step is opt-in (it dumps LSASS memory), so it runs only on a lab VM of your own, from a snapshot; the run hosted-50869658427/lab-windows recorded for lsass_memory_access/comsvcs_minidump: skipped, \"opt-in: add -IncludeCredentialAccess\"",
+     "proof": "purple/lab_runs/hosted-50869658427/lab-windows"
     },
     {
      "stage": "Live SIEM",
@@ -511,7 +511,7 @@
    "level": "high",
    "folder": "detect/detections/T1047_process_created_through_wmi",
    "verdict": "Partially Verified",
-   "why": "Fired on its step in the lab on 2026-12-16, but no live SIEM alert.",
+   "why": "Fired on its step in the lab on 2026-12-21, but no live SIEM alert.",
    "critical": true,
    "blocker": null,
    "next": "Run the lab with its SIEM beside it and give the alert export (`red/lab/splunk_lab.py export`) to `rasd evidence --run`",
@@ -524,10 +524,10 @@
    ],
    "evidence": {
     "file": "detect/detections/T1047_process_created_through_wmi/evidence.md",
-    "run_utc": "2026-12-16T11:46:11.772719Z",
-    "kept": "purple/lab_runs/azure-20261205/lotl-20261216-114607",
+    "run_utc": "2026-12-21T18:31:10.012336Z",
+    "kept": "purple/lab_runs/hosted-50869658427/lab-windows",
     "proof": "reproducible",
-    "fresh_until": "2027-03-16",
+    "fresh_until": "2027-03-21",
     "operational_score": 45
    },
    "foundation": {
@@ -592,7 +592,7 @@
      "stage": "Lab run",
      "layer": "lab",
      "state": "passed",
-     "detail": "fired on FS01 at 2026-12-16 11:46 UTC, step wmi_process_create/wmi_process_create, bound by host and time window",
+     "detail": "fired on runnervm4wwbs at 2026-12-21 18:31 UTC, step wmi_process_create/wmi_process_create, bound by run token",
      "proof": "detect/detections/T1047_process_created_through_wmi/evidence.md"
     },
     {
@@ -600,7 +600,7 @@
      "layer": "siem",
      "state": "missing",
      "detail": "the run that fired it had no SIEM beside it",
-     "proof": "purple/lab_runs/azure-20261205/lotl-20261216-114607"
+     "proof": "purple/lab_runs/hosted-50869658427/lab-windows"
     },
     {
      "stage": "Cleanup",
@@ -1442,8 +1442,8 @@
      "stage": "Lab run",
      "layer": "lab",
      "state": "pending",
-     "detail": "no kept lab run has run its step yet",
-     "proof": "docs/EVIDENCE_PLAN.md"
+     "detail": "aws_iam_login_profile/login_profile did not run in hosted-50869658427/lab-linux: missing lab setting: RASD_AWS_LAB_ACCOUNT",
+     "proof": "purple/lab_runs/hosted-50869658427/lab-linux"
     },
     {
      "stage": "Live SIEM",
@@ -1547,8 +1547,8 @@
      "stage": "Lab run",
      "layer": "lab",
      "state": "pending",
-     "detail": "no kept lab run has run its step yet",
-     "proof": "docs/EVIDENCE_PLAN.md"
+     "detail": "entra_app_credential/app_credential did not run in hosted-50869658427/lab-linux: missing lab setting: RASD_ENTRA_LAB_TENANT",
+     "proof": "purple/lab_runs/hosted-50869658427/lab-linux"
     },
     {
      "stage": "Live SIEM",
@@ -1652,8 +1652,8 @@
      "stage": "Lab run",
      "layer": "lab",
      "state": "pending",
-     "detail": "no kept lab run has run its step yet",
-     "proof": "docs/EVIDENCE_PLAN.md"
+     "detail": "azure_role_assignment/role_assignment did not run in hosted-50869658427/lab-linux: missing lab setting: RASD_AZURE_LAB_SUBSCRIPTION, RASD_AZURE_LAB_RESOURCE_GROUP",
+     "proof": "purple/lab_runs/hosted-50869658427/lab-linux"
     },
     {
      "stage": "Live SIEM",
@@ -1757,8 +1757,8 @@
      "stage": "Lab run",
      "layer": "lab",
      "state": "pending",
-     "detail": "no kept lab run has run its step yet",
-     "proof": "docs/EVIDENCE_PLAN.md"
+     "detail": "entra_directory_role/directory_role did not run in hosted-50869658427/lab-linux: missing lab setting: RASD_ENTRA_LAB_TENANT",
+     "proof": "purple/lab_runs/hosted-50869658427/lab-linux"
     },
     {
      "stage": "Live SIEM",
@@ -3009,7 +3009,7 @@
    "level": "medium",
    "folder": "detect/detections/T1560.001_archive_staged_for_collection",
    "verdict": "Partially Verified",
-   "why": "Fired on its step in the lab on 2026-12-16, but no live SIEM alert.",
+   "why": "Fired on its step in the lab on 2026-12-21, but no live SIEM alert.",
    "critical": false,
    "blocker": null,
    "next": "Run the lab with its SIEM beside it and give the alert export (`red/lab/splunk_lab.py export`) to `rasd evidence --run`",
@@ -3022,10 +3022,10 @@
    ],
    "evidence": {
     "file": "detect/detections/T1560.001_archive_staged_for_collection/evidence.md",
-    "run_utc": "2026-12-16T12:28:41.445409Z",
-    "kept": "purple/lab_runs/azure-20261205/apt-20261216-122826",
+    "run_utc": "2026-12-21T18:30:30.077082Z",
+    "kept": "purple/lab_runs/hosted-50869658427/lab-windows",
     "proof": "reproducible",
-    "fresh_until": "2027-03-16",
+    "fresh_until": "2027-03-21",
     "operational_score": 45
    },
    "foundation": {
@@ -3090,7 +3090,7 @@
      "stage": "Lab run",
      "layer": "lab",
      "state": "passed",
-     "detail": "fired on FS01 at 2026-12-16 12:28 UTC, step archive_staging/archive_staging, bound by host and time window",
+     "detail": "fired on runnervm4wwbs at 2026-12-21 18:30 UTC, step archive_staging/archive_staging, bound by run token",
      "proof": "detect/detections/T1560.001_archive_staged_for_collection/evidence.md"
     },
     {
@@ -3098,7 +3098,7 @@
      "layer": "siem",
      "state": "missing",
      "detail": "the run that fired it had no SIEM beside it",
-     "proof": "purple/lab_runs/azure-20261205/apt-20261216-122826"
+     "proof": "purple/lab_runs/hosted-50869658427/lab-windows"
     },
     {
      "stage": "Cleanup",
@@ -3265,8 +3265,8 @@
    "also": [],
    "evidence": {
     "file": "detect/detections/T1595.003_decoy_web_path_request/evidence.md",
-    "run_utc": "2026-12-21T15:12:44.319000Z",
-    "kept": "purple/lab_runs/cloudvm-20261221/lab-web",
+    "run_utc": "2026-12-21T18:29:46.474000Z",
+    "kept": "purple/lab_runs/hosted-50869658427/lab-web",
     "proof": "reproducible",
     "fresh_until": "2027-03-21",
     "operational_score": 60
@@ -3333,7 +3333,7 @@
      "stage": "Lab run",
      "layer": "lab",
      "state": "passed",
-     "detail": "fired on vm at 2026-12-21 15:12 UTC, step decoy_web_path_probe/follow_robots_txt, bound by run token; client address",
+     "detail": "fired on ip-10-0-143-115 at 2026-12-21 18:29 UTC, step api_auth_testing/unauthenticated_calls, bound by host and time window; client address",
      "proof": "detect/detections/T1595.003_decoy_web_path_request/evidence.md"
     },
     {
@@ -3341,7 +3341,7 @@
      "layer": "siem",
      "state": "missing",
      "detail": "the run that fired it had no SIEM beside it",
-     "proof": "purple/lab_runs/cloudvm-20261221/lab-web"
+     "proof": "purple/lab_runs/hosted-50869658427/lab-web"
     },
     {
      "stage": "Cleanup",
@@ -3564,8 +3564,8 @@
      "stage": "Lab run",
      "layer": "lab",
      "state": "pending",
-     "detail": "no kept lab run has run its step yet",
-     "proof": "docs/EVIDENCE_PLAN.md"
+     "detail": "aws_cloudtrail_logging_stop/stop_and_delete did not run in hosted-50869658427/lab-linux: missing lab setting: RASD_AWS_LAB_ACCOUNT",
+     "proof": "purple/lab_runs/hosted-50869658427/lab-linux"
     },
     {
      "stage": "Live SIEM",
@@ -3669,8 +3669,8 @@
      "stage": "Lab run",
      "layer": "lab",
      "state": "pending",
-     "detail": "no kept lab run has run its step yet",
-     "proof": "docs/EVIDENCE_PLAN.md"
+     "detail": "azure_diagnostic_setting_removal/create_and_delete did not run in hosted-50869658427/lab-linux: missing lab setting: RASD_AZURE_RESOURCE_ID, RASD_AZURE_WORKSPACE_ID",
+     "proof": "purple/lab_runs/hosted-50869658427/lab-linux"
     },
     {
      "stage": "Live SIEM",

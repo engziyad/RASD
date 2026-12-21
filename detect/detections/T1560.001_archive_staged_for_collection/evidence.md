@@ -3,13 +3,13 @@ rasd_evidence: 1
 detection: T1560.001_archive_staged_for_collection
 technique: T1560.001
 result: fired
-run_utc: '2026-12-16T12:28:41.445409Z'
-host: FS01
+run_utc: '2026-12-21T18:30:30.077082Z'
+host: runnervm4wwbs
 test: archive_staging
 step: archive_staging
-marker: rasd_50c2b8d0
-bound_by: host and time window
-latency_seconds: 0.117
+marker: rasd_25005e93
+bound_by: run token
+latency_seconds: 0.061
 matched_events: 1
 cleanup: verified
 artifacts: []
@@ -17,18 +17,22 @@ siem: null
 inputs:
   results:
     file: emulation-results.json
-    sha256: b63934f94c5cc50dc285b428f0d1bb80fb68980008e4871174041bf828752b12
+    sha256: c033176ca9125e0d80ca6f0a8aeaa4f0bf2be2da88b20394b68a2177b616b771
   telemetry:
   - file: lab-export.jsonl
-    sha256: 392ce18a789b95506b0edb456f63d9a8dba5b559053f4e38142876865ff0fe05
-  - file: dc-export.jsonl
-    sha256: eb699a61c07e7e744ef62ca722a8626e492049a23390ef2dcdecf12ab812f360
+    sha256: ab1c5bc3e301439f6c3f69f0477cc32205a81d276adc2e4e3c5ad2701e518aa5
   profile: sysmon-native
+  manifest:
+    file: lab-run-manifest.json
+    sha256: e9714be8b55e06cbe864ffa31071eac87cbda988058470cf3202906790c8919d
+    verified:
+    - emulation-results.json
+    - lab-export.jsonl
   run:
-    file: apt-20261216-122826.zip
-    sha256: b2d73df348dab846977bcb988727e7502a117b857ecbb24642e1418362d12bd1
+    file: lab-windows.zip
+    sha256: 040042823048ef2c954bf5cd251be36fe3a69b9795836cf6760d25c977a2dc38
     sha256_file: matched
-  verification: standard
+  verification: strict
 operational_score: 45
 ---
 
@@ -37,9 +41,9 @@ operational_score: 45
 | | |
 |---|---|
 | Emulation step | Files staged and packed with the built-in tar.exe |
-| Host · user | FS01 · LAB\FS01$ |
-| Step window (UTC) | 2026-12-16T12:28:41.4454094Z → 2026-12-16T12:28:41.5859611Z |
-| First matching event (UTC) | 2026-12-16T12:28:41.562069 |
+| Host · user | runnervm4wwbs · runnervm4wwbs\runneradmin |
+| Step window (UTC) | 2026-12-21T18:30:30.0770824Z → 2026-12-21T18:30:30.2176735Z |
+| First matching event (UTC) | 2026-12-21T18:30:30.138340 |
 | Matching events | 1 |
 | SIEM alert | not provided |
 | Telemetry latency | 0.1 s - step start → the event is logged on the host |
@@ -47,7 +51,8 @@ operational_score: 45
 | SIEM pipeline delay | - |
 | DFIR artifacts | 0 collected and hashed |
 | Cleanup | verified |
-| Alert user | NT AUTHORITY\SYSTEM |
+| Alert user | runnervm4wwbs\runneradmin |
+| Note | carries this run's token rasd_25005e93 |
 
 ## Operational Score
 
@@ -67,13 +72,13 @@ operational_score: 45
   "Channel": "Microsoft-Windows-Sysmon/Operational",
   "Provider_Name": "Microsoft-Windows-Sysmon",
   "EventID": 1,
-  "TimeCreated": "2026-12-16T12:28:41.5620699Z",
-  "Computer": "FS01.lab.local",
-  "UtcTime": "2026-12-16 12:28:41.549",
+  "TimeCreated": "2026-12-21T18:30:30.1383405Z",
+  "Computer": "runnervm4wwbs",
+  "UtcTime": "2026-12-21 18:30:30.136",
   "Image": "C:\\Windows\\System32\\tar.exe",
   "OriginalFileName": "bsdtar",
-  "CommandLine": "\"C:\\Windows\\system32\\tar.exe\" -a -c -f C:\\ProgramData\\rasd_50c2b8d0\\archive_staging\\stage-rasd_50c2b8d0.zip -C C:\\ProgramData\\rasd_50c2b8d0\\archive_staging\\data .",
-  "User": "NT AUTHORITY\\SYSTEM"
+  "CommandLine": "\"C:\\Windows\\system32\\tar.exe\" -a -c -f C:\\ProgramData\\rasd_25005e93\\archive_staging\\stage-rasd_25005e93.zip -C C:\\ProgramData\\rasd_25005e93\\archive_staging\\data .",
+  "User": "runnervm4wwbs\\runneradmin"
 }
 ```
 
@@ -82,9 +87,9 @@ operational_score: 45
 Hash the raw files and compare them with `inputs` above, then re-run:
 
 ```bash
-rasd evidence --run apt-20261216-122826.zip dc-export.jsonl --dry-run
-rasd evidence --results emulation-results.json --logs lab-export.jsonl dc-export.jsonl --dry-run
-rasd explain T1560.001_archive_staged_for_collection --event '{"Channel": "Microsoft-Windows-Sysmon/Operational", "Provider_Name": "Microsoft-Windows-Sysmon", "EventID": 1, "TimeCreated": "2026-12-16T12:28:41.5620699Z", "Computer": "FS01.lab.local", "UtcTime": "2026-12-16 12:28:41.549", "Image": "C:\\Windows\\System32\\tar.exe", "OriginalFileName": "bsdtar", "CommandLine": "\"C:\\Windows\\system32\\tar.exe\" -a -c -f C:\\ProgramData\\rasd_50c2b8d0\\archive_staging\\stage-rasd_50c2b8d0.zip -C C:\\ProgramData\\rasd_50c2b8d0\\archive_staging\\data .", "User": "NT AUTHORITY\\SYSTEM"}'
+rasd evidence --run lab-windows.zip --strict --dry-run
+rasd evidence --results emulation-results.json --logs lab-export.jsonl --dry-run
+rasd explain T1560.001_archive_staged_for_collection --event '{"Channel": "Microsoft-Windows-Sysmon/Operational", "Provider_Name": "Microsoft-Windows-Sysmon", "EventID": 1, "TimeCreated": "2026-12-21T18:30:30.1383405Z", "Computer": "runnervm4wwbs", "UtcTime": "2026-12-21 18:30:30.136", "Image": "C:\\Windows\\System32\\tar.exe", "OriginalFileName": "bsdtar", "CommandLine": "\"C:\\Windows\\system32\\tar.exe\" -a -c -f C:\\ProgramData\\rasd_25005e93\\archive_staging\\stage-rasd_25005e93.zip -C C:\\ProgramData\\rasd_25005e93\\archive_staging\\data .", "User": "runnervm4wwbs\\runneradmin"}'
 ```
 
 <sub>Generated by RASD · Continuous Detection Assurance Framework</sub>

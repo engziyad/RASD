@@ -1,0 +1,16 @@
+rasd_lab_run: 1
+note: GitHub-hosted runners (windows-2022 and ubuntu-24.04), each marked as a RASD lab host for one run and discarded after it. No domain and no SIEM. Workflow run https://github.com/engziyad/RASD/actions/runs/50869658427 at commit 6c63cec414513f2953e9f422523edd384d9c1c66.
+parts:
+- name: lab-linux
+  run:
+  - lab-linux
+  - linux-export.jsonl
+  - canary-export.jsonl
+- name: lab-web
+  run:
+  - lab-web
+  - web-export.jsonl
+- name: lab-windows
+  run:
+  - lab-windows.zip
+  strict: true

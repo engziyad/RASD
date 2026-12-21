@@ -214,7 +214,7 @@
   "detect/detections/T1021.006_wsmprovhost_suspicious_child/public_evidence.md": "3ba59061313e9a1765fa8a6ab1e77cb85704e818ff375be21edc571006623a1d",
   "detect/detections/T1039_decoy_document_beacon/public_evidence.md": "d1d7574a6a9ce639090f17e0c73cc3e8808b6a88a3818991b1086560d234e398",
   "detect/detections/T1046_decoy_service_interaction/public_evidence.md": "8f96f6f97f86c6e4a892af13d340d3b31021fa2a2613b5f02a4f0b8b7313000d",
-  "detect/detections/T1047_process_created_through_wmi/public_evidence.md": "8f9d8138e7928426d0deb70053fe03bfbf6a998709bcf455effbed801293ef55",
+  "detect/detections/T1047_process_created_through_wmi/public_evidence.md": "d1b97365b03c4d2302fe74a13924c2c839e7d9472d69fb7224df2a1294455bd7",
   "detect/detections/T1053.003_crontab_noninteractive_install/public_evidence.md": "e44e932c648358c36d77ead01f040c9b57297ed288641b8438d1b9936eb95cb5",
   "detect/detections/T1053.005_powershell_scheduled_task_creation/public_evidence.md": "0ea294acb90e51314b9acc5a07b50d9c36cf2318f1070d631321b3382a786924",
   "detect/detections/T1053.005_schtasks_suspicious_creation/public_evidence.md": "fecf99859685eb91e46bfafb689b1285b3b3f10d7f20fac34f153e3567842d4e",
@@ -235,7 +235,7 @@
   "detect/detections/T1552.007_kubernetes_secret_read/public_evidence.md": "cb6cc04db1592e5d3948ef2f4c7db7e9bfc7b667a2688c097d0710e88fed4329",
   "detect/detections/T1558.003_honey_spn_ticket_request/public_evidence.md": "37e386e78d11982b7182195344dab61a03bbe39a32358b5b0a14f42569dab4cd",
   "detect/detections/T1558.003_kerberoasting_rc4_tgs/public_evidence.md": "fc8d87446c36cb14275169df8d5c81fef9dc9431c576229db459f210a1c84a77",
-  "detect/detections/T1560.001_archive_staged_for_collection/public_evidence.md": "984bce3879af9e206a0a942a85b46e9cbb5fb6ca6215b75726857c6c8db87881",
+  "detect/detections/T1560.001_archive_staged_for_collection/public_evidence.md": "4f857b59072e9f6aab81eed3e59b82e5b6badb6d328b7039796106d90087e93c",
   "detect/detections/T1569.002_suspicious_service_installation/public_evidence.md": "1a0848f0a125a98b500db69db188b5478d35fec69d95618c885ff148be8ae843",
   "detect/detections/T1595.003_decoy_web_path_request/public_evidence.md": "23d7e6aa23816b1627433fd133df0b8339005b6a4c535608956f40b2a88a35b4",
   "detect/detections/T1609_kubernetes_pod_exec/public_evidence.md": "2ea2423ce3324dfce28da7595c8737f2f21c86e501d8403fee8618d03124ae6a",
@@ -250,6 +250,6 @@
  "datasets_with_alerts": 138,
  "events_read": 1061703,
  "files": 245,
- "fingerprint": "dbc69718ce4af10f869fd05ac19e5d45b2fa2d1828f4eba408a8b918195506ee",
+ "fingerprint": "cdf8e13e3f03c0d76592bfd7b4aeac6f970b005b888af8b1818710ef2cde1b5e",
  "rasd_expected": 1
 }

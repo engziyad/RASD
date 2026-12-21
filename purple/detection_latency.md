@@ -10,7 +10,7 @@ Measured from the start of the emulation step. *Telemetry* is the time until the
 | T1021.006_wsmprovhost_suspicious_child | 0.992 s | 527.89 s | 526.898 s | 5/15 |
 | T1039_decoy_document_beacon | 1.83 s | 358.83 s | 357.0 s | 5/15 |
 | T1046_decoy_service_interaction | 0.029 s | 487.605 s | 487.576 s | 5/15 |
-| T1047_process_created_through_wmi | 0.158 s | not provided | - | 0/15 |
+| T1047_process_created_through_wmi | 0.039 s | not provided | - | 0/15 |
 | T1053.003_crontab_noninteractive_install | 0.015 s | 486.646 s | 486.631 s | 5/15 |
 | T1053.005_powershell_scheduled_task_creation | 0.086 s | 503.682 s | 503.596 s | 5/15 |
 | T1053.005_schtasks_suspicious_creation | 0.089 s | 508.198 s | 508.109 s | 5/15 |
@@ -31,9 +31,9 @@ Measured from the start of the emulation step. *Telemetry* is the time until the
 | T1552.007_kubernetes_secret_read | 0.622 s | not provided | - | 0/15 |
 | T1558.003_honey_spn_ticket_request | 10.279 s | 385.627 s | 375.348 s | 5/15 |
 | T1558.003_kerberoasting_rc4_tgs | 0.104 s | 539.769 s | 539.665 s | 5/15 |
-| T1560.001_archive_staged_for_collection | 0.117 s | not provided | - | 0/15 |
+| T1560.001_archive_staged_for_collection | 0.061 s | not provided | - | 0/15 |
 | T1569.002_suspicious_service_installation | 0.219 s | 491.01 s | 490.792 s | 5/15 |
-| T1595.003_decoy_web_path_request | 0.0 s | not provided | - | 0/15 |
+| T1595.003_decoy_web_path_request | 3.526 s | not provided | - | 0/15 |
 | T1609_kubernetes_pod_exec | 0.858 s | not provided | - | 0/15 |
 | T1685.002_aws_cloudtrail_logging_stopped | pending | pending | - | - |
 | T1685.002_azure_diagnostic_setting_deleted | pending | pending | - | - |

@@ -14,14 +14,14 @@ An Azure lab in the author's own subscription, with no production system in it: 
 
 | Part | Read as | Files | Size | Evidence it carries | Live SIEM |
 |---|---|---:|---:|---|---|
-| `apt-20261216-122826` | standard | 4 | 55 KB | 1: [T1560.001_archive_staged_for_collection](../../detect/detections/T1560.001_archive_staged_for_collection/evidence.md) | - |
+| `apt-20261216-122826` | standard | 4 | 55 KB | 0: - | - |
 | `deception-20261216-123031` | standard | 6 | 48 KB | 0: - | - |
 | `deception-20261219-120837` | standard | 10 | 55 KB | 6: [T1039_decoy_document_beacon](../../detect/detections/T1039_decoy_document_beacon/evidence.md), [T1059.001_powershell_encoded_command](../../detect/detections/T1059.001_powershell_encoded_command/evidence.md), [T1078.002_honey_account_authentication](../../detect/detections/T1078.002_honey_account_authentication/evidence.md), [T1547.001_registry_run_key_persistence](../../detect/detections/T1547.001_registry_run_key_persistence/evidence.md), [T1552.001_honey_file_access](../../detect/detections/T1552.001_honey_file_access/evidence.md), [T1558.003_honey_spn_ticket_request](../../detect/detections/T1558.003_honey_spn_ticket_request/evidence.md) | Splunk Enterprise 10.6.2.5: alert raised for 6 of 6; alerts no step asked for: `T1003.001_lsass_memory_access` (1), `T1558.003_kerberoasting_rc4_tgs` (1) |
 | `lab-20261205-053556` | strict | 10 | 368 KB | 10: [T1021.006_wsmprovhost_suspicious_child](../../detect/detections/T1021.006_wsmprovhost_suspicious_child/evidence.md), [T1053.005_powershell_scheduled_task_creation](../../detect/detections/T1053.005_powershell_scheduled_task_creation/evidence.md), [T1053.005_schtasks_suspicious_creation](../../detect/detections/T1053.005_schtasks_suspicious_creation/evidence.md), [T1110.003_password_spray_burst](../../detect/correlations/T1110.003_password_spray_burst/evidence.md), [T1558.003_kerberoasting_rc4_tgs](../../detect/detections/T1558.003_kerberoasting_rc4_tgs/evidence.md), [T1558.003_kerberoasting_volume](../../detect/correlations/T1558.003_kerberoasting_volume/evidence.md), [T1569.002_suspicious_service_installation](../../detect/detections/T1569.002_suspicious_service_installation/evidence.md), [T1685.005_event_log_clearing](../../detect/detections/T1685.005_event_log_clearing/evidence.md), [T1685.005_security_log_cleared](../../detect/detections/T1685.005_security_log_cleared/evidence.md), [T1685.005_system_log_cleared](../../detect/detections/T1685.005_system_log_cleared/evidence.md) | Splunk Enterprise 10.6.2.5: alert raised for 10 of 10; 31/31 saved searches ran to the end |
 | `lab-20261217-200227` | standard | 2 | 4 KB | 1: [T1490_shadow_copy_removed_from_powershell](../../detect/detections/T1490_shadow_copy_removed_from_powershell/evidence.md) | - |
 | `lab-20261218-113713` | standard | 2 | 5 KB | 2: [T1486_file_encryption_burst](../../detect/correlations/T1486_file_encryption_burst/evidence.md), [T1486_ransom_note_burst](../../detect/correlations/T1486_ransom_note_burst/evidence.md) | - |
 | `lab-honey-20261205` | standard | 7 | 70 KB | 0: - | Splunk Enterprise 10.6.2.5: alert raised for 0 of 0; alerts no step asked for: `T1021.006_wsmprovhost_suspicious_child` (1), `T1053.005_powershell_scheduled_task_creation` (1), `T1053.005_schtasks_suspicious_creation` (1), `T1059.001_powershell_encoded_command` (1), `T1078.002_honey_account_authentication` (1), `T1110.003_password_spray_burst` (1), `T1547.001_registry_run_key_persistence` (1), `T1558.003_honey_spn_ticket_request` (1), `T1558.003_kerberoasting_rc4_tgs` (1), `T1558.003_kerberoasting_volume` (1), `T1569.002_suspicious_service_installation` (1), `T1685.005_event_log_clearing` (1), `T1685.005_security_log_cleared` (1), `T1685.005_system_log_cleared` (1) |
-| `lotl-20261216-114607` | standard | 2 | 10 KB | 1: [T1047_process_created_through_wmi](../../detect/detections/T1047_process_created_through_wmi/evidence.md) | - |
+| `lotl-20261216-114607` | standard | 2 | 10 KB | 0: - | - |
 | `ransomware-20261216-114405` | standard | 2 | 9 KB | 0: - | - |
 | `ransomware-20261217-194504` | standard | 2 | 9 KB | 0: - | - |
 | `ransomware-20261218-110820` | standard | 2 | 14 KB | 1: [T1490_shadow_copy_deletion](../../detect/detections/T1490_shadow_copy_deletion/evidence.md) | - |
@@ -62,7 +62,7 @@ A disposable Ubuntu 24.04 cloud VM, marked as a RASD lab host for one run and di
 
 | Part | Read as | Files | Size | Evidence it carries | Live SIEM |
 |---|---|---:|---:|---|---|
-| `lab-web` | standard | 4 | 2 KB | 1: [T1595.003_decoy_web_path_request](../../detect/detections/T1595.003_decoy_web_path_request/evidence.md) | - |
+| `lab-web` | standard | 4 | 2 KB | 0: - | - |
 
 Read it yourself, from the repository root:
 
@@ -100,6 +100,24 @@ Read it yourself, from the repository root:
 
 ```bash
 rasd evidence --run purple/lab_runs/hosted-49157217113/lab-kubernetes/lab-kubernetes purple/lab_runs/hosted-49157217113/lab-kubernetes/audit.jsonl --dry-run
+```
+
+## hosted-50869658427
+
+GitHub-hosted runners (windows-2022 and ubuntu-24.04), each marked as a RASD lab host for one run and discarded after it. No domain and no SIEM. Workflow run https://github.com/engziyad/RASD/actions/runs/50869658427 at commit 6c63cec414513f2953e9f422523edd384d9c1c66.
+
+| Part | Read as | Files | Size | Evidence it carries | Live SIEM |
+|---|---|---:|---:|---|---|
+| `lab-linux` | standard | 9 | 82 KB | 0: - | - |
+| `lab-web` | standard | 9 | 23 KB | 1: [T1595.003_decoy_web_path_request](../../detect/detections/T1595.003_decoy_web_path_request/evidence.md) | - |
+| `lab-windows` | strict | 2 | 19 KB | 2: [T1047_process_created_through_wmi](../../detect/detections/T1047_process_created_through_wmi/evidence.md), [T1560.001_archive_staged_for_collection](../../detect/detections/T1560.001_archive_staged_for_collection/evidence.md) | - |
+
+Read it yourself, from the repository root:
+
+```bash
+rasd evidence --run purple/lab_runs/hosted-50869658427/lab-linux/lab-linux purple/lab_runs/hosted-50869658427/lab-linux/linux-export.jsonl purple/lab_runs/hosted-50869658427/lab-linux/canary-export.jsonl --dry-run
+rasd evidence --run purple/lab_runs/hosted-50869658427/lab-web/lab-web purple/lab_runs/hosted-50869658427/lab-web/web-export.jsonl --dry-run
+rasd evidence --run purple/lab_runs/hosted-50869658427/lab-windows/lab-windows.zip --strict --dry-run
 ```
 
 ## Evidence whose run is not kept

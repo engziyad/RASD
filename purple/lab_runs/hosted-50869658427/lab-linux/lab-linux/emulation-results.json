@@ -1,0 +1,353 @@
+[
+  {
+    "technique": "T1685.002",
+    "test": "aws_cloudtrail_logging_stop",
+    "step": "stop_and_delete",
+    "name": "Create a trail named after the marker in the lab account, start it, stop it, then delete it",
+    "detections": [
+      "T1685.002_aws_cloudtrail_logging_stopped"
+    ],
+    "correlations": [],
+    "status": "skipped",
+    "reason": "missing lab setting: RASD_AWS_LAB_ACCOUNT",
+    "host": "runnervmdxvd2",
+    "host_ips": [
+      "10.1.0.150"
+    ],
+    "user": "runner",
+    "marker": "rasd_ca3c5d0b",
+    "bind": {
+      "T1685.002_aws_cloudtrail_logging_stopped": "{marker}"
+    },
+    "utc_start": null,
+    "utc_end": null,
+    "error": null,
+    "cleanup": "not-run",
+    "artifacts": []
+  },
+  {
+    "technique": "T1098.001",
+    "test": "aws_iam_login_profile",
+    "step": "login_profile",
+    "name": "Create an IAM user named after the marker in the lab account, give it a console password, then remove both",
+    "detections": [
+      "T1098.001_aws_login_profile_created"
+    ],
+    "correlations": [],
+    "status": "skipped",
+    "reason": "missing lab setting: RASD_AWS_LAB_ACCOUNT",
+    "host": "runnervmdxvd2",
+    "host_ips": [
+      "10.1.0.150"
+    ],
+    "user": "runner",
+    "marker": "rasd_ca3c5d0b",
+    "bind": {
+      "T1098.001_aws_login_profile_created": "{marker}"
+    },
+    "utc_start": null,
+    "utc_end": null,
+    "error": null,
+    "cleanup": "not-run",
+    "artifacts": []
+  },
+  {
+    "technique": "T1685.002",
+    "test": "azure_diagnostic_setting_removal",
+    "step": "create_and_delete",
+    "name": "Create a diagnostic setting named after the marker on a lab resource, then delete it",
+    "detections": [
+      "T1685.002_azure_diagnostic_setting_deleted"
+    ],
+    "correlations": [],
+    "status": "skipped",
+    "reason": "missing lab setting: RASD_AZURE_RESOURCE_ID, RASD_AZURE_WORKSPACE_ID",
+    "host": "runnervmdxvd2",
+    "host_ips": [
+      "10.1.0.150"
+    ],
+    "user": "runner",
+    "marker": "rasd_ca3c5d0b",
+    "bind": {
+      "T1685.002_azure_diagnostic_setting_deleted": "{marker}"
+    },
+    "utc_start": null,
+    "utc_end": null,
+    "error": null,
+    "cleanup": "not-run",
+    "artifacts": []
+  },
+  {
+    "technique": "T1098.003",
+    "test": "azure_role_assignment",
+    "step": "role_assignment",
+    "name": "Create a managed identity named after the marker, give it Contributor on the lab resource group, then remove the role and the identity",
+    "detections": [
+      "T1098.003_azure_privileged_role_assigned"
+    ],
+    "correlations": [],
+    "status": "skipped",
+    "reason": "missing lab setting: RASD_AZURE_LAB_SUBSCRIPTION, RASD_AZURE_LAB_RESOURCE_GROUP",
+    "host": "runnervmdxvd2",
+    "host_ips": [
+      "10.1.0.150"
+    ],
+    "user": "runner",
+    "marker": "rasd_ca3c5d0b",
+    "bind": {
+      "T1098.003_azure_privileged_role_assigned": "{marker}"
+    },
+    "utc_start": null,
+    "utc_end": null,
+    "error": null,
+    "cleanup": "not-run",
+    "artifacts": []
+  },
+  {
+    "technique": "T1053.003",
+    "test": "cron_persistence",
+    "step": "crontab_entry",
+    "name": "Add a crontab line that echoes the marker every 30 minutes",
+    "detections": [
+      "T1053.003_crontab_noninteractive_install"
+    ],
+    "correlations": [],
+    "status": "executed",
+    "reason": null,
+    "host": "runnervmdxvd2",
+    "host_ips": [
+      "10.1.0.150"
+    ],
+    "user": "runner",
+    "marker": "rasd_ca3c5d0b",
+    "bind": {},
+    "utc_start": "2026-12-21T18:30:01.519Z",
+    "utc_end": "2026-12-21T18:30:01.531Z",
+    "error": null,
+    "cleanup": "verified",
+    "artifacts": [
+      {
+        "path": "/home/runner/work/_temp/lab-linux/cron_persistence/crontab-rasd_ca3c5d0b.txt",
+        "sha256": "4748bc36c5ef708667182166f6a8c30927b86620a310f1d7ed65f5d7bbbf8371"
+      }
+    ]
+  },
+  {
+    "technique": "T1046",
+    "test": "decoy_service_probe",
+    "step": "probe_decoy_services",
+    "name": "TCP connection to the decoy's SSH port, then one login attempt on its web portal",
+    "detections": [
+      "T1046_decoy_service_interaction"
+    ],
+    "correlations": [],
+    "status": "executed",
+    "reason": null,
+    "host": "runnervmdxvd2",
+    "host_ips": [
+      "10.1.0.150",
+      "172.17.0.1"
+    ],
+    "user": "runner",
+    "marker": "rasd_ca3c5d0b",
+    "bind": {
+      "T1046_decoy_service_interaction": "{marker}"
+    },
+    "utc_start": "2026-12-21T18:30:01.547Z",
+    "utc_end": "2026-12-21T18:30:01.569Z",
+    "error": null,
+    "cleanup": "verified",
+    "artifacts": []
+  },
+  {
+    "technique": "T1098.001",
+    "test": "entra_app_credential",
+    "step": "app_credential",
+    "name": "Register an application named after the marker, add a client secret to it, then delete and purge the application",
+    "detections": [
+      "T1098.001_entra_application_credential_added"
+    ],
+    "correlations": [],
+    "status": "skipped",
+    "reason": "missing lab setting: RASD_ENTRA_LAB_TENANT",
+    "host": "runnervmdxvd2",
+    "host_ips": [
+      "10.1.0.150"
+    ],
+    "user": "runner",
+    "marker": "rasd_ca3c5d0b",
+    "bind": {
+      "T1098.001_entra_application_credential_added": "{marker}"
+    },
+    "utc_start": null,
+    "utc_end": null,
+    "error": null,
+    "cleanup": "not-run",
+    "artifacts": []
+  },
+  {
+    "technique": "T1098.003",
+    "test": "entra_directory_role",
+    "step": "directory_role",
+    "name": "Register an application named after the marker, give its service principal the Directory Readers role, then remove the role and delete and purge the application",
+    "detections": [
+      "T1098.003_entra_directory_role_assigned"
+    ],
+    "correlations": [],
+    "status": "skipped",
+    "reason": "missing lab setting: RASD_ENTRA_LAB_TENANT",
+    "host": "runnervmdxvd2",
+    "host_ips": [
+      "10.1.0.150"
+    ],
+    "user": "runner",
+    "marker": "rasd_ca3c5d0b",
+    "bind": {
+      "T1098.003_entra_directory_role_assigned": "{marker}"
+    },
+    "utc_start": null,
+    "utc_end": null,
+    "error": null,
+    "cleanup": "not-run",
+    "artifacts": []
+  },
+  {
+    "technique": "T1098.006",
+    "test": "k8s_cluster_admin_binding",
+    "step": "admin_binding",
+    "name": "Create a namespace named after the marker with two service accounts, bind cluster-admin to one with a ClusterRoleBinding and a RoleBinding, bind edit to the other, bind a near-admin ClusterRole under a controller's name, have a cluster-admin binding refused, then delete everything",
+    "detections": [
+      "T1098.006_kubernetes_cluster_admin_binding"
+    ],
+    "correlations": [],
+    "status": "skipped",
+    "reason": "missing lab setting: RASD_K8S_LAB_CONTEXT",
+    "host": "runnervmdxvd2",
+    "host_ips": [
+      "10.1.0.150"
+    ],
+    "user": "runner",
+    "marker": "rasd_ca3c5d0b",
+    "bind": {
+      "T1098.006_kubernetes_cluster_admin_binding": "rasd-{hex}"
+    },
+    "utc_start": null,
+    "utc_end": null,
+    "error": null,
+    "cleanup": "not-run",
+    "artifacts": []
+  },
+  {
+    "technique": "T1609",
+    "test": "k8s_pod_exec",
+    "step": "pod_exec",
+    "name": "Create a namespace named after the marker with a pod, run id in it as the admin over WebSocket and over SPDY and with a service account's token, have a token without the right refused, add a debug container, then delete the namespace",
+    "detections": [
+      "T1609_kubernetes_pod_exec"
+    ],
+    "correlations": [],
+    "status": "skipped",
+    "reason": "missing lab setting: RASD_K8S_LAB_CONTEXT",
+    "host": "runnervmdxvd2",
+    "host_ips": [
+      "10.1.0.150"
+    ],
+    "user": "runner",
+    "marker": "rasd_ca3c5d0b",
+    "bind": {
+      "T1609_kubernetes_pod_exec": "rasd-{hex}"
+    },
+    "utc_start": null,
+    "utc_end": null,
+    "error": null,
+    "cleanup": "not-run",
+    "artifacts": []
+  },
+  {
+    "technique": "T1552.007",
+    "test": "k8s_secret_read",
+    "step": "secret_read",
+    "name": "Create a namespace named after the marker with a Secret and a service account, read the Secret as the admin and list Secrets with the service account's token, then delete the namespace",
+    "detections": [
+      "T1552.007_kubernetes_secret_read"
+    ],
+    "correlations": [],
+    "status": "skipped",
+    "reason": "missing lab setting: RASD_K8S_LAB_CONTEXT",
+    "host": "runnervmdxvd2",
+    "host_ips": [
+      "10.1.0.150"
+    ],
+    "user": "runner",
+    "marker": "rasd_ca3c5d0b",
+    "bind": {
+      "T1552.007_kubernetes_secret_read": "rasd-{hex}"
+    },
+    "utc_start": null,
+    "utc_end": null,
+    "error": null,
+    "cleanup": "not-run",
+    "artifacts": []
+  },
+  {
+    "technique": "T1083",
+    "test": "privilege_escalation_checks",
+    "step": "privesc_recon",
+    "name": "sudo -n -l, SUID and capability search, sensitive file and PATH checks",
+    "detections": [],
+    "correlations": [],
+    "status": "executed",
+    "reason": null,
+    "host": "runnervmdxvd2",
+    "host_ips": [
+      "10.1.0.150"
+    ],
+    "user": "runner",
+    "marker": "rasd_ca3c5d0b",
+    "bind": {},
+    "utc_start": "2026-12-21T18:30:01.571Z",
+    "utc_end": "2026-12-21T18:31:33.512Z",
+    "error": null,
+    "cleanup": "verified",
+    "artifacts": [
+      {
+        "path": "/home/runner/work/_temp/lab-linux/privilege_escalation_checks/capabilities-rasd_ca3c5d0b.txt",
+        "sha256": "bde17d182a77131fe6a62cfa61c15ba3d52b2cc418ce6d4eb8d9d917cf2115dc"
+      },
+      {
+        "path": "/home/runner/work/_temp/lab-linux/privilege_escalation_checks/sudo-l-rasd_ca3c5d0b.txt",
+        "sha256": "5308fd95281983cde4e60a4d31de28f05c0bf90930b4a00e02854c23c02c9d1d"
+      },
+      {
+        "path": "/home/runner/work/_temp/lab-linux/privilege_escalation_checks/suid-rasd_ca3c5d0b.txt",
+        "sha256": "7af6764e18cf648ffa14ec75de339aa098f5e59bd05b4b6568da03cb33213de9"
+      }
+    ]
+  },
+  {
+    "technique": "T1059.004",
+    "test": "suspicious_shell_execution",
+    "step": "shell_patterns",
+    "name": "Base64 command piped into sh, then a script executed from /tmp",
+    "detections": [
+      "T1059.004_linux_suspicious_shell_execution"
+    ],
+    "correlations": [],
+    "status": "executed",
+    "reason": null,
+    "host": "runnervmdxvd2",
+    "host_ips": [
+      "10.1.0.150"
+    ],
+    "user": "runner",
+    "marker": "rasd_ca3c5d0b",
+    "bind": {
+      "T1059.004_linux_suspicious_shell_execution": "{marker}"
+    },
+    "utc_start": "2026-12-21T18:31:33.514Z",
+    "utc_end": "2026-12-21T18:31:33.528Z",
+    "error": null,
+    "cleanup": "verified",
+    "artifacts": []
+  }
+]

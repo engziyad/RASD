@@ -1,0 +1,68 @@
+{
+  "conclusions": {
+    "T1190_object_id_enumeration": {
+      "bound_by": "host and time window; client address",
+      "cleanup": "verified",
+      "evidence_sha256": "19805de1179ae9e2e5dc5e6caec44f1740f87af5bfe381d89cee19548eda112f",
+      "host": "ip-10-0-143-115",
+      "latency_seconds": 0.461,
+      "result": "fired",
+      "rule_sha256": "152c56e2891254970e0184a7cba01c691934a78e92a497f1e587123f8462a9a8",
+      "run_utc": "2026-12-21T18:29:51.539000Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "walk_object_ids",
+      "test": "idor_testing"
+    },
+    "T1595.003_api_auth_probing": {
+      "bound_by": "host and time window; client address",
+      "cleanup": "verified",
+      "evidence_sha256": "8d98e4570cb5e5813202d6b88555f4e8aa60819a3e22604f5d8cefd6fb2ff563",
+      "host": "ip-10-0-143-115",
+      "latency_seconds": 1.526,
+      "result": "fired",
+      "rule_sha256": "120fdca62e6a46dbaa357790296b8804654a1782fa9a0471deba73a61580850b",
+      "run_utc": "2026-12-21T18:29:46.474000Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "unauthenticated_calls",
+      "test": "api_auth_testing"
+    },
+    "T1595.003_decoy_web_path_request": {
+      "bound_by": "host and time window; client address",
+      "cleanup": "verified",
+      "evidence_sha256": "2023cdfb133819790c108fbcddf7b5950a5eaca5ef530d1d9437e23b3ced2132",
+      "host": "ip-10-0-143-115",
+      "latency_seconds": 3.526,
+      "result": "fired",
+      "rule_sha256": "06781362dd01f326f929e42ca1a4b9394b63b81f50744c751b00e13b2c19414f",
+      "run_utc": "2026-12-21T18:29:46.474000Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "unauthenticated_calls",
+      "test": "api_auth_testing"
+    }
+  },
+  "conclusions_sha256": "e6928a650178db62fa7ff21d15eaf361d659a02f3c585063056f68fb76dc361c",
+  "environment": {
+    "rasd_version": "2.0.0",
+    "splunk_apps": "b9db2f44face713b6243f6ae5d73d172a351225a4f5f18022d5e5f148555bc3b",
+    "sysmon_linux": "241bea907f49be61bcb0b92a44268812a67df501d067996e2bc0188983936361",
+    "sysmon_windows": "caf8bda95801d5a26ef0e85c03f39eac9042fcfbc20a26c90c348da72d3d008c"
+  },
+  "files": {
+    "lab-web/lab-web/api_auth_testing/api_auth_testing-findings.json": "4bd1abb9e3fb2baf2e84081f00288e49765a67d18dd425752cb9e33b3220a796",
+    "lab-web/lab-web/decoy_web_path_probe/decoy_web_path_probe-findings.json": "932aee325f8fc477195d0979536bf0ab54d8fa7ac9a2c9e0166c822799ca6483",
+    "lab-web/lab-web/emulation-results.json": "dab6c92ef1f3a92c60fce11b4e703a893ddc2df0b32ee1dd9923d831d078f008",
+    "lab-web/lab-web/file_upload_testing/file_upload_testing-findings.json": "0b017ed00541016c531260f7e6a3dde45c39861eb845a3d70f92c5245a8c564e",
+    "lab-web/lab-web/idor_testing/idor_testing-findings.json": "d74480494e189470a557a1d36cf7ff9746aac60d71cb1813cdf7541bc822d296",
+    "lab-web/lab-web/jwt_testing/jwt_testing-findings.json": "929e90f8c1214ab7a090599cca8821f92291a9e4d9fb41b8ac529c82395594c4",
+    "lab-web/lab-web/security_headers_testing/security_headers_testing-findings.json": "0afbffa88d1aa6a91fb07e0fd314b33c96ae984a3483cd219f50f393dd384ae0",
+    "lab-web/web-export.jsonl": "8c6c62dd5dc6675e9d472c8904c2396e81be4c0dc4d65d7e8e611e5a26e27b7b"
+  },
+  "rasd_attest": 1,
+  "subject": "hosted-50869658427/lab-web"
+}

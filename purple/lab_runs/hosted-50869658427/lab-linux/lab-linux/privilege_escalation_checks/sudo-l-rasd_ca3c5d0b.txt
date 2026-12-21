@@ -1,0 +1,5 @@
+Matching Defaults entries for runner on runnervmdxvd2:
+    env_reset, mail_badpass, secure_path=/usr/local/sbin\:/usr/local/bin\:/usr/sbin\:/usr/bin\:/sbin\:/bin\:/snap/bin, use_pty
+
+User runner may run the following commands on runnervmdxvd2:
+    (ALL) NOPASSWD: ALL

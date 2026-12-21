@@ -67,8 +67,8 @@ DFIR readiness **90/100** (missing: siem timeline) · severity medium · contrac
 
 **Expected timeline** (the kept lab run)
 
-- T+0 s: the emulation step started on FS01 (2026-12-16T12:28:41.445409Z, test `archive_staging`)
-- T+0.117 s: the matching event was written on the host (1 event(s))
+- T+0 s: the emulation step started on runnervm4wwbs (2026-12-21T18:30:30.077082Z, test `archive_staging`)
+- T+0.061 s: the matching event was written on the host (1 event(s))
 - cleanup: verified
 
 **Commands**

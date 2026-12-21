@@ -220,8 +220,8 @@ DFIR readiness **90/100** (missing: siem timeline) · severity high · contract 
 
 **Expected timeline** (the kept lab run)
 
-- T+0 s: the emulation step started on FS01 (2026-12-16T11:46:11.772719Z, test `wmi_process_create`)
-- T+0.158 s: the matching event was written on the host (1 event(s))
+- T+0 s: the emulation step started on runnervm4wwbs (2026-12-21T18:31:10.012336Z, test `wmi_process_create`)
+- T+0.039 s: the matching event was written on the host (1 event(s))
 - cleanup: verified
 
 **Commands**

@@ -1,0 +1,67 @@
+{
+  "conclusions": {
+    "T1046_decoy_service_interaction": {
+      "bound_by": "run token; client address",
+      "cleanup": "verified",
+      "evidence_sha256": "752f8e514d84608d3ae2336de5f142a816a3107a2007c897b8706a30eb75a3bd",
+      "host": "runnervmdxvd2",
+      "latency_seconds": 0.021,
+      "result": "fired",
+      "rule_sha256": "220e6323e033cff21326ccbe1f8c95c18c41f59ba7a133d8abb698195c12c057",
+      "run_utc": "2026-12-21T18:30:01.547000Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "probe_decoy_services",
+      "test": "decoy_service_probe"
+    },
+    "T1053.003_crontab_noninteractive_install": {
+      "bound_by": "host and time window",
+      "cleanup": "verified",
+      "evidence_sha256": "932a7cd37b3c44e9d8f75f342156d6c2f137cadd84cfd30e5389d6ad3bdf589d",
+      "host": "runnervmdxvd2",
+      "latency_seconds": 0.01,
+      "result": "fired",
+      "rule_sha256": "c3b81954969c81fb5e45baf7aa2cb220af3d325e02ef309b085d6a34ba1f5538",
+      "run_utc": "2026-12-21T18:30:01.519000Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "crontab_entry",
+      "test": "cron_persistence"
+    },
+    "T1059.004_linux_suspicious_shell_execution": {
+      "bound_by": "run token",
+      "cleanup": "verified",
+      "evidence_sha256": "fa4ca672f15dce6f4728674830ce39307b5622ee7a7ca7f04781340168c2a53d",
+      "host": "runnervmdxvd2",
+      "latency_seconds": 0.01,
+      "result": "fired",
+      "rule_sha256": "932ffc473b1fc4b8cc1e9df2a6bb79f87034116793e08653422d3967bd66fb1d",
+      "run_utc": "2026-12-21T18:31:33.514000Z",
+      "siem_alerts": null,
+      "siem_latency_seconds": null,
+      "siem_platform": null,
+      "step": "shell_patterns",
+      "test": "suspicious_shell_execution"
+    }
+  },
+  "conclusions_sha256": "ca37448479e24540bcf939097272cd05e501a6c3adae5a87680f1811d42832b9",
+  "environment": {
+    "rasd_version": "2.0.0",
+    "splunk_apps": "b9db2f44face713b6243f6ae5d73d172a351225a4f5f18022d5e5f148555bc3b",
+    "sysmon_linux": "241bea907f49be61bcb0b92a44268812a67df501d067996e2bc0188983936361",
+    "sysmon_windows": "caf8bda95801d5a26ef0e85c03f39eac9042fcfbc20a26c90c348da72d3d008c"
+  },
+  "files": {
+    "lab-linux/canary-export.jsonl": "fd86caad3d18498547add2d68c6d8df541c99a0e2f6f1d13d49715082e553410",
+    "lab-linux/lab-linux/cron_persistence/crontab-rasd_ca3c5d0b.txt": "4748bc36c5ef708667182166f6a8c30927b86620a310f1d7ed65f5d7bbbf8371",
+    "lab-linux/lab-linux/emulation-results.json": "d8a9986250d1eb3b9a41c59945badeac3e550dcbdb4f665eb2138c8883c0c107",
+    "lab-linux/lab-linux/privilege_escalation_checks/capabilities-rasd_ca3c5d0b.txt": "bde17d182a77131fe6a62cfa61c15ba3d52b2cc418ce6d4eb8d9d917cf2115dc",
+    "lab-linux/lab-linux/privilege_escalation_checks/sudo-l-rasd_ca3c5d0b.txt": "5308fd95281983cde4e60a4d31de28f05c0bf90930b4a00e02854c23c02c9d1d",
+    "lab-linux/lab-linux/privilege_escalation_checks/suid-rasd_ca3c5d0b.txt": "7af6764e18cf648ffa14ec75de339aa098f5e59bd05b4b6568da03cb33213de9",
+    "lab-linux/linux-export.jsonl": "806112fb10dfae338c2b168d3c1b9fa11b68c19d092403b1df6003defda00571"
+  },
+  "rasd_attest": 1,
+  "subject": "hosted-50869658427/lab-linux"
+}

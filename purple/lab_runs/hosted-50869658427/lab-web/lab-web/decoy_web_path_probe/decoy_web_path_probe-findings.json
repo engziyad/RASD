@@ -1,0 +1,31 @@
+{
+  "test": "decoy_web_path_probe",
+  "marker": "rasd_1f11b0ea",
+  "target": "http://127.0.0.1:8081",
+  "findings": [
+    {
+      "check": "GET /robots.txt",
+      "result": "PASS",
+      "detail": "HTTP 200: 1 path(s) crawlers are asked to stay out of"
+    },
+    {
+      "check": "GET /api/v1/backup",
+      "result": "PASS",
+      "detail": "HTTP 401: refused, and the request is in the server's log"
+    }
+  ],
+  "requests": [
+    {
+      "time": "2026-12-21T18:29:50Z",
+      "method": "GET",
+      "path": "/robots.txt",
+      "status": 200
+    },
+    {
+      "time": "2026-12-21T18:29:50Z",
+      "method": "GET",
+      "path": "/api/v1/backup",
+      "status": 401
+    }
+  ]
+}

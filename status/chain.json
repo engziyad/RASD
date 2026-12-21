@@ -43,13 +43,13 @@
     },
     "raised": {
      "grade": "open",
-     "why": "its step is opt-in (it dumps LSASS memory), so it runs only on a lab VM of your own, from a snapshot; the run hosted-45453509158/lab-windows recorded for lsass_memory_access/comsvcs_minidump: skipped, \"opt-in: add -IncludeCredentialAccess\"",
-     "proof": "purple/lab_runs/hosted-45453509158/lab-windows"
+     "why": "its step is opt-in (it dumps LSASS memory), so it runs only on a lab VM of your own, from a snapshot; the run hosted-50869658427/lab-windows recorded for lsass_memory_access/comsvcs_minidump: skipped, \"opt-in: add -IncludeCredentialAccess\"",
+     "proof": "purple/lab_runs/hosted-50869658427/lab-windows"
     }
    },
    "weakest": "raised",
    "weakest_grade": "open",
-   "quiet": "Not evidence yet: Raised is open. Its step is opt-in (it dumps LSASS memory), so it runs only on a lab VM of your own, from a snapshot; the run hosted-45453509158/lab-windows recorded for lsass_memory_access/comsvcs_minidump: skipped, \"opt-in: add -IncludeCredentialAccess\".",
+   "quiet": "Not evidence yet: Raised is open. Its step is opt-in (it dumps LSASS memory), so it runs only on a lab VM of your own, from a snapshot; the run hosted-50869658427/lab-windows recorded for lsass_memory_access/comsvcs_minidump: skipped, \"opt-in: add -IncludeCredentialAccess\".",
    "unmapped_stages": []
   },
   {
@@ -163,7 +163,7 @@
    "links": {
     "seen": {
      "grade": "witnessed",
-     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-16 11:46 UTC, step wmi_process_create/wmi_process_create, bound by host and time window",
+     "why": "a lab host recorded its attack step: fired on runnervm4wwbs at 2026-12-21 18:31 UTC, step wmi_process_create/wmi_process_create, bound by run token",
      "proof": "detect/detections/T1047_process_created_through_wmi/evidence.md"
     },
     "delivered": {
@@ -183,13 +183,13 @@
     },
     "raised": {
      "grade": "open",
-     "why": "fired on FS01 at 2026-12-16 11:46 UTC, step wmi_process_create/wmi_process_create, bound by host and time window",
+     "why": "fired on runnervm4wwbs at 2026-12-21 18:31 UTC, step wmi_process_create/wmi_process_create, bound by run token",
      "proof": "detect/detections/T1047_process_created_through_wmi/evidence.md"
     }
    },
    "weakest": "raised",
    "weakest_grade": "open",
-   "quiet": "Not evidence yet: Raised is open. Fired on FS01 at 2026-12-16 11:46 UTC, step wmi_process_create/wmi_process_create, bound by host and time window.",
+   "quiet": "Not evidence yet: Raised is open. Fired on runnervm4wwbs at 2026-12-21 18:31 UTC, step wmi_process_create/wmi_process_create, bound by run token.",
    "unmapped_stages": []
   },
   {
@@ -428,13 +428,13 @@
     },
     "raised": {
      "grade": "open",
-     "why": "no kept lab run has run its step yet",
-     "proof": "docs/EVIDENCE_PLAN.md"
+     "why": "aws_iam_login_profile/login_profile did not run in hosted-50869658427/lab-linux: missing lab setting: RASD_AWS_LAB_ACCOUNT",
+     "proof": "purple/lab_runs/hosted-50869658427/lab-linux"
     }
    },
    "weakest": "raised",
    "weakest_grade": "open",
-   "quiet": "Not evidence yet: Raised is open. No kept lab run has run its step yet.",
+   "quiet": "Not evidence yet: Raised is open. Aws_iam_login_profile/login_profile did not run in hosted-50869658427/lab-linux: missing lab setting: RASD_AWS_LAB_ACCOUNT.",
    "unmapped_stages": []
   },
   {
@@ -463,13 +463,13 @@
     },
     "raised": {
      "grade": "open",
-     "why": "no kept lab run has run its step yet",
-     "proof": "docs/EVIDENCE_PLAN.md"
+     "why": "entra_app_credential/app_credential did not run in hosted-50869658427/lab-linux: missing lab setting: RASD_ENTRA_LAB_TENANT",
+     "proof": "purple/lab_runs/hosted-50869658427/lab-linux"
     }
    },
    "weakest": "raised",
    "weakest_grade": "open",
-   "quiet": "Not evidence yet: Raised is open. No kept lab run has run its step yet.",
+   "quiet": "Not evidence yet: Raised is open. Entra_app_credential/app_credential did not run in hosted-50869658427/lab-linux: missing lab setting: RASD_ENTRA_LAB_TENANT.",
    "unmapped_stages": []
   },
   {
@@ -498,13 +498,13 @@
     },
     "raised": {
      "grade": "open",
-     "why": "no kept lab run has run its step yet",
-     "proof": "docs/EVIDENCE_PLAN.md"
+     "why": "azure_role_assignment/role_assignment did not run in hosted-50869658427/lab-linux: missing lab setting: RASD_AZURE_LAB_SUBSCRIPTION, RASD_AZURE_LAB_RESOURCE_GROUP",
+     "proof": "purple/lab_runs/hosted-50869658427/lab-linux"
     }
    },
    "weakest": "raised",
    "weakest_grade": "open",
-   "quiet": "Not evidence yet: Raised is open. No kept lab run has run its step yet.",
+   "quiet": "Not evidence yet: Raised is open. Azure_role_assignment/role_assignment did not run in hosted-50869658427/lab-linux: missing lab setting: RASD_AZURE_LAB_SUBSCRIPTION, RASD_AZURE_LAB_RESOURCE_GROUP.",
    "unmapped_stages": []
   },
   {
@@ -533,13 +533,13 @@
     },
     "raised": {
      "grade": "open",
-     "why": "no kept lab run has run its step yet",
-     "proof": "docs/EVIDENCE_PLAN.md"
+     "why": "entra_directory_role/directory_role did not run in hosted-50869658427/lab-linux: missing lab setting: RASD_ENTRA_LAB_TENANT",
+     "proof": "purple/lab_runs/hosted-50869658427/lab-linux"
     }
    },
    "weakest": "raised",
    "weakest_grade": "open",
-   "quiet": "Not evidence yet: Raised is open. No kept lab run has run its step yet.",
+   "quiet": "Not evidence yet: Raised is open. Entra_directory_role/directory_role did not run in hosted-50869658427/lab-linux: missing lab setting: RASD_ENTRA_LAB_TENANT.",
    "unmapped_stages": []
   },
   {
@@ -898,7 +898,7 @@
    "links": {
     "seen": {
      "grade": "witnessed",
-     "why": "a lab host recorded its attack step: fired on FS01 at 2026-12-16 12:28 UTC, step archive_staging/archive_staging, bound by host and time window",
+     "why": "a lab host recorded its attack step: fired on runnervm4wwbs at 2026-12-21 18:30 UTC, step archive_staging/archive_staging, bound by run token",
      "proof": "detect/detections/T1560.001_archive_staged_for_collection/evidence.md"
     },
     "delivered": {
@@ -918,13 +918,13 @@
     },
     "raised": {
      "grade": "open",
-     "why": "fired on FS01 at 2026-12-16 12:28 UTC, step archive_staging/archive_staging, bound by host and time window",
+     "why": "fired on runnervm4wwbs at 2026-12-21 18:30 UTC, step archive_staging/archive_staging, bound by run token",
      "proof": "detect/detections/T1560.001_archive_staged_for_collection/evidence.md"
     }
    },
    "weakest": "raised",
    "weakest_grade": "open",
-   "quiet": "Not evidence yet: Raised is open. Fired on FS01 at 2026-12-16 12:28 UTC, step archive_staging/archive_staging, bound by host and time window.",
+   "quiet": "Not evidence yet: Raised is open. Fired on runnervm4wwbs at 2026-12-21 18:30 UTC, step archive_staging/archive_staging, bound by run token.",
    "unmapped_stages": []
   },
   {
@@ -968,7 +968,7 @@
    "links": {
     "seen": {
      "grade": "witnessed",
-     "why": "a lab host recorded its attack step: fired on vm at 2026-12-21 15:12 UTC, step decoy_web_path_probe/follow_robots_txt, bound by run token; client address",
+     "why": "a lab host recorded its attack step: fired on ip-10-0-143-115 at 2026-12-21 18:29 UTC, step api_auth_testing/unauthenticated_calls, bound by host and time window; client address",
      "proof": "detect/detections/T1595.003_decoy_web_path_request/evidence.md"
     },
     "delivered": {
@@ -988,13 +988,13 @@
     },
     "raised": {
      "grade": "open",
-     "why": "fired on vm at 2026-12-21 15:12 UTC, step decoy_web_path_probe/follow_robots_txt, bound by run token; client address",
+     "why": "fired on ip-10-0-143-115 at 2026-12-21 18:29 UTC, step api_auth_testing/unauthenticated_calls, bound by host and time window; client address",
      "proof": "detect/detections/T1595.003_decoy_web_path_request/evidence.md"
     }
    },
    "weakest": "raised",
    "weakest_grade": "open",
-   "quiet": "Not evidence yet: Raised is open. Fired on vm at 2026-12-21 15:12 UTC, step decoy_web_path_probe/follow_robots_txt, bound by run token; client address.",
+   "quiet": "Not evidence yet: Raised is open. Fired on ip-10-0-143-115 at 2026-12-21 18:29 UTC, step api_auth_testing/unauthenticated_calls, bound by host and time window; client address.",
    "unmapped_stages": []
   },
   {
@@ -1058,13 +1058,13 @@
     },
     "raised": {
      "grade": "open",
-     "why": "no kept lab run has run its step yet",
-     "proof": "docs/EVIDENCE_PLAN.md"
+     "why": "aws_cloudtrail_logging_stop/stop_and_delete did not run in hosted-50869658427/lab-linux: missing lab setting: RASD_AWS_LAB_ACCOUNT",
+     "proof": "purple/lab_runs/hosted-50869658427/lab-linux"
     }
    },
    "weakest": "raised",
    "weakest_grade": "open",
-   "quiet": "Not evidence yet: Raised is open. No kept lab run has run its step yet.",
+   "quiet": "Not evidence yet: Raised is open. Aws_cloudtrail_logging_stop/stop_and_delete did not run in hosted-50869658427/lab-linux: missing lab setting: RASD_AWS_LAB_ACCOUNT.",
    "unmapped_stages": []
   },
   {
@@ -1093,13 +1093,13 @@
     },
     "raised": {
      "grade": "open",
-     "why": "no kept lab run has run its step yet",
-     "proof": "docs/EVIDENCE_PLAN.md"
+     "why": "azure_diagnostic_setting_removal/create_and_delete did not run in hosted-50869658427/lab-linux: missing lab setting: RASD_AZURE_RESOURCE_ID, RASD_AZURE_WORKSPACE_ID",
+     "proof": "purple/lab_runs/hosted-50869658427/lab-linux"
     }
    },
    "weakest": "raised",
    "weakest_grade": "open",
-   "quiet": "Not evidence yet: Raised is open. No kept lab run has run its step yet.",
+   "quiet": "Not evidence yet: Raised is open. Azure_diagnostic_setting_removal/create_and_delete did not run in hosted-50869658427/lab-linux: missing lab setting: RASD_AZURE_RESOURCE_ID, RASD_AZURE_WORKSPACE_ID.",
    "unmapped_stages": []
   },
   {

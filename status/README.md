@@ -47,14 +47,14 @@ Code checks are what the build proves without a lab: tests, mutations, the fuzze
 | [T1098.003_entra_directory_role_assigned](../detect/detections/T1098.003_entra_directory_role_assigned/) | ⚪ Unverified | 5 of 5 passed | fires | pending | pending | production unknown | none seen · no baseline | run the lab |
 | [T1685.002_aws_cloudtrail_logging_stopped](../detect/detections/T1685.002_aws_cloudtrail_logging_stopped/) | ⚪ Unverified · **critical** | 5 of 5 passed | no recording | pending | pending | production unknown | none seen · no baseline | run the lab |
 | [T1685.002_azure_diagnostic_setting_deleted](../detect/detections/T1685.002_azure_diagnostic_setting_deleted/) | ⚪ Unverified | 5 of 5 passed | no recording | pending | pending | production unknown | none seen · no baseline | run the lab |
-| [T1047_process_created_through_wmi](../detect/detections/T1047_process_created_through_wmi/) | 🟡 Partially Verified · **critical** | 5 of 5 passed | fires | fired 2026-12-16 | missing | production unknown | none seen · no baseline | run it with the SIEM |
+| [T1047_process_created_through_wmi](../detect/detections/T1047_process_created_through_wmi/) | 🟡 Partially Verified · **critical** | 5 of 5 passed | fires | fired 2026-12-21 | missing | production unknown | none seen · no baseline | run it with the SIEM |
 | [T1098.006_kubernetes_cluster_admin_binding](../detect/detections/T1098.006_kubernetes_cluster_admin_binding/) | 🟡 Partially Verified · **critical** | 5 of 5 passed | no recording | fired 2026-12-16 | missing | production unknown | none seen · no baseline | run it with the SIEM |
 | [T1486_file_encryption_burst](../detect/correlations/T1486_file_encryption_burst/) · correlation | 🟡 Partially Verified · **critical** | 5 of 5 passed | no recording | fired 2026-12-18 | missing | production unknown | none seen · no baseline | run it with the SIEM |
 | [T1486_ransom_note_burst](../detect/correlations/T1486_ransom_note_burst/) · correlation | 🟡 Partially Verified · **critical** | 5 of 5 passed | fires | fired 2026-12-18 | missing | production unknown | none seen · no baseline | run it with the SIEM |
 | [T1490_shadow_copy_deletion](../detect/detections/T1490_shadow_copy_deletion/) | 🟡 Partially Verified · **critical** | 5 of 5 passed | fires | fired 2026-12-18 | missing | production unknown | none seen · no baseline | run it with the SIEM |
 | [T1490_shadow_copy_removed_from_powershell](../detect/detections/T1490_shadow_copy_removed_from_powershell/) | 🟡 Partially Verified · **critical** | 5 of 5 passed | fires | fired 2026-12-17 | missing | production unknown | none seen · no baseline | run it with the SIEM |
 | [T1552.007_kubernetes_secret_read](../detect/detections/T1552.007_kubernetes_secret_read/) | 🟡 Partially Verified | 5 of 5 passed | fires | fired 2026-12-16 | missing | production unknown | none seen · no baseline | run it with the SIEM |
-| [T1560.001_archive_staged_for_collection](../detect/detections/T1560.001_archive_staged_for_collection/) | 🟡 Partially Verified | 5 of 5 passed | fires | fired 2026-12-16 | missing | production unknown | none seen · no baseline | run it with the SIEM |
+| [T1560.001_archive_staged_for_collection](../detect/detections/T1560.001_archive_staged_for_collection/) | 🟡 Partially Verified | 5 of 5 passed | fires | fired 2026-12-21 | missing | production unknown | none seen · no baseline | run it with the SIEM |
 | [T1595.003_decoy_web_path_request](../detect/detections/T1595.003_decoy_web_path_request/) | 🟡 Partially Verified · **critical** | 5 of 5 passed | no recording | fired 2026-12-21 | missing | production unknown | none seen · no baseline | run it with the SIEM |
 | [T1609_kubernetes_pod_exec](../detect/detections/T1609_kubernetes_pod_exec/) | 🟡 Partially Verified | 5 of 5 passed | no recording | fired 2026-12-16 | missing | production unknown | none seen · no baseline | run it with the SIEM |
 | [T1021.006_wsmprovhost_suspicious_child](../detect/detections/T1021.006_wsmprovhost_suspicious_child/) | ✅ Verified · publicly reproducible | 5 of 5 passed | fires | fired 2026-12-05 | alert after 9 min | lab quiet · production unknown | **attention** | decide the tuning |
@@ -83,7 +83,7 @@ Code checks are what the build proves without a lab: tests, mutations, the fuzze
 
 ## Gaps, and why
 
-- ⛔ **T1003.001_lsass_memory_access** (Blocked, critical): Its step is opt-in (it dumps LSASS memory), so it runs only on a lab VM of your own, from a snapshot; the run hosted-45453509158/lab-windows recorded for lsass_memory_access/comsvcs_minidump: skipped, "opt-in: add -IncludeCredentialAccess".
+- ⛔ **T1003.001_lsass_memory_access** (Blocked, critical): Its step is opt-in (it dumps LSASS memory), so it runs only on a lab VM of your own, from a snapshot; the run hosted-50869658427/lab-windows recorded for lsass_memory_access/comsvcs_minidump: skipped, "opt-in: add -IncludeCredentialAccess".
   - False positives: 21 true-negative tests quiet; 1 labelled false positive in the public lab captures; 1 alert in the lab with no step asking for it; tuning proposed, not applied: edr_agent_by_full_path, defender_program_files
 - ⚪ **T1098.001_aws_login_profile_created** (Unverified): Passes every code check; no lab run has fired it on its attack step yet.
 - ⚪ **T1098.001_entra_application_credential_added** (Unverified): Passes every code check; no lab run has fired it on its attack step yet.
@@ -91,7 +91,7 @@ Code checks are what the build proves without a lab: tests, mutations, the fuzze
 - ⚪ **T1098.003_entra_directory_role_assigned** (Unverified): Passes every code check; no lab run has fired it on its attack step yet.
 - ⚪ **T1685.002_aws_cloudtrail_logging_stopped** (Unverified, critical): Passes every code check; no lab run has fired it on its attack step yet.
 - ⚪ **T1685.002_azure_diagnostic_setting_deleted** (Unverified): Passes every code check; no lab run has fired it on its attack step yet.
-- 🟡 **T1047_process_created_through_wmi** (Partially Verified, critical): Fired on its step in the lab on 2026-12-16, but no live SIEM alert.
+- 🟡 **T1047_process_created_through_wmi** (Partially Verified, critical): Fired on its step in the lab on 2026-12-21, but no live SIEM alert.
   - DFIR evidence: the lab run collected no artifact for the investigation (its closure note names what to collect)
 - 🟡 **T1098.006_kubernetes_cluster_admin_binding** (Partially Verified, critical): Fired on its step in the lab on 2026-12-16, but no live SIEM alert.
 - 🟡 **T1486_file_encryption_burst** (Partially Verified, critical): Fired on its step in the lab on 2026-12-18, but no live SIEM alert.
@@ -103,7 +103,7 @@ Code checks are what the build proves without a lab: tests, mutations, the fuzze
 - 🟡 **T1490_shadow_copy_removed_from_powershell** (Partially Verified, critical): Fired on its step in the lab on 2026-12-17, but no live SIEM alert.
   - DFIR evidence: the lab run collected no artifact for the investigation (its closure note names what to collect)
 - 🟡 **T1552.007_kubernetes_secret_read** (Partially Verified): Fired on its step in the lab on 2026-12-16, but no live SIEM alert.
-- 🟡 **T1560.001_archive_staged_for_collection** (Partially Verified): Fired on its step in the lab on 2026-12-16, but no live SIEM alert.
+- 🟡 **T1560.001_archive_staged_for_collection** (Partially Verified): Fired on its step in the lab on 2026-12-21, but no live SIEM alert.
   - DFIR evidence: the lab run collected no artifact for the investigation (its closure note names what to collect)
 - 🟡 **T1595.003_decoy_web_path_request** (Partially Verified, critical): Fired on its step in the lab on 2026-12-21, but no live SIEM alert.
 - 🟡 **T1609_kubernetes_pod_exec** (Partially Verified): Fired on its step in the lab on 2026-12-16, but no live SIEM alert.

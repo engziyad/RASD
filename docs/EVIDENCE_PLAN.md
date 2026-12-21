@@ -6,7 +6,7 @@ How every detection moves from SIEM-Ready to Verified: the lab machine, the offe
 
 **Progress:** 33/40 detections Verified (lab evidence) · Operational Score 76/100.
 
-**A lab you do not have to build.** The Windows default run with the WinRM step, the Linux host with its decoy and the lab web application run on hosted runners that exist for one run: [`lab-run.yml`](../.github/workflows/lab-run.yml) ([how](../red/lab/README.md#a-lab-you-do-not-have-to-build)). 32 of 33 evidence files are recomputed from the raw lab runs kept in the repository on every build (17 parts of 5 runs): a rule edited until it no longer fires on its run loses its evidence ([lab runs](../purple/lab_runs/README.md)). The opt-in steps and the domain controller need a lab that is yours: those runners have no domain, and the steps that dump LSASS memory or clear the Security log never run on a machine that is not ours. A live Splunk stands beside each of them when the person who starts the run accepts its terms, and its alerts come back with the run.
+**A lab you do not have to build.** The Windows default run with the WinRM step, the Linux host with its decoy and the lab web application run on hosted runners that exist for one run: [`lab-run.yml`](../.github/workflows/lab-run.yml) ([how](../red/lab/README.md#a-lab-you-do-not-have-to-build)). 32 of 33 evidence files are recomputed from the raw lab runs kept in the repository on every build (20 parts of 6 runs): a rule edited until it no longer fires on its run loses its evidence ([lab runs](../purple/lab_runs/README.md)). The opt-in steps and the domain controller need a lab that is yours: those runners have no domain, and the steps that dump LSASS memory or clear the Security log never run on a machine that is not ours. A live Splunk stands beside each of them when the person who starts the run accepts its terms, and its alerts come back with the run.
 
 ## 1 · Windows lab VM, default run
 
@@ -20,7 +20,7 @@ A Windows VM with Sysmon ([`sysmon-rasd.xml`](../red/lab/sysmon-rasd.xml)) and t
 | [T1110.002_crackable_decoy_correct_password](../detect/detections/T1110.002_crackable_decoy_correct_password/) | [crackable_decoy_use](../red/active_directory/crackable_decoy_use/) · `present_crackable_decoy_password` | client address is the lab host | FIRED · 2026-12-01 |
 | [T1078.002_honey_account_authentication](../detect/detections/T1078.002_honey_account_authentication/) | [honey_account_use](../red/active_directory/honey_account_use/) · `bind_as_honey_account` | logged on the lab host | FIRED · 2026-12-19 |
 | [T1558.003_honey_spn_ticket_request](../detect/detections/T1558.003_honey_spn_ticket_request/) | [honey_account_use](../red/active_directory/honey_account_use/) · `request_honey_spn_ticket` | client address is the lab host | FIRED · 2026-12-19 |
-| [T1560.001_archive_staged_for_collection](../detect/detections/T1560.001_archive_staged_for_collection/) | [archive_staging](../red/windows/archive_staging/) · `archive_staging` | logged on the lab host, carries the run token | FIRED · 2026-12-16 |
+| [T1560.001_archive_staged_for_collection](../detect/detections/T1560.001_archive_staged_for_collection/) | [archive_staging](../red/windows/archive_staging/) · `archive_staging` | logged on the lab host, carries the run token | FIRED · 2026-12-21 |
 | [T1039_decoy_document_beacon](../detect/detections/T1039_decoy_document_beacon/) | [decoy_document_open](../red/windows/decoy_document_open/) · `open_decoy_document` | logged on the lab host | FIRED · 2026-12-19 |
 | [T1685.005_event_log_clearing](../detect/detections/T1685.005_event_log_clearing/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_test_log` | logged on the lab host, carries the run token | FIRED · 2026-12-05 |
 | [T1685.005_system_log_cleared](../detect/detections/T1685.005_system_log_cleared/) | [event_log_clearing](../red/windows/event_log_clearing/) · `clear_test_log` | logged on the lab host, carries the run token | FIRED · 2026-12-05 |
@@ -35,7 +35,7 @@ A Windows VM with Sysmon ([`sysmon-rasd.xml`](../red/lab/sysmon-rasd.xml)) and t
 | [T1569.002_suspicious_service_installation](../detect/detections/T1569.002_suspicious_service_installation/) | [service_creation](../red/windows/service_creation/) · `create_service` | logged on the lab host, carries the run token | FIRED · 2026-12-05 |
 | [T1490_shadow_copy_deletion](../detect/detections/T1490_shadow_copy_deletion/) | [shadow_copy_removal](../red/windows/shadow_copy_removal/) · `shadow_copy_removal` | logged on the lab host | FIRED · 2026-12-18 |
 | [T1490_shadow_copy_removed_from_powershell](../detect/detections/T1490_shadow_copy_removed_from_powershell/) | [shadow_copy_removal](../red/windows/shadow_copy_removal/) · `shadow_copy_removal_powershell` | logged on the lab host | FIRED · 2026-12-17 |
-| [T1047_process_created_through_wmi](../detect/detections/T1047_process_created_through_wmi/) | [wmi_process_create](../red/windows/wmi_process_create/) · `wmi_process_create` | logged on the lab host, carries the run token | FIRED · 2026-12-16 |
+| [T1047_process_created_through_wmi](../detect/detections/T1047_process_created_through_wmi/) | [wmi_process_create](../red/windows/wmi_process_create/) · `wmi_process_create` | logged on the lab host, carries the run token | FIRED · 2026-12-21 |
 
 ## 2 · Windows lab VM, opt-in steps
 

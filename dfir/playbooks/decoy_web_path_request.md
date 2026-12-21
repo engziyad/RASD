@@ -63,8 +63,8 @@ DFIR readiness **90/100** (missing: siem timeline) · severity high · contract 
 
 **Expected timeline** (the kept lab run)
 
-- T+0 s: the emulation step started on vm (2026-12-21T15:12:44.319000Z, test `decoy_web_path_probe`)
-- T+0.0 s: the matching event was written on the host (1 event(s))
+- T+0 s: the emulation step started on ip-10-0-143-115 (2026-12-21T18:29:46.474000Z, test `api_auth_testing`)
+- T+3.526 s: the matching event was written on the host (1 event(s))
 - cleanup: verified
 
 **Commands**
