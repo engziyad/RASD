@@ -156,8 +156,16 @@ def ch_evidence():
 
 def ch_certify():
     b = []
-    b += cue("Certify · the question", "A rule is written. Can an intruder walk around it?", "def")
-    b += cue("Certify · RASD", "The rule compiled to an automaton, then ten documented spellings replayed through it", "def")
+    b += cue("Certify · the question", "A rule is written to catch shadow-copy deletion. Can an intruder walk around it?", "def")
+    b += cue("Certify · the attacker", "On FS01: three real spellings of the same destructive action, thrown at the rule in turn", "atk")
+    b += rdp([
+        "vssadmin delete shadows /all /quiet",
+        "wmic shadowcopy delete /nointeractive",
+        "cmd /c 'vssadmin del\"\"ete sha\"dows\" /for=C: /oldest /quiet'",
+    ])
+    b += cue("Certify · in the telemetry", "Sysmon caught every attempt — but does the one rule match them all?", "def")
+    b += hunt("index=sysmon host=FS01 earliest=-15m EventCode=1 (vssadmin OR shadowcopy OR WMIC.exe) | table _time Image CommandLine | sort _time")
+    b += cue("Certify · RASD", "The rule compiled to an automaton, then every documented spelling replayed through it", "def")
     b += clear(ANALYST) + analyst("rasd certify --filter T1490_shadow_copy_deletion", hold=12)
     b += cue("Certify · the engineering", "12 atoms, 248 states, 28 classes — which spellings fire, which slip past", "def")
     b += clear(ANALYST) + analyst("rasd certify --filter T1490_shadow_copy_deletion --json 2>/dev/null | python3 -m json.tool | head -40", hold=12)
@@ -215,8 +223,15 @@ def ch_silence():
 def ch_infer():
     b = []
     b += cue("Infer · the question", "Only the late alert fired. What came before it, and what passed unseen?", "def")
-    b += cue("Infer · the alert", "The ransomware impact alert — files encrypted, a note dropped", "atk")
-    b += hunt("index=rasd_alerts earliest=-6h (file_encryption OR ransom_note OR shadow_copy) | table _time detection | sort _time")
+    b += cue("Infer · the attacker", "On FS01: the ransomware runs for real — shadow copies gone, files encrypted, a note dropped, a log cleared", "atk")
+    b += [
+        {"do": "focus", "win": RDP, "where": "body"}, {"do": "wait", "s": 2.2},
+        {"do": "focus", "win": RDP, "where": "body"}, {"do": "wait", "s": 1.3},
+        {"do": "type", "text": "cd C:\\RASD-camp; .\\run-film.ps1 -Campaign ransomware"},
+        {"do": "key", "keys": "Return"}, {"do": "wait", "s": 95},
+    ]
+    b += cue("Infer · the one alert that fired", "In the SIEM, the late impact alert — the earlier steps stayed quiet", "def")
+    b += hunt("index=rasd_alerts earliest=-20m (file_encryption OR ransom_note OR shadow_copy) | table _time detection | sort _time")
     b += cue("Infer · RASD", "Reasoning backward from the alert — the earlier steps it implies, each seen, unseen, or record-broken", "def")
     b += clear(ANALYST) + analyst("rasd infer ~/case/today.jsonl --assets ~/case/assets.csv | head -34", hold=12)
     b += cue("Infer · proof", "Every implied earlier step was seen — the story holds end to end", "def", status="PASS")

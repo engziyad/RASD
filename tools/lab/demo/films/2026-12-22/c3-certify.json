@@ -4,13 +4,139 @@
   {
    "do": "cue",
    "label": "Certify \u00b7 the question",
-   "text": "A rule is written. Can an intruder walk around it?",
+   "text": "A rule is written to catch shadow-copy deletion. Can an intruder walk around it?",
    "side": "def"
   },
   {
    "do": "cue",
+   "label": "Certify \u00b7 the attacker",
+   "text": "On FS01: three real spellings of the same destructive action, thrown at the rule in turn",
+   "side": "atk"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 2.2
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 1.3
+  },
+  {
+   "do": "type",
+   "text": "vssadmin delete shadows /all /quiet"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 3.0
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 1.3
+  },
+  {
+   "do": "type",
+   "text": "wmic shadowcopy delete /nointeractive"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 3.0
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 1.3
+  },
+  {
+   "do": "type",
+   "text": "cmd /c 'vssadmin del\"\"ete sha\"dows\" /for=C: /oldest /quiet'"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 3.0
+  },
+  {
+   "do": "cue",
+   "label": "Certify \u00b7 in the telemetry",
+   "text": "Sysmon caught every attempt \u2014 but does the one rule match them all?",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "127.0.0.1:8001/en-US/app/search/search"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "click",
+   "sel": ".ace_editor"
+  },
+  {
+   "do": "js",
+   "expr": "(function(){const t=document.querySelector('.ace_text-input'); if(t){t.focus(); return 'focused'} return 'none'})()"
+  },
+  {
+   "do": "wait",
+   "s": 0.4
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+a BackSpace"
+  },
+  {
+   "do": "type",
+   "text": "index=sysmon host=FS01 earliest=-15m EventCode=1 (vssadmin OR shadowcopy OR WMIC.exe) | table _time Image CommandLine | sort _time",
+   "speed": 1.4
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 8
+  },
+  {
+   "do": "cue",
    "label": "Certify \u00b7 RASD",
-   "text": "The rule compiled to an automaton, then ten documented spellings replayed through it",
+   "text": "The rule compiled to an automaton, then every documented spelling replayed through it",
    "side": "def"
   },
   {

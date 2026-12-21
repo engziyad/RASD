@@ -9,9 +9,45 @@
   },
   {
    "do": "cue",
-   "label": "Infer \u00b7 the alert",
-   "text": "The ransomware impact alert \u2014 files encrypted, a note dropped",
+   "label": "Infer \u00b7 the attacker",
+   "text": "On FS01: the ransomware runs for real \u2014 shadow copies gone, files encrypted, a note dropped, a log cleared",
    "side": "atk"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 2.2
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 1.3
+  },
+  {
+   "do": "type",
+   "text": "cd C:\\RASD-camp; .\\run-film.ps1 -Campaign ransomware"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 95
+  },
+  {
+   "do": "cue",
+   "label": "Infer \u00b7 the one alert that fired",
+   "text": "In the SIEM, the late impact alert \u2014 the earlier steps stayed quiet",
+   "side": "def"
   },
   {
    "do": "focus",
@@ -44,7 +80,7 @@
   },
   {
    "do": "type",
-   "text": "index=rasd_alerts earliest=-6h (file_encryption OR ransom_note OR shadow_copy) | table _time detection | sort _time",
+   "text": "index=rasd_alerts earliest=-20m (file_encryption OR ransom_note OR shadow_copy) | table _time detection | sort _time",
    "speed": 1.4
   },
   {
