@@ -1,0 +1,64 @@
+{
+ "name": "c-prep",
+ "steps": [
+  {
+   "do": "prep",
+   "cmd": "true"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "127.0.0.1:8001/en-US/app/search/search"
+  },
+  {
+   "do": "wait",
+   "s": 8
+  },
+  {
+   "do": "click",
+   "text": "Skip",
+   "timeout": 5,
+   "optional": true
+  },
+  {
+   "do": "click",
+   "sel": "[aria-label=\"Close AI assistant popover\"]",
+   "timeout": 5,
+   "optional": true
+  },
+  {
+   "do": "focus",
+   "win": "kali - attacker console",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "type",
+   "text": "xfreerdp /v:192.168.56.132 /u:itadmin /p:\"$(cat ~/.loot/fs01)\" /cert:ignore /size:1600x840 >/dev/null 2>&1 &"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 40
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "body"
+  },
+  {
+   "do": "wait",
+   "s": 4
+  }
+ ]
+}

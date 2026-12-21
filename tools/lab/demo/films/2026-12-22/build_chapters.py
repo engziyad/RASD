@@ -93,6 +93,25 @@ def write(name, steps):
     return name
 
 
+def ch_prep():
+    b = [
+        {"do": "prep", "cmd": "true"},
+        {"do": "focus", "win": CHROME, "where": "body"},
+        {"do": "url", "url": SEARCH},
+        {"do": "wait", "s": 8},
+        {"do": "click", "text": "Skip", "timeout": 5, "optional": True},
+        {"do": "click", "sel": "[aria-label=\"Close AI assistant popover\"]", "timeout": 5, "optional": True},
+        {"do": "focus", "win": KALI, "where": "body"},
+        {"do": "key", "keys": "ctrl+l"},
+        {"do": "type", "text": "xfreerdp /v:192.168.56.132 /u:itadmin /p:\"$(cat ~/.loot/fs01)\" /cert:ignore /size:1600x840 >/dev/null 2>&1 &"},
+        {"do": "key", "keys": "Return"},
+        {"do": "wait", "s": 40},
+        {"do": "focus", "win": RDP, "where": "body"},
+        {"do": "wait", "s": 4},
+    ]
+    return write("c-prep", b)
+
+
 def ch_open():
     b = []
     b += cue("RASD · the framework", "Foundation, Assurance, Decision — and how a technique is chosen", "def")
@@ -285,6 +304,7 @@ BOARDS = {
 def main():
     for name, spec in BOARDS.items():
         (HERE / f"{name}.json").write_text(json.dumps(spec, indent=1), encoding="utf-8")
+    ch_prep()
     acts = [ch_open(), ch_deceive(), ch_evidence(), ch_certify(), ch_shadow(),
             ch_blindpath(), ch_silence(), ch_infer(), ch_health(), ch_close()]
     film = {"items": [
