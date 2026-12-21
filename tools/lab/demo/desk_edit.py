@@ -167,7 +167,10 @@ def main() -> int:
     ap.add_argument("--rec", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--fast", action="store_true")
+    ap.add_argument("--long", type=float, default=LONG, help="only waits longer than this many seconds are sped up")
     args = ap.parse_args()
+    global LONG
+    LONG = args.long
     film_path = Path(args.film)
     film = json.loads(film_path.read_text())
     rec, out = Path(args.rec), Path(args.out)
