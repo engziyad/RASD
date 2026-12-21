@@ -1,6 +1,9 @@
 {
  "items": [
   {
+   "clip": "/var/lib/rasd-demo/2026-12-19/rec/signature.mp4"
+  },
+  {
    "board": "about.json",
    "seconds": 15
   },

@@ -308,7 +308,9 @@ def main():
     ch_prep()
     acts = [ch_open(), ch_deceive(), ch_evidence(), ch_certify(), ch_shadow(),
             ch_blindpath(), ch_silence(), ch_infer(), ch_health(), ch_close()]
+    sig = "/var/lib/rasd-demo/2026-12-19/rec/signature.mp4"
     film = {"items": [
+        {"clip": sig},
         {"board": "about.json", "seconds": 15},
         {"board": "menu.json", "seconds": 18},
         {"board": "scenario.json", "seconds": 26},
