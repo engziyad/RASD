@@ -301,16 +301,18 @@ def ch_health():
     b = shell()
     b += cue("Health · the question", "A feed dies in the night. Does anyone notice before the next attack?", "def")
     b += wait(3)
+    b += cue("Health · what healthy looks like", "The last half hour out of the SIEM, kept as the baseline while every feed is up", "def")
+    b += clear(ANALYST) + analyst(f"{EXPORT} --since=-30m --out ~/case/healthy.jsonl", hold=5, must="records written")
     b += cue("Health · the attacker", "On FS01: the log forwarder stopped, to blind the SIEM quietly", "atk")
     b += rdp(["cls", "Stop-Service SplunkForwarder -Force; Get-Service SplunkForwarder"], hold=8)
     b += cue("Health · the feed goes dark", "Nothing new arrives from the file server; the other hosts keep reporting", "def")
     b += wait(150)
     b += hunt("| tstats latest(_time) as last where index=sysmon earliest=-30m by host | eval seconds_ago=round(now()-last) | convert ctime(last) | table host last seconds_ago", hold=8)
     b += hunt_wait("FS01", hold=3)
-    b += cue("Health · RASD", "Is every detection still fed? The last two minutes, held against the session's own baseline", "def")
+    b += cue("Health · RASD", "Is every detection still fed? The last two minutes, held against that baseline", "def")
     b += clear(ANALYST) + analyst(f"{EXPORT} --since=-2m --out ~/case/now.jsonl", hold=3, must="records written")
     b += clear(ANALYST)
-    b += analyst("rasd health ~/case/now.jsonl --baseline ~/case/today.jsonl > ~/case/health.txt; grep -A1 -E 'BLIND|DEGRADED' ~/case/health.txt | cut -c1-128 | sed -n 1,26p; tail -2 ~/case/health.txt", hold=13, must="[1-9]\\d* blind")
+    b += analyst("rasd health ~/case/now.jsonl --baseline ~/case/healthy.jsonl > ~/case/health.txt; grep -A1 -E 'BLIND|DEGRADED' ~/case/health.txt | cut -c1-128 | sed -n 1,26p; tail -2 ~/case/health.txt", hold=13, must="[1-9]\\d* blind")
     b += cue("Health · proof", "One stopped service, and RASD names every detection it left blind or half fed", "def", status="BLIND")
     b += wait(4)
     b += rdp(["Start-Service SplunkForwarder; Get-Service SplunkForwarder"], hold=8)
@@ -367,14 +369,14 @@ BOARDS = {
         "kicker": "What each technique did on this intrusion", "title": "Eight questions, answered with evidence",
         "name_width": 240, "chars": 84, "size": 23,
         "rows": [
-            {"name": "Deceive", "text": "Listed every decoy with its rule and red test; Kali tripped the canary", "result": "11 decoys, 7 detections, 6 red tests — all aligned; the probe fired the decoy alerts", "tone": "pass"},
-            {"name": "Evidence", "text": "Bound each emulated step to the SIEM alert on its own events", "result": "Steps fired on their own events; Microsoft Defender blocked the LSASS dump (AMSI)", "tone": "pass"},
-            {"name": "Certify", "text": "Compiled the shadow-copy rule to a 248-state automaton and replayed 10 spellings", "result": "5 fire, 3 gaps (a quoted part inside a command word), 2 exclusions proven quiet", "tone": "found"},
-            {"name": "Shadow", "text": "Wrote and shipped the rule that fires only where the base rule is blind", "result": "3 of 3 gaps closed; the evasion repeated and the new alert fired; SPL and KQL agree", "tone": "pass"},
-            {"name": "Blindpath", "text": "Walked every route over the day's export and the asset list", "result": "2 routes still walkable unseen, each with the fewest fixes that end it", "tone": "found"},
-            {"name": "Silence", "text": "Asked whether each quiet detection was proof or a dead sensor", "result": "26 of 57 pairs attested, 84% of the watched time; the stopped sensor flagged", "tone": "found"},
-            {"name": "Infer", "text": "Reasoned backward from the late ransomware alert", "result": "Every implied earlier step was seen — the story holds end to end", "tone": "pass"},
-            {"name": "Health", "text": "Checked every detection's feed against the baseline after the forwarder was cut", "result": "27 detections confirmed fed, 13 it cannot yet vouch for — quiet trusted only where the feed is proven live", "tone": "found"},
+            {"name": "Deceive", "text": "Kali knocked on a decoy server; its alert reached the SIEM", "result": "11 decoys, 7 detections, 6 red tests: inventory, rules and tests agree", "tone": "pass"},
+            {"name": "Evidence", "text": "Bound each step of the intrusion to the alert raised on its own events", "result": "4 steps raised their alerts, about 9 minutes after each; Microsoft Defender blocked the LSASS dump", "tone": "pass"},
+            {"name": "Certify", "text": "Compiled the shadow-copy rule to a 248-state automaton and replayed 10 spellings", "result": "5 fire, 3 slip past (a quoted part inside a command word), 2 exclusions stay quiet", "tone": "found"},
+            {"name": "Shadow", "text": "Wrote and deployed the rule that fires only where the base rule is blind", "result": "3 of 3 gaps closed; the same evasion, repeated, raised the new alert", "tone": "pass"},
+            {"name": "Blindpath", "text": "Walked every route over the session's logs and the asset list", "result": "1 route can still be walked unseen, listed with the fewest fixes that end it", "tone": "found"},
+            {"name": "Silence", "text": "Asked whether each quiet detection was proof or a dead sensor", "result": "The 18-minute Sysmon outage on FS01 named, start and end; 22 quiet pairs not taken as proof", "tone": "found"},
+            {"name": "Infer", "text": "Reasoned backward from the ransomware alerts", "result": "The one earlier step they imply was seen on the same host", "tone": "pass"},
+            {"name": "Health", "text": "Held two minutes of logs against a healthy half hour after the forwarder stopped", "result": "HEALTHNUM", "tone": "found"},
         ],
         "foot": "Green: proven on this run   \u00b7   Cyan: a gap RASD found and reported, each with the fix it proposes",
     },
