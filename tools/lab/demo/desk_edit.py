@@ -36,6 +36,7 @@ LONG, KEEP, MAX_SPEED = 10.0, 3.0, 120.0
 WAITS = {"wait", "wait_file", "wait_page", "run"}
 TYPED = {"type", "url", "run", "focus", "click", "js", "key"}
 TYPING = 1.0
+WAIT_FOR = 6.0
 
 
 def run(cmd: list) -> str:
@@ -119,7 +120,7 @@ def stretches(tl: list[dict], end: float, fast: bool = True, pace: float = 1.0) 
         if a > cur:
             pieces.append((cur, a, pace))
         hands = not drop and (a, b) in hand
-        pieces.append((a, b, 0.0 if drop else TYPING if hands else round(min(MAX_SPEED, max(2.0, pace, (b - a) / 6.0)), 1)))
+        pieces.append((a, b, 0.0 if drop else TYPING if hands else round(min(MAX_SPEED, max(2.0, pace, (b - a) / WAIT_FOR)), 1)))
         cur = b
     if cur < end:
         pieces.append((cur, end, pace))
@@ -215,7 +216,7 @@ def pace_for(film: dict, rec: Path, args: argparse.Namespace) -> float:
 
 
 def main() -> int:
-    global LONG, KEEP, TYPING
+    global LONG, KEEP, TYPING, WAIT_FOR
     ap = argparse.ArgumentParser()
     ap.add_argument("--film", required=True)
     ap.add_argument("--rec", required=True)
@@ -227,9 +228,10 @@ def main() -> int:
     ap.add_argument("--target", type=float, help="seconds the film should last: everything that is not a wait is paced to fit")
     ap.add_argument("--max-pace", type=float, default=1.6)
     ap.add_argument("--typing", type=float, default=TYPING, help="how fast the typing plays")
+    ap.add_argument("--wait-for", type=float, default=WAIT_FOR, help="about how many seconds a sped-up wait lasts")
     ap.add_argument("--plan", action="store_true", help="print the length the film would have, and stop")
     args = ap.parse_args()
-    LONG, KEEP, TYPING = args.long, args.keep, args.typing
+    LONG, KEEP, TYPING, WAIT_FOR = args.long, args.keep, args.typing, args.wait_for
     film_path = Path(args.film)
     film = json.loads(film_path.read_text())
     rec, out = Path(args.rec), Path(args.out)
