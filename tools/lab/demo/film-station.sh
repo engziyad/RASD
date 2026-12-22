@@ -4,6 +4,7 @@
 #   RASD_FILM=2026-12-23 bash film-station.sh                 every chapter, then both cuts
 #   RASD_FILM=2026-12-23 ACTS="c4-shadow" bash film-station.sh   one chapter again, then both cuts
 #   RASD_FILM=2026-12-23 ACTS=none bash film-station.sh       the cuts alone
+#   CUT=no ...                                                the chapters without the cuts
 #
 # Runs as root on lab-splunk. A chapter whose attack does not reach the SIEM, or whose command fails
 # on screen, is recorded again up to three times; if it still fails nothing is cut, so a film can
@@ -59,6 +60,8 @@ if [ "$ACTS" != none ]; then
         if [ "$ok" = no ]; then say "STOPPED at $act"; exit 1; fi
     done
 fi
+
+[ "${CUT:-yes}" = no ] && { say "RECORDED"; exit 0; }
 
 cut() {
     as "cd /opt/rasd && python3 $T/desk_edit.py --film $F/film.json --rec $D/rec --out $D/out/rasd-$FILM-$1.mp4 --fast $2" >> "$LOG" 2>&1 \

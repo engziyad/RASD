@@ -32,7 +32,7 @@ HERE = Path(__file__).resolve().parent
 BRAND = [sys.executable, str(HERE / "brand.py")]
 VENC = ["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-r", str(FPS), "-an"]
 FONT = subprocess.run(["fc-match", "-f", "%{file}", "Inter:bold"], capture_output=True, text=True).stdout or "Inter"
-LONG, KEEP, MAX_SPEED = 10.0, 3.0, 16.0
+LONG, KEEP, MAX_SPEED = 10.0, 3.0, 120.0
 WAITS = {"wait", "wait_file", "wait_page", "run"}
 
 
@@ -98,7 +98,7 @@ def stretches(tl: list[dict], end: float, fast: bool = True, pace: float = 1.0) 
     for a, b, drop in sorted([(a, b, False) for a, b in waits] + [(a, b, True) for a, b in drops]):
         if a > cur:
             pieces.append((cur, a, pace))
-        pieces.append((a, b, 0.0 if drop else round(min(MAX_SPEED, max(2.0, pace, (b - a) / 4.0)), 1)))
+        pieces.append((a, b, 0.0 if drop else round(min(MAX_SPEED, max(2.0, pace, (b - a) / 6.0)), 1)))
         cur = b
     if cur < end:
         pieces.append((cur, end, pace))

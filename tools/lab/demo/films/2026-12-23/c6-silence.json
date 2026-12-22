@@ -67,7 +67,7 @@
   },
   {
    "do": "wait",
-   "s": 100
+   "s": 1080
   },
   {
    "do": "focus",
@@ -111,7 +111,7 @@
   {
    "do": "cue",
    "label": "Silence \u00b7 RASD",
-   "text": "The logs of the last half hour: quiet that is proven, kept apart from quiet that is not",
+   "text": "The logs around the outage: quiet that is proven, kept apart from quiet that is not",
    "side": "def"
   },
   {
@@ -126,7 +126,7 @@
   {
    "do": "run",
    "session": "analyst",
-   "cmd": "python3 /opt/rasd/tools/lab/demo/export-window.py --since=-30m --out ~/case/quiet.jsonl",
+   "cmd": "python3 /opt/rasd/tools/lab/demo/export-window.py --since=-50m --out ~/case/quiet.jsonl",
    "win": "analyst@soc - RASD",
    "hold": 3,
    "timeout": 900,
@@ -135,10 +135,11 @@
   {
    "do": "run",
    "session": "analyst",
-   "cmd": "rasd silence ~/case/quiet.jsonl --profile auto --html ~/case/silence.html | tail -20",
+   "cmd": "rasd silence ~/case/quiet.jsonl --profile auto --html ~/case/silence.html > ~/case/silence.txt; sed -n '/Breaks in the record/,$p' ~/case/silence.txt | cut -c1-180 | tail -28",
    "win": "analyst@soc - RASD",
-   "hold": 12,
-   "timeout": 900
+   "hold": 13,
+   "timeout": 900,
+   "must": "[1-9]\\d* breaks? in the record"
   },
   {
    "do": "cue",

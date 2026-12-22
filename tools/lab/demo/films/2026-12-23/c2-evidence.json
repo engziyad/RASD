@@ -170,8 +170,40 @@
   },
   {
    "do": "cue",
+   "label": "Evidence \u00b7 the run comes back",
+   "text": "The run's own record of what it did, and the wait for every alert it should raise",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rm -rf ~/case/live; mkdir -p ~/case/live; unzip -oq $(ls -t /var/lib/rasd-demo/inbox/apt-*.zip | head -1) -d ~/case/live 2>/dev/null; ls ~/case/live",
+   "win": "analyst@soc - RASD",
+   "hold": 2,
+   "timeout": 900,
+   "must": "emulation-results.json"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "python3 /opt/rasd/red/lab/splunk_lab.py wait --url \"$SPLUNK_URL\" --results ~/case/live/emulation-results.json",
+   "win": "analyst@soc - RASD",
+   "hold": 5,
+   "timeout": 1500
+  },
+  {
+   "do": "cue",
    "label": "Evidence \u00b7 the alerts",
-   "text": "Each step's scheduled search raises its own alert",
+   "text": "The alerts raised on this run, in the SIEM",
    "side": "def"
   },
   {
@@ -205,7 +237,7 @@
   },
   {
    "do": "type",
-   "text": "index=rasd_alerts earliest=-20m | stats count latest(_time) as last by detection | convert ctime(last)",
+   "text": "index=rasd_alerts earliest=-15m | table _time detection | sort - _time",
    "speed": 1.4
   },
   {
@@ -226,7 +258,19 @@
   },
   {
    "do": "wait",
-   "s": 7
+   "s": 6
+  },
+  {
+   "do": "expect",
+   "spl": "index=rasd_alerts schtasks _time>={t0}",
+   "timeout": 30,
+   "least": 1
+  },
+  {
+   "do": "expect",
+   "spl": "index=rasd_alerts archive_staged _time>={t0}",
+   "timeout": 30,
+   "least": 1
   },
   {
    "do": "cue",
@@ -242,15 +286,6 @@
   {
    "do": "key",
    "keys": "ctrl+l"
-  },
-  {
-   "do": "run",
-   "session": "analyst",
-   "cmd": "rm -rf ~/case/live && mkdir -p ~/case/live && unzip -oq $(ls -t /var/lib/rasd-demo/inbox/apt-*.zip | head -1) -d ~/case/live 2>/dev/null; ls ~/case/live",
-   "win": "analyst@soc - RASD",
-   "hold": 2,
-   "timeout": 900,
-   "must": "emulation-results"
   },
   {
    "do": "run",
@@ -276,12 +311,12 @@
    "win": "analyst@soc - RASD",
    "hold": 13,
    "timeout": 900,
-   "must": "FIRED"
+   "must": "FIRED .*(\\n.*)?SIEM alert after"
   },
   {
    "do": "cue",
    "label": "Evidence \u00b7 proof",
-   "text": "The steps that ran fired on their own events; Defender blocked the LSASS dump, and that block is shown, not hidden",
+   "text": "The steps that ran raised their alerts on their own events; the one Defender stopped is named, not hidden",
    "side": "def",
    "status": "PASS"
   },

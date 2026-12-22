@@ -142,19 +142,33 @@
    "must": "records written"
   },
   {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
    "do": "run",
    "session": "analyst",
-   "cmd": "rasd health ~/case/now.jsonl --baseline ~/case/today.jsonl | tail -22",
+   "cmd": "rasd health ~/case/now.jsonl --baseline ~/case/today.jsonl > ~/case/health.txt; grep -A1 -E 'BLIND|DEGRADED' ~/case/health.txt | cut -c1-128 | sed -n 1,26p; tail -2 ~/case/health.txt",
    "win": "analyst@soc - RASD",
-   "hold": 12,
-   "timeout": 900
+   "hold": 13,
+   "timeout": 900,
+   "must": "[1-9]\\d* blind"
   },
   {
    "do": "cue",
    "label": "Health \u00b7 proof",
-   "text": "The feeds confirmed live, and each detection it cannot vouch for, by name",
+   "text": "One stopped service, and RASD names every detection it left blind or half fed",
    "side": "def",
    "status": "BLIND"
+  },
+  {
+   "do": "wait",
+   "s": 4
   },
   {
    "do": "focus",
