@@ -1,0 +1,185 @@
+{
+ "name": "c7-infer",
+ "steps": [
+  {
+   "do": "rdp_shell"
+  },
+  {
+   "do": "cue",
+   "label": "Infer \u00b7 the question",
+   "text": "A late alert fires. What came before it, and what passed unseen?",
+   "side": "def"
+  },
+  {
+   "do": "wait",
+   "s": 3
+  },
+  {
+   "do": "cue",
+   "label": "Infer \u00b7 the attacker",
+   "text": "On FS01: the ransomware runs \u2014 shadow copy gone, files encrypted, notes dropped, a log cleared",
+   "side": "atk"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 1.0
+  },
+  {
+   "do": "type",
+   "text": "cls"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 1.5
+  },
+  {
+   "do": "type",
+   "text": "cd C:\\RASD-camp; .\\run-film.ps1 -Campaign ransomware"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 1.5
+  },
+  {
+   "do": "wait_file",
+   "dir": "/var/lib/rasd-demo/inbox",
+   "glob": "ransomware-*.zip",
+   "timeout": 600
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "cue",
+   "label": "Infer \u00b7 the impact alert",
+   "text": "In the SIEM: files encrypted, notes dropped",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "127.0.0.1:8001/en-US/app/search/search"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "click",
+   "sel": ".ace_editor"
+  },
+  {
+   "do": "js",
+   "expr": "(function(){const t=document.querySelector('.ace_text-input'); if(t){t.focus(); return 'focused'} return 'none'})()"
+  },
+  {
+   "do": "wait",
+   "s": 0.4
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+a BackSpace"
+  },
+  {
+   "do": "type",
+   "text": "index=rasd_alerts earliest=-20m | table _time detection | sort - _time",
+   "speed": 1.4
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 3
+  },
+  {
+   "do": "wait_page",
+   "text": "file_encryption",
+   "rerun": "[aria-label=\"Search Button\"]",
+   "every": 20,
+   "timeout": 900,
+   "require": true
+  },
+  {
+   "do": "wait",
+   "s": 7
+  },
+  {
+   "do": "expect",
+   "spl": "index=rasd_alerts file_encryption _time>={t0}",
+   "timeout": 30,
+   "least": 1
+  },
+  {
+   "do": "cue",
+   "label": "Infer \u00b7 RASD",
+   "text": "Reasoning backward from each alert \u2014 the earlier steps it implies, and whether they were seen",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "python3 /opt/rasd/tools/lab/demo/export-window.py --since=-25m --out ~/case/impact.jsonl",
+   "win": "analyst@soc - RASD",
+   "hold": 3,
+   "timeout": 900,
+   "must": "records written"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd infer ~/case/impact.jsonl --assets ~/case/assets.csv | tail -32",
+   "win": "analyst@soc - RASD",
+   "hold": 13,
+   "timeout": 900
+  },
+  {
+   "do": "cue",
+   "label": "Infer \u00b7 proof",
+   "text": "Every step the alerts imply is named, with what the record says of it",
+   "side": "def",
+   "status": "PASS"
+  },
+  {
+   "do": "wait",
+   "s": 4
+  }
+ ]
+}

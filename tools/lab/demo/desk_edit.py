@@ -78,32 +78,38 @@ def clip(item: dict, tmp: Path, idx: int) -> Path:
     return out
 
 
-def stretches(tl: list[dict], end: float) -> list[tuple[float, float, float]]:
-    """(start, end, speed) pieces covering the act: the long waits faster, everything else at 1x."""
+def stretches(tl: list[dict], end: float, fast: bool = True, pace: float = 1.0) -> list[tuple[float, float, float]]:
+    """(start, end, speed) pieces covering the act: the long waits faster, everything else at the
+    film's pace. A step marked cut (the recorder checking its own work) is left out: speed 0."""
     steps = [e for e in tl if "step" in e]
     waits = []
+    drops = []
+    for i, e in enumerate(steps):
+        if e.get("cut"):
+            drops.append((e["t"], steps[i + 1]["t"] if i + 1 < len(steps) else end))
     for i, e in enumerate(steps):
         nxt = steps[i + 1]["t"] if i + 1 < len(steps) else end
         a = e.get("enter", e["t"]) if e["event"] == "run" else e["t"]
         b = e.get("done", nxt) if e["event"] == "run" else nxt
-        if e["event"] in WAITS and b - a > LONG:
+        if fast and e["event"] in WAITS and b - a > LONG:
             waits.append((a + KEEP, b - KEEP))
     pieces: list[tuple[float, float, float]] = []
     cur = 0.0
-    for a, b in sorted(waits):
+    for a, b, drop in sorted([(a, b, False) for a, b in waits] + [(a, b, True) for a, b in drops]):
         if a > cur:
-            pieces.append((cur, a, 1.0))
-        speed = min(MAX_SPEED, max(2.0, (b - a) / 4.0))
-        pieces.append((a, b, round(speed, 1)))
+            pieces.append((cur, a, pace))
+        pieces.append((a, b, 0.0 if drop else round(min(MAX_SPEED, max(2.0, pace, (b - a) / 4.0)), 1)))
         cur = b
     if cur < end:
-        pieces.append((cur, end, 1.0))
+        pieces.append((cur, end, pace))
     return pieces
 
 
 def remap(t: float, pieces: list[tuple[float, float, float]]) -> float:
     out = 0.0
     for a, b, s in pieces:
+        if not s:
+            continue
         if t >= b:
             out += (b - a) / s
         elif t > a:
@@ -113,15 +119,18 @@ def remap(t: float, pieces: list[tuple[float, float, float]]) -> float:
     return out
 
 
-def act(item: dict, rec: Path, tmp: Path, idx: int, fast: bool, index: list, offset: float) -> Path:
+def act(item: dict, rec: Path, tmp: Path, idx: int, fast: bool, index: list, offset: float,
+        pace: float = 1.0) -> Path:
     name = item["act"]
     src = rec / f"{name}.mp4"
     tl = json.loads((rec / f"{name}.timeline.json").read_text())
     end = duration(src)
-    pieces = stretches(tl, end) if fast else [(0.0, end, 1.0)]
-    if fast and len(pieces) > 1:
+    pieces = stretches(tl, end, fast, pace)
+    if pieces != [(0.0, end, 1.0)]:
         parts = []
         for k, (a, b, s) in enumerate(pieces):
+            if not s or b - a < 0.05:
+                continue
             pp = tmp / f"p{idx:02d}_{k:03d}.mp4"
             run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{a:.3f}", "-to", f"{b:.3f}", "-i", src,
                  "-vf", f"setpts=PTS/{s},fps={FPS}", *VENC, pp])
@@ -154,8 +163,9 @@ def act(item: dict, rec: Path, tmp: Path, idx: int, fast: bool, index: list, off
     for k, (a, b, s) in enumerate(pieces):
         if s > 1:
             ra, rb = remap(a, pieces), remap(b, pieces)
-            chain.append(f"[{last}]drawtext=fontfile={FONT}:text='FAST-FORWARD  {s:g}x':x=1180:y={DESK_H + 52}:"
-                         f"fontsize=30:fontcolor=0x4C9AFF:enable='between(t,{ra:.2f},{rb:.2f})'[f{k}]")
+            word = "FAST-FORWARD" if s >= 2 else "SPEED"
+            chain.append(f"[{last}]drawtext=fontfile={FONT}:text='{word}  {s:g}x':x=1540-tw:y={DESK_H + 34}:"
+                         f"fontsize=24:fontcolor=0x4C9AFF:enable='between(t,{ra:.2f},{rb:.2f})'[f{k}]")
             last = f"f{k}"
     out = tmp / f"seg{idx:02d}.mp4"
     run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", ";".join(chain), "-map", f"[{last}]",
@@ -163,19 +173,46 @@ def act(item: dict, rec: Path, tmp: Path, idx: int, fast: bool, index: list, off
     return out
 
 
+def pace_for(film: dict, rec: Path, args: argparse.Namespace) -> float:
+    """The slowest pace, in steps of 0.05, at which the film fits --target; never above --max-pace."""
+    pace = 1.0
+    while pace < args.max_pace:
+        total = 0.0
+        for item in film["items"]:
+            if "act" in item:
+                end = duration(rec / f"{item['act']}.mp4")
+                tl = json.loads((rec / f"{item['act']}.timeline.json").read_text())
+                total += remap(end, stretches(tl, end, args.fast, pace))
+            else:
+                total += duration(Path(item["clip"])) if "clip" in item else float(item.get("seconds", 6))
+        if total <= args.target:
+            break
+        pace = round(pace + 0.05, 2)
+    return pace
+
+
 def main() -> int:
-    global LONG
+    global LONG, KEEP
     ap = argparse.ArgumentParser()
     ap.add_argument("--film", required=True)
     ap.add_argument("--rec", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--fast", action="store_true")
     ap.add_argument("--long", type=float, default=LONG, help="only waits longer than this many seconds are sped up")
+    ap.add_argument("--keep", type=float, default=KEEP, help="seconds at each end of a sped-up wait left as filmed")
+    ap.add_argument("--pages", type=float, default=1.0, help="how long the pages stay, as a share of film.json's seconds")
+    ap.add_argument("--target", type=float, help="seconds the film should last: everything that is not a wait is paced to fit")
+    ap.add_argument("--max-pace", type=float, default=1.6)
     args = ap.parse_args()
-    LONG = args.long
+    LONG, KEEP = args.long, args.keep
     film_path = Path(args.film)
     film = json.loads(film_path.read_text())
     rec, out = Path(args.rec), Path(args.out)
+    for item in film["items"]:
+        if "seconds" in item:
+            item["seconds"] = round(float(item["seconds"]) * args.pages, 1)
+    pace = pace_for(film, rec, args) if args.target else 1.0
+    print(f"pace {pace:g}x", flush=True)
     tmp = Path(tempfile.mkdtemp(prefix="deskfilm_"))
     segs: list[Path] = []
     index: list[dict] = []
@@ -192,7 +229,7 @@ def main() -> int:
             seg = clip(item, tmp, idx)
             index.append({"t": start, "label": "clip", "text": Path(item["clip"]).stem})
         else:
-            seg = act(item, rec, tmp, idx, args.fast, index, start)
+            seg = act(item, rec, tmp, idx, args.fast, index, start, pace)
         segs.append(seg)
         offset += duration(seg)
         print(f"{idx:02d} {start:8.1f}s  {seg.name}", flush=True)

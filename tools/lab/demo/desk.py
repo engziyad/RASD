@@ -30,20 +30,27 @@ A script is a list of steps, each a dict with one verb ("do"):
   sh         start a program on the station the way its launcher would (a window opening)
   js         run an expression in the browser's page (to give the keyboard to a box the mouse clicked)
   secret     type a value read on the station (env file or container env) without recording it
+  expect     wait until the SIEM holds what the step before it caused ({t0} = this recording's start);
+             without it the chapter fails instead of going on, and the check is cut from the film
+  rdp_shell  an elevated PowerShell on the file server that is proven to take what is typed
   prep       a command on the station that sets the scene and is not part of the story
 Every step lands in <name>.timeline.json with its video time; cues become the film's captions.
 """
 from __future__ import annotations
 
+import base64
 import json
 import math
 import os
 import random
 import re
+import ssl
 import subprocess
 import sys
 import time
 import http.client
+import urllib.parse
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -537,6 +544,76 @@ def secret_value(spec: str) -> str:
     raise SystemExit(f"no secret {kind}")
 
 
+def splunk_rows(spl: str) -> list[dict]:
+    """The rows one search returns now, read through the lab SIEM's REST port."""
+    c = subprocess.run(["docker", "ps", "--filter", "name=splunk", "--format", "{{.Names}}"],
+                       capture_output=True, text=True).stdout.split()[0]
+    ip = subprocess.run(["docker", "inspect", "-f", "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}", c],
+                        capture_output=True, text=True).stdout.strip()
+    ctx = ssl.create_default_context()
+    ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
+    body = urllib.parse.urlencode({"search": spl if spl.lstrip().startswith("|") else f"search {spl}",
+                                   "output_mode": "json", "earliest_time": "-60m", "latest_time": "now"}).encode()
+    auth = base64.b64encode(f"admin:{secret_value('splunk:')}".encode()).decode()
+    req = urllib.request.Request(f"https://{ip}:8089/services/search/jobs/export", body, {"Authorization": f"Basic {auth}"})
+    with urllib.request.urlopen(req, timeout=60, context=ctx) as r:  # noqa: S310
+        docs = [json.loads(x) for x in r.read().decode("utf-8", "replace").splitlines() if x.strip()]
+    return [d["result"] for d in docs if d.get("result") and not d.get("preview")]
+
+
+def expect(spl: str, since: float, timeout: float, least: int = 1) -> int:
+    """Wait until the SIEM itself holds what the step was meant to cause; {t0} is the time to count from."""
+    end = time.time() + timeout
+    n = 0
+    while time.time() < end:
+        try:
+            n = len(splunk_rows(spl.replace("{t0}", f"{since:.0f}")))
+        except (OSError, ValueError):
+            n = 0
+        if n >= least:
+            return n
+        time.sleep(3)
+    raise SystemExit(f"the SIEM never showed it: {spl[:120]}")
+
+
+def shell_answers(timeout: float = 45) -> bool:
+    mark = f"rasd-shell-{int(time.time())}"
+    focus("FreeRDP", "title")
+    keys("Escape")
+    type_text(f"cls; cmd /c echo {mark}; cls", 1.6)
+    keys("Return")
+    try:
+        expect(f'index=sysmon host=FS01 EventCode=1 "{mark}"', time.time(), timeout)
+        return True
+    except SystemExit:
+        return False
+
+
+def rdp_shell(tries: int = 4) -> None:
+    """An elevated PowerShell on the file server that is known to take what is typed: its own
+    process record has to reach the SIEM before the chapter goes on."""
+    if shell_answers(30):
+        return
+    for _ in range(tries):
+        focus("FreeRDP", "title")
+        keys("Escape")
+        keys("super+r")
+        time.sleep(3)
+        type_text("powershell", 1.4)
+        keys("ctrl+shift+Return")
+        time.sleep(10)
+        type_text("mode con cols=150 lines=38; cls", 1.6)
+        keys("Return")
+        time.sleep(1.5)
+        if shell_answers():
+            return
+    raise SystemExit("no PowerShell on the file server takes what is typed")
+
+
+FAULT = re.compile(r"No module named|No such file|Traceback \(most|BrokenPipe|command not found|Permission denied"
+                   r"|No route to host|unrecognized arguments|^usage: ", re.M)
+
+
 def play(script_path: str, name: str | None = None) -> int:
     script = json.loads(Path(script_path).read_text())
     name = name or script.get("name") or Path(script_path).stem
@@ -607,7 +684,15 @@ def step(st: dict, i: int, t0: float, tl: list, transcript: list, p: Page | None
         done = wait_ready(s, n, st.get("timeout", 900))
         ev["done"] = round(time.time() - t0, 2)
         ev["ok"] = done
-        transcript.append(f"===== {s} · {utc()}\n$ {st['cmd']}\n{capture(s)}")
+        seen = capture(s)
+        transcript.append(f"===== {s} · {utc()}\n$ {st['cmd']}\n{seen}")
+        out = seen.rsplit(st["cmd"][-30:], 1)[-1]
+        if not done:
+            raise SystemExit("the command did not end in time")
+        if FAULT.search(out):
+            raise SystemExit(f"the command failed on screen: {FAULT.search(out).group(0)}")
+        if st.get("must") and not re.search(st["must"], out):
+            raise SystemExit(f"the command did not print {st['must']!r}")
         time.sleep(st.get("hold", 2.0))
     elif do == "type":
         type_text(st["text"], st.get("speed", 1.0))
@@ -646,6 +731,8 @@ def step(st: dict, i: int, t0: float, tl: list, transcript: list, p: Page | None
                     last = time.time()
                 time.sleep(1)
             ev["found"] = bool(p.js(cond))
+            if st.get("require") and not ev["found"]:
+                raise SystemExit(f"the page never showed {st.get('text') or st.get('sel')!r}")
     elif do == "scroll":
         n = st.get("n", 3)
         for _ in range(abs(n)):
@@ -661,6 +748,14 @@ def step(st: dict, i: int, t0: float, tl: list, transcript: list, p: Page | None
             if any(f not in base or now[f] > base[f] for f in now):
                 break
             time.sleep(1)
+        else:
+            raise SystemExit("nothing arrived in " + st["dir"])
+    elif do == "expect":
+        ev["cut"] = True
+        ev["rows"] = expect(st["spl"], t0, st.get("timeout", 60), st.get("least", 1))
+    elif do == "rdp_shell":
+        ev["cut"] = True
+        rdp_shell()
     elif do == "prep":
         subprocess.run(["bash", "-lc", st["cmd"]], env=env(), capture_output=True, timeout=st.get("timeout", 120))
     elif do == "sh":

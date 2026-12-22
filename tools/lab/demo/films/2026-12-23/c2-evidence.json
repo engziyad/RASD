@@ -1,0 +1,355 @@
+{
+ "name": "c2-evidence",
+ "steps": [
+  {
+   "do": "rdp_shell"
+  },
+  {
+   "do": "cue",
+   "label": "Evidence \u00b7 the question",
+   "text": "When the attack really ran, did the detections fire on its own events?",
+   "side": "def"
+  },
+  {
+   "do": "wait",
+   "s": 3
+  },
+  {
+   "do": "cue",
+   "label": "Evidence \u00b7 the attacker",
+   "text": "On FS01: a recognised credential-dump test (Atomic Red Team T1003.001)",
+   "side": "atk"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 1.0
+  },
+  {
+   "do": "type",
+   "text": "Import-Module C:\\ART\\psyaml\\powershell-yaml.0.4.7\\powershell-yaml.psd1 -Force"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 3.5
+  },
+  {
+   "do": "type",
+   "text": "Import-Module C:\\ART\\invoke-atomicredteam-master\\Invoke-AtomicRedTeam.psd1 -Force"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 3.5
+  },
+  {
+   "do": "type",
+   "text": "Invoke-AtomicTest T1003.001 -TestNumbers 2 -PathToAtomicsFolder C:\\ART\\atomic-red-team-master\\atomics"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 3.5
+  },
+  {
+   "do": "wait",
+   "s": 8
+  },
+  {
+   "do": "expect",
+   "spl": "index=defender host=FS01 (EventCode=1116 OR EventCode=1117) _time>={t0}",
+   "timeout": 120,
+   "least": 1
+  },
+  {
+   "do": "cue",
+   "label": "Evidence \u00b7 the EDR answers",
+   "text": "Microsoft Defender's own record of the attempt, on the host",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 1.0
+  },
+  {
+   "do": "type",
+   "text": "cls"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 3.5
+  },
+  {
+   "do": "type",
+   "text": "Get-MpThreatDetection | Sort-Object InitialDetectionTime | Select-Object -Last 3 InitialDetectionTime, ThreatID, ActionSuccess | Format-Table -Auto"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 3.5
+  },
+  {
+   "do": "wait",
+   "s": 3
+  },
+  {
+   "do": "cue",
+   "label": "Evidence \u00b7 in the SIEM",
+   "text": "The same Defender detections, forwarded into Splunk",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "127.0.0.1:8001/en-US/app/search/search"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "click",
+   "sel": ".ace_editor"
+  },
+  {
+   "do": "js",
+   "expr": "(function(){const t=document.querySelector('.ace_text-input'); if(t){t.focus(); return 'focused'} return 'none'})()"
+  },
+  {
+   "do": "wait",
+   "s": 0.4
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+a BackSpace"
+  },
+  {
+   "do": "type",
+   "text": "index=defender (EventCode=1116 OR EventCode=1117) earliest=-10m | table _time host EventCode | sort - _time",
+   "speed": 1.4
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 8
+  },
+  {
+   "do": "rdp_shell"
+  },
+  {
+   "do": "cue",
+   "label": "Evidence \u00b7 the attacker goes on",
+   "text": "The intrusion chain on FS01: encoded PowerShell, persistence, a reach for LSASS, files staged",
+   "side": "atk"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 1.0
+  },
+  {
+   "do": "type",
+   "text": "cls"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 1.5
+  },
+  {
+   "do": "type",
+   "text": "cd C:\\RASD-camp; .\\run-film.ps1 -Campaign apt -IncludeCredentialAccess"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 1.5
+  },
+  {
+   "do": "wait_file",
+   "dir": "/var/lib/rasd-demo/inbox",
+   "glob": "apt-*.zip",
+   "timeout": 600
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "cue",
+   "label": "Evidence \u00b7 the alerts",
+   "text": "Each step's scheduled search raises its own alert",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "127.0.0.1:8001/en-US/app/search/search"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "click",
+   "sel": ".ace_editor"
+  },
+  {
+   "do": "js",
+   "expr": "(function(){const t=document.querySelector('.ace_text-input'); if(t){t.focus(); return 'focused'} return 'none'})()"
+  },
+  {
+   "do": "wait",
+   "s": 0.4
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+a BackSpace"
+  },
+  {
+   "do": "type",
+   "text": "index=rasd_alerts earliest=-20m host=* | stats count latest(_time) as last by detection | convert ctime(last)",
+   "speed": 1.4
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 3
+  },
+  {
+   "do": "wait_page",
+   "text": "archive_staged",
+   "rerun": "[aria-label=\"Search Button\"]",
+   "every": 20,
+   "timeout": 900,
+   "require": true
+  },
+  {
+   "do": "wait",
+   "s": 7
+  },
+  {
+   "do": "expect",
+   "spl": "index=rasd_alerts schtasks _time>={t0}",
+   "timeout": 30,
+   "least": 1
+  },
+  {
+   "do": "expect",
+   "spl": "index=rasd_alerts archive_staged _time>={t0}",
+   "timeout": 30,
+   "least": 1
+  },
+  {
+   "do": "cue",
+   "label": "Evidence \u00b7 RASD",
+   "text": "Each step of this run bound to the alert on its own events, by host, time and marker",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rm -rf ~/case/live && mkdir -p ~/case/live && unzip -oq $(ls -t /var/lib/rasd-demo/inbox/apt-*.zip | head -1) -d ~/case/live && ls ~/case/live",
+   "win": "analyst@soc - RASD",
+   "hold": 2,
+   "timeout": 900,
+   "must": "emulation-results"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "python3 /opt/rasd/red/lab/splunk_lab.py export --url \"$SPLUNK_URL\" --results ~/case/live/emulation-results.json --out ~/case/live/siem-alerts.csv",
+   "win": "analyst@soc - RASD",
+   "hold": 2,
+   "timeout": 900
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd evidence --run ~/case/live --siem-alerts ~/case/live/siem-alerts.csv --dry-run",
+   "win": "analyst@soc - RASD",
+   "hold": 13,
+   "timeout": 900,
+   "must": "FIRED"
+  },
+  {
+   "do": "cue",
+   "label": "Evidence \u00b7 proof",
+   "text": "The steps that ran fired on their own events; the one that was stopped is named, not hidden",
+   "side": "def",
+   "status": "PASS"
+  },
+  {
+   "do": "wait",
+   "s": 4
+  }
+ ]
+}

@@ -1,0 +1,250 @@
+{
+ "name": "c3-certify",
+ "steps": [
+  {
+   "do": "rdp_shell"
+  },
+  {
+   "do": "cue",
+   "label": "Certify \u00b7 the question",
+   "text": "A rule is written to catch shadow-copy deletion. Can an intruder walk around it?",
+   "side": "def"
+  },
+  {
+   "do": "wait",
+   "s": 3
+  },
+  {
+   "do": "cue",
+   "label": "Certify \u00b7 the attacker",
+   "text": "On FS01: three real spellings of the same destructive action, thrown at the rule in turn",
+   "side": "atk"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 1.0
+  },
+  {
+   "do": "type",
+   "text": "cls"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 6
+  },
+  {
+   "do": "type",
+   "text": "vssadmin create shadow /for=C:"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 6
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 1.0
+  },
+  {
+   "do": "type",
+   "text": "vssadmin delete shadows /all /quiet"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "type",
+   "text": "wmic shadowcopy delete /nointeractive"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "expect",
+   "spl": "index=sysmon host=FS01 EventCode=1 vssadmin \"/all /quiet\" _time>={t0}",
+   "timeout": 60,
+   "least": 1
+  },
+  {
+   "do": "expect",
+   "spl": "index=sysmon host=FS01 EventCode=1 shadowcopy nointeractive _time>={t0}",
+   "timeout": 60,
+   "least": 1
+  },
+  {
+   "do": "rdp_shell"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 1.0
+  },
+  {
+   "do": "type",
+   "text": "cmd /c 'vssadmin del\"\"ete sha\"dows\" /for=C: /oldest /quiet'"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "expect",
+   "spl": "index=sysmon host=FS01 EventCode=1 vssadmin \"/oldest /quiet\" _time>={t0}",
+   "timeout": 60,
+   "least": 1
+  },
+  {
+   "do": "cue",
+   "label": "Certify \u00b7 in the telemetry",
+   "text": "Sysmon caught every attempt \u2014 but does the one rule match them all?",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "127.0.0.1:8001/en-US/app/search/search"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "click",
+   "sel": ".ace_editor"
+  },
+  {
+   "do": "js",
+   "expr": "(function(){const t=document.querySelector('.ace_text-input'); if(t){t.focus(); return 'focused'} return 'none'})()"
+  },
+  {
+   "do": "wait",
+   "s": 0.4
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+a BackSpace"
+  },
+  {
+   "do": "type",
+   "text": "index=sysmon host=FS01 earliest=-5m EventCode=1 (Image=*vssadmin.exe OR Image=*WMIC.exe) | table _time CommandLine | sort _time",
+   "speed": 1.4
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 3
+  },
+  {
+   "do": "wait_page",
+   "text": "/oldest /quiet",
+   "rerun": "[aria-label=\"Search Button\"]",
+   "every": 20,
+   "timeout": 900,
+   "require": true
+  },
+  {
+   "do": "wait",
+   "s": 7
+  },
+  {
+   "do": "cue",
+   "label": "Certify \u00b7 RASD",
+   "text": "The rule compiled to an automaton, then every documented spelling replayed through it",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd certify --filter T1490_shadow_copy_deletion",
+   "win": "analyst@soc - RASD",
+   "hold": 13,
+   "timeout": 900,
+   "must": "slips? past|gap"
+  },
+  {
+   "do": "cue",
+   "label": "Certify \u00b7 the engineering",
+   "text": "12 atoms, 248 states, 28 classes \u2014 which spellings fire, which slip past",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd certify --filter T1490_shadow_copy_deletion --json 2>/dev/null | python3 -m json.tool | sed -n 1,30p",
+   "win": "analyst@soc - RASD",
+   "hold": 9,
+   "timeout": 900
+  },
+  {
+   "do": "cue",
+   "label": "Certify \u00b7 the verdict",
+   "text": "5 spellings fire, 3 slip past (a quoted part inside a command word), 2 exclusions stay quiet",
+   "side": "def",
+   "status": "BLIND"
+  },
+  {
+   "do": "wait",
+   "s": 4
+  }
+ ]
+}

@@ -1,0 +1,190 @@
+{
+ "name": "c6-silence",
+ "steps": [
+  {
+   "do": "rdp_shell"
+  },
+  {
+   "do": "cue",
+   "label": "Silence \u00b7 the question",
+   "text": "A detection stayed quiet. Is that proof nothing happened, or a dead sensor?",
+   "side": "def"
+  },
+  {
+   "do": "wait",
+   "s": 3
+  },
+  {
+   "do": "cue",
+   "label": "Silence \u00b7 the attacker",
+   "text": "On FS01: Sysmon stopped, to go dark",
+   "side": "atk"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 1.0
+  },
+  {
+   "do": "type",
+   "text": "cls"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "type",
+   "text": "Stop-Service Sysmon64 -Force; Get-Service Sysmon64"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "wait",
+   "s": 100
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 1.0
+  },
+  {
+   "do": "type",
+   "text": "Start-Service Sysmon64; Get-Service Sysmon64"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 6
+  },
+  {
+   "do": "expect",
+   "spl": "index=sysmon host=FS01 EventCode=1 host=FS01 _time>={t0}",
+   "timeout": 180,
+   "least": 1
+  },
+  {
+   "do": "cue",
+   "label": "Silence \u00b7 RASD",
+   "text": "The logs of the last half hour: quiet that is proven, kept apart from quiet that is not",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "python3 /opt/rasd/tools/lab/demo/export-window.py --since=-30m --out ~/case/quiet.jsonl",
+   "win": "analyst@soc - RASD",
+   "hold": 3,
+   "timeout": 900,
+   "must": "records written"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd silence ~/case/quiet.jsonl --profile auto --html ~/case/silence.html | tail -20",
+   "win": "analyst@soc - RASD",
+   "hold": 12,
+   "timeout": 900
+  },
+  {
+   "do": "cue",
+   "label": "Silence \u00b7 the engineering",
+   "text": "The attestation model over every detection-host pair, with the breaks in the record",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "file:///home/analyst/case/silence.html"
+  },
+  {
+   "do": "wait",
+   "s": 6
+  },
+  {
+   "do": "scroll",
+   "n": 4
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "scroll",
+   "n": 4
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "scroll",
+   "n": 4
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "scroll",
+   "n": 4
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "scroll",
+   "n": 4
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "cue",
+   "label": "Silence \u00b7 proof",
+   "text": "Where the sensor was down, a quiet detection is not counted as proof",
+   "side": "def",
+   "status": "BLIND"
+  },
+  {
+   "do": "wait",
+   "s": 4
+  }
+ ]
+}

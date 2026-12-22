@@ -1,0 +1,53 @@
+{
+ "name": "c0-open",
+ "steps": [
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "cue",
+   "label": "RASD \u00b7 the framework",
+   "text": "Foundation, Assurance, Decision \u2014 and how a technique is chosen",
+   "side": "def"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd help",
+   "win": "analyst@soc - RASD",
+   "hold": 12,
+   "timeout": 900,
+   "must": "rasd blindpath"
+  },
+  {
+   "do": "cue",
+   "label": "RASD \u00b7 one, or all",
+   "text": "A technique runs on its own; rasd scan runs the framework end to end",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd techniques certify",
+   "win": "analyst@soc - RASD",
+   "hold": 10,
+   "timeout": 900,
+   "must": "RASD-Certify"
+  }
+ ]
+}

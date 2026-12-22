@@ -1,0 +1,148 @@
+{
+ "name": "c1-deceive",
+ "steps": [
+  {
+   "do": "focus",
+   "win": "kali - attacker console",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "cue",
+   "label": "Deceive \u00b7 the question",
+   "text": "Are the decoys real tripwires, each wired to a rule and a test?",
+   "side": "def"
+  },
+  {
+   "do": "wait",
+   "s": 3
+  },
+  {
+   "do": "cue",
+   "label": "Deceive \u00b7 the attacker",
+   "text": "From Kali: a reach for the backup API, then a sweep that knocks on an unknown server",
+   "side": "atk"
+  },
+  {
+   "do": "run",
+   "session": "kali",
+   "cmd": "curl -s -m5 -o /dev/null -w 'GET /api/v1/backup -> %{http_code}\\n' http://192.168.56.131/api/v1/backup",
+   "win": "kali - attacker console",
+   "hold": 3,
+   "timeout": 600,
+   "must": "-> \\d{3}"
+  },
+  {
+   "do": "run",
+   "session": "kali",
+   "cmd": "python3 red/run_red.py --lab-confirmed --target http://192.168.56.131 --test decoy_service_probe --out-dir ~/op/recon-$(date +%s)",
+   "win": "kali - attacker console",
+   "hold": 5,
+   "timeout": 600
+  },
+  {
+   "do": "cue",
+   "label": "Deceive \u00b7 the tripwire fires",
+   "text": "The touch raises its decoy alert in the SIEM",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "127.0.0.1:8001/en-US/app/search/search"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "click",
+   "sel": ".ace_editor"
+  },
+  {
+   "do": "js",
+   "expr": "(function(){const t=document.querySelector('.ace_text-input'); if(t){t.focus(); return 'focused'} return 'none'})()"
+  },
+  {
+   "do": "wait",
+   "s": 0.4
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+a BackSpace"
+  },
+  {
+   "do": "type",
+   "text": "index=rasd_alerts earliest=-20m (decoy OR honey) | table _time detection | sort - _time",
+   "speed": 1.4
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 3
+  },
+  {
+   "do": "wait_page",
+   "text": "decoy_service_interaction",
+   "rerun": "[aria-label=\"Search Button\"]",
+   "every": 20,
+   "timeout": 900,
+   "require": true
+  },
+  {
+   "do": "wait",
+   "s": 6
+  },
+  {
+   "do": "expect",
+   "spl": "index=rasd_alerts decoy_service_interaction _time>={t0}",
+   "timeout": 30,
+   "least": 1
+  },
+  {
+   "do": "cue",
+   "label": "Deceive \u00b7 RASD",
+   "text": "Every decoy, the rule that reads it, and the red test that proves it",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd deceive",
+   "win": "analyst@soc - RASD",
+   "hold": 11,
+   "timeout": 900,
+   "must": "agree"
+  },
+  {
+   "do": "cue",
+   "label": "Deceive \u00b7 proof",
+   "text": "11 decoys, 7 detections, 6 red tests \u2014 inventory, rules and tests agree",
+   "side": "def",
+   "status": "PASS"
+  },
+  {
+   "do": "wait",
+   "s": 4
+  }
+ ]
+}

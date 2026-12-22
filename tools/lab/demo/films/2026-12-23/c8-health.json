@@ -1,0 +1,181 @@
+{
+ "name": "c8-health",
+ "steps": [
+  {
+   "do": "rdp_shell"
+  },
+  {
+   "do": "cue",
+   "label": "Health \u00b7 the question",
+   "text": "A feed dies in the night. Does anyone notice before the next attack?",
+   "side": "def"
+  },
+  {
+   "do": "wait",
+   "s": 3
+  },
+  {
+   "do": "cue",
+   "label": "Health \u00b7 the attacker",
+   "text": "On FS01: the log forwarder stopped, to blind the SIEM quietly",
+   "side": "atk"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 1.0
+  },
+  {
+   "do": "type",
+   "text": "cls"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 8
+  },
+  {
+   "do": "type",
+   "text": "Stop-Service SplunkForwarder -Force; Get-Service SplunkForwarder"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 8
+  },
+  {
+   "do": "cue",
+   "label": "Health \u00b7 the feed goes dark",
+   "text": "Nothing new arrives from the file server; the other hosts keep reporting",
+   "side": "def"
+  },
+  {
+   "do": "wait",
+   "s": 150
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "127.0.0.1:8001/en-US/app/search/search"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "click",
+   "sel": ".ace_editor"
+  },
+  {
+   "do": "js",
+   "expr": "(function(){const t=document.querySelector('.ace_text-input'); if(t){t.focus(); return 'focused'} return 'none'})()"
+  },
+  {
+   "do": "wait",
+   "s": 0.4
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+a BackSpace"
+  },
+  {
+   "do": "type",
+   "text": "| tstats latest(_time) as last where index=sysmon earliest=-30m by host | eval seconds_ago=round(now()-last) | convert ctime(last) | table host last seconds_ago",
+   "speed": 1.4
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 8
+  },
+  {
+   "do": "wait_page",
+   "text": "FS01",
+   "rerun": "[aria-label=\"Search Button\"]",
+   "every": 20,
+   "timeout": 900,
+   "require": true
+  },
+  {
+   "do": "wait",
+   "s": 3
+  },
+  {
+   "do": "cue",
+   "label": "Health \u00b7 RASD",
+   "text": "Is every detection still fed? The last two minutes, held against the session's own baseline",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "python3 /opt/rasd/tools/lab/demo/export-window.py --since=-2m --out ~/case/now.jsonl",
+   "win": "analyst@soc - RASD",
+   "hold": 3,
+   "timeout": 900,
+   "must": "records written"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd health ~/case/now.jsonl --baseline ~/case/today.jsonl | tail -22",
+   "win": "analyst@soc - RASD",
+   "hold": 12,
+   "timeout": 900
+  },
+  {
+   "do": "cue",
+   "label": "Health \u00b7 proof",
+   "text": "The feeds confirmed live, and each detection it cannot vouch for, by name",
+   "side": "def",
+   "status": "BLIND"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 1.0
+  },
+  {
+   "do": "type",
+   "text": "Start-Service SplunkForwarder; Get-Service SplunkForwarder"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 8
+  }
+ ]
+}
