@@ -376,7 +376,7 @@ BOARDS = {
             {"name": "Blindpath", "text": "Walked every route over the session's logs and the asset list", "result": "1 route can still be walked unseen, listed with the fewest fixes that end it", "tone": "found"},
             {"name": "Silence", "text": "Asked whether each quiet detection was proof or a dead sensor", "result": "The 18-minute Sysmon outage on FS01 named, start and end; 22 quiet pairs not taken as proof", "tone": "found"},
             {"name": "Infer", "text": "Reasoned backward from the ransomware alerts", "result": "The one earlier step they imply was seen on the same host", "tone": "pass"},
-            {"name": "Health", "text": "Held two minutes of logs against a healthy half hour after the forwarder stopped", "result": "HEALTHNUM", "tone": "found"},
+            {"name": "Health", "text": "Held two minutes of logs against a healthy half hour after the forwarder stopped", "result": "The silent server named; 2 detections blind, 16 degraded, each listed", "tone": "found"},
         ],
         "foot": "Green: proven on this run   \u00b7   Cyan: a gap RASD found and reported, each with the fix it proposes",
     },

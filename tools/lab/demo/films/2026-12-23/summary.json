@@ -50,7 +50,7 @@
   {
    "name": "Health",
    "text": "Held two minutes of logs against a healthy half hour after the forwarder stopped",
-   "result": "HEALTHNUM",
+   "result": "The silent server named; 2 detections blind, 16 degraded, each listed",
    "tone": "found"
   }
  ],
