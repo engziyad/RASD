@@ -687,7 +687,7 @@ def step(st: dict, i: int, t0: float, tl: list, transcript: list, p: Page | None
         ev["ok"] = done
         seen = capture(s)
         transcript.append(f"===== {s} · {utc()}\n$ {st['cmd']}\n{seen}")
-        out = seen.rsplit(st["cmd"][-30:], 1)[-1]
+        out = seen.split(st["cmd"][-30:], 1)[-1]
         if not done:
             raise SystemExit("the command did not end in time")
         if FAULT.search(out):
