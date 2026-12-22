@@ -166,26 +166,18 @@ def ch_deceive():
 
 def ch_evidence():
     b = shell()
-    b += cue("Evidence · the question", "When the attack really ran, did the detections fire on its own events?", "def")
+    b += cue("Evidence · the question", "When the attack really ran, did the detections fire on its own events, and did the EDR answer?", "def")
     b += wait(3)
-    b += cue("Evidence · the attacker", "On FS01: a recognised credential-dump test (Atomic Red Team T1003.001)", "atk")
-    b += rdp([
-        "Import-Module C:\\ART\\psyaml\\powershell-yaml.0.4.7\\powershell-yaml.psd1 -Force",
-        "Import-Module C:\\ART\\invoke-atomicredteam-master\\Invoke-AtomicRedTeam.psd1 -Force",
-        "Invoke-AtomicTest T1003.001 -TestNumbers 2 -PathToAtomicsFolder C:\\ART\\atomic-red-team-master\\atomics",
-    ])
-    b += wait(8)
-    b += expect("index=defender host=FS01 (EventCode=1116 OR EventCode=1117) _time>={t0}", 120)
-    b += cue("Evidence · the EDR answers", "Microsoft Defender's own record of the attempt, on the host", "def")
-    b += rdp(["cls", "Get-MpThreatDetection | Sort-Object InitialDetectionTime | Select-Object -Last 3 InitialDetectionTime, ThreatID, ActionSuccess | Format-Table -Auto"])
-    b += wait(3)
-    b += cue("Evidence · in the SIEM", "The same Defender detections, forwarded into Splunk", "def")
-    b += hunt("index=defender (EventCode=1116 OR EventCode=1117) earliest=-10m | table _time host EventCode | sort - _time")
-    b += shell()
-    b += cue("Evidence · the attacker goes on", "The intrusion chain on FS01: encoded PowerShell, persistence, a reach for LSASS, files staged", "atk")
+    b += cue("Evidence · the attacker", "On FS01: the intrusion chain — encoded PowerShell, persistence, a reach for LSASS, files staged", "atk")
     b += campaign("apt", " -IncludeCredentialAccess")
+    b += cue("Evidence · the EDR answers", "Microsoft Defender's own block of the LSASS dump, on the host", "def")
+    b += rdp(["cls", "Get-MpThreatDetection | Sort-Object InitialDetectionTime | Select-Object -Last 2 InitialDetectionTime, ThreatID, @{n='Blocked';e={$_.Resources}} | Format-List"], hold=4)
+    b += expect("index=defender host=FS01 (EventCode=1116 OR EventCode=1117) _time>={t0}", 120)
+    b += cue("Evidence · in the SIEM", "The same Defender detections, forwarded into Splunk", "def")
+    b += hunt("index=defender (EventCode=1116 OR EventCode=1117) earliest=-10m | table _time host EventCode | sort - _time", hold=3)
+    b += hunt_wait("1116", hold=6)
     b += cue("Evidence · the alerts", "Each step's scheduled search raises its own alert", "def")
-    b += hunt("index=rasd_alerts earliest=-20m host=* | stats count latest(_time) as last by detection | convert ctime(last)", hold=3)
+    b += hunt("index=rasd_alerts earliest=-20m | stats count latest(_time) as last by detection | convert ctime(last)", hold=3)
     b += hunt_wait("archive_staged", hold=7)
     b += expect("index=rasd_alerts schtasks _time>={t0}", 30) + expect("index=rasd_alerts archive_staged _time>={t0}", 30)
     b += cue("Evidence · RASD", "Each step of this run bound to the alert on its own events, by host, time and marker", "def")
@@ -193,7 +185,7 @@ def ch_evidence():
     b += analyst("rm -rf ~/case/live && mkdir -p ~/case/live && unzip -oq $(ls -t " + INBOX + "/apt-*.zip | head -1) -d ~/case/live && ls ~/case/live", hold=2, must="emulation-results")
     b += analyst("python3 /opt/rasd/red/lab/splunk_lab.py export --url \"$SPLUNK_URL\" --results ~/case/live/emulation-results.json --out ~/case/live/siem-alerts.csv", hold=2)
     b += clear(ANALYST) + analyst("rasd evidence --run ~/case/live --siem-alerts ~/case/live/siem-alerts.csv --dry-run", hold=13, must="FIRED")
-    b += cue("Evidence · proof", "The steps that ran fired on their own events; the one that was stopped is named, not hidden", "def", status="PASS")
+    b += cue("Evidence · proof", "The steps that ran fired on their own events; Defender blocked the LSASS dump, and that block is shown, not hidden", "def", status="PASS")
     b += wait(4)
     return write("c2-evidence", b)
 
@@ -371,7 +363,7 @@ BOARDS = {
         "name_width": 240, "chars": 84, "size": 23,
         "rows": [
             {"name": "Deceive", "text": "Listed every decoy with its rule and red test; Kali tripped the canary", "result": "11 decoys, 7 detections, 6 red tests — all aligned; the probe fired the decoy alerts", "tone": "pass"},
-            {"name": "Evidence", "text": "Bound each emulated step to the SIEM alert on its own events", "result": "Steps fired on their own events; Microsoft Defender blocked the LSASS dump", "tone": "pass"},
+            {"name": "Evidence", "text": "Bound each emulated step to the SIEM alert on its own events", "result": "Steps fired on their own events; Microsoft Defender blocked the LSASS dump (AMSI)", "tone": "pass"},
             {"name": "Certify", "text": "Compiled the shadow-copy rule to a 248-state automaton and replayed 10 spellings", "result": "5 fire, 3 gaps (a quoted part inside a command word), 2 exclusions proven quiet", "tone": "found"},
             {"name": "Shadow", "text": "Wrote and shipped the rule that fires only where the base rule is blind", "result": "3 of 3 gaps closed; the evasion repeated and the new alert fired; SPL and KQL agree", "tone": "pass"},
             {"name": "Blindpath", "text": "Walked every route over the day's export and the asset list", "result": "2 routes still walkable unseen, each with the fewest fixes that end it", "tone": "found"},

@@ -14,7 +14,7 @@
   {
    "name": "Evidence",
    "text": "Bound each emulated step to the SIEM alert on its own events",
-   "result": "Steps fired on their own events; Microsoft Defender blocked the LSASS dump",
+   "result": "Steps fired on their own events; Microsoft Defender blocked the LSASS dump (AMSI)",
    "tone": "pass"
   },
   {
