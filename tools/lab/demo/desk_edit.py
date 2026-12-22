@@ -34,6 +34,8 @@ VENC = ["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv42
 FONT = subprocess.run(["fc-match", "-f", "%{file}", "Inter:bold"], capture_output=True, text=True).stdout or "Inter"
 LONG, KEEP, MAX_SPEED = 10.0, 3.0, 120.0
 WAITS = {"wait", "wait_file", "wait_page", "run"}
+TYPED = {"type", "url", "run", "focus", "click", "js", "key"}
+TYPING = 1.0
 
 
 def run(cmd: list) -> str:
@@ -78,6 +80,22 @@ def clip(item: dict, tmp: Path, idx: int) -> Path:
     return out
 
 
+def typed(steps: list[dict], end: float) -> list[tuple[float, float]]:
+    """The stretches in which the hands work: a command or an address typed, a window brought forward.
+    A run of such steps is one stretch; its result, which is what there is to read, is not in it."""
+    out: list[tuple[float, float]] = []
+    for i, e in enumerate(steps):
+        if e["event"] not in TYPED or e.get("cut"):
+            continue
+        a = e["t"]
+        b = e.get("enter", a) if e["event"] == "run" else steps[i + 1]["t"] if i + 1 < len(steps) else end
+        if out and a - out[-1][1] < 0.6 and out[-1][1] <= a:
+            out[-1] = (out[-1][0], b)
+        else:
+            out.append((a, b))
+    return [(a, b) for a, b in out if b - a > 1.5]
+
+
 def stretches(tl: list[dict], end: float, fast: bool = True, pace: float = 1.0) -> list[tuple[float, float, float]]:
     """(start, end, speed) pieces covering the act: the long waits faster, everything else at the
     film's pace. A step marked cut (the recorder checking its own work) is left out: speed 0."""
@@ -93,12 +111,15 @@ def stretches(tl: list[dict], end: float, fast: bool = True, pace: float = 1.0) 
         b = e.get("done", nxt) if e["event"] == "run" else nxt
         if fast and e["event"] in WAITS and b - a > LONG:
             waits.append((a + KEEP, b - KEEP))
+    hand = set(typed(steps, end)) if fast and TYPING > 1 else set()
+    waits += list(hand)
     pieces: list[tuple[float, float, float]] = []
     cur = 0.0
     for a, b, drop in sorted([(a, b, False) for a, b in waits] + [(a, b, True) for a, b in drops]):
         if a > cur:
             pieces.append((cur, a, pace))
-        pieces.append((a, b, 0.0 if drop else round(min(MAX_SPEED, max(2.0, pace, (b - a) / 6.0)), 1)))
+        hands = not drop and (a, b) in hand
+        pieces.append((a, b, 0.0 if drop else TYPING if hands else round(min(MAX_SPEED, max(2.0, pace, (b - a) / 6.0)), 1)))
         cur = b
     if cur < end:
         pieces.append((cur, end, pace))
@@ -173,26 +194,28 @@ def act(item: dict, rec: Path, tmp: Path, idx: int, fast: bool, index: list, off
     return out
 
 
+def planned(film: dict, rec: Path, args: argparse.Namespace, pace: float) -> float:
+    total = 0.0
+    for item in film["items"]:
+        if "act" in item:
+            end = duration(rec / f"{item['act']}.mp4")
+            tl = json.loads((rec / f"{item['act']}.timeline.json").read_text())
+            total += remap(end, stretches(tl, end, args.fast, pace))
+        else:
+            total += duration(Path(item["clip"])) if "clip" in item else float(item.get("seconds", 6))
+    return total
+
+
 def pace_for(film: dict, rec: Path, args: argparse.Namespace) -> float:
     """The slowest pace, in steps of 0.05, at which the film fits --target; never above --max-pace."""
     pace = 1.0
-    while pace < args.max_pace:
-        total = 0.0
-        for item in film["items"]:
-            if "act" in item:
-                end = duration(rec / f"{item['act']}.mp4")
-                tl = json.loads((rec / f"{item['act']}.timeline.json").read_text())
-                total += remap(end, stretches(tl, end, args.fast, pace))
-            else:
-                total += duration(Path(item["clip"])) if "clip" in item else float(item.get("seconds", 6))
-        if total <= args.target:
-            break
+    while pace < args.max_pace and planned(film, rec, args, pace) > args.target:
         pace = round(pace + 0.05, 2)
     return pace
 
 
 def main() -> int:
-    global LONG, KEEP
+    global LONG, KEEP, TYPING
     ap = argparse.ArgumentParser()
     ap.add_argument("--film", required=True)
     ap.add_argument("--rec", required=True)
@@ -203,8 +226,10 @@ def main() -> int:
     ap.add_argument("--pages", type=float, default=1.0, help="how long the pages stay, as a share of film.json's seconds")
     ap.add_argument("--target", type=float, help="seconds the film should last: everything that is not a wait is paced to fit")
     ap.add_argument("--max-pace", type=float, default=1.6)
+    ap.add_argument("--typing", type=float, default=TYPING, help="how fast the typing plays")
+    ap.add_argument("--plan", action="store_true", help="print the length the film would have, and stop")
     args = ap.parse_args()
-    LONG, KEEP = args.long, args.keep
+    LONG, KEEP, TYPING = args.long, args.keep, args.typing
     film_path = Path(args.film)
     film = json.loads(film_path.read_text())
     rec, out = Path(args.rec), Path(args.out)
@@ -212,7 +237,9 @@ def main() -> int:
         if "seconds" in item:
             item["seconds"] = round(float(item["seconds"]) * args.pages, 1)
     pace = pace_for(film, rec, args) if args.target else 1.0
-    print(f"pace {pace:g}x", flush=True)
+    print(f"pace {pace:g}x, {planned(film, rec, args, pace):.0f}s", flush=True)
+    if args.plan:
+        return 0
     tmp = Path(tempfile.mkdtemp(prefix="deskfilm_"))
     segs: list[Path] = []
     index: list[dict] = []

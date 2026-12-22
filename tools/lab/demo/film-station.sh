@@ -68,5 +68,5 @@ cut() {
         && say "CUT $1" || { say "CUT FAILED $1"; exit 1; }
 }
 cut full "--long 40"
-cut executive "--long 3.5 --keep 1.2 --pages 0.6 --target 590"
+cut executive "--long 3.5 --keep 1.2 --pages 0.55 --typing 5 --target 595 --max-pace 1.35"
 say "DONE"
