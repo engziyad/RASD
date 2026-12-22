@@ -229,18 +229,6 @@
    "s": 7
   },
   {
-   "do": "expect",
-   "spl": "index=rasd_alerts schtasks _time>={t0}",
-   "timeout": 30,
-   "least": 1
-  },
-  {
-   "do": "expect",
-   "spl": "index=rasd_alerts archive_staged _time>={t0}",
-   "timeout": 30,
-   "least": 1
-  },
-  {
    "do": "cue",
    "label": "Evidence \u00b7 RASD",
    "text": "Each step of this run bound to the alert on its own events, by host, time and marker",

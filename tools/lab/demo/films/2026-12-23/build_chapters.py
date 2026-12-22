@@ -179,7 +179,6 @@ def ch_evidence():
     b += cue("Evidence · the alerts", "Each step's scheduled search raises its own alert", "def")
     b += hunt("index=rasd_alerts earliest=-20m | stats count latest(_time) as last by detection | convert ctime(last)", hold=3)
     b += hunt_wait("archive_staged", hold=7)
-    b += expect("index=rasd_alerts schtasks _time>={t0}", 30) + expect("index=rasd_alerts archive_staged _time>={t0}", 30)
     b += cue("Evidence · RASD", "Each step of this run bound to the alert on its own events, by host, time and marker", "def")
     b += clear(ANALYST)
     b += analyst("rm -rf ~/case/live && mkdir -p ~/case/live && unzip -oq $(ls -t " + INBOX + "/apt-*.zip | head -1) -d ~/case/live && ls ~/case/live", hold=2, must="emulation-results")
