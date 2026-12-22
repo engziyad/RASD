@@ -246,7 +246,7 @@
   {
    "do": "run",
    "session": "analyst",
-   "cmd": "rm -rf ~/case/live && mkdir -p ~/case/live && unzip -oq $(ls -t /var/lib/rasd-demo/inbox/apt-*.zip | head -1) -d ~/case/live && ls ~/case/live",
+   "cmd": "rm -rf ~/case/live && mkdir -p ~/case/live && unzip -oq $(ls -t /var/lib/rasd-demo/inbox/apt-*.zip | head -1) -d ~/case/live 2>/dev/null; ls ~/case/live",
    "win": "analyst@soc - RASD",
    "hold": 2,
    "timeout": 900,

@@ -181,7 +181,7 @@ def ch_evidence():
     b += hunt_wait("archive_staged", hold=7)
     b += cue("Evidence · RASD", "Each step of this run bound to the alert on its own events, by host, time and marker", "def")
     b += clear(ANALYST)
-    b += analyst("rm -rf ~/case/live && mkdir -p ~/case/live && unzip -oq $(ls -t " + INBOX + "/apt-*.zip | head -1) -d ~/case/live && ls ~/case/live", hold=2, must="emulation-results")
+    b += analyst("rm -rf ~/case/live && mkdir -p ~/case/live && unzip -oq $(ls -t " + INBOX + "/apt-*.zip | head -1) -d ~/case/live 2>/dev/null; ls ~/case/live", hold=2, must="emulation-results")
     b += analyst("python3 /opt/rasd/red/lab/splunk_lab.py export --url \"$SPLUNK_URL\" --results ~/case/live/emulation-results.json --out ~/case/live/siem-alerts.csv", hold=2)
     b += clear(ANALYST) + analyst("rasd evidence --run ~/case/live --siem-alerts ~/case/live/siem-alerts.csv --dry-run", hold=13, must="FIRED")
     b += cue("Evidence · proof", "The steps that ran fired on their own events; Defender blocked the LSASS dump, and that block is shown, not hidden", "def", status="PASS")
