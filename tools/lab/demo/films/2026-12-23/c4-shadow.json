@@ -312,7 +312,7 @@
   },
   {
    "do": "type",
-   "text": "| rest /servicesNS/-/-/alerts/fired_alerts/- splunk_server=local | search savedsearch_name=\"RASD Shadow*\" | eval fired=strftime(trigger_time,\"%H:%M:%S\") | table savedsearch_name fired",
+   "text": "| rest /servicesNS/-/-/alerts/fired_alerts/- splunk_server=local | search savedsearch_name=\"RASD Shadow*\" | where trigger_time>relative_time(now(),\"-9m\") | eval fired=strftime(trigger_time,\"%H:%M:%S\") | table savedsearch_name fired",
    "speed": 1.4
   },
   {

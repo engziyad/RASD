@@ -17,7 +17,7 @@
   {
    "do": "cue",
    "label": "Silence \u00b7 the attacker",
-   "text": "On FS01: Sysmon stopped, to go dark",
+   "text": "On FS01: Sysmon's own log switched off, to go dark",
    "side": "atk"
   },
   {
@@ -43,7 +43,19 @@
   },
   {
    "do": "type",
-   "text": "Stop-Service Sysmon64 -Force; Get-Service Sysmon64"
+   "text": "wevtutil sl Microsoft-Windows-Sysmon/Operational /e:false"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "type",
+   "text": "wevtutil gl Microsoft-Windows-Sysmon/Operational | Select-Object -First 3"
   },
   {
    "do": "key",
@@ -68,7 +80,19 @@
   },
   {
    "do": "type",
-   "text": "Start-Service Sysmon64; Get-Service Sysmon64"
+   "text": "wevtutil sl Microsoft-Windows-Sysmon/Operational /e:true"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 6
+  },
+  {
+   "do": "type",
+   "text": "cmd /c echo recording again"
   },
   {
    "do": "key",
@@ -80,7 +104,7 @@
   },
   {
    "do": "expect",
-   "spl": "index=sysmon host=FS01 EventCode=1 host=FS01 _time>={t0}",
+   "spl": "index=sysmon host=FS01 EventCode=1 \"recording again\" _time>={t0}",
    "timeout": 180,
    "least": 1
   },

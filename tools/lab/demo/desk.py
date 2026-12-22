@@ -576,11 +576,12 @@ def expect(spl: str, since: float, timeout: float, least: int = 1) -> int:
     raise SystemExit(f"the SIEM never showed it: {spl[:120]}")
 
 
-def shell_answers(timeout: float = 45) -> bool:
+def shell_answers(timeout: float = 60) -> bool:
     mark = f"rasd-shell-{int(time.time())}"
     focus("FreeRDP", "title")
     keys("Escape")
-    type_text(f"cls; cmd /c echo {mark}; cls", 1.6)
+    type_text("wevtutil sl Microsoft-Windows-Sysmon/Operational /e:true; Start-Service SplunkForwarder; "
+              f"cmd /c echo {mark}; cls", 2.0)
     keys("Return")
     try:
         expect(f'index=sysmon host=FS01 EventCode=1 "{mark}"', time.time(), timeout)
@@ -592,7 +593,7 @@ def shell_answers(timeout: float = 45) -> bool:
 def rdp_shell(tries: int = 4) -> None:
     """An elevated PowerShell on the file server that is known to take what is typed: its own
     process record has to reach the SIEM before the chapter goes on."""
-    if shell_answers(30):
+    if shell_answers(40):
         return
     for _ in range(tries):
         focus("FreeRDP", "title")

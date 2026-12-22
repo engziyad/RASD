@@ -29,7 +29,7 @@
   {
    "do": "run",
    "session": "kali",
-   "cmd": "for p in 88 135 389 445 3268; do nc -vz -w3 192.168.56.200 $p 2>&1 | tail -1; done",
+   "cmd": "for p in 88 135 389 445 3268; do nc -vz -w3 192.168.56.129 $p 2>&1 | tail -1; done",
    "win": "kali - attacker console",
    "hold": 5,
    "timeout": 600,
