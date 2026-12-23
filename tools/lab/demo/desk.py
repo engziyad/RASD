@@ -435,6 +435,14 @@ class Page:
             ws.close()
         self.ws = websocket.create_connection(tabs[0]["webSocketDebuggerUrl"], timeout=30)
 
+        for _t in tabs:
+            try:
+                _w = websocket.create_connection(_t["webSocketDebuggerUrl"], timeout=10)
+                _w.send(json.dumps({"id": 900, "method": "Emulation.setEmulatedMedia", "params": {"features": [{"name": "prefers-color-scheme", "value": "dark"}]}}))
+                _w.recv(); _w.close()
+            except Exception:
+                pass
+
     def js(self, expr: str):
         self.n += 1
         self.ws.send(json.dumps({"id": self.n, "method": "Runtime.evaluate",

@@ -144,19 +144,24 @@ def scene_card(no: str, title: str, summary: str, side: str, of: int = 12) -> st
 
 def ledger_card(spec: dict) -> str:
     """The sealed predictions beside what happened: one line a test, and the ones that differ marked."""
-    y0, step = 262, 62
-    cols = (140, 690, 1120)
-    head = "".join(f'<text x="{x}" y="212" font-family="{F}" font-weight="700" font-size="20" letter-spacing="4" fill="{SLATE}">{esc(h)}</text>'
+    n = len(spec["rows"])
+    step = 60 if n <= 8 else 52
+    y0 = 262
+    cols = (140, 628, 1086)
+    budg = (40, 40, 46)
+    clip = lambda s, b: s if len(s) <= b else s[: b - 1].rstrip() + "\u2026"
+    head = "".join(f'<text x="{x}" y="212" font-family="{F}" font-weight="700" font-size="19" letter-spacing="4" fill="{SLATE}">{esc(h)}</text>'
                    for x, h in zip(cols, spec["columns"]))
     body = ""
+    fs = 24 if n <= 8 else 22
     for k, r in enumerate(spec["rows"]):
         y = y0 + k * step
         c = {"same": GREEN, "differs": RED, "note": TEAL}[r["tone"]]
-        body += f'''<rect x="112" y="{y - 24}" width="6" height="34" fill="{c}"/>
-  <text x="{cols[0]}" y="{y}" font-family="{F}" font-weight="600" font-size="26" fill="{INK}">{esc(r["name"])}</text>
-  <text x="{cols[1]}" y="{y}" font-family="{F}" font-weight="500" font-size="25" fill="{SUB}">{esc(r["wrote"])}</text>
-  <text x="{cols[2]}" y="{y}" font-family="{F}" font-weight="600" font-size="25" fill="{c}">{esc(r["happened"])}</text>
-  <rect x="112" y="{y + 20}" width="1696" height="1" fill="{HAIR}"/>'''
+        body += f'''<rect x="112" y="{y - 23}" width="6" height="32" fill="{c}"/>
+  <text x="{cols[0]}" y="{y}" font-family="{F}" font-weight="600" font-size="{fs}" fill="{INK}">{esc(clip(r["name"], budg[0]))}</text>
+  <text x="{cols[1]}" y="{y}" font-family="{F}" font-weight="500" font-size="{fs}" fill="{SUB}">{esc(clip(r["wrote"], budg[1]))}</text>
+  <text x="{cols[2]}" y="{y}" font-family="{F}" font-weight="600" font-size="{fs}" fill="{c}">{esc(clip(r["happened"], budg[2]))}</text>
+  <rect x="112" y="{y + 19}" width="1696" height="1" fill="{HAIR}"/>'''
     inner = f'''
   <rect x="0" y="0" width="{W}" height="4" fill="url(#steelfade)"/>
   <text x="138" y="130" font-family="{F}" font-weight="800" font-size="54" fill="{INK}">{esc(spec["title"])}</text>
