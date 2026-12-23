@@ -2,45 +2,6 @@
  "name": "s05-hold",
  "steps": [
   {
-   "do": "sh",
-   "cmd": "wmctrl -c FreeRDP",
-   "cut": true
-  },
-  {
-   "do": "wait",
-   "s": 3,
-   "cut": true
-  },
-  {
-   "do": "focus",
-   "win": "kali - attacker console",
-   "where": "body",
-   "cut": true
-  },
-  {
-   "do": "key",
-   "keys": "ctrl+l",
-   "cut": true
-  },
-  {
-   "do": "type",
-   "text": "xfreerdp /v:192.168.56.132 /u:itadmin /p:\"$(cat ~/.loot/fs01)\" /cert:ignore /size:1600x840 >/dev/null 2>&1 &",
-   "cut": true
-  },
-  {
-   "do": "key",
-   "keys": "Return",
-   "cut": true
-  },
-  {
-   "do": "wait",
-   "s": 55,
-   "cut": true
-  },
-  {
-   "do": "rdp_shell"
-  },
-  {
    "do": "focus",
    "win": "FreeRDP",
    "where": "title",
