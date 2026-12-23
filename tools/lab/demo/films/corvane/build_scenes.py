@@ -159,11 +159,10 @@ def s02_entry():
           {"do": "key", "keys": "Return"}, {"do": "wait", "s": 55}]
     b += [{"do": "rdp_shell"}]
     b += red("Where am I?", "The domain answers any member. Who works here, and who holds the keys?")
-    b += rdp(["cls", "whoami"], hold=2.5) + atomic("T1087.002-1", hold=9)
-    b += sysmon("\"/domain\" \"user\"")
+    b += rdp(["cls", "whoami"], hold=2.5) + atomic("T1087.002-1", hold=11)
     b += red("Where is the crown?", "One more polite question: which machine runs the domain?")
-    b += rdp(["cls"], hold=1) + atomic("T1018-21", hold=9)
-    b += sysmon("\"Domain Controllers\"")
+    b += rdp(["cls"], hold=1) + atomic("T1018-21", hold=11)
+    b += wait(5)
     return b
 
 

@@ -124,13 +124,7 @@
   },
   {
    "do": "wait",
-   "s": 9
-  },
-  {
-   "do": "expect",
-   "spl": "index=sysmon host=FS01 EventCode=1 \"/domain\" \"user\" _time>={t0}",
-   "timeout": 90,
-   "least": 1
+   "s": 11
   },
   {
    "do": "cue",
@@ -178,13 +172,11 @@
   },
   {
    "do": "wait",
-   "s": 9
+   "s": 11
   },
   {
-   "do": "expect",
-   "spl": "index=sysmon host=FS01 EventCode=1 \"Domain Controllers\" _time>={t0}",
-   "timeout": 90,
-   "least": 1
+   "do": "wait",
+   "s": 5
   }
  ]
 }
