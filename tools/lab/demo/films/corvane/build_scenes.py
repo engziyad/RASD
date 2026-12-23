@@ -202,7 +202,7 @@ def s04_bait():
 
 def s05_hold():
     b = red("If they throw him out", "A scheduled task and a run key: two ways back, both looking like nothing.")
-    b = hidden(rdp(["schtasks /Delete /TN spawn /F *> $null; cls"], hold=3)) + b
+    b = connect_rdp() + hidden(rdp(["schtasks /Delete /TN spawn /F *> $null; cls"], hold=3)) + b
     b += rdp(["cls"], hold=1) + atomic("T1053.005-2", hold=8) + atomic("T1547.001-1", hold=8)
     b += sysmon("\"/Create /SC ONCE\"")
     b += red("What he came for", "The payroll of the company, packed with a tool Windows ships with.")
