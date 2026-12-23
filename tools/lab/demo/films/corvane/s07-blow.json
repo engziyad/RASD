@@ -51,7 +51,7 @@
   },
   {
    "do": "type",
-   "text": "Invoke-AtomicTest T1490 -TestNumbers 1"
+   "text": "Invoke-AtomicTest T1490 -TestNumbers 1 -GetPrereqs"
   },
   {
    "do": "key",
