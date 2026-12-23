@@ -1,0 +1,366 @@
+{
+ "name": "s11-again",
+ "steps": [
+  {
+   "do": "rdp_shell",
+   "cut": true
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title",
+   "cut": true
+  },
+  {
+   "do": "wait",
+   "s": 0.8,
+   "cut": true
+  },
+  {
+   "do": "type",
+   "text": "1..100 | % { Remove-Item C:\\test.$_.akira -EA 0 }; vssadmin create shadow /for=C:",
+   "cut": true
+  },
+  {
+   "do": "key",
+   "keys": "Return",
+   "cut": true
+  },
+  {
+   "do": "wait",
+   "s": 10,
+   "cut": true
+  },
+  {
+   "do": "type",
+   "text": "cls",
+   "cut": true
+  },
+  {
+   "do": "key",
+   "keys": "Return",
+   "cut": true
+  },
+  {
+   "do": "wait",
+   "s": 10,
+   "cut": true
+  },
+  {
+   "do": "cue",
+   "label": "He comes back",
+   "text": "He has read the same rules we have. This time he breaks the words themselves.",
+   "side": "atk"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 0.8
+  },
+  {
+   "do": "type",
+   "text": "cmd /c 'vssadmin del\"\"ete sha\"dows\" /for=C: /oldest /quiet'"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 7
+  },
+  {
+   "do": "expect",
+   "spl": "index=sysmon host=FS01 EventCode=1 vssadmin \"/oldest /quiet\" _time>={t0}",
+   "timeout": 90,
+   "least": 1
+  },
+  {
+   "do": "cue",
+   "label": "The command ran",
+   "text": "Windows understood it. The sensor recorded it. The rule was looking for whole words.",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "127.0.0.1:8001/en-US/app/search/search"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "click",
+   "sel": ".ace_editor"
+  },
+  {
+   "do": "js",
+   "expr": "(function(){const t=document.querySelector('.ace_text-input'); if(t){t.focus(); return 'focused'} return 'none'})()"
+  },
+  {
+   "do": "wait",
+   "s": 0.4
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+a BackSpace"
+  },
+  {
+   "do": "type",
+   "text": "index=sysmon host=FS01 EventCode=1 Image=*vssadmin.exe earliest=-4m | table _time CommandLine | sort - _time",
+   "speed": 1.4
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 3
+  },
+  {
+   "do": "wait_page",
+   "text": "/oldest /quiet",
+   "rerun": "[aria-label=\"Search Button\"]",
+   "every": 20,
+   "timeout": 900,
+   "require": true
+  },
+  {
+   "do": "wait",
+   "s": 8
+  },
+  {
+   "do": "cue",
+   "label": "Shadow",
+   "text": "The gap Certify named at the start. Now a second rule for that gap, and only that gap.",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd shadow --filter T1490_shadow_copy_deletion -v | tail -12",
+   "win": "analyst@soc - RASD",
+   "hold": 13,
+   "timeout": 900,
+   "speed": 1.0,
+   "must": "3 closed, 0 open"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "fold -w 128 /opt/rasd/queries/shadows/spl/T1490_shadow_copy_deletion.quote_inside_recovery_words.spl | head -14; echo",
+   "win": "analyst@soc - RASD",
+   "hold": 8,
+   "timeout": 900,
+   "speed": 1.0
+  },
+  {
+   "do": "cue",
+   "label": "Shadow",
+   "text": "It goes into the SIEM as a live alert: created",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "curl -sk -u admin:$SPLUNK_PASSWORD $SPLUNK_URL/servicesNS/admin/search/saved/searches -d name='RASD Shadow - T1490 quoted recovery words' --data-urlencode search@/opt/rasd/queries/shadows/spl/T1490_shadow_copy_deletion.quote_inside_recovery_words.spl -d is_scheduled=1 -d cron_schedule='*/5 * * * *' -d dispatch.earliest_time=-6m -d dispatch.latest_time=now -d alert_type='number of events' -d alert_comparator='greater than' -d alert_threshold=0 -d alert.track=1 -o /dev/null -w '%{http_code}\\n'",
+   "win": "analyst@soc - RASD",
+   "hold": 6,
+   "timeout": 900,
+   "speed": 1.6,
+   "must": "^201\\s*$|\\n201"
+  },
+  {
+   "do": "rdp_shell",
+   "cut": true
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title",
+   "cut": true
+  },
+  {
+   "do": "wait",
+   "s": 0.8,
+   "cut": true
+  },
+  {
+   "do": "type",
+   "text": "vssadmin create shadow /for=C:",
+   "cut": true
+  },
+  {
+   "do": "key",
+   "keys": "Return",
+   "cut": true
+  },
+  {
+   "do": "wait",
+   "s": 10,
+   "cut": true
+  },
+  {
+   "do": "type",
+   "text": "cls",
+   "cut": true
+  },
+  {
+   "do": "key",
+   "keys": "Return",
+   "cut": true
+  },
+  {
+   "do": "wait",
+   "s": 10,
+   "cut": true
+  },
+  {
+   "do": "cue",
+   "label": "The same trick",
+   "text": "It worked the first time. The same hand types the same words.",
+   "side": "atk"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 0.8
+  },
+  {
+   "do": "type",
+   "text": "cmd /c 'vssadmin del\"\"ete sha\"dows\" /for=C: /oldest /quiet'"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 7
+  },
+  {
+   "do": "expect",
+   "spl": "index=sysmon host=FS01 EventCode=1 vssadmin \"/oldest /quiet\" _time>={t0}",
+   "timeout": 90,
+   "least": 2
+  },
+  {
+   "do": "cue",
+   "label": "This time",
+   "text": "RASD was waiting for him",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "127.0.0.1:8001/en-US/app/search/search"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "click",
+   "sel": ".ace_editor"
+  },
+  {
+   "do": "js",
+   "expr": "(function(){const t=document.querySelector('.ace_text-input'); if(t){t.focus(); return 'focused'} return 'none'})()"
+  },
+  {
+   "do": "wait",
+   "s": 0.4
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+a BackSpace"
+  },
+  {
+   "do": "type",
+   "text": "| rest /servicesNS/-/-/alerts/fired_alerts/- splunk_server=local | search savedsearch_name=\"RASD Shadow*\" | where trigger_time>relative_time(now(),\"-9m\") | eval fired=strftime(trigger_time,\"%H:%M:%S\") | table savedsearch_name fired",
+   "speed": 1.4
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 3
+  },
+  {
+   "do": "wait_page",
+   "text": "RASD Shadow - T1490",
+   "rerun": "[aria-label=\"Search Button\"]",
+   "every": 20,
+   "timeout": 900,
+   "require": true
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "cue",
+   "label": "This time",
+   "text": "RASD was waiting for him",
+   "side": "def",
+   "status": "ALERT"
+  },
+  {
+   "do": "wait",
+   "s": 8
+  },
+  {
+   "do": "expect",
+   "spl": "| rest /servicesNS/-/-/alerts/fired_alerts/- splunk_server=local | search savedsearch_name=\"RASD Shadow*\" | where trigger_time>={t0}",
+   "timeout": 60,
+   "least": 1
+  }
+ ]
+}

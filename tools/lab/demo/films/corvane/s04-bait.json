@@ -1,0 +1,108 @@
+{
+ "name": "s04-bait",
+ "steps": [
+  {
+   "do": "cue",
+   "label": "The quiet way",
+   "text": "He leaves the memory alone and asks the domain for a ticket to every service.",
+   "side": "atk"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 0.8
+  },
+  {
+   "do": "type",
+   "text": "cls"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 1
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 0.8
+  },
+  {
+   "do": "type",
+   "text": "Invoke-AtomicTest T1558.003 -TestNumbers 5 -InputArgs @{domain_name='lab.local'}"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 16
+  },
+  {
+   "do": "cue",
+   "label": "A list of targets",
+   "text": "Each ticket can be cracked at home, offline. To him, they all look the same.",
+   "side": "atk"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 0.8
+  },
+  {
+   "do": "type",
+   "text": "cls"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 9
+  },
+  {
+   "do": "type",
+   "text": "klist | Select-String 'Server:'"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 9
+  },
+  {
+   "do": "expect",
+   "spl": "index=wineventlog host=LAB-DC01 \"4769\" svc_sqlreport _time>={t0}",
+   "timeout": 120,
+   "least": 1
+  },
+  {
+   "do": "cue",
+   "label": "One of them is not a service",
+   "text": "svc_sqlreport was planted by RASD Deceive. Nobody has a reason to ask for it.",
+   "side": "def"
+  },
+  {
+   "do": "wait",
+   "s": 9
+  }
+ ]
+}

@@ -1877,7 +1877,7 @@ def write_html(path: str, res: dict, inputs: list[dict], notes: list[dict] | Non
     doc = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RASD-Silence</title><style>
 :root{{--bg:#fbfaf7;--fg:#1d1c1a;--muted:#6b6862;--card:#fff;--line:#e6e2da;--gold:#9a7a45;--sage:#4f7a4f;--high:#b3412e;--med:#a8741a;--low:#8d8a83}}
-@media (prefers-color-scheme:dark){{:root{{--bg:#111214;--fg:#e9e5dc;--muted:#9a968d;--card:#1a1b1e;--line:#2c2d31;--gold:#d7af87;--sage:#87af87;--high:#ef7b66;--med:#e3b25b;--low:#77736c}}}}
+@media (prefers-color-scheme:dark){{:root{{--bg:#0a0c10;--fg:#eaeef4;--muted:#9aa6b6;--card:#12161d;--line:#283040;--gold:#4c9aff;--sage:#3ddc97;--high:#ff5c5c;--med:#39c5cf;--low:#6b7688}}}}
 *{{box-sizing:border-box}}body{{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}}
 main{{max-width:1120px;margin:0 auto;padding:32px 16px 64px}}h1{{font-size:26px;margin:0}}h2{{font-size:18px;margin:36px 0 12px;color:var(--gold)}}h3{{margin:0 0 10px;font-size:15px}}
 .muted,small{{color:var(--muted)}}small{{margin-left:8px;font-size:11px}}.claim{{border-left:3px solid var(--gold);padding:4px 0 4px 14px;margin:18px 0;max-width:80ch}}

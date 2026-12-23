@@ -30,6 +30,7 @@ from livediff import Splunk
 
 INDEXES = ("wineventlog", "sysmon", "linux", "deception")
 SYSTEM = {
+    "Provider_Name": re.compile(r"<Provider\s+Name=['\"]([^'\"]+)['\"]"),
     "EventID": re.compile(r"<EventID(?:\s[^>]*)?>(\d+)</EventID>"),
     "Channel": re.compile(r"<Channel>([^<]+)</Channel>"),
     "Computer": re.compile(r"<Computer>([^<]+)</Computer>"),

@@ -1,0 +1,214 @@
+{
+ "name": "s08-silence",
+ "steps": [
+  {
+   "do": "cue",
+   "label": "The control room",
+   "text": "The screens went quiet twenty minutes ago. The defender does not trust the quiet.",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "js",
+   "expr": "location.href='http://127.0.0.1:8001/en-US/app/search/search?earliest=-70m&latest=now&display.page.search.mode=fast&display.general.type=visualizations&display.page.search.tab=visualizations&display.visualizations.type=charting&display.visualizations.charting.chart=column&q='+encodeURIComponent('search '+\"| tstats count where index=sysmon host=FS01 by _time span=1m\"); 1"
+  },
+  {
+   "do": "wait",
+   "s": 14
+  },
+  {
+   "do": "cue",
+   "label": "A flat line",
+   "text": "A quiet server still talks. This one stopped in the middle of a sentence.",
+   "side": "def"
+  },
+  {
+   "do": "wait",
+   "s": 7
+  },
+  {
+   "do": "cue",
+   "label": "Health",
+   "text": "The last two minutes held against the healthy half hour he kept: what went blind?",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "python3 /opt/rasd/tools/lab/demo/export-window.py --since=-2m --out now.jsonl",
+   "win": "analyst@soc - RASD",
+   "hold": 3,
+   "timeout": 900,
+   "speed": 1.0,
+   "must": "records written"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd health now.jsonl --baseline healthy.jsonl > health.txt; grep -A1 -E 'BLIND|DEGRADED' health.txt | cut -c1-128 | sed -n 1,24p; tail -2 health.txt",
+   "win": "analyst@soc - RASD",
+   "hold": 13,
+   "timeout": 900,
+   "speed": 1.0,
+   "must": "[1-9]\\d* blind"
+  },
+  {
+   "do": "cue",
+   "label": "Lights on",
+   "text": "He turns the sensor and the courier back on, and asks for what was held back",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 0.8
+  },
+  {
+   "do": "type",
+   "text": "cls"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 7
+  },
+  {
+   "do": "type",
+   "text": "wevtutil sl Microsoft-Windows-Sysmon/Operational /e:true; Start-Service SplunkForwarder"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 7
+  },
+  {
+   "do": "type",
+   "text": "Get-Service SplunkForwarder; cmd /c echo recording again"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 7
+  },
+  {
+   "do": "expect",
+   "spl": "index=sysmon host=FS01 EventCode=1 \"recording again\" _time>={t0}",
+   "timeout": 240,
+   "least": 1
+  },
+  {
+   "do": "wait",
+   "s": 60,
+   "cut": true
+  },
+  {
+   "do": "cue",
+   "label": "Silence",
+   "text": "Which quiet is real, and which quiet is only a sensor that was not recording?",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "python3 /opt/rasd/tools/lab/demo/export-window.py --since=-75m --out night.jsonl",
+   "win": "analyst@soc - RASD",
+   "hold": 3,
+   "timeout": 900,
+   "speed": 1.0,
+   "must": "records written"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd silence night.jsonl --profile auto --html silence.html > silence.txt; sed -n '/Breaks in the record/,$p' silence.txt | cut -c1-128 | tail -24",
+   "win": "analyst@soc - RASD",
+   "hold": 13,
+   "timeout": 900,
+   "speed": 1.0,
+   "must": "[1-9]\\d* breaks? in the record"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "file:///home/analyst/case/silence.html"
+  },
+  {
+   "do": "wait",
+   "s": 6
+  },
+  {
+   "do": "scroll",
+   "n": 4
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "scroll",
+   "n": 4
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "scroll",
+   "n": 4
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "cue",
+   "label": "Silence",
+   "text": "The gap has a first minute and a last one. Inside it, no quiet rule counts as proof.",
+   "side": "def",
+   "status": "BLIND"
+  },
+  {
+   "do": "wait",
+   "s": 6
+  }
+ ]
+}

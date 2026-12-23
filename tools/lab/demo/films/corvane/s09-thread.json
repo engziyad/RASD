@@ -1,0 +1,160 @@
+{
+ "name": "s09-thread",
+ "steps": [
+  {
+   "do": "cue",
+   "label": "Pull the thread",
+   "text": "What did the SIEM raise tonight, before the lights went out?",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "127.0.0.1:8001/en-US/app/search/search"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "click",
+   "sel": ".ace_editor"
+  },
+  {
+   "do": "js",
+   "expr": "(function(){const t=document.querySelector('.ace_text-input'); if(t){t.focus(); return 'focused'} return 'none'})()"
+  },
+  {
+   "do": "wait",
+   "s": 0.4
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+a BackSpace"
+  },
+  {
+   "do": "type",
+   "text": "index=rasd_alerts earliest=-90m | table _time detection | sort _time",
+   "speed": 1.4
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 3
+  },
+  {
+   "do": "wait_page",
+   "text": "honey_spn",
+   "rerun": "[aria-label=\"Search Button\"]",
+   "every": 20,
+   "timeout": 900,
+   "require": true
+  },
+  {
+   "do": "wait",
+   "s": 8
+  },
+  {
+   "do": "cue",
+   "label": "The bait was taken",
+   "text": "One alert nobody can explain away: a ticket for a service that does not exist.",
+   "side": "def",
+   "status": "ALERT"
+  },
+  {
+   "do": "wait",
+   "s": 6
+  },
+  {
+   "do": "cue",
+   "label": "The wire",
+   "text": "He could stop the host from talking. He could not stop the network from seeing him.",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "127.0.0.1:8001/en-US/app/search/search"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "click",
+   "sel": ".ace_editor"
+  },
+  {
+   "do": "js",
+   "expr": "(function(){const t=document.querySelector('.ace_text-input'); if(t){t.focus(); return 'focused'} return 'none'})()"
+  },
+  {
+   "do": "wait",
+   "s": 0.4
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+a BackSpace"
+  },
+  {
+   "do": "type",
+   "text": "index=ndr sourcetype=zeek:json \"192.168.56.128\" earliest=-90m | rex \"id.resp_h\\\":\\\"(?<to>[^\\\"]+)\\\",\\\"id.resp_p\\\":(?<port>\\d+)\" | stats count min(_time) as first by to port | convert ctime(first) | sort first",
+   "speed": 1.4
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 3
+  },
+  {
+   "do": "wait_page",
+   "text": "3389",
+   "rerun": "[aria-label=\"Search Button\"]",
+   "every": 20,
+   "timeout": 900,
+   "require": true
+  },
+  {
+   "do": "wait",
+   "s": 8
+  },
+  {
+   "do": "cue",
+   "label": "Infer",
+   "text": "From each alert, backwards: what must have come before it, and was it seen?",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd infer night.jsonl --assets assets.csv | tail -30",
+   "win": "analyst@soc - RASD",
+   "hold": 15,
+   "timeout": 900,
+   "speed": 1.0
+  }
+ ]
+}

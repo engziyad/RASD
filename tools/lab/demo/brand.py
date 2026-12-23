@@ -122,6 +122,52 @@ def lower_third(label: str, text: str, status: str | None, note: str | None) -> 
     return frame(inner, solid_bg=False)
 
 
+def scene_card(no: str, title: str, summary: str, side: str, of: int = 12) -> str:
+    """The calm page before a scene: whose move it is, what he wants, and where the story stands."""
+    colour, who = (RED, "THE BLACK HAT") if side == "atk" else (STEEL, "THE WHITE HAT") if side == "def" else (TEAL, "BOTH")
+    n = int(no)
+    rail = "".join(f'<rect x="{260 + k * 118}" y="900" width="104" height="{6 if k + 1 == n else 3}" '
+                   f'fill="{colour if k + 1 == n else SLATE if k + 1 < n else HAIR}"/>' for k in range(of))
+    lines = "".join(f'<text x="262" y="{668 + i * 50}" font-family="{F}" font-weight="500" font-size="36" fill="{SUB}">{esc(ln)}</text>'
+                    for i, ln in enumerate(wrap(summary, 72)))
+    inner = f'''
+  <rect x="0" y="0" width="14" height="{H}" fill="{colour}"/>
+  {wordmark(260, 170, 0.75, tagline=False)}
+  <text x="{W - 120}" y="620" text-anchor="end" font-family="{F}" font-weight="800" font-size="460" fill="#12161D">{n:02d}</text>
+  <text x="262" y="452" font-family="{F}" font-weight="800" font-size="28" letter-spacing="10" fill="{colour}">{who}</text>
+  <text x="258" y="570" font-family="{F}" font-weight="800" font-size="88" fill="{INK}">{esc(title)}</text>
+  {lines}
+  {rail}
+'''
+    return frame(inner)
+
+
+def ledger_card(spec: dict) -> str:
+    """The sealed predictions beside what happened: one line a test, and the ones that differ marked."""
+    y0, step = 262, 62
+    cols = (140, 690, 1120)
+    head = "".join(f'<text x="{x}" y="212" font-family="{F}" font-weight="700" font-size="20" letter-spacing="4" fill="{SLATE}">{esc(h)}</text>'
+                   for x, h in zip(cols, spec["columns"]))
+    body = ""
+    for k, r in enumerate(spec["rows"]):
+        y = y0 + k * step
+        c = {"same": GREEN, "differs": RED, "note": TEAL}[r["tone"]]
+        body += f'''<rect x="112" y="{y - 24}" width="6" height="34" fill="{c}"/>
+  <text x="{cols[0]}" y="{y}" font-family="{F}" font-weight="600" font-size="26" fill="{INK}">{esc(r["name"])}</text>
+  <text x="{cols[1]}" y="{y}" font-family="{F}" font-weight="500" font-size="25" fill="{SUB}">{esc(r["wrote"])}</text>
+  <text x="{cols[2]}" y="{y}" font-family="{F}" font-weight="600" font-size="25" fill="{c}">{esc(r["happened"])}</text>
+  <rect x="112" y="{y + 20}" width="1696" height="1" fill="{HAIR}"/>'''
+    inner = f'''
+  <rect x="0" y="0" width="{W}" height="4" fill="url(#steelfade)"/>
+  <text x="138" y="130" font-family="{F}" font-weight="800" font-size="54" fill="{INK}">{esc(spec["title"])}</text>
+  {head}
+  {body}
+  <text x="138" y="{y0 + len(spec["rows"]) * step + 70}" font-family="{F}" font-weight="700" font-size="34" fill="{INK}">{esc(spec["verdict"])}</text>
+  <text x="138" y="{y0 + len(spec["rows"]) * step + 118}" font-family="{F}" font-weight="500" font-size="26" fill="{SUB}">{esc(spec.get("foot", ""))}</text>
+'''
+    return frame(inner)
+
+
 def closing_card() -> str:
     inner = f'''
   {wordmark(260, 430, 1.3)}
@@ -210,7 +256,7 @@ def band(label: str, text: str, status: str | None, height: int = 136, side: str
     label_col = RED if side == "atk" else TEAL
     chip = ""
     if status:
-        color = {"PASS": GREEN, "ALERT": RED, "BLIND": SLATE, "MISSED": RED}.get(status.upper(), STEEL)
+        color = {"PASS": GREEN, "ALERT": RED, "BLIND": SLATE, "MISSED": RED, "BLOCKED": TEAL}.get(status.upper(), STEEL)
         chip = f'''
   <rect x="1580" y="{height / 2 - 26}" width="290" height="52" rx="6" fill="none" stroke="{color}" stroke-width="2"/>
   <circle cx="1610" cy="{height / 2}" r="7" fill="{color}"/>
@@ -252,19 +298,31 @@ def main() -> int:
     c = sub.add_parser("closing")
     b = sub.add_parser("board")
     b.add_argument("--rows", required=True, help="a JSON file: kicker, title, rows [{name, text, result, tone}], foot")
+    sc = sub.add_parser("scene")
+    sc.add_argument("--no", required=True)
+    sc.add_argument("--title", required=True)
+    sc.add_argument("--summary", default="")
+    sc.add_argument("--side", default="def")
+    lg = sub.add_parser("ledger")
+    lg.add_argument("--rows", required=True, help="a JSON file: title, columns, rows [{name, wrote, happened, tone}], verdict, foot")
     bd = sub.add_parser("band")
     bd.add_argument("--label", required=True)
     bd.add_argument("--text", required=True)
     bd.add_argument("--status")
     bd.add_argument("--side", default="def")
     bd.add_argument("--height", type=int, default=136)
-    for p in (t, a, lo, c, b, bd):
+    for p in (t, a, lo, c, b, sc, lg, bd):
         p.add_argument("--out", required=True)
     args = ap.parse_args()
     if args.kind == "title":
         svg = title_card(args.title, args.subtitle, args.kicker)
     elif args.kind == "act":
         svg = act_card(args.no, args.title, args.summary)
+    elif args.kind == "scene":
+        svg = scene_card(args.no, args.title, args.summary, args.side)
+    elif args.kind == "ledger":
+        import json
+        svg = ledger_card(json.loads(Path(args.rows).read_text(encoding="utf-8")))
     elif args.kind == "lower":
         svg = lower_third(args.label, args.text, args.status, args.note)
     elif args.kind == "board":

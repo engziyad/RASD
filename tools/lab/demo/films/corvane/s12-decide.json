@@ -1,0 +1,54 @@
+{
+ "name": "s12-decide",
+ "steps": [
+  {
+   "do": "cue",
+   "label": "The decision",
+   "text": "All the techniques at once, on this night's logs: one decision for every detection",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd scan night.jsonl --assets assets.csv --baseline healthy.jsonl | cut -c1-130 | tail -30",
+   "win": "analyst@soc - RASD",
+   "hold": 16,
+   "timeout": 1500,
+   "speed": 1.0,
+   "must": "deploy"
+  },
+  {
+   "do": "cue",
+   "label": "The decision",
+   "text": "What is still open, in order. This is the work of tomorrow morning.",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd gap-analysis | cut -c1-130 | sed -n 1,24p",
+   "win": "analyst@soc - RASD",
+   "hold": 12,
+   "timeout": 900,
+   "speed": 1.0
+  }
+ ]
+}

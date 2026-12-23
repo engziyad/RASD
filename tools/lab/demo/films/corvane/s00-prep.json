@@ -1,0 +1,91 @@
+{
+ "name": "s00-prep",
+ "steps": [
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "127.0.0.1:8001/en-US/app/search/search"
+  },
+  {
+   "do": "wait",
+   "s": 8
+  },
+  {
+   "do": "click",
+   "text": "Skip",
+   "timeout": 5,
+   "optional": true
+  },
+  {
+   "do": "click",
+   "sel": "[aria-label=\"Close AI assistant popover\"]",
+   "timeout": 5,
+   "optional": true
+  },
+  {
+   "do": "prep",
+   "cmd": "cp /opt/rasd/tools/lab/demo/films/corvane/predictions.yml ~/case/predictions.yml; rm -f ~/case/predictions.seal ~/case/sealed.at /var/lib/rasd-demo/inbox/atomic*"
+  },
+  {
+   "do": "focus",
+   "win": "kali - attacker console",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "type",
+   "text": "xfreerdp /v:192.168.56.132 /d:LAB /u:n.salem /p:\"$(cat ~/.loot/lab)\" /cert:ignore /size:1600x840 >/dev/null 2>&1 &"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 75
+  },
+  {
+   "do": "rdp_shell"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 0.8
+  },
+  {
+   "do": "type",
+   "text": "vssadmin create shadow /for=C:"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 10
+  },
+  {
+   "do": "type",
+   "text": "Remove-Item $env:TEMP\\Invoke-AtomicTest-ExecutionLog.csv -EA 0; cls"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 10
+  }
+ ]
+}

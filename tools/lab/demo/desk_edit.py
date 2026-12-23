@@ -64,10 +64,28 @@ def board(item: dict, base: Path, tmp: Path, idx: int) -> Path:
     return still(png, float(item.get("seconds", 10)), tmp / f"seg{idx:02d}.mp4")
 
 
+def ledger(item: dict, base: Path, tmp: Path, idx: int) -> Path:
+    png = tmp / f"ledger{idx:02d}.png"
+    run([*BRAND, "ledger", "--rows", base / item["ledger"], "--out", png])
+    return still(png, float(item.get("seconds", 20)), tmp / f"seg{idx:02d}.mp4")
+
+
+def picture(item: dict, tmp: Path, idx: int) -> Path:
+    """A still of a screen, held in the desktop's place with its caption in the band."""
+    band = tmp / f"pband{idx:02d}.png"
+    run([*BRAND, "band", "--label", item["label"], "--text", item["text"], "--side", item.get("side", "def"),
+         *(["--status", item["status"]] if item.get("status") else []), "--out", band])
+    png = tmp / f"picture{idx:02d}.png"
+    run(["ffmpeg", "-y", "-loglevel", "error", "-i", item["picture"], "-i", band, "-filter_complex",
+         f"[0:v]scale={W}:{DESK_H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:({DESK_H}-ih)/2:color=0x0A0C10[p];"
+         f"[p][1:v]overlay=0:{DESK_H}", "-frames:v", "1", png])
+    return still(png, float(item.get("seconds", 8)), tmp / f"seg{idx:02d}.mp4")
+
+
 def card(item: dict, tmp: Path, idx: int) -> Path:
     png = tmp / f"card{idx:02d}.png"
     args = [*BRAND, item["card"], "--out", png]
-    for k in ("title", "subtitle", "kicker", "no", "summary"):
+    for k in ("title", "subtitle", "kicker", "no", "summary", "side"):
         if k in item:
             args += [f"--{k}", str(item[k])]
     run(args)
@@ -251,9 +269,15 @@ def main() -> int:
         if "board" in item:
             seg = board(item, film_path.parent, tmp, idx)
             index.append({"t": start, "label": "page", "text": json.loads((film_path.parent / item["board"]).read_text()).get("title", "")})
+        elif "ledger" in item:
+            seg = ledger(item, film_path.parent, tmp, idx)
+            index.append({"t": start, "label": "page", "text": json.loads((film_path.parent / item["ledger"]).read_text())["title"]})
+        elif "picture" in item:
+            seg = picture(item, tmp, idx)
+            index.append({"t": start, "label": item["label"], "text": item["text"], "status": item.get("status")})
         elif "card" in item:
             seg = card(item, tmp, idx)
-            index.append({"t": start, "label": "card", "text": item["card"]})
+            index.append({"t": start, "label": "card", "text": item.get("title", item["card"])})
         elif "clip" in item:
             seg = clip(item, tmp, idx)
             index.append({"t": start, "label": "clip", "text": Path(item["clip"]).stem})

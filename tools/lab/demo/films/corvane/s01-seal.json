@@ -1,0 +1,213 @@
+{
+ "name": "s01-seal",
+ "steps": [
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "cue",
+   "label": "Before the attack",
+   "text": "The rules as published. From here on, nobody touches them.",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "github.com/engziyad/RASD/commits/assurance-model/detect"
+  },
+  {
+   "do": "wait",
+   "s": 9
+  },
+  {
+   "do": "scroll",
+   "n": 4
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "cue",
+   "label": "Deceive",
+   "text": "The traps planted in the domain: is each one real, watched and tested?",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd deceive",
+   "win": "analyst@soc - RASD",
+   "hold": 10,
+   "timeout": 900,
+   "speed": 1.0,
+   "must": "agree"
+  },
+  {
+   "do": "cue",
+   "label": "Certify",
+   "text": "The rule that guards the backups. Can its words be written so it does not see them?",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd certify --filter T1490_shadow_copy_deletion",
+   "win": "analyst@soc - RASD",
+   "hold": 14,
+   "timeout": 900,
+   "speed": 1.0,
+   "must": "slips past"
+  },
+  {
+   "do": "cue",
+   "label": "Certify",
+   "text": "Three spellings walk past it. Known, written down, and left open for now.",
+   "side": "def",
+   "status": "BLIND"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "cue",
+   "label": "Blindpath",
+   "text": "Every road to the domain controller, and where it can be walked with no alert",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "python3 /opt/rasd/tools/lab/demo/export-window.py --since=-30m --out healthy.jsonl",
+   "win": "analyst@soc - RASD",
+   "hold": 3,
+   "timeout": 900,
+   "speed": 1.0,
+   "must": "records written"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd blindpath healthy.jsonl --assets assets.csv --html blindpath.html | tail -16",
+   "win": "analyst@soc - RASD",
+   "hold": 8,
+   "timeout": 900,
+   "speed": 1.0
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "file:///home/analyst/case/blindpath.html"
+  },
+  {
+   "do": "wait",
+   "s": 6
+  },
+  {
+   "do": "scroll",
+   "n": 4
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "scroll",
+   "n": 4
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "scroll",
+   "n": 4
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "cue",
+   "label": "The prediction",
+   "text": "Ten public attack tests are coming. For each: which rule will fire, or none.",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "cat predictions.yml",
+   "win": "analyst@soc - RASD",
+   "hold": 16,
+   "timeout": 900,
+   "speed": 1.0
+  },
+  {
+   "do": "cue",
+   "label": "The seal",
+   "text": "The prediction gets its fingerprint. It is opened after the last blow, not before.",
+   "side": "def"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "sha256sum predictions.yml | tee predictions.seal; date -u +%FT%TZ | tee sealed.at",
+   "win": "analyst@soc - RASD",
+   "hold": 8,
+   "timeout": 900,
+   "speed": 1.0,
+   "must": "[0-9a-f]{64}"
+  }
+ ]
+}

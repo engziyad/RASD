@@ -1,0 +1,93 @@
+{
+ "name": "s06-dark",
+ "steps": [
+  {
+   "do": "cue",
+   "label": "Someone is watching",
+   "text": "Before the blow, he blinds the room. First the sensor's own log.",
+   "side": "atk"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 0.8
+  },
+  {
+   "do": "type",
+   "text": "cls"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "type",
+   "text": "wevtutil sl Microsoft-Windows-Sysmon/Operational /e:false"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "type",
+   "text": "wevtutil gl Microsoft-Windows-Sysmon/Operational | Select-Object -First 3"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "cue",
+   "label": "Someone is watching",
+   "text": "Then the courier that carries every log to the SIEM.",
+   "side": "atk"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 0.8
+  },
+  {
+   "do": "type",
+   "text": "Stop-Service SplunkForwarder -Force; Get-Service SplunkForwarder"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 9
+  },
+  {
+   "do": "cue",
+   "label": "Now he waits",
+   "text": "No alarm. No log. In the control room, everything looks calm.",
+   "side": "atk"
+  },
+  {
+   "do": "wait",
+   "s": 1020
+  }
+ ]
+}

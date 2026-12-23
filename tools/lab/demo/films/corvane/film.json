@@ -1,0 +1,151 @@
+{
+ "items": [
+  {
+   "clip": "/var/lib/rasd-demo/2026-12-19/rec/signature.mp4"
+  },
+  {
+   "card": "scene",
+   "no": "1",
+   "title": "The seal",
+   "side": "def",
+   "summary": "Before any attack he writes down what will be caught and what will be missed, and seals it.",
+   "seconds": 6
+  },
+  {
+   "act": "s01-seal"
+  },
+  {
+   "card": "scene",
+   "no": "2",
+   "title": "The key",
+   "side": "atk",
+   "summary": "He does not break in. Someone's password is enough.",
+   "seconds": 6
+  },
+  {
+   "act": "s02-entry"
+  },
+  {
+   "card": "scene",
+   "no": "3",
+   "title": "The guarded door",
+   "side": "atk",
+   "summary": "The fast way to every password in the building, if nobody is standing there.",
+   "seconds": 6
+  },
+  {
+   "act": "s03-memory"
+  },
+  {
+   "card": "scene",
+   "no": "4",
+   "title": "The bait",
+   "side": "atk",
+   "summary": "He stops touching the machine and asks the domain politely. It gives him everything he asks for.",
+   "seconds": 6
+  },
+  {
+   "act": "s04-bait"
+  },
+  {
+   "card": "scene",
+   "no": "5",
+   "title": "The foothold",
+   "side": "atk",
+   "summary": "A way back in, and a bag for what he takes.",
+   "seconds": 6
+  },
+  {
+   "act": "s05-hold"
+  },
+  {
+   "card": "scene",
+   "no": "6",
+   "title": "Lights out",
+   "side": "atk",
+   "summary": "The most dangerous minute of an intrusion makes no sound at all.",
+   "seconds": 6
+  },
+  {
+   "act": "s06-dark"
+  },
+  {
+   "card": "scene",
+   "no": "7",
+   "title": "The blow",
+   "side": "atk",
+   "summary": "Nobody is watching now.",
+   "seconds": 6
+  },
+  {
+   "act": "s07-blow"
+  },
+  {
+   "card": "scene",
+   "no": "8",
+   "title": "Silence is not proof",
+   "side": "def",
+   "summary": "Quiet screens can mean a safe night, or a hand over the camera.",
+   "seconds": 6
+  },
+  {
+   "act": "s08-silence"
+  },
+  {
+   "card": "scene",
+   "no": "9",
+   "title": "The thread",
+   "side": "def",
+   "summary": "Every step leaves something behind. He walks it back to the door.",
+   "seconds": 6
+  },
+  {
+   "act": "s09-thread"
+  },
+  {
+   "card": "scene",
+   "no": "10",
+   "title": "The seal is opened",
+   "side": "def",
+   "summary": "What was written before the attack, beside what happened.",
+   "seconds": 6
+  },
+  {
+   "act": "s10-open"
+  },
+  {
+   "ledger": "ledger.json",
+   "seconds": 26
+  },
+  {
+   "card": "scene",
+   "no": "11",
+   "title": "The second round",
+   "side": "both",
+   "summary": "The intruder has a better trick. The defender has known about it since the first scene.",
+   "seconds": 6
+  },
+  {
+   "act": "s11-again"
+  },
+  {
+   "card": "scene",
+   "no": "12",
+   "title": "The decision",
+   "side": "def",
+   "summary": "Not \"are we protected\". What is proven, and what is still open.",
+   "seconds": 6
+  },
+  {
+   "act": "s12-decide"
+  },
+  {
+   "board": "summary.json",
+   "seconds": 30
+  },
+  {
+   "card": "closing",
+   "seconds": 7
+  }
+ ]
+}

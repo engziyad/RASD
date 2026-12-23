@@ -1,0 +1,70 @@
+{
+ "name": "s03-memory",
+ "steps": [
+  {
+   "do": "cue",
+   "label": "The fast way",
+   "text": "Every password in use sits in one process: LSASS. He reaches for its memory.",
+   "side": "atk"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 0.8
+  },
+  {
+   "do": "type",
+   "text": "cls"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 1
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 0.8
+  },
+  {
+   "do": "type",
+   "text": "Invoke-AtomicTest T1003.001 -TestNumbers 2"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 16
+  },
+  {
+   "do": "cue",
+   "label": "The door is guarded",
+   "text": "The EDR cut him off. A careful man does not push a guarded door twice.",
+   "side": "atk",
+   "status": "BLOCKED"
+  },
+  {
+   "do": "wait",
+   "s": 7
+  },
+  {
+   "do": "expect",
+   "spl": "index=defender host=FS01 (EventCode=1116 OR EventCode=1117 OR \"<EventID>1116</EventID>\" OR \"<EventID>1117</EventID>\") _time>={t0}",
+   "timeout": 150,
+   "least": 1
+  }
+ ]
+}

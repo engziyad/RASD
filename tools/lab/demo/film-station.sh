@@ -43,15 +43,16 @@ forget_shadow() {
     echo " shadow search removed" >> "$LOG"
 }
 
+if [ -z "${ACTS:-}" ] && [ ! -f "$F/c-prep.json" ]; then ACTS=$(cd "$F" && ls s[0-9][0-9]-*.json | sed 's/.json$//' | tr '\n' ' '); fi
 ACTS="${ACTS:-c-prep c0-open c1-deceive c2-evidence c3-certify c4-shadow c5-blindpath c6-silence c7-infer c8-health c9-close}"
 say "START acts=[$ACTS]"
 if [ "$ACTS" != none ]; then
     stage
     for act in $ACTS; do
-        [ "$act" = c-prep ] && as 'wmctrl -c FreeRDP' && sleep 3
+        [[ "$act" = *-prep ]] && as 'wmctrl -c FreeRDP' && sleep 3
         ok=no
         for try in 1 2 3; do
-            [ "$act" = c4-shadow ] && forget_shadow
+            case "$act" in c4-shadow|s11-again) forget_shadow ;; esac
             login
             say "play $act (take $try)"
             if desk "play $F/$act.json $act" > "$D/$act.log" 2>&1; then ok=yes; say "OK $act"; break; fi

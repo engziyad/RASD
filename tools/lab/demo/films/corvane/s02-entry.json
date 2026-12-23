@@ -1,0 +1,190 @@
+{
+ "name": "s02-entry",
+ "steps": [
+  {
+   "do": "focus",
+   "win": "kali - attacker console",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "cue",
+   "label": "The way in",
+   "text": "He holds one stolen account. First he looks for the door it opens.",
+   "side": "atk"
+  },
+  {
+   "do": "run",
+   "session": "kali",
+   "cmd": "nmap -Pn -n --open -p 88,135,389,445,3389 192.168.56.129 192.168.56.132",
+   "win": "kali - attacker console",
+   "hold": 7,
+   "timeout": 900,
+   "speed": 1.0,
+   "must": "3389/tcp"
+  },
+  {
+   "do": "cue",
+   "label": "The way in",
+   "text": "No exploit, no noise. He signs in to the file server like anyone from IT.",
+   "side": "atk"
+  },
+  {
+   "do": "sh",
+   "cmd": "wmctrl -c FreeRDP",
+   "cut": true
+  },
+  {
+   "do": "wait",
+   "s": 4,
+   "cut": true
+  },
+  {
+   "do": "focus",
+   "win": "kali - attacker console",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "type",
+   "text": "xfreerdp /v:192.168.56.132 /d:LAB /u:n.salem /p:\"$(cat ~/.loot/lab)\" /cert:ignore /size:1600x840 >/dev/null 2>&1 &"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 14
+  },
+  {
+   "do": "rdp_shell"
+  },
+  {
+   "do": "cue",
+   "label": "Where am I?",
+   "text": "The domain answers any member. Who works here, and who holds the keys?",
+   "side": "atk"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 0.8
+  },
+  {
+   "do": "type",
+   "text": "cls"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 2.5
+  },
+  {
+   "do": "type",
+   "text": "whoami"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 2.5
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 0.8
+  },
+  {
+   "do": "type",
+   "text": "Invoke-AtomicTest T1087.002 -TestNumbers 1"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 9
+  },
+  {
+   "do": "expect",
+   "spl": "index=sysmon host=FS01 EventCode=1 \"/domain\" \"user\" _time>={t0}",
+   "timeout": 90,
+   "least": 1
+  },
+  {
+   "do": "cue",
+   "label": "Where is the crown?",
+   "text": "One more polite question: which machine runs the domain?",
+   "side": "atk"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 0.8
+  },
+  {
+   "do": "type",
+   "text": "cls"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 1
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 0.8
+  },
+  {
+   "do": "type",
+   "text": "Invoke-AtomicTest T1018 -TestNumbers 21"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 9
+  },
+  {
+   "do": "expect",
+   "spl": "index=sysmon host=FS01 EventCode=1 \"Domain Controllers\" _time>={t0}",
+   "timeout": 90,
+   "least": 1
+  }
+ ]
+}

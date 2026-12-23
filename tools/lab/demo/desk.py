@@ -298,7 +298,7 @@ def down() -> int:
 def chrome(url: str = "about:blank") -> int:
     prof = HOME / ".desk-chrome"
     return bg("google-chrome", f"--user-data-dir={prof}", "--no-first-run", "--no-default-browser-check",
-              "--remote-debugging-port=9222", "--remote-allow-origins=*", "--disable-gpu",
+              "--remote-debugging-port=9222", "--remote-allow-origins=*", "--disable-gpu", "--force-dark-mode",
               "--disable-features=Translate,ChromeWhatsNewUI", "--password-store=basic",
               "--disable-session-crashed-bubble", "--hide-crash-restore-bubble", "--start-maximized",
               "--window-size=1920,906", "--window-position=0,0", url, log=str(HOME / ".desk-chrome.log"))
@@ -659,6 +659,8 @@ def play(script_path: str, name: str | None = None) -> int:
 def step(st: dict, i: int, t0: float, tl: list, transcript: list, p: Page | None) -> Page | None:
     do = st["do"]
     ev = {"event": do, "step": i, "utc": utc(), "t": round(time.time() - t0, 2)}
+    if st.get("cut"):
+        ev["cut"] = True
     if do == "cue":
         ev.update({k: st[k] for k in ("label", "text", "status", "side") if k in st})
     elif do == "mouse":
