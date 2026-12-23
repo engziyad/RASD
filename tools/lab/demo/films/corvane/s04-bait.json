@@ -19,7 +19,7 @@
   {
    "do": "run",
    "session": "kali",
-   "cmd": "impacket-getTGT \"lab.local/n.salem:$(cat ~/.loot/lab)\" -dc-ip 192.168.56.129 2>&1 | tail -2",
+   "cmd": "cd ~/op && impacket-getTGT \"lab.local/n.salem:$(cat ~/.loot/lab)\" -dc-ip 192.168.56.129 2>&1 | tail -2",
    "win": "kali - attacker console",
    "hold": 6,
    "timeout": 900,
