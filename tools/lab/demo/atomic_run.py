@@ -44,8 +44,19 @@ def main() -> int:
     ap.add_argument("--predictions", required=True)
     ap.add_argument("--since", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--extra", help="a folder of <technique>-<number>.at files: the UTC start of a step run outside Atomic")
     args = ap.parse_args()
-    ran = started(Path(args.log), datetime.fromisoformat(args.since.replace("Z", "+00:00")))
+    since = datetime.fromisoformat(args.since.replace("Z", "+00:00"))
+    ran = started(Path(args.log), since)
+    if args.extra and Path(args.extra).is_dir():
+        for f in Path(args.extra).glob("*.at"):
+            technique, _, number = f.stem.rpartition("-")
+            try:
+                tt = datetime.fromisoformat(f.read_text().strip().replace("Z", "+00:00")).astimezone(timezone.utc)
+            except ValueError:
+                continue
+            if tt >= since:
+                ran[(technique, number)] = tt
     steps, missing = [], []
     for p in yaml.safe_load(Path(args.predictions).read_text(encoding="utf-8"))["steps"]:
         technique, number = str(p["test"]).split("-")

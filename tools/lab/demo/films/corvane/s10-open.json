@@ -98,7 +98,7 @@
   {
    "do": "run",
    "session": "analyst",
-   "cmd": "python3 /opt/rasd/tools/lab/demo/atomic_run.py --log /var/lib/rasd-demo/inbox/atomic.zip --predictions predictions.yml --since $(cat sealed.at) --out run.yml",
+   "cmd": "python3 /opt/rasd/tools/lab/demo/atomic_run.py --log /var/lib/rasd-demo/inbox/atomic.zip --predictions predictions.yml --since $(cat sealed.at) --extra ~/case/extra --out run.yml",
    "win": "analyst@soc - RASD",
    "hold": 9,
    "timeout": 900,

