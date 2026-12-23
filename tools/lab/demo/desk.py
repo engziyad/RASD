@@ -259,8 +259,9 @@ def sessions_up() -> None:
              "bash", "--rcfile", str(HOME / ".desk-bashrc"), "-i")
     if "kali" not in have:
         tmux("new-session", "-d", "-s", "kali", "-x", "130", "-y", "36",
-             "ssh", "-tt", "-X", "-o", "StrictHostKeyChecking=accept-new", "-o", "ConnectTimeout=10",
-             "-o", "ServerAliveInterval=30", KALI, "bash --rcfile ~/.demo-bashrc -i")
+             "ssh", "-tt", "-Y", "-o", "StrictHostKeyChecking=accept-new", "-o", "ConnectTimeout=10",
+             "-o", "ServerAliveInterval=30", "-o", "ForwardX11Timeout=596h", KALI,
+             "bash --rcfile ~/.demo-bashrc -i")
     for s in ("analyst", "kali"):
         wait_ready(s, -1, 40)
 
