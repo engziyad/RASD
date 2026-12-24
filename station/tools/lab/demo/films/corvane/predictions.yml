@@ -19,4 +19,4 @@ steps:
 - {test: T1486-10,     id: files of .akira and a note, expect: none,
    host: FS01, marker: akira, why: "one note, no document renamed"}
 - {test: T1685.005-1,  id: System log cleared, expect: [T1685.005_event_log_clearing, T1685.005_system_log_cleared],
-   host: FS01, marker: ["cl System", LogFileCleared], why: "the command, and the mark it leaves"}
+   host: FS01, marker: ["cl System", Microsoft-Windows-Eventlog], why: "the command, and the mark it leaves"}

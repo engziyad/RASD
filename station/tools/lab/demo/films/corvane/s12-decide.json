@@ -1,0 +1,79 @@
+{
+ "name": "s12-decide",
+ "steps": [
+  {
+   "do": "cue",
+   "label": "The decision",
+   "text": "All the techniques at once, on this night's logs. This is what they tell each other.",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd scan night.jsonl --assets assets.csv --baseline healthy.jsonl > scan.txt; sed -n '/^silence /,/^blindpath /p;/^deceive /,/^infer /p' scan.txt | grep -v 'not in this export' | colrm 129",
+   "win": "analyst@soc - RASD",
+   "hold": 15,
+   "timeout": 1500,
+   "speed": 1.0,
+   "must": "was touched"
+  },
+  {
+   "do": "cue",
+   "label": "The decision",
+   "text": "One decision for every detection: deploy, prove first, fix first, or hold",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "grep -v 'no events for log source' scan.txt | sed -n '/^infer /,$p' | sed 1,7d | colrm 129 | head -32",
+   "win": "analyst@soc - RASD",
+   "hold": 14,
+   "timeout": 900,
+   "speed": 1.0,
+   "must": "deploy silent"
+  },
+  {
+   "do": "cue",
+   "label": "The decision",
+   "text": "What is still open, in order. This is the work of tomorrow morning.",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd gap-analysis | colrm 131 | sed -n 1,24p",
+   "win": "analyst@soc - RASD",
+   "hold": 12,
+   "timeout": 900,
+   "speed": 1.0
+  }
+ ]
+}

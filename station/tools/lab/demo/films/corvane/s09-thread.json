@@ -150,7 +150,7 @@
   {
    "do": "run",
    "session": "analyst",
-   "cmd": "rasd infer night.jsonl --assets assets.csv | tail -30",
+   "cmd": "rasd infer night.jsonl --assets assets.csv | sed '/^An alert for one step/,$d' | fold -s -w 126 | tail -28",
    "win": "analyst@soc - RASD",
    "hold": 15,
    "timeout": 900,
