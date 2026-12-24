@@ -120,7 +120,7 @@
   {
    "do": "run",
    "session": "analyst",
-   "cmd": "rasd health now.jsonl --baseline healthy.jsonl > health.txt; grep -E 'HEALTHY|DEGRADED|BLIND' health.txt | cut -c1-120 | sed -n 1,12p; tail -1 health.txt",
+   "cmd": "rasd health now.jsonl --baseline healthy.jsonl > health.txt; grep -E 'HEALTHY|DEGRADED|BLIND' health.txt | cut -c1-120 | sed -n 1,12p; tail -2 health.txt",
    "win": "analyst@soc - RASD",
    "hold": 13,
    "timeout": 900,
