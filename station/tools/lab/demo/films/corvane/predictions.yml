@@ -5,7 +5,7 @@ steps:
 - {test: T1018-21,     id: domain controllers asked for, expect: none,
    host: FS01, marker: "Domain Controllers", why: "no rule reads it"}
 - {test: T1003.001-2,  id: LSASS memory dumped, expect: T1218.011_rundll32_suspicious_execution,
-   host: FS01, marker: comsvcs, by: hand, why: "if the antivirus lets it start"}
+   host: FS01, marker: comsvcs, by: hand, why: "rundll32 calling comsvcs"}
 - {test: T1558.003-5,  id: every ticket asked, expect: [T1558.003_honey_spn_ticket_request, T1558.003_kerberoasting_rc4_tgs],
    host: LAB-DC01, marker: 192.168.56.128, by: hand, why: "one of the services is ours"}
 - {test: T1053.005-2,  id: scheduled task, expect: none,
@@ -18,5 +18,5 @@ steps:
    host: FS01, marker: "delete shadows", why: "the plain spelling"}
 - {test: T1486-10,     id: files of .akira and a note, expect: none,
    host: FS01, marker: akira, why: "one note, no document renamed"}
-- {test: T1685.005-1,  id: System log cleared, expect: T1685.005_event_log_clearing,
-   host: FS01, marker: "cl System", why: "wevtutil cl"}
+- {test: T1685.005-1,  id: System log cleared, expect: [T1685.005_event_log_clearing, T1685.005_system_log_cleared],
+   host: FS01, marker: ["cl System", LogFileCleared], why: "the command, and the mark it leaves"}

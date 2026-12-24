@@ -26,7 +26,7 @@
   },
   {
    "do": "wait",
-   "s": 6
+   "s": 2
   },
   {
    "do": "type",
@@ -38,7 +38,21 @@
   },
   {
    "do": "wait",
-   "s": 6
+   "s": 2
+  },
+  {
+   "do": "prep",
+   "cmd": "mkdir -p ~/case/extra; date -u +%FT%TZ > ~/case/extra/T1003.001-2.at",
+   "cut": true
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 0.8
   },
   {
    "do": "type",
@@ -50,12 +64,18 @@
   },
   {
    "do": "wait",
-   "s": 6
+   "s": 9
+  },
+  {
+   "do": "expect",
+   "spl": "index=defender host=FS01 \"lsass.dmp\" \"Quarantine\" _time>={t0}",
+   "timeout": 240,
+   "least": 1
   },
   {
    "do": "cue",
-   "label": "The door is guarded",
-   "text": "The antivirus cut him off at the word. A careful man does not push a guarded door twice.",
+   "label": "The guard was awake",
+   "text": "The dump was written. Then the antivirus took it out of his hands.",
    "side": "atk",
    "status": "BLOCKED"
   },
@@ -78,11 +98,11 @@
   },
   {
    "do": "wait",
-   "s": 7
+   "s": 8
   },
   {
    "do": "type",
-   "text": "Get-MpThreatDetection | Sort-Object InitialDetectionTime | Select-Object -Last 1 ThreatID, @{n='Action';e={$_.RemediationAction}}, InitialDetectionTime | Format-List"
+   "text": "Test-Path C:\\Windows\\Temp\\lsass.dmp"
   },
   {
    "do": "key",
@@ -90,20 +110,29 @@
   },
   {
    "do": "wait",
-   "s": 7
+   "s": 8
   },
   {
-   "do": "run",
-   "session": "analyst",
-   "win": "analyst@soc - RASD",
-   "cmd": "mkdir -p ~/case/extra; date -u +%FT%TZ > ~/case/extra/T1003.001-2.at",
-   "cut": true
+   "do": "type",
+   "text": "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational';Id=1117} -MaxEvents 4 | % { $x=[xml]$_.ToXml(); $d=$x.Event.EventData.Data; '{0:HH:mm:ss}  {1}  {2}' -f $_.TimeCreated, ($d | ? Name -eq 'Threat Name').'#text', ($d | ? Name -eq 'Action Name').'#text' }"
   },
   {
-   "do": "expect",
-   "spl": "index=defender host=FS01 (EventCode=1116 OR EventCode=1117 OR \"<EventID>1116</EventID>\" OR \"<EventID>1117</EventID>\") _time>={t0}",
-   "timeout": 210,
-   "least": 1
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 8
+  },
+  {
+   "do": "cue",
+   "label": "The guard was awake",
+   "text": "A careful man does not push a guarded door twice.",
+   "side": "atk"
+  },
+  {
+   "do": "wait",
+   "s": 4
   }
  ]
 }

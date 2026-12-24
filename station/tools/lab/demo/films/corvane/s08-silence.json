@@ -32,8 +32,43 @@
   },
   {
    "do": "cue",
+   "label": "Health",
+   "text": "The last two minutes held against the healthy half hour he kept: what went blind?",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "python3 /opt/rasd/tools/lab/demo/export-window.py --since=-2m --out now.jsonl",
+   "win": "analyst@soc - RASD",
+   "hold": 3,
+   "timeout": 900,
+   "speed": 1.0,
+   "must": "records written"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "rasd health now.jsonl --baseline healthy.jsonl > health.txt; grep -A1 -E 'BLIND|DEGRADED' health.txt | cut -c1-128 | sed -n 1,24p; tail -2 health.txt",
+   "win": "analyst@soc - RASD",
+   "hold": 13,
+   "timeout": 900,
+   "speed": 1.0,
+   "must": "[1-9]\\d* blind"
+  },
+  {
+   "do": "cue",
    "label": "Lights on",
-   "text": "He turns the sensor and the courier back on, and waits for what was held back to arrive.",
+   "text": "He turns the sensor and the courier back on, and asks for what was held back",
    "side": "def"
   },
   {
@@ -89,54 +124,13 @@
   },
   {
    "do": "wait",
-   "s": 180,
+   "s": 60,
    "cut": true
   },
   {
    "do": "cue",
-   "label": "Health",
-   "text": "First the feeds: with the sensor back, are the SIEM's own sources arriving again?",
-   "side": "def"
-  },
-  {
-   "do": "focus",
-   "win": "analyst@soc - RASD",
-   "where": "body"
-  },
-  {
-   "do": "key",
-   "keys": "ctrl+l"
-  },
-  {
-   "do": "run",
-   "session": "analyst",
-   "cmd": "python3 /opt/rasd/tools/lab/demo/export-window.py --since=-8m --out now.jsonl",
-   "win": "analyst@soc - RASD",
-   "hold": 3,
-   "timeout": 900,
-   "speed": 1.0,
-   "must": "records written"
-  },
-  {
-   "do": "run",
-   "session": "analyst",
-   "cmd": "rasd health now.jsonl --baseline healthy.jsonl > health.txt; grep -E 'HEALTHY|DEGRADED|BLIND' health.txt | cut -c1-120 | sed -n 1,12p; tail -2 health.txt",
-   "win": "analyst@soc - RASD",
-   "hold": 13,
-   "timeout": 900,
-   "speed": 1.0,
-   "must": "[1-9]\\d* healthy"
-  },
-  {
-   "do": "cue",
-   "label": "Health",
-   "text": "Other hosts kept those indexes fed, so Health raises no false blind, only what it proves.",
-   "side": "def"
-  },
-  {
-   "do": "cue",
    "label": "Silence",
-   "text": "Health watched the feeds; Silence watches each detection: which quiet is proof, which blind?",
+   "text": "Which quiet is real, and which quiet is only a sensor that was not recording?",
    "side": "def"
   },
   {
@@ -151,7 +145,7 @@
   {
    "do": "run",
    "session": "analyst",
-   "cmd": "python3 /opt/rasd/tools/lab/demo/export-window.py --since=-130m --out night.jsonl",
+   "cmd": "python3 /opt/rasd/tools/lab/demo/export-window.py --since=-75m --out night.jsonl",
    "win": "analyst@soc - RASD",
    "hold": 3,
    "timeout": 900,
@@ -161,7 +155,7 @@
   {
    "do": "run",
    "session": "analyst",
-   "cmd": "rasd silence night.jsonl --profile auto --html silence.html > silence.txt; sed -n '/Breaks in the record/,$p' silence.txt | cut -c1-128 | tail -20",
+   "cmd": "rasd silence night.jsonl --profile auto --html silence.html > silence.txt; sed -n '/Breaks in the record/,$p' silence.txt | fold -s -w 126 | tail -26",
    "win": "analyst@soc - RASD",
    "hold": 13,
    "timeout": 900,
