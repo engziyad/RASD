@@ -132,7 +132,7 @@
   {
    "do": "run",
    "session": "analyst",
-   "cmd": "rasd evidence --steps run.yml --logs night.jsonl --siem-alerts alerts.csv --json verdict.json > verdict.txt; cut -c1-130 verdict.txt | sed -n 1,30p",
+   "cmd": "rasd evidence --steps run.yml --logs night.jsonl --siem-alerts alerts.csv --json verdict.json > verdict.txt; colrm 131 verdict.txt | sed -n 1,30p",
    "win": "analyst@soc - RASD",
    "hold": 16,
    "timeout": 900,
@@ -151,7 +151,7 @@
   {
    "do": "run",
    "session": "analyst",
-   "cmd": "cut -c1-130 verdict.txt | sed -n '31,$p'",
+   "cmd": "colrm 131 verdict.txt | sed -n '31,$p'",
    "win": "analyst@soc - RASD",
    "hold": 15,
    "timeout": 900,

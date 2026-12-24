@@ -89,7 +89,7 @@
   },
   {
    "do": "type",
-   "text": "schtasks /Delete /TN spawn /F *> $null; vssadmin create shadow /for=C:; cls"
+   "text": "wevtutil sl Microsoft-Windows-Sysmon/Operational /e:true; Start-Service SplunkForwarder; schtasks /Delete /TN spawn /F *> $null; vssadmin create shadow /for=C:; cls"
   },
   {
    "do": "key",

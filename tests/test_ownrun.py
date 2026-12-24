@@ -242,6 +242,16 @@ class OwnSteps(unittest.TestCase):
         self.assertEqual((rows["fetch"]["verdict"], rows["task"]["verdict"], rows["idle"]["verdict"]), ("fired", "fired", "quiet"))
         self.assertEqual([f["key"] for f in rows["task"]["fired"]], [SCHTASKS])
 
+    def test_a_step_may_carry_more_than_one_marker(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "steps.json"
+            f.write_text(json.dumps([{"id": "clear", "host": "FS01", "start": iso(T0), "marker": ["cl System", "Eventlog, x"]}]), encoding="utf-8")
+            step = ownrun.read_steps(f)[0]
+        self.assertEqual(step["markers"], ["cl System", "Eventlog, x"])
+        self.assertTrue(ownrun.belongs({"Provider_Name": "Microsoft-Windows-Eventlog, x"}, step))
+        self.assertTrue(ownrun.belongs({"CommandLine": "wevtutil cl System"}, step))
+        self.assertFalse(ownrun.belongs({"CommandLine": "wevtutil el"}, step))
+
     def test_a_step_with_neither_command_line_nor_marker_is_bound_by_time_alone_and_says_so(self):
         row = judged([{"id": "window", "host": "FS01", "start": iso(T0), "end": iso(T0 + timedelta(minutes=6))}], self.events, self.mine)["window"]
         self.assertEqual((row["bound_by"], row["records"]), ("time alone", 2))

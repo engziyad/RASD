@@ -4,8 +4,73 @@
   {
    "do": "cue",
    "label": "The control room",
-   "text": "The screens went quiet twenty minutes ago. The defender does not trust the quiet.",
+   "text": "He blinded the server. He did not know that RASD listens for silence itself.",
    "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "127.0.0.1:8001/en-US/app/search/search"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "click",
+   "sel": ".ace_editor"
+  },
+  {
+   "do": "js",
+   "expr": "(function(){const t=document.querySelector('.ace_text-input'); if(t){t.focus(); return 'focused'} return 'none'})()"
+  },
+  {
+   "do": "wait",
+   "s": 0.4
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+a BackSpace"
+  },
+  {
+   "do": "type",
+   "text": "index=rasd_alerts sourcetype=rasd:health earliest=-25m | rex \"host=\\\"(?<server>[^\\\"]+)\" | table _time rasd_health subject server | sort _time",
+   "speed": 1.4
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 3
+  },
+  {
+   "do": "wait_page",
+   "text": "silent",
+   "rerun": "[aria-label=\"Search Button\"]",
+   "every": 20,
+   "timeout": 900,
+   "require": true
+  },
+  {
+   "do": "wait",
+   "s": 9
+  },
+  {
+   "do": "cue",
+   "label": "The control room",
+   "text": "The watchdog raised it by itself: this server's logs have stopped.",
+   "side": "def",
+   "status": "ALERT"
+  },
+  {
+   "do": "wait",
+   "s": 5
   },
   {
    "do": "focus",
@@ -58,7 +123,7 @@
   {
    "do": "run",
    "session": "analyst",
-   "cmd": "rasd health now.jsonl --baseline healthy.jsonl > health.txt; grep -A1 -E 'BLIND|DEGRADED' health.txt | cut -c1-128 | sed -n 1,24p; tail -2 health.txt",
+   "cmd": "rasd health now.jsonl --baseline healthy.jsonl > health.txt; grep -A1 -E 'BLIND|DEGRADED' health.txt | colrm 129 | sed -n 1,24p; tail -2 health.txt",
    "win": "analyst@soc - RASD",
    "hold": 13,
    "timeout": 900,

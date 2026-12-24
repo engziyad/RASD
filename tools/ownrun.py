@@ -20,7 +20,8 @@ The steps file is a list (JSON, JSON lines, YAML or CSV). A step has
   start, end    UTC times; without an end the step is given a minute
   command_line  the exact command line, when the step is a process: its record must carry it. Sysmon's record
                 holds each percent sign of it twice and is read back (tools/sensor.py)
-  marker        a text only this step's records carry (a task name, a file name, a token)
+  marker        a text only this step's records carry (a task name, a file name, a token), or a list of them when
+                the step leaves records that share no text (the command, and the event it makes Windows write)
   expect        the rules that should fire: ids of the library, DETECTION.SHADOW for a shadow rule, the id, title
                 or file name of a rule of your own; `none` for a harmless twin that should fire nothing
   quiet         rules that should stay quiet on it
@@ -143,9 +144,10 @@ def read_steps(path: Path) -> list[dict]:
         nothing = [e.lower() for e in expect] == ["none"]
         # a board's marker is the whole run's, written on every step; its token is the step's own
         board = bool(rule) and kind in ("core", "evasion", "benign")
+        own_markers = [] if board else step["marker"] if isinstance(step["marker"], list) else [step["marker"]]
         out.append({"id": ident, "hosts": hosts, "start": start, "end": end,
                     "command_line": str(step["command_line"]) if step["command_line"] else None,
-                    "markers": [str(m) for m in (step["token"], None if board else step["marker"]) if m],
+                    "markers": [str(m) for m in (step["token"], *own_markers) if m],
                     "expect": [] if nothing else expect, "quiet": quiet, "nothing": nothing, "family": family})
     if len({s["id"] for s in out}) != len(out):
         raise RunError(f"{path}: two steps share one id")

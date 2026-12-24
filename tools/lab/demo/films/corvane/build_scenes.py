@@ -129,7 +129,7 @@ def s00_prep():
         {"do": "key", "keys": "Return"}, {"do": "wait", "s": 75},
         {"do": "rdp_shell"},
         *rdp([ONE_SHELL, "Remove-Item C:\\*.akira, C:\\Temp\\p.cab, $env:USERPROFILE\\Desktop\\akira_readme.txt, $env:TEMP\\Invoke-AtomicTest-ExecutionLog.csv -EA 0",
-              "schtasks /Delete /TN spawn /F *> $null; vssadmin create shadow /for=C:; cls"], hold=10),
+              "wevtutil sl Microsoft-Windows-Sysmon/Operational /e:true; Start-Service SplunkForwarder; schtasks /Delete /TN spawn /F *> $null; vssadmin create shadow /for=C:; cls"], hold=10),
     ]
 
 
@@ -231,7 +231,7 @@ def s06_dark():
               "wevtutil gl Microsoft-Windows-Sysmon/Operational | Select-Object -First 3"], hold=5)
     b += red("Someone is watching", "Then the courier that carries every log to the SIEM.")
     b += rdp(["Stop-Service SplunkForwarder -Force; Get-Service SplunkForwarder"], hold=9)
-    b += red("Now he waits", "No alarm. No log. In the control room, everything looks calm.")
+    b += red("Now he waits", "Not one log leaves this server any more. From here, the control room looks blind.")
     b += wait(1020)
     return b
 
@@ -252,14 +252,18 @@ def s07_blow():
 
 
 def s08_silence():
-    b = cue("The control room", "The screens went quiet twenty minutes ago. The defender does not trust the quiet.")
+    b = cue("The control room", "He blinded the server. He did not know that RASD listens for silence itself.")
+    b += hunt('index=rasd_alerts sourcetype=rasd:health earliest=-25m | rex "host=\\"(?<server>[^\\"]+)" | table _time rasd_health subject server | sort _time', hold=3)
+    b += hunt_wait("silent", hold=9)
+    b += cue("The control room", "The watchdog raised it by itself: this server's logs have stopped.", status="ALERT")
+    b += wait(5)
     b += view("| tstats count where index=sysmon host=FS01 by _time span=1m")
     b += wait(14)
     b += cue("A flat line", "A quiet server still talks. This one stopped in the middle of a sentence.")
     b += wait(7)
     b += cue("Health", "The last two minutes held against the healthy half hour he kept: what went blind?")
     b += clear(ANALYST) + analyst(f"{EXPORT} --since=-2m --out now.jsonl", hold=3, must="records written")
-    b += analyst("rasd health now.jsonl --baseline healthy.jsonl > health.txt; grep -A1 -E 'BLIND|DEGRADED' health.txt | cut -c1-128 | sed -n 1,24p; tail -2 health.txt",
+    b += analyst("rasd health now.jsonl --baseline healthy.jsonl > health.txt; grep -A1 -E 'BLIND|DEGRADED' health.txt | colrm 129 | sed -n 1,24p; tail -2 health.txt",
                  hold=13, must="[1-9]\\d* blind")
     b += cue("Lights on", "He turns the sensor and the courier back on, and asks for what was held back")
     b += rdp(["cls", "wevtutil sl Microsoft-Windows-Sysmon/Operational /e:true; Start-Service SplunkForwarder", "Get-Service SplunkForwarder; cmd /c echo recording again"], hold=7)
@@ -285,7 +289,7 @@ def s09_thread():
     b += hunt("index=ndr sourcetype=zeek:json \"192.168.56.128\" earliest=-90m | rex \"id.resp_h\\\":\\\"(?<to>[^\\\"]+)\\\",\\\"id.resp_p\\\":(?<port>\\d+)\" | stats count min(_time) as first by to port | convert ctime(first) | sort first", hold=3)
     b += hunt_wait("3389", hold=8)
     b += cue("Infer", "From each alert, backwards: what must have come before it, and was it seen?")
-    b += clear(ANALYST) + analyst("rasd infer night.jsonl --assets assets.csv | tail -30", hold=15)
+    b += clear(ANALYST) + analyst("rasd infer night.jsonl --assets assets.csv | sed '/^An alert for one step/,$d' | fold -s -w 126 | tail -28", hold=15)
     return b
 
 
@@ -298,8 +302,8 @@ def s10_open():
     b += clear(ANALYST) + analyst(f"python3 /opt/rasd/tools/lab/demo/atomic_run.py --log {INBOX}/atomic.zip --predictions predictions.yml --since $(cat sealed.at) --extra ~/case/extra --out run.yml", hold=9, must="10 steps ran")
     b += analyst("python3 /opt/rasd/red/lab/splunk_lab.py export --url \"$SPLUNK_URL\" --results run.results.json --out alerts.csv | tail -12", hold=7)
     b += cue("Evidence", "Each test on its own records: what was expected, what fired, what the SIEM raised")
-    b += clear(ANALYST) + analyst("rasd evidence --steps run.yml --logs night.jsonl --siem-alerts alerts.csv --json verdict.json > verdict.txt; cut -c1-130 verdict.txt | sed -n 1,30p", hold=16, must="expected")
-    b += clear(ANALYST) + analyst("cut -c1-130 verdict.txt | sed -n '31,$p'", hold=15, must="as expected")
+    b += clear(ANALYST) + analyst("rasd evidence --steps run.yml --logs night.jsonl --siem-alerts alerts.csv --json verdict.json > verdict.txt; colrm 131 verdict.txt | sed -n 1,30p", hold=16, must="expected")
+    b += clear(ANALYST) + analyst("colrm 131 verdict.txt | sed -n '31,$p'", hold=15, must="as expected")
     return b
 
 
@@ -331,10 +335,13 @@ def s11_again():
 
 
 def s12_decide():
-    b = cue("The decision", "All the techniques at once, on this night's logs: one decision for every detection")
-    b += clear(ANALYST) + analyst("rasd scan night.jsonl --assets assets.csv --baseline healthy.jsonl | cut -c1-130 | tail -30", hold=16, timeout=1500, must="deploy")
+    b = cue("The decision", "All the techniques at once, on this night's logs. This is what they tell each other.")
+    b += clear(ANALYST) + analyst("rasd scan night.jsonl --assets assets.csv --baseline healthy.jsonl > scan.txt; sed -n '/^silence /,/^blindpath /p;/^deceive /,/^infer /p' scan.txt | grep -v 'not in this export' | colrm 129",
+                                  hold=15, timeout=1500, must="was touched")
+    b += cue("The decision", "One decision for every detection: deploy, prove first, fix first, or hold")
+    b += clear(ANALYST) + analyst("grep -v 'no events for log source' scan.txt | sed -n '/^infer /,$p' | sed 1,7d | colrm 129 | head -32", hold=14, must="deploy silent")
     b += cue("The decision", "What is still open, in order. This is the work of tomorrow morning.")
-    b += clear(ANALYST) + analyst("rasd gap-analysis | cut -c1-130 | sed -n 1,24p", hold=12)
+    b += clear(ANALYST) + analyst("rasd gap-analysis | colrm 131 | sed -n 1,24p", hold=12)
     return b
 
 
