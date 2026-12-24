@@ -252,7 +252,7 @@ def s07_blow():
 
 def s08_silence():
     b = cue("The control room", "He blinded the server. He did not know that RASD listens for silence itself.")
-    b += hunt('index=rasd_alerts sourcetype=rasd:health earliest=-25m | rex "host=\\"(?<server>[^\\"]+)" | table _time rasd_health subject server | sort _time', hold=3)
+    b += hunt('index=rasd_alerts sourcetype=rasd:health earliest=-120m | rex "host=\\"(?<server>[^\\"]+)" | table _time rasd_health subject server | sort _time', hold=3)
     b += hunt_wait("silent", hold=9)
     b += cue("The control room", "The watchdog raised it by itself: this server's logs have stopped.", status="ALERT")
     b += wait(5)
