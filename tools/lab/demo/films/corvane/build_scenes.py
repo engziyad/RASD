@@ -268,9 +268,9 @@ def s08_silence():
     b += cue("Lights on", "He turns the sensor and the courier back on, and asks for what was held back")
     b += rdp(["cls", "wevtutil sl Microsoft-Windows-Sysmon/Operational /e:true; Start-Service SplunkForwarder", "Get-Service SplunkForwarder; cmd /c echo recording again"], hold=7)
     b += sysmon("\"recording again\"", 240)
-    b += hidden(wait(180))
+    b += hidden(wait(330))
     b += cue("Silence", "Health watched the feeds; Silence watches each detection: which quiet is proof, which blind?")
-    b += clear(ANALYST) + analyst(f"{EXPORT} --since=-130m --out night.jsonl", hold=3, must="records written")
+    b += clear(ANALYST) + analyst(f"{EXPORT} --since=-140m --out night.jsonl", hold=3, must="records written")
     b += analyst("rasd silence night.jsonl --profile auto --html silence.html > silence.txt; sed -n '/Breaks in the record/,$p' silence.txt | fold -s -w 126 | tail -26",
                  hold=13, must="[1-9]\\d* breaks? in the record")
     b += page("file:///home/analyst/case/silence.html", scrolls=3)
