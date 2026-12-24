@@ -261,7 +261,7 @@ def s08_silence():
                  hold=13, must="[1-9]\\d* healthy")
     b += cue("Health", "Other hosts kept those indexes fed, so Health raises no false blind, only what it proves.")
     b += cue("Silence", "Health watched the feeds; Silence watches each detection: which quiet is proof, which blind?")
-    b += clear(ANALYST) + analyst(f"{EXPORT} --since=-85m --out night.jsonl", hold=3, must="records written")
+    b += clear(ANALYST) + analyst(f"{EXPORT} --since=-130m --out night.jsonl", hold=3, must="records written")
     b += analyst("rasd silence night.jsonl --profile auto --html silence.html > silence.txt; sed -n '/Breaks in the record/,$p' silence.txt | cut -c1-128 | tail -20",
                  hold=13, must="[1-9]\\d* breaks? in the record")
     b += page("file:///home/analyst/case/silence.html", scrolls=3)
