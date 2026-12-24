@@ -67,12 +67,13 @@ def row(p: dict, s: dict, dark: tuple[datetime, datetime], blocked: bool) -> dic
     fired = [nice(f["key"]) for f in s["fired"]]
     missed = s.get("missed", [])
     unseen = bool(missed) and all("no record of the step" in m["why"] for m in missed)
+    dark_then = dark[0] <= at(str(s["start"])) <= dark[1]
     if s["verdict"] in ("as expected", "fired", "quiet"):
         happened, tone = ", ".join(fired) if fired else "nothing, as predicted", "same"
     elif unseen and p["test"].startswith("T1003.001") and blocked:
-        happened, tone = "the antivirus stopped it: nothing ran", "note"
-    elif unseen and dark[0] <= at(str(s["start"])) <= dark[1]:
-        happened, tone = "no record: the sensor was off", "note"
+        happened, tone = "stopped by the antivirus, no record", "note"
+    elif missed and dark_then:
+        happened, tone = (", ".join(fired) + "; the sensor was off for the rest" if fired else "no record: the sensor was off"), "note"
     elif missed:
         happened, tone = "stayed quiet: " + "; ".join(nice(m["rule"]) for m in missed), "differs"
     else:
@@ -93,7 +94,7 @@ def main() -> int:
     rows = [row(p, judged[p["id"]], dark, blocked) for p in predictions]
     tones = [r["tone"] for r in rows]
     verdict = f"{tones.count('same')} of {len(rows)} came out as sealed."
-    parts = [f"{tones.count('note')} left no record to judge" if "note" in tones else "",
+    parts = [f"{tones.count('note')} had no working sensor or were stopped" if "note" in tones else "",
              f"{tones.count('differs')} came out otherwise" if "differs" in tones else ""]
     foot = "; ".join(x for x in parts if x)
     (HERE / "ledger.json").write_text(json.dumps(
@@ -111,8 +112,8 @@ def main() -> int:
         ("Certify", "Compiled the rule that guards the backups and tried its spellings",
          f"{proven} proven to fire, {gaps} known to slip past", "found"),
         ("Evidence", "Held every step against its own records, with what was sealed", verdict, "pass"),
-        ("Health", "Checked the SIEM's own feeds against the healthy half hour",
-         find(health, r"\d+ blind \u00b7 \d+ degraded \u00b7 \d+ healthy[^\n]*", "Health's count"), "pass"),
+        ("Health", "Held the last two minutes against the healthy half hour",
+         find(health, r"\d+ blind[^\n]*", "Health's count").strip(), "found"),
         ("Silence", "Asked whether each quiet rule was proof or a sensor that was off",
          find(silence, r"\d+ breaks? in the record", "Silence's count"), "found"),
         ("Blindpath", "Walked every road to the domain controller",

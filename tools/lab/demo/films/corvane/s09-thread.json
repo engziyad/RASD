@@ -38,7 +38,7 @@
   },
   {
    "do": "type",
-   "text": "index=rasd_alerts earliest=-90m | table _time detection | sort _time",
+   "text": "index=rasd_alerts detection=* earliest=-90m | table _time detection | sort _time",
    "speed": 1.4
   },
   {
