@@ -65,7 +65,7 @@
   },
   {
    "do": "type",
-   "text": "vssadmin create shadow /for=C:"
+   "text": "Get-Process powershell | ? Id -ne $PID | Stop-Process -Force; Set-Location C:\\; cls"
   },
   {
    "do": "key",
@@ -77,7 +77,19 @@
   },
   {
    "do": "type",
-   "text": "Remove-Item $env:TEMP\\Invoke-AtomicTest-ExecutionLog.csv -EA 0; cls"
+   "text": "Remove-Item C:\\*.akira, C:\\Temp\\p.cab, $env:USERPROFILE\\Desktop\\akira_readme.txt, $env:TEMP\\Invoke-AtomicTest-ExecutionLog.csv -EA 0"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 10
+  },
+  {
+   "do": "type",
+   "text": "schtasks /Delete /TN spawn /F *> $null; vssadmin create shadow /for=C:; cls"
   },
   {
    "do": "key",

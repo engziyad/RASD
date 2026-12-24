@@ -4,7 +4,7 @@
   {
    "do": "cue",
    "label": "The fast way",
-   "text": "Every password in use sits in one process: LSASS. He reaches straight for its memory.",
+   "text": "He needs a name the domain knows. Names are kept in one process: LSASS.",
    "side": "atk"
   },
   {

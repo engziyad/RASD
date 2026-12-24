@@ -13,7 +13,7 @@
   {
    "do": "cue",
    "label": "The way in",
-   "text": "He holds stolen credentials. First he looks for the door they open.",
+   "text": "Two stolen passwords: one server's administrator, one employee. First, which door is open?",
    "side": "atk"
   },
   {
@@ -34,12 +34,12 @@
   },
   {
    "do": "sh",
-   "cmd": "wmctrl -c FreeRDP",
+   "cmd": "for i in 1 2 3 4; do wmctrl -c FreeRDP || break; sleep 1; done",
    "cut": true
   },
   {
    "do": "wait",
-   "s": 4,
+   "s": 6,
    "cut": true
   },
   {
@@ -69,7 +69,7 @@
   {
    "do": "cue",
    "label": "Where am I?",
-   "text": "The domain answers any member. Who works here, and who holds the keys?",
+   "text": "Administrator of this server. He asks the domain who works here.",
    "side": "atk"
   },
   {
@@ -134,9 +134,10 @@
   },
   {
    "do": "cue",
-   "label": "Where is the crown?",
-   "text": "One more polite question: which machine runs the domain?",
-   "side": "atk"
+   "label": "Access is denied",
+   "text": "King of one machine, a stranger to the domain. He asks once more: who runs it?",
+   "side": "atk",
+   "status": "BLOCKED"
   },
   {
    "do": "focus",

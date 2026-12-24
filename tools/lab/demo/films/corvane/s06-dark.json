@@ -3,12 +3,12 @@
  "steps": [
   {
    "do": "sh",
-   "cmd": "wmctrl -c FreeRDP",
+   "cmd": "for i in 1 2 3 4; do wmctrl -c FreeRDP || break; sleep 1; done",
    "cut": true
   },
   {
    "do": "wait",
-   "s": 3,
+   "s": 6,
    "cut": true
   },
   {

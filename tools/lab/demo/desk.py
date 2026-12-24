@@ -44,6 +44,7 @@ import math
 import os
 import random
 import re
+import shutil
 import ssl
 import subprocess
 import sys
@@ -142,6 +143,21 @@ def tmux(*args: str, check: bool = True) -> str:
 # --------------------------------------------------------------------------- #
 # the desktop
 # --------------------------------------------------------------------------- #
+def window_theme() -> None:
+    """The window manager's stock frames, in the desktop's own charcoal instead of its near white."""
+    src, dst = Path("/usr/share/themes/Default/xfwm4"), HOME / ".themes/RASD/xfwm4"
+    if not src.is_dir():
+        return
+    shutil.copytree(src, dst, dirs_exist_ok=True)
+    colours = {"color_1": "#1B2029", "hilight_1": "#2A3140", "shadow_1": "#0C0F15", "mid_1": "#1B2029",
+               "color_2": "#1B2029", "hilight_2": "#2A3140", "shadow_2": "#0C0F15", "mid_2": "#1B2029",
+               "border_color": "#0C0F15", "text_color": "#C9D1DC"}
+    rc = (src / "themerc").read_text(encoding="utf-8").rstrip()
+    keep = [ln for ln in rc.splitlines() if ln.split("=")[0].split("_", 1)[-1] not in colours]
+    keep += [f"{state}_{k}={v}" for state in ("active", "inactive") for k, v in colours.items()]
+    (dst / "themerc").write_text("\n".join(keep) + "\n", encoding="utf-8")
+
+
 def xfconf_seed() -> None:
     base = HOME / ".config/xfce4/xfconf/xfce-perchannel-xml"
     base.mkdir(parents=True, exist_ok=True)
@@ -168,7 +184,7 @@ def xfconf_seed() -> None:
     (base / "xfwm4.xml").write_text("""<?xml version="1.0" encoding="UTF-8"?>
 <channel name="xfwm4" version="1.0">
   <property name="general" type="empty">
-    <property name="theme" type="string" value="Default"/>
+    <property name="theme" type="string" value="RASD"/>
     <property name="title_font" type="string" value="DejaVu Sans Bold 10"/>
     <property name="use_compositing" type="bool" value="false"/>
     <property name="workspace_count" type="int" value="1"/>
@@ -273,6 +289,7 @@ def terminal(title: str, session: str, geom: str) -> int:
 
 def up() -> int:
     st = load_state()
+    window_theme()
     xfconf_seed()
     wallpaper()
     launchers()

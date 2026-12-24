@@ -19,7 +19,7 @@
    "no": "2",
    "title": "The key",
    "side": "atk",
-   "summary": "He does not break in. A stolen administrator password is enough.",
+   "summary": "He does not break in. A stolen administrator password opens the door.",
    "seconds": 6
   },
   {
@@ -41,7 +41,7 @@
    "no": "4",
    "title": "The bait",
    "side": "atk",
-   "summary": "He stops touching the machine and asks the domain politely. It gives him everything he asks for.",
+   "summary": "He leaves the machine alone and asks the domain politely. It gives him everything he asks for.",
    "seconds": 6
   },
   {

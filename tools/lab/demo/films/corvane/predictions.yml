@@ -1,8 +1,8 @@
 # Eight public tests of Atomic Red Team and two steps by hand. For each: the rule that will fire, or none.
 steps:
-- {test: T1087.002-1,  id: domain accounts listed, expect: none,
+- {test: T1087.002-1,  id: domain accounts asked for, expect: none,
    host: FS01, marker: "/domain", why: "no rule reads it"}
-- {test: T1018-21,     id: domain controllers listed, expect: none,
+- {test: T1018-21,     id: domain controllers asked for, expect: none,
    host: FS01, marker: "Domain Controllers", why: "no rule reads it"}
 - {test: T1003.001-2,  id: LSASS memory dumped, expect: T1218.011_rundll32_suspicious_execution,
    host: FS01, marker: comsvcs, by: hand, why: "if the antivirus lets it start"}
