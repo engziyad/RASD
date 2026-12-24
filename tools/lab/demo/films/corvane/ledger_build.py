@@ -106,20 +106,23 @@ def main() -> int:
     health = (case / "health.txt").read_text(encoding="utf-8")
     silence = (case / "silence.txt").read_text(encoding="utf-8")
     proven, gaps = find(seal, r"(\d+) proven, (\d+) known gaps", "Certify's count")
+    infer_line = find(thread, r"\d+ implied steps?: (\d+) seen, (\d+) not seen", "Infer's count")
+    infer_text = find(thread, r"\d+ implied steps?: \d+ seen, \d+ not seen", "Infer's count")
+    infer_unseen = int(infer_line[1]) if isinstance(infer_line, tuple) else 0
     summary = [
         ("Deceive", "The traps planted in the domain, and the ticket he asked one of them for",
          find(seal, r"\d+ decoys · \d+ deception detections", "Deceive's count") + "; the honey SPN raised its alert", "pass"),
         ("Certify", "Compiled the rule that guards the backups and tried its spellings",
          f"{proven} proven to fire, {gaps} known to slip past", "found"),
         ("Evidence", "Held every step against its own records, with what was sealed", verdict, "pass"),
-        ("Health", "Held the last two minutes against the healthy half hour",
+        ("Health", "Held the last ten minutes against the healthy baseline",
          find(health, r"\d+ blind[^\n]*", "Health's count").strip(), "found"),
         ("Silence", "Asked whether each quiet rule was proof or a sensor that was off",
          find(silence, r"\d+ breaks? in the record", "Silence's count"), "found"),
         ("Blindpath", "Walked every road to the domain controller",
          find(seal, r"(\d+) route\(s\) can be walked unseen", "Blindpath's count") + " route(s) can still be walked unseen", "found"),
         ("Infer", "From each alert, backwards to what must have come before it",
-         find(thread, r"\d+ implied steps?: \d+ seen, \d+ not seen", "Infer's count"), "pass"),
+         infer_text, "found" if infer_unseen else "pass"),
         ("Shadow", "The rule for the gap Certify named, live in the SIEM",
          find(again, r"\d+ known gaps: \d+ closed, \d+ open", "Shadow's count") + "; the repeated trick raised it", "pass"),
     ]

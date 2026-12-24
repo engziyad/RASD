@@ -42,6 +42,21 @@ def esc(t: str) -> str:
     return html.escape(str(t), quote=True)
 
 
+def side_mark(side: str, cx: float, cy: float, r: float = 34) -> str:
+    """The two emblems that run through the film: a red sight for the simulated attack, a blue
+    shield with a watching eye for RASD's defence. One of them sits in every caption strip."""
+    s = r / 34
+    if side == "atk":
+        return f'''<g transform="translate({cx},{cy})" fill="none" stroke="{RED}" stroke-width="{5 * s}" stroke-linecap="square">
+    <path d="M0 {-34 * s} L{34 * s} 0 L0 {34 * s} L{-34 * s} 0 Z"/>
+    <path d="M0 {-46 * s}V{-22 * s}M0 {46 * s}V{22 * s}M{-46 * s} 0H{-22 * s}M{46 * s} 0H{22 * s}"/>
+    <circle r="{6 * s}" fill="{RED}" stroke="none"/></g>'''
+    return f'''<g transform="translate({cx},{cy})" fill="none" stroke="{STEEL}" stroke-width="{5 * s}" stroke-linejoin="round">
+    <path d="M0 {-42 * s} L{34 * s} {-30 * s} V{2 * s} C{34 * s} {22 * s} {18 * s} {36 * s} 0 {44 * s} C{-18 * s} {36 * s} {-34 * s} {22 * s} {-34 * s} {2 * s} V{-30 * s} Z"/>
+    <path d="M{-22 * s} 0 Q0 {-24 * s} {22 * s} 0 Q0 {24 * s} {-22 * s} 0 Z" stroke-width="{4 * s}"/>
+    <circle r="{6.5 * s}" fill="{STEEL}" stroke="none"/></g>'''
+
+
 def wordmark(x: float, y: float, scale: float = 1.0, tagline: bool = True) -> str:
     s = f'''
   <g transform="translate({x},{y})">
@@ -130,10 +145,12 @@ def scene_card(no: str, title: str, summary: str, side: str, of: int = 12) -> st
                    f'fill="{colour if k + 1 == n else SLATE if k + 1 < n else HAIR}"/>' for k in range(of))
     lines = "".join(f'<text x="262" y="{668 + i * 50}" font-family="{F}" font-weight="500" font-size="36" fill="{SUB}">{esc(ln)}</text>'
                     for i, ln in enumerate(wrap(summary, 72)))
+    emblem = side_mark("atk", 298, 360) + side_mark("def", 392, 360) if side == "both" else side_mark(side, 298, 360)
     inner = f'''
   <rect x="0" y="0" width="14" height="{H}" fill="{colour}"/>
   {wordmark(260, 170, 0.75, tagline=False)}
   <text x="{W - 120}" y="620" text-anchor="end" font-family="{F}" font-weight="800" font-size="460" fill="#12161D">{n:02d}</text>
+  {emblem}
   <text x="262" y="452" font-family="{F}" font-weight="800" font-size="28" letter-spacing="10" fill="{colour}">{who}</text>
   <text x="258" y="570" font-family="{F}" font-weight="800" font-size="88" fill="{INK}">{esc(title)}</text>
   {lines}
@@ -255,25 +272,38 @@ def board_card(spec: dict) -> str:
 def band(label: str, text: str, status: str | None, height: int = 136, side: str = "def") -> str:
     """The caption band under the desktop: a strip of its own, never laid over the recording.
 
-    side marks who is acting: "atk" (the attacker) draws the strip's accent in red, "def"
-    (the defender running RASD) keeps the blue identity."""
+    Every strip carries its side's emblem and name in a tinted zone on the left, so a viewer
+    always knows whose move this is: red (the simulated attack) or RASD's blue (the defence).
+    Red means the attacker and nothing else; a RASD detection that fires reads ALERT in blue."""
     accent = RED if side == "atk" else STEEL
-    label_col = RED if side == "atk" else TEAL
+    name1, name2 = ("ATTACK", "SIMULATION") if side == "atk" else ("RASD", "DEFENCE")
+    zone = 300
+    tx = zone + 36
+    cy = height / 2
     chip = ""
+    text_right = 1872
     if status:
-        color = {"PASS": GREEN, "ALERT": RED, "BLIND": SLATE, "MISSED": RED, "BLOCKED": TEAL}.get(status.upper(), STEEL)
+        # Red is reserved for the attacker; a RASD detection reads in its own blue.
+        color = {"PASS": GREEN, "ALERT": STEEL, "BLIND": SLATE, "MISSED": RED, "BLOCKED": TEAL}.get(status.upper(), STEEL)
+        text_right = 1536
         chip = f'''
-  <rect x="1580" y="{height / 2 - 26}" width="290" height="52" rx="6" fill="none" stroke="{color}" stroke-width="2"/>
-  <circle cx="1610" cy="{height / 2}" r="7" fill="{color}"/>
-  <text x="1630" y="{height / 2 + 9}" font-family="{F}" font-weight="700" font-size="25" letter-spacing="3"
-        fill="{color}">{esc(str(status).upper())}</text>'''
+  <rect x="1566" y="{cy - 28}" width="306" height="56" rx="8" fill="{color}"/>
+  <text x="1719" y="{cy + 9}" text-anchor="middle" font-family="{F}" font-weight="800" font-size="26" letter-spacing="3"
+        fill="{BG}">{esc(str(status).upper())}</text>'''
+    avail = text_right - tx
+    # Keep a long caption inside its strip by compressing it to fit, never clipping it.
+    fit = f' textLength="{avail}" lengthAdjust="spacingAndGlyphs"' if len(str(text)) * 18 > avail else ""
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{height}" viewBox="0 0 {W} {height}">
   <rect width="{W}" height="{height}" fill="{BG}"/>
-  <rect x="0" y="0" width="{W}" height="2" fill="{HAIR}"/>
-  <rect x="0" y="0" width="8" height="{height}" fill="{accent}"/>
-  <text x="48" y="{height / 2 - 14}" font-family="{F}" font-weight="700" font-size="21" letter-spacing="5"
-        fill="{label_col}">{esc(str(label).upper())}</text>
-  <text x="48" y="{height / 2 + 30}" font-family="{F}" font-weight="600" font-size="33" fill="{INK}">{esc(text)}</text>
+  <rect x="0" y="0" width="{zone}" height="{height}" fill="{accent}" fill-opacity="0.13"/>
+  <rect x="0" y="0" width="{W}" height="3" fill="{accent}"/>
+  <rect x="0" y="0" width="7" height="{height}" fill="{accent}"/>
+  {side_mark(side, 66, cy, 29)}
+  <text x="120" y="{cy - 4}" font-family="{F}" font-weight="800" font-size="29" letter-spacing="1" fill="{accent}">{name1}</text>
+  <text x="121" y="{cy + 26}" font-family="{F}" font-weight="600" font-size="18" letter-spacing="3" fill="{INK}">{name2}</text>
+  <text x="{tx}" y="{cy - 14}" font-family="{F}" font-weight="700" font-size="21" letter-spacing="5"
+        fill="{SUB}">{esc(str(label).upper())}</text>
+  <text x="{tx}" y="{cy + 30}" font-family="{F}" font-weight="600" font-size="33" fill="{INK}"{fit}>{esc(text)}</text>
   {chip}
 </svg>'''
 
