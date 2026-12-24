@@ -302,8 +302,8 @@ def s10_open():
     b += clear(ANALYST) + analyst(f"python3 /opt/rasd/tools/lab/demo/atomic_run.py --log {INBOX}/atomic.zip --predictions predictions.yml --since $(cat sealed.at) --extra ~/case/extra --out run.yml", hold=9, must="10 steps ran")
     b += analyst("python3 /opt/rasd/red/lab/splunk_lab.py export --url \"$SPLUNK_URL\" --results run.results.json --out alerts.csv | tail -12", hold=7)
     b += cue("Evidence", "Each test on its own records: what was expected, what fired, what the SIEM raised")
-    b += clear(ANALYST) + analyst("rasd evidence --steps run.yml --logs night.jsonl --siem-alerts alerts.csv --json verdict.json > verdict.txt; colrm 131 verdict.txt | sed -n 1,30p", hold=16, must="expected")
-    b += clear(ANALYST) + analyst("colrm 131 verdict.txt | sed -n '31,$p'", hold=15, must="as expected")
+    b += clear(ANALYST) + analyst("rasd evidence --steps run.yml --logs night.jsonl --siem-alerts alerts.csv --json verdict.json > verdict.txt; cut -c1-130 verdict.txt | sed -n 1,30p", hold=16, must="expected")
+    b += clear(ANALYST) + analyst("cut -c1-130 verdict.txt | sed -n '31,$p'", hold=15, must="as expected")
     return b
 
 
