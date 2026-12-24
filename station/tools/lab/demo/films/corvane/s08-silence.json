@@ -89,7 +89,7 @@
   },
   {
    "do": "wait",
-   "s": 60,
+   "s": 180,
    "cut": true
   },
   {
@@ -110,7 +110,7 @@
   {
    "do": "run",
    "session": "analyst",
-   "cmd": "python3 /opt/rasd/tools/lab/demo/export-window.py --since=-12m --out now.jsonl",
+   "cmd": "python3 /opt/rasd/tools/lab/demo/export-window.py --since=-8m --out now.jsonl",
    "win": "analyst@soc - RASD",
    "hold": 3,
    "timeout": 900,
