@@ -23,7 +23,7 @@
   },
   {
    "do": "url",
-   "url": "github.com/engziyad/RASD/commits/assurance-model/detect"
+   "url": "github.com/engziyad/RASD/blob/assurance-model/detect/detections/T1490_shadow_copy_deletion/rule.yml"
   },
   {
    "do": "wait",
