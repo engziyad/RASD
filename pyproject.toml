@@ -62,7 +62,8 @@ ignore = [
 python_version = "3.10"
 files = ["rasd.py", "tools", "red/run_red.py", "red/linux", "red/web"]
 # the drawing scripts for the banner's ride need numpy and Pillow, which RASD itself does not
-exclude = ["tools/knight/art/"]
+# and each film folder holds a builder of the same name, run from its own folder
+exclude = ["tools/knight/art/", "tools/lab/demo/films/"]
 ignore_missing_imports = true
 follow_imports = "silent"
 warn_unused_ignores = true

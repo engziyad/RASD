@@ -172,7 +172,7 @@
   {
    "do": "cue",
    "label": "The prediction",
-   "text": "Ten public attack tests are coming. For each: which rule will fire, or none.",
+   "text": "Ten attack steps, eight of them public tests. For each: which rule will fire, or none.",
    "side": "def"
   },
   {

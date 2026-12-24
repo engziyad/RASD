@@ -29,7 +29,7 @@
   {
    "do": "cue",
    "label": "What really ran",
-   "text": "Atomic Red Team keeps its own log. The times come from it, not from us.",
+   "text": "Atomic Red Team keeps its own log of its tests. The two steps by hand are marked as such.",
    "side": "def"
   },
   {
@@ -103,7 +103,7 @@
    "hold": 9,
    "timeout": 900,
    "speed": 1.0,
-   "must": "10 tests ran"
+   "must": "10 steps ran"
   },
   {
    "do": "run",

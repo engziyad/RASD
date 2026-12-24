@@ -24,7 +24,8 @@ film = Path(sys.argv[1])
 every = float(sys.argv[2]) if len(sys.argv) > 2 else 5.0
 dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", film],
                            capture_output=True, text=True).stdout.strip() or 0)
-tmp = Path("/tmp/qa"); tmp.mkdir(exist_ok=True)
+tmp = Path("/tmp/qa")
+tmp.mkdir(exist_ok=True)
 flagged = 0
 t = 0.0
 while t < dur:

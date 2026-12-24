@@ -440,9 +440,10 @@ class Page:
             try:
                 _w = websocket.create_connection(_t["webSocketDebuggerUrl"], timeout=10)
                 _w.send(json.dumps({"id": 900, "method": "Emulation.setEmulatedMedia", "params": {"features": [{"name": "prefers-color-scheme", "value": "dark"}]}}))
-                _w.recv(); _w.close()
-            except Exception:
-                pass
+                _w.recv()
+                _w.close()
+            except (OSError, websocket.WebSocketException) as e:
+                print(f"  a tab kept its own colour scheme: {e}", file=sys.stderr)
 
     def js(self, expr: str):
         self.n += 1
@@ -702,8 +703,9 @@ def step(st: dict, i: int, t0: float, tl: list, transcript: list, p: Page | None
         out = seen[at + 2 + len(st["cmd"]):] if at >= 0 else seen
         if not done:
             raise SystemExit("the command did not end in time")
-        if FAULT.search(out):
-            raise SystemExit(f"the command failed on screen: {FAULT.search(out).group(0)}")
+        fault = FAULT.search(out)
+        if fault:
+            raise SystemExit(f"the command failed on screen: {fault.group(0)}")
         if st.get("must") and not re.search(st["must"], out):
             raise SystemExit(f"the command did not print {st['must']!r}")
         time.sleep(st.get("hold", 2.0))

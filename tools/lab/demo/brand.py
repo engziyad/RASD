@@ -151,7 +151,7 @@ def ledger_card(spec: dict) -> str:
     budg = (40, 40, 46)
     clip = lambda s, b: s if len(s) <= b else s[: b - 1].rstrip() + "\u2026"
     head = "".join(f'<text x="{x}" y="212" font-family="{F}" font-weight="700" font-size="19" letter-spacing="4" fill="{SLATE}">{esc(h)}</text>'
-                   for x, h in zip(cols, spec["columns"]))
+                   for x, h in zip(cols, spec["columns"], strict=True))
     body = ""
     fs = 24 if n <= 8 else 22
     for k, r in enumerate(spec["rows"]):

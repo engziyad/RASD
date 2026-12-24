@@ -2,14 +2,19 @@
 inbox, and the quality gate a film passes before it is delivered."""
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from typing import ClassVar
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT / "tools" / "lab" / "demo"
@@ -210,6 +215,92 @@ class Inbox(unittest.TestCase):
                     z.writestr(name, "x")
                 with self.subTest(name=name):
                     self.assertIsNotNone(arrive.unpack(bad, t / "bad"))
+
+
+class ResultPages(unittest.TestCase):
+    """The film's two result pages say what the run's own files hold, and stop when a figure is missing."""
+
+    STEPS: ClassVar[list[tuple]] = [
+        ("T1087.002-1", "accounts listed", "none", "10:05:00", "as expected", [], []),
+        ("T1003.001-2", "memory dumped", "T1218.011_rundll32_suspicious_execution", "10:10:00", "not as expected", [],
+         ["no record of the step is in the export"]),
+        ("T1490-1", "copies deleted", "T1490_shadow_copy_deletion", "10:40:00", "not as expected", [],
+         ["no record of the step is in the export"]),
+        ("T1685.005-1", "log cleared", "T1685.005_event_log_clearing", "11:20:00", "not as expected", [],
+         ["its record was read and the condition did not hold"]),
+    ]
+
+    def lay(self, tmp: Path, blocked: int = 1) -> tuple[Path, Path]:
+        case, rec = tmp / "case", tmp / "rec"
+        case.mkdir()
+        rec.mkdir()
+        rows = [{"test": t, "id": i, "expect": e, "by": "hand" if t.startswith("T1003") else "atomic"} for t, i, e, *_ in self.STEPS]
+        (case / "predictions.yml").write_text(json.dumps({"steps": rows}), encoding="utf-8")
+        (case / "verdict.json").write_text(json.dumps({"steps": [
+            {"id": i, "start": f"2026-12-24T{at}Z", "verdict": v, "fired": [{"key": k} for k in fired],
+             "missed": [{"rule": e, "why": w} for w in why]} for _t, i, e, at, v, fired, why in self.STEPS]}), encoding="utf-8")
+        (case / "health.txt").write_text("2 blind \u00b7 16 degraded \u00b7 5 healthy\n", encoding="utf-8")
+        (case / "silence.txt").write_text("32 attested \u00b7 1 break in the record\n", encoding="utf-8")
+        said = {"s01-seal": "RASD-Deceive \u00b7 11 decoys \u00b7 7 deception detections\n10 variants: 5 proven, 3 known gaps\n"
+                            "next: 1 route(s) can be walked unseen; the plan\n",
+                "s09-thread": "7 alerts \u00b7 1 implied step: 1 seen, 0 not seen\n",
+                "s11-again": "1 shadows \u00b7 3 known gaps: 3 closed, 0 open\n"}
+        for act, text in said.items():
+            (rec / f"{act}.transcript.txt").write_text(text, encoding="utf-8")
+        lines = {"s03-memory": [{"event": "expect", "rows": blocked, "utc": "2026-12-24T10:11:00Z"}],
+                 "s06-dark": [{"event": "type", "cut": True, "utc": "2026-12-24T10:19:00Z"},
+                              {"event": "type", "utc": "2026-12-24T10:20:00Z"}],
+                 "s08-silence": [{"event": "expect", "rows": 1, "utc": "2026-12-24T11:00:00Z"}]}
+        for act, rows in lines.items():
+            (rec / f"{act}.timeline.json").write_text(json.dumps(rows), encoding="utf-8")
+        return case, rec
+
+    def build(self, case: Path, rec: Path, out: Path) -> dict:
+        spec = importlib.util.spec_from_file_location("ledger_build", DEMO / "films" / "corvane" / "ledger_build.py")
+        if spec is None or spec.loader is None:
+            raise ImportError("ledger_build")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        mod.HERE = out
+        with mock.patch.object(sys, "argv", ["ledger_build.py", str(case), str(rec)]), contextlib.redirect_stdout(io.StringIO()):
+            mod.main()
+        return json.loads((out / "ledger.json").read_text(encoding="utf-8"))
+
+    def test_each_row_says_why_it_differs(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            case, rec = self.lay(Path(d))
+            page = self.build(case, rec, Path(d))
+            self.assertEqual([r["tone"] for r in page["rows"]], ["same", "note", "note", "differs"])
+            self.assertIn("antivirus", page["rows"][1]["happened"])
+            self.assertIn("by hand", page["rows"][1]["name"])
+            self.assertIn("sensor was off", page["rows"][2]["happened"])
+            self.assertTrue(page["verdict"].startswith("1 of 4"))
+
+    def test_a_dump_nothing_blocked_is_a_miss(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            case, rec = self.lay(Path(d), blocked=0)
+            self.assertEqual(self.build(case, rec, Path(d))["rows"][1]["tone"], "differs")
+
+    def test_a_missing_figure_stops_the_page(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            case, rec = self.lay(Path(d))
+            (case / "silence.txt").write_text("nothing\n", encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                self.build(case, rec, Path(d))
+
+    def test_steps_by_hand_are_counted_apart(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            tmp = Path(d)
+            (tmp / "log.csv").write_text("Execution Time (UTC),Technique,Test Number\n2026-12-24T10:05:00Z,T1087.002,1\n", encoding="utf-8")
+            (tmp / "extra").mkdir()
+            (tmp / "extra" / "T1003.001-2.at").write_text("2026-12-24T10:10:00Z\n", encoding="utf-8")
+            (tmp / "p.yml").write_text(json.dumps({"steps": [
+                {"test": t, "id": t, "host": "FS01", "marker": "x", "expect": "none"} for t in ("T1087.002-1", "T1003.001-2")]}), encoding="utf-8")
+            done = subprocess.run([sys.executable, str(DEMO / "atomic_run.py"), "--log", str(tmp / "log.csv"), "--predictions", str(tmp / "p.yml"),
+                                   "--since", "2026-12-24T10:00:00Z", "--extra", str(tmp / "extra"), "--out", str(tmp / "run.yml")],
+                                  capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn("2 steps ran: 1 by Atomic Red Team's own log, 1 by hand", done.stdout)
 
 
 if __name__ == "__main__":

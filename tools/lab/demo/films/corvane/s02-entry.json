@@ -127,6 +127,12 @@
    "s": 11
   },
   {
+   "do": "expect",
+   "spl": "index=sysmon host=FS01 EventCode=1 \"net user /domain\" _time>={t0}",
+   "timeout": 120,
+   "least": 1
+  },
+  {
    "do": "cue",
    "label": "Where is the crown?",
    "text": "One more polite question: which machine runs the domain?",
@@ -173,6 +179,12 @@
   {
    "do": "wait",
    "s": 11
+  },
+  {
+   "do": "expect",
+   "spl": "index=sysmon host=FS01 EventCode=1 \"net group /domain\" \"Domain controllers\" _time>={t0}",
+   "timeout": 120,
+   "least": 1
   },
   {
    "do": "wait",

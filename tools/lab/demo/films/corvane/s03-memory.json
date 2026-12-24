@@ -55,7 +55,7 @@
   {
    "do": "cue",
    "label": "The door is guarded",
-   "text": "The EDR cut him off at the word. A careful man does not push a guarded door twice.",
+   "text": "The antivirus cut him off at the word. A careful man does not push a guarded door twice.",
    "side": "atk",
    "status": "BLOCKED"
   },

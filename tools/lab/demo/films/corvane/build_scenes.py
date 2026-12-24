@@ -1,7 +1,8 @@
 """The film of one intrusion at Corvane Financial, scene by scene.
 
-A stolen account, ten public tests of Atomic Red Team and a few plain Windows commands against a file server and
-its domain, and RASD on the other side. What RASD expects of every test is written down and sealed before the
+A stolen account, eight public tests of Atomic Red Team and two steps by hand (the memory dump typed as the public
+test writes it, the tickets asked for from the attacker's own machine), against a file server and its domain, and
+RASD on the other side. What RASD expects of every test is written down and sealed before the
 first of them runs (predictions.yml), and opened after the last. Nothing of RASD's own attack kit is used.
 
 The strip under the desktop says what each side is after: red for the intruder, blue for the defender.
@@ -21,7 +22,8 @@ QUOTED = "cmd /c 'vssadmin del\"\"ete sha\"dows\" /for=C: /oldest /quiet'"
 
 
 def cue(label, text, side="def", status=None):
-    assert len(text) <= 92, (len(text), text)
+    if len(text) > 92:
+        raise ValueError(f"caption of {len(text)} characters: {text}")
     return [{"do": "cue", "label": label, "text": text, "side": side, **({"status": status} if status else {})}]
 
 
@@ -142,7 +144,7 @@ def s01_seal():
     b += clear(ANALYST) + analyst(f"{EXPORT} --since=-30m --out healthy.jsonl", hold=3, must="records written")
     b += analyst("rasd blindpath healthy.jsonl --assets assets.csv --html blindpath.html | tail -16", hold=8)
     b += page("file:///home/analyst/case/blindpath.html", scrolls=3)
-    b += cue("The prediction", "Ten public attack tests are coming. For each: which rule will fire, or none.")
+    b += cue("The prediction", "Ten attack steps, eight of them public tests. For each: which rule will fire, or none.")
     b += clear(ANALYST) + analyst("cat predictions.yml", hold=16)
     b += cue("The seal", "The prediction gets its fingerprint. It is opened after the last blow, not before.")
     b += analyst("sha256sum predictions.yml | tee predictions.seal; date -u +%FT%TZ | tee sealed.at", hold=8, must="[0-9a-f]{64}")
@@ -160,8 +162,10 @@ def s02_entry():
     b += [{"do": "rdp_shell"}]
     b += red("Where am I?", "The domain answers any member. Who works here, and who holds the keys?")
     b += rdp(["cls", "whoami"], hold=2.5) + atomic("T1087.002-1", hold=11)
+    b += sysmon("\"net user /domain\"", 120)
     b += red("Where is the crown?", "One more polite question: which machine runs the domain?")
     b += rdp(["cls"], hold=1) + atomic("T1018-21", hold=11)
+    b += sysmon("\"net group /domain\" \"Domain controllers\"", 120)
     b += wait(5)
     return b
 
@@ -170,7 +174,7 @@ def s03_memory():
     b = red("The fast way", "Every password in use sits in one process: LSASS. He reaches straight for its memory.")
     b += rdp(["cls", "$p=(Get-Process lsass).Id",
               "rundll32.exe C:\\Windows\\System32\\comsvcs.dll, MiniDump $p C:\\Windows\\Temp\\lsass.dmp full"], hold=6)
-    b += red("The door is guarded", "The EDR cut him off at the word. A careful man does not push a guarded door twice.", status="BLOCKED")
+    b += red("The door is guarded", "The antivirus cut him off at the word. A careful man does not push a guarded door twice.", status="BLOCKED")
     b += rdp(["cls", "Get-MpThreatDetection | Sort-Object InitialDetectionTime | "
               "Select-Object -Last 1 ThreatID, @{n='Action';e={$_.RemediationAction}}, InitialDetectionTime | Format-List"], hold=7)
     b += hidden([{"do": "run", "session": "analyst", "win": ANALYST,
@@ -230,7 +234,7 @@ def s07_blow():
     b += red("The blow", "One hundred files with the .akira ending, and a letter on the desktop.")
     b += rdp(["cls"], hold=1) + atomic("T1486-10", hold=16)
     b += rdp(["(dir C:\\*.akira).Count", "dir C:\\*.akira | Select-Object -First 6 Name, Length"], hold=5)
-    b += red("The letter", "What the staff would find on Thursday morning")
+    b += red("The letter", "What the staff would find in the morning")
     b += rdp(["notepad $env:USERPROFILE\\Desktop\\akira_readme.txt"], hold=11)
     b += [{"do": "key", "keys": "alt+F4"}, {"do": "wait", "s": 2}]
     b += red("Wiping his steps", "Last, he clears the System log, and he is gone.")
@@ -279,10 +283,10 @@ def s09_thread():
 def s10_open():
     b = cue("Open the seal", "Same file, same fingerprint. Not one letter changed since before the attack.")
     b += clear(ANALYST) + analyst("cat sealed.at; sha256sum -c predictions.seal", hold=8, must="predictions.yml: OK")
-    b += cue("What really ran", "Atomic Red Team keeps its own log. The times come from it, not from us.")
+    b += cue("What really ran", "Atomic Red Team keeps its own log of its tests. The two steps by hand are marked as such.")
     b += rdp(["cls", "Compress-Archive $env:TEMP\\Invoke-AtomicTest-ExecutionLog.csv C:\\Temp\\atomic.zip -Force"], hold=4)
     b += rdp(["curl.exe -s -T C:\\Temp\\atomic.zip http://192.168.57.5:8765/atomic.zip"], hold=4)
-    b += clear(ANALYST) + analyst(f"python3 /opt/rasd/tools/lab/demo/atomic_run.py --log {INBOX}/atomic.zip --predictions predictions.yml --since $(cat sealed.at) --extra ~/case/extra --out run.yml", hold=9, must="10 tests ran")
+    b += clear(ANALYST) + analyst(f"python3 /opt/rasd/tools/lab/demo/atomic_run.py --log {INBOX}/atomic.zip --predictions predictions.yml --since $(cat sealed.at) --extra ~/case/extra --out run.yml", hold=9, must="10 steps ran")
     b += analyst("python3 /opt/rasd/red/lab/splunk_lab.py export --url \"$SPLUNK_URL\" --results run.results.json --out alerts.csv | tail -12", hold=7)
     b += cue("Evidence", "Each test on its own records: what was expected, what fired, what the SIEM raised")
     b += clear(ANALYST) + analyst("rasd evidence --steps run.yml --logs night.jsonl --siem-alerts alerts.csv --json verdict.json > verdict.txt; cut -c1-130 verdict.txt | sed -n 1,30p", hold=16, must="expected")
@@ -299,7 +303,7 @@ def s11_again():
     b += cue("The command ran", "Windows understood it. The sensor recorded it. The rule was looking for whole words.")
     b += hunt("index=sysmon host=FS01 EventCode=1 Image=*vssadmin.exe earliest=-4m | table _time CommandLine | sort - _time", hold=3)
     b += hunt_wait("/oldest /quiet", hold=8)
-    b += cue("Shadow", "The gap Certify named at the start. Now a second rule for that gap, and only that gap.")
+    b += cue("Shadow", "The gap Certify named at the start. A second rule for that gap, and only that gap.")
     b += clear(ANALYST) + analyst("rasd shadow --filter T1490_shadow_copy_deletion -v | tail -12", hold=13, must="3 closed, 0 open")
     b += clear(ANALYST) + analyst(f"fold -w 128 {SHADOW_SPL} | head -14; echo", hold=8)
     b += cue("Shadow", "It goes into the SIEM as a live alert: created")
