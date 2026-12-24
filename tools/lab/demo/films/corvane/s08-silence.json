@@ -38,7 +38,7 @@
   },
   {
    "do": "type",
-   "text": "index=rasd_alerts sourcetype=rasd:health earliest=-25m | rex \"host=\\\"(?<server>[^\\\"]+)\" | table _time rasd_health subject server | sort _time",
+   "text": "index=rasd_alerts sourcetype=rasd:health earliest=-120m | rex \"host=\\\"(?<server>[^\\\"]+)\" | table _time rasd_health subject server | sort _time",
    "speed": 1.4
   },
   {
