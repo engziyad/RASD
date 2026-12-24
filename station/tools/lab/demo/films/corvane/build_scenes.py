@@ -264,7 +264,7 @@ def s08_silence():
     b += clear(ANALYST) + analyst(f"{EXPORT} --since=-10m --out now.jsonl", hold=3, must="records written")
     b += analyst("rasd health now.jsonl --baseline healthy.jsonl > health.txt; grep -E 'HEALTHY|DEGRADED|BLIND' health.txt | colrm 120 | sed -n 1,12p; tail -2 health.txt",
                  hold=13, must="[1-9]\\d* healthy")
-    b += cue("Health", "Other hosts keep those indexes fed; the live watchdog above is what caught this host's silence.")
+    b += cue("Health", "Other hosts keep those indexes fed; the watchdog above caught this host's silence.")
     b += cue("Lights on", "He turns the sensor and the courier back on, and asks for what was held back")
     b += rdp(["cls", "wevtutil sl Microsoft-Windows-Sysmon/Operational /e:true; Start-Service SplunkForwarder", "Get-Service SplunkForwarder; cmd /c echo recording again"], hold=7)
     b += sysmon("\"recording again\"", 240)
