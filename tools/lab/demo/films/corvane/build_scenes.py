@@ -339,7 +339,7 @@ def s12_decide():
     b += clear(ANALYST) + analyst("rasd scan night.jsonl --assets assets.csv --baseline healthy.jsonl > scan.txt; sed -n '/^silence /,/^blindpath /p;/^deceive /,/^infer /p' scan.txt | grep -v 'not in this export' | colrm 129",
                                   hold=15, timeout=1500, must="was touched")
     b += cue("The decision", "One decision for every detection: deploy, prove first, fix first, or hold")
-    b += clear(ANALYST) + analyst("grep -v 'no events for log source' scan.txt | sed -n '/^infer /,$p' | sed 1,7d | colrm 129 | head -32", hold=14, must="deploy silent")
+    b += clear(ANALYST) + analyst("grep -v 'no events for log source' scan.txt | sed -n '/^infer /,$p' | sed 1,7d | colrm 129 | head -32", hold=14, must="DEPLOY SILENT")
     b += cue("The decision", "What is still open, in order. This is the work of tomorrow morning.")
     b += clear(ANALYST) + analyst("rasd gap-analysis | colrm 131 | sed -n 1,24p", hold=12)
     return b
