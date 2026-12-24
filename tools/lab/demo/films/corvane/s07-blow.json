@@ -180,7 +180,7 @@
   },
   {
    "do": "type",
-   "text": "notepad $env:USERPROFILE\\Desktop\\akira_readme.txt"
+   "text": "cls"
   },
   {
    "do": "key",
@@ -188,15 +188,19 @@
   },
   {
    "do": "wait",
-   "s": 11
+   "s": 8
+  },
+  {
+   "do": "type",
+   "text": "dir $env:USERPROFILE\\Desktop\\*.txt | Select-Object Name, Length, CreationTime | Format-List"
   },
   {
    "do": "key",
-   "keys": "alt+F4"
+   "keys": "Return"
   },
   {
    "do": "wait",
-   "s": 2
+   "s": 8
   },
   {
    "do": "cue",

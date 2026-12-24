@@ -31,6 +31,7 @@ stage() {
     as 'wmctrl -l | grep -q "analyst@soc"' || desk 'terminal "analyst@soc - RASD" analyst 132x34+60+70'
     as 'wmctrl -l | grep -q "kali - attacker"' || desk 'terminal "kali - attacker console" kali 120x30+420+160'
     sleep 3
+    as 'wmctrl -r "Google Chrome" -b remove,maximized_vert,maximized_horz; wmctrl -r "Google Chrome" -e 0,0,0,1920,944'
     pkill -x xfce4-panel
     pgrep -f 'arrive.py serve' >/dev/null || as "nohup python3 $T/arrive.py serve --inbox /var/lib/rasd-demo/inbox --bind 192.168.57.5 --port 8765 >/var/lib/rasd-demo/inbox.log 2>&1 &"
     login

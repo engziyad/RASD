@@ -93,8 +93,8 @@ FontName=DejaVu Sans Mono 13
 ColorForeground=#D6DCE4
 ColorBackground={BG}
 ColorCursor={STEEL}
-ColorPalette=#0A0C10;#FF5C5C;#3DDC97;#F2D45C;#4C9AFF;#B392F0;#39C5CF;#C9D1D9;#4A5361;#FF7A7A;#5FF2B0;#FFE27A;#7AB8FF;#CBB2FF;#6EE7F0;#F0F3F6
-MiscMenubarDefault=TRUE
+ColorPalette=#0A0C10;#FF5C5C;#3DDC97;#7FB7C9;#4C9AFF;#B392F0;#39C5CF;#C9D1D9;#4A5361;#FF7A7A;#5FF2B0;#A9D8E4;#7AB8FF;#CBB2FF;#6EE7F0;#F0F3F6
+MiscMenubarDefault=FALSE
 MiscToolbarDefault=FALSE
 ScrollingBar=TERMINAL_SCROLLBAR_NONE
 MiscConfirmClose=FALSE
@@ -319,7 +319,7 @@ def chrome(url: str = "about:blank") -> int:
               "--remote-debugging-port=9222", "--remote-allow-origins=*", "--disable-gpu", "--force-dark-mode",
               "--disable-features=Translate,ChromeWhatsNewUI", "--password-store=basic",
               "--disable-session-crashed-bubble", "--hide-crash-restore-bubble", "--start-maximized",
-              "--window-size=1920,906", "--window-position=0,0", url, log=str(HOME / ".desk-chrome.log"))
+              f"--window-size={W},{H}", "--window-position=0,0", url, log=str(HOME / ".desk-chrome.log"))
 
 
 # --------------------------------------------------------------------------- #

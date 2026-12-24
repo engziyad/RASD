@@ -16,7 +16,7 @@ ANALYST, KALI, CHROME, RDP = "analyst@soc - RASD", "kali - attacker console", "G
 SEARCH = "127.0.0.1:8001/en-US/app/search/search"
 EXPORT = "python3 /opt/rasd/tools/lab/demo/export-window.py"
 INBOX = "/var/lib/rasd-demo/inbox"
-GITHUB = "github.com/engziyad/RASD/commits/assurance-model"
+RULE_PAGE = "github.com/engziyad/RASD/blob/assurance-model/detect/detections/T1490_shadow_copy_deletion/rule.yml"
 SHADOW_SPL = "/opt/rasd/queries/shadows/spl/T1490_shadow_copy_deletion.quote_inside_recovery_words.spl"
 CLOSE_RDP = "for i in 1 2 3 4; do wmctrl -c FreeRDP || break; sleep 1; done"
 ONE_SHELL = "Get-Process powershell | ? Id -ne $PID | Stop-Process -Force; Set-Location C:\\; cls"
@@ -136,7 +136,7 @@ def s00_prep():
 def s01_seal():
     b = clear(ANALYST)
     b += cue("Before the attack", "The rules as published. From here on, nobody touches them.")
-    b += page(GITHUB + "/detect", scrolls=1, each=4, first=9)
+    b += page(RULE_PAGE, scrolls=1, each=4, first=9)
     b += cue("Deceive", "The traps planted in the domain: is each one real, watched and tested?")
     b += clear(ANALYST) + analyst("rasd deceive", hold=10, must="agree")
     b += cue("Certify", "The rule that guards the backups. Can its words be written so it does not see them?")
@@ -244,8 +244,7 @@ def s07_blow():
     b += rdp(["cls"], hold=1) + atomic("T1486-10", hold=16)
     b += rdp(["(dir C:\\*.akira).Count", "dir C:\\*.akira | Select-Object -First 6 Name, Length"], hold=5)
     b += red("The letter", "What the staff would find in the morning")
-    b += rdp(["notepad $env:USERPROFILE\\Desktop\\akira_readme.txt"], hold=11)
-    b += [{"do": "key", "keys": "alt+F4"}, {"do": "wait", "s": 2}]
+    b += rdp(["cls", "dir $env:USERPROFILE\\Desktop\\*.txt | Select-Object Name, Length, CreationTime | Format-List"], hold=8)
     b += red("Wiping his steps", "Last, he clears the System log, and he is gone.")
     b += rdp(["cls"], hold=1) + atomic("T1685.005-1", hold=9)
     return b
@@ -261,16 +260,17 @@ def s08_silence():
     b += wait(14)
     b += cue("A flat line", "A quiet server still talks. This one stopped in the middle of a sentence.")
     b += wait(7)
-    b += cue("Health", "The last two minutes held against the healthy half hour he kept: what went blind?")
-    b += clear(ANALYST) + analyst(f"{EXPORT} --since=-2m --out now.jsonl", hold=3, must="records written")
-    b += analyst("rasd health now.jsonl --baseline healthy.jsonl > health.txt; grep -A1 -E 'BLIND|DEGRADED' health.txt | colrm 129 | sed -n 1,24p; tail -2 health.txt",
-                 hold=13, must="[1-9]\\d* blind")
+    b += cue("Health", "The watchdog that found it is Health, running in the SIEM. What does it watch, feed by feed?")
+    b += clear(ANALYST) + analyst(f"{EXPORT} --since=-10m --out now.jsonl", hold=3, must="records written")
+    b += analyst("rasd health now.jsonl --baseline healthy.jsonl > health.txt; grep -E 'HEALTHY|DEGRADED|BLIND' health.txt | colrm 120 | sed -n 1,12p; tail -2 health.txt",
+                 hold=13, must="[1-9]\\d* healthy")
+    b += cue("Health", "Other hosts keep those indexes fed; the watchdog above caught this host's silence.")
     b += cue("Lights on", "He turns the sensor and the courier back on, and asks for what was held back")
     b += rdp(["cls", "wevtutil sl Microsoft-Windows-Sysmon/Operational /e:true; Start-Service SplunkForwarder", "Get-Service SplunkForwarder; cmd /c echo recording again"], hold=7)
     b += sysmon("\"recording again\"", 240)
-    b += hidden(wait(60))
-    b += cue("Silence", "Which quiet is real, and which quiet is only a sensor that was not recording?")
-    b += clear(ANALYST) + analyst(f"{EXPORT} --since=-75m --out night.jsonl", hold=3, must="records written")
+    b += hidden(wait(180))
+    b += cue("Silence", "Health watched the feeds; Silence watches each detection: which quiet is proof, which blind?")
+    b += clear(ANALYST) + analyst(f"{EXPORT} --since=-130m --out night.jsonl", hold=3, must="records written")
     b += analyst("rasd silence night.jsonl --profile auto --html silence.html > silence.txt; sed -n '/Breaks in the record/,$p' silence.txt | fold -s -w 126 | tail -26",
                  hold=13, must="[1-9]\\d* breaks? in the record")
     b += page("file:///home/analyst/case/silence.html", scrolls=3)
