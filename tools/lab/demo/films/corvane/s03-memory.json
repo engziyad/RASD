@@ -68,14 +68,14 @@
   },
   {
    "do": "expect",
-   "spl": "index=defender host=FS01 \"lsass.dmp\" \"Quarantine\" _time>={t0}",
+   "spl": "index=defender host=FS01 \"lsass.dmp\" \"<EventID>1117\" _time>={t0}",
    "timeout": 240,
    "least": 1
   },
   {
    "do": "cue",
    "label": "The guard was awake",
-   "text": "The dump was written. Then the antivirus took it out of his hands.",
+   "text": "The antivirus knows this command. It stopped it: no dump, and no password.",
    "side": "atk",
    "status": "BLOCKED"
   },
