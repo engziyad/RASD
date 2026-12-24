@@ -251,18 +251,18 @@ def s08_silence():
     b += wait(14)
     b += cue("A flat line", "A quiet server still talks. This one stopped in the middle of a sentence.")
     b += wait(7)
-    b += cue("Health", "First the feeds: are the SIEM's own sources still arriving, or has a pipe gone dry?")
-    b += clear(ANALYST) + analyst(f"{EXPORT} --since=-10m --out now.jsonl", hold=3, must="records written")
-    b += analyst("rasd health now.jsonl --baseline healthy.jsonl > health.txt; grep -E 'HEALTHY|UNKNOWN|DEGRADED|BLIND' health.txt | cut -c1-120 | sed -n 1,14p; tail -1 health.txt",
-                 hold=13, must="[1-9]\\d* healthy")
-    b += cue("Health", "Other hosts still fill those indexes, so Health raises no false blind, only what it proves.")
-    b += cue("Lights on", "He turns the sensor and the courier back on, and asks for what was held back")
+    b += cue("Lights on", "He turns the sensor and the courier back on, and waits for what was held back to arrive.")
     b += rdp(["cls", "wevtutil sl Microsoft-Windows-Sysmon/Operational /e:true; Start-Service SplunkForwarder", "Get-Service SplunkForwarder; cmd /c echo recording again"], hold=7)
     b += sysmon("\"recording again\"", 240)
     b += hidden(wait(60))
+    b += cue("Health", "First the feeds: with the sensor back, are the SIEM's own sources arriving again?")
+    b += clear(ANALYST) + analyst(f"{EXPORT} --since=-12m --out now.jsonl", hold=3, must="records written")
+    b += analyst("rasd health now.jsonl --baseline healthy.jsonl > health.txt; grep -E 'HEALTHY|DEGRADED|BLIND' health.txt | cut -c1-120 | sed -n 1,12p; tail -1 health.txt",
+                 hold=13, must="[1-9]\\d* healthy")
+    b += cue("Health", "Other hosts kept those indexes fed, so Health raises no false blind, only what it proves.")
     b += cue("Silence", "Health watched the feeds; Silence watches each detection: which quiet is proof, which blind?")
-    b += clear(ANALYST) + analyst(f"{EXPORT} --since=-75m --out night.jsonl", hold=3, must="records written")
-    b += analyst("rasd silence night.jsonl --profile auto --html silence.html > silence.txt; sed -n '/Breaks in the record/,$p' silence.txt | cut -c1-128 | tail -24",
+    b += clear(ANALYST) + analyst(f"{EXPORT} --since=-85m --out night.jsonl", hold=3, must="records written")
+    b += analyst("rasd silence night.jsonl --profile auto --html silence.html > silence.txt; sed -n '/Breaks in the record/,$p' silence.txt | cut -c1-128 | tail -20",
                  hold=13, must="[1-9]\\d* breaks? in the record")
     b += page("file:///home/analyst/case/silence.html", scrolls=3)
     b += cue("Silence", "The gap has a first minute and a last one. Inside it, no quiet rule counts as proof.", status="BLIND")
