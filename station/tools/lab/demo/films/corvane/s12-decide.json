@@ -49,7 +49,7 @@
    "hold": 14,
    "timeout": 900,
    "speed": 1.0,
-   "must": "deploy silent"
+   "must": "DEPLOY SILENT"
   },
   {
    "do": "cue",
