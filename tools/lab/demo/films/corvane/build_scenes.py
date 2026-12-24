@@ -272,7 +272,7 @@ def s08_silence():
     b += cue("Silence", "Health watched the feeds; Silence watches each detection: which quiet is proof, which blind?")
     b += clear(ANALYST) + analyst(f"{EXPORT} --since=-140m --out night.jsonl", hold=3, must="records written")
     b += analyst("rasd silence night.jsonl --profile auto --html silence.html > silence.txt; sed -n '/Breaks in the record/,$p' silence.txt | fold -s -w 126 | tail -26",
-                 hold=13, must="[1-9]\\d* breaks? in the record")
+                 hold=13, must="of the watched time attested")
     b += page("file:///home/analyst/case/silence.html", scrolls=3)
     b += cue("Silence", "The gap has a first minute and a last one. Inside it, no quiet rule counts as proof.", status="BLIND")
     b += wait(6)

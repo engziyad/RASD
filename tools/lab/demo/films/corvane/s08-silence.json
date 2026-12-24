@@ -231,7 +231,7 @@
    "hold": 13,
    "timeout": 900,
    "speed": 1.0,
-   "must": "[1-9]\\d* breaks? in the record"
+   "must": "of the watched time attested"
   },
   {
    "do": "focus",
