@@ -257,7 +257,7 @@ def s08_silence():
     b += hidden(wait(180))
     b += cue("Health", "First the feeds: with the sensor back, are the SIEM's own sources arriving again?")
     b += clear(ANALYST) + analyst(f"{EXPORT} --since=-8m --out now.jsonl", hold=3, must="records written")
-    b += analyst("rasd health now.jsonl --baseline healthy.jsonl > health.txt; grep -E 'HEALTHY|DEGRADED|BLIND' health.txt | cut -c1-120 | sed -n 1,12p; tail -1 health.txt",
+    b += analyst("rasd health now.jsonl --baseline healthy.jsonl > health.txt; grep -E 'HEALTHY|DEGRADED|BLIND' health.txt | cut -c1-120 | sed -n 1,12p; tail -2 health.txt",
                  hold=13, must="[1-9]\\d* healthy")
     b += cue("Health", "Other hosts kept those indexes fed, so Health raises no false blind, only what it proves.")
     b += cue("Silence", "Health watched the feeds; Silence watches each detection: which quiet is proof, which blind?")
