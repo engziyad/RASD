@@ -132,31 +132,21 @@
   {
    "do": "run",
    "session": "analyst",
-   "cmd": "rasd evidence --steps run.yml --logs night.jsonl --siem-alerts alerts.csv --json verdict.json > verdict.txt; cut -c1-130 verdict.txt | sed -n 1,30p",
+   "cmd": "rasd evidence --steps run.yml --logs night.jsonl --siem-alerts alerts.csv --json verdict.json > verdict.txt; grep -vE '^\\[\\+\\]|JSON:' verdict.txt | cut -c1-130 | sed -n 1,24p",
    "win": "analyst@soc - RASD",
-   "hold": 16,
+   "hold": 18,
    "timeout": 900,
    "speed": 1.0,
-   "must": "expected"
-  },
-  {
-   "do": "focus",
-   "win": "analyst@soc - RASD",
-   "where": "body"
-  },
-  {
-   "do": "key",
-   "keys": "ctrl+l"
+   "must": "as expected"
   },
   {
    "do": "run",
    "session": "analyst",
-   "cmd": "cut -c1-130 verdict.txt | sed -n '31,$p'",
+   "cmd": "grep -vE '^\\[\\+\\]|JSON:' verdict.txt | cut -c1-130 | sed -n '25,$p'; echo",
    "win": "analyst@soc - RASD",
-   "hold": 15,
+   "hold": 13,
    "timeout": 900,
-   "speed": 1.0,
-   "must": "as expected"
+   "speed": 1.0
   }
  ]
 }
