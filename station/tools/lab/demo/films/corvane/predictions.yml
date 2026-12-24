@@ -1,0 +1,22 @@
+# Eight public tests of Atomic Red Team and two steps by hand. For each: the rule that will fire, or none.
+steps:
+- {test: T1087.002-1,  id: domain accounts listed, expect: none,
+   host: FS01, marker: "/domain", why: "no rule reads it"}
+- {test: T1018-21,     id: domain controllers listed, expect: none,
+   host: FS01, marker: "Domain Controllers", why: "no rule reads it"}
+- {test: T1003.001-2,  id: LSASS memory dumped, expect: T1218.011_rundll32_suspicious_execution,
+   host: FS01, marker: comsvcs, by: hand, why: "if the antivirus lets it start"}
+- {test: T1558.003-5,  id: every ticket asked, expect: [T1558.003_honey_spn_ticket_request, T1558.003_kerberoasting_rc4_tgs],
+   host: LAB-DC01, marker: 192.168.56.128, by: hand, why: "one of the services is ours"}
+- {test: T1053.005-2,  id: scheduled task, expect: none,
+   host: FS01, marker: "/TN spawn", why: "cmd.exe alone, nothing the rule asks for"}
+- {test: T1547.001-1,  id: run key, expect: none,
+   host: FS01, marker: "Atomic Red Team", why: "a plain path, nothing the rule asks for"}
+- {test: T1560.001-11, id: finance file packed, expect: none,
+   host: FS01, marker: makecab, why: "the rule reads tar, 7-Zip and RAR"}
+- {test: T1490-1,      id: shadow copies deleted, expect: T1490_shadow_copy_deletion,
+   host: FS01, marker: "delete shadows", why: "the plain spelling"}
+- {test: T1486-10,     id: files of .akira and a note, expect: none,
+   host: FS01, marker: akira, why: "one note, no document renamed"}
+- {test: T1685.005-1,  id: System log cleared, expect: T1685.005_event_log_clearing,
+   host: FS01, marker: "cl System", why: "wevtutil cl"}
