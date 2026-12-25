@@ -2,6 +2,45 @@
  "name": "s07-blow",
  "steps": [
   {
+   "do": "sh",
+   "cmd": "for i in 1 2 3 4; do wmctrl -c FreeRDP || break; sleep 1; done",
+   "cut": true
+  },
+  {
+   "do": "wait",
+   "s": 6,
+   "cut": true
+  },
+  {
+   "do": "focus",
+   "win": "kali - attacker console",
+   "where": "body",
+   "cut": true
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l",
+   "cut": true
+  },
+  {
+   "do": "type",
+   "text": "xfreerdp /v:192.168.56.132 /u:itadmin /p:\"$(cat ~/.loot/fs01)\" /cert:ignore /size:1600x840 >/dev/null 2>&1 &",
+   "cut": true
+  },
+  {
+   "do": "key",
+   "keys": "Return",
+   "cut": true
+  },
+  {
+   "do": "wait",
+   "s": 55,
+   "cut": true
+  },
+  {
+   "do": "rdp_shell"
+  },
+  {
    "do": "cue",
    "label": "No way back",
    "text": "First the way home: the copies the company would recover from.",

@@ -237,7 +237,8 @@ def s06_dark():
 
 
 def s07_blow():
-    b = red("No way back", "First the way home: the copies the company would recover from.")
+    b = connect_rdp()
+    b += red("No way back", "First the way home: the copies the company would recover from.")
     b += rdp(["cls", "vssadmin list shadows | Select-String 'Copy ID'"], hold=4) + atomic("T1490-1", hold=9)
     b += rdp(["vssadmin list shadows | Select-Object -Last 1"], hold=5)
     b += red("The blow", "One hundred files with the .akira ending, and a letter on the desktop.")
