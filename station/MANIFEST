@@ -25,7 +25,7 @@ e32c4c9f9cd3acc9205a495a0be165d0c7bef56a70594e203fde1292f4401e56  tools/lab/demo
 0c20dc8c6527d5e2751b56067bc695fb1a138ce98072eb007234eedeb72fda2f  tools/lab/demo/films/corvane/s10-open.json
 ad52bf0ef3950b5fc2ffbc8db91d332c396e0439c4009b1a6d6988e8aaea7f3a  tools/lab/demo/films/corvane/s11-again.json
 254faa6906ff9761dc0c3f82d8370bce1ce0858cf1372f7b458f91d5de086413  tools/lab/demo/films/corvane/s12-decide.json
-5ef7ada409f932573a359b6a0036d3c45002beb81408f07db5cde5c94afd4b19  tools/lab/demo/films/corvane/stage.sh
+43aaffd32f6a544f54fb97cb59216713ca55e741b9ef5b8bbc95124add150fd0  tools/lab/demo/films/corvane/stage.sh
 aaf7cc0bd3d77f609d08a6266944c0443c7646e3b3a5139fdd597ef0fce1498e  tools/lab/demo/qa_scan.py
 e1d7f5e3abc87626eef8270ce6fe2423a7ccd7390324f1766f2be3439a2f74e4  tools/lab/demo/review_sheets.py
 e0ada77437270ff09d87f858beb92da791c515ded545ab0c0ffdd03035f02b71  tools/lab/siem-profile.sh
