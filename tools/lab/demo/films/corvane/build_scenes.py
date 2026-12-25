@@ -146,7 +146,11 @@ def write(name, steps):
 
 
 CONSOLE = ("$k='HKCU:\\Console'; foreach($p in $k,\"$k\\%SystemRoot%_System32_WindowsPowerShell_v1.0_powershell.exe\"){ if(Test-Path $p){ "
-           "sp $p FaceName 'Consolas'; sp $p FontFamily 54; sp $p FontSize 0x160000; sp $p WindowPosition 0x40058 } }; exit")
+           "sp $p FaceName 'Consolas'; sp $p FontFamily 54; sp $p FontSize 0x160000; sp $p WindowPosition 0x40058 } }")
+# the film has no yellow: PowerShell's own colours for a command and for a warning are, so this account gets others
+COLOURS = ("$d=Split-Path $PROFILE; New-Item $d -ItemType Directory -Force | Out-Null; Set-Content $PROFILE '"
+           "Set-PSReadLineOption -Colors @{Command=\"White\";Parameter=\"Gray\";Operator=\"Gray\";Number=\"White\";String=\"Cyan\";Variable=\"Cyan\"}; "
+           "$h=$Host.PrivateData; $h.WarningForegroundColor=\"Cyan\"; $h.VerboseForegroundColor=\"Cyan\"; $h.DebugForegroundColor=\"Cyan\"'; exit")
 
 
 def zoomed(url, first=6):
@@ -169,7 +173,7 @@ def s00_prep():
                               + "; rm -f " + INBOX + "/atomic* " + INBOX + "/rasd-shell-*; ssh -o BatchMode=yes kali@192.168.56.128 \"rm -rf ~/op; mkdir -p ~/op\" 2>/dev/null"},
         # the server is made ready from the defender's side, so the first connection the network sees from the intruder's
         # machine is the intruder's own; its PowerShell is closed and opened again to take the larger type
-        *clear(ANALYST), *open_soc_console(), *soc(["cls", CONSOLE], hold=5), {"do": "rdp_shell", "win": SOC, "fresh": True},
+        *clear(ANALYST), *open_soc_console(), *soc(["cls", CONSOLE, COLOURS], hold=5), {"do": "rdp_shell", "win": SOC, "fresh": True},
         *soc([ONE_SHELL, "Remove-Item C:\\*.akira, C:\\Temp\\p.cab, $env:USERPROFILE\\Desktop\\akira_readme.txt, $env:TEMP\\Invoke-AtomicTest-ExecutionLog.csv -EA 0",
               "wevtutil sl Microsoft-Windows-Sysmon/Operational /e:true; Start-Service SplunkForwarder; schtasks /Delete /TN spawn /F *> $null; vssadmin create shadow /for=C:; cls"], hold=10),
         {"do": "sh", "cmd": CLOSE_SOC}, {"do": "wait", "s": 4},
@@ -279,6 +283,7 @@ def s06_dark():
     b += rdp(["Stop-Service SplunkForwarder -Force; Get-Service SplunkForwarder"], hold=9)
     b += red("Now he waits", "Not one log leaves this server any more. If anyone saw it, someone will move now.")
     b += wait(960)
+    b += expect("index=rasd_alerts sourcetype=rasd:health FS01 silent _time>={t0}", 600)      # the watchdog has spoken before he strikes
     return b
 
 
@@ -301,7 +306,7 @@ def s08_silence():
     b = desk("def") + cue("The control room", "He blinded the server. He did not know that RASD listens for silence itself.")
     b += hunt('index=rasd_alerts sourcetype=rasd:health earliest=-30m | rex "host=\\"(?<server>[^\\"]+)" | table _time rasd_health subject server | sort _time', hold=3)
     b += hunt_wait("FS01", hold=9)
-    b += cue("The control room", "The watchdog raised it by itself: this server's logs have stopped.", status="ALERT")
+    b += cue("The control room", "The watchdog raised it by itself, before the blow: this server went silent.", status="ALERT")
     b += wait(6)
     b += view("| tstats count where index=sysmon OR index=wineventlog by _time host span=1m | timechart span=1m sum(count) by host | fillnull value=0",
               chart="line", colours='{"FS01":0x4C9AFF,"LAB-DC01":0x6B7688}')

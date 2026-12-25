@@ -160,7 +160,19 @@
   },
   {
    "do": "type",
-   "text": "$k='HKCU:\\Console'; foreach($p in $k,\"$k\\%SystemRoot%_System32_WindowsPowerShell_v1.0_powershell.exe\"){ if(Test-Path $p){ sp $p FaceName 'Consolas'; sp $p FontFamily 54; sp $p FontSize 0x160000; sp $p WindowPosition 0x40058 } }; exit"
+   "text": "$k='HKCU:\\Console'; foreach($p in $k,\"$k\\%SystemRoot%_System32_WindowsPowerShell_v1.0_powershell.exe\"){ if(Test-Path $p){ sp $p FaceName 'Consolas'; sp $p FontFamily 54; sp $p FontSize 0x160000; sp $p WindowPosition 0x40058 } }"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "type",
+   "text": "$d=Split-Path $PROFILE; New-Item $d -ItemType Directory -Force | Out-Null; Set-Content $PROFILE 'Set-PSReadLineOption -Colors @{Command=\"White\";Parameter=\"Gray\";Operator=\"Gray\";Number=\"White\";String=\"Cyan\";Variable=\"Cyan\"}; $h=$Host.PrivateData; $h.WarningForegroundColor=\"Cyan\"; $h.VerboseForegroundColor=\"Cyan\"; $h.DebugForegroundColor=\"Cyan\"'; exit"
   },
   {
    "do": "key",

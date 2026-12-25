@@ -69,7 +69,7 @@
   {
    "do": "cue",
    "label": "The control room",
-   "text": "The watchdog raised it by itself: this server's logs have stopped.",
+   "text": "The watchdog raised it by itself, before the blow: this server went silent.",
    "side": "def",
    "status": "ALERT"
   },
