@@ -93,16 +93,16 @@ def row(p: dict, s: dict, dark: tuple[datetime, datetime]) -> dict:
             "dark": in_dark, "tone": tone, "raised_a_rule": bool(fired), "records": s["records"]}
 
 
-def verdict_of(rows: list[dict]) -> tuple[str, str]:
+def verdict_of(rows: list[dict]) -> tuple[str, list[str]]:
     """The line under the ledger, and what it does and does not say."""
     same = [r for r in rows if r["tone"] == "same"]
     loud = sum(r["raised_a_rule"] for r in same)
     dark = [r for r in rows if r["dark"]]
-    foot = f"{word(loud).capitalize()} raised the rules they were written to raise. {word(len(same) - loud).capitalize()} were written down as quiet, and stayed quiet."
+    foot = [f"{word(loud).capitalize()} raised the rules they were written to raise. {word(len(same) - loud).capitalize()} were written down as quiet, and stayed quiet."]
     if dark:
         kept = sum(1 for r in dark if r["records"])
-        foot += (f" {word(len(dark)).capitalize()} ran with the sensor off: "
-                 + ("Windows' own logs had kept them." if kept == len(dark) else f"Windows' own logs had kept {word(kept)}."))
+        foot.append(f"{word(len(dark)).capitalize()} ran with the sensor off: "
+                    + ("Windows' own logs had kept them, and RASD read them there." if kept == len(dark) else f"Windows' own logs had kept {word(kept)}."))
     return f"{len(same)} of {len(rows)} came out as sealed.", foot
 
 
@@ -155,7 +155,7 @@ def main() -> int:
         print(f"  [{r['tone']:7}] {r['name']:<42} {r['wrote']:<38} -> {r['happened']:<38} | {r['read']}")
     for n, _t, r, _c in summary:
         print(f"  {n:<10} {r}")
-    print(verdict, foot)
+    print(verdict, *foot)
     return 0
 
 

@@ -188,38 +188,43 @@ def scene_card(no: str, title: str, summary: str, side: str, of: int = 12) -> st
 
 def ledger_card(spec: dict) -> str:
     """The sealed predictions beside what happened: one line a test, and the ones that differ marked. With a fourth
-    column, the log each step was read in."""
+    column, the log each step was read in. Every column keeps one size of type, the one at which its longest cell fits."""
     rows = spec["rows"]
     n = len(rows)
     step = 60 if n <= 8 else 52
     y0 = 262
     read = len(spec["columns"]) == 4
-    cols = (140, 566, 982, 1404) if read else (140, 628, 1086)
-    ends = [*cols[1:], 1816]
+    cols = (140, 588, 1028, 1468) if read else (140, 628, 1086)
+    ends = [*cols[1:], 1840]
     head = "".join(f'<text x="{x}" y="212" font-family="{F}" font-weight="700" font-size="19" letter-spacing="3" fill="{SLATE}">{esc(h)}</text>'
                    for x, h in zip(cols, spec["columns"], strict=True))
+    keys = ("name", "wrote", "happened", "read")[:len(cols)]
+    base = 24 if n <= 8 else 22
+    size = {k: min(fit(r[k], base, end - x - 24) for r in rows) for k, x, end in zip(keys, cols, ends, strict=True)}
     body = ""
-    fs = 24 if n <= 8 else 22
     for k, r in enumerate(rows):
         y = y0 + k * step
         c = {"same": GREEN, "differs": RED, "note": TEAL}[r["tone"]]
-        cells = [(r["name"], INK, "600"), (r["wrote"], SUB, "500"), (r["happened"], c, "600")]
-        if read:
-            cells.append((r["read"], TEAL if r.get("dark") else SUB, "500"))
+        ident, _, what = str(r["name"]).partition("  ")
+        ink = {"name": INK, "wrote": SUB, "happened": c, "read": TEAL if r.get("dark") else SUB}
         body += f'<rect x="112" y="{y - 23}" width="6" height="32" fill="{c}"/>'
-        for (text, colour, weight), x, end in zip(cells, cols, ends, strict=True):
-            size = fit(text, fs, end - x - 24)
+        for key, x in zip(keys, cols, strict=True):
+            text = f'<tspan fill="{SUB}" font-weight="500">{esc(ident)}</tspan><tspan dx="10">{esc(what)}</tspan>' if key == "name" and what else esc(r[key])
             body += f'''
-  <text x="{x}" y="{y}" font-family="{F}" font-weight="{weight}" font-size="{size}" fill="{colour}">{esc(text)}</text>'''
+  <text x="{x}" y="{y}" font-family="{F}" font-weight="{600 if key in ("name", "happened") else 500}" font-size="{size[key]}" fill="{ink[key]}">{text}</text>'''
         body += f'''
   <rect x="112" y="{y + 19}" width="1704" height="1" fill="{HAIR}"/>'''
+    under = y0 + n * step
+    foot = [spec["foot"]] if isinstance(spec.get("foot"), str) else list(spec.get("foot") or [])
+    tail = "".join(f'<text x="138" y="{under + 116 + k * 38}" font-family="{F}" font-weight="500" font-size="{fit(ln, 26, 1690, "medium")}" fill="{SUB}">{esc(ln)}</text>'
+                   for k, ln in enumerate(foot))
     inner = f'''
   <rect x="0" y="0" width="{W}" height="4" fill="url(#steelfade)"/>
   <text x="138" y="130" font-family="{F}" font-weight="800" font-size="54" fill="{INK}">{esc(spec["title"])}</text>
   {head}
   {body}
-  <text x="138" y="{y0 + n * step + 70}" font-family="{F}" font-weight="700" font-size="34" fill="{INK}">{esc(spec["verdict"])}</text>
-  <text x="138" y="{y0 + n * step + 118}" font-family="{F}" font-weight="500" font-size="26" fill="{SUB}">{esc(spec.get("foot", ""))}</text>
+  <text x="138" y="{under + 66}" font-family="{F}" font-weight="700" font-size="34" fill="{INK}">{esc(spec["verdict"])}</text>
+  {tail}
 '''
     return frame(inner)
 

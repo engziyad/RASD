@@ -1,7 +1,7 @@
 1773bb9ce693bb8b2dd9a47cb317636c226701d25671db3f41f39e8cc1488736  tools/doctor.py
 08695552d7d8bf1232021bc98bff8dd1927a4031acf16a4e9cc4a9093b57fc8e  tools/infer.py
 0a541d37740d1cbc988e6644aa56452626b33b8ab4cdfbff43595c0049ad8d57  tools/lab/demo/atomic_run.py
-effdf00a1f2ed864848ab5344839b2e001dc685b293465091c10fa7c10eb1ec5  tools/lab/demo/brand.py
+eac25d8748416ad982b48d0d87d53ef1adda3da17cfcf2538224326907c022e7  tools/lab/demo/brand.py
 13795b60c7ac88bd6595296152e10c7365ac62201460b8ba4b27c3ea08255200  tools/lab/demo/desk.py
 ef0413d91ce057f51e2aa17eaaef9f9146740bc2ec4020f9b17412e78f03c631  tools/lab/demo/desk_edit.py
 b0405a0e905c62f8f3ac16f85e4d6094b3cccf2116794dc707cf4b097b008036  tools/lab/demo/export-window.py
@@ -9,7 +9,7 @@ b0405a0e905c62f8f3ac16f85e4d6094b3cccf2116794dc707cf4b097b008036  tools/lab/demo
 0406eca7a3775cc751c4d781dba633d563b53b955488ed69687b4b3505920314  tools/lab/demo/films/corvane/build_scenes.py
 c1e12453d7594943ad60b854c283d9d89caf56624d9326ac9258fbaf7003a8e6  tools/lab/demo/films/corvane/film-partial.json
 1833a688e7fd51f89fb17ec7ce22697655ccd42ff7f8f53fddac9c0440e0c77c  tools/lab/demo/films/corvane/film.json
-6945b2bef341bad13455eacef4d96c2a1dd8c6dc3fd5cd83d428cb6e15d07fc2  tools/lab/demo/films/corvane/ledger_build.py
+62d140595c8fa071e370571a366d5176d9e86560987193ae22c4d02750c2eb9a  tools/lab/demo/films/corvane/ledger_build.py
 9da846598450c3223ffc1ccc48ca8ee4be2f93369855b8106ce7f4c820546084  tools/lab/demo/films/corvane/predictions.yml
 4a452c3056ea6a489cf455ff8c920ffa96428cd43580c4c9a446dd2baefffcbe  tools/lab/demo/films/corvane/s00-prep.json
 00a553afb2eb37c6dfc8270f2f15013adf30d6794d1bb14bff89a560594215d4  tools/lab/demo/films/corvane/s01-seal.json
