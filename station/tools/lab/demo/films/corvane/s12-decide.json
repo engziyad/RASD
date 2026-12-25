@@ -74,7 +74,7 @@
   {
    "do": "run",
    "session": "analyst",
-   "cmd": "rasd gap-analysis | head -26",
+   "cmd": "rasd gap-analysis | sed -n 1,26p",
    "win": "analyst@soc - RASD",
    "hold": 13,
    "timeout": 900,

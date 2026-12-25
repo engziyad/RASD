@@ -48,6 +48,9 @@
    "optional": true
   },
   {
+   "do": "one_tab"
+  },
+  {
    "do": "focus",
    "win": "Google Chrome",
    "where": "body"

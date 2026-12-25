@@ -37,6 +37,7 @@ A script is a list of steps, each a dict with one verb ("do"):
              leaves the server's sensor and forwarder as they are (they are on otherwise, and turned on);
              "fresh": true opens a new one, for a server where none is open
   prep       a command on the station that sets the scene and is not part of the story
+  one_tab    close every tab of the browser but the one it shows (left there by earlier runs)
   side       whose desk it is from now on, atk or def: the other side's windows are put away, its own are brought
              back, and the desk takes that side's background (cut from the film)
 Every step lands in <name>.timeline.json with its video time; cues become the film's captions.
@@ -513,6 +514,21 @@ def page() -> Page:
     return Page()
 
 
+def one_tab() -> int:
+    """Close the browser's other tabs; the one on screen stays. Returns how many were closed."""
+    shown = page().js("location.href")
+    conn = http.client.HTTPConnection("127.0.0.1", 9222, timeout=5)
+    conn.request("GET", "/json")
+    tabs = [t for t in json.loads(conn.getresponse().read()) if t.get("type") == "page"]
+    keep = next((t["id"] for t in tabs if t.get("url") == shown), tabs[0]["id"])
+    others = [t["id"] for t in tabs if t["id"] != keep]
+    for ident in others:
+        c = http.client.HTTPConnection("127.0.0.1", 9222, timeout=5)
+        c.request("GET", f"/json/close/{ident}")
+        c.getresponse().read()
+    return len(others)
+
+
 FIND_JS = r"""
 (function(sel, text, nth){
   const vis = e => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e);
@@ -844,6 +860,10 @@ def step(st: dict, i: int, t0: float, tl: list, transcript: list, p: Page | None
     elif do == "rdp_shell":
         ev["cut"] = True
         rdp_shell(win=st.get("win", "FreeRDP"), sensor=st.get("sensor", True), fresh=st.get("fresh", False))
+    elif do == "one_tab":
+        ev["cut"] = True
+        ev["closed"] = one_tab()
+        p = None
     elif do == "side":
         ev["cut"] = True
         ev["side"] = st["side"]

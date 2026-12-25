@@ -112,13 +112,13 @@ def atomic(test, hold=8, args=""):
 
 def view(query, chart="column", colours=None):
     """A search opened from its address, as a bookmark would open it."""
-    q = json.dumps(query)
+    q = json.dumps(query if query.startswith("|") else "search " + query)      # a generating command comes first, or finds nothing
     return [{"do": "focus", "win": CHROME, "where": "body"},
             {"do": "js", "expr": "location.href='http://" + SEARCH + "?earliest=-70m&latest=now&display.page.search.mode=fast"
                                  "&display.general.type=visualizations&display.page.search.tab=visualizations"
                                  f"&display.visualizations.type=charting&display.visualizations.charting.chart={chart}"
                                  + (f"&display.visualizations.charting.fieldColors={colours}" if colours else "") + "&q='"
-                                 f"+encodeURIComponent('search '+{q}); 1"}]
+                                 f"+encodeURIComponent({q}); 1"}]
 
 
 def hunt(spl, hold=8):
@@ -163,6 +163,7 @@ def s00_prep():
         *zoomed(SEARCH, first=8),
         {"do": "click", "text": "Skip", "timeout": 5, "optional": True},
         {"do": "click", "sel": "[aria-label=\"Close AI assistant popover\"]", "timeout": 5, "optional": True},
+        {"do": "one_tab"},
         *zoomed(RULE_PAGE), *zoomed("file:///home/analyst/case/assets.csv", first=3), {"do": "url", "url": SEARCH}, {"do": "wait", "s": 4},
         {"do": "prep", "cmd": "cp /opt/rasd/tools/lab/demo/films/corvane/predictions.yml /opt/rasd/tools/lab/demo/films/corvane/assets.csv ~/case/; rm -rf ~/case/extra; cd ~/case && rm -f " + old
                               + "; rm -f " + INBOX + "/atomic* " + INBOX + "/rasd-shell-*; ssh -o BatchMode=yes kali@192.168.56.128 \"rm -rf ~/op; mkdir -p ~/op\" 2>/dev/null"},
@@ -395,7 +396,7 @@ def s12_decide():
     b += cue("The decision", "One decision for every detection: deploy, prove first, fix first, or hold")
     b += clear(ANALYST) + analyst("sed -n '/^decisions/,/^  HOLD/p' scan.txt | cut -c1-172", hold=15, must="DEPLOY SILENT")
     b += cue("The decision", "What is still open, in order: the next thing to build")
-    b += clear(ANALYST) + analyst("rasd gap-analysis | head -26", hold=13)
+    b += clear(ANALYST) + analyst("rasd gap-analysis | sed -n 1,26p", hold=13)
     return b
 
 
