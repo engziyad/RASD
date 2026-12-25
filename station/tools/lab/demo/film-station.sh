@@ -21,6 +21,8 @@ say() { echo "$(date -u +%H:%M:%SZ) $*" >> "$LOG"; }
 as() { sudo -u analyst DISPLAY=:3 DESK_OUT="$D/rec" bash -lc "$1"; }
 desk() { as "python3 $T/desk.py $1"; }
 profile=". /opt/rasd/tools/lab/siem-profile.sh >/dev/null 2>&1"
+KALI_DIR='~/RASD'; ANALYST_BOX=70,102,1322,750; KALI_BOX=420,160,1202,662
+[ -f "$F/stage.sh" ] && . "$F/stage.sh"
 
 login() { as "$profile; SPLUNK_PASSWORD=\"\$SPLUNK_PASSWORD\" python3 $T/splogin.py" >> "$LOG" 2>&1; }
 
@@ -32,11 +34,12 @@ stage() {
     as 'wmctrl -l | grep -q "kali - attacker"' || desk 'terminal "kali - attacker console" kali 120x30+420+160'
     sleep 3
     as 'wmctrl -r "Google Chrome" -b remove,maximized_vert,maximized_horz; wmctrl -r "Google Chrome" -e 0,0,0,1920,944'
+    as "wmctrl -r 'analyst@soc' -e 0,$ANALYST_BOX; wmctrl -r 'kali - attacker' -e 0,$KALI_BOX"
     pkill -x xfce4-panel
     pgrep -f 'arrive.py serve' >/dev/null || as "nohup python3 $T/arrive.py serve --inbox /var/lib/rasd-demo/inbox --bind 192.168.57.5 --port 8765 >/var/lib/rasd-demo/inbox.log 2>&1 &"
     login
     desk "run analyst '$profile; cd ~/case; clear'" >> "$LOG" 2>&1
-    desk "run kali 'cd ~/RASD; clear'" >> "$LOG" 2>&1
+    desk "run kali 'mkdir -p $KALI_DIR; cd $KALI_DIR; clear'" >> "$LOG" 2>&1
 }
 
 forget_shadow() {
@@ -64,6 +67,10 @@ if [ "$ACTS" != none ]; then
 fi
 
 [ "${CUT:-yes}" = no ] && { say "RECORDED"; exit 0; }
+
+if [ -f "$F/ledger_build.py" ]; then                 # the film's pages of results, read from this run's own files
+    if as "python3 $F/ledger_build.py ~/case $D/rec" >> "$LOG" 2>&1; then say "PAGES"; else say "PAGES FAILED"; exit 1; fi
+fi
 
 cut() {
     as "cd /opt/rasd && python3 $T/desk_edit.py --film $F/film.json --rec $D/rec --out $D/out/rasd-$FILM-$1.mp4 --fast $2" >> "$LOG" 2>&1 \

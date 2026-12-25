@@ -32,7 +32,9 @@ A script is a list of steps, each a dict with one verb ("do"):
   secret     type a value read on the station (env file or container env) without recording it
   expect     wait until the SIEM holds what the step before it caused ({t0} = this recording's start);
              without it the chapter fails instead of going on, and the check is cut from the film
-  rdp_shell  an elevated PowerShell on the file server that is proven to take what is typed
+  rdp_shell  an elevated PowerShell on the file server that is proven to take what is typed: win names the
+             Remote Desktop window; "sensor": false proves it by a file sent to the station's inbox and
+             leaves the server's sensor and forwarder as they are (they are on otherwise, and turned on)
   prep       a command on the station that sets the scene and is not part of the story
 Every step lands in <name>.timeline.json with its video time; cues become the film's captions.
 """
@@ -603,10 +605,21 @@ def expect(spl: str, since: float, timeout: float, least: int = 1) -> int:
     raise SystemExit(f"the SIEM never showed it: {spl[:120]}")
 
 
-def shell_answers(timeout: float = 60) -> bool:
+INBOX = Path(os.environ.get("DESK_INBOX", "/var/lib/rasd-demo/inbox"))
+INBOX_URL = os.environ.get("DESK_INBOX_URL", "http://192.168.57.5:8765")
+
+
+def shell_answers(timeout: float = 60, win: str = "FreeRDP", sensor: bool = True) -> bool:
     mark = f"rasd-shell-{int(time.time())}"
-    focus("FreeRDP", "title")
+    focus(win, "title")
     keys("Escape")
+    if not sensor:                                  # the server is dark in the story: nothing here may light it
+        type_text(f"cmd /c echo {mark} > $env:TEMP\\m.txt; curl.exe -s -o NUL -T $env:TEMP\\m.txt {INBOX_URL}/{mark}.zip; cls", 2.0)
+        keys("Return")
+        end = time.time() + timeout
+        while time.time() < end and not (INBOX / f"{mark}.zip").exists():
+            time.sleep(1)
+        return (INBOX / f"{mark}.zip").exists()
     type_text("wevtutil sl Microsoft-Windows-Sysmon/Operational /e:true; Start-Service SplunkForwarder; "
               f"cmd /c echo {mark}; cls", 2.0)
     keys("Return")
@@ -617,13 +630,14 @@ def shell_answers(timeout: float = 60) -> bool:
         return False
 
 
-def rdp_shell(tries: int = 4) -> None:
+def rdp_shell(tries: int = 4, win: str = "FreeRDP", sensor: bool = True) -> None:
     """An elevated PowerShell on the file server that is known to take what is typed: its own
-    process record has to reach the SIEM before the chapter goes on."""
-    if shell_answers(40):
+    process record has to reach the SIEM before the chapter goes on (or, with the sensor off in
+    the story, a file it sends has to reach the station)."""
+    if shell_answers(40, win, sensor):
         return
     for _ in range(tries):
-        focus("FreeRDP", "title")
+        focus(win, "title")
         keys("Escape")
         keys("super+r")
         time.sleep(3)
@@ -633,7 +647,7 @@ def rdp_shell(tries: int = 4) -> None:
         type_text("mode con cols=150 lines=38; cls", 1.6)
         keys("Return")
         time.sleep(1.5)
-        if shell_answers():
+        if shell_answers(60, win, sensor):
             return
     raise SystemExit("no PowerShell on the file server takes what is typed")
 
@@ -787,7 +801,7 @@ def step(st: dict, i: int, t0: float, tl: list, transcript: list, p: Page | None
         ev["rows"] = expect(st["spl"], t0, st.get("timeout", 60), st.get("least", 1))
     elif do == "rdp_shell":
         ev["cut"] = True
-        rdp_shell()
+        rdp_shell(win=st.get("win", "FreeRDP"), sensor=st.get("sensor", True))
     elif do == "prep":
         subprocess.run(["bash", "-lc", st["cmd"]], env=env(), capture_output=True, timeout=st.get("timeout", 120))
     elif do == "sh":

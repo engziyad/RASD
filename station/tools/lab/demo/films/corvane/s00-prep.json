@@ -2,6 +2,14 @@
  "name": "s00-prep",
  "steps": [
   {
+   "do": "sh",
+   "cmd": "for i in 1 2 3 4; do wmctrl -c FreeRDP || break; sleep 1; done; for i in 1 2 3; do wmctrl -c 'SOC console' || break; sleep 1; done"
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
    "do": "focus",
    "win": "Google Chrome",
    "where": "body"
@@ -28,7 +36,7 @@
   },
   {
    "do": "prep",
-   "cmd": "cp /opt/rasd/tools/lab/demo/films/corvane/predictions.yml ~/case/predictions.yml; rm -rf ~/case/extra; rm -f ~/case/predictions.seal ~/case/sealed.at /var/lib/rasd-demo/inbox/atomic*; ssh -o BatchMode=yes kali@192.168.56.128 \"rm -rf ~/op; mkdir -p ~/op\" 2>/dev/null"
+   "cmd": "cp /opt/rasd/tools/lab/demo/films/corvane/predictions.yml ~/case/predictions.yml; rm -rf ~/case/extra; cd ~/case && rm -f predictions.seal sealed.at run.yml run.results.json verdict.json alerts.csv health.txt silence.txt scan.txt healthy.jsonl now.jsonl intrusion.jsonl; rm -f /var/lib/rasd-demo/inbox/atomic* /var/lib/rasd-demo/inbox/rasd-shell-*; ssh -o BatchMode=yes kali@192.168.56.128 \"rm -rf ~/op; mkdir -p ~/op\" 2>/dev/null"
   },
   {
    "do": "focus",
@@ -40,23 +48,50 @@
    "keys": "ctrl+l"
   },
   {
-   "do": "type",
-   "text": "xfreerdp /v:192.168.56.132 /u:itadmin /p:\"$(cat ~/.loot/fs01)\" /cert:ignore /size:1600x840 >/dev/null 2>&1 &"
-  },
-  {
-   "do": "key",
-   "keys": "Return"
-  },
-  {
-   "do": "wait",
-   "s": 75
-  },
-  {
-   "do": "rdp_shell"
+   "do": "run",
+   "session": "kali",
+   "cmd": "mkdir -p ~/op && cd ~/op; clear",
+   "win": "kali - attacker console",
+   "hold": 1,
+   "timeout": 900,
+   "speed": 1.0
   },
   {
    "do": "focus",
-   "win": "FreeRDP",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "server-console 192.168.56.132",
+   "win": "analyst@soc - RASD",
+   "hold": 1,
+   "timeout": 900,
+   "speed": 1.0
+  },
+  {
+   "do": "sh",
+   "cmd": "true",
+   "wait_win": "SOC console",
+   "timeout": 90
+  },
+  {
+   "do": "wait",
+   "s": 14
+  },
+  {
+   "do": "rdp_shell",
+   "win": "SOC console",
+   "sensor": true
+  },
+  {
+   "do": "focus",
+   "win": "SOC console",
    "where": "title"
   },
   {
@@ -98,6 +133,23 @@
   {
    "do": "wait",
    "s": 10
+  },
+  {
+   "do": "sh",
+   "cmd": "for i in 1 2 3; do wmctrl -c 'SOC console' || break; sleep 1; done"
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "focus",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
   }
  ]
 }

@@ -5,13 +5,18 @@ ownrun.py - a run of your own, read step by step: was each step recorded, which 
 `rasd evidence --run` reads a run made with RASD's lab kit against RASD's own tests. This reads a run you made
 yourself: the things you ran, where and when, beside the export of the logs of that time. For every step it says
 
-  seen      how many records of the export belong to the step: written on its host, inside its time, and carrying
-            its command line or its marker when the step names one
+  seen      how many records of the export belong to the step, and in which logs: written on its host, inside its
+            time, and carrying its command line or its marker when the step names one
   matched   every rule that fires on those records: the library's rules, its shadow rules, and your own (--rules)
   raised    with --siem-alerts: whether the SIEM raised an alert of a rule that fired, and how long after the step
 
 and, where the step says what it expects, whether that is what happened. A rule that was expected and stayed
-quiet is given its reason: no record of the step, records of another log, or the selection that did not match.
+quiet is given its reason: no record of the step, records of another log, records written in other field names
+(and the --profile that reads them), or the selection that did not match.
+
+A process start is written twice where process creation is audited: into Sysmon's log and into the Security log
+(4688). A rule that fired on the Security log's copy alone says so, since the step was then proven by the log
+that was still being written and not by the rule's own sensor. --profile windows-security-4688 reads that copy.
 
 The steps file is a list (JSON, JSON lines, YAML or CSV). A step has
 
@@ -51,9 +56,11 @@ from typing import Any
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import profiles
 import sensor
 from common import BOLD, DIM, GREEN, RED, RESET, VERSION, YELLOW, load_detections, load_jsonl, md_text, read_text
 from convert import logsource_key
+from doctor import CARRIER, log_of
 from replay import CANARY, HOST_FIELDS, first, parse_time, route
 from sigma_engine import SigmaError, compile_rule, explain
 
@@ -200,6 +207,37 @@ def belongs(ev: dict, step: dict) -> bool:
     return any(m.lower() in str(v).lower() for m in step["markers"] for k, v in ev.items() if not str(k).startswith("_"))
 
 
+def names_it_reads(rule: dict, read: list[dict]) -> str | None:
+    """The telemetry profile under which the rule fires on one of these records, when their own field names hide it
+    from the rule; the narrowest such profile."""
+    found = []
+    for name in profiles.names():
+        prof = profiles.load(name)
+        if prof is None or rule["source"] not in (prof.get("covers") or []):
+            continue
+        if any(rule["match"](profiles.normalize(ev, prof)) for ev in read):
+            found.append((len(prof["covers"]), name))
+    return min(found)[1] if found else None
+
+
+def log_name(ev: dict) -> str:
+    """The log a record is from, by the name a person gives it: Security, Sysmon, PowerShell."""
+    known = log_of(ev)
+    if known:
+        return known.capitalize()
+    channel = str(ev.get("Channel") or ev.get("channel") or "")
+    return channel.removeprefix("Microsoft-Windows-").split("/")[0] or str(route(ev) or "unnamed")
+
+
+def read_in(source: str | None, hits: list[dict]) -> str | None:
+    """The log a rule was proven by, when it is not the log the rule's own sensor writes."""
+    own = CARRIER.get(str(source))
+    logs = {log_of(ev) for ev in hits}
+    if own is None or own in logs or None in logs:
+        return None
+    return " and ".join(sorted(str(log).capitalize() for log in logs))
+
+
 def why_quiet(rule: dict, mine: list[dict], sources: dict[int, str | None]) -> str:
     """Why a rule that was expected did not fire on the step's records."""
     if rule["unread"]:
@@ -218,6 +256,11 @@ def why_quiet(rule: dict, mine: list[dict], sources: dict[int, str | None]) -> s
         if undone.get("entities") and rule["match"](logged):
             return (f"the export holds {', '.join(undone['entities'])} with XML entities (&amp; for &), and the rule matches the "
                     "value Windows logged, not the text this record holds")
+    profile = names_it_reads(rule, read)
+    if profile:
+        logs = sorted({str(ev.get("Channel")) for ev in read if ev.get("Channel")})
+        return (f"its record{f' in the {logs[0]} log' if len(logs) == 1 else ''} holds other field names than the rule reads: "
+                f"--profile {profile} reads it, and the rule fires on it then")
     best: tuple[int, list[str]] | None = None
     for ev in read:
         sels = explain(rule["rule"], ev)["selections"]
@@ -302,6 +345,7 @@ def assess(steps: list[dict], events: list[dict], rules: list[dict], *, alerts: 
             if hits:
                 sample = hits[0]
                 fired.append({"key": r["key"], "kind": r["kind"], "title": r["title"], "records": len(hits),
+                              "read_in": read_in(r["source"], hits),
                               "canary": sum(1 for ev in hits if any(isinstance(v, str) and CANARY.search(v) for v in ev.values())),
                               "record": str(sample.get("CommandLine") or sample.get("TargetObject") or sample.get("ObjectName")
                                             or sample.get("EventID") or "")[:300]})
@@ -331,7 +375,8 @@ def assess(steps: list[dict], events: list[dict], rules: list[dict], *, alerts: 
             seen = f"{len(mine)} record(s)" + ("" if named else ", bound by time alone")
         row = {"id": step["id"], "hosts": step["hosts"], "start": step["start"].strftime("%Y-%m-%dT%H:%M:%SZ"),
                "end": step["end"].strftime("%Y-%m-%dT%H:%M:%SZ"), "bound_by": "command line or marker" if named else "time alone",
-               "command_line": step["command_line"], "records": len(mine), "seen": seen, "fired": fired,
+               "command_line": step["command_line"], "records": len(mine), "seen": seen,
+               "logs": sorted({log_name(ev) for ev in mine}), "fired": fired,
                "expect": step["expect"], "expect_nothing": step["nothing"], "quiet": quiet, "missed": missed,
                "fired_unexpectedly": loud, "unknown_rules": unknown, "verdict": verdict}
         if alerts is not None:
@@ -351,6 +396,7 @@ def assess(steps: list[dict], events: list[dict], rules: list[dict], *, alerts: 
 
 def fired_text(row: dict) -> str:
     return ", ".join(f"{f['key']}" + (" (shadow)" if f["kind"] == "shadow" else " (yours)" if f["kind"] == "yours" else "")
+                     + (f" (read in the {f['read_in']} log)" if f.get("read_in") else "")
                      for f in row["fired"]) or "nothing"
 
 
@@ -360,7 +406,7 @@ def show(doc: dict) -> None:
           f"{doc['rules']['library']} of the library, {doc['rules']['shadow']} shadows, {doc['rules']['yours']} of yours\n")
     for r in doc["steps"]:
         colour = GREEN if r["verdict"] in ("as expected", "fired") else YELLOW if r["verdict"] in ("quiet", "not judged") else RED
-        print(f"  {colour}{r['verdict']:<15}{RESET} {r['id']:<28} seen: {r['seen']}")
+        print(f"  {colour}{r['verdict']:<15}{RESET} {r['id']:<28} seen: {r['seen']}" + (f" · {', '.join(r['logs'])}" if r["logs"] else ""))
         print(f"  {'':<15} {DIM}fired: {fired_text(r)}{RESET}")
         for m in r["missed"]:
             print(f"  {'':<15} {RED}expected and quiet{RESET}: {m['rule']} - {m['why']}")
@@ -409,7 +455,6 @@ def report(doc: dict, inputs: list[str]) -> str:
 def run(steps_file: str, logs: list[str], *, rules: list[str] | None = None, siem_alerts: list[str] | None = None,
         profile: str | None = None, grace: int = 120, siem_grace: int = 900) -> dict:
     import evidence
-    import profiles
     for p in [steps_file, *logs, *(siem_alerts or [])]:
         if not Path(p).exists():
             raise RunError(f"{p}: no such file")

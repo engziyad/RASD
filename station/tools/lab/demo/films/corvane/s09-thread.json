@@ -4,7 +4,7 @@
   {
    "do": "cue",
    "label": "Pull the thread",
-   "text": "What did the SIEM raise tonight, before the lights went out?",
+   "text": "What did the SIEM raise, from the first step until now?",
    "side": "def"
   },
   {
@@ -64,7 +64,7 @@
   {
    "do": "cue",
    "label": "The bait was taken",
-   "text": "One alert nobody can explain away: a ticket for a service that does not exist.",
+   "text": "One alert nobody can explain away: a ticket for a service nobody runs.",
    "side": "def",
    "status": "ALERT"
   },
@@ -75,7 +75,7 @@
   {
    "do": "cue",
    "label": "The wire",
-   "text": "He could stop the host from talking. He could not stop the network from seeing him.",
+   "text": "He could stop the server from talking. He could not stop the network from seeing him.",
    "side": "def"
   },
   {
@@ -109,7 +109,7 @@
   },
   {
    "do": "type",
-   "text": "index=ndr sourcetype=zeek:json \"192.168.56.128\" earliest=-90m | rex \"id.resp_h\\\":\\\"(?<to>[^\\\"]+)\\\",\\\"id.resp_p\\\":(?<port>\\d+)\" | stats count min(_time) as first by to port | convert ctime(first) | sort first",
+   "text": "index=ndr sourcetype=zeek:json earliest=-90m | rex \"id.orig_h\\\":\\\"(?<from>[^\\\"]+).*?id.resp_h\\\":\\\"(?<to>[^\\\"]+)\\\",\\\"id.resp_p\\\":(?<port>\\d+)\" | search from=192.168.56.128 to IN (192.168.56.129, 192.168.56.132) | stats count min(_time) as first by from to port | convert ctime(first) | sort first",
    "speed": 1.4
   },
   {
@@ -130,7 +130,7 @@
   },
   {
    "do": "wait",
-   "s": 8
+   "s": 9
   },
   {
    "do": "cue",
@@ -150,9 +150,9 @@
   {
    "do": "run",
    "session": "analyst",
-   "cmd": "rasd infer night.jsonl --assets assets.csv | sed '/^An alert for one step/,$d' | fold -s -w 126 | tail -28",
+   "cmd": "rasd infer intrusion.jsonl --profile windows-security-4688 --assets assets.csv | sed '/^An alert for one step/,$d'",
    "win": "analyst@soc - RASD",
-   "hold": 15,
+   "hold": 16,
    "timeout": 900,
    "speed": 1.0
   }

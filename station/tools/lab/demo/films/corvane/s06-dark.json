@@ -24,7 +24,7 @@
   },
   {
    "do": "type",
-   "text": "xfreerdp /v:192.168.56.132 /u:itadmin /p:\"$(cat ~/.loot/fs01)\" /cert:ignore /size:1600x840 >/dev/null 2>&1 &",
+   "text": "(xfreerdp /v:192.168.56.132 /u:itadmin /p:\"$(cat ~/.loot/fs01)\" /cert:ignore /size:1600x840 >/dev/null 2>&1 &)",
    "cut": true
   },
   {
@@ -121,12 +121,12 @@
   {
    "do": "cue",
    "label": "Now he waits",
-   "text": "Not one log leaves this server any more. From here, the control room looks blind.",
+   "text": "Not one log leaves this server any more. If anyone saw it, someone will move now.",
    "side": "atk"
   },
   {
    "do": "wait",
-   "s": 1020
+   "s": 960
   }
  ]
 }

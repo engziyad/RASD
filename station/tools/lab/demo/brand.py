@@ -20,6 +20,7 @@ overlay a scene; title, act and closing cards are full frames.
 from __future__ import annotations
 
 import argparse
+import functools
 import html
 import subprocess
 from pathlib import Path
@@ -40,6 +41,47 @@ F = "Inter"
 
 def esc(t: str) -> str:
     return html.escape(str(t), quote=True)
+
+
+@functools.lru_cache(maxsize=16)
+def _font(weight: str) -> str | None:
+    out = subprocess.run(["fc-match", "-f", "%{family}|%{file}", f"{F}:{weight}"], capture_output=True, text=True).stdout
+    family, _, path = out.partition("|")
+    return path if F in family and path else None
+
+
+def text_px(text: str, size: float, weight: str = "semibold") -> float:
+    """The width in pixels this text is drawn at: measured with the brand's own font, or, where the font or Pillow
+    is not installed, taken as wide as Inter runs at its widest ordinary mix (0.56 of the size a character)."""
+    try:
+        from PIL import ImageFont
+        path = _font(weight)
+        if path:
+            return float(ImageFont.truetype(path, 100).getlength(str(text))) * size / 100
+    except ImportError:
+        pass
+    return 0.56 * size * len(str(text))
+
+
+def fit(text: str, size: float, room: float, weight: str = "semibold", least: float = 0.8) -> float:
+    """The size at which the text stays inside its room: its own, or smaller, never under `least` of it."""
+    width = text_px(text, size, weight)
+    return size if width <= room else round(max(size * least, size * room / width - 0.1), 1)
+
+
+def side_mark(side: str, cx: float, cy: float, r: float = 34) -> str:
+    """The two emblems that run through the film: a red sight for the simulated attack, a blue
+    shield with a watching eye for RASD's defence. One of them sits in every caption strip."""
+    s = r / 34
+    if side == "atk":
+        return f'''<g transform="translate({cx},{cy})" fill="none" stroke="{RED}" stroke-width="{5 * s}" stroke-linecap="square">
+    <path d="M0 {-34 * s} L{34 * s} 0 L0 {34 * s} L{-34 * s} 0 Z"/>
+    <path d="M0 {-46 * s}V{-22 * s}M0 {46 * s}V{22 * s}M{-46 * s} 0H{-22 * s}M{46 * s} 0H{22 * s}"/>
+    <circle r="{6 * s}" fill="{RED}" stroke="none"/></g>'''
+    return f'''<g transform="translate({cx},{cy})" fill="none" stroke="{STEEL}" stroke-width="{5 * s}" stroke-linejoin="round">
+    <path d="M0 {-42 * s} L{34 * s} {-30 * s} V{2 * s} C{34 * s} {22 * s} {18 * s} {36 * s} 0 {44 * s} C{-18 * s} {36 * s} {-34 * s} {22 * s} {-34 * s} {2 * s} V{-30 * s} Z"/>
+    <path d="M{-22 * s} 0 Q0 {-24 * s} {22 * s} 0 Q0 {24 * s} {-22 * s} 0 Z" stroke-width="{4 * s}"/>
+    <circle r="{6.5 * s}" fill="{STEEL}" stroke="none"/></g>'''
 
 
 def wordmark(x: float, y: float, scale: float = 1.0, tagline: bool = True) -> str:
@@ -130,10 +172,12 @@ def scene_card(no: str, title: str, summary: str, side: str, of: int = 12) -> st
                    f'fill="{colour if k + 1 == n else SLATE if k + 1 < n else HAIR}"/>' for k in range(of))
     lines = "".join(f'<text x="262" y="{668 + i * 50}" font-family="{F}" font-weight="500" font-size="36" fill="{SUB}">{esc(ln)}</text>'
                     for i, ln in enumerate(wrap(summary, 72)))
+    emblem = side_mark("atk", 298, 360) + side_mark("def", 392, 360) if side == "both" else side_mark(side, 298, 360)
     inner = f'''
   <rect x="0" y="0" width="14" height="{H}" fill="{colour}"/>
   {wordmark(260, 170, 0.75, tagline=False)}
   <text x="{W - 120}" y="620" text-anchor="end" font-family="{F}" font-weight="800" font-size="460" fill="#12161D">{n:02d}</text>
+  {emblem}
   <text x="262" y="452" font-family="{F}" font-weight="800" font-size="28" letter-spacing="10" fill="{colour}">{who}</text>
   <text x="258" y="570" font-family="{F}" font-weight="800" font-size="88" fill="{INK}">{esc(title)}</text>
   {lines}
@@ -143,32 +187,39 @@ def scene_card(no: str, title: str, summary: str, side: str, of: int = 12) -> st
 
 
 def ledger_card(spec: dict) -> str:
-    """The sealed predictions beside what happened: one line a test, and the ones that differ marked."""
-    n = len(spec["rows"])
+    """The sealed predictions beside what happened: one line a test, and the ones that differ marked. With a fourth
+    column, the log each step was read in."""
+    rows = spec["rows"]
+    n = len(rows)
     step = 60 if n <= 8 else 52
     y0 = 262
-    cols = (140, 628, 1086)
-    budg = (40, 40, 46)
-    clip = lambda s, b: s if len(s) <= b else s[: b - 1].rstrip() + "\u2026"
-    head = "".join(f'<text x="{x}" y="212" font-family="{F}" font-weight="700" font-size="19" letter-spacing="4" fill="{SLATE}">{esc(h)}</text>'
+    read = len(spec["columns"]) == 4
+    cols = (140, 566, 982, 1404) if read else (140, 628, 1086)
+    ends = [*cols[1:], 1816]
+    head = "".join(f'<text x="{x}" y="212" font-family="{F}" font-weight="700" font-size="19" letter-spacing="3" fill="{SLATE}">{esc(h)}</text>'
                    for x, h in zip(cols, spec["columns"], strict=True))
     body = ""
     fs = 24 if n <= 8 else 22
-    for k, r in enumerate(spec["rows"]):
+    for k, r in enumerate(rows):
         y = y0 + k * step
         c = {"same": GREEN, "differs": RED, "note": TEAL}[r["tone"]]
-        body += f'''<rect x="112" y="{y - 23}" width="6" height="32" fill="{c}"/>
-  <text x="{cols[0]}" y="{y}" font-family="{F}" font-weight="600" font-size="{fs}" fill="{INK}">{esc(clip(r["name"], budg[0]))}</text>
-  <text x="{cols[1]}" y="{y}" font-family="{F}" font-weight="500" font-size="{fs}" fill="{SUB}">{esc(clip(r["wrote"], budg[1]))}</text>
-  <text x="{cols[2]}" y="{y}" font-family="{F}" font-weight="600" font-size="{fs}" fill="{c}">{esc(clip(r["happened"], budg[2]))}</text>
-  <rect x="112" y="{y + 19}" width="1696" height="1" fill="{HAIR}"/>'''
+        cells = [(r["name"], INK, "600"), (r["wrote"], SUB, "500"), (r["happened"], c, "600")]
+        if read:
+            cells.append((r["read"], TEAL if r.get("dark") else SUB, "500"))
+        body += f'<rect x="112" y="{y - 23}" width="6" height="32" fill="{c}"/>'
+        for (text, colour, weight), x, end in zip(cells, cols, ends, strict=True):
+            size = fit(text, fs, end - x - 24)
+            body += f'''
+  <text x="{x}" y="{y}" font-family="{F}" font-weight="{weight}" font-size="{size}" fill="{colour}">{esc(text)}</text>'''
+        body += f'''
+  <rect x="112" y="{y + 19}" width="1704" height="1" fill="{HAIR}"/>'''
     inner = f'''
   <rect x="0" y="0" width="{W}" height="4" fill="url(#steelfade)"/>
   <text x="138" y="130" font-family="{F}" font-weight="800" font-size="54" fill="{INK}">{esc(spec["title"])}</text>
   {head}
   {body}
-  <text x="138" y="{y0 + len(spec["rows"]) * step + 70}" font-family="{F}" font-weight="700" font-size="34" fill="{INK}">{esc(spec["verdict"])}</text>
-  <text x="138" y="{y0 + len(spec["rows"]) * step + 118}" font-family="{F}" font-weight="500" font-size="26" fill="{SUB}">{esc(spec.get("foot", ""))}</text>
+  <text x="138" y="{y0 + n * step + 70}" font-family="{F}" font-weight="700" font-size="34" fill="{INK}">{esc(spec["verdict"])}</text>
+  <text x="138" y="{y0 + n * step + 118}" font-family="{F}" font-weight="500" font-size="26" fill="{SUB}">{esc(spec.get("foot", ""))}</text>
 '''
     return frame(inner)
 
@@ -255,25 +306,36 @@ def board_card(spec: dict) -> str:
 def band(label: str, text: str, status: str | None, height: int = 136, side: str = "def") -> str:
     """The caption band under the desktop: a strip of its own, never laid over the recording.
 
-    side marks who is acting: "atk" (the attacker) draws the strip's accent in red, "def"
-    (the defender running RASD) keeps the blue identity."""
+    Every strip carries its side's emblem and name in a tinted zone on the left, so a viewer
+    always knows whose move this is: red (the simulated attack) or RASD's blue (the defence).
+    Red means the attacker and nothing else; a RASD detection that fires reads ALERT in blue."""
     accent = RED if side == "atk" else STEEL
-    label_col = RED if side == "atk" else TEAL
+    name1, name2 = ("ATTACK", "SIMULATION") if side == "atk" else ("RASD", "DEFENCE")
+    zone = 300
+    tx = zone + 36
+    cy = height / 2
     chip = ""
+    text_right = 1872
     if status:
-        color = {"PASS": GREEN, "ALERT": RED, "BLIND": SLATE, "MISSED": RED, "BLOCKED": TEAL}.get(status.upper(), STEEL)
+        # Red is reserved for the attacker; a RASD detection reads in its own blue.
+        color = {"PASS": GREEN, "ALERT": STEEL, "SEEN": STEEL, "BLIND": SLATE, "MISSED": RED, "BLOCKED": TEAL}.get(status.upper(), STEEL)
+        text_right = 1536
         chip = f'''
-  <rect x="1580" y="{height / 2 - 26}" width="290" height="52" rx="6" fill="none" stroke="{color}" stroke-width="2"/>
-  <circle cx="1610" cy="{height / 2}" r="7" fill="{color}"/>
-  <text x="1630" y="{height / 2 + 9}" font-family="{F}" font-weight="700" font-size="25" letter-spacing="3"
-        fill="{color}">{esc(str(status).upper())}</text>'''
+  <rect x="1566" y="{cy - 28}" width="306" height="56" rx="8" fill="{color}"/>
+  <text x="1719" y="{cy + 9}" text-anchor="middle" font-family="{F}" font-weight="800" font-size="26" letter-spacing="3"
+        fill="{BG}">{esc(str(status).upper())}</text>'''
+    size = fit(text, 33, text_right - tx)            # a long caption is drawn smaller, never under the chip and never cut
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{height}" viewBox="0 0 {W} {height}">
   <rect width="{W}" height="{height}" fill="{BG}"/>
-  <rect x="0" y="0" width="{W}" height="2" fill="{HAIR}"/>
-  <rect x="0" y="0" width="8" height="{height}" fill="{accent}"/>
-  <text x="48" y="{height / 2 - 14}" font-family="{F}" font-weight="700" font-size="21" letter-spacing="5"
-        fill="{label_col}">{esc(str(label).upper())}</text>
-  <text x="48" y="{height / 2 + 30}" font-family="{F}" font-weight="600" font-size="33" fill="{INK}">{esc(text)}</text>
+  <rect x="0" y="0" width="{zone}" height="{height}" fill="{accent}" fill-opacity="0.13"/>
+  <rect x="0" y="0" width="{W}" height="3" fill="{accent}"/>
+  <rect x="0" y="0" width="7" height="{height}" fill="{accent}"/>
+  {side_mark(side, 66, cy, 29)}
+  <text x="120" y="{cy - 4}" font-family="{F}" font-weight="800" font-size="29" letter-spacing="1" fill="{accent}">{name1}</text>
+  <text x="121" y="{cy + 26}" font-family="{F}" font-weight="600" font-size="18" letter-spacing="3" fill="{INK}">{name2}</text>
+  <text x="{tx}" y="{cy - 14}" font-family="{F}" font-weight="700" font-size="21" letter-spacing="5"
+        fill="{SUB}">{esc(str(label).upper())}</text>
+  <text x="{tx}" y="{cy + 30}" font-family="{F}" font-weight="600" font-size="{size}" fill="{INK}">{esc(text)}</text>
   {chip}
 </svg>'''
 

@@ -1,0 +1,172 @@
+{
+ "name": "s05-hold",
+ "steps": [
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title",
+   "cut": true
+  },
+  {
+   "do": "wait",
+   "s": 0.8,
+   "cut": true
+  },
+  {
+   "do": "type",
+   "text": "schtasks /Delete /TN spawn /F *> $null; cls",
+   "cut": true
+  },
+  {
+   "do": "key",
+   "keys": "Return",
+   "cut": true
+  },
+  {
+   "do": "wait",
+   "s": 3,
+   "cut": true
+  },
+  {
+   "do": "cue",
+   "label": "If they throw him out",
+   "text": "A scheduled task and a run key: two ways back, both looking like nothing.",
+   "side": "atk"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 0.8
+  },
+  {
+   "do": "type",
+   "text": "cls"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 1
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 0.8
+  },
+  {
+   "do": "type",
+   "text": "Invoke-AtomicTest T1053.005 -TestNumbers 2"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 8
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 0.8
+  },
+  {
+   "do": "type",
+   "text": "Invoke-AtomicTest T1547.001 -TestNumbers 1"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 8
+  },
+  {
+   "do": "expect",
+   "spl": "index=sysmon host=FS01 EventCode=1 \"/Create /SC ONCE\" _time>={t0}",
+   "timeout": 90,
+   "least": 1
+  },
+  {
+   "do": "cue",
+   "label": "What he came for",
+   "text": "The payroll of the company, packed with a tool Windows ships with.",
+   "side": "atk"
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 0.8
+  },
+  {
+   "do": "type",
+   "text": "cls"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "type",
+   "text": "dir C:\\Shares\\Finance"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 0.8
+  },
+  {
+   "do": "type",
+   "text": "Invoke-AtomicTest T1560.001 -TestNumbers 11 -InputArgs @{input_file='C:\\Shares\\Finance\\payroll-summary-Oct.csv'; output_file='C:\\Temp\\p.cab'}"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 9
+  },
+  {
+   "do": "expect",
+   "spl": "index=sysmon host=FS01 EventCode=1 makecab _time>={t0}",
+   "timeout": 90,
+   "least": 1
+  }
+ ]
+}

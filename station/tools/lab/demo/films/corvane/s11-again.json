@@ -3,6 +3,16 @@
  "steps": [
   {
    "do": "sh",
+   "cmd": "for i in 1 2 3; do wmctrl -c 'SOC console' || break; sleep 1; done",
+   "cut": true
+  },
+  {
+   "do": "wait",
+   "s": 4,
+   "cut": true
+  },
+  {
+   "do": "sh",
    "cmd": "for i in 1 2 3 4; do wmctrl -c FreeRDP || break; sleep 1; done",
    "cut": true
   },
@@ -24,7 +34,7 @@
   },
   {
    "do": "type",
-   "text": "xfreerdp /v:192.168.56.132 /u:itadmin /p:\"$(cat ~/.loot/fs01)\" /cert:ignore /size:1600x840 >/dev/null 2>&1 &",
+   "text": "(xfreerdp /v:192.168.56.132 /u:itadmin /p:\"$(cat ~/.loot/fs01)\" /cert:ignore /size:1600x840 >/dev/null 2>&1 &)",
    "cut": true
   },
   {
@@ -80,6 +90,16 @@
    "do": "wait",
    "s": 10,
    "cut": true
+  },
+  {
+   "do": "cue",
+   "label": "The second round",
+   "text": "The defender leaves the stolen door open on purpose, and waits behind it.",
+   "side": "def"
+  },
+  {
+   "do": "wait",
+   "s": 5
   },
   {
    "do": "cue",
@@ -192,7 +212,7 @@
   {
    "do": "run",
    "session": "analyst",
-   "cmd": "rasd shadow --filter T1490_shadow_copy_deletion -v | tail -12",
+   "cmd": "rasd shadow --filter T1490_shadow_copy_deletion -v | tail -8",
    "win": "analyst@soc - RASD",
    "hold": 13,
    "timeout": 900,
@@ -211,7 +231,7 @@
   {
    "do": "run",
    "session": "analyst",
-   "cmd": "fold -w 128 /opt/rasd/queries/shadows/spl/T1490_shadow_copy_deletion.quote_inside_recovery_words.spl | head -14; echo",
+   "cmd": "fold -w 170 /opt/rasd/queries/shadows/spl/T1490_shadow_copy_deletion.quote_inside_recovery_words.spl | head -14; echo",
    "win": "analyst@soc - RASD",
    "hold": 8,
    "timeout": 900,
