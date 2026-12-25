@@ -34,6 +34,44 @@ parts = load("parts")
 qa = load("qa")
 films = load("build_filmscript")
 arrive = load("arrive")
+brand = load("brand")
+desk_edit = load("desk_edit")
+sheets = load("review_sheets")
+export_window = load("export-window")
+
+
+class TheCut(unittest.TestCase):
+    def test_a_hidden_wait_is_dropped_and_not_shown_faster(self):
+        """Ten seconds of the recorder's own reconnecting stood at the head of two scenes."""
+        tl = [{"event": "start", "t": 0.0}, {"event": "wait", "step": 0, "t": 1.0, "cut": True}, {"event": "wait", "step": 1, "t": 61.0},
+              {"event": "key", "step": 2, "t": 121.0}]
+        pieces = desk_edit.stretches(tl, 125.0)
+        self.assertEqual([p for p in pieces if p[2] == 0.0], [(1.0, 61.0, 0.0)])
+        self.assertFalse([p for p in pieces if p[2] > 1 and p[0] < 61.0], pieces)
+        self.assertAlmostEqual(desk_edit.remap(61.0, pieces), 1.0)
+
+    def test_a_caption_is_drawn_smaller_and_never_under_its_chip(self):
+        long = "The gap has a first minute and a last one. Inside it, no quiet rule counts as proof."
+        size = brand.fit(long, 33, 1200)
+        self.assertLess(size, 33)
+        self.assertLessEqual(brand.text_px(long, size), 1200)
+        self.assertEqual(brand.fit("short", 33, 1200), 33)
+        self.assertNotIn("textLength", brand.band("L", long, "BLIND"))
+
+    def test_every_caption_that_stays_has_a_frame_to_look_at(self):
+        with tempfile.TemporaryDirectory() as d:
+            index = Path(d) / "f.timestamp_index.md"
+            index.write_text("# f\n\n| Time | On screen |\n|---|---|\n| 00:00 | clip: signature |\n| 00:12 | card: The seal |\n"
+                             "| 00:18 | A: one |\n| 00:18 | B: two **ALERT** |\n| 01:05 | C: three |\n", encoding="utf-8")
+            self.assertEqual(sheets.shots(index, 70.0), [(10.4, "clip: signature"), (16.4, "card: The seal"), (63.4, "B: two **ALERT**"), (68.4, "C: three")])
+
+
+class TheExport(unittest.TestCase):
+    def test_a_machine_that_is_not_the_company_s_is_left_out_by_name(self):
+        self.assertIn(') NOT host="kali" | fields', export_window.search(["kali"]))
+        self.assertNotIn("NOT", export_window.search([]))
+        with self.assertRaises(SystemExit):
+            export_window.search(['kali" OR index="*'])
 
 
 class Parts(unittest.TestCase):
@@ -220,25 +258,26 @@ class Inbox(unittest.TestCase):
 class ResultPages(unittest.TestCase):
     """The film's two result pages say what the run's own files hold, and stop when a figure is missing."""
 
+    # test, step, sealed, start, verdict, rules that fired, why others did not, the logs its records were in
     STEPS: ClassVar[list[tuple]] = [
-        ("T1087.002-1", "accounts listed", "none", "10:05:00", "as expected", [], []),
+        ("T1087.002-1", "accounts listed", "none", "10:05:00", "as expected", [], [], ["Security", "Sysmon"]),
         ("T1003.001-2", "memory dumped", "T1218.011_rundll32_suspicious_execution", "10:10:00", "not as expected", [],
-         ["no record of the step is in the export"]),
-        ("T1490-1", "copies deleted", "T1490_shadow_copy_deletion", "10:40:00", "not as expected", [],
-         ["no record of the step is in the export"]),
+         ["no record of the step is in the export"], []),
+        ("T1490-1", "copies deleted", "T1490_shadow_copy_deletion", "10:40:00", "as expected", ["T1490_shadow_copy_deletion"], [],
+         ["PowerShell", "Security"]),
         ("T1685.005-1", "log cleared", "T1685.005_event_log_clearing", "11:20:00", "not as expected", [],
-         ["its record was read and the condition did not hold"]),
+         ["its record was read and the condition did not hold"], ["Security", "Sysmon"]),
     ]
 
-    def lay(self, tmp: Path, blocked: int = 1) -> tuple[Path, Path]:
+    def lay(self, tmp: Path) -> tuple[Path, Path]:
         case, rec = tmp / "case", tmp / "rec"
         case.mkdir()
         rec.mkdir()
-        rows = [{"test": t, "id": i, "expect": e, "by": "hand" if t.startswith("T1003") else "atomic"} for t, i, e, *_ in self.STEPS]
+        rows = [{"test": t, "id": i, "host": "FS01", "expect": e, "by": "hand" if t.startswith("T1003") else "atomic"} for t, i, e, *_ in self.STEPS]
         (case / "predictions.yml").write_text(json.dumps({"steps": rows}), encoding="utf-8")
         (case / "verdict.json").write_text(json.dumps({"steps": [
-            {"id": i, "start": f"2026-12-24T{at}Z", "verdict": v, "fired": [{"key": k} for k in fired],
-             "missed": [{"rule": e, "why": w} for w in why]} for _t, i, e, at, v, fired, why in self.STEPS]}), encoding="utf-8")
+            {"id": i, "start": f"2026-12-24T{at}Z", "verdict": v, "fired": [{"key": k} for k in fired], "logs": logs, "records": 2 * len(logs),
+             "missed": [{"rule": e, "why": w} for w in why]} for _t, i, e, at, v, fired, why, logs in self.STEPS]}), encoding="utf-8")
         (case / "health.txt").write_text("2 blind \u00b7 16 degraded \u00b7 5 healthy\n", encoding="utf-8")
         (case / "silence.txt").write_text("32 attested \u00b7 1 break in the record\n", encoding="utf-8")
         said = {"s01-seal": "RASD-Deceive \u00b7 11 decoys \u00b7 7 deception detections\n10 variants: 5 proven, 3 known gaps\n"
@@ -247,8 +286,7 @@ class ResultPages(unittest.TestCase):
                 "s11-again": "1 shadows \u00b7 3 known gaps: 3 closed, 0 open\n"}
         for act, text in said.items():
             (rec / f"{act}.transcript.txt").write_text(text, encoding="utf-8")
-        lines = {"s03-memory": [{"event": "expect", "rows": blocked, "utc": "2026-12-24T10:11:00Z"}],
-                 "s06-dark": [{"event": "type", "cut": True, "utc": "2026-12-24T10:19:00Z"},
+        lines = {"s06-dark": [{"event": "type", "cut": True, "utc": "2026-12-24T10:19:00Z"},
                               {"event": "type", "utc": "2026-12-24T10:20:00Z"}],
                  "s08-silence": [{"event": "expect", "rows": 1, "utc": "2026-12-24T11:00:00Z"}]}
         for act, rows in lines.items():
@@ -266,20 +304,30 @@ class ResultPages(unittest.TestCase):
             mod.main()
         return json.loads((out / "ledger.json").read_text(encoding="utf-8"))
 
-    def test_each_row_says_why_it_differs(self) -> None:
+    def test_each_row_says_what_fired_and_in_which_log_it_was_read(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             case, rec = self.lay(Path(d))
             page = self.build(case, rec, Path(d))
-            self.assertEqual([r["tone"] for r in page["rows"]], ["same", "note", "note", "differs"])
-            self.assertIn("antivirus", page["rows"][1]["happened"])
+            self.assertEqual([r["tone"] for r in page["rows"]], ["same", "differs", "same", "differs"])
+            self.assertEqual([r["happened"] for r in page["rows"]],
+                             ["nothing, as written", "no record of it", "shadow-copy deletion", "quiet: log-clearing command"])
+            self.assertEqual([r["read"] for r in page["rows"]],
+                             ["Sysmon and Security", "nowhere", "Security, sensor off", "Sysmon and Security"])
             self.assertIn("by hand", page["rows"][1]["name"])
-            self.assertIn("sensor was off", page["rows"][2]["happened"])
-            self.assertTrue(page["verdict"].startswith("1 of 4"))
+            self.assertEqual(page["verdict"], "2 of 4 came out as sealed.")
+            self.assertEqual(page["foot"], [
+                "One raised the rules it was written to raise. One was written down as quiet, and stayed quiet.",
+                "One ran with the sensor off: Windows' own logs had kept it, and RASD read it there."])
 
-    def test_a_dump_nothing_blocked_is_a_miss(self) -> None:
+    def test_a_record_that_was_there_is_never_called_missing(self) -> None:
+        """The first cut of the film said "no record: the sensor was off" of a step whose two records were in the export."""
         with tempfile.TemporaryDirectory() as d:
-            case, rec = self.lay(Path(d), blocked=0)
-            self.assertEqual(self.build(case, rec, Path(d))["rows"][1]["tone"], "differs")
+            case, rec = self.lay(Path(d))
+            doc = json.loads((case / "verdict.json").read_text(encoding="utf-8"))
+            doc["steps"][2].update(verdict="not as expected", fired=[], missed=[{"rule": "T1490_shadow_copy_deletion", "why": "its record holds other names"}])
+            (case / "verdict.json").write_text(json.dumps(doc), encoding="utf-8")
+            row = self.build(case, rec, Path(d))["rows"][2]
+            self.assertEqual((row["tone"], row["happened"]), ("differs", "quiet: shadow-copy deletion"))
 
     def test_a_missing_figure_stops_the_page(self) -> None:
         with tempfile.TemporaryDirectory() as d:

@@ -98,11 +98,13 @@ def verdict_of(rows: list[dict]) -> tuple[str, list[str]]:
     same = [r for r in rows if r["tone"] == "same"]
     loud = sum(r["raised_a_rule"] for r in same)
     dark = [r for r in rows if r["dark"]]
-    foot = [f"{word(loud).capitalize()} raised the rules they were written to raise. {word(len(same) - loud).capitalize()} were written down as quiet, and stayed quiet."]
+    still = len(same) - loud
+    foot = [f"{word(loud).capitalize()} raised the rules {'it was' if loud == 1 else 'they were'} written to raise. "
+            f"{word(still).capitalize()} {'was' if still == 1 else 'were'} written down as quiet, and stayed quiet."]
     if dark:
-        kept = sum(1 for r in dark if r["records"])
+        kept, it = sum(1 for r in dark if r["records"]), "it" if len(dark) == 1 else "them"
         foot.append(f"{word(len(dark)).capitalize()} ran with the sensor off: "
-                    + ("Windows' own logs had kept them, and RASD read them there." if kept == len(dark) else f"Windows' own logs had kept {word(kept)}."))
+                    + (f"Windows' own logs had kept {it}, and RASD read {it} there." if kept == len(dark) else f"Windows' own logs had kept {word(kept)}."))
     return f"{len(same)} of {len(rows)} came out as sealed.", foot
 
 
