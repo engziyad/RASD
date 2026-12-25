@@ -401,6 +401,7 @@ class Verdicts(unittest.TestCase):
         v = verdict(base, stopped, LOGON, until=self.day)
         self.assertEqual(v.verdict, "blind")
         self.assertIn("windows/security event 4771: every host that sent it is silent (dc01 still sends other events", v.findings[-1].text)
+        self.assertRegex(v.findings[-1].text, r"the baseline saw about \d+ events of its channel, security, over the same hours")
 
     def test_an_event_never_seen_is_judged_by_its_log_sources_channel(self):
         base = stretch(TUESDAY, FRIDAY, 20, lambda t: security(t, "dc01", 4625)) + stretch(TUESDAY, FRIDAY, 20,
@@ -409,6 +410,7 @@ class Verdicts(unittest.TestCase):
         v = verdict(base, today, CLEARED)
         self.assertEqual((v.verdict, checks(v)), ("degraded", [("silent", "degraded")]))
         self.assertIn("windows/security event 1102: 1 of 2 hosts silent (ws01 sends nothing at all)", v.findings[1].text)
+        self.assertRegex(v.findings[1].text, r"about \d+ events of its channel, security,", "nobody was owed a cleared log")
         self.assertIn("never seen in the baseline; judged by its channel, security (2 hosts)", v.findings[0].text)
         v = verdict(self.base, office(FRIDAY, self.day), CLEARED)
         self.assertEqual(v.verdict, "unknown")
