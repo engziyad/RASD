@@ -10,6 +10,11 @@
    "s": 4
   },
   {
+   "do": "side",
+   "side": "def",
+   "cut": true
+  },
+  {
    "do": "focus",
    "win": "Google Chrome",
    "where": "body"
@@ -21,6 +26,14 @@
   {
    "do": "wait",
    "s": 8
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+0 ctrl+equal ctrl+equal"
+  },
+  {
+   "do": "wait",
+   "s": 1
   },
   {
    "do": "click",
@@ -35,26 +48,58 @@
    "optional": true
   },
   {
-   "do": "prep",
-   "cmd": "cp /opt/rasd/tools/lab/demo/films/corvane/predictions.yml /opt/rasd/tools/lab/demo/films/corvane/assets.csv ~/case/; rm -rf ~/case/extra; cd ~/case && rm -f predictions.seal sealed.at run.yml run.results.json verdict.json alerts.csv health.txt silence.txt scan.txt healthy.jsonl now.jsonl intrusion.jsonl; rm -f /var/lib/rasd-demo/inbox/atomic* /var/lib/rasd-demo/inbox/rasd-shell-*; ssh -o BatchMode=yes kali@192.168.56.128 \"rm -rf ~/op; mkdir -p ~/op\" 2>/dev/null"
-  },
-  {
    "do": "focus",
-   "win": "kali - attacker console",
+   "win": "Google Chrome",
    "where": "body"
   },
   {
-   "do": "key",
-   "keys": "ctrl+l"
+   "do": "url",
+   "url": "github.com/engziyad/RASD/blob/assurance-model/detect/detections/T1490_shadow_copy_deletion/rule.yml"
   },
   {
-   "do": "run",
-   "session": "kali",
-   "cmd": "mkdir -p ~/op && cd ~/op; clear",
-   "win": "kali - attacker console",
-   "hold": 1,
-   "timeout": 900,
-   "speed": 1.0
+   "do": "wait",
+   "s": 6
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+0 ctrl+equal ctrl+equal"
+  },
+  {
+   "do": "wait",
+   "s": 1
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "file:///home/analyst/case/assets.csv"
+  },
+  {
+   "do": "wait",
+   "s": 3
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+0 ctrl+equal ctrl+equal"
+  },
+  {
+   "do": "wait",
+   "s": 1
+  },
+  {
+   "do": "url",
+   "url": "127.0.0.1:8001/en-US/app/search/search"
+  },
+  {
+   "do": "wait",
+   "s": 4
+  },
+  {
+   "do": "prep",
+   "cmd": "cp /opt/rasd/tools/lab/demo/films/corvane/predictions.yml /opt/rasd/tools/lab/demo/films/corvane/assets.csv ~/case/; rm -rf ~/case/extra; cd ~/case && rm -f predictions.seal sealed.at run.yml run.results.json verdict.json alerts.csv health.txt silence.txt scan.txt healthy.jsonl now.jsonl intrusion.jsonl; rm -f /var/lib/rasd-demo/inbox/atomic* /var/lib/rasd-demo/inbox/rasd-shell-*; ssh -o BatchMode=yes kali@192.168.56.128 \"rm -rf ~/op; mkdir -p ~/op\" 2>/dev/null"
   },
   {
    "do": "focus",
@@ -88,6 +133,44 @@
    "do": "rdp_shell",
    "win": "SOC console",
    "sensor": true
+  },
+  {
+   "do": "focus",
+   "win": "SOC console",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 0.8
+  },
+  {
+   "do": "type",
+   "text": "cls"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "type",
+   "text": "$k='HKCU:\\Console'; foreach($p in $k,\"$k\\%SystemRoot%_System32_WindowsPowerShell_v1.0_powershell.exe\"){ if(Test-Path $p){ sp $p FaceName 'Consolas'; sp $p FontFamily 54; sp $p FontSize 0x160000; sp $p WindowPosition 0x40058 } }; exit"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "rdp_shell",
+   "win": "SOC console",
+   "fresh": true
   },
   {
    "do": "focus",
@@ -150,6 +233,29 @@
   {
    "do": "key",
    "keys": "ctrl+l"
+  },
+  {
+   "do": "side",
+   "side": "atk",
+   "cut": true
+  },
+  {
+   "do": "focus",
+   "win": "kali - attacker console",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "kali",
+   "cmd": "mkdir -p ~/op && cd ~/op; clear",
+   "win": "kali - attacker console",
+   "hold": 1,
+   "timeout": 900,
+   "speed": 1.0
   }
  ]
 }

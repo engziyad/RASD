@@ -2,13 +2,9 @@
  "name": "s01-seal",
  "steps": [
   {
-   "do": "focus",
-   "win": "analyst@soc - RASD",
-   "where": "body"
-  },
-  {
-   "do": "key",
-   "keys": "ctrl+l"
+   "do": "side",
+   "side": "def",
+   "cut": true
   },
   {
    "do": "cue",

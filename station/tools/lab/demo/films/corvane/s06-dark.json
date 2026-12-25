@@ -2,6 +2,11 @@
  "name": "s06-dark",
  "steps": [
   {
+   "do": "side",
+   "side": "atk",
+   "cut": true
+  },
+  {
    "do": "sh",
    "cmd": "for i in 1 2 3 4; do wmctrl -c FreeRDP || break; sleep 1; done",
    "cut": true

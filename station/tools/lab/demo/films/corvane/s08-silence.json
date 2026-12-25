@@ -2,6 +2,11 @@
  "name": "s08-silence",
  "steps": [
   {
+   "do": "side",
+   "side": "def",
+   "cut": true
+  },
+  {
    "do": "cue",
    "label": "The control room",
    "text": "He blinded the server. He did not know that RASD listens for silence itself.",

@@ -2,6 +2,17 @@
  "name": "s02-entry",
  "steps": [
   {
+   "do": "side",
+   "side": "atk",
+   "cut": true
+  },
+  {
+   "do": "cue",
+   "label": "The way in",
+   "text": "Two stolen passwords: one server's administrator, one employee. First, which door is open?",
+   "side": "atk"
+  },
+  {
    "do": "focus",
    "win": "kali - attacker console",
    "where": "body"
@@ -9,12 +20,6 @@
   {
    "do": "key",
    "keys": "ctrl+l"
-  },
-  {
-   "do": "cue",
-   "label": "The way in",
-   "text": "Two stolen passwords: one server's administrator, one employee. First, which door is open?",
-   "side": "atk"
   },
   {
    "do": "run",

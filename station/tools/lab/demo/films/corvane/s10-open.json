@@ -2,6 +2,11 @@
  "name": "s10-open",
  "steps": [
   {
+   "do": "side",
+   "side": "def",
+   "cut": true
+  },
+  {
    "do": "cue",
    "label": "Open the seal",
    "text": "Same file, same fingerprint. Not one letter changed since before the attack.",

@@ -2,6 +2,11 @@
  "name": "s12-decide",
  "steps": [
   {
+   "do": "side",
+   "side": "def",
+   "cut": true
+  },
+  {
    "do": "cue",
    "label": "The decision",
    "text": "All the techniques at once, on this intrusion's logs. What they tell each other:",

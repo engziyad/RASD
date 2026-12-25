@@ -2,6 +2,11 @@
  "name": "s05-hold",
  "steps": [
   {
+   "do": "side",
+   "side": "atk",
+   "cut": true
+  },
+  {
    "do": "focus",
    "win": "FreeRDP",
    "where": "title",

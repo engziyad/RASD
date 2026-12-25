@@ -2,6 +2,11 @@
  "name": "s09-thread",
  "steps": [
   {
+   "do": "side",
+   "side": "def",
+   "cut": true
+  },
+  {
    "do": "cue",
    "label": "Pull the thread",
    "text": "What did the SIEM raise, from the first step until now?",
