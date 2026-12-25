@@ -222,6 +222,7 @@ def assess(events: list[dict], quiet: dict, res: dict, m: dict | None = None, ro
         book = blindpath.book_with(extra)
         route_model, _joined = blindpath.watching(route_model, book, extra)
     stage_of = stages_of(route_model)
+    decoys = {tw.detection for tw in route_model.tripwires}
     hours = float(window_hours if window_hours is not None else m["window_hours"])
     alerts = []
     canaries = sum(1 for a in quiet.get("alerts") or [] if a.get("canary"))
@@ -230,6 +231,7 @@ def assess(events: list[dict], quiet: dict, res: dict, m: dict | None = None, ro
             continue                    # a rule that fired on `rasd canary`'s own record is no step of an intrusion
         on = acting_host(a, book, res["hosts"])
         alerts.append({"rule": a["rule"], "time": datetime.strptime(a["time"], STAMP), "host": on, "seen_on": a.get("host"),
+                       "client": str(a.get("entity") or "").removeprefix("::ffff:"),
                        "stage": stage_of.get(a["rule"]), "summary": a.get("summary", ""), "yours": bool(a.get("yours"))})
     titles = {s["id"]: s["title"] for s in res["stages"]}
     records = Records(events)
@@ -243,9 +245,11 @@ def assess(events: list[dict], quiet: dict, res: dict, m: dict | None = None, ro
             row["yours"] = True
         if a["stage"] is None:
             row["note"] = ("a rule of yours that fires on no act the route walks: it implies no earlier step" if a["yours"] else
-                           "a decoy with no stage on the route: it implies no earlier step")
+                           "a decoy with no stage on the route: it implies no earlier step" if a["rule"] in decoys else
+                           "an act past the end of the route: the model ties no earlier step to it")
         elif a["host"] is None:
-            row["note"] = "the host the step was taken on is not a host of this export"
+            row["note"] = (f"the step was taken on {a['client']}, which is not a host of this export" if a["client"] not in ("", "-") else
+                           "the host the step was taken on is not a host of this export")
         else:
             lo = a["time"] - timedelta(hours=hours)
             for leg in implied(a["stage"], a["host"], res, m):
@@ -371,25 +375,39 @@ def with_block(text: str, block: str) -> str:
     return text.split(START)[0] + block + text.split(END, 1)[1]
 
 
+def told(r: dict) -> list[str]:
+    """What is printed under one alert: the steps it implies, seen or not, or why it implies none."""
+    if not r["before"]:
+        return [f"    {DIM}{r.get('note') or 'implies nothing earlier: it is the first leg of the route'}{RESET}"]
+    out = []
+    for s in r["before"]:
+        if s["seen"]:
+            by = s["by"][0]
+            out.append(f"    {GREEN}seen{RESET}      {s['title']} ({_hosts(s['hosts'])}) · {by['time'][11:]} {by['rule']}")
+            continue
+        out.append(f"    {RED}no alert{RESET}  {s['title']} ({_hosts(s['hosts'])})")
+        for p, hosts in place_groups(s):
+            out.append(f"              {YELLOW}{_hosts(hosts)}{RESET}")
+            out += [f"                - {line}" for line in place_lines(p)]
+    return out
+
+
 def print_report(res: dict) -> None:
     print(f"{BOLD}RASD-Infer · the steps an alert implies, and how each unseen one passed{RESET}")
     print(f"{DIM}{res['records']} records · {len(res['hosts'])} hosts · {res['window']['start']} to {res['window']['end']} UTC · "
           f"an earlier alert counts for {res['window_hours']:g} h{RESET}\n")
+    # one act can raise its rule several times in a row (a ticket for every service): told once, with how many
+    groups: list[tuple[dict, list[str], list[dict]]] = []
     for r in res["alerts"]:
-        print(f"{BOLD}{r['time'][5:]}  {_short(str(r['host']))}  {r['rule']}{' (yours)' if r.get('yours') else ''}{RESET}  {DIM}{r['stage_title']}{RESET}")
-        if not r["before"]:
-            print(f"    {DIM}{r.get('note') or 'implies nothing earlier: it is the first leg of the route'}{RESET}")
-            continue
-        for s in r["before"]:
-            if s["seen"]:
-                by = s["by"][0]
-                print(f"    {GREEN}seen{RESET}      {s['title']} ({_hosts(s['hosts'])}) · {by['time'][11:]} {by['rule']}")
-                continue
-            print(f"    {RED}no alert{RESET}  {s['title']} ({_hosts(s['hosts'])})")
-            for p, hosts in place_groups(s):
-                print(f"              {YELLOW}{_hosts(hosts)}{RESET}")
-                for line in place_lines(p):
-                    print(f"                - {line}")
+        body = told(r)
+        if groups and body == groups[-1][1] and (r["rule"], r["host"]) == (groups[-1][0]["rule"], groups[-1][0]["host"]):
+            groups[-1][2].append(r)
+        else:
+            groups.append((r, body, [r]))
+    for r, body, same in groups:
+        more = f"  {DIM}· {len(same)} alerts, the last at {same[-1]['time'][11:]}{RESET}" if len(same) > 1 else ""
+        print(f"{BOLD}{r['time'][5:]}  {_short(str(r['host']))}  {r['rule']}{' (yours)' if r.get('yours') else ''}{RESET}  {DIM}{r['stage_title']}{RESET}{more}")
+        print("\n".join(body))
     print(f"\n{summary_line(res)}")
     y = res.get("yours")
     if y:

@@ -1,5 +1,7 @@
 """RASD-Infer: an alert implies the steps the route puts before it, and each one that raised no alert is
 answered with what RASD-Silence, RASD-Blindpath and RASD-Shadow prove about it there."""
+import contextlib
+import io
 import os
 import sys
 import tempfile
@@ -56,6 +58,30 @@ class SampleFleet(unittest.TestCase):
         res = infer.assess(events, {**real, "alerts": quiet["alerts"]}, blindpath.assess(real, assets=assets))
         self.assertEqual((res["counts"]["alerts"], res["counts"]["canary_alerts"], res["counts"]["steps"]), (0, 1, 0))
         self.assertIn("1 alert(s) on canary records left out", infer.summary_line(res))
+
+    def alerts_only(self, rows: list[dict]) -> dict:
+        """The sample fleet's own answer with these alerts in place of its own."""
+        events, used = profiles.apply(load_jsonl(silence.SAMPLE_EXPORT), None)
+        assets = load_assets(str(silence.SAMPLE_ASSETS))
+        real = silence.assess(events, assets=assets, profile=used)
+        return infer.assess(events, {**real, "alerts": rows}, blindpath.assess(real, assets=assets))
+
+    def test_a_step_taken_on_a_machine_that_is_not_ours_names_the_machine(self):
+        """The lab's film: seven tickets were asked for from the intruder's own machine, and the answer did not say which."""
+        asked = [{"rule": "T1558.003_kerberoasting_rc4_tgs", "time": f"2026-11-03 05:00:0{k}", "host": "DC01.corp.lab",
+                  "entity": "::ffff:192.168.56.128", "summary": "ticket"} for k in range(3)]
+        res = self.alerts_only(asked)
+        self.assertEqual({r["note"] for r in res["alerts"]}, {"the step was taken on 192.168.56.128, which is not a host of this export"})
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            infer.print_report(res)
+        text = out.getvalue()
+        self.assertEqual(text.count("T1558.003_kerberoasting_rc4_tgs"), 1, "one act that raised its rule three times is told once")
+        self.assertIn("3 alerts, the last at 05:00:02", text)
+
+    def test_an_act_past_the_end_of_the_route_is_not_called_a_decoy(self):
+        res = self.alerts_only([{"rule": "T1490_shadow_copy_deletion", "time": "2026-11-03 05:00:00", "host": "WS07.corp.lab", "summary": "copies"}])
+        self.assertEqual(res["alerts"][0]["note"], "an act past the end of the route: the model ties no earlier step to it")
 
     def test_an_earlier_alert_on_the_same_host_is_sight_of_the_earlier_step(self):
         lsass = next(a for a in self.res["alerts"] if a["rule"] == "T1003.001_lsass_memory_access")
