@@ -38,7 +38,7 @@
   },
   {
    "do": "type",
-   "text": "index=rasd_alerts sourcetype=rasd:health earliest=-120m | rex \"host=\\\"(?<server>[^\\\"]+)\" | table _time rasd_health subject server | sort _time",
+   "text": "index=rasd_alerts sourcetype=rasd:health earliest=-30m | rex \"host=\\\"(?<server>[^\\\"]+)\" | table _time rasd_health subject server | sort _time",
    "speed": 1.4
   },
   {
@@ -51,7 +51,7 @@
   },
   {
    "do": "wait_page",
-   "text": "silent",
+   "text": "FS01",
    "rerun": "[aria-label=\"Search Button\"]",
    "every": 20,
    "timeout": 900,
@@ -70,7 +70,7 @@
   },
   {
    "do": "wait",
-   "s": 5
+   "s": 6
   },
   {
    "do": "focus",
@@ -79,7 +79,7 @@
   },
   {
    "do": "js",
-   "expr": "location.href='http://127.0.0.1:8001/en-US/app/search/search?earliest=-70m&latest=now&display.page.search.mode=fast&display.general.type=visualizations&display.page.search.tab=visualizations&display.visualizations.type=charting&display.visualizations.charting.chart=column&q='+encodeURIComponent('search '+\"| tstats count where index=sysmon host=FS01 by _time span=1m\"); 1"
+   "expr": "location.href='http://127.0.0.1:8001/en-US/app/search/search?earliest=-70m&latest=now&display.page.search.mode=fast&display.general.type=visualizations&display.page.search.tab=visualizations&display.visualizations.type=charting&display.visualizations.charting.chart=line&display.visualizations.charting.fieldColors={\"FS01\":0x4C9AFF,\"LAB-DC01\":0x6B7688}&q='+encodeURIComponent('search '+\"| tstats count where index=sysmon OR index=wineventlog by _time host span=1m | timechart span=1m sum(count) by host | fillnull value=0\"); 1"
   },
   {
    "do": "wait",
@@ -88,17 +88,17 @@
   {
    "do": "cue",
    "label": "A flat line",
-   "text": "A quiet server still talks. This one stopped in the middle of a sentence.",
+   "text": "The domain controller still talks. The file server stopped in the middle of a sentence.",
    "side": "def"
   },
   {
    "do": "wait",
-   "s": 7
+   "s": 9
   },
   {
    "do": "cue",
    "label": "Health",
-   "text": "The watchdog that found it is Health, running in the SIEM. What does it watch, feed by feed?",
+   "text": "The watchdog is Health, running in the SIEM. What did this server take with it?",
    "side": "def"
   },
   {
@@ -113,7 +113,7 @@
   {
    "do": "run",
    "session": "analyst",
-   "cmd": "python3 /opt/rasd/tools/lab/demo/export-window.py --since=-10m --out now.jsonl",
+   "cmd": "export-window --since=-10m --out now.jsonl",
    "win": "analyst@soc - RASD",
    "hold": 3,
    "timeout": 900,
@@ -123,28 +123,65 @@
   {
    "do": "run",
    "session": "analyst",
-   "cmd": "rasd health now.jsonl --baseline healthy.jsonl > health.txt; grep -E 'HEALTHY|DEGRADED|BLIND' health.txt | colrm 120 | sed -n 1,12p; tail -2 health.txt",
+   "cmd": "rasd health now.jsonl --baseline healthy.jsonl > health.txt; grep -E '^  silent|healthy \u00b7' health.txt",
    "win": "analyst@soc - RASD",
-   "hold": 13,
+   "hold": 8,
    "timeout": 900,
    "speed": 1.0,
-   "must": "[1-9]\\d* healthy"
+   "must": "sends nothing at all"
   },
   {
    "do": "cue",
    "label": "Health",
-   "text": "Other hosts keep those indexes fed; the watchdog above caught this host's silence.",
+   "text": "It names the server, feed by feed. Every rule that read it is now weaker, or blind.",
    "side": "def"
+  },
+  {
+   "do": "wait",
+   "s": 9
   },
   {
    "do": "cue",
    "label": "Lights on",
-   "text": "He turns the sensor and the courier back on, and asks for what was held back",
+   "text": "He opens the server himself, and turns the sensor and the courier back on.",
    "side": "def"
   },
   {
    "do": "focus",
-   "win": "FreeRDP",
+   "win": "analyst@soc - RASD",
+   "where": "body"
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+l"
+  },
+  {
+   "do": "run",
+   "session": "analyst",
+   "cmd": "server-console 192.168.56.132",
+   "win": "analyst@soc - RASD",
+   "hold": 1,
+   "timeout": 900,
+   "speed": 1.0
+  },
+  {
+   "do": "sh",
+   "cmd": "true",
+   "wait_win": "SOC console",
+   "timeout": 90
+  },
+  {
+   "do": "wait",
+   "s": 14
+  },
+  {
+   "do": "rdp_shell",
+   "win": "SOC console",
+   "sensor": false
+  },
+  {
+   "do": "focus",
+   "win": "SOC console",
    "where": "title"
   },
   {
@@ -194,6 +231,83 @@
    "least": 1
   },
   {
+   "do": "expect",
+   "spl": "index=wineventlog host=FS01 EventCode=4688 \"delete shadows /all /quiet\" earliest=-40m",
+   "timeout": 240,
+   "least": 1
+  },
+  {
+   "do": "cue",
+   "label": "The second log",
+   "text": "The sensor was off. Windows keeps a log of its own, and the courier now brings it in.",
+   "side": "def"
+  },
+  {
+   "do": "focus",
+   "win": "Google Chrome",
+   "where": "body"
+  },
+  {
+   "do": "url",
+   "url": "127.0.0.1:8001/en-US/app/search/search"
+  },
+  {
+   "do": "wait",
+   "s": 5
+  },
+  {
+   "do": "click",
+   "sel": ".ace_editor"
+  },
+  {
+   "do": "js",
+   "expr": "(function(){const t=document.querySelector('.ace_text-input'); if(t){t.focus(); return 'focused'} return 'none'})()"
+  },
+  {
+   "do": "wait",
+   "s": 0.4
+  },
+  {
+   "do": "key",
+   "keys": "ctrl+a BackSpace"
+  },
+  {
+   "do": "type",
+   "text": "index=wineventlog host=FS01 EventCode=4688 earliest=-40m (\"delete shadows\" OR \"cl System\") | table _time NewProcessName CommandLine | sort _time",
+   "speed": 1.4
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 3
+  },
+  {
+   "do": "wait_page",
+   "text": "vssadmin.exe",
+   "rerun": "[aria-label=\"Search Button\"]",
+   "every": 20,
+   "timeout": 900,
+   "require": true
+  },
+  {
+   "do": "wait",
+   "s": 10
+  },
+  {
+   "do": "cue",
+   "label": "The second log",
+   "text": "The backups deleted, the log emptied: every command, with its minute.",
+   "side": "def",
+   "status": "SEEN"
+  },
+  {
+   "do": "wait",
+   "s": 9
+  },
+  {
    "do": "wait",
    "s": 330,
    "cut": true
@@ -216,7 +330,7 @@
   {
    "do": "run",
    "session": "analyst",
-   "cmd": "python3 /opt/rasd/tools/lab/demo/export-window.py --since=-140m --out night.jsonl",
+   "cmd": "export-window --since=-100m --out intrusion.jsonl",
    "win": "analyst@soc - RASD",
    "hold": 3,
    "timeout": 900,
@@ -226,7 +340,7 @@
   {
    "do": "run",
    "session": "analyst",
-   "cmd": "rasd silence night.jsonl --profile auto --html silence.html > silence.txt; sed -n '/Breaks in the record/,$p' silence.txt | fold -s -w 126 | tail -26",
+   "cmd": "rasd silence intrusion.jsonl --profile windows-security-4688 --html silence.html > silence.txt; sed -n '/Breaks in the record/,/breaks* in the record/p' silence.txt",
    "win": "analyst@soc - RASD",
    "hold": 13,
    "timeout": 900,
@@ -273,7 +387,7 @@
   {
    "do": "cue",
    "label": "Silence",
-   "text": "The gap has a first minute and a last one. Inside it, no quiet rule counts as proof.",
+   "text": "The gap has a first minute and a last. Inside it, no quiet is proof.",
    "side": "def",
    "status": "BLIND"
   },

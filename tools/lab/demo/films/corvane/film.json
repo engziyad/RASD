@@ -30,7 +30,7 @@
    "no": "3",
    "title": "The guarded door",
    "side": "atk",
-   "summary": "The fast way to every password in the building, if nobody is standing there.",
+   "summary": "The fast way to the password of everyone who signed in here, if nobody is standing there.",
    "seconds": 6
   },
   {
@@ -74,7 +74,7 @@
    "no": "7",
    "title": "The blow",
    "side": "atk",
-   "summary": "Nobody is watching now.",
+   "summary": "He is sure that nobody is watching now.",
    "seconds": 6
   },
   {
@@ -85,7 +85,7 @@
    "no": "8",
    "title": "Silence is not proof",
    "side": "def",
-   "summary": "Quiet screens can mean a safe night, or a hand over the camera.",
+   "summary": "A quiet screen can mean that all is well, or a hand over the camera.",
    "seconds": 6
   },
   {

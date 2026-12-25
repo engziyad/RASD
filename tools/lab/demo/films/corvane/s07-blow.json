@@ -166,7 +166,7 @@
   {
    "do": "cue",
    "label": "The letter",
-   "text": "What the staff would find in the morning",
+   "text": "What the first person to sign in would find",
    "side": "atk"
   },
   {
@@ -205,7 +205,7 @@
   {
    "do": "cue",
    "label": "Wiping his steps",
-   "text": "Last, he clears the System log, and he is gone.",
+   "text": "Last, he empties the System log, and he is gone. One log he never thought of.",
    "side": "atk"
   },
   {
@@ -249,6 +249,35 @@
   {
    "do": "wait",
    "s": 9
+  },
+  {
+   "do": "focus",
+   "win": "FreeRDP",
+   "where": "title"
+  },
+  {
+   "do": "wait",
+   "s": 0.8
+  },
+  {
+   "do": "type",
+   "text": "cls"
+  },
+  {
+   "do": "key",
+   "keys": "Return"
+  },
+  {
+   "do": "wait",
+   "s": 2
+  },
+  {
+   "do": "sh",
+   "cmd": "for i in 1 2 3 4; do wmctrl -c FreeRDP || break; sleep 1; done"
+  },
+  {
+   "do": "wait",
+   "s": 5
   }
  ]
 }

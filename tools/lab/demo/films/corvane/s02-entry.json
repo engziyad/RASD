@@ -29,18 +29,8 @@
   {
    "do": "cue",
    "label": "The way in",
-   "text": "No exploit, no noise. He signs in to the file server as its own administrator.",
+   "text": "No exploit, no malware. He signs in to the file server as its own administrator.",
    "side": "atk"
-  },
-  {
-   "do": "sh",
-   "cmd": "for i in 1 2 3 4; do wmctrl -c FreeRDP || break; sleep 1; done",
-   "cut": true
-  },
-  {
-   "do": "wait",
-   "s": 6,
-   "cut": true
   },
   {
    "do": "focus",
@@ -53,7 +43,7 @@
   },
   {
    "do": "type",
-   "text": "xfreerdp /v:192.168.56.132 /u:itadmin /p:\"$(cat ~/.loot/fs01)\" /cert:ignore /size:1600x840 >/dev/null 2>&1 &"
+   "text": "(xfreerdp /v:192.168.56.132 /u:itadmin /p:\"$(cat ~/.loot/fs01)\" /cert:ignore /size:1600x840 >/dev/null 2>&1 &)"
   },
   {
    "do": "key",
@@ -135,7 +125,7 @@
   {
    "do": "cue",
    "label": "Access is denied",
-   "text": "King of one machine, a stranger to the domain. He asks once more: who runs it?",
+   "text": "King of one machine, a stranger to the domain. Then who runs it?",
    "side": "atk",
    "status": "BLOCKED"
   },

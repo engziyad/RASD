@@ -20,6 +20,7 @@ overlay a scene; title, act and closing cards are full frames.
 from __future__ import annotations
 
 import argparse
+import functools
 import html
 import subprocess
 from pathlib import Path
@@ -40,6 +41,32 @@ F = "Inter"
 
 def esc(t: str) -> str:
     return html.escape(str(t), quote=True)
+
+
+@functools.lru_cache(maxsize=16)
+def _font(weight: str) -> str | None:
+    out = subprocess.run(["fc-match", "-f", "%{family}|%{file}", f"{F}:{weight}"], capture_output=True, text=True).stdout
+    family, _, path = out.partition("|")
+    return path if F in family and path else None
+
+
+def text_px(text: str, size: float, weight: str = "semibold") -> float:
+    """The width in pixels this text is drawn at: measured with the brand's own font, or, where the font or Pillow
+    is not installed, taken as wide as Inter runs at its widest ordinary mix (0.56 of the size a character)."""
+    try:
+        from PIL import ImageFont
+        path = _font(weight)
+        if path:
+            return float(ImageFont.truetype(path, 100).getlength(str(text))) * size / 100
+    except ImportError:
+        pass
+    return 0.56 * size * len(str(text))
+
+
+def fit(text: str, size: float, room: float, weight: str = "semibold", least: float = 0.8) -> float:
+    """The size at which the text stays inside its room: its own, or smaller, never under `least` of it."""
+    width = text_px(text, size, weight)
+    return size if width <= room else round(max(size * least, size * room / width - 0.1), 1)
 
 
 def side_mark(side: str, cx: float, cy: float, r: float = 34) -> str:
@@ -160,32 +187,44 @@ def scene_card(no: str, title: str, summary: str, side: str, of: int = 12) -> st
 
 
 def ledger_card(spec: dict) -> str:
-    """The sealed predictions beside what happened: one line a test, and the ones that differ marked."""
-    n = len(spec["rows"])
+    """The sealed predictions beside what happened: one line a test, and the ones that differ marked. With a fourth
+    column, the log each step was read in. Every column keeps one size of type, the one at which its longest cell fits."""
+    rows = spec["rows"]
+    n = len(rows)
     step = 60 if n <= 8 else 52
     y0 = 262
-    cols = (140, 628, 1086)
-    budg = (40, 40, 46)
-    clip = lambda s, b: s if len(s) <= b else s[: b - 1].rstrip() + "\u2026"
-    head = "".join(f'<text x="{x}" y="212" font-family="{F}" font-weight="700" font-size="19" letter-spacing="4" fill="{SLATE}">{esc(h)}</text>'
+    read = len(spec["columns"]) == 4
+    cols = (140, 588, 1028, 1468) if read else (140, 628, 1086)
+    ends = [*cols[1:], 1840]
+    head = "".join(f'<text x="{x}" y="212" font-family="{F}" font-weight="700" font-size="19" letter-spacing="3" fill="{SLATE}">{esc(h)}</text>'
                    for x, h in zip(cols, spec["columns"], strict=True))
+    keys = ("name", "wrote", "happened", "read")[:len(cols)]
+    base = 24 if n <= 8 else 22
+    size = {k: min(fit(r[k], base, end - x - 24) for r in rows) for k, x, end in zip(keys, cols, ends, strict=True)}
     body = ""
-    fs = 24 if n <= 8 else 22
-    for k, r in enumerate(spec["rows"]):
+    for k, r in enumerate(rows):
         y = y0 + k * step
         c = {"same": GREEN, "differs": RED, "note": TEAL}[r["tone"]]
-        body += f'''<rect x="112" y="{y - 23}" width="6" height="32" fill="{c}"/>
-  <text x="{cols[0]}" y="{y}" font-family="{F}" font-weight="600" font-size="{fs}" fill="{INK}">{esc(clip(r["name"], budg[0]))}</text>
-  <text x="{cols[1]}" y="{y}" font-family="{F}" font-weight="500" font-size="{fs}" fill="{SUB}">{esc(clip(r["wrote"], budg[1]))}</text>
-  <text x="{cols[2]}" y="{y}" font-family="{F}" font-weight="600" font-size="{fs}" fill="{c}">{esc(clip(r["happened"], budg[2]))}</text>
-  <rect x="112" y="{y + 19}" width="1696" height="1" fill="{HAIR}"/>'''
+        ident, _, what = str(r["name"]).partition("  ")
+        ink = {"name": INK, "wrote": SUB, "happened": c, "read": TEAL if r.get("dark") else SUB}
+        body += f'<rect x="112" y="{y - 23}" width="6" height="32" fill="{c}"/>'
+        for key, x in zip(keys, cols, strict=True):
+            text = f'<tspan fill="{SUB}" font-weight="500">{esc(ident)}</tspan><tspan dx="10">{esc(what)}</tspan>' if key == "name" and what else esc(r[key])
+            body += f'''
+  <text x="{x}" y="{y}" font-family="{F}" font-weight="{600 if key in ("name", "happened") else 500}" font-size="{size[key]}" fill="{ink[key]}">{text}</text>'''
+        body += f'''
+  <rect x="112" y="{y + 19}" width="1704" height="1" fill="{HAIR}"/>'''
+    under = y0 + n * step
+    foot = [spec["foot"]] if isinstance(spec.get("foot"), str) else list(spec.get("foot") or [])
+    tail = "".join(f'<text x="138" y="{under + 116 + k * 38}" font-family="{F}" font-weight="500" font-size="{fit(ln, 26, 1690, "medium")}" fill="{SUB}">{esc(ln)}</text>'
+                   for k, ln in enumerate(foot))
     inner = f'''
   <rect x="0" y="0" width="{W}" height="4" fill="url(#steelfade)"/>
   <text x="138" y="130" font-family="{F}" font-weight="800" font-size="54" fill="{INK}">{esc(spec["title"])}</text>
   {head}
   {body}
-  <text x="138" y="{y0 + len(spec["rows"]) * step + 70}" font-family="{F}" font-weight="700" font-size="34" fill="{INK}">{esc(spec["verdict"])}</text>
-  <text x="138" y="{y0 + len(spec["rows"]) * step + 118}" font-family="{F}" font-weight="500" font-size="26" fill="{SUB}">{esc(spec.get("foot", ""))}</text>
+  <text x="138" y="{under + 66}" font-family="{F}" font-weight="700" font-size="34" fill="{INK}">{esc(spec["verdict"])}</text>
+  {tail}
 '''
     return frame(inner)
 
@@ -284,15 +323,13 @@ def band(label: str, text: str, status: str | None, height: int = 136, side: str
     text_right = 1872
     if status:
         # Red is reserved for the attacker; a RASD detection reads in its own blue.
-        color = {"PASS": GREEN, "ALERT": STEEL, "BLIND": SLATE, "MISSED": RED, "BLOCKED": TEAL}.get(status.upper(), STEEL)
+        color = {"PASS": GREEN, "ALERT": STEEL, "SEEN": STEEL, "BLIND": SLATE, "MISSED": RED, "BLOCKED": TEAL}.get(status.upper(), STEEL)
         text_right = 1536
         chip = f'''
   <rect x="1566" y="{cy - 28}" width="306" height="56" rx="8" fill="{color}"/>
   <text x="1719" y="{cy + 9}" text-anchor="middle" font-family="{F}" font-weight="800" font-size="26" letter-spacing="3"
         fill="{BG}">{esc(str(status).upper())}</text>'''
-    avail = text_right - tx
-    # Keep a long caption inside its strip by compressing it to fit, never clipping it.
-    fit = f' textLength="{avail}" lengthAdjust="spacingAndGlyphs"' if len(str(text)) * 18 > avail else ""
+    size = fit(text, 33, text_right - tx)            # a long caption is drawn smaller, never under the chip and never cut
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{height}" viewBox="0 0 {W} {height}">
   <rect width="{W}" height="{height}" fill="{BG}"/>
   <rect x="0" y="0" width="{zone}" height="{height}" fill="{accent}" fill-opacity="0.13"/>
@@ -303,7 +340,7 @@ def band(label: str, text: str, status: str | None, height: int = 136, side: str
   <text x="121" y="{cy + 26}" font-family="{F}" font-weight="600" font-size="18" letter-spacing="3" fill="{INK}">{name2}</text>
   <text x="{tx}" y="{cy - 14}" font-family="{F}" font-weight="700" font-size="21" letter-spacing="5"
         fill="{SUB}">{esc(str(label).upper())}</text>
-  <text x="{tx}" y="{cy + 30}" font-family="{F}" font-weight="600" font-size="33" fill="{INK}"{fit}>{esc(text)}</text>
+  <text x="{tx}" y="{cy + 30}" font-family="{F}" font-weight="600" font-size="{size}" fill="{INK}">{esc(text)}</text>
   {chip}
 </svg>'''
 

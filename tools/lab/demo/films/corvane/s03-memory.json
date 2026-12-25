@@ -4,7 +4,7 @@
   {
    "do": "cue",
    "label": "The fast way",
-   "text": "He needs a name the domain knows. Names are kept in one process: LSASS.",
+   "text": "He needs an account the domain knows. Windows keeps their secrets in one process: LSASS.",
    "side": "atk"
   },
   {
@@ -68,14 +68,25 @@
   },
   {
    "do": "expect",
+   "spl": "index=sysmon host=FS01 EventCode=1 comsvcs MiniDump _time>={t0}",
+   "timeout": 120,
+   "least": 1
+  },
+  {
+   "do": "expect",
    "spl": "index=defender host=FS01 \"lsass.dmp\" \"<EventID>1117\" _time>={t0}",
    "timeout": 240,
    "least": 1
   },
   {
+   "do": "wait",
+   "s": 24,
+   "cut": true
+  },
+  {
    "do": "cue",
    "label": "The guard was awake",
-   "text": "The antivirus knows this command. It stopped it: no dump, and no password.",
+   "text": "The antivirus knew it: half a minute later the dump was gone, still unread.",
    "side": "atk",
    "status": "BLOCKED"
   },
@@ -114,7 +125,7 @@
   },
   {
    "do": "type",
-   "text": "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational';Id=1117} -MaxEvents 4 | % { $x=[xml]$_.ToXml(); $d=$x.Event.EventData.Data; '{0:HH:mm:ss}  {1}  {2}' -f $_.TimeCreated, ($d | ? Name -eq 'Threat Name').'#text', ($d | ? Name -eq 'Action Name').'#text' }"
+   "text": "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational';Id=1117;StartTime=(Get-Date).AddMinutes(-5)} | % { $x=[xml]$_.ToXml(); $d=$x.Event.EventData.Data; '{0:HH:mm:ss}  {1}  {2}' -f $_.TimeCreated, ($d | ? Name -eq 'Threat Name').'#text', ($d | ? Name -eq 'Action Name').'#text' }"
   },
   {
    "do": "key",
@@ -132,7 +143,7 @@
   },
   {
    "do": "wait",
-   "s": 4
+   "s": 5
   }
  ]
 }

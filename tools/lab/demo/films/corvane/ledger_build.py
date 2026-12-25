@@ -17,13 +17,15 @@ import yaml
 
 HERE = Path(__file__).resolve().parent
 NAMES = {
-    "T1218.011_rundll32_suspicious_execution": "rundll32 LSASS dump",
+    "T1003.001_lsass_memory_access": "LSASS memory read",
+    "T1218.011_rundll32_suspicious_execution": "rundll32 dump",
     "T1558.003_honey_spn_ticket_request": "honey SPN",
-    "T1558.003_kerberoasting_rc4_tgs": "kerberoast RC4",
+    "T1558.003_kerberoasting_rc4_tgs": "Kerberoast RC4",
     "T1490_shadow_copy_deletion": "shadow-copy deletion",
-    "T1685.005_event_log_clearing": "log clear (Sysmon)",
-    "T1685.005_system_log_cleared": "log clear (System)",
+    "T1685.005_event_log_clearing": "log-clearing command",
+    "T1685.005_system_log_cleared": "System log cleared",
 }
+WORDS = ("none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 
@@ -57,30 +59,51 @@ def dark_window(rec: Path) -> tuple[datetime, datetime]:
     return at(first["utc"]), at(back["utc"])
 
 
-def antivirus_blocked(rec: Path) -> bool:
-    return any(e["event"] == "expect" and e.get("rows", 0) > 0 for e in events(rec, "s03-memory"))
+def word(n: int) -> str:
+    return WORDS[n] if n < len(WORDS) else str(n)
 
 
-def row(p: dict, s: dict, dark: tuple[datetime, datetime], blocked: bool) -> dict:
+def names(rules: list[str]) -> str:
+    return ", ".join(nice(r) for r in rules)
+
+
+def row(p: dict, s: dict, dark: tuple[datetime, datetime]) -> dict:
+    """One step: what was sealed, what its own records gave, and the logs those records were in."""
     expect = [p["expect"]] if isinstance(p["expect"], str) else list(p["expect"] or [])
     expect = [r for r in expect if r != "none"]
-    fired = [nice(f["key"]) for f in s["fired"]]
-    missed = s.get("missed", [])
-    unseen = bool(missed) and all("no record of the step" in m["why"] for m in missed)
-    dark_then = dark[0] <= at(str(s["start"])) <= dark[1]
-    if s["verdict"] in ("as expected", "fired", "quiet"):
-        happened, tone = ", ".join(fired) if fired else "nothing, as predicted", "same"
-    elif unseen and p["test"].startswith("T1003.001") and blocked:
-        happened, tone = "stopped by the antivirus, no record", "note"
-    elif missed and dark_then:
-        happened, tone = (", ".join(fired) + "; the sensor was off for the rest" if fired else "no record: the sensor was off"), "note"
-    elif missed:
-        happened, tone = "stayed quiet: " + "; ".join(nice(m["rule"]) for m in missed), "differs"
+    fired = [f["key"] for f in s["fired"]]
+    fired.sort(key=lambda r: expect.index(r) if r in expect else len(expect))      # in the order the seal named them
+    in_dark = dark[0] <= at(str(s["start"])) <= dark[1]
+    if s["verdict"] == "as expected":
+        happened, tone = names(fired) if fired else "nothing, as written", "same"
+    elif s["missed"] and s["records"]:
+        happened, tone = (names(fired) + "; " if fired else "") + "quiet: " + names([m["rule"] for m in s["missed"]]), "differs"
+    elif s["missed"]:
+        happened, tone = "no record of it", "differs"
     else:
-        happened, tone = ", ".join(fired) or s["verdict"], "differs"
+        happened, tone = names(fired) or s["verdict"], "differs"
+    logs = [x for x in ("Sysmon", "Security", "System") if x in s["logs"]] or list(s["logs"])
+    read = " and ".join(logs) or "nowhere"
+    if in_dark:
+        read += ", sensor off"
+    elif p["host"].upper().endswith("DC01"):
+        read += ", domain controller"
     name = p["test"].split("-")[0] + " by hand" if p.get("by") == "hand" else p["test"]
-    return {"name": f"{name}  {p['id']}", "wrote": ", ".join(nice(r) for r in expect) or "no rule will fire", "happened": happened,
-            "tone": tone}
+    return {"name": f"{name}  {p['id']}", "wrote": names(expect) or "no rule will fire", "happened": happened, "read": read,
+            "dark": in_dark, "tone": tone, "raised_a_rule": bool(fired), "records": s["records"]}
+
+
+def verdict_of(rows: list[dict]) -> tuple[str, list[str]]:
+    """The line under the ledger, and what it does and does not say."""
+    same = [r for r in rows if r["tone"] == "same"]
+    loud = sum(r["raised_a_rule"] for r in same)
+    dark = [r for r in rows if r["dark"]]
+    foot = [f"{word(loud).capitalize()} raised the rules they were written to raise. {word(len(same) - loud).capitalize()} were written down as quiet, and stayed quiet."]
+    if dark:
+        kept = sum(1 for r in dark if r["records"])
+        foot.append(f"{word(len(dark)).capitalize()} ran with the sensor off: "
+                    + ("Windows' own logs had kept them, and RASD read them there." if kept == len(dark) else f"Windows' own logs had kept {word(kept)}."))
+    return f"{len(same)} of {len(rows)} came out as sealed.", foot
 
 
 def main() -> int:
@@ -90,16 +113,12 @@ def main() -> int:
     lost = [p["test"] for p in predictions if p["id"] not in judged]
     if lost:
         raise SystemExit("ledger: no verdict for " + ", ".join(lost))
-    dark, blocked = dark_window(rec), antivirus_blocked(rec)
-    rows = [row(p, judged[p["id"]], dark, blocked) for p in predictions]
-    tones = [r["tone"] for r in rows]
-    verdict = f"{tones.count('same')} of {len(rows)} came out as sealed."
-    parts = [f"{tones.count('note')} had no working sensor or were stopped" if "note" in tones else "",
-             f"{tones.count('differs')} came out otherwise" if "differs" in tones else ""]
-    foot = "; ".join(x for x in parts if x)
+    dark = dark_window(rec)
+    rows = [row(p, judged[p["id"]], dark) for p in predictions]
+    verdict, foot = verdict_of(rows)
     (HERE / "ledger.json").write_text(json.dumps(
-        {"title": "The seal, opened", "columns": ["The step", "Written before the attack", "What happened"], "rows": rows,
-         "verdict": verdict, "foot": foot[:1].upper() + foot[1:]}, indent=1) + "\n", encoding="utf-8")
+        {"title": "The seal, opened", "columns": ["The step", "Written before the attack", "What fired", "Read in"], "rows": rows,
+         "verdict": verdict, "foot": foot}, indent=1) + "\n", encoding="utf-8")
 
     seal, again = said(rec, "s01-seal"), said(rec, "s11-again")
     thread = said(rec, "s09-thread")
@@ -114,7 +133,8 @@ def main() -> int:
          find(seal, r"\d+ decoys · \d+ deception detections", "Deceive's count") + "; the honey SPN raised its alert", "pass"),
         ("Certify", "Compiled the rule that guards the backups and tried its spellings",
          f"{proven} proven to fire, {gaps} known to slip past", "found"),
-        ("Evidence", "Held every step against its own records, with what was sealed", verdict, "pass"),
+        ("Evidence", "Held every step against its own records in both logs, with what was sealed", verdict,
+         "pass" if all(r["tone"] == "same" for r in rows) else "found"),
         ("Health", "Held the last ten minutes against the healthy baseline",
          find(health, r"\d+ blind[^\n]*", "Health's count").strip(), "found"),
         ("Silence", "Asked whether each quiet rule was proof or a sensor that was off",
@@ -127,15 +147,15 @@ def main() -> int:
          find(again, r"\d+ known gaps: \d+ closed, \d+ open", "Shadow's count") + "; the repeated trick raised it", "pass"),
     ]
     (HERE / "summary.json").write_text(json.dumps(
-        {"kicker": "What each technique did on this one intrusion", "title": "Eight questions, answered with this night's evidence",
+        {"kicker": "What each technique did on this one intrusion", "title": "Eight questions, answered with this intrusion's evidence",
          "name_width": 230, "chars": 86, "size": 23,
          "rows": [{"name": n, "text": t, "result": r, "tone": c} for n, t, r, c in summary],
-         "foot": "Green: proven tonight   \u00b7   Cyan: a gap RASD found and reported"}, indent=1) + "\n", encoding="utf-8")
+         "foot": "Green: proven in this run   \u00b7   Cyan: a gap RASD found and reported"}, indent=1) + "\n", encoding="utf-8")
     for r in rows:
-        print(f"  [{r['tone']:7}] {r['name']:<46} {r['wrote'][:34]:<34} -> {r['happened']}")
+        print(f"  [{r['tone']:7}] {r['name']:<42} {r['wrote']:<38} -> {r['happened']:<38} | {r['read']}")
     for n, _t, r, _c in summary:
         print(f"  {n:<10} {r}")
-    print(verdict, foot)
+    print(verdict, *foot)
     return 0
 
 

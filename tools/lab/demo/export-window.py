@@ -11,6 +11,10 @@ arrive as JSON and are kept as the decoy wrote them.
   python3 export-window.py --since -45m --out incident.jsonl
   python3 export-window.py --from 2026-12-06T10:20:00Z --to 2026-12-06T11:05:00Z --out incident.jsonl
 
+A host given with --leave-out, or named in RASD_LEAVE_OUT, is not exported. The lab's Kali reports to the
+same Splunk for other work; in a story where it is the intruder's own machine, a company would hold no
+records of it, so the films' profile leaves it out.
+
 Reads SPLUNK_URL and SPLUNK_PASSWORD from the environment (tools/lab/siem-profile.sh), never from
 the command line. It runs one search and changes nothing in Splunk.
 """
@@ -29,6 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from livediff import Splunk
 
 INDEXES = ("wineventlog", "sysmon", "linux", "deception")
+HOST = re.compile(r"[A-Za-z0-9._*-]+")
 SYSTEM = {
     "Provider_Name": re.compile(r"<Provider\s+Name=['\"]([^'\"]+)['\"]"),
     "EventID": re.compile(r"<EventID(?:\s[^>]*)?>(\d+)</EventID>"),
@@ -68,12 +73,22 @@ def record(r: dict) -> dict | None:
     return row
 
 
+def search(leave_out: list[str]) -> str:
+    """The one search: every record of the indexes the rules read, but those of the hosts left out."""
+    for h in leave_out:
+        if not HOST.fullmatch(h):
+            raise SystemExit(f"not a host name: {h!r}")
+    out = "".join(f' NOT host="{h}"' for h in leave_out)
+    return f"search ({' OR '.join(f'index={i}' for i in INDEXES)}){out} | fields _raw host index sourcetype | sort 0 _time"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--since", help="Splunk relative time, e.g. -45m")
     ap.add_argument("--from", dest="start", help="UTC start, e.g. 2026-12-06T10:20:00Z")
     ap.add_argument("--to", dest="end", help="UTC end")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--leave-out", action="append", default=[], metavar="HOST", help="a host whose records are not exported")
     ap.add_argument("--url", default=os.environ.get("SPLUNK_URL", "https://localhost:8089"))
     # Accept leading-dash values (e.g. "--since -80m"): argparse would read "-80m" as an option,
     # so splice "--opt value" into "--opt=value" for the relative-time flags before parsing.
@@ -94,7 +109,7 @@ def main() -> int:
     earliest = args.since or iso(args.start)
     latest = iso(args.end) if args.end else "now"
     splunk = Splunk(args.url, os.environ.get("SPLUNK_USER", "admin"), os.environ.get("SPLUNK_PASSWORD", ""))
-    spl = f"search ({' OR '.join(f'index={i}' for i in INDEXES)}) | fields _raw host index sourcetype | sort 0 _time"
+    spl = search([*args.leave_out, *(h.strip() for h in os.environ.get("RASD_LEAVE_OUT", "").split(",") if h.strip())])
     raw = splunk.call("/services/search/jobs/export", {"search": spl, "output_mode": "json",
                                                        "earliest_time": earliest, "latest_time": latest})
     per: collections.Counter[tuple[str, str]] = collections.Counter()
