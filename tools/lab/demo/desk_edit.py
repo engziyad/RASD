@@ -128,7 +128,7 @@ def stretches(tl: list[dict], end: float, fast: bool = True, pace: float = 1.0) 
         nxt = steps[i + 1]["t"] if i + 1 < len(steps) else end
         a = e.get("enter", e["t"]) if e["event"] == "run" else e["t"]
         b = e.get("done", nxt) if e["event"] == "run" else nxt
-        if fast and e["event"] in WAITS and b - a > LONG:
+        if fast and e["event"] in WAITS and not e.get("cut") and b - a > LONG:       # a hidden wait is dropped, not sped up
             waits.append((a + KEEP, b - KEEP))
     hand = set(typed(steps, end)) if fast and TYPING > 1 else set()
     waits += list(hand)
@@ -187,7 +187,7 @@ def act(item: dict, rec: Path, tmp: Path, idx: int, fast: bool, index: list, off
     chain = [f"[0:v]fps={FPS},pad={W}:{H}:0:0:color=0x0A0C10[v0]"]
     last = "v0"
     for k, c in enumerate(cues):
-        a = remap(c["t"], pieces)
+        a = remap(c["t"], pieces) if k else 0.0          # the strip says whose move it is from the first frame
         b = remap(cues[k + 1]["t"], pieces) if k + 1 < len(cues) else new_end
         png = tmp / f"band{idx:02d}_{k:02d}.png"
         args = [*BRAND, "band", "--label", c.get("label", ""), "--text", c.get("text", ""), "--out", png]

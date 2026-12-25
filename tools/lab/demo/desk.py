@@ -34,8 +34,12 @@ A script is a list of steps, each a dict with one verb ("do"):
              without it the chapter fails instead of going on, and the check is cut from the film
   rdp_shell  an elevated PowerShell on the file server that is proven to take what is typed: win names the
              Remote Desktop window; "sensor": false proves it by a file sent to the station's inbox and
-             leaves the server's sensor and forwarder as they are (they are on otherwise, and turned on)
+             leaves the server's sensor and forwarder as they are (they are on otherwise, and turned on);
+             "fresh": true opens a new one, for a server where none is open
   prep       a command on the station that sets the scene and is not part of the story
+  one_tab    close every tab of the browser but the one it shows (left there by earlier runs)
+  side       whose desk it is from now on, atk or def: the other side's windows are put away, its own are brought
+             back, and the desk takes that side's background (cut from the film)
 Every step lands in <name>.timeline.json with its video time; cues become the film's captions.
 """
 from __future__ import annotations
@@ -67,7 +71,13 @@ SOCK = "desk"
 SPLUNK_WEB = os.environ.get("DESK_SPLUNK", "http://127.0.0.1:8001")
 KALI = os.environ.get("DESK_KALI", "kali@192.168.56.128")
 STATE = HOME / ".desk-state.json"
-WALL = HOME / ".desk-wall.png"
+SHELL_SIZE = os.environ.get("DESK_SHELL", "cols=150 lines=34")
+# whose window is whose, in the order they are brought back; a window named by neither side is left as it is
+SIDES = {"atk": ("kali - attacker", "FreeRDP"), "def": ("Google Chrome", "analyst@soc", "SOC console")}
+
+
+def wall(side: str = "def") -> Path:
+    return HOME / f".desk-wall-{side}.png"
 
 BG, INK, STEEL, TEAL = "#0A0C10", "#E6EAF0", "#4C9AFF", "#39C5CF"
 
@@ -201,19 +211,44 @@ def xfconf_seed() -> None:
 
 
 def wallpaper() -> None:
-    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}">
+    """The background of each desk: the same dark, with the mark and the name of the side that sits at it."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from brand import side_mark
+    for side, name in (("def", "CORVANE FINANCIAL · SOC"), ("atk", "ATTACK SIMULATION")):
+        svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}">
   <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
     <stop offset="0" stop-color="#0C0F15"/><stop offset="1" stop-color="#06080B"/></linearGradient></defs>
   <rect width="{W}" height="{H}" fill="url(#g)"/>
-  <rect x="{W - 330}" y="{H - 150}" width="5" height="34" fill="{STEEL}"/>
-  <text x="{W - 312}" y="{H - 122}" font-family="DejaVu Sans" font-weight="bold" font-size="34"
-        letter-spacing="2" fill="#2A3140">RASD</text>
-  <text x="{W - 312}" y="{H - 98}" font-family="DejaVu Sans" font-size="12" letter-spacing="4"
-        fill="#2A3140">CORVANE FINANCIAL · SOC LAB</text>
+  <g opacity="0.28">{side_mark(side, W - 380, H - 62, 26)}</g>
+  <text x="{W - 334}" y="{H - 56}" font-family="Inter, DejaVu Sans" font-weight="600" font-size="15" letter-spacing="4"
+        fill="#3A4356">{name}</text>
 </svg>"""
-    src = HOME / ".desk-wall.svg"
-    src.write_text(svg)
-    sh("rsvg-convert", "-o", str(WALL), str(src))
+        src = HOME / f".desk-wall-{side}.svg"
+        src.write_text(svg)
+        sh("rsvg-convert", "-o", str(wall(side)), str(src))
+
+
+def set_wall(side: str) -> None:
+    for prop in sh("xfconf-query", "-c", "xfce4-desktop", "-l", check=False).split():
+        if prop.endswith("/last-image"):
+            sh("xfconf-query", "-c", "xfce4-desktop", "-p", prop, "-s", str(wall(side)), check=False)
+
+
+def take_side(side: str) -> None:
+    """One side's desk: the other side's windows out of sight, its own back, its own background behind them."""
+    listed = [ln.split(None, 3) for ln in sh("wmctrl", "-l", check=False).splitlines()]
+    named = [(parts[0], parts[3]) for parts in listed if len(parts) == 4]
+    other = "def" if side == "atk" else "atk"
+    for wid, title in named:
+        if any(w in title for w in SIDES[other]):
+            sh("xdotool", "windowminimize", wid, check=False)
+    set_wall(side)
+    for own in SIDES[side]:
+        for wid, title in named:
+            if own in title:
+                sh("wmctrl", "-i", "-a", wid, check=False)
+                time.sleep(0.4)
+    time.sleep(0.8)
 
 
 def launchers() -> None:
@@ -257,13 +292,11 @@ def desktop_up(st: dict) -> None:
     st["xfdesktop"] = bg("xfdesktop")
     time.sleep(3)
     for prop in sh("xfconf-query", "-c", "xfce4-desktop", "-l", check=False).split():
-        if prop.endswith("/last-image"):
-            sh("xfconf-query", "-c", "xfce4-desktop", "-p", prop, "-s", str(WALL), check=False)
         if prop.endswith("/image-style"):
             sh("xfconf-query", "-c", "xfce4-desktop", "-p", prop, "-s", "5", check=False)
     for mon in ("screen", "0", "default"):
         p = f"/backdrop/screen0/monitor{mon}/workspace0/last-image"
-        sh("xfconf-query", "-c", "xfce4-desktop", "-p", p, "-n", "-t", "string", "-s", str(WALL), check=False)
+        sh("xfconf-query", "-c", "xfce4-desktop", "-p", p, "-n", "-t", "string", "-s", str(wall()), check=False)
     sh("xfdesktop", "--reload", check=False)
     save_state(st)
 
@@ -297,6 +330,8 @@ def up() -> int:
     launchers()
     display_up(st)
     desktop_up(st)
+    sh("xfconf-query", "-c", "xfce4-desktop", "-p", "/desktop-icons/style", "-n", "-t", "int", "-s", "0", check=False)
+    set_wall("def")
     sessions_up()
     save_state(st)
     print(json.dumps({k: v for k, v in st.items() if k != "dbus"}))
@@ -479,6 +514,21 @@ def page() -> Page:
     return Page()
 
 
+def one_tab() -> int:
+    """Close the browser's other tabs; the one on screen stays. Returns how many were closed."""
+    shown = page().js("location.href")
+    conn = http.client.HTTPConnection("127.0.0.1", 9222, timeout=5)
+    conn.request("GET", "/json")
+    tabs = [t for t in json.loads(conn.getresponse().read()) if t.get("type") == "page"]
+    keep = next((t["id"] for t in tabs if t.get("url") == shown), tabs[0]["id"])
+    others = [t["id"] for t in tabs if t["id"] != keep]
+    for ident in others:
+        c = http.client.HTTPConnection("127.0.0.1", 9222, timeout=5)
+        c.request("GET", f"/json/close/{ident}")
+        c.getresponse().read()
+    return len(others)
+
+
 FIND_JS = r"""
 (function(sel, text, nth){
   const vis = e => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e);
@@ -499,6 +549,11 @@ FIND_JS = r"""
 OFFSET: dict[str, int] = {}
 
 
+def zoom(p: Page) -> float:
+    """How many screen pixels one pixel of the page takes: 1, or the browser's zoom."""
+    return float(p.js("window.devicePixelRatio") or 1)
+
+
 def calibrate(p: Page) -> tuple[int, int]:
     """Where the page's viewport sits on the screen, measured: the pointer is put on a known spot of
     the screen and the page is asked where the mouse event landed."""
@@ -513,7 +568,8 @@ def calibrate(p: Page) -> tuple[int, int]:
         time.sleep(0.25)
     got = p.js("window.__deskm")
     if got:
-        OFFSET.update(x=sx - int(got[0]), y=sy - int(got[1]))
+        z = zoom(p)
+        OFFSET.update(x=sx - int(got[0] * z), y=sy - int(got[1] * z))
     else:
         r = p.js("[window.screenX + (window.outerWidth - window.innerWidth) / 2, window.screenY + window.outerHeight - window.innerHeight]")
         OFFSET.update(x=int(r[0]), y=int(r[1]))
@@ -528,7 +584,8 @@ def element(p: Page, sel: str | None, text: str | None, nth: int = 0, timeout: f
             ox, oy = calibrate(p)
             jx = RND.uniform(-0.2, 0.2) * min(r["w"], 160)
             jy = RND.uniform(-0.15, 0.15) * min(r["h"], 30)
-            return int(ox + r["x"] + jx), int(oy + r["y"] + jy)
+            z = zoom(p)
+            return int(ox + (r["x"] + jx) * z), int(oy + (r["y"] + jy) * z)
         time.sleep(0.5)
     raise SystemExit(f"no element {sel or ''} {text or ''} on the page")
 
@@ -630,11 +687,12 @@ def shell_answers(timeout: float = 60, win: str = "FreeRDP", sensor: bool = True
         return False
 
 
-def rdp_shell(tries: int = 4, win: str = "FreeRDP", sensor: bool = True) -> None:
+def rdp_shell(tries: int = 4, win: str = "FreeRDP", sensor: bool = True, fresh: bool = False) -> None:
     """An elevated PowerShell on the file server that is known to take what is typed: its own
     process record has to reach the SIEM before the chapter goes on (or, with the sensor off in
-    the story, a file it sends has to reach the station)."""
-    if shell_answers(40, win, sensor):
+    the story, a file it sends has to reach the station). A fresh one is opened without asking
+    whether one is there: what is typed at a bare desktop can open whatever it selects."""
+    if not fresh and shell_answers(40, win, sensor):
         return
     for _ in range(tries):
         focus(win, "title")
@@ -644,7 +702,7 @@ def rdp_shell(tries: int = 4, win: str = "FreeRDP", sensor: bool = True) -> None
         type_text("powershell", 1.4)
         keys("ctrl+shift+Return")
         time.sleep(10)
-        type_text("mode con cols=150 lines=38; cls", 1.6)
+        type_text(f"mode con {SHELL_SIZE}; cls", 1.6)
         keys("Return")
         time.sleep(1.5)
         if shell_answers(60, win, sensor):
@@ -801,7 +859,15 @@ def step(st: dict, i: int, t0: float, tl: list, transcript: list, p: Page | None
         ev["rows"] = expect(st["spl"], t0, st.get("timeout", 60), st.get("least", 1))
     elif do == "rdp_shell":
         ev["cut"] = True
-        rdp_shell(win=st.get("win", "FreeRDP"), sensor=st.get("sensor", True))
+        rdp_shell(win=st.get("win", "FreeRDP"), sensor=st.get("sensor", True), fresh=st.get("fresh", False))
+    elif do == "one_tab":
+        ev["cut"] = True
+        ev["closed"] = one_tab()
+        p = None
+    elif do == "side":
+        ev["cut"] = True
+        ev["side"] = st["side"]
+        take_side(st["side"])
     elif do == "prep":
         subprocess.run(["bash", "-lc", st["cmd"]], env=env(), capture_output=True, timeout=st.get("timeout", 120))
     elif do == "sh":

@@ -2,6 +2,11 @@
  "name": "s12-decide",
  "steps": [
   {
+   "do": "side",
+   "side": "def",
+   "cut": true
+  },
+  {
    "do": "cue",
    "label": "The decision",
    "text": "All the techniques at once, on this intrusion's logs. What they tell each other:",
@@ -69,7 +74,7 @@
   {
    "do": "run",
    "session": "analyst",
-   "cmd": "rasd gap-analysis | head -26",
+   "cmd": "rasd gap-analysis | sed -n 1,26p",
    "win": "analyst@soc - RASD",
    "hold": 13,
    "timeout": 900,

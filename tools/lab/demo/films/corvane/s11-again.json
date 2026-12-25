@@ -12,6 +12,11 @@
    "cut": true
   },
   {
+   "do": "side",
+   "side": "atk",
+   "cut": true
+  },
+  {
    "do": "sh",
    "cmd": "for i in 1 2 3 4; do wmctrl -c FreeRDP || break; sleep 1; done",
    "cut": true
@@ -93,16 +98,6 @@
   },
   {
    "do": "cue",
-   "label": "The second round",
-   "text": "The defender leaves the stolen door open on purpose, and waits behind it.",
-   "side": "def"
-  },
-  {
-   "do": "wait",
-   "s": 5
-  },
-  {
-   "do": "cue",
    "label": "He comes back",
    "text": "He has read the same rules we have. This time he breaks the words themselves.",
    "side": "atk"
@@ -133,6 +128,11 @@
    "spl": "index=sysmon host=FS01 EventCode=1 vssadmin \"/oldest /quiet\" _time>={t0}",
    "timeout": 90,
    "least": 1
+  },
+  {
+   "do": "side",
+   "side": "def",
+   "cut": true
   },
   {
    "do": "cue",
@@ -263,6 +263,11 @@
    "must": "^201\\s*$|\\n201"
   },
   {
+   "do": "side",
+   "side": "atk",
+   "cut": true
+  },
+  {
    "do": "rdp_shell",
    "cut": true
   },
@@ -339,6 +344,11 @@
    "spl": "index=sysmon host=FS01 EventCode=1 vssadmin \"/oldest /quiet\" _time>={t0}",
    "timeout": 90,
    "least": 2
+  },
+  {
+   "do": "side",
+   "side": "def",
+   "cut": true
   },
   {
    "do": "cue",

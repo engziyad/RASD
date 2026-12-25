@@ -2,6 +2,11 @@
  "name": "s08-silence",
  "steps": [
   {
+   "do": "side",
+   "side": "def",
+   "cut": true
+  },
+  {
    "do": "cue",
    "label": "The control room",
    "text": "He blinded the server. He did not know that RASD listens for silence itself.",
@@ -79,7 +84,7 @@
   },
   {
    "do": "js",
-   "expr": "location.href='http://127.0.0.1:8001/en-US/app/search/search?earliest=-70m&latest=now&display.page.search.mode=fast&display.general.type=visualizations&display.page.search.tab=visualizations&display.visualizations.type=charting&display.visualizations.charting.chart=line&display.visualizations.charting.fieldColors={\"FS01\":0x4C9AFF,\"LAB-DC01\":0x6B7688}&q='+encodeURIComponent('search '+\"| tstats count where index=sysmon OR index=wineventlog by _time host span=1m | timechart span=1m sum(count) by host | fillnull value=0\"); 1"
+   "expr": "location.href='http://127.0.0.1:8001/en-US/app/search/search?earliest=-70m&latest=now&display.page.search.mode=fast&display.general.type=visualizations&display.page.search.tab=visualizations&display.visualizations.type=charting&display.visualizations.charting.chart=line&display.visualizations.charting.fieldColors={\"FS01\":0x4C9AFF,\"LAB-DC01\":0x6B7688}&q='+encodeURIComponent(\"| tstats count where index=sysmon OR index=wineventlog by _time host span=1m | timechart span=1m sum(count) by host | fillnull value=0\"); 1"
   },
   {
    "do": "wait",

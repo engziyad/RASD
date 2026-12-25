@@ -2,6 +2,11 @@
  "name": "s03-memory",
  "steps": [
   {
+   "do": "side",
+   "side": "atk",
+   "cut": true
+  },
+  {
    "do": "cue",
    "label": "The fast way",
    "text": "He needs an account the domain knows. Windows keeps their secrets in one process: LSASS.",

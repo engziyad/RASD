@@ -2,6 +2,17 @@
  "name": "s04-bait",
  "steps": [
   {
+   "do": "side",
+   "side": "atk",
+   "cut": true
+  },
+  {
+   "do": "cue",
+   "label": "The quiet way",
+   "text": "The second password is an employee's. The domain answers him, even from this machine.",
+   "side": "atk"
+  },
+  {
    "do": "focus",
    "win": "kali - attacker console",
    "where": "body"
@@ -9,12 +20,6 @@
   {
    "do": "key",
    "keys": "ctrl+l"
-  },
-  {
-   "do": "cue",
-   "label": "The quiet way",
-   "text": "The second password is an employee's. The domain answers him, even from this machine.",
-   "side": "atk"
   },
   {
    "do": "run",

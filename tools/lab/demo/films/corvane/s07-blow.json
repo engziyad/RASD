@@ -2,6 +2,11 @@
  "name": "s07-blow",
  "steps": [
   {
+   "do": "side",
+   "side": "atk",
+   "cut": true
+  },
+  {
    "do": "cue",
    "label": "No way back",
    "text": "First the way home: the copies the company would recover from.",
