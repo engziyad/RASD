@@ -37,6 +37,22 @@ def wait(s, **more):
     return [{"do": "wait", "s": s, **more}]
 
 
+def hold_rdp(total, every=120):
+    """A long wait that keeps the open Remote Desktop from idling out: every `every` seconds the cursor
+    is nudged over the session (off camera, no click, no telemetry - the sensor is off here). The waits
+    themselves stay on camera and are sped up in the cut, so the dark stretch still reads as one wait."""
+    steps = []
+    left, i = total, 0
+    while left > 0:
+        chunk = min(every, left)
+        steps += [{"do": "wait", "s": chunk}]
+        left -= chunk
+        if left > 0:
+            steps += [{"do": "mouse", "win": RDP, "fx": 0.45 if i % 2 else 0.55, "fy": 0.5, "cut": True}]
+        i += 1
+    return steps
+
+
 def hidden(steps):
     return [{**s, "cut": True} for s in steps]
 
@@ -232,13 +248,12 @@ def s06_dark():
     b += red("Someone is watching", "Then the courier that carries every log to the SIEM.")
     b += rdp(["Stop-Service SplunkForwarder -Force; Get-Service SplunkForwarder"], hold=9)
     b += red("Now he waits", "Not one log leaves this server any more. From here, the control room looks blind.")
-    b += wait(1020)
+    b += hold_rdp(1020)
     return b
 
 
 def s07_blow():
-    b = connect_rdp()
-    b += red("No way back", "First the way home: the copies the company would recover from.")
+    b = red("No way back", "First the way home: the copies the company would recover from.")
     b += rdp(["cls", "vssadmin list shadows | Select-String 'Copy ID'"], hold=4) + atomic("T1490-1", hold=9)
     b += rdp(["vssadmin list shadows | Select-Object -Last 1"], hold=5)
     b += red("The blow", "One hundred files with the .akira ending, and a letter on the desktop.")

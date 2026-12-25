@@ -126,7 +126,95 @@
   },
   {
    "do": "wait",
-   "s": 1020
+   "s": 120
+  },
+  {
+   "do": "mouse",
+   "win": "FreeRDP",
+   "fx": 0.55,
+   "fy": 0.5,
+   "cut": true
+  },
+  {
+   "do": "wait",
+   "s": 120
+  },
+  {
+   "do": "mouse",
+   "win": "FreeRDP",
+   "fx": 0.45,
+   "fy": 0.5,
+   "cut": true
+  },
+  {
+   "do": "wait",
+   "s": 120
+  },
+  {
+   "do": "mouse",
+   "win": "FreeRDP",
+   "fx": 0.55,
+   "fy": 0.5,
+   "cut": true
+  },
+  {
+   "do": "wait",
+   "s": 120
+  },
+  {
+   "do": "mouse",
+   "win": "FreeRDP",
+   "fx": 0.45,
+   "fy": 0.5,
+   "cut": true
+  },
+  {
+   "do": "wait",
+   "s": 120
+  },
+  {
+   "do": "mouse",
+   "win": "FreeRDP",
+   "fx": 0.55,
+   "fy": 0.5,
+   "cut": true
+  },
+  {
+   "do": "wait",
+   "s": 120
+  },
+  {
+   "do": "mouse",
+   "win": "FreeRDP",
+   "fx": 0.45,
+   "fy": 0.5,
+   "cut": true
+  },
+  {
+   "do": "wait",
+   "s": 120
+  },
+  {
+   "do": "mouse",
+   "win": "FreeRDP",
+   "fx": 0.55,
+   "fy": 0.5,
+   "cut": true
+  },
+  {
+   "do": "wait",
+   "s": 120
+  },
+  {
+   "do": "mouse",
+   "win": "FreeRDP",
+   "fx": 0.45,
+   "fy": 0.5,
+   "cut": true
+  },
+  {
+   "do": "wait",
+   "s": 60
   }
  ]
 }
