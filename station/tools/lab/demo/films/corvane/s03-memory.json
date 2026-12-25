@@ -9,7 +9,7 @@
   {
    "do": "cue",
    "label": "The fast way",
-   "text": "He needs an account the domain knows. Windows keeps their secrets in one process: LSASS.",
+   "text": "He wants more than an employee's password. Windows keeps secrets in one process: LSASS.",
    "side": "atk"
   },
   {

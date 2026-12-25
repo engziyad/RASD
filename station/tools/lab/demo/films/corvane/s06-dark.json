@@ -132,6 +132,12 @@
   {
    "do": "wait",
    "s": 960
+  },
+  {
+   "do": "expect",
+   "spl": "index=rasd_alerts sourcetype=rasd:health FS01 silent _time>={t0}",
+   "timeout": 600,
+   "least": 1
   }
  ]
 }

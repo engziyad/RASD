@@ -20,6 +20,7 @@ export SPLUNK_PASSWORD SPLUNK_URL
 unset _sp
 
 rasd() { python3 /opt/rasd/rasd.py "$@"; }
+alias grep='grep --color=never'          # its red marks the words asked for, and on "healthy" it says the opposite
 
 spl() {
     curl -sk -u "admin:$SPLUNK_PASSWORD" "$SPLUNK_URL/services/search/jobs/export" \

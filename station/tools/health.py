@@ -640,7 +640,10 @@ def channel_of(feed: str, base: Measure) -> str | None:
     return siblings.most_common(1)[0][0] if siblings else None
 
 
-def _silence(feed: str, quiet: dict, total: int, cur: Measure, base: Measure) -> Finding:
+def _silence(feed: str, quiet: dict, total: int, cur: Measure, base: Measure, channel: str | None = None,
+             borne: set[str] | frozenset[str] = frozenset()) -> Finding:
+    """borne: the hosts judged by the channel that carries the feed. What is missing from them is that channel's
+    events, not the rare event's own, and the finding says which."""
     gone = sorted(h for h in quiet if h not in cur.hosts)
     there = sorted(h for h in quiet if h in cur.hosts)
     everywhere = len(quiet) == total
@@ -651,9 +654,12 @@ def _silence(feed: str, quiet: dict, total: int, cur: Measure, base: Measure) ->
         stamp = quiet[there[0]][0] if len(there) == 1 else None
         parts.append(f"{listed(there)} still send{'s' if len(there) == 1 else ''} other events, and none of this kind"
                      + (f" since {stamp:%Y-%m-%d %H:%M}" if stamp else ""))
-    missing = sum(m for _last, m in quiet.values())
-    due = (f"the baseline saw about {missing:.0f} events over the same hours" if cur.start and cur.end and holds(base, cur.start, cur.end)
-           else f"at the baseline's usual rate about {missing:.0f} events were due")
+    own = sum(m for h, (_last, m) in quiet.items() if h not in borne)
+    carried = sum(m for h, (_last, m) in quiet.items() if h in borne)
+    missing = " and ".join(([f"{own:.0f} events"] if own else [])
+                           + ([f"{carried:.0f} {'' if own else 'events '}of its channel, {channel},"] if carried else []))
+    due = (f"the baseline saw about {missing} over the same hours" if cur.start and cur.end and holds(base, cur.start, cur.end)
+           else f"at the baseline's usual rate about {missing} were due")
     return Finding(
         "silent", "blind" if everywhere else "degraded",
         f"{label(feed)}: {'every host that sent it is silent' if everywhere else f'{len(quiet)} of {total} hosts silent'} "
@@ -683,7 +689,7 @@ def judge(n: Need, base: Measure, cur: Measure, scheduler: dict[str, dict] | Non
             v.findings.append(Finding("note", "note", f"{label(feed)}: never seen in the baseline; judged by its channel, "
                                                       f"{channel} ({len(carried)} hosts)"))
             if quiet:
-                v.findings.append(_silence(feed, quiet, len(carried), cur, base))
+                v.findings.append(_silence(feed, quiet, len(carried), cur, base, channel, set(quiet)))
                 blind_feeds += len(quiet) == len(carried)
             continue
         comparable += 1
@@ -695,7 +701,7 @@ def judge(n: Need, base: Measure, cur: Measure, scheduler: dict[str, dict] | Non
         if thin and carried:
             quiet.update(quiet_hosts(carried, cur.carriers.get(channel or "", {}), base, cur, thin))
         if quiet:
-            v.findings.append(_silence(feed, quiet, len(b.hosts), cur, base))
+            v.findings.append(_silence(feed, quiet, len(b.hosts), cur, base, channel, thin))
             blind_feeds += len(quiet) == len(b.hosts)
         elif thin and not judged:
             came = sum(len(stretches(flow)) for flow in b.hosts.values())
