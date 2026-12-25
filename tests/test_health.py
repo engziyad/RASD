@@ -217,6 +217,18 @@ class Verdicts(unittest.TestCase):
         self.assertIn("ws02 sends nothing at all", v.findings[0].text)
         self.assertEqual(v.findings[0].fix, "the host is down or its forwarder stopped")
 
+    def test_a_host_gone_in_an_hour_the_baseline_never_held_is_still_silent(self):
+        """A half-hour baseline taken at eleven says nothing about noon, and that is not the same as saying noon is quiet."""
+        noon = TUESDAY.replace(hour=12)
+        before = [e for h in ("ws01", "ws02") for e in stretch(noon - timedelta(minutes=30), noon, 1, lambda t, h=h: process(t, h))]
+        after = stretch(noon + timedelta(minutes=5), noon + timedelta(minutes=35), 1, lambda t: process(t, "ws01"))
+        base = health.measure(before, WANTED, until=noon)
+        v = health.judge(PROCESS, base, health.measure(after, WANTED, until=noon + timedelta(minutes=35)), None)
+        self.assertEqual((v.verdict, checks(v)), ("degraded", [("silent", "degraded")]))
+        self.assertIn("ws02 sends nothing at all", v.findings[0].text)
+        self.assertIn("at the baseline's usual rate about 30 events were due", v.findings[0].text)
+        self.assertNotIn("the baseline saw", v.findings[0].text, "it never saw that hour, so it does not claim to have")
+
     def test_every_host_silent_is_blind(self):
         today = [security(FRIDAY + timedelta(hours=h), "ws01", 4624) for h in range(24)]
         v = verdict(self.base, today)

@@ -29,7 +29,9 @@ Checks
   silent      a host that fed the rule in the baseline has sent nothing over a stretch in which the
               baseline, at the same hours, saw at least 20 events: a workstation asleep at night is not
               silent, one that stops at half past ten on a working day is. A baseline of a week or more
-              is read by hour of the week, a shorter one by hour of the day. An event too rare to be
+              is read by hour of the week, a shorter one by hour of the day; an hour of the day it does
+              not hold (half an hour taken before noon, asked about after it) is read at the usual rate
+              of the hours it does. An event too rare to be
               judged by its own volume (a cleared log) is judged by the channel that carries it
   volume      what the rule reads arrives at less than a quarter of what the baseline saw at those hours
   fields      a field the rule reads is filled in fewer events (20 points less), or in none; a name that
@@ -306,7 +308,9 @@ def rates(flow: Flow, base: Measure, steady: bool = False) -> list[float]:
 
     steady: an hour the baseline holds only once or twice is one sample, and one burst in it (a restart, a
     test) would be taken for that hour's rhythm ever after. Such an hour is read at no more than the flow's
-    usual hour across the baseline, or at no more than its usual mean when the kind has no usual hour."""
+    usual hour across the baseline, or at no more than its usual mean when the kind has no usual hour. An hour
+    of the day the baseline does not hold at all, which only one shorter than a day can lack, is read at that
+    same usual rate: it was not seen empty, it was not seen."""
     occ = base.occurrences
     if base.hours >= WEEK:
         seen = occ
@@ -323,7 +327,7 @@ def rates(flow: Flow, base: Measure, steady: bool = False) -> list[float]:
         # the usual hour, which one burst cannot move; a kind too rare to have one is read at its usual mean
         usual = sorted(r for b, r in enumerate(out[:WEEK if base.hours >= WEEK else 24]) if seen[b])
         overall = (usual[len(usual) // 2] if usual else 0.0) or usual_mean(flow, base)
-        out = [min(r, overall) if seen[b] < FEW_SAMPLES else r for b, r in enumerate(out)]
+        out = [overall if not seen[b] else min(r, overall) if seen[b] < FEW_SAMPLES else r for b, r in enumerate(out)]
     return out
 
 
@@ -333,6 +337,13 @@ def expected(flow: Flow, base: Measure, start: datetime, end: datetime, steady: 
         return 0.0
     per_hour = rates(flow, base, steady)
     return sum(r * o for r, o in zip(per_hour, occurrences(start, end), strict=True))
+
+
+def holds(base: Measure, start: datetime, end: datetime) -> bool:
+    """Whether the baseline holds every hour of the week, or of the day when it is shorter than a week, from start to end."""
+    kept = {b for b, n in enumerate(base.occurrences) if n}
+    asked = {b for b, n in enumerate(occurrences(start, end)) if n}
+    return asked <= kept if base.hours >= WEEK else {b % 24 for b in asked} <= {b % 24 for b in kept}
 
 
 def short(host: object) -> str:
@@ -629,7 +640,7 @@ def channel_of(feed: str, base: Measure) -> str | None:
     return siblings.most_common(1)[0][0] if siblings else None
 
 
-def _silence(feed: str, quiet: dict, total: int, cur: Measure) -> Finding:
+def _silence(feed: str, quiet: dict, total: int, cur: Measure, base: Measure) -> Finding:
     gone = sorted(h for h in quiet if h not in cur.hosts)
     there = sorted(h for h in quiet if h in cur.hosts)
     everywhere = len(quiet) == total
@@ -641,10 +652,12 @@ def _silence(feed: str, quiet: dict, total: int, cur: Measure) -> Finding:
         parts.append(f"{listed(there)} still send{'s' if len(there) == 1 else ''} other events, and none of this kind"
                      + (f" since {stamp:%Y-%m-%d %H:%M}" if stamp else ""))
     missing = sum(m for _last, m in quiet.values())
+    due = (f"the baseline saw about {missing:.0f} events over the same hours" if cur.start and cur.end and holds(base, cur.start, cur.end)
+           else f"at the baseline's usual rate about {missing:.0f} events were due")
     return Finding(
         "silent", "blind" if everywhere else "degraded",
         f"{label(feed)}: {'every host that sent it is silent' if everywhere else f'{len(quiet)} of {total} hosts silent'} "
-        f"({'; '.join(parts)}); the baseline saw about {missing:.0f} events over the same hours",
+        f"({'; '.join(parts)}); {due}",
         "the host is down or its forwarder stopped" if gone and not there else
         "the log is no longer written or no longer shipped: the sensor's service and configuration, then the forwarder's inputs")
 
@@ -670,7 +683,7 @@ def judge(n: Need, base: Measure, cur: Measure, scheduler: dict[str, dict] | Non
             v.findings.append(Finding("note", "note", f"{label(feed)}: never seen in the baseline; judged by its channel, "
                                                       f"{channel} ({len(carried)} hosts)"))
             if quiet:
-                v.findings.append(_silence(feed, quiet, len(carried), cur))
+                v.findings.append(_silence(feed, quiet, len(carried), cur, base))
                 blind_feeds += len(quiet) == len(carried)
             continue
         comparable += 1
@@ -682,7 +695,7 @@ def judge(n: Need, base: Measure, cur: Measure, scheduler: dict[str, dict] | Non
         if thin and carried:
             quiet.update(quiet_hosts(carried, cur.carriers.get(channel or "", {}), base, cur, thin))
         if quiet:
-            v.findings.append(_silence(feed, quiet, len(b.hosts), cur))
+            v.findings.append(_silence(feed, quiet, len(b.hosts), cur, base))
             blind_feeds += len(quiet) == len(b.hosts)
         elif thin and not judged:
             came = sum(len(stretches(flow)) for flow in b.hosts.values())
