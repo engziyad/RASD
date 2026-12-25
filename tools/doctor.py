@@ -15,7 +15,9 @@ Checks per detection
   * field coverage            every required field is present and non-empty (%), counted over
                               the events the field matters for: when a selection pairs the field
                               with EventIDs, only those events (SubStatus is a 4625 field, not a
-                              4771 one)
+                              4771 one). A host that writes process starts into Sysmon's log and into
+                              the Security log (4688) is judged on Sysmon's: the other log's copy is a
+                              second witness, and it never had the fields it lacks
   * field naming              missing fields that exist under another common name
                               (ECS, CIM, 4688 names ...) -> exact mapping to add
   * truncation                CommandLine values piling up at a fixed maximum length
@@ -49,7 +51,7 @@ from convert import logsource_key
 import profiles
 import sensor
 import techniques
-from replay import route
+from replay import HOST_FIELDS, first, route
 from sigma_engine import SigmaError, compile_rule
 
 ALIASES = {
@@ -178,6 +180,21 @@ def log_of(ev: dict) -> str | None:
     return "security" if ch.endswith("security") else "system" if ch.endswith("system") else None
 
 
+def first_hand(raws: list[dict], flat: list[dict], log: str | None) -> list[dict]:
+    """The records a rule is judged on, when a host writes the same thing into two logs.
+
+    A process start is in Sysmon's log and, where process creation is audited, in the Security log too (4688),
+    which holds no OriginalFileName. From a host that sends both, the Security copy is a second witness: a field
+    it never had is not a field the pipeline lost. A host that sends only that copy is judged on it."""
+    if log is None:
+        return flat
+    logs = [log_of(raw) for raw in raws]
+    hosts = [first(raw, HOST_FIELDS).split(".")[0].lower() for raw in raws]
+    both = {h for h, kept in zip(hosts, logs, strict=True) if kept == log}
+    own = [f for f, h, kept in zip(flat, hosts, logs, strict=True) if kept == log or h not in both]
+    return own or flat
+
+
 def delivered(events: list[dict]) -> list[tuple[dict, dict, dict]]:
     """The records an export holds otherwise than the host logged them (tools/sensor.py): each as held, as logged,
     and what differs."""
@@ -275,6 +292,7 @@ def diagnose(events: list[dict], dets, profile: str | None = None) -> list[dict]
                             "lacks": {"logsource": src, "event_ids": sorted(rule_event_ids(d.rule))},
                             "issues": [why], "fixes": [], "coverage": {}})
             continue
+        evs = first_hand(held[src], evs, CARRIER.get(src))
         kind, wanted_ids = rule_kinds(d.rule)
         if wanted_ids:
             seen_ids = {kind_of(f, kind) for f in evs}

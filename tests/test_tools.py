@@ -330,6 +330,27 @@ class Doctor(unittest.TestCase):
         self.assertEqual(r["verdict"], "DEGRADED")
         self.assertTrue(any("'OriginalFileName' empty in 25%" in i for i in r["issues"]), r["issues"])
 
+    SECOND_LOG = MappingProxyType({"Channel": "Security", "EventID": 4688, "NewProcessName": "C:\\x\\a.exe", "CommandLine": "a.exe",
+                                   "ParentProcessName": "C:\\b.exe"})
+
+    def _both_logs(self, hosts: list[str]):
+        sysmon = {"Channel": "Microsoft-Windows-Sysmon/Operational", "EventID": 1, "Image": "C:\\x\\a.exe", "CommandLine": "a.exe",
+                  "ParentImage": "C:\\b.exe", "User": "LAB\\u", "ParentCommandLine": "b", "OriginalFileName": "a.exe"}
+        dets = [d for d in load_detections() if d.id == "T1059.001_powershell_encoded_command"]
+        events = [dict(sysmon, Computer="FS01.lab.local")] * 20 + [dict(self.SECOND_LOG, Computer=h) for h in hosts for _ in range(22)]
+        return doctor.diagnose(events, dets)[0]
+
+    def test_the_security_log_s_copy_of_a_process_start_does_not_degrade_the_rule(self):
+        # seen on the lab: the file server and the domain controller write every process start into both logs, and
+        # ten process rules were answered fix first because 'Image' was empty in the half that names it otherwise
+        r = self._both_logs(["FS01"])
+        self.assertEqual((r["verdict"], r["issues"], r["events"]), ("READY", [], 20))
+
+    def test_a_host_that_sends_only_that_copy_is_judged_on_it(self):
+        r = self._both_logs(["FS01", "WEB02"])
+        self.assertEqual((r["verdict"], r["events"]), ("DEGRADED", 42))
+        self.assertTrue(any("'Image' empty in 52% of events (those events carry it as 'NewProcessName')" in i for i in r["issues"]), r["issues"])
+
     DECOY = MappingProxyType({"node_id": "lab-canary-01", "dst_host": "192.168.56.131", "dst_port": 80,
                               "utc_time": "2026-12-08 10:00:00.000000"})
 
