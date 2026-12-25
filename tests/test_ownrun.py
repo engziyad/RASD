@@ -216,6 +216,43 @@ class OwnSteps(unittest.TestCase):
         self.assertEqual(alone["missed"][0]["why"], "the export holds CommandLine with XML entities (&amp; for &), and the rule matches the "
                          "value Windows logged, not the text this record holds")
 
+    def audited(self, t: datetime, command: str, image: str = "C:\\Windows\\System32\\vssadmin.exe") -> dict:
+        """The Security log's record of a process start (4688), as an export without a profile holds it."""
+        return {"TimeCreated": iso(t), "Channel": "Security", "EventID": 4688, "Computer": "FS01.lab.local", "NewProcessName": image,
+                "CommandLine": command, "ParentProcessName": "C:\\Windows\\System32\\cmd.exe", "SubjectUserName": "itadmin",
+                "SubjectDomainName": "FS01"}
+
+    def test_a_step_only_the_security_log_kept_is_read_in_its_own_field_names_and_says_so(self):
+        import profiles
+        rule = "T1490_shadow_copy_deletion"
+        step = {"id": "copies", "host": "FS01", "start": iso(T0), "marker": "delete shadows", "expect": rule}
+        kept = [self.audited(T0 + timedelta(seconds=2), "vssadmin.exe  delete shadows /all /quiet")]
+        as_exported = judged([step], kept)["copies"]
+        self.assertEqual(as_exported["verdict"], "not as expected")
+        why = as_exported["missed"][0]["why"]
+        self.assertIn("in the Security log holds other field names than the rule reads", why)
+        self.assertIn("--profile windows-security-4688", why)
+        read, _ = profiles.apply(kept, "windows-security-4688")
+        row = judged([step], read)["copies"]
+        self.assertEqual((row["verdict"], [(f["key"], f["read_in"]) for f in row["fired"]]), ("as expected", [(rule, "Security")]))
+        self.assertEqual(row["logs"], ["Security"])
+        self.assertIn(f"{rule} (read in the Security log)", ownrun.fired_text(row))
+
+    def test_a_step_its_own_sensor_kept_too_names_no_other_log(self):
+        import profiles
+        rule = "T1490_shadow_copy_deletion"
+        command, image = "vssadmin.exe  delete shadows /all /quiet", "C:\\Windows\\System32\\vssadmin.exe"
+        both, _ = profiles.apply([process(T0, command, image), self.audited(T0, command)], "windows-security-4688")
+        row = judged([{"id": "copies", "host": "FS01", "start": iso(T0), "marker": "delete shadows", "expect": rule}], both)["copies"]
+        self.assertEqual([(f["key"], f["records"], f["read_in"]) for f in row["fired"]], [(rule, 2, None)])
+        self.assertEqual(row["logs"], ["Security", "Sysmon"])
+        self.assertNotIn("read in the", ownrun.fired_text(row))
+
+    def test_a_record_no_profile_makes_the_rule_match_keeps_its_first_reason(self):
+        listing = [self.audited(T0, "vssadmin.exe  list shadows")]
+        row = judged([{"id": "copies", "host": "FS01", "start": iso(T0), "marker": "list shadows", "expect": "T1490_shadow_copy_deletion"}], listing)["copies"]
+        self.assertIn("the rule did not match", row["missed"][0]["why"])
+
     def test_a_step_with_no_record_says_whether_the_host_wrote_anything_then(self):
         row = judged([self.step(id="gone", command_line="certutil.exe -decode a b", expect="certutil_fetch")], self.events, self.mine)["gone"]
         self.assertEqual((row["records"], row["missed"][0]["why"]), (0, "no record of the step is in the export"))
