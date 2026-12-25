@@ -115,9 +115,37 @@ def typed(steps: list[dict], end: float) -> list[tuple[float, float]]:
     return [(a, b) for a, b in out if b - a > 1.5]
 
 
-def stretches(tl: list[dict], end: float, fast: bool = True, pace: float = 1.0) -> list[tuple[float, float, float]]:
+def reading(text: str) -> float:
+    """The seconds a line needs to be read and the screen above it looked at, once."""
+    return max(4.0, len(text) / 15 + 1.5)
+
+
+def readable(pieces: list[tuple[float, float, float]], cues: list[dict], end: float) -> list[tuple[float, float, float]]:
+    """No caption gives way before it can be read: the time is given back by the waits above it, the last one first,
+    because that is when its result is on screen. Nothing is ever slower than it was filmed."""
+    marks = [0.0, *(c["t"] for c in cues[1:]), end]
+    out: list[tuple[float, float, float]] = []
+    for k, c in enumerate(cues):
+        lo, hi = marks[k], marks[k + 1]
+        mine = [(max(a, lo), min(b, hi), v) for a, b, v in pieces if min(b, hi) - max(a, lo) > 0]
+        short = reading(c.get("text") or "") - sum((b - a) / v for a, b, v in mine if v)
+        for i in range(len(mine) - 1, -1, -1):
+            a, b, v = mine[i]
+            if short <= 0 or v <= 1:
+                continue
+            gain = min(short, (b - a) - (b - a) / v)
+            slower = round((b - a) / ((b - a) / v + gain), 2)
+            mine[i] = (a, b, slower if slower >= 1.05 else 1.0)
+            short -= gain
+        out += mine
+    return out or pieces
+
+
+def stretches(tl: list[dict], end: float, fast: bool = True, pace: float = 1.0,
+              cues: list[dict] | None = None) -> list[tuple[float, float, float]]:
     """(start, end, speed) pieces covering the act: the long waits faster, everything else at the
-    film's pace. A step marked cut (the recorder checking its own work) is left out: speed 0."""
+    film's pace, and no caption gone before it can be read. A step marked cut (the recorder checking
+    its own work) is left out: speed 0."""
     steps = [e for e in tl if "step" in e]
     waits = []
     drops = []
@@ -142,7 +170,24 @@ def stretches(tl: list[dict], end: float, fast: bool = True, pace: float = 1.0) 
         cur = b
     if cur < end:
         pieces.append((cur, end, pace))
-    return pieces
+    cues = [e for e in tl if e.get("event") == "cue"] if cues is None else cues
+    return readable(pieces, cues, end) if fast and cues else pieces
+
+
+def captions(name: str, tl: list[dict], scenes: Path) -> list[dict]:
+    """The captions of an act: at the moments the recording put them, in the words its scene file has today.
+    A caption can be re-worded after the recording. A scene whose steps moved since then cannot be: it stops the cut."""
+    cues = [dict(e) for e in tl if e.get("event") == "cue"]
+    scene = scenes / f"{name}.json"
+    if not scene.is_file():
+        return cues
+    steps = json.loads(scene.read_text(encoding="utf-8"))["steps"]
+    for c in cues:
+        now = steps[c["step"]] if c["step"] < len(steps) else {}
+        if now.get("do") != "cue":
+            raise SystemExit(f"{name}: step {c['step']} was a caption when it was recorded and is not one in {scene.name}: record it again")
+        c.update({k: now.get(k) for k in ("label", "text", "side", "status")})
+    return cues
 
 
 def remap(t: float, pieces: list[tuple[float, float, float]]) -> float:
@@ -160,12 +205,13 @@ def remap(t: float, pieces: list[tuple[float, float, float]]) -> float:
 
 
 def act(item: dict, rec: Path, tmp: Path, idx: int, fast: bool, index: list, offset: float,
-        pace: float = 1.0) -> Path:
+        pace: float = 1.0, scenes: Path = HERE) -> Path:
     name = item["act"]
     src = rec / f"{name}.mp4"
     tl = json.loads((rec / f"{name}.timeline.json").read_text())
     end = duration(src)
-    pieces = stretches(tl, end, fast, pace)
+    cues = captions(name, tl, scenes)
+    pieces = stretches(tl, end, fast, pace, cues)
     if pieces != [(0.0, end, 1.0)]:
         parts = []
         for k, (a, b, s) in enumerate(pieces):
@@ -182,7 +228,6 @@ def act(item: dict, rec: Path, tmp: Path, idx: int, fast: bool, index: list, off
     else:
         body = src
     new_end = remap(end, pieces)
-    cues = [e for e in tl if e.get("event") == "cue"]
     inputs: list = ["-i", body]
     chain = [f"[0:v]fps={FPS},pad={W}:{H}:0:0:color=0x0A0C10[v0]"]
     last = "v0"
@@ -219,7 +264,7 @@ def planned(film: dict, rec: Path, args: argparse.Namespace, pace: float) -> flo
         if "act" in item:
             end = duration(rec / f"{item['act']}.mp4")
             tl = json.loads((rec / f"{item['act']}.timeline.json").read_text())
-            total += remap(end, stretches(tl, end, args.fast, pace))
+            total += remap(end, stretches(tl, end, args.fast, pace, captions(item["act"], tl, Path(args.film).parent)))
         else:
             total += duration(Path(item["clip"])) if "clip" in item else float(item.get("seconds", 6))
     return total
@@ -254,8 +299,9 @@ def main() -> int:
     film = json.loads(film_path.read_text())
     rec, out = Path(args.rec), Path(args.out)
     for item in film["items"]:
-        if "seconds" in item:
-            item["seconds"] = round(float(item["seconds"]) * args.pages, 1)
+        if "seconds" in item:                            # a shorter film shows a page for less, never for less than it takes to read
+            words = " ".join(str(item[k]) for k in ("title", "subtitle", "summary") if k in item)
+            item["seconds"] = round(max(float(item["seconds"]) * args.pages, min(float(item["seconds"]), reading(words) if "card" in item else 0)), 1)
     pace = pace_for(film, rec, args) if args.target else 1.0
     print(f"pace {pace:g}x, {planned(film, rec, args, pace):.0f}s", flush=True)
     if args.plan:
@@ -282,7 +328,7 @@ def main() -> int:
             seg = clip(item, tmp, idx)
             index.append({"t": start, "label": "clip", "text": Path(item["clip"]).stem})
         else:
-            seg = act(item, rec, tmp, idx, args.fast, index, start, pace)
+            seg = act(item, rec, tmp, idx, args.fast, index, start, pace, film_path.parent)
         segs.append(seg)
         offset += duration(seg)
         print(f"{idx:02d} {start:8.1f}s  {seg.name}", flush=True)

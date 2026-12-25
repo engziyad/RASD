@@ -58,6 +58,31 @@ class TheCut(unittest.TestCase):
         self.assertEqual(brand.fit("short", 33, 1200), 33)
         self.assertNotIn("textLength", brand.band("L", long, "BLIND"))
 
+    def test_no_caption_of_a_short_cut_is_gone_before_it_can_be_read(self):
+        """The payoff of an executive cut, an alert and one line of text, stood for three seconds."""
+        line = "The domain controller still talks. The file server stopped in the middle of a sentence."
+        tl = [{"event": "cue", "step": 0, "t": 0.0, "text": line}, {"event": "wait", "step": 1, "t": 0.2},
+              {"event": "cue", "step": 2, "t": 9.2, "text": "Next."}, {"event": "wait", "step": 3, "t": 9.4}, {"event": "key", "step": 4, "t": 40.0}]
+        with mock.patch.multiple(desk_edit, LONG=3.5, KEEP=1.2, WAIT_FOR=1.5, TYPING=6.0):
+            pieces = desk_edit.stretches(tl, 41.0, True, 1.45)
+        shown = desk_edit.remap(9.2, pieces)
+        self.assertGreaterEqual(shown, desk_edit.reading(line) - 0.2)
+        self.assertLessEqual(shown, 9.2, "never slower than it was filmed")
+        self.assertLess(desk_edit.remap(41.0, pieces) - shown, 8, "a wait nobody needs stays short")
+
+    def test_a_caption_is_worded_by_the_scene_file_and_placed_by_the_recording(self):
+        """A caption was seen to say more than the screen did, on a scene that needed no second take."""
+        tl = [{"event": "cue", "step": 0, "t": 1.5, "label": "Health", "text": "now weaker, or blind", "status": "BLIND"}, {"event": "wait", "step": 1, "t": 2.0}]
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(desk_edit.captions("s08", tl, Path(d))[0]["text"], "now weaker, or blind", "no scene file: as recorded")
+            scene = Path(d) / "s08.json"
+            scene.write_text(json.dumps({"name": "s08", "steps": [{"do": "cue", "label": "Health", "text": "now weaker"}, {"do": "wait", "s": 9}]}), encoding="utf-8")
+            cue = desk_edit.captions("s08", tl, Path(d))[0]
+            self.assertEqual((cue["t"], cue["text"], cue["status"]), (1.5, "now weaker", None))
+            scene.write_text(json.dumps({"name": "s08", "steps": [{"do": "wait", "s": 1}, {"do": "cue", "text": "moved"}]}), encoding="utf-8")
+            with self.assertRaisesRegex(SystemExit, "record it again"):
+                desk_edit.captions("s08", tl, Path(d))
+
     def test_every_caption_that_stays_has_a_frame_to_look_at(self):
         with tempfile.TemporaryDirectory() as d:
             index = Path(d) / "f.timestamp_index.md"

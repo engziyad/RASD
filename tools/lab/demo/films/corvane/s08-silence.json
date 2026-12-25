@@ -138,7 +138,7 @@
   {
    "do": "cue",
    "label": "Health",
-   "text": "It names the server, feed by feed. Every rule that read it is now weaker, or blind.",
+   "text": "It names the server, feed by feed. Every rule that read it now sees less.",
    "side": "def"
   },
   {

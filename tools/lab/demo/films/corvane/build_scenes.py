@@ -223,7 +223,7 @@ def by_hand(test):
 
 
 def s03_memory():
-    b = desk("atk") + red("The fast way", "He needs an account the domain knows. Windows keeps their secrets in one process: LSASS.")
+    b = desk("atk") + red("The fast way", "He wants more than an employee's password. Windows keeps secrets in one process: LSASS.")
     b += rdp(["cls", "$p=(Get-Process lsass).Id"], hold=2) + by_hand("T1003.001-2")
     b += rdp(["rundll32.exe C:\\Windows\\System32\\comsvcs.dll, MiniDump $p C:\\Windows\\Temp\\lsass.dmp full"], hold=9)
     b += sysmon("comsvcs MiniDump", 120)
@@ -311,7 +311,7 @@ def s08_silence():
     b += cue("Health", "The watchdog is Health, running in the SIEM. What did this server take with it?")
     b += clear(ANALYST) + analyst("export-window --since=-10m --out now.jsonl", hold=3, must="records written")
     b += analyst("rasd health now.jsonl --baseline healthy.jsonl > health.txt; grep -E '^  silent|healthy ·' health.txt", hold=8, must="sends nothing at all")
-    b += cue("Health", "It names the server, feed by feed. Every rule that read it is now weaker, or blind.")
+    b += cue("Health", "It names the server, feed by feed. Every rule that read it now sees less.")
     b += wait(9)
     b += cue("Lights on", "He opens the server himself, and turns the sensor and the courier back on.")
     b += clear(ANALYST) + open_soc_console(sensor=False)
@@ -380,7 +380,7 @@ def s11_again():
     b += red("The same trick", "It worked the first time. The same hand types the same words.")
     b += rdp([QUOTED], hold=7)
     b += sysmon("vssadmin \"/oldest /quiet\"", least=2)
-    b += desk("def") + cue("This time", "RASD was waiting for him")
+    b += desk("def") + cue("This time", "The same trick, the same server. He asks the SIEM what fired.")
     b += hunt("| rest /servicesNS/-/-/alerts/fired_alerts/- splunk_server=local | search savedsearch_name=\"RASD Shadow*\" | where trigger_time>relative_time(now(),\"-9m\") | eval fired=strftime(trigger_time,\"%H:%M:%S\") | table savedsearch_name fired", hold=3)
     b += hunt_wait("RASD Shadow - T1490", hold=5)
     b += cue("This time", "RASD was waiting for him", status="ALERT")
