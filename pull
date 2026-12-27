@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Run in your own Azure Cloud Shell. Collects the storage account and the station's archives and prints one page of links.
+set -uo pipefail
+ACC=rasdlabf0b64c; RG=rasd-lab; VM=lab-splunk; BASE="https://$ACC.blob.core.windows.net"
+az account set --subscription cf69b8fc-f799-4504-a153-9a20ba79d63d
+EXP=$(date -u -d '+5 hours' '+%Y-%m-%dT%H:%MZ'); LEXP=$(date -u -d '+3 days' '+%Y-%m-%dT%H:%MZ')
+sas() { az storage container generate-sas --account-name "$ACC" -n "$1" --permissions "$2" --expiry "$3" --auth-mode login --as-user -o tsv; }
+SASES=""; for c in film lab video; do s=$(sas $c rl "$EXP") || exit 1; SASES="$SASES $c=$s"; done
+s=$(sas ops rcwl "$EXP") || exit 1; SASES="$SASES ops=$s"; READ=$(sas ops r "$LEXP") || exit 1
+az vm start -g "$RG" -n "$VM" -o none || exit 1
+echo ">> collecting and uploading: up to an hour, leave this open"
+az vm run-command invoke -g "$RG" -n "$VM" --command-id RunShellScript --query 'value[0].message' -o tsv \
+  --scripts "export BASE='$BASE' SASES='${SASES# }' READ='$READ'; python3 /var/lib/rasd-export/up.py 2>&1 | tail -5"
+echo; echo "$BASE/ops/export/index.html?$READ"; echo; echo ">> open the link above (valid until $LEXP)"
