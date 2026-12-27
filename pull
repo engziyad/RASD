@@ -8,7 +8,20 @@ sas() { az storage container generate-sas --account-name "$ACC" -n "$1" --permis
 SASES=""; for c in film lab video; do s=$(sas $c rl "$EXP") || exit 1; SASES="$SASES $c=$s"; done
 s=$(sas ops rcwl "$EXP") || exit 1; SASES="$SASES ops=$s"; READ=$(sas ops r "$LEXP") || exit 1
 az vm start -g "$RG" -n "$VM" -o none || exit 1
-echo ">> collecting and uploading: up to an hour, leave this open"
-az vm run-command invoke -g "$RG" -n "$VM" --command-id RunShellScript --query 'value[0].message' -o tsv \
-  --scripts "export BASE='$BASE' SASES='${SASES# }' READ='$READ'; python3 /var/lib/rasd-export/up.py 2>&1 | tail -5"
-echo; echo "$BASE/ops/export/index.html?$READ"; echo; echo ">> open the link above (valid until $LEXP)"
+rc() { az vm run-command invoke -g "$RG" -n "$VM" --command-id RunShellScript --query 'value[0].message' -o tsv --scripts "$1"; }
+rc "cd /var/lib/rasd-export; if ! systemctl is-active -q rasdup; then systemctl reset-failed rasdup 2>/dev/null; (umask 077; cat > up.env <<'X'
+BASE=$BASE
+SASES=\"${SASES# }\"
+READ=\"$READ\"
+X
+); rm -f up.log; systemd-run --unit=rasdup -p EnvironmentFile=/var/lib/rasd-export/up.env bash -c 'python3 /var/lib/rasd-export/up.py > /var/lib/rasd-export/up.log 2>&1; rm -f /var/lib/rasd-export/up.env'; fi" >/dev/null
+echo ">> collecting and uploading. A line appears every minute or so; leave this open."
+while :; do
+  out=$(rc "tail -2 /var/lib/rasd-export/up.log; systemctl is-active rasdup")
+  echo "$(date +%H:%M) $(echo "$out" | sed -n '/stdout/,/stderr/p' | grep -v '^\[' | tr '\n' ' ')"
+  echo "$out" | grep -qxE 'active|activating' || break
+  sleep 45
+done
+if echo "$out" | grep -q '^uploaded'; then
+  echo; echo "$BASE/ops/export/index.html?$READ"; echo; echo ">> DONE. Open the link above (valid until $LEXP)"
+else echo "!! upload did not finish: send a screenshot of this"; fi

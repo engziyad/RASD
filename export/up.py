@@ -30,7 +30,7 @@ for f in sorted(os.listdir(PACKS)):
     with open(p, "rb") as h:
         r = call(f"{BASE}/ops/export/{f}?{SAS['ops']}", "PUT", h, {"x-ms-blob-type": "BlockBlob", "Content-Length": str(size), "x-ms-blob-content-type": "application/zip"})
     assert r.status == 201, f
-    rows.append(f"{f}|{size}")
+    rows.append(f"{f}|{size}"); print("sent", f, flush=True)
 links = "".join(f'<p><a href="{BASE}/ops/export/{a}?{html.escape(os.environ["READ"])}">{a}</a> ({int(b)/1048576:.0f} MB)</p>' for a, b in (r.split("|") for r in rows))
 page = f'<!doctype html><meta name="viewport" content="width=device-width"><title>RASD files</title><body style="background:#0b0d10;color:#ddd;font:18px sans-serif;padding:16px"><style>a{{color:#4c9aff}}</style><h2>RASD files: {len(rows)} archives, {total/1073741824:.1f} GB</h2>{links}'.encode()
 call(f"{BASE}/ops/export/index.html?{SAS['ops']}", "PUT", page, {"x-ms-blob-type": "BlockBlob", "x-ms-blob-content-type": "text/html; charset=utf-8"})
