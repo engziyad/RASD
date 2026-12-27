@@ -1,4 +1,5 @@
-import fnmatch, hashlib, json, os, sys, zipfile
+import fnmatch, os, re, sys, zipfile
+MODE = os.environ.get('MODE', '')
 OUT = "/var/lib/rasd-export/packs"; LIMIT = 350 * 1024 * 1024
 SKIP = ["*.cred", "*.secret", "*.env", "id_rsa*", "id_ed25519*", "*.pem", "*.key", "*.pfx", "*.ccache", "*.keytab", "sliver*", "atomics.zip", "*.pyc"]
 SKIPDIR = {".ssh", ".loot", ".sliver", ".sliver-client", "__pycache__", ".cache", ".mozilla", ".desk-chrome", ".gnupg", "node_modules"}
@@ -7,11 +8,13 @@ def walk(root, label):
     if os.path.isfile(root):
         yield root, label; return
     for d, ds, fs in os.walk(root):
-        ds[:] = sorted(x for x in ds if x not in SKIPDIR and not os.path.islink(os.path.join(d, x)))
+        ds[:] = sorted(x for x in ds if (MODE or x not in SKIPDIR) and not os.path.islink(os.path.join(d, x)))
         for f in sorted(fs):
             p = os.path.join(d, f)
             if os.path.islink(p) or not os.path.isfile(p): continue
-            if any(fnmatch.fnmatch(f.lower(), s) for s in SKIP): skipped.append(p); continue
+            held = any(fnmatch.fnmatch(f.lower(), s) for s in SKIP) or bool(SKIPDIR & set(os.path.relpath(p, root).split(os.sep)))
+            if MODE == "rest" and not held: continue
+            if not MODE and held: skipped.append(p); continue
             yield p, os.path.join(label, os.path.relpath(p, root))
 def pack(group, roots):
     n, size, z, made, count = 0, 0, None, [], 0
@@ -24,6 +27,7 @@ def pack(group, roots):
                 if z: z.close()
                 n += 1; size = 0; name = f"{group}-{n:02d}.zip"; made.append(name)
                 z = zipfile.ZipFile(os.path.join(OUT, name), "w", zipfile.ZIP_DEFLATED, allowZip64=True, strict_timestamps=False)
+            arc = re.sub(r'[:*?"<>|]', '_', arc)
             try: z.write(p, arc, zipfile.ZIP_STORED if p.lower().endswith(STORED) else zipfile.ZIP_DEFLATED); count += 1; size += s
             except OSError as e: failed.append(f"{p}: {e}")
     if z: z.close()
